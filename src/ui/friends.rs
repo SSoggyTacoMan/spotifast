@@ -43,7 +43,6 @@ pub fn side_panel(app: &mut App, ui: &mut egui::Ui) {
         let window_controls = super::window_controls_reservation(
             ui.ctx(),
             true,
-            false,
             app.show_now_playing_panel,
             ui.available_width(),
         );

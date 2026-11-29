@@ -532,12 +532,12 @@ pub struct Settings {
     /// Expand fills the window instead of entering macOS native fullscreen.
     #[serde(default = "default_true")]
     pub lyrics_windowed_fullscreen: bool,
-    /// Full screen lyrics keep the sidebar and a Now Playing column, like a
-    /// split view, instead of taking the whole window.
+    /// No longer read: full screen no longer keeps the sidebar and Now
+    /// Playing column. Kept so settings files that carry it still load.
     #[serde(default)]
     pub lyrics_split_view: bool,
-    /// The lyrics panel keeps a brief Now Playing row, the cover, the title
-    /// and the artist, above the words.
+    /// No longer read: the Now Playing panel shows the song above its lyrics
+    /// card. Kept so settings files that carry it still load.
     #[serde(default = "default_true")]
     pub lyrics_now_playing_header: bool,
     /// MilkDrop rather than the cover's art behind full screen lyrics.

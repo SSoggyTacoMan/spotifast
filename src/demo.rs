@@ -2094,8 +2094,7 @@ pub fn apply_flags(app: &mut App, page: Option<&str>, show: Option<&str>) {
                 // background. The sample words and cover stay fake.
                 if surface == "lyrics-canvas" {
                     const CANVAS_TRACK: &str = "4LRPiXqCikLlN15c3yImP7";
-                    app.settings.lyrics_split_view = true;
-                    app.lyrics_fullscreen = Some(false);
+                    app.show_lyrics_panel = true;
                     app.show_now_playing_panel = true;
                     if let Some(remote) = &mut app.remote
                         && let Some(PlayableItem::Track(track)) = &mut remote.state.item
@@ -2109,8 +2108,9 @@ pub fn apply_flags(app: &mut App, page: Option<&str>, show: Option<&str>) {
                 if let Some(remote) = &mut app.remote {
                     remote.state.progress_ms = Some(80_400);
                 }
-                // The four panel shots: normal and narrow, each with the
-                // song kept in brief above the words or with the words alone.
+                // The four shots: the Now Playing panel with its lyrics card
+                // (`lyrics-now-playing*`), and the Lyrics view with Now Playing
+                // beside it (`*-open*`), each normal and narrow.
                 if matches!(
                     surface,
                     "lyrics-now-playing"
@@ -2123,7 +2123,8 @@ pub fn apply_flags(app: &mut App, page: Option<&str>, show: Option<&str>) {
                     } else {
                         360.0
                     };
-                    app.settings.lyrics_now_playing_header = !surface.contains("open");
+                    app.show_now_playing_panel = true;
+                    app.show_lyrics_panel = surface.contains("open");
                     app.local.position_ms = 80_400;
                     app.local.position_at = None;
                     if let Some(remote) = &mut app.remote {
@@ -2313,9 +2314,10 @@ pub fn apply_flags(app: &mut App, page: Option<&str>, show: Option<&str>) {
         }
     }
     // Fixtures assign panel flags directly, bypassing the toggles' mutual
-    // exclusion: the queue wins, so staged states never show both panels.
+    // exclusion: the queue wins, so staged states never show both right panels.
     if app.show_queue_panel {
-        app.show_lyrics_panel = false;
+        app.show_now_playing_panel = false;
+        app.show_friends_panel = false;
     }
 }
 
@@ -9136,22 +9138,23 @@ mod tests {
         use egui::PointerButton::Primary;
         let (ctx, mut app) = accessible_app("lyrics-resize");
         app.backend.set_offline(true);
-        app.show_lyrics_panel = true;
+        app.show_now_playing_panel = true;
         app.settings.lyrics_width = 360.0;
         for _ in 0..4 {
             frame(&ctx, &mut app);
         }
         let panel_state = |ctx: &egui::Context| {
-            egui::containers::panel::PanelState::load(ctx, egui::Id::new("lyrics-panel"))
+            egui::containers::panel::PanelState::load(ctx, egui::Id::new("now-playing-panel"))
                 .expect("the panel has drawn")
                 .size()
                 .x
         };
         let before = panel_state(&ctx);
-        let left = egui::containers::panel::PanelState::load(&ctx, egui::Id::new("lyrics-panel"))
-            .unwrap()
-            .outer_rect
-            .left();
+        let left =
+            egui::containers::panel::PanelState::load(&ctx, egui::Id::new("now-playing-panel"))
+                .unwrap()
+                .outer_rect
+                .left();
         let edge = egui::pos2(left + 3.0, 300.0);
         frame_events(&ctx, &mut app, vec![egui::Event::PointerMoved(edge)]);
         frame_events(
@@ -9276,18 +9279,18 @@ mod tests {
             );
         };
 
-        for (queue, lyrics) in [(false, false), (true, false), (false, true), (true, true)] {
+        for (queue, now_playing) in [(false, false), (true, false), (false, true), (true, true)] {
             app.show_queue_panel = queue;
-            app.show_lyrics_panel = lyrics;
+            app.show_now_playing_panel = now_playing;
             let placed = drawn(&mut app);
             if queue {
                 assert_same_row(&placed, "Queue", "Recent");
             }
-            if lyrics {
+            if now_playing {
                 // The header's title stays on one row beside the close button.
                 let title = placed
                     .iter()
-                    .filter(|(text, _)| text == "Late night focus")
+                    .filter(|(text, r)| text == "Late night focus" && r.left() > 400.0)
                     .min_by(|a, b| a.1.top().total_cmp(&b.1.top()))
                     .expect("the panel's header names where the song plays from")
                     .1;
@@ -9317,12 +9320,12 @@ mod tests {
         app.backend.shutdown();
     }
 
-    /// A lyrics app at the demo's 1:20, the panel open, settled.
+    /// A Now Playing app at the demo's 1:20, the panel open, settled.
     #[cfg(feature = "demo")]
     fn lyrics_panel_app(name: &str) -> (egui::Context, App, egui::Vec2) {
         let (ctx, mut app) = accessible_app(name);
         app.backend.set_offline(true);
-        app.show_lyrics_panel = true;
+        app.show_now_playing_panel = true;
         app.settings.lyrics_width = 360.0;
         app.lyrics = Loadable::Loaded(Some(word_sample_lyrics()));
         app.local.position_ms = 80_400;
@@ -9337,12 +9340,12 @@ mod tests {
         (ctx, app, size)
     }
 
-    /// The lyrics panel leads with the words: the frosted card fills it, the
-    /// song sits in brief above the words, and the line being sung lands
-    /// about a quarter of the way down the panel.
+    /// The Now Playing panel shows the cover, the song, and Spicy Lyrics'
+    /// frosted lyrics card underneath, with the line being sung in the upper
+    /// part of the card and no Next up list.
     #[cfg(feature = "demo")]
     #[test]
-    fn the_lyrics_panel_leads_with_the_words() {
+    fn the_now_playing_panel_draws_the_song_and_lyrics_card() {
         let (ctx, mut app, size) = lyrics_panel_app("lyrics-panel-words");
         let drawn = view_frame_sized(&ctx, &mut app, Vec::new(), App::frame_ui, size);
         for text in ["Lyrics", "Rosewood", "Bonobo"] {
@@ -9356,6 +9359,55 @@ mod tests {
             .find(|(t, r)| t == "Rosewood" && r.left() > 700.0)
             .expect("the song row shows")
             .1;
+        let card_header = drawn
+            .iter()
+            .find(|(t, r)| t == "Lyrics" && r.left() > 700.0)
+            .expect("the lyrics card header shows")
+            .1;
+        let sung = drawn
+            .iter()
+            .find(|(t, _)| t == "But the night is wide and the road is long")
+            .expect("the sung line is drawn")
+            .1;
+        let card_bottom = size.y - 88.0;
+        assert!(
+            card_header.top() > song.bottom(),
+            "{card_header:?} under {song:?}"
+        );
+        assert!(
+            sung.top() > card_header.bottom(),
+            "{sung:?} under {card_header:?}"
+        );
+        assert!(
+            card_bottom - card_header.bottom() >= 200.0,
+            "the card keeps room at 900pt: {card_header:?}"
+        );
+        assert!(
+            sung.top() < (card_header.bottom() + card_bottom) * 0.5,
+            "the sung line sits in the upper half of the card: {sung:?}"
+        );
+        assert!(
+            !drawn
+                .iter()
+                .any(|(t, r)| t == "Next up" && r.left() > 700.0),
+            "Next up belongs beside the Lyrics view: {drawn:?}"
+        );
+        app.backend.shutdown();
+    }
+
+    /// Turning the retired header setting off leaves the Now Playing panel
+    /// unchanged: the song always sits above its lyrics card.
+    #[cfg(feature = "demo")]
+    #[test]
+    fn now_playing_always_keeps_the_song_above_its_card() {
+        let (ctx, mut app, size) = lyrics_panel_app("lyrics-panel-brief");
+        app.settings.lyrics_now_playing_header = false;
+        let drawn = view_frame_sized(&ctx, &mut app, Vec::new(), App::frame_ui, size);
+        let song = drawn
+            .iter()
+            .find(|(t, r)| t == "Rosewood" && r.left() > 700.0)
+            .expect("the song row always shows")
+            .1;
         let sung = drawn
             .iter()
             .find(|(t, _)| t == "But the night is wide and the road is long")
@@ -9363,60 +9415,10 @@ mod tests {
             .1;
         assert!(sung.top() > song.bottom(), "{sung:?} under {song:?}");
         assert!(
-            sung.top() < size.y * 0.5,
-            "the sung line sits in the upper part: {sung:?}"
-        );
-        assert!(
             !drawn
                 .iter()
                 .any(|(t, r)| t == "Next up" && r.left() > 700.0),
-            "the queue belongs to the Now Playing view: {drawn:?}"
-        );
-        app.backend.shutdown();
-    }
-
-    /// Turning the song row off gives the words the whole panel, and turning
-    /// it back on returns the song in brief above them.
-    #[cfg(feature = "demo")]
-    #[test]
-    fn the_song_above_the_lyrics_comes_and_goes() {
-        let (ctx, mut app, size) = lyrics_panel_app("lyrics-panel-brief");
-        let drawn = view_frame_sized(&ctx, &mut app, Vec::new(), App::frame_ui, size);
-        assert!(
-            drawn
-                .iter()
-                .any(|(t, r)| t == "Rosewood" && r.left() > 700.0),
-            "the song row shows: {drawn:?}"
-        );
-        let sung_with = drawn
-            .iter()
-            .find(|(t, _)| t == "But the night is wide and the road is long")
-            .expect("the sung line is drawn")
-            .1;
-        app.settings.lyrics_now_playing_header = false;
-        let drawn = view_frame_sized(&ctx, &mut app, Vec::new(), App::frame_ui, size);
-        assert!(
-            !drawn
-                .iter()
-                .any(|(t, r)| t == "Rosewood" && r.left() > 700.0),
-            "the song row is gone: {drawn:?}"
-        );
-        let sung_off = drawn
-            .iter()
-            .find(|(t, _)| t == "But the night is wide and the road is long")
-            .expect("the sung line is still drawn")
-            .1;
-        assert!(
-            sung_off.top() < sung_with.top(),
-            "the words sit higher without the row: {sung_off:?} above {sung_with:?}"
-        );
-        app.settings.lyrics_now_playing_header = true;
-        let drawn = view_frame_sized(&ctx, &mut app, Vec::new(), App::frame_ui, size);
-        assert!(
-            drawn
-                .iter()
-                .any(|(t, r)| t == "Rosewood" && r.left() > 700.0),
-            "the song row returns: {drawn:?}"
+            "Next up stays hidden when the card is shown: {drawn:?}"
         );
         app.backend.shutdown();
     }
@@ -9501,20 +9503,18 @@ mod tests {
         app.backend.shutdown();
     }
 
-    /// Split full screen keeps the app's own chrome and puts the playing
-    /// song and its queue beside the words.
+    /// The Lyrics view keeps the sidebar and puts the playing song and its
+    /// queue in the Now Playing panel beside the centred words.
     #[cfg(feature = "demo")]
     #[test]
-    fn split_full_screen_keeps_the_sidebar_and_now_playing() {
+    fn lyrics_view_keeps_the_sidebar_and_now_playing_column() {
         let (ctx, mut app) = accessible_app("lyrics-split");
         app.show_lyrics_panel = true;
+        app.show_now_playing_panel = true;
         app.lyrics_uri = app.now_playing().map(|now| now.uri);
         app.lyrics = Loadable::Loaded(Some(word_sample_lyrics()));
         app.local.position_ms = 80_400;
         app.local.position_at = None;
-        app.settings.lyrics_split_view = true;
-        app.lyrics_fullscreen = Some(false);
-        app.show_now_playing_panel = true;
         let size = egui::vec2(1400.0, 900.0);
         for _ in 0..5 {
             view_frame_sized(&ctx, &mut app, Vec::new(), App::frame_ui, size);
@@ -9523,15 +9523,28 @@ mod tests {
         for text in [
             "Home",
             "Search",
-            "Now playing",
             "Next up",
             "But the night is wide and the road is long",
         ] {
             assert!(
                 painted.iter().any(|(drawn, _)| drawn == text),
-                "the split view draws {text}: {painted:?}"
+                "the Lyrics view draws {text}: {painted:?}"
             );
         }
+        let sung = painted
+            .iter()
+            .find(|(drawn, _)| drawn == "But the night is wide and the road is long")
+            .expect("the sung line is drawn")
+            .1;
+        let next_up = painted
+            .iter()
+            .find(|(drawn, _)| drawn == "Next up")
+            .expect("Next up is drawn")
+            .1;
+        assert!(
+            sung.right() < next_up.left(),
+            "words sit left of the Now Playing column: {sung:?} vs {next_up:?}"
+        );
         // Folding the Now Playing column away still leaves the words.
         app.apply(Action::ToggleNowPlayingPanel, &ctx);
         let painted = view_frame_sized(&ctx, &mut app, Vec::new(), App::frame_ui, size);
@@ -9539,21 +9552,56 @@ mod tests {
             !painted.iter().any(|(drawn, _)| drawn == "Next up"),
             "the column is gone: {painted:?}"
         );
-        assert!(app.lyrics_fullscreen.is_some(), "the split view stays");
-        // Choosing a page in the sidebar leaves the split lyrics for it.
+        assert!(
+            painted
+                .iter()
+                .any(|(drawn, _)| drawn == "But the night is wide and the road is long"),
+            "the words stay: {painted:?}"
+        );
+        assert!(app.show_lyrics_panel, "the Lyrics view stays");
+        // Choosing a page in the sidebar leaves the Lyrics view for it.
         app.apply(Action::Open(Page::Search), &ctx);
-        assert!(app.lyrics_fullscreen.is_none());
+        assert!(!app.show_lyrics_panel);
         app.backend.shutdown();
     }
 
-    /// The Now Playing button in the player bar opens its own panel: the
-    /// cover, the song and what is queued next, beside the page. The Lyrics
-    /// button opens the words alone, and the two trade places.
+    /// Full screen always fills the screen with lyrics only, even if an older
+    /// settings file carried `lyrics_split_view = true`.
+    #[cfg(feature = "demo")]
+    #[test]
+    fn full_screen_ignores_split_view_setting() {
+        let (ctx, mut app) = accessible_app("fullscreen-ignores-split");
+        app.lyrics_uri = app.now_playing().map(|now| now.uri);
+        app.lyrics = Loadable::Loaded(Some(word_sample_lyrics()));
+        app.local.position_ms = 80_400;
+        app.local.position_at = None;
+        app.settings.lyrics_split_view = true;
+        app.lyrics_fullscreen = Some(false);
+        let size = egui::vec2(1400.0, 900.0);
+        for _ in 0..5 {
+            view_frame_sized(&ctx, &mut app, Vec::new(), App::frame_ui, size);
+        }
+        let painted = view_frame_sized(&ctx, &mut app, Vec::new(), App::frame_ui, size);
+        assert!(
+            !painted.iter().any(|(drawn, _)| drawn == "Home"),
+            "full screen draws no sidebar: {painted:?}"
+        );
+        assert!(
+            painted
+                .iter()
+                .any(|(drawn, _)| drawn == "But the night is wide and the road is long"),
+            "full screen draws the words: {painted:?}"
+        );
+        app.backend.shutdown();
+    }
+
+    /// The player bar's cover is the sole Now Playing button and opens the
+    /// panel with its lyrics card; the Lyrics button opens the Lyrics view
+    /// beside Now Playing's Next up column.
     #[cfg(feature = "demo")]
     #[test]
     fn the_now_playing_button_opens_its_own_panel() {
         let (ctx, mut app) = accessible_app("now-playing-button");
-        app.show_lyrics_panel = true;
         app.lyrics_uri = app.now_playing().map(|now| now.uri);
         app.lyrics = Loadable::Loaded(Some(word_sample_lyrics()));
         let size = egui::vec2(1280.0, 900.0);
@@ -9561,25 +9609,30 @@ mod tests {
             view_frame_sized(&ctx, &mut app, Vec::new(), App::frame_ui, size);
         }
         // The player bar sits at the bottom of the view.
-        let bar_button = |tree: &egui::accesskit::TreeUpdate, label: &str| {
+        let bar_buttons = |tree: &egui::accesskit::TreeUpdate, label: &str| {
             tree.nodes
                 .iter()
-                .find(|(_, node)| {
+                .filter(|(_, node)| {
                     node.role() == egui::accesskit::Role::Button
                         && node.label() == Some(label)
                         && node.bounds().is_some_and(|bounds| bounds.y0 > 700.0)
                 })
-                .expect("the player bar has the button")
-                .0
+                .map(|(id, _)| *id)
+                .collect::<Vec<_>>()
         };
         let label = crate::i18n::gettext(app.locale, "Now playing");
         let tree = accessible_frame_height(&ctx, &mut app, Vec::new(), 900.0);
-        let button = bar_button(&tree, label.as_ref());
+        let buttons = bar_buttons(&tree, label.as_ref());
+        assert_eq!(
+            buttons.len(),
+            1,
+            "the cover is the only Now playing button in the player bar"
+        );
         accessible_frame_height(
             &ctx,
             &mut app,
             vec![accessible_action(
-                button,
+                buttons[0],
                 egui::accesskit::Action::Click,
                 None,
             )],
@@ -9587,16 +9640,26 @@ mod tests {
         );
         assert!(app.show_now_playing_panel && !app.show_lyrics_panel);
         let painted = view_frame_sized(&ctx, &mut app, Vec::new(), App::frame_ui, size);
-        for text in ["Now playing", "Rosewood", "Bonobo", "Next up"] {
+        for text in [
+            "Rosewood",
+            "Bonobo",
+            "Lyrics",
+            "But the night is wide and the road is long",
+        ] {
             assert!(
                 painted.iter().any(|(drawn, _)| drawn == text),
-                "the panel draws {text}: {painted:?}"
+                "the Now Playing panel draws {text}: {painted:?}"
             );
         }
-        // The lyrics button takes the panel's place back, with words only.
+        assert!(
+            !painted.iter().any(|(drawn, _)| drawn == "Next up"),
+            "Next up stays hidden while the card is shown: {painted:?}"
+        );
+        // The lyrics button opens the Lyrics view in the middle and switches
+        // the Now Playing panel beside it to Next up.
         let lyrics_label = crate::i18n::gettext(app.locale, "Lyrics");
         let tree = accessible_frame_height(&ctx, &mut app, Vec::new(), 900.0);
-        let lyrics_button = bar_button(&tree, lyrics_label.as_ref());
+        let lyrics_button = bar_buttons(&tree, lyrics_label.as_ref())[0];
         accessible_frame_height(
             &ctx,
             &mut app,
@@ -9607,18 +9670,14 @@ mod tests {
             )],
             900.0,
         );
-        assert!(app.show_lyrics_panel && !app.show_now_playing_panel);
+        assert!(app.show_lyrics_panel && app.show_now_playing_panel);
         let painted = view_frame_sized(&ctx, &mut app, Vec::new(), App::frame_ui, size);
-        assert!(
-            painted
-                .iter()
-                .any(|(drawn, _)| drawn == "But the night is wide and the road is long"),
-            "the words show: {painted:?}"
-        );
-        assert!(
-            !painted.iter().any(|(drawn, _)| drawn == "Next up"),
-            "the Now Playing column is gone: {painted:?}"
-        );
+        for text in ["But the night is wide and the road is long", "Next up"] {
+            assert!(
+                painted.iter().any(|(drawn, _)| drawn == text),
+                "the Lyrics view draws {text}: {painted:?}"
+            );
+        }
         app.backend.shutdown();
     }
 
@@ -9792,10 +9851,10 @@ mod tests {
         app.backend.shutdown();
     }
 
-    /// Line spacing, Canvas, the split view and the song row are in the
-    /// Lyrics settings.
+    /// Line spacing and Canvas are in Lyrics settings; the retired Split view
+    /// and Song above the lyrics switches are gone.
     #[test]
-    fn lyrics_spacing_canvas_and_split_are_on_the_settings_page() {
+    fn lyrics_settings_omit_the_retired_split_and_header_switches() {
         let (ctx, mut app) = accessible_app("lyrics-spacing-setting");
         app.open(Page::Settings);
         let painted = view_frame_sized(
@@ -9805,16 +9864,18 @@ mod tests {
             App::frame_ui,
             egui::vec2(1280.0, 12000.0),
         );
-        let label = crate::i18n::gettext(app.locale, "Line spacing");
-        assert!(
-            painted.iter().any(|(text, _)| text == &label),
-            "the Lyrics settings offer {label:?}"
-        );
-        for source in ["Spotify Canvas", "Split view", "Song above the lyrics"] {
+        for source in ["Line spacing", "Spotify Canvas"] {
             let label = crate::i18n::gettext(app.locale, source);
             assert!(
                 painted.iter().any(|(text, _)| text == &label),
                 "the Lyrics settings offer {label:?}"
+            );
+        }
+        for source in ["Split view", "Song above the lyrics"] {
+            let label = crate::i18n::gettext(app.locale, source);
+            assert!(
+                !painted.iter().any(|(text, _)| text == &label),
+                "the Lyrics settings no longer show {label:?}"
             );
         }
         app.backend.shutdown();
@@ -9956,16 +10017,16 @@ mod tests {
         app.backend.shutdown();
     }
 
-    /// Staged fixture combinations never leave both side panels open,
+    /// Staged fixture combinations never leave both right panels open,
     /// no matter the surface order: the queue wins.
     #[cfg(feature = "demo")]
     #[test]
     fn demo_surfaces_keep_a_single_panel() {
         for (i, show) in [
-            "lyrics,queue",
-            "queue,lyrics",
-            "lyrics-fullscreen-view,queue",
-            "queue,lyrics-fullscreen-view",
+            "now-playing,queue",
+            "queue,now-playing",
+            "lyrics-now-playing,queue",
+            "queue,lyrics-now-playing",
         ]
         .iter()
         .enumerate()
@@ -9973,8 +10034,8 @@ mod tests {
             let (_ctx, mut app) = accessible_app(&format!("single-panel-{i}"));
             apply_flags(&mut app, None, Some(show));
             assert!(
-                !(app.show_queue_panel && app.show_lyrics_panel),
-                "{show} leaves both panels open"
+                !(app.show_queue_panel && app.show_now_playing_panel),
+                "{show} leaves both right panels open"
             );
             assert!(app.show_queue_panel, "{show} keeps the queue");
         }
@@ -13740,9 +13801,9 @@ mod tests {
         const FIELD_RIGHT_INSET: f32 = 30.0;
         let (ctx, mut app) = accessible_app("topbar-badges");
         app.open(Page::Playlist("pl1".into()));
-        for panel in [None, Some("queue"), Some("lyrics")] {
+        for panel in [None, Some("queue"), Some("now-playing")] {
             app.show_queue_panel = panel == Some("queue");
-            app.show_lyrics_panel = panel == Some("lyrics");
+            app.show_now_playing_panel = panel == Some("now-playing");
             for (label, state) in [
                 (None, DownloadState::Idle),
                 (Some("Update to 9.9.9"), DownloadState::Idle),
@@ -14112,9 +14173,9 @@ mod tests {
                 crate::settings::ThemeChoice::Dark
             };
             app.actions.push(Action::SettingsChanged);
-            for panel in ["queue", "lyrics"] {
+            for panel in ["queue", "now-playing"] {
                 app.show_queue_panel = panel == "queue";
-                app.show_lyrics_panel = panel == "lyrics";
+                app.show_now_playing_panel = panel == "now-playing";
                 for width in [760.0, 1080.0, 1600.0] {
                     for _ in 0..3 {
                         let mut output = ctx.run_ui(

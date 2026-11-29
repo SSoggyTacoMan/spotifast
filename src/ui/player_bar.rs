@@ -471,7 +471,15 @@ fn now_playing_block(app: &mut App, ui: &mut egui::Ui, region: Rect, now: Option
             egui::CursorIcon::Grab
         } else {
             egui::CursorIcon::Default
-        });
+        })
+        .on_hover_text(gettext(app.locale, "Now playing"));
+    cover_response.widget_info(|| {
+        egui::WidgetInfo::labeled(
+            egui::WidgetType::Button,
+            true,
+            gettext(app.locale, "Now playing"),
+        )
+    });
     // Hovering the cover offers to dock the art large at the sidebar's
     // bottom, the way Spotify expands it. (#92)
     let art_available = now.art_url.is_some() || now.art_small.is_some();
@@ -482,11 +490,7 @@ fn now_playing_block(app: &mut App, ui: &mut egui::Ui, region: Rect, now: Option
     let offer_expand = art_available && !app.settings.art_expanded && app.settings.sidebar_visible;
     let over_expand = offer_expand && ui.rect_contains_pointer(expand_rect);
     if cover_response.clicked() && !over_expand {
-        if let Some(id) = &now.album_id {
-            app.actions.push(Action::Open(Page::Album(id.clone())));
-        } else if let Some(id) = &now.show_id {
-            app.actions.push(Action::Open(Page::Show(id.clone())));
-        }
+        app.actions.push(Action::ToggleNowPlayingPanel);
     }
     if offer_expand && (cover_response.hovered() || over_expand) {
         let expand = ui.interact(
@@ -941,9 +945,8 @@ fn transport(app: &mut App, ui: &mut egui::Ui, now: Option<&NowPlaying>, region:
 }
 
 /// What the right of the bar always holds, in points: the volume slider and
-/// its button, the devices, queue, lyrics and Now Playing buttons, and the
-/// gaps.
-const EXTRAS_WIDTH: f32 = 92.0 + 5.0 * (18.0 + theme::ICON_BUTTON_PAD) + 5.0 * 6.0 + 4.0;
+/// its button, the devices, queue and lyrics buttons, and the gaps.
+const EXTRAS_WIDTH: f32 = 92.0 + 4.0 * (18.0 + theme::ICON_BUTTON_PAD) + 4.0 * 6.0 + 4.0;
 
 /// Whether the full screen button has room beside the rest, keeping clear of
 /// the transport, with `room` points to the right of it.
@@ -1102,22 +1105,6 @@ fn extras(app: &mut App, ui: &mut egui::Ui, now: Option<&NowPlaying>, transport_
     .clicked()
     {
         app.actions.push(Action::ToggleLyricsPanel);
-    }
-    if theme::icon_button(
-        ui,
-        Icon::Disc,
-        18.0,
-        if app.show_now_playing_panel {
-            palette.accent
-        } else {
-            palette.secondary
-        },
-        palette.text,
-        &gettext(app.locale, "Now playing"),
-    )
-    .clicked()
-    {
-        app.actions.push(Action::ToggleNowPlayingPanel);
     }
     // The Listening activity button is the first to go in a narrow window,
     // so it never crowds the transport.

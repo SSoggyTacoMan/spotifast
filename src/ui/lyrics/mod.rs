@@ -1,5 +1,5 @@
 //! The words of the playing track: Spicy Lyrics Mobile's renderer, in the
-//! Now Playing panel's card and in full screen beside the cover.
+//! Now Playing panel's card, the Lyrics view and full screen.
 
 use egui::{
     Align, Color32, CornerRadius, Frame, Layout, Margin, Rect, Sense, UiBuilder, pos2, vec2,
@@ -165,6 +165,7 @@ fn lyrics_view(app: &mut App, ui: &mut egui::Ui, rect: Rect, id: &str, look: sta
 /// A round, frosted button, as Spicy's view controls are.
 fn view_control(ui: &mut egui::Ui, icon: Icon, size: f32, tooltip: &str) -> egui::Response {
     let (rect, response) = ui.allocate_exact_size(vec2(size, size), Sense::click());
+    response.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, true, tooltip));
     let hovered = response.hovered();
     let pressed = response.is_pointer_button_down_on();
     let scale = if pressed {
@@ -198,154 +199,11 @@ fn view_control(ui: &mut egui::Ui, icon: Icon, size: f32, tooltip: &str) -> egui
         .on_hover_cursor(egui::CursorIcon::PointingHand)
 }
 
-pub fn side_panel(app: &mut App, ui: &mut egui::Ui) {
-    let palette = theme::Palette::dark();
-    let fit = super::yielding_panel(
-        ui.ctx(),
-        "lyrics-panel",
-        theme::SIDE_PANEL_MIN_WIDTH..=640.0,
-        app.settings.lyrics_width,
-        ui.available_width() - super::topbar::least_width(ui.ctx()),
-    );
-    let panel = egui::Panel::right("lyrics-panel")
-        .resizable(true)
-        .default_size(app.settings.lyrics_width)
-        .size_range(fit.range.clone())
-        .show_separator_line(false)
-        .frame(
-            Frame::new()
-                .fill(Color32::from_rgb(18, 18, 20))
-                .inner_margin(Margin {
-                    left: 16,
-                    right: 16,
-                    top: 12,
-                    bottom: 12,
-                }),
-        );
-    let response = panel.show(ui, |ui| {
-        theme::apply_local(ui, &palette);
-        let back = ui.max_rect().expand2(vec2(16.0, 12.0));
-        let painted = !app.settings.lyrics_low_performance || app.now_playing().is_some();
-        if painted && app.now_playing().is_some() {
-            backdrop::paint(app, ui, back, (2.65, 0.6));
-        }
-        let window_controls = super::window_controls_reservation(
-            ui.ctx(),
-            app.show_queue_panel,
-            app.show_lyrics_panel,
-            app.show_now_playing_panel,
-            ui.available_width(),
-        );
-        ui.add_space(window_controls.lyrics_top);
-        panel_header(app, ui);
-        ui.add_space(10.0);
-        if app.now_playing().is_some() {
-            lyrics_panel_view(app, ui);
-        } else {
-            missing(app, ui, Missing::Nothing);
-        }
-    });
-    let current_width = response.response.rect.width();
-    if (app.settings.lyrics_width - current_width).abs() > 1.0
-        && super::panel_width_chosen(ui.ctx(), "lyrics-panel", &fit)
-    {
-        app.settings.lyrics_width = current_width;
-        app.actions.push(Action::SettingsChanged);
-    }
-}
-
-fn panel_header(app: &mut App, ui: &mut egui::Ui) {
-    let palette = theme::Palette::dark();
-    let locale = app.locale;
-    let mut close = false;
-    egui::Sides::new().shrink_left().spacing(6.0).show(
-        ui,
-        |ui| {
-            if let Some(from) = app.playing_from() {
-                ui.add(
-                    egui::Label::new(
-                        egui::RichText::new(from.name)
-                            .font(theme::bold(16.0))
-                            .color(palette.text),
-                    )
-                    .truncate(),
-                );
-            } else {
-                theme::text(
-                    ui,
-                    gettext(locale, "Lyrics"),
-                    theme::bold(16.0),
-                    palette.text,
-                );
-            }
-        },
-        |ui| {
-            close = theme::icon_button(
-                ui,
-                Icon::X,
-                18.0,
-                palette.secondary,
-                palette.text,
-                &gettext(locale, "Close"),
-            )
-            .clicked();
-        },
-    );
-    if close {
-        app.actions.push(Action::ToggleLyricsPanel);
-    }
-}
-
-/// The lyrics view: the words in Spicy Lyrics' frosted card fill the panel,
-/// with the playing song in brief above them when the setting keeps it.
-fn lyrics_panel_view(app: &mut App, ui: &mut egui::Ui) {
-    let palette = theme::Palette::dark();
+/// The words in Spicy Lyrics' frosted card, filling the rest of the Now Playing
+/// panel.
+fn lyrics_card(app: &mut App, ui: &mut egui::Ui) {
     let locale = app.locale;
     let width = ui.available_width();
-    // The playing song in brief, as Spotify's lyrics view keeps its Now
-    // Playing row above the words: a small cover, the title, the artist.
-    if app.settings.lyrics_now_playing_header
-        && let Some(now) = app.now_playing()
-    {
-        egui::Sides::new().shrink_left().spacing(10.0).show(
-            ui,
-            |ui| {
-                let (slot, _) = ui.allocate_exact_size(vec2(44.0, 44.0), Sense::hover());
-                let art = Rect::from_center_size(slot.center(), vec2(44.0, 44.0));
-                widgets::playing_cover(
-                    ui,
-                    &palette,
-                    app.backend.art(),
-                    "lyrics-song-brief",
-                    app.small_art(&now, 44.0),
-                    art,
-                    4.0,
-                );
-            },
-            |ui| {
-                ui.vertical(|ui| {
-                    ui.spacing_mut().item_spacing.y = 1.0;
-                    ui.add(
-                        egui::Label::new(
-                            egui::RichText::new(&now.title)
-                                .font(theme::bold(15.0))
-                                .color(palette.text),
-                        )
-                        .truncate(),
-                    );
-                    ui.add(
-                        egui::Label::new(
-                            egui::RichText::new(&now.subtitle)
-                                .font(theme::regular(12.5))
-                                .color(palette.secondary),
-                        )
-                        .truncate(),
-                    );
-                });
-            },
-        );
-        ui.add_space(12.0);
-    }
 
     // The card: rgba(255,255,255,0.07), radius 8, the header's 38-point
     // controls, the words filling what is left.
@@ -520,50 +378,6 @@ fn lyrics_settings_popup(app: &mut App, response: &egui::Response) {
                 });
             });
             ui.add_space(8.0);
-            ui.horizontal(|ui| {
-                theme::text(
-                    ui,
-                    gettext(locale, "Split view"),
-                    theme::regular(13.0),
-                    palette.text,
-                );
-                ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                    let before = app.settings.lyrics_split_view;
-                    if widgets::switch(
-                        ui,
-                        &palette,
-                        "lyrics-split-view",
-                        &mut app.settings.lyrics_split_view,
-                    )
-                    .changed()
-                    {
-                        if !before && app.lyrics_fullscreen.is_some() {
-                            ui.ctx()
-                                .send_viewport_cmd(egui::ViewportCommand::Fullscreen(false));
-                        }
-                        changed = true;
-                    }
-                });
-            });
-            ui.add_space(8.0);
-            ui.horizontal(|ui| {
-                theme::text(
-                    ui,
-                    gettext(locale, "Song above the lyrics"),
-                    theme::regular(13.0),
-                    palette.text,
-                );
-                ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                    changed |= widgets::switch(
-                        ui,
-                        &palette,
-                        "song-above-lyrics",
-                        &mut app.settings.lyrics_now_playing_header,
-                    )
-                    .changed();
-                });
-            });
-            ui.add_space(8.0);
             widgets::menu_separator(ui, &palette);
             if widgets::menu_item(
                 ui,
@@ -598,68 +412,68 @@ pub fn fullscreen(app: &mut App, ui: &mut egui::Ui) {
         });
 }
 
-/// The Now Playing view: the playing song, its cover and what is queued
-/// next, in a right panel of its own. It stands beside the pages, and it is
-/// the split view's column.
+/// The Now Playing panel, Spotify's: the cover and song over Kawarp; beside
+/// a page the lyrics card fills the rest; beside the Lyrics view, which
+/// already shows the words, what is queued next.
 pub fn now_playing_side_panel(app: &mut App, ui: &mut egui::Ui) {
     let palette = theme::Palette::dark();
     let locale = app.locale;
-    let split = app.settings.lyrics_split_view && app.lyrics_fullscreen.is_some();
     let fit = super::yielding_panel(
         ui.ctx(),
         "now-playing-panel",
-        260.0..=420.0,
-        320.0,
+        theme::SIDE_PANEL_MIN_WIDTH..=640.0,
+        app.settings.lyrics_width,
         ui.available_width() - super::topbar::least_width(ui.ctx()),
     );
-    egui::Panel::right("now-playing-panel")
+    let response = egui::Panel::right("now-playing-panel")
         .resizable(true)
-        .default_size(320.0)
+        .default_size(app.settings.lyrics_width)
         .size_range(fit.range.clone())
         .show_separator_line(false)
-        .frame(Frame::new().fill(palette.window).inner_margin(Margin {
-            left: 18,
-            right: 18,
-            top: 12,
-            bottom: 12,
-        }))
+        .frame(
+            Frame::new()
+                .fill(Color32::from_rgb(18, 18, 20))
+                .inner_margin(Margin {
+                    left: 16,
+                    right: 16,
+                    top: 12,
+                    bottom: 12,
+                }),
+        )
         .show(ui, |ui| {
             theme::apply_local(ui, &palette);
+            let back = ui.max_rect().expand2(vec2(16.0, 12.0));
+            if app.now_playing().is_some() {
+                backdrop::paint(app, ui, back, (2.65, 0.6));
+            }
             let window_controls = super::window_controls_reservation(
                 ui.ctx(),
-                app.show_queue_panel,
-                app.show_lyrics_panel,
+                app.show_queue_panel || app.show_friends_panel,
                 app.show_now_playing_panel,
                 ui.available_width(),
             );
-            // Beside the split view's top bar, whose own content sits below
-            // the system title bar's space.
-            let titlebar = if split {
-                theme::titlebar_inset(ui.ctx())
-            } else {
-                0.0
-            };
-            ui.add_space(window_controls.now_playing_top.max(titlebar));
-            let Some(now) = app.now_playing() else {
-                widgets::empty_state(
-                    ui,
-                    &palette,
-                    Icon::Music,
-                    &gettext(locale, "Nothing playing"),
-                    &gettext(locale, "Pick a song, album, or playlist"),
-                );
-                return;
-            };
+            ui.add_space(window_controls.now_playing_top);
             let mut close = false;
             egui::Sides::new().shrink_left().spacing(6.0).show(
                 ui,
                 |ui| {
-                    theme::text(
-                        ui,
-                        gettext(locale, "Now playing"),
-                        theme::bold(16.0),
-                        palette.text,
-                    );
+                    if let Some(from) = app.playing_from() {
+                        ui.add(
+                            egui::Label::new(
+                                egui::RichText::new(from.name)
+                                    .font(theme::bold(16.0))
+                                    .color(palette.text),
+                            )
+                            .truncate(),
+                        );
+                    } else {
+                        theme::text(
+                            ui,
+                            gettext(locale, "Now playing"),
+                            theme::bold(16.0),
+                            palette.text,
+                        );
+                    }
                 },
                 |ui| {
                     close = theme::icon_button(
@@ -677,11 +491,25 @@ pub fn now_playing_side_panel(app: &mut App, ui: &mut egui::Ui) {
                 app.actions.push(Action::ToggleNowPlayingPanel);
             }
             ui.add_space(12.0);
-            let side = ui.available_width();
-            let art = Rect::from_min_size(
-                pos2(ui.cursor().left(), ui.cursor().top()),
-                vec2(side, side),
-            );
+            let Some(now) = app.now_playing() else {
+                widgets::empty_state(
+                    ui,
+                    &palette,
+                    Icon::Music,
+                    &gettext(locale, "Nothing playing"),
+                    &gettext(locale, "Pick a song, album, or playlist"),
+                );
+                return;
+            };
+            let width = ui.available_width();
+            let card = !app.show_lyrics_panel;
+            let side = if card {
+                width.min((ui.available_height() - 76.0 - 240.0).max(96.0))
+            } else {
+                width
+            };
+            let left = ui.cursor().left() + (width - side) / 2.0;
+            let art = Rect::from_min_size(pos2(left, ui.cursor().top()), vec2(side, side));
             ui.advance_cursor_after_rect(art);
             widgets::playing_cover(
                 ui,
@@ -756,6 +584,11 @@ pub fn now_playing_side_panel(app: &mut App, ui: &mut egui::Ui) {
             if toggle_save {
                 app.actions.push(Action::ToggleSaved(now.uri.clone()));
             }
+            if card {
+                ui.add_space(14.0);
+                lyrics_card(app, ui);
+                return;
+            }
             if !now.album_name.is_empty() {
                 ui.add_space(4.0);
                 theme::text(
@@ -790,11 +623,18 @@ pub fn now_playing_side_panel(app: &mut App, ui: &mut egui::Ui) {
                 ui.add_space(7.0);
             }
         });
+    let current_width = response.response.rect.width();
+    if (app.settings.lyrics_width - current_width).abs() > 1.0
+        && super::panel_width_chosen(ui.ctx(), "now-playing-panel", &fit)
+    {
+        app.settings.lyrics_width = current_width;
+        app.actions.push(Action::SettingsChanged);
+    }
 }
 
-/// The central lyrics page of the split view: the top bar, the Kawarp
-/// background, and the words, with no cover taking half the page.
-pub fn split_page(app: &mut App, ui: &mut egui::Ui) {
+/// The Lyrics view: the top bar, the Kawarp background and the words in the
+/// middle of the window, the panels left beside it.
+pub fn lyrics_page(app: &mut App, ui: &mut egui::Ui) {
     egui::CentralPanel::default()
         .frame(Frame::new().fill(Color32::BLACK))
         .show(ui, |ui| {
@@ -822,7 +662,7 @@ pub fn split_page(app: &mut App, ui: &mut egui::Ui) {
                 minimal: false,
             };
             lyrics_view(app, ui, body, "split", look);
-            view_controls(app, ui, body);
+            view_controls(app, ui, body, false);
         });
 }
 
@@ -879,7 +719,7 @@ fn fullscreen_page(app: &mut App, ui: &mut egui::Ui, rect: Rect) {
         };
         lyrics_view(app, ui, lyrics, "fullscreen", look);
         // After the lyrics, so their click area cannot take the buttons.
-        view_controls(app, ui, page);
+        view_controls(app, ui, page, true);
         return;
     }
     // --NowBarWidth: min(30cqw, 52cqh) * 1.1, a quarter of it between the
@@ -914,7 +754,7 @@ fn fullscreen_page(app: &mut App, ui: &mut egui::Ui, rect: Rect) {
             Ok(_) | Err(Missing::Nothing) => {}
             Err(why) => missing(app, &mut note, why),
         }
-        view_controls(app, ui, page);
+        view_controls(app, ui, page, true);
         return;
     }
     // The lyrics from (50cqw - inner * 0.3) * 0.9 to edge * 0.35 from the
@@ -938,10 +778,10 @@ fn fullscreen_page(app: &mut App, ui: &mut egui::Ui, rect: Rect) {
     };
     lyrics_view(app, ui, lyrics, "fullscreen", look);
     // After the lyrics, so their click area cannot take the buttons.
-    view_controls(app, ui, page);
+    view_controls(app, ui, page, true);
 }
-/// The settings and leave buttons at the page's top right.
-fn view_controls(app: &mut App, ui: &mut egui::Ui, page: Rect) {
+/// The settings and view buttons at the page's top right.
+fn view_controls(app: &mut App, ui: &mut egui::Ui, page: Rect, fullscreen: bool) {
     let locale = app.locale;
     let strip = Rect::from_min_max(
         pos2(page.right() - 220.0, page.top() + 12.0),
@@ -953,15 +793,31 @@ fn view_controls(app: &mut App, ui: &mut egui::Ui, page: Rect) {
             .layout(Layout::right_to_left(Align::Center)),
     );
     controls.spacing_mut().item_spacing.x = 8.0;
-    if view_control(
-        &mut controls,
-        Icon::Shrink,
-        38.0,
-        &gettext(locale, "Leave full screen (Esc)"),
-    )
-    .clicked()
-    {
-        app.actions.push(Action::SetLyricsFullscreen(false));
+    if fullscreen {
+        if view_control(
+            &mut controls,
+            Icon::Shrink,
+            38.0,
+            &gettext(locale, "Leave full screen (Esc)"),
+        )
+        .clicked()
+        {
+            app.actions.push(Action::SetLyricsFullscreen(false));
+        }
+    } else {
+        if view_control(&mut controls, Icon::X, 38.0, &gettext(locale, "Close")).clicked() {
+            app.actions.push(Action::ToggleLyricsPanel);
+        }
+        if view_control(
+            &mut controls,
+            Icon::Expand,
+            38.0,
+            &gettext(locale, "Full screen lyrics"),
+        )
+        .clicked()
+        {
+            app.actions.push(Action::SetLyricsFullscreen(true));
+        }
     }
     let settings = view_control(
         &mut controls,

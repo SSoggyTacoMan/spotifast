@@ -845,11 +845,9 @@ use your own Client ID, authorize it again in Settings as well.
 ## Lyrics
 
 Choose the microphone button in the player bar, or press **L**, to open the
-lyrics view: the words fill the side panel in Spicy Lyrics' frosted card, over
-the moving Kawarp background, with the line being sung about a quarter of the
-way down. The playing song sits in brief above the words, a small cover, the
-title and the artist; **Song above the lyrics** in the lyrics settings, or the
-gear's quick settings, turns that row off for words alone. A local file from a
+Lyrics view: the words fill the middle of the window over the moving Kawarp
+background, with the sidebar and the **Now playing** panel beside them, and
+close, full-screen and settings buttons at the top right. A local file from a
 playlist shows the words in a `.lrc` file of the same name beside it, or in its
 own tags, and the cover in its tags. Otherwise Spotifast asks the sources below
 in turn, and falls back to Spotify's own lyrics when the session is signed in,
@@ -858,10 +856,13 @@ Synced lyrics follow the playing line automatically. Scroll to pause following;
 the view returns to the song after a moment once the sung line is in sight, or
 choose a line to jump to that part of the song.
 
-The disc button beside it opens the **Now playing** view of its own: the cover,
-the song, its album, a save-to-Liked-Songs button and what is queued next, in
-the same right panel. The two views, the Queue and Listening activity share
-that panel: opening one closes the others.
+Choose the cover in the player bar to open the **Now playing** panel on the
+right: what it is playing from, the cover, the song, a save-to-Liked-Songs
+button, and Spicy Lyrics' frosted lyrics card underneath over Kawarp, with the
+line being sung about a quarter of the way down. Beside the Lyrics view, where
+the words already fill the middle, the panel shows what is queued next instead;
+its close button folds it away for full-width words. Now playing, the Queue and
+Listening activity share the right side: opening one closes the others.
 
 Word-synced lyrics follow each word and fill it in as it is sung, with Spring
 motion and its holding, glow and distance blur, as Spicy Lyrics draws them.
@@ -897,27 +898,21 @@ default), a track that has one plays its looping Canvas there instead. The
 track ID is sent to Spicy Lyrics' Canvas service; turn it off in the lyrics
 settings.
 
-The expand button in the lyrics panel or at the right of the player bar, or
-**F** when no text field has focus, opens lyrics in full screen. By default it
-fills the app window; turn off **In-window full screen** in the lyrics settings
-to use the system's own full screen space. A narrow window has no room for the
-player bar's button. Press **F** or **Esc**, or
-choose the shrink button, to return to your previous window size. Full-screen lyrics
-scroll smoothly and highlight the playing line automatically. Scrolling by
-hand pauses following; it picks the song back up once the sung line is in
-view. Since 0.11.0, a wide
-window shows the song's cover beside the lyrics, the two centred together,
-and a song without words, such as an instrumental, shows just its cover in
-the middle of the screen.
+The expand button in the Lyrics view, the Now playing panel or at the right of
+the player bar, or **F** when no text field has focus, opens lyrics in full
+screen. By default it fills the app window; turn off **In-window full screen**
+in the lyrics settings to use the system's own full screen space. A narrow
+window has no room for the player bar's button. Press **F** or **Esc**, or
+choose the shrink button, to return to your previous window size. Full-screen
+lyrics scroll smoothly and highlight the playing line automatically. Scrolling
+by hand pauses following; it picks the song back up once the sung line is in
+view. Since 0.11.0, a wide window shows the song's cover beside the lyrics, the
+two centred together, and a song without words, such as an instrumental, shows
+just its cover in the middle of the screen.
 
-**Split view** in the lyrics settings, or the gear's quick settings, keeps the
-sidebar, top bar and player bar. The words fill the main area while the Now
-playing view sits in a column on the right; its own button, or the column's
-close button, folds it away for full-width words.
-
-The gear beside the words, in the side panel or full screen, opens quick lyrics
-settings: **Spring** or **Bloom**, the text size, and **Fade away previous
-lines**. **All settings...** there opens the complete Lyrics section, where the
+The gear beside the words, in the Now playing card, the Lyrics view or full
+screen, opens quick lyrics settings: **Spring** or **Bloom**, the text size,
+and **Fade away previous lines**. **All settings...** there opens the complete Lyrics section, where the
 same choices sit at the top and every part stays adjustable: line spacing, glow,
 distance blur, syllable merging and its pace, the original word motion, translations,
 credits, background vocal pop-out, duet padding, keeping overlapping lines,

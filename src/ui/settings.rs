@@ -1860,20 +1860,6 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
                 "Show the song's Canvas behind the lyrics. The track ID is sent to Spicy Lyrics' Canvas service.",
             ),
         ),
-        RowText::new(
-            gettext(locale, "Split view"),
-            gettext(
-                locale,
-                "Keep the sidebar and a Now Playing column beside the lyrics.",
-            ),
-        ),
-        RowText::new(
-            gettext(locale, "Song above the lyrics"),
-            gettext(
-                locale,
-                "Show the cover, title and artist in brief above the words in the lyrics panel.",
-            ),
-        ),
     ];
     if section_matches(&needle, &lyrics_title, &lyrics_rows) {
         any_visible = true;
@@ -1961,24 +1947,6 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
                 &lyrics_title,
                 &lyrics_rows[23],
                 |settings| &mut settings.lyrics_canvas,
-            );
-            lyrics_switch_row(
-                app,
-                ui,
-                &palette,
-                &needle,
-                &lyrics_title,
-                &lyrics_rows[24],
-                |settings| &mut settings.lyrics_split_view,
-            );
-            lyrics_switch_row(
-                app,
-                ui,
-                &palette,
-                &needle,
-                &lyrics_title,
-                &lyrics_rows[25],
-                |settings| &mut settings.lyrics_now_playing_header,
             );
             let switches: [(usize, LyricsField); 2] = [
                 (2, |s| &mut s.lyrics_minimal_mode),
