@@ -81,11 +81,18 @@ const SIGMAS: [f32; 14] = [
 ];
 
 fn bucket(sigma_px: f32) -> usize {
-    SIGMAS
-        .iter()
-        .enumerate()
-        .min_by(|a, b| (a.1 - sigma_px).abs().total_cmp(&(b.1 - sigma_px).abs()))
-        .map_or(0, |(i, _)| i)
+    // SIGMAS is sorted; a glyph asks for its bucket on every quad it casts,
+    // so find the nearest with a binary search rather than scanning all 14.
+    let upper = SIGMAS.partition_point(|&sigma| sigma < sigma_px);
+    if upper == 0 {
+        0
+    } else if upper == SIGMAS.len() {
+        SIGMAS.len() - 1
+    } else if (SIGMAS[upper - 1] - sigma_px).abs() <= (SIGMAS[upper] - sigma_px).abs() {
+        upper - 1
+    } else {
+        upper
+    }
 }
 
 /// Everything one stage draws this frame.
@@ -97,11 +104,23 @@ pub struct Batch {
     /// The lyrics area, for the mask: outer and inner fade distances in
     /// points from its top and bottom.
     mask: Option<(Rect, f32, f32)>,
+    /// Where the meshes go back for the next frame instead of being dropped.
+    pool: Option<BatchPool>,
+}
+
+type BatchPool = Arc<Mutex<Vec<Batch>>>;
+
+fn batch_pool(ctx: &egui::Context) -> BatchPool {
+    ctx.data_mut(|d| {
+        d.get_temp_mut_or_insert_with(egui::Id::new("lyrics-batches"), || {
+            Arc::new(Mutex::new(Vec::new()))
+        })
+        .clone()
+    })
 }
 
 impl Batch {
-    pub fn new(ctx: &egui::Context) -> Self {
-        let [w, h] = ctx.fonts(|f| f.font_image_size());
+    fn empty() -> Self {
         Self {
             text: Mesh {
                 bounds: Rect::NOTHING,
@@ -113,10 +132,36 @@ impl Batch {
                     ..Mesh::default()
                 })
                 .collect(),
-            atlas: [w.max(1) as f32, h.max(1) as f32],
-            ppp: ctx.pixels_per_point(),
+            atlas: [1.0, 1.0],
+            ppp: 1.0,
             mask: None,
+            pool: None,
         }
+    }
+
+    pub fn new(ctx: &egui::Context) -> Self {
+        let pool = batch_pool(ctx);
+        let mut batch = pool
+            .lock()
+            .ok()
+            .and_then(|mut batches| batches.pop())
+            .unwrap_or_else(Self::empty);
+        let [w, h] = ctx.fonts(|f| f.font_image_size());
+        batch.atlas = [w.max(1) as f32, h.max(1) as f32];
+        batch.ppp = ctx.pixels_per_point();
+        batch.mask = None;
+        batch.pool = Some(pool);
+        batch
+    }
+
+    /// Empties the meshes but keeps their capacity for the next frame.
+    fn recycle(&mut self) {
+        for mesh in std::iter::once(&mut self.text).chain(self.shadows.iter_mut()) {
+            mesh.vertices.clear();
+            mesh.indices.clear();
+            mesh.bounds = Rect::NOTHING;
+        }
+        self.mask = None;
     }
 
     /// Fades the lyrics out over `inner` points from the area's top and
@@ -201,19 +246,29 @@ impl Batch {
     }
 
     /// Hands the batch to the graphics card, painted over `rect`.
-    pub fn paint(self, painter: &egui::Painter, rect: Rect) {
+    pub fn paint(mut self, painter: &egui::Painter, rect: Rect) {
         if self.text.vertices.is_empty() && self.shadows.iter().all(|s| s.vertices.is_empty()) {
             return;
         }
         let gpu = gpu(painter.ctx());
+        let pool = self.pool.take();
         let batch = Mutex::new(Some(self));
         let callback = egui_glow::CallbackFn::new(move |info, glow_painter| {
-            let Some(batch) = batch.lock().ok().and_then(|mut b| b.take()) else {
+            let Some(mut batch) = batch.lock().ok().and_then(|mut b| b.take()) else {
                 return;
             };
             let mut gpu = gpu.lock().expect("lyrics renderer");
             if let Some(renderer) = gpu.renderer(glow_painter.gl()) {
-                renderer.draw(glow_painter, &info, batch);
+                renderer.draw(glow_painter, &info, &batch);
+            }
+            drop(gpu);
+            batch.recycle();
+            batch.pool = None;
+            if let Some(pool) = pool.as_ref()
+                && let Ok(mut pool) = pool.lock()
+                && pool.len() < 4
+            {
+                pool.push(batch);
             }
         });
         painter.add(egui::PaintCallback {
@@ -321,6 +376,7 @@ struct Renderer {
     blur: glow::Program,
     kawarp: glow::Program,
     blit: glow::Program,
+    composite: glow::Program,
     vao: Option<glow::VertexArray>,
     vbo: glow::Buffer,
     ebo: glow::Buffer,
@@ -387,22 +443,20 @@ const BLUR_FS: &str = r"
 uniform sampler2D u_source;
 uniform vec2 u_step;
 uniform float u_sigma;
-uniform float u_final;
 VIN vec2 v_uv;
 void main() {
     float sum = 0.0;
     float weights = 0.0;
     int reach = int(ceil(u_sigma * 3.0));
     for (int i = -48; i <= 48; i++) {
-        if (i < -reach || i > reach) continue;
+        if (i > reach) break;
+        if (i < -reach) continue;
         float x = float(i);
         float w = exp(-x * x / (2.0 * u_sigma * u_sigma));
         sum += TEX(u_source, v_uv + u_step * x).a * w;
         weights += w;
     }
-    float a = sum / weights;
-    if (u_final > 0.5) a *= mask_at(gl_FragCoord.y);
-    FRAG = vec4(a);
+    FRAG = vec4(sum / weights);
 }
 ";
 
@@ -412,6 +466,17 @@ uniform vec4 u_rect; // the area in the source's uv
 VIN vec2 v_uv;
 void main() {
     FRAG = vec4(TEX(u_source, mix(u_rect.xy, u_rect.zw, v_uv)).rgb, 1.0);
+}
+";
+
+/// The blurred shadow, upscaled onto the screen: one tap per pixel where the
+/// second blur pass used to run its whole kernel at screen resolution.
+const COMPOSITE_FS: &str = r"
+uniform sampler2D u_source;
+VIN vec2 v_uv;
+void main() {
+    float a = TEX(u_source, v_uv).a;
+    FRAG = vec4(a * mask_at(gl_FragCoord.y));
 }
 ";
 
@@ -572,6 +637,7 @@ impl Renderer {
                 (QUAD_VS, BLUR_FS, &["a_pos"][..]),
                 (QUAD_VS, KAWARP_FS, &["a_pos"][..]),
                 (QUAD_VS, BLIT_FS, &["a_pos"][..]),
+                (QUAD_VS, COMPOSITE_FS, &["a_pos"][..]),
             ] {
                 match program(&gl, vs, fs, attributes) {
                     Some(program) => programs.push(program),
@@ -583,7 +649,13 @@ impl Renderer {
                     }
                 }
             }
-            let [text, blur, kawarp, blit] = [programs[0], programs[1], programs[2], programs[3]];
+            let [text, blur, kawarp, blit, composite] = [
+                programs[0],
+                programs[1],
+                programs[2],
+                programs[3],
+                programs[4],
+            ];
             let vao = gl.create_vertex_array().ok();
             let mut buffers = Vec::new();
             for _ in 0..3 {
@@ -613,6 +685,7 @@ impl Renderer {
                 blur,
                 kawarp,
                 blit,
+                composite,
                 vao,
                 vbo,
                 ebo,
@@ -636,6 +709,7 @@ impl Renderer {
             gl.delete_program(self.blur);
             gl.delete_program(self.kawarp);
             gl.delete_program(self.blit);
+            gl.delete_program(self.composite);
             gl.delete_buffer(self.vbo);
             gl.delete_buffer(self.ebo);
             gl.delete_buffer(self.quad);
@@ -794,7 +868,7 @@ impl Renderer {
         &self,
         mesh: &Mesh,
         atlas: glow::Texture,
-        mesh_atlas: [f32; 2],
+        atlas_size: [f32; 2],
         screen_points: [f32; 2],
     ) {
         let gl = &self.gl;
@@ -811,23 +885,10 @@ impl Renderer {
             );
             gl.active_texture(glow::TEXTURE0);
             gl.bind_texture(glow::TEXTURE_2D, Some(atlas));
-            let (w, h) = if self.atlas_size_query {
-                (
-                    gl.get_tex_level_parameter_i32(glow::TEXTURE_2D, 0, glow::TEXTURE_WIDTH),
-                    gl.get_tex_level_parameter_i32(glow::TEXTURE_2D, 0, glow::TEXTURE_HEIGHT),
-                )
-            } else {
-                (0, 0)
-            };
-            let (w, h) = if w > 0 && h > 0 {
-                (w as f32, h as f32)
-            } else {
-                (mesh_atlas[0], mesh_atlas[1])
-            };
             gl.uniform_2_f32(
                 gl.get_uniform_location(self.text, "u_atlas_size").as_ref(),
-                w,
-                h,
+                atlas_size[0],
+                atlas_size[1],
             );
             gl.uniform_1_i32(gl.get_uniform_location(self.text, "u_atlas").as_ref(), 0);
             gl.bind_buffer(glow::ARRAY_BUFFER, Some(self.vbo));
@@ -858,7 +919,12 @@ impl Renderer {
         }
     }
 
-    fn draw(&mut self, painter: &egui_glow::Painter, info: &egui::PaintCallbackInfo, batch: Batch) {
+    fn draw(
+        &mut self,
+        painter: &egui_glow::Painter,
+        info: &egui::PaintCallbackInfo,
+        batch: &Batch,
+    ) {
         let Some(atlas) = painter.texture(egui::TextureId::default()) else {
             return;
         };
@@ -871,6 +937,20 @@ impl Renderer {
         // SAFETY: egui calls this with its context current and restores its
         // own state after; the framebuffer and viewport are put back here.
         unsafe {
+            // The atlas can grow between frames; ask once, not once per pass.
+            gl.active_texture(glow::TEXTURE0);
+            gl.bind_texture(glow::TEXTURE_2D, Some(atlas));
+            let atlas_size = if self.atlas_size_query {
+                let w = gl.get_tex_level_parameter_i32(glow::TEXTURE_2D, 0, glow::TEXTURE_WIDTH);
+                let h = gl.get_tex_level_parameter_i32(glow::TEXTURE_2D, 0, glow::TEXTURE_HEIGHT);
+                if w > 0 && h > 0 {
+                    [w as f32, h as f32]
+                } else {
+                    batch.atlas
+                }
+            } else {
+                batch.atlas
+            };
             gl.disable(glow::SCISSOR_TEST);
             gl.enable(glow::BLEND);
             gl.blend_equation(glow::FUNC_ADD);
@@ -911,6 +991,22 @@ impl Renderer {
                 if x1 <= x0 || y1 <= y0 {
                     continue;
                 }
+                // The composite only needs the shadow's own box, not the
+                // whole lyrics area: every bucket used to shade the full
+                // clip, which is most of the frame's fill work.
+                let sx0 = clip
+                    .left_px
+                    .max((bounds.left() * ppp - reach).floor() as i32);
+                let sx1 = (clip.left_px + clip.width_px)
+                    .min((bounds.right() * ppp + reach).ceil() as i32);
+                let sy0 = clip
+                    .from_bottom_px
+                    .max((sh as f32 - bounds.bottom() * ppp - reach).floor() as i32);
+                let sy1 = (clip.from_bottom_px + clip.height_px)
+                    .min((sh as f32 - bounds.top() * ppp + reach).ceil() as i32);
+                if sx1 <= sx0 || sy1 <= sy0 {
+                    continue;
+                }
                 gl.enable(glow::SCISSOR_TEST);
                 gl.viewport(0, 0, size.0, size.1);
                 for index in [a, b] {
@@ -930,7 +1026,7 @@ impl Renderer {
                 gl.scissor(x0, y0, x1 - x0, y1 - y0);
                 gl.bind_framebuffer(glow::FRAMEBUFFER, Some(self.targets[a].framebuffer));
                 self.set_mask(self.text, None, ppp, sh as f32);
-                self.draw_mesh(mesh, atlas, batch.atlas, screen_points);
+                self.draw_mesh(mesh, atlas, atlas_size, screen_points);
                 // Across, into the second buffer.
                 gl.bind_framebuffer(glow::FRAMEBUFFER, Some(self.targets[b].framebuffer));
                 self.bind_quad(self.blur);
@@ -947,27 +1043,35 @@ impl Renderer {
                     gl.get_uniform_location(self.blur, "u_sigma").as_ref(),
                     sigma.max(0.01),
                 );
-                gl.uniform_1_f32(gl.get_uniform_location(self.blur, "u_final").as_ref(), 0.0);
-                self.set_mask(self.blur, None, ppp, sh as f32);
                 gl.draw_arrays(glow::TRIANGLE_STRIP, 0, 4);
-                // Down, onto the screen.
-                gl.enable(glow::BLEND);
-                gl.bind_framebuffer(glow::FRAMEBUFFER, painter.intermediate_fbo());
-                gl.viewport(0, 0, screen.0, screen.1);
-                gl.scissor(
-                    clip.left_px,
-                    clip.from_bottom_px,
-                    clip.width_px,
-                    clip.height_px,
-                );
+                // Down, back into the first buffer. The second pass runs at
+                // the buffer's own resolution; doing it while upscaling to
+                // the screen shaded every pixel of the lyrics area once per
+                // bucket with the whole kernel.
+                gl.bind_framebuffer(glow::FRAMEBUFFER, Some(self.targets[a].framebuffer));
                 gl.bind_texture(glow::TEXTURE_2D, Some(self.targets[b].texture));
                 gl.uniform_2_f32(
                     gl.get_uniform_location(self.blur, "u_step").as_ref(),
                     0.0,
                     1.0 / size.1 as f32,
                 );
-                gl.uniform_1_f32(gl.get_uniform_location(self.blur, "u_final").as_ref(), 1.0);
-                self.set_mask(self.blur, batch.mask, ppp, sh as f32);
+                gl.uniform_1_f32(
+                    gl.get_uniform_location(self.blur, "u_sigma").as_ref(),
+                    sigma.max(0.01),
+                );
+                gl.draw_arrays(glow::TRIANGLE_STRIP, 0, 4);
+                // Onto the screen, one bilinear tap per pixel.
+                gl.enable(glow::BLEND);
+                gl.bind_framebuffer(glow::FRAMEBUFFER, painter.intermediate_fbo());
+                gl.viewport(0, 0, screen.0, screen.1);
+                gl.scissor(sx0, sy0, sx1 - sx0, sy1 - sy0);
+                self.bind_quad(self.composite);
+                gl.bind_texture(glow::TEXTURE_2D, Some(self.targets[a].texture));
+                gl.uniform_1_i32(
+                    gl.get_uniform_location(self.composite, "u_source").as_ref(),
+                    0,
+                );
+                self.set_mask(self.composite, batch.mask, ppp, sh as f32);
                 gl.draw_arrays(glow::TRIANGLE_STRIP, 0, 4);
             }
             gl.bind_framebuffer(glow::FRAMEBUFFER, painter.intermediate_fbo());
@@ -984,7 +1088,7 @@ impl Renderer {
             if !batch.text.vertices.is_empty() {
                 gl.use_program(Some(self.text));
                 self.set_mask(self.text, batch.mask, ppp, sh as f32);
-                self.draw_mesh(&batch.text, atlas, batch.atlas, screen_points);
+                self.draw_mesh(&batch.text, atlas, atlas_size, screen_points);
             }
             for i in 0..4 {
                 gl.disable_vertex_attrib_array(i);

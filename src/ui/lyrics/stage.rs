@@ -47,17 +47,24 @@ struct Stage {
     layout_key: u64,
     timeline: Timeline,
     layouts: Vec<LineLayout>,
+    /// Bloom's per-line sweep geometry, kept with the layout so it is not
+    /// rebuilt for every line on every frame.
+    sweeps: Vec<Option<animator::Sweep>>,
     animator: Animator,
     policy: Policy,
     manager: Manager,
     ripple: Ripple,
     anims: Vec<LineAnim>,
     offsets: Vec<f32>,
+    settled: Vec<f32>,
+    tops: Vec<f32>,
+    heights: Vec<f32>,
     footer: f32,
     center: f32,
     last_time: f64,
     still_since: f64,
     atlas_fill: f32,
+    atlas_size: [usize; 2],
     rippling: bool,
 }
 
@@ -112,6 +119,13 @@ fn scale_about(pivot: egui::Pos2, scale: f32) -> TSTransform {
 
 fn shift(x: f32, y: f32) -> TSTransform {
     TSTransform::from_translation(vec2(x, y))
+}
+
+/// Whether this frame must measure the words again. The cache holds until
+/// the column or type changes, or egui rebuilds its font atlas under the
+/// galleys. A rebuilt atlas changes size or lowers its fill ratio.
+fn needs_layout(cached: u64, requested: u64, atlas_reset: bool) -> bool {
+    cached == 0 || cached != requested || atlas_reset
 }
 
 /// Where a syllable grows from: the first of a split word from its right
@@ -249,17 +263,22 @@ pub fn show(
             layout_key: 0,
             timeline: Timeline::build(lyrics, options),
             layouts: Vec::new(),
+            sweeps: Vec::new(),
             animator: Animator::new(config),
             policy: Policy::default(),
             manager: Manager::default(),
             ripple: Ripple::default(),
             anims: Vec::new(),
             offsets: Vec::new(),
+            settled: Vec::new(),
+            tops: Vec::new(),
+            heights: Vec::new(),
             footer: 0.0,
             center: 0.0,
             last_time: time,
             still_since: 0.0,
             atlas_fill: 0.0,
+            atlas_size: [0, 0],
             rippling: false,
         });
     }
@@ -284,8 +303,14 @@ pub fn show(
         wide_duet,
     };
     let fill = ctx.fonts(|f| f.font_atlas_fill_ratio());
-    let atlas_reset = fill + 0.01 < stage.atlas_fill;
+    let atlas_size = ctx.fonts(|f| f.font_image_size());
+    // A rebuild (new fonts, a zoom change, or passing 80% full) starts a
+    // fresh, smaller atlas. Growth also changes the ratio, but re-laying out
+    // on those rare frames is cheap and far safer than keeping a galley whose
+    // atlas coordinates now point at different glyphs.
+    let atlas_reset = atlas_size != stage.atlas_size || fill + 0.0001 < stage.atlas_fill;
     stage.atlas_fill = fill;
+    stage.atlas_size = atlas_size;
     let layout_key = {
         let mut hasher = std::collections::hash_map::DefaultHasher::new();
         (
@@ -298,16 +323,49 @@ pub fn show(
         )
             .hash(&mut hasher);
         (bloom_style, wide_duet).hash(&mut hasher);
+        // A font reload rebuilds the atlas even when its options did not
+        // change: the app installs system fallbacks as it meets new scripts.
+        // Hashing the definitions' shape is cheap and catches that.
+        ctx.fonts(|fonts| {
+            let definitions = fonts.definitions();
+            for name in definitions.font_data.keys() {
+                name.hash(&mut hasher);
+            }
+            for (family, names) in &definitions.families {
+                family.hash(&mut hasher);
+                names.hash(&mut hasher);
+            }
+            let options = fonts.options();
+            (
+                options.max_texture_side,
+                options.font_hinting,
+                options.subpixel_binning,
+            )
+                .hash(&mut hasher);
+        });
         hasher.finish()
     };
-    // Laid out again every frame: egui rebuilds its font atlas now and then,
-    // and a galley kept from before points at glyphs no longer there. Its
-    // own galley cache makes this cheap.
-    let relaid = stage.layout_key != 0 && (stage.layout_key != layout_key || atlas_reset);
-    stage.layouts = layout::layout(ui.painter(), &stage.timeline.lines, kind, &metrics);
-    stage.layout_key = layout_key;
+    // Laid out once per geometry, font or atlas change. egui rebuilds its
+    // font atlas when it passes 80% full or when its fonts are reloaded, and
+    // a galley kept from before that reset points at glyphs no longer there.
+    let first_layout = stage.layout_key == 0;
+    let relaid = needs_layout(stage.layout_key, layout_key, atlas_reset);
     if relaid {
-        stage.manager.relayout();
+        stage.layouts = layout::layout(ui.painter(), &stage.timeline.lines, kind, &metrics);
+        stage.sweeps = if bloom_style {
+            stage
+                .layouts
+                .iter()
+                .zip(&stage.timeline.lines)
+                .map(|(layout, line)| layout::sweep(layout, line))
+                .collect()
+        } else {
+            Vec::new()
+        };
+        stage.layout_key = layout_key;
+        if !first_layout {
+            stage.manager.relayout();
+        }
     }
 
     let now_s = ui.input(|i| i.time);
@@ -337,15 +395,7 @@ pub fn show(
         0
     };
     let (target, motion) = stage.policy.decide(lines, time, lead);
-    let sweeps: Vec<Option<animator::Sweep>> = if bloom_style {
-        layouts
-            .iter()
-            .zip(lines)
-            .map(|(layout, line)| layout::sweep(layout, line))
-            .collect()
-    } else {
-        Vec::new()
-    };
+    let sweeps = &stage.sweeps;
     let hide_blur = stage.manager.hide_blur;
     stage.anims = stage.animator.animate(
         lines,
@@ -362,8 +412,12 @@ pub fn show(
 
     // Where each line is, interludes opening and background vocals folding.
     let n = layouts.len();
-    let mut offsets = vec![0.0_f32; n];
-    let mut settled = vec![0.0_f32; n];
+    let mut offsets = std::mem::take(&mut stage.offsets);
+    offsets.clear();
+    offsets.resize(n, 0.0);
+    let mut settled = std::mem::take(&mut stage.settled);
+    settled.clear();
+    settled.resize(n, 0.0);
     let mut accumulated = 0.0;
     let mut settled_y = 0.0;
     let scroll_time = time + lead;
@@ -523,9 +577,13 @@ pub fn show(
         visible,
     );
     let rippling = if bloom_style {
-        let tops: Vec<f32> = offsets.clone();
-        let heights: Vec<f32> = layouts.iter().map(|l| l.height).collect();
-        stage.ripple.update(
+        let mut tops = std::mem::take(&mut stage.tops);
+        tops.clear();
+        tops.extend_from_slice(&offsets);
+        let mut heights = std::mem::take(&mut stage.heights);
+        heights.clear();
+        heights.extend(layouts.iter().map(|l| l.height));
+        let rippling = stage.ripple.update(
             before,
             stage.manager.scroll,
             scroll_index,
@@ -537,7 +595,10 @@ pub fn show(
             motion == Motion::Snap || reduced_motion,
             stage.manager.hide_blur,
             bloom_ms,
-        )
+        );
+        stage.tops = tops;
+        stage.heights = heights;
+        rippling
     } else {
         false
     };
@@ -594,8 +655,10 @@ pub fn show(
             continue;
         }
         let top = line_top(i);
-        if top < rect.top() - l.height * 3.0 - 200.0 || top > rect.bottom() + l.height * 3.0 + 200.0
-        {
+        // The mask is fully transparent within `look.mask` points of the
+        // edge, and a shadow reaches at most about three sigmas (well under
+        // 64 points) past its line. Anything beyond that cannot show.
+        if top + l.height < rect.top() - 64.0 || top > rect.bottom() + 64.0 {
             continue;
         }
         let x = rect.left() + l.start_x();
@@ -932,14 +995,19 @@ pub fn show(
     stage.last_time = time;
     if now.playing {
         if low {
-            ctx.request_repaint_after(std::time::Duration::from_millis(33));
+            // Low-performance mode has no blur or glow to carry, so half the
+            // display rate is enough; this helper asks for the real 33 ms.
+            theme::repaint_after(&ctx, std::time::Duration::from_millis(33));
         } else {
-            ctx.request_repaint();
+            // Half a 60 Hz interval, so egui's prediction subtraction lands
+            // on the next vsync rather than one frame later.
+            ctx.request_repaint_after(std::time::Duration::from_millis(8));
         }
     } else if moving || now_s - stage.still_since < 2.5 {
-        ctx.request_repaint();
+        ctx.request_repaint_after(std::time::Duration::from_millis(8));
     }
     stage.offsets = offsets;
+    stage.settled = settled;
 
     let footer = (n > 0).then(|| {
         let top = rect.top() + center + scroll + footer_start + row_offset(n);
@@ -1036,6 +1104,23 @@ fn paint_notes(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_cached_layout_survives_until_the_type_or_atlas_changes() {
+        assert!(needs_layout(0, 42, false), "the first frame lays out");
+        assert!(
+            !needs_layout(42, 42, false),
+            "an unchanged frame keeps its layout"
+        );
+        assert!(
+            needs_layout(42, 43, false),
+            "a new column or size measures again"
+        );
+        assert!(
+            needs_layout(42, 42, true),
+            "an atlas rebuild invalidates its galleys"
+        );
+    }
 
     #[test]
     fn split_words_grow_from_their_seams() {

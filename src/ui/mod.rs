@@ -12,6 +12,8 @@ mod keys;
 pub mod library;
 pub mod login;
 pub(crate) mod lyrics;
+#[cfg(feature = "demo")]
+pub use lyrics::enable_frame_hud;
 pub mod new_releases;
 pub mod player_bar;
 mod prerelease;

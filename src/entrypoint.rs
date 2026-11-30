@@ -78,6 +78,11 @@ struct Cli {
     #[arg(long, value_name = "PATH")]
     demo_shot: Option<std::path::PathBuf>,
 
+    /// Show the lyrics frame-time readout while the demo runs.
+    #[cfg(feature = "demo")]
+    #[arg(long, requires = "demo")]
+    demo_hud: bool,
+
     /// How long to let cover art download before the shot is taken.
     #[cfg(feature = "demo")]
     #[arg(long, value_name = "MS", default_value_t = 6000)]
@@ -611,6 +616,9 @@ pub(crate) fn run() -> eframe::Result<()> {
         if let Some(locale) = cli.demo_language {
             app.settings.language = spotifast::settings::LanguageChoice::Locale(locale);
             app.locale = locale;
+        }
+        if cli.demo_hud {
+            spotifast::ui::enable_frame_hud();
         }
     }
     #[cfg(feature = "demo")]

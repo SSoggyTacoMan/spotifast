@@ -19,11 +19,19 @@ mod animator;
 mod backdrop;
 mod bloom;
 mod gpu;
+#[cfg(any(debug_assertions, feature = "demo"))]
+mod hud;
 mod layout;
 mod motion;
 mod scroll;
 mod stage;
 mod timeline;
+
+/// Shows the lyrics frame-time readout in a demo build, for performance work.
+#[cfg(feature = "demo")]
+pub fn enable_frame_hud() {
+    hud::enable();
+}
 
 #[cfg(test)]
 pub use stage::drawn;
@@ -136,7 +144,14 @@ fn lyrics_view(app: &mut App, ui: &mut egui::Ui, rect: Rect, id: &str, look: sta
     let clip = ui.clip_rect().intersect(rect);
     let mut view = ui.new_child(UiBuilder::new().max_rect(rect));
     view.set_clip_rect(clip);
+    #[cfg(any(debug_assertions, feature = "demo"))]
+    let started = std::time::Instant::now();
     let shown = stage::show(app, &mut view, rect, id, &lyrics, look);
+    #[cfg(any(debug_assertions, feature = "demo"))]
+    {
+        hud::frame(ui.ctx(), started.elapsed());
+        hud::paint(ui, rect);
+    }
     if app.settings.lyrics_show_credits
         && let Some(footer) = shown.footer
         && footer.top() < rect.bottom()

@@ -340,10 +340,10 @@ pub fn paint(app: &App, ui: &egui::Ui, rect: Rect, filter: (f32, f32)) -> bool {
     let crossfading = backdrop.since.is_some();
     drop(backdrop);
     if crossfading || (!low && playing && !reduced) {
-        ctx.request_repaint();
+        ctx.request_repaint_after(std::time::Duration::from_millis(8));
     } else if !low && !reduced {
         // Paused, a tenth of the speed: 20 frames a second look the same.
-        ctx.request_repaint_after(std::time::Duration::from_millis(50));
+        crate::theme::repaint_after(&ctx, std::time::Duration::from_millis(50));
     }
     true
 }
