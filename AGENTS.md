@@ -3,6 +3,48 @@
 Follow `CONTRIBUTING.md`; it is the canonical product and contribution policy.
 These instructions add implementation constraints for coding agents.
 
+## Fork notes
+
+This repository is the Spicy Lyrics fork of Spotifast. It is AGPL-3.0-only;
+unchanged upstream code keeps its MIT notice (`LICENSE`,
+`THIRD_PARTY_NOTICES.md`). Do not revert the license commits or drop the
+Spicy Lyrics credit. `origin` is `SSoggyTacoMan/spotifast`; `upstream` is
+`crmne/spotifast`.
+
+The fork's lyrics renderer in `src/ui/lyrics/` is a port of Spicy Lyrics
+Mobile, not upstream Spotifast's renderer. In the author's workspace, the
+Kotlin reference is `ref/mobile/`, the TypeScript reference is `ref/desktop/`
+and QA captures live in `shots/`, all beside this repository and not tracked
+here; compare looks with `ref/mobile`, not with upstream. The upstream 0.17.2
+sync is a merge commit (`572cec7`); do not rebase or rewrite published history.
+
+`LYRICS-PROMPT-V2.md` beside this repository is the current lyrics spec and
+acceptance checklist; `LYRICS-FIX-PROMPT.md` is superseded.
+
+The interface has three lyrics views:
+- The player-bar cover opens the Now Playing panel, with the lyrics card
+  underneath.
+- The microphone button or `L` opens the Lyrics view, with the sidebar and
+  the Now Playing column beside the words.
+- Expand or `F` opens full screen.
+
+`lyrics_split_view` and `lyrics_now_playing_header` are retired from the
+interface but stay in `Settings` so older settings files load. Do not read
+them for layout.
+
+The stage re-lays out every frame deliberately: egui rebuilds its font atlas
+now and then, and a galley cached across that reset points at missing glyphs.
+Any layout cache must invalidate on an atlas reset (`src/ui/lyrics/stage.rs`).
+Lyrics performance is still open; measure before claiming a frame rate.
+
+Demo builds accept `--demo`, `--demo-show` and `--demo-shot`. The demo UI
+tests in `src/demo.rs` are `#[cfg(feature = "demo")]`, so run them with
+`--all-features`. Useful lyrics surfaces: `lyrics-now-playing`,
+`lyrics-now-playing-open`, `lyrics-fullscreen-view`. Demo mode never writes
+settings. Keep review captures out of the repository.
+
+Do not touch the winamp, MilkDrop or skin systems for lyrics work.
+
 ## Product boundaries
 
 - Keep Spotifast a small native Spotify client. Do not add a browser engine,
