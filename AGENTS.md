@@ -15,8 +15,8 @@ The fork's lyrics renderer in `src/ui/lyrics/` is a port of Spicy Lyrics
 Mobile, not upstream Spotifast's renderer. In the author's workspace, the
 Kotlin reference is `ref/mobile/`, the TypeScript reference is `ref/desktop/`
 and QA captures live in `shots/`, all beside this repository and not tracked
-here; compare looks with `ref/mobile`, not with upstream. The upstream 0.17.2
-sync is a merge commit (`572cec7`); do not rebase or rewrite published history.
+here; compare looks with `ref/mobile`, not with upstream. The upstream 0.17.3
+sync is a merge commit (`b17871e`); do not rebase or rewrite published history.
 
 `LYRICS-PROMPT-V2.md` beside this repository is the current lyrics spec and
 acceptance checklist; `LYRICS-FIX-PROMPT.md` is superseded.
