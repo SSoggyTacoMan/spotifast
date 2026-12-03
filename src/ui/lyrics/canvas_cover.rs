@@ -91,6 +91,23 @@ fn cover_uv(source_aspect: f32, target_aspect: f32) -> Rect {
     }
 }
 
+/// Whether the current track has a Canvas frame to show, or is holding the
+/// last one while the next loads, so a view can lay out its tall stage.
+pub fn ready(app: &App, ctx: &egui::Context) -> bool {
+    let Some(now) = app.now_playing() else {
+        return false;
+    };
+    let wanted =
+        app.settings.lyrics_canvas && !app.settings.lyrics_low_performance && !app.motion.reduced();
+    if !wanted {
+        return false;
+    }
+    let state = shared(ctx);
+    let state = state.lock().expect("canvas cover");
+    state.track.as_deref() == Some(now.uri.as_str())
+        && (state.texture.is_some() || state.held.is_some())
+}
+
 fn paint_with(app: &App, ui: &egui::Ui, rect: Rect, radius: f32, target_aspect: f32) {
     if !ui.is_rect_visible(rect) {
         return;

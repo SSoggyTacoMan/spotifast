@@ -6,7 +6,7 @@ msgstr ""
 "Project-Id-Version: Spotifast\n"
 "Report-Msgid-Bugs-To: https://github.com/crmne/spotifast/issues/new?"
 "template=translation.yml\n"
-"POT-Creation-Date: 2026-12-03 21:42+0100\n"
+"POT-Creation-Date: 2026-12-03 22:31+0100\n"
 "PO-Revision-Date: 2026-09-09 13:30+0000\n"
 "Last-Translator: Spotifast contributors\n"
 "Language-Team: Simplified Chinese\n"
@@ -296,11 +296,11 @@ msgstr "关闭循环"
 msgid "Playback position (%)"
 msgstr "播放进度 (%)"
 
-#: src/ui/player_bar.rs:977 src/ui/lyrics/mod.rs:845
+#: src/ui/player_bar.rs:977 src/ui/lyrics/mod.rs:864
 msgid "Leave full screen (Esc)"
 msgstr "退出全屏 (Esc)"
 
-#: src/ui/player_bar.rs:979 src/ui/lyrics/mod.rs:254 src/ui/lyrics/mod.rs:859
+#: src/ui/player_bar.rs:979 src/ui/lyrics/mod.rs:254 src/ui/lyrics/mod.rs:878
 #: src/ui/keys.rs:306
 msgid "Full screen lyrics"
 msgstr "全屏歌词"
@@ -344,7 +344,7 @@ msgid "Recent"
 msgstr "最近播放"
 
 #: src/ui/queue.rs:92 src/ui/queue.rs:241 src/ui/lyrics/mod.rs:501
-#: src/ui/lyrics/mod.rs:852 src/ui/friends.rs:69 src/ui/mod.rs:699
+#: src/ui/lyrics/mod.rs:871 src/ui/friends.rs:69 src/ui/mod.rs:699
 #: src/window.rs:35
 msgid "Close"
 msgstr "关闭"
@@ -446,7 +446,7 @@ msgstr "纯音乐"
 msgid "No timed lyrics for this track."
 msgstr "这首歌没有同步歌词。"
 
-#: src/ui/lyrics/mod.rs:260 src/ui/lyrics/mod.rs:870
+#: src/ui/lyrics/mod.rs:260 src/ui/lyrics/mod.rs:889
 msgid "Lyrics settings"
 msgstr ""
 
@@ -475,19 +475,19 @@ msgstr ""
 msgid "Remove from Liked Songs"
 msgstr "从已点赞的歌曲中移除"
 
-#: src/ui/lyrics/mod.rs:1047
+#: src/ui/lyrics/mod.rs:1066
 msgid "Source unknown"
 msgstr ""
 
-#: src/ui/lyrics/mod.rs:1054
+#: src/ui/lyrics/mod.rs:1073
 msgid "Uploaded by"
 msgstr ""
 
-#: src/ui/lyrics/mod.rs:1057
+#: src/ui/lyrics/mod.rs:1076
 msgid "Made by"
 msgstr ""
 
-#: src/ui/lyrics/mod.rs:1093
+#: src/ui/lyrics/mod.rs:1112
 #, rust-format
 msgid "Written by {names}"
 msgstr ""
@@ -2006,8 +2006,8 @@ msgstr ""
 
 #: src/ui/settings.rs:1860
 msgid ""
-"Play the song's Canvas behind the lyrics and in the Now Playing column. The "
-"track ID is sent to Spicy Lyrics' Canvas service."
+"Play the song's Canvas behind the lyrics, in the Now Playing column, and in "
+"fullscreen. The track ID is sent to Spicy Lyrics' Canvas service."
 msgstr ""
 
 #: src/ui/settings.rs:2090

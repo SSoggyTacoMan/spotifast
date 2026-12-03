@@ -1857,7 +1857,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
             gettext(locale, "Spotify Canvas"),
             gettext(
                 locale,
-                "Play the song's Canvas behind the lyrics and in the Now Playing column. The track ID is sent to Spicy Lyrics' Canvas service.",
+                "Play the song's Canvas behind the lyrics, in the Now Playing column, and in fullscreen. The track ID is sent to Spicy Lyrics' Canvas service.",
             ),
         ),
     ];

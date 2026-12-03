@@ -776,19 +776,38 @@ fn fullscreen_page(app: &mut App, ui: &mut egui::Ui, rect: Rect) {
     } else {
         page.left() + (w - bar) / 2.0
     };
-    let art_top = page.top() + h * 0.5 - bar * 0.6;
-    let art = Rect::from_min_size(pos2(left, art_top), vec2(bar, bar));
-    cover(app, ui, art, 0.02);
-    // The song's text under it, as on desktop: 3% of the cover, the name
-    // 2.25 times, the artists 1.5.
+    // The song's text under the cover, as on desktop: 3% of the cover, the
+    // name 2.25 times, the artists 1.5.
     let base = (bar * 0.03).clamp(8.0, 38.4);
-    let text = Rect::from_min_size(
-        pos2(art.left(), art.bottom() + bar * 0.05),
-        vec2(bar, base * 2.25 * 1.2 + base * 1.5 * 1.4),
+    let text_h = base * 2.25 * 1.2 + base * 1.5 * 1.4;
+    let gap = bar * 0.05;
+    // A Canvas gets the references' portrait stage with the song under it;
+    // the square cover returns when the song has none. The change is eased,
+    // so a track that gains a Canvas does not jump.
+    let stage = ui.ctx().animate_value_with_time(
+        egui::Id::new("lyrics-canvas-stage"),
+        if canvas_cover::ready(app, ui.ctx()) {
+            1.0
+        } else {
+            0.0
+        },
+        0.35,
     );
+    let tall_h = (page.height() - text_h - gap - 24.0).max(bar);
+    let tall_w = (tall_h * 9.0 / 16.0).min(bar);
+    let art_w = bar + (tall_w - bar) * stage;
+    let art_h = bar + (tall_h - bar) * stage;
+    let block = art_h + gap + text_h;
+    let art_top = page.top() + (page.height() - block) / 2.0;
+    let art = Rect::from_min_size(
+        pos2(left + (bar - art_w) / 2.0, art_top),
+        vec2(art_w, art_h),
+    );
+    cover(app, ui, art, 0.02);
+    let text = Rect::from_min_size(pos2(art.left(), art.bottom() + gap), vec2(art_w, text_h));
     song_text(app, ui, text, base * 2.25, base * 1.5, Align::Center, false);
     if !words {
-        let below = Rect::from_min_size(pos2(art.left(), text.bottom() + 12.0), vec2(bar, 120.0));
+        let below = Rect::from_min_size(pos2(art.left(), text.bottom() + 12.0), vec2(art_w, 120.0));
         let mut note = ui.new_child(
             UiBuilder::new()
                 .max_rect(below)
@@ -894,7 +913,7 @@ fn cover(app: &mut App, ui: &mut egui::Ui, rect: Rect, corner: f32) {
         rect,
         radius,
     );
-    canvas_cover::paint(app, ui, rect, radius);
+    canvas_cover::paint_fill(app, ui, rect, radius);
     let art = now.art_url.is_some() || now.art_small.is_some();
     cover_opens_immersive(app, ui, rect, art);
 }

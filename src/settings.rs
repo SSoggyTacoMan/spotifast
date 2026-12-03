@@ -523,8 +523,8 @@ pub struct Settings {
     /// Blur lines by their distance from the one being sung.
     #[serde(default = "default_true")]
     pub lyrics_distance_blur: bool,
-    /// Show the playing track's Spotify Canvas behind the lyrics and in the
-    /// Now Playing column.
+    /// Show the playing track's Spotify Canvas behind the lyrics, in the Now
+    /// Playing column, and in fullscreen.
     #[serde(default = "default_true")]
     pub lyrics_canvas: bool,
     /// Timing offset in milliseconds, negative is early (-500..=500).

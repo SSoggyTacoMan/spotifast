@@ -75,7 +75,8 @@ Spotifast connects only to the services below.
   Spotify ID to Spicy Lyrics' Canvas service at
   `regional.canvasstore.slnode.spicylyrics.org`. It answers with the track's
   Canvas MP4 URL, which is downloaded from Spotify's `canvaz.scdn.co` and
-  decoded locally to play behind the words and in the Now Playing column; no
+  decoded locally to play behind the words, in the Now Playing column, and in
+  fullscreen; no
   account data is sent. Answers, including "no Canvas", are remembered for 24
   hours. A failed lookup is retried once, then pauses before asking again.
 - **AMLL TTML DB.** The track's artist and title go to
