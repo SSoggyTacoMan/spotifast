@@ -16,8 +16,8 @@ them in that file also includes them in existing binary package payloads.
 | [@kawarp/core](https://github.com/better-lyrics/kawarp) 1.2.2, Copyright (c) 2026 Better Lyrics | Via Mobile's fused shader and blur implementation | Artwork preparation and the animated background, adapted to GLSL/OpenGL | MIT |
 | [cubic-spline](https://github.com/morganherlocker/cubic-spline), Copyright (c) 2014 Morgan Herlocker | Via Mobile's spline implementation | Natural cubic interpolation used by word and letter animation | MIT |
 | [spr](https://github.com/Fraktality/spr), Copyright (c) 2023 Fractality | Via Mobile's spring implementation | Damped spring simulation | MIT |
-| [OpenH264](https://github.com/cisco/openh264), Copyright (c) Cisco | Used through the `openh264` crate | H.264 decoding for the Spotify Canvas background | BSD-2-Clause |
-| [mp4](https://github.com/alfg/mp4-rust), Copyright (c) 2016 Alfred Gutierrez | Used directly | MP4 demuxing for the Spotify Canvas background | MIT |
+| [OpenH264](https://github.com/cisco/openh264), Copyright (c) Cisco | Used through the `openh264` crate | H.264 decoding for the Spotify Canvas background and cover | BSD-2-Clause |
+| [mp4](https://github.com/alfg/mp4-rust), Copyright (c) 2016 Alfred Gutierrez | Used directly | MP4 demuxing for the Spotify Canvas background and cover | MIT |
 
 The Rust port lives in `src/ui/lyrics/`. This is source-derived behavior, not
 a claim of pixel-perfect or frame-by-frame parity with the reference apps.

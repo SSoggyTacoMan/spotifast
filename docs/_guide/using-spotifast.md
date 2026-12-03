@@ -895,9 +895,10 @@ with the song's writers.
 
 Behind the words, the cover is blurred and warped by Kawarp, Spicy's moving
 background, and follows the song's energy. With **Spotify Canvas** on (the
-default), a track that has one plays its looping Canvas there instead. The
-track ID is sent to Spicy Lyrics' Canvas service; turn it off in the lyrics
-settings.
+default), a track that has one plays its looping Canvas there instead, and
+the same loop fills the Now Playing column's tall card and the square
+covers. The track ID is sent to Spicy Lyrics' Canvas service; turn it off in
+the lyrics settings.
 
 The expand button in the Lyrics view, the Now playing panel or at the right of
 the player bar, or **F** when no text field has focus, opens lyrics in full

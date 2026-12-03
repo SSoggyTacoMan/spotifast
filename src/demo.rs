@@ -84,6 +84,11 @@ const TRACKS: &[&str] = &[
     "Kaleidoscope",
 ];
 
+/// A real track with a Spotify Canvas, for demo shots of the moving
+/// background and the cover player.
+#[cfg(feature = "demo")]
+const CANVAS_TRACK: &str = "4LRPiXqCikLlN15c3yImP7";
+
 /// Invented Hebrew and Arabic titles for `--demo-show rtl`: whole lines,
 /// lines mixed with English, numbers, brackets, and punctuation.
 #[cfg(feature = "demo")]
@@ -2096,7 +2101,6 @@ pub fn apply_flags(app: &mut App, page: Option<&str>, show: Option<&str>) {
                 // A real track with a Spotify Canvas, for checking the moving
                 // background. The sample words and cover stay fake.
                 if surface == "lyrics-canvas" {
-                    const CANVAS_TRACK: &str = "4LRPiXqCikLlN15c3yImP7";
                     app.show_lyrics_panel = true;
                     app.show_now_playing_panel = true;
                     if let Some(remote) = &mut app.remote
@@ -2161,7 +2165,8 @@ pub fn apply_flags(app: &mut App, page: Option<&str>, show: Option<&str>) {
             // a chosen size, which a real full screen would override.
             "lyrics-fullscreen-view"
             | "lyrics-fullscreen-instrumental"
-            | "lyrics-words-fullscreen-view" => {
+            | "lyrics-words-fullscreen-view"
+            | "lyrics-fullscreen-canvas" => {
                 app.lyrics_uri = app.now_playing().map(|now| now.uri);
                 let mut lyrics = if surface == "lyrics-words-fullscreen-view" {
                     word_sample_lyrics()
@@ -2172,6 +2177,15 @@ pub fn apply_flags(app: &mut App, page: Option<&str>, show: Option<&str>) {
                 app.lyrics = Loadable::Loaded(Some(lyrics));
                 app.lyrics_following = true;
                 app.show_lyrics_panel = true;
+                // A real track with a Canvas, for the cover player in full
+                // screen; the sample words and cover stay fake.
+                if surface == "lyrics-fullscreen-canvas"
+                    && let Some(remote) = &mut app.remote
+                    && let Some(PlayableItem::Track(track)) = &mut remote.state.item
+                {
+                    track.id = Some(CANVAS_TRACK.into());
+                    track.uri = format!("spotify:track:{CANVAS_TRACK}");
+                }
                 // Sit inside the sung line here too, so the fill is visible
                 // part way through a word rather than almost done.
                 if let Some(remote) = &mut app.remote {

@@ -1,7 +1,11 @@
 //! Spicy Lyrics' dynamic background: the cover blurred small, warped by
 //! moving noise and stretched over the page (a port of @kawarp/core as
-//! Spicy Lyrics Mobile runs it). The blur runs off the UI thread once per
-//! cover; each frame is one shader pass on the graphics card.
+//! Spicy Lyrics Mobile runs it). A track with a Canvas fades Kawarp out for
+//! the canvas's own blurred, graded ambient, as Mobile's CanvasBackdrop and
+//! the desktop extension's Canvas Ambient do, and Kawarp comes back when the
+//! track has none. The blur runs off the UI thread once per cover; each frame
+//! is one shader pass on the graphics card, or one stretched texture for the
+//! canvas ambient.
 
 use std::sync::{Arc, Mutex};
 
@@ -75,8 +79,8 @@ pub struct Backdrop {
     canvas_track: Option<String>,
     canvas_pending: Option<std::sync::mpsc::Receiver<Option<crate::canvas::BlurredVideo>>>,
     video: Option<VideoFrames>,
-    /// When the current Canvas began fading in from the cover.
-    video_since: Option<f64>,
+    /// How far the Canvas ambient has replaced Kawarp (0..1).
+    ambient: f32,
 }
 
 /// A decoded Canvas loop on the graphics card. The texture is updated in
@@ -124,13 +128,15 @@ impl Backdrop {
         }
         if self.canvas_track.as_deref() != track {
             self.canvas_track = track.map(str::to_owned);
-            self.video = None;
-            self.video_since = None;
+            // Keep the last loop while the next track's answer comes in, so
+            // the ambient does not flash back to Kawarp between songs.
             self.canvas_pending = None;
             let Some(track_id) = track_id.filter(|id| crate::canvas::is_track_id(id)) else {
+                self.clear_video();
                 return;
             };
             if !app.settings.lyrics_canvas {
+                self.clear_video();
                 return;
             }
             let (tx, rx) = std::sync::mpsc::channel();
@@ -159,12 +165,16 @@ impl Backdrop {
             match rx.try_recv() {
                 Ok(video) => {
                     self.canvas_pending = None;
-                    if let Some(video) = video {
-                        self.start_video(ctx, video);
+                    match video {
+                        Some(video) => self.start_video(ctx, video),
+                        None => self.clear_video(),
                     }
                 }
                 Err(std::sync::mpsc::TryRecvError::Empty) => {}
-                Err(std::sync::mpsc::TryRecvError::Disconnected) => self.canvas_pending = None,
+                Err(std::sync::mpsc::TryRecvError::Disconnected) => {
+                    self.canvas_pending = None;
+                    self.clear_video();
+                }
             }
         }
         let Some(rx) = &self.pending else { return };
@@ -183,6 +193,14 @@ impl Backdrop {
                 self.next = Some(texture);
                 self.since = Some(now);
             }
+        }
+    }
+
+    /// Drops the loop's frames but keeps its last texture, so the ambient
+    /// fades out over the last frame instead of cutting.
+    fn clear_video(&mut self) {
+        if let Some(video) = &mut self.video {
+            video.frames.clear();
         }
     }
 
@@ -208,7 +226,6 @@ impl Backdrop {
             clock: 0.0,
             index: 0,
         });
-        self.video_since = None;
     }
 
     fn blend(&mut self, now: f64) -> f32 {
@@ -246,8 +263,7 @@ pub fn paint(app: &App, ui: &egui::Ui, rect: Rect, filter: (f32, f32)) -> bool {
     backdrop.want(&ctx, app, uri.as_deref(), track, track_id);
     backdrop.receive(&ctx, now);
     if !app.settings.lyrics_canvas {
-        backdrop.video = None;
-        backdrop.video_since = None;
+        backdrop.clear_video();
         backdrop.canvas_pending = None;
         backdrop.canvas_track = None;
     }
@@ -311,35 +327,48 @@ pub fn paint(app: &App, ui: &egui::Ui, rect: Rect, filter: (f32, f32)) -> bool {
         }
         video.texture.as_ref().map(egui::TextureHandle::id)
     });
-    let blend = backdrop.blend(now);
-    let current = backdrop.current.as_ref().map_or(black, |t| t.id());
-    let next = backdrop.next.as_ref().map_or(black, |t| t.id());
-    let (current, next, blend) = match video_frame {
-        Some(frame) => {
-            let started = *backdrop.video_since.get_or_insert(now);
-            let f = ((now - started) / 0.6).clamp(0.0, 1.0);
-            let eased = (0.5 - 0.5 * (f * std::f64::consts::PI).cos()) as f32;
-            if eased >= 1.0 {
-                (frame, frame, 1.0)
-            } else {
-                (current, frame, eased)
-            }
-        }
-        None => (current, next, blend),
-    };
-    super::gpu::background(
-        &ui.painter().with_clip_rect(rect),
-        rect,
-        current,
-        next,
-        backdrop.time,
-        blend,
-        scale,
-        filter,
-    );
+    let video_texture = backdrop
+        .video
+        .as_ref()
+        .and_then(|video| video.texture.as_ref().map(egui::TextureHandle::id));
+    // The references crossfade Kawarp out while the Canvas ambient covers
+    // it, and hold Kawarp still underneath. Skip the full-screen shader once
+    // the ambient is opaque.
+    let target = if video_frame.is_some() { 1.0 } else { 0.0 };
+    backdrop.ambient += (target - backdrop.ambient) * ease(dt, 0.45);
+    if (target - backdrop.ambient).abs() < 0.001 {
+        backdrop.ambient = target;
+    }
+    let mixing = (target - backdrop.ambient).abs() > 0.001;
+    if backdrop.ambient < 1.0 {
+        let blend = backdrop.blend(now);
+        let current = backdrop.current.as_ref().map_or(black, |t| t.id());
+        let next = backdrop.next.as_ref().map_or(black, |t| t.id());
+        super::gpu::background(
+            &ui.painter().with_clip_rect(rect),
+            rect,
+            current,
+            next,
+            backdrop.time,
+            blend,
+            scale,
+            filter,
+        );
+    }
+    if let Some(frame) = video_texture
+        && backdrop.ambient > 0.0
+    {
+        let tint = Color32::from_white_alpha((backdrop.ambient * 255.0) as u8);
+        ui.painter().with_clip_rect(rect).image(
+            frame,
+            rect,
+            Rect::from_min_max(egui::pos2(0.0, 0.0), egui::pos2(1.0, 1.0)),
+            tint,
+        );
+    }
     let crossfading = backdrop.since.is_some();
     drop(backdrop);
-    if crossfading || (!low && playing && !reduced) {
+    if crossfading || mixing || (!low && playing && !reduced) {
         ctx.request_repaint_after(std::time::Duration::from_millis(8));
     } else if !low && !reduced {
         // Paused, a tenth of the speed: 20 frames a second look the same.

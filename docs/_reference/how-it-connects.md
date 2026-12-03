@@ -288,7 +288,8 @@ song whose audio does not arrive is skipped as before.
   title, album, and length to [lrclib.net](https://lrclib.net). With Spotify
   Canvas on (the default), the lyrics view sends the playing track's Spotify
   ID to Spicy Lyrics' Canvas service and downloads the returned MP4 from
-  Spotify; turn it off in the lyrics settings. It also checks
+  Spotify; the loop plays behind the words and in the Now Playing column. Turn
+  it off in the lyrics settings. It also checks
   api.github.com once a day for updates. You can turn off automatic checks in
   Settings, or request one there at any time. On macOS, **Check for Updates**
   is also in the application menu. On a connection the system reports as

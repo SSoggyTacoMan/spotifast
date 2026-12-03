@@ -435,7 +435,7 @@ main fields are:
 | `lyrics_style` | `spring` | Look: `spring` or `bloom`. Older `spicy` and `minimal` read as `spring`, and `apple_music` as `bloom` |
 | `lyrics_glow` | `true` | Soft glow around the sung word, letters and interlude dots |
 | `lyrics_distance_blur` | `true` | Fade lines away from the sung line |
-| `lyrics_canvas` | `true` | Use the song's Spotify Canvas as the moving background; the track ID is sent to Spicy Lyrics' Canvas service |
+| `lyrics_canvas` | `true` | Use the song's Spotify Canvas as the moving background and in the Now Playing column; the track ID is sent to Spicy Lyrics' Canvas service |
 | `lyrics_offset_ms` | `0` | Shift lyrics timing, in milliseconds, -500 to 500 |
 | `lyrics_windowed_fullscreen` | `true` | Fill the app window instead of entering the system's full screen |
 | `lyrics_split_view` | `false` | Ignored; full screen no longer keeps the sidebar and Now Playing column. Kept so older settings files load |

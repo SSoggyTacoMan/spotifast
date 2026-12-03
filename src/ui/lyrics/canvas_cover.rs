@@ -1,0 +1,251 @@
+//! The song's Spotify Canvas on the now-playing cover and the tall Now
+//! Playing column. The same switch that lets Kawarp use the loop behind the
+//! words turns it on, and a track without one keeps its still cover.
+
+use std::sync::mpsc::Receiver;
+use std::sync::{Arc, Mutex};
+
+use egui::{Color32, CornerRadius, Rect, TextureHandle, pos2};
+
+use crate::app::App;
+
+/// How long the loop takes to replace the still cover.
+const FADE_S: f64 = 0.6;
+/// How often to repaint while the loop plays; frames arrive at their own rate.
+const FRAME_MS: u64 = 10;
+
+/// Where the track's Canvas lookup stands.
+enum Lookup {
+    /// Nothing asked for this track yet.
+    Idle,
+    /// The Canvas service is being asked.
+    UrlPending,
+    /// The MP4 is being downloaded and its player started.
+    StreamPending,
+    /// No Canvas, or it could not be read: the still cover stays.
+    None,
+}
+
+impl Default for Lookup {
+    fn default() -> Self {
+        Self::Idle
+    }
+}
+
+enum Reply {
+    Url(Option<String>),
+    Stream(Option<crate::canvas::Stream>),
+}
+
+#[derive(Default)]
+struct State {
+    /// The track the answers belong to.
+    track: Option<String>,
+    lookup: Lookup,
+    pending: Option<Receiver<Reply>>,
+    stream: Option<crate::canvas::Stream>,
+    texture: Option<TextureHandle>,
+    /// The last loop, held under the next one until it has faded in.
+    held: Option<TextureHandle>,
+    /// When the current loop was first shown, for its fade in.
+    since: Option<f64>,
+}
+
+type Shared = Arc<Mutex<State>>;
+
+fn shared(ctx: &egui::Context) -> Shared {
+    ctx.data_mut(|data| {
+        data.get_temp_mut_or_insert_with(egui::Id::new("lyrics-canvas-cover"), || {
+            Arc::new(Mutex::new(State::default()))
+        })
+        .clone()
+    })
+}
+
+/// Paints the track's Canvas over an already painted still cover, cropped to
+/// the cover's square. Falls back silently: the caller's cover stays when
+/// there is no loop.
+pub fn paint(app: &App, ui: &egui::Ui, rect: Rect, radius: f32) {
+    paint_with(app, ui, rect, radius, 1.0);
+}
+
+/// Paints the loop filling `rect` at its own portrait shape, cropped like a
+/// background image. The Now Playing column uses it for its tall card.
+pub fn paint_fill(app: &App, ui: &egui::Ui, rect: Rect, radius: f32) {
+    if rect.height() > 0.0 {
+        paint_with(app, ui, rect, radius, rect.width() / rect.height());
+    }
+}
+
+/// The part of a frame a rect shows: cover, not contain, with the overflow a
+/// little above centre.
+fn cover_uv(source_aspect: f32, target_aspect: f32) -> Rect {
+    if source_aspect > target_aspect {
+        let visible = target_aspect / source_aspect;
+        let inset = (1.0 - visible) / 2.0;
+        Rect::from_min_max(pos2(inset, 0.0), pos2(1.0 - inset, 1.0))
+    } else {
+        let visible = source_aspect / target_aspect;
+        let inset = (1.0 - visible) * 0.4;
+        Rect::from_min_max(pos2(0.0, inset), pos2(1.0, 1.0 - inset))
+    }
+}
+
+fn paint_with(app: &App, ui: &egui::Ui, rect: Rect, radius: f32, target_aspect: f32) {
+    if !ui.is_rect_visible(rect) {
+        return;
+    }
+    let ctx = ui.ctx().clone();
+    let shared = shared(&ctx);
+    let mut state = shared.lock().expect("canvas cover");
+    let now = ui.input(|input| input.time);
+    let Some(now_playing) = app.now_playing() else {
+        return;
+    };
+    let wanted =
+        app.settings.lyrics_canvas && !app.settings.lyrics_low_performance && !app.motion.reduced();
+    if state.track.as_deref() != Some(now_playing.uri.as_str()) {
+        // Hold the last canvas while the next track's answer comes in, as
+        // the references do, instead of flashing back to the still cover.
+        state.track = Some(now_playing.uri.clone());
+        state.lookup = Lookup::Idle;
+        state.pending = None;
+        state.stream = None;
+        state.since = None;
+        if let Some(texture) = state.texture.take() {
+            state.held = Some(texture);
+        }
+    }
+    if !wanted {
+        let track = state.track.clone();
+        *state = State {
+            track,
+            ..Default::default()
+        };
+        return;
+    }
+    if matches!(state.lookup, Lookup::Idle) {
+        match now_playing
+            .id
+            .as_deref()
+            .filter(|id| crate::canvas::is_track_id(id))
+        {
+            Some(id) => {
+                let (tx, rx) = std::sync::mpsc::channel();
+                state.pending = Some(rx);
+                state.lookup = Lookup::UrlPending;
+                let ctx = ctx.clone();
+                app.backend.art().canvas_url(id.to_owned(), move |url| {
+                    let _ = tx.send(Reply::Url(url));
+                    ctx.request_repaint();
+                });
+            }
+            None => {
+                state.lookup = Lookup::None;
+                state.texture = None;
+                state.held = None;
+                state.since = None;
+                state.stream = None;
+            }
+        }
+    }
+    let reply = state.pending.as_ref().and_then(|rx| rx.try_recv().ok());
+    if let Some(reply) = reply {
+        match reply {
+            Reply::Url(Some(url)) => {
+                let (tx, rx) = std::sync::mpsc::channel();
+                state.pending = Some(rx);
+                state.lookup = Lookup::StreamPending;
+                let ctx = ctx.clone();
+                app.backend.art().canvas_stream(url, move |stream| {
+                    let _ = tx.send(Reply::Stream(stream));
+                    ctx.request_repaint();
+                });
+            }
+            Reply::Url(None) => {
+                state.pending = None;
+                state.lookup = Lookup::None;
+                state.texture = None;
+                state.held = None;
+                state.since = None;
+                state.stream = None;
+            }
+            Reply::Stream(Some(stream)) => {
+                state.pending = None;
+                state.lookup = Lookup::None;
+                state.stream = Some(stream);
+            }
+            Reply::Stream(None) => {
+                state.pending = None;
+                state.lookup = Lookup::None;
+                state.texture = None;
+                state.held = None;
+                state.since = None;
+                state.stream = None;
+            }
+        }
+    }
+    let mut newest = None;
+    if let Some(stream) = &state.stream {
+        stream.set_playing(now_playing.playing);
+        stream.touch();
+        while let Some(frame) = stream.next_frame() {
+            newest = Some(frame);
+        }
+    }
+    if let Some(frame) = newest {
+        if let Some(texture) = state.texture.as_mut() {
+            texture.set(frame, egui::TextureOptions::LINEAR);
+        } else {
+            state.texture =
+                Some(ctx.load_texture("lyrics-canvas-cover", frame, egui::TextureOptions::LINEAR));
+        }
+        if state.since.is_none() {
+            state.since = Some(now);
+        }
+    }
+    let held = state.held.clone();
+    let current = state.texture.clone();
+    if let Some(held) = &held {
+        paint_texture(ui, rect, radius, held, 1.0, target_aspect);
+    }
+    let Some(texture) = &current else {
+        return;
+    };
+    let since = *state.since.get_or_insert(now);
+    let fade = ((now - since) / FADE_S).clamp(0.0, 1.0) as f32;
+    let alpha = fade * fade * (3.0 - 2.0 * fade);
+    paint_texture(ui, rect, radius, texture, alpha, target_aspect);
+    if alpha >= 1.0 {
+        state.held = None;
+    }
+    if alpha < 1.0 || now_playing.playing {
+        ctx.request_repaint_after(std::time::Duration::from_millis(FRAME_MS));
+    }
+}
+
+fn paint_texture(
+    ui: &egui::Ui,
+    rect: Rect,
+    radius: f32,
+    texture: &TextureHandle,
+    alpha: f32,
+    target_aspect: f32,
+) {
+    let tint = if alpha >= 1.0 {
+        Color32::WHITE
+    } else {
+        Color32::from_white_alpha((alpha * 255.0).round() as u8)
+    };
+    let [width, height] = texture.size();
+    let source_aspect = if height == 0 {
+        9.0 / 16.0
+    } else {
+        width as f32 / height as f32
+    };
+    egui::Image::new(texture)
+        .uv(cover_uv(source_aspect, target_aspect))
+        .corner_radius(CornerRadius::same(radius.min(127.0) as u8))
+        .tint(tint)
+        .paint_at(ui, rect);
+}

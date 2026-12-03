@@ -219,7 +219,14 @@ impl ArtLoader {
                             let frames = video
                                 .frames
                                 .iter()
-                                .map(|frame| crate::canvas::blur_frame(frame, 8))
+                                .map(|frame| {
+                                    // The ambient is stretched and heavily blurred,
+                                    // so four Kawase passes already read as the
+                                    // references' `blur(5px)`.
+                                    let mut image = crate::canvas::blur_frame(frame, 4);
+                                    crate::canvas::grade(&mut image, 2.5, 0.65);
+                                    image
+                                })
                                 .collect();
                             crate::canvas::BlurredVideo {
                                 frames,
@@ -244,6 +251,30 @@ impl ArtLoader {
                 None => log::debug!("canvas: no video"),
             }
             done(video);
+        });
+    }
+
+    /// Downloads a Canvas MP4 and starts its cover player. The fetch goes
+    /// through the artwork cache; the decode runs on the player's own thread.
+    /// `done` receives `None` when the download or the player fails.
+    pub fn canvas_stream(
+        &self,
+        url: String,
+        done: impl FnOnce(Option<crate::canvas::Stream>) + Send + 'static,
+    ) {
+        let inner = Arc::clone(&self.inner);
+        self.inner.runtime.spawn(async move {
+            let stream = match inner.fetch(&url).await {
+                Ok(bytes) => crate::canvas::Stream::start(bytes),
+                Err(error) => {
+                    log::debug!("canvas: cover fetch failed: {error}");
+                    None
+                }
+            };
+            if stream.is_none() {
+                log::debug!("canvas: cover player did not start");
+            }
+            done(stream);
         });
     }
 

@@ -6,7 +6,7 @@ msgstr ""
 "Project-Id-Version: Spotifast\n"
 "Report-Msgid-Bugs-To: https://github.com/crmne/spotifast/issues/new?"
 "template=translation.yml\n"
-"POT-Creation-Date: 2026-11-30 21:19+0100\n"
+"POT-Creation-Date: 2026-12-03 21:42+0100\n"
 "PO-Revision-Date: 2026-09-09 13:30+0000\n"
 "Last-Translator: Spotifast contributors\n"
 "Language-Team: Italian\n"
@@ -236,16 +236,16 @@ msgstr "{name}, cartella, espansa"
 msgid "Click to change the visualizer"
 msgstr "Fai clic per cambiare il visualizzatore"
 
-#: src/ui/player_bar.rs:440 src/ui/lyrics/mod.rs:72 src/ui/lyrics/mod.rs:499
+#: src/ui/player_bar.rs:440 src/ui/lyrics/mod.rs:81 src/ui/lyrics/mod.rs:515
 msgid "Nothing playing"
 msgstr "Nessun brano in riproduzione"
 
-#: src/ui/player_bar.rs:446 src/ui/lyrics/mod.rs:500 src/app.rs:11482
+#: src/ui/player_bar.rs:446 src/ui/lyrics/mod.rs:516 src/app.rs:11482
 msgid "Pick a song, album, or playlist"
 msgstr "Scegli un brano, un album o una playlist"
 
 #: src/ui/player_bar.rs:475 src/ui/player_bar.rs:480 src/ui/queue.rs:409
-#: src/ui/lyrics/mod.rs:472
+#: src/ui/lyrics/mod.rs:488
 msgid "Now playing"
 msgstr "In riproduzione"
 
@@ -253,7 +253,7 @@ msgstr "In riproduzione"
 msgid "Add to playlist"
 msgstr "Aggiungi a una playlist"
 
-#: src/ui/player_bar.rs:619 src/ui/lyrics/mod.rs:556 src/ui/widgets.rs:749
+#: src/ui/player_bar.rs:619 src/ui/lyrics/mod.rs:647 src/ui/widgets.rs:749
 #: src/ui/widgets.rs:1248 src/ui/widgets.rs:2263
 msgid "Save to Liked Songs"
 msgstr "Salva nei Brani che ti piacciono"
@@ -300,11 +300,11 @@ msgstr "Disattiva ripetizione"
 msgid "Playback position (%)"
 msgstr "Posizione di riproduzione (%)"
 
-#: src/ui/player_bar.rs:977 src/ui/lyrics/mod.rs:801
+#: src/ui/player_bar.rs:977 src/ui/lyrics/mod.rs:845
 msgid "Leave full screen (Esc)"
 msgstr "Esci da schermo intero (Esc)"
 
-#: src/ui/player_bar.rs:979 src/ui/lyrics/mod.rs:238 src/ui/lyrics/mod.rs:815
+#: src/ui/player_bar.rs:979 src/ui/lyrics/mod.rs:254 src/ui/lyrics/mod.rs:859
 #: src/ui/keys.rs:306
 msgid "Full screen lyrics"
 msgstr "Testo a schermo intero"
@@ -334,7 +334,7 @@ msgstr "Connetti a un dispositivo"
 msgid "Queue"
 msgstr "Coda"
 
-#: src/ui/player_bar.rs:1103 src/ui/lyrics/mod.rs:224 src/ui/lyrics/mod.rs:283
+#: src/ui/player_bar.rs:1103 src/ui/lyrics/mod.rs:240 src/ui/lyrics/mod.rs:299
 #: src/ui/settings.rs:186 src/ui/settings.rs:1711
 msgid "Lyrics"
 msgstr "Testo"
@@ -347,8 +347,8 @@ msgstr "Attività di ascolto"
 msgid "Recent"
 msgstr "Recenti"
 
-#: src/ui/queue.rs:92 src/ui/queue.rs:241 src/ui/lyrics/mod.rs:485
-#: src/ui/lyrics/mod.rs:808 src/ui/friends.rs:69 src/ui/mod.rs:697
+#: src/ui/queue.rs:92 src/ui/queue.rs:241 src/ui/lyrics/mod.rs:501
+#: src/ui/lyrics/mod.rs:852 src/ui/friends.rs:69 src/ui/mod.rs:699
 #: src/window.rs:35
 msgid "Close"
 msgstr "Chiudi"
@@ -379,7 +379,7 @@ msgid "Playing next"
 msgstr "In coda"
 
 #. Translators: Upcoming songs from the current playlist or album, after manually queued songs.
-#: src/ui/queue.rs:584 src/ui/lyrics/mod.rs:607
+#: src/ui/queue.rs:584 src/ui/lyrics/mod.rs:552
 msgid "Next up"
 msgstr "Successivi"
 
@@ -400,11 +400,11 @@ msgstr "I brani ascoltati appaiono qui."
 msgid "Load more"
 msgstr "Carica altri"
 
-#: src/ui/lyrics/mod.rs:73
+#: src/ui/lyrics/mod.rs:82
 msgid "Play a song to see its lyrics."
 msgstr "Riproduci un brano per vederne il testo."
 
-#: src/ui/lyrics/mod.rs:80 src/ui/artist.rs:325 src/ui/artist.rs:353
+#: src/ui/lyrics/mod.rs:89 src/ui/artist.rs:325 src/ui/artist.rs:353
 #: src/ui/collection.rs:782 src/ui/collection.rs:1900 src/ui/collection.rs:2036
 #: src/ui/collection.rs:2062 src/ui/collection.rs:2126
 #: src/ui/collection.rs:2243 src/ui/collection.rs:2269
@@ -413,7 +413,7 @@ msgstr "Riproduci un brano per vederne il testo."
 msgid "You're offline"
 msgstr "Sei offline"
 
-#: src/ui/lyrics/mod.rs:83 src/ui/artist.rs:328 src/ui/artist.rs:356
+#: src/ui/lyrics/mod.rs:92 src/ui/artist.rs:328 src/ui/artist.rs:356
 #: src/ui/collection.rs:785 src/ui/collection.rs:1903 src/ui/collection.rs:2039
 #: src/ui/collection.rs:2065 src/ui/collection.rs:2129
 #: src/ui/collection.rs:2246 src/ui/collection.rs:2272
@@ -425,75 +425,75 @@ msgstr ""
 "ripristinata."
 
 #. Translators: Keep {error} unchanged. It is the original failure detail.
-#: src/ui/lyrics/mod.rs:90
+#: src/ui/lyrics/mod.rs:99
 #, rust-format
 msgid "Couldn't fetch the lyrics: {error}"
 msgstr "Impossibile recuperare il testo: {error}"
 
-#: src/ui/lyrics/mod.rs:96 src/ui/settings.rs:481 src/ui/settings.rs:780
+#: src/ui/lyrics/mod.rs:105 src/ui/settings.rs:481 src/ui/settings.rs:780
 #: src/ui/soloist.rs:481 src/ui/soloist.rs:709 src/ui/soloist.rs:719
 #: src/ui/soloist.rs:763 src/ui/soloist.rs:771 src/ui/soloist.rs:986
 msgid "Try again"
 msgstr "Riprova"
 
-#: src/ui/lyrics/mod.rs:104
+#: src/ui/lyrics/mod.rs:113
 msgid "No lyrics"
 msgstr "Nessun testo"
 
-#: src/ui/lyrics/mod.rs:105
+#: src/ui/lyrics/mod.rs:114
 msgid "No lyrics found for this track."
 msgstr "Nessun testo trovato per questo brano."
 
-#: src/ui/lyrics/mod.rs:111
+#: src/ui/lyrics/mod.rs:120
 msgid "Instrumental"
 msgstr "Strumentale"
 
-#: src/ui/lyrics/mod.rs:112
+#: src/ui/lyrics/mod.rs:121
 msgid "No timed lyrics for this track."
 msgstr "Nessun testo sincronizzato per questo brano."
 
-#: src/ui/lyrics/mod.rs:244 src/ui/lyrics/mod.rs:826
+#: src/ui/lyrics/mod.rs:260 src/ui/lyrics/mod.rs:870
 msgid "Lyrics settings"
 msgstr ""
 
-#: src/ui/lyrics/mod.rs:290 src/ui/settings.rs:1714
+#: src/ui/lyrics/mod.rs:306 src/ui/settings.rs:1714
 msgid "Style"
 msgstr ""
 
-#: src/ui/lyrics/mod.rs:315 src/ui/settings.rs:1721
+#: src/ui/lyrics/mod.rs:331 src/ui/settings.rs:1721
 msgid "Lyrics size"
 msgstr ""
 
-#: src/ui/lyrics/mod.rs:340 src/ui/settings.rs:1853
+#: src/ui/lyrics/mod.rs:356 src/ui/settings.rs:1853
 msgid "Line spacing"
 msgstr ""
 
-#: src/ui/lyrics/mod.rs:366 src/ui/settings.rs:1725
+#: src/ui/lyrics/mod.rs:382 src/ui/settings.rs:1725
 msgid "Fade away previous lines"
 msgstr ""
 
-#: src/ui/lyrics/mod.rs:386
+#: src/ui/lyrics/mod.rs:402
 msgid "All settings…"
 msgstr ""
 
-#: src/ui/lyrics/mod.rs:554 src/ui/widgets.rs:746 src/ui/widgets.rs:1245
+#: src/ui/lyrics/mod.rs:645 src/ui/widgets.rs:746 src/ui/widgets.rs:1245
 #: src/ui/widgets.rs:2261
 msgid "Remove from Liked Songs"
 msgstr "Rimuovi dai Brani che ti piacciono"
 
-#: src/ui/lyrics/mod.rs:1002
+#: src/ui/lyrics/mod.rs:1047
 msgid "Source unknown"
 msgstr ""
 
-#: src/ui/lyrics/mod.rs:1009
+#: src/ui/lyrics/mod.rs:1054
 msgid "Uploaded by"
 msgstr ""
 
-#: src/ui/lyrics/mod.rs:1012
+#: src/ui/lyrics/mod.rs:1057
 msgid "Made by"
 msgstr ""
 
-#: src/ui/lyrics/mod.rs:1048
+#: src/ui/lyrics/mod.rs:1093
 #, rust-format
 msgid "Written by {names}"
 msgstr ""
@@ -1294,7 +1294,7 @@ msgstr "Impossibile cambiare la riproduzione casuale"
 msgid "Couldn't change repeat"
 msgstr "Impossibile cambiare la ripetizione"
 
-#: src/app.rs:15977 src/ui/mod.rs:454
+#: src/app.rs:15977 src/ui/mod.rs:456
 msgid "Spotify won't let this computer play this song right now."
 msgstr ""
 "Spotify non lascia riprodurre questo brano su questo computer, per ora."
@@ -1449,7 +1449,7 @@ msgid "Spotifast connects with the Client ID you registered with Spotify."
 msgstr "Spotifast si collega con il Client ID che hai registrato su Spotify."
 
 #: src/ui/settings.rs:600 src/ui/dialogs.rs:50 src/ui/login.rs:456
-#: src/ui/mod.rs:429
+#: src/ui/mod.rs:431
 msgid "Register Spotifast"
 msgstr "Registra Spotifast"
 
@@ -2076,8 +2076,8 @@ msgstr ""
 
 #: src/ui/settings.rs:1860
 msgid ""
-"Show the song's Canvas behind the lyrics. The track ID is sent to Spicy "
-"Lyrics' Canvas service."
+"Play the song's Canvas behind the lyrics and in the Now Playing column. The "
+"track ID is sent to Spicy Lyrics' Canvas service."
 msgstr ""
 
 #: src/ui/settings.rs:2090
@@ -3866,11 +3866,11 @@ msgstr "Spunta «Web API», accetta i termini e salva."
 msgid "Paste the Client ID into the field and sign in."
 msgstr "Incolla il Client ID nel campo e accedi."
 
-#: src/ui/mod.rs:421
+#: src/ui/mod.rs:423
 msgid "Spotify is being slow on the shared sign-in."
 msgstr "Spotify è lento con l’accesso condiviso."
 
-#: src/ui/mod.rs:424
+#: src/ui/mod.rs:426
 msgid ""
 "Spotifast no longer offers the shared sign-in, and Spotify can stop "
 "accepting it at any time. Register Spotifast and you won't have to wait."
@@ -3881,11 +3881,11 @@ msgstr ""
 
 #. Translators: a button that opens a page explaining why
 #. the banner it sits in appeared.
-#: src/ui/mod.rs:435 src/ui/mod.rs:467
+#: src/ui/mod.rs:437 src/ui/mod.rs:469
 msgid "Why?"
 msgstr "Perché?"
 
-#: src/ui/mod.rs:458
+#: src/ui/mod.rs:460
 msgid ""
 "Spotify refused the key that unlocks the audio. Spotifast can't fix that, "
 "but it sometimes clears up on its own. You can still play on your phone or "
@@ -3895,23 +3895,23 @@ msgstr ""
 "niente, ma a volte si risolve da solo. Puoi comunque ascoltarlo sul telefono "
 "o su un altro dispositivo Spotify."
 
-#: src/ui/mod.rs:463
+#: src/ui/mod.rs:465
 msgid "Play on another device"
 msgstr "Riproduci su un altro dispositivo"
 
-#: src/ui/mod.rs:516
+#: src/ui/mod.rs:518
 msgid "Close banner"
 msgstr "Chiudi avviso"
 
-#: src/ui/mod.rs:694
+#: src/ui/mod.rs:696
 msgid "Minimize"
 msgstr "Riduci a icona"
 
-#: src/ui/mod.rs:695
+#: src/ui/mod.rs:697
 msgid "Maximize"
 msgstr "Ingrandisci"
 
-#: src/ui/mod.rs:696
+#: src/ui/mod.rs:698
 msgid "Restore"
 msgstr "Ripristina"
 

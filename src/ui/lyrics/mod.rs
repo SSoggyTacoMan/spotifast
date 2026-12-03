@@ -18,6 +18,7 @@ use super::widgets;
 mod animator;
 mod backdrop;
 mod bloom;
+mod canvas_cover;
 mod gpu;
 #[cfg(any(debug_assertions, feature = "demo"))]
 mod hud;
@@ -516,126 +517,57 @@ pub fn now_playing_side_panel(app: &mut App, ui: &mut egui::Ui) {
                 );
                 return;
             };
-            let width = ui.available_width();
             let card = !app.show_lyrics_panel;
-            let side = if card {
-                width.min((ui.available_height() - 76.0 - 240.0).max(96.0))
-            } else {
-                width
-            };
-            let left = ui.cursor().left() + (width - side) / 2.0;
-            let art = Rect::from_min_size(pos2(left, ui.cursor().top()), vec2(side, side));
-            ui.advance_cursor_after_rect(art);
-            widgets::playing_cover(
-                ui,
-                &palette,
-                app.backend.art(),
-                "now-playing-panel",
-                app.small_art(&now, side),
-                art,
-                8.0,
-            );
-            ui.add_space(12.0);
-            let saved = !now.is_episode && app.is_saved(&now.uri).unwrap_or(false);
-            let mut toggle_save = false;
-            egui::Sides::new().shrink_left().spacing(8.0).show(
-                ui,
-                |ui| {
-                    ui.vertical(|ui| {
-                        ui.spacing_mut().item_spacing.y = 2.0;
-                        ui.add(
-                            egui::Label::new(
-                                egui::RichText::new(&now.title)
-                                    .font(theme::bold(20.0))
-                                    .color(palette.text),
-                            )
-                            .truncate(),
-                        );
-                        ui.add(
-                            egui::Label::new(
-                                egui::RichText::new(&now.subtitle)
-                                    .font(theme::regular(14.0))
-                                    .color(palette.secondary),
-                            )
-                            .truncate(),
-                        );
-                    });
-                },
-                |ui| {
-                    if now.is_episode {
-                        return;
-                    }
-                    let tooltip = if saved {
-                        gettext(locale, "Remove from Liked Songs")
-                    } else {
-                        gettext(locale, "Save to Liked Songs")
-                    };
-                    if saved {
-                        let (rect, response) =
-                            ui.allocate_exact_size(vec2(24.0, 24.0), Sense::click());
-                        ui.painter()
-                            .circle_filled(rect.center(), 12.0, palette.accent);
-                        theme::paint_icon(
-                            ui,
-                            Icon::Check,
-                            Rect::from_center_size(rect.center(), vec2(14.0, 14.0)),
-                            14.0,
-                            palette.on_accent,
-                        );
-                        toggle_save = response.on_hover_text(tooltip.as_ref()).clicked();
-                    } else {
-                        toggle_save = theme::icon_button(
-                            ui,
-                            Icon::Heart,
-                            20.0,
-                            palette.secondary,
-                            palette.text,
-                            &tooltip,
-                        )
-                        .clicked();
-                    }
-                },
-            );
-            if toggle_save {
-                app.actions.push(Action::ToggleSaved(now.uri.clone()));
-            }
+            let viewport = ui.available_height();
             if card {
+                let width = ui.available_width();
+                let side = width.min((viewport - 76.0 - 240.0).max(96.0));
+                now_playing_cover(app, ui, &now, &palette, locale, side, side, false);
                 ui.add_space(14.0);
                 lyrics_card(app, ui);
-                return;
-            }
-            if !now.album_name.is_empty() {
-                ui.add_space(4.0);
-                theme::text(
-                    ui,
-                    now.album_name.clone(),
-                    theme::regular(12.0),
-                    palette.secondary,
-                );
-            }
-            ui.add_space(18.0);
-            let Some(queue) = app.queue.get() else {
-                return;
-            };
-            theme::text(
-                ui,
-                gettext(locale, "Next up"),
-                theme::semibold(12.0),
-                palette.secondary,
-            );
-            ui.add_space(6.0);
-            for item in queue
-                .queue
-                .iter()
-                .filter(|item| item.uri() != now.uri.as_str())
-                .take(8)
-            {
-                theme::text(ui, item.name(), theme::regular(13.0), palette.text);
-                let subtitle = item.subtitle();
-                if !subtitle.is_empty() {
-                    theme::text(ui, subtitle, theme::regular(11.5), palette.secondary);
-                }
-                ui.add_space(7.0);
+            } else {
+                // The references' Now Playing column scrolls under its
+                // header, so the tall Canvas never squeezes Next up out.
+                egui::ScrollArea::vertical()
+                    .auto_shrink([false, false])
+                    .show(ui, |ui| {
+                        let width = ui.available_width();
+                        let height = (width * 16.0 / 9.0).min((viewport - 260.0).max(width * 0.8));
+                        now_playing_cover(app, ui, &now, &palette, locale, width, height, true);
+                        if !now.album_name.is_empty() {
+                            ui.add_space(4.0);
+                            theme::text(
+                                ui,
+                                now.album_name.clone(),
+                                theme::regular(12.0),
+                                palette.secondary,
+                            );
+                        }
+                        ui.add_space(18.0);
+                        let Some(queue) = app.queue.get() else {
+                            return;
+                        };
+                        theme::text(
+                            ui,
+                            gettext(locale, "Next up"),
+                            theme::semibold(12.0),
+                            palette.secondary,
+                        );
+                        ui.add_space(6.0);
+                        for item in queue
+                            .queue
+                            .iter()
+                            .filter(|item| item.uri() != now.uri.as_str())
+                            .take(8)
+                        {
+                            theme::text(ui, item.name(), theme::regular(13.0), palette.text);
+                            let subtitle = item.subtitle();
+                            if !subtitle.is_empty() {
+                                theme::text(ui, subtitle, theme::regular(11.5), palette.secondary);
+                            }
+                            ui.add_space(7.0);
+                        }
+                    });
             }
         });
     let current_width = response.response.rect.width();
@@ -644,6 +576,103 @@ pub fn now_playing_side_panel(app: &mut App, ui: &mut egui::Ui) {
     {
         app.settings.lyrics_width = current_width;
         app.actions.push(Action::SettingsChanged);
+    }
+}
+
+/// The now-playing cover, title, artist and save button, shared by the card
+/// view and the tall Now Playing column. `fill` draws the Canvas at the tall
+/// card's own shape instead of the square crop.
+#[allow(clippy::too_many_arguments)]
+fn now_playing_cover(
+    app: &mut App,
+    ui: &mut egui::Ui,
+    now: &crate::app::NowPlaying,
+    palette: &theme::Palette,
+    locale: crate::i18n::Locale,
+    art_w: f32,
+    art_h: f32,
+    fill: bool,
+) {
+    let width = ui.available_width();
+    let left = ui.cursor().left() + (width - art_w) / 2.0;
+    let art = Rect::from_min_size(pos2(left, ui.cursor().top()), vec2(art_w, art_h));
+    ui.advance_cursor_after_rect(art);
+    widgets::playing_cover(
+        ui,
+        palette,
+        app.backend.art(),
+        "now-playing-panel",
+        app.small_art(now, art_w),
+        art,
+        8.0,
+    );
+    if fill {
+        canvas_cover::paint_fill(app, ui, art, 8.0);
+    } else {
+        canvas_cover::paint(app, ui, art, 8.0);
+    }
+    ui.add_space(12.0);
+    let saved = !now.is_episode && app.is_saved(&now.uri).unwrap_or(false);
+    let mut toggle_save = false;
+    egui::Sides::new().shrink_left().spacing(8.0).show(
+        ui,
+        |ui| {
+            ui.vertical(|ui| {
+                ui.spacing_mut().item_spacing.y = 2.0;
+                ui.add(
+                    egui::Label::new(
+                        egui::RichText::new(&now.title)
+                            .font(theme::bold(20.0))
+                            .color(palette.text),
+                    )
+                    .truncate(),
+                );
+                ui.add(
+                    egui::Label::new(
+                        egui::RichText::new(&now.subtitle)
+                            .font(theme::regular(14.0))
+                            .color(palette.secondary),
+                    )
+                    .truncate(),
+                );
+            });
+        },
+        |ui| {
+            if now.is_episode {
+                return;
+            }
+            let tooltip = if saved {
+                gettext(locale, "Remove from Liked Songs")
+            } else {
+                gettext(locale, "Save to Liked Songs")
+            };
+            if saved {
+                let (rect, response) = ui.allocate_exact_size(vec2(24.0, 24.0), Sense::click());
+                ui.painter()
+                    .circle_filled(rect.center(), 12.0, palette.accent);
+                theme::paint_icon(
+                    ui,
+                    Icon::Check,
+                    Rect::from_center_size(rect.center(), vec2(14.0, 14.0)),
+                    14.0,
+                    palette.on_accent,
+                );
+                toggle_save = response.on_hover_text(tooltip.as_ref()).clicked();
+            } else {
+                toggle_save = theme::icon_button(
+                    ui,
+                    Icon::Heart,
+                    20.0,
+                    palette.secondary,
+                    palette.text,
+                    &tooltip,
+                )
+                .clicked();
+            }
+        },
+    );
+    if toggle_save {
+        app.actions.push(Action::ToggleSaved(now.uri.clone()));
     }
 }
 
@@ -865,6 +894,7 @@ fn cover(app: &mut App, ui: &mut egui::Ui, rect: Rect, corner: f32) {
         rect,
         radius,
     );
+    canvas_cover::paint(app, ui, rect, radius);
     let art = now.art_url.is_some() || now.art_small.is_some();
     cover_opens_immersive(app, ui, rect, art);
 }

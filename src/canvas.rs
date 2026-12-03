@@ -6,8 +6,9 @@
 use std::collections::HashMap;
 use std::io::Cursor;
 use std::path::PathBuf;
-use std::sync::Mutex;
-use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use anyhow::Result;
 use image::RgbaImage;
@@ -91,7 +92,30 @@ pub struct BlurredVideo {
     pub fps: f32,
 }
 
-/// The 128×128 blurred cover Kawarp warps, from an image: a bilinear
+/// The Kawarp CSS grade the references bake into their Canvas ambient:
+/// `saturate(saturate) brightness(brightness)`, with the shader's own
+/// luminance weights.
+pub fn grade(image: &mut egui::ColorImage, saturate: f32, brightness: f32) {
+    for pixel in &mut image.pixels {
+        let [red, green, blue, alpha] = pixel.to_array();
+        let (red, green, blue) = (
+            f32::from(red) / 255.0,
+            f32::from(green) / 255.0,
+            f32::from(blue) / 255.0,
+        );
+        let gray = 0.213 * red + 0.715 * green + 0.072 * blue;
+        let channel = |value: f32| {
+            ((gray + (value - gray) * saturate).clamp(0.0, 1.0) * brightness * 255.0).round() as u8
+        };
+        *pixel = egui::Color32::from_rgba_unmultiplied(
+            channel(red),
+            channel(green),
+            channel(blue),
+            alpha,
+        );
+    }
+}
+
 /// downsample, then `passes` Kawase passes (taps at ±(i + 0.5) texels), the
 /// separable form of `KawarpBlurCore.processFast`.
 pub fn blur_frame(image: &image::RgbaImage, passes: usize) -> egui::ColorImage {
@@ -269,6 +293,235 @@ fn annex_b(sps: &[u8], pps: &[u8], sample: &[u8]) -> Vec<u8> {
         at += len;
     }
     out
+}
+
+/// The largest portrait frame the cover and the panel stage are decoded
+/// to: a 9:16 Canvas at full source size.
+const FRAME_WIDTH: usize = 720;
+const FRAME_HEIGHT: usize = 1280;
+/// Where the crop begins above centre, as a fraction of the room to move it:
+/// Canvases keep the subject in the upper half (Spicy's own 0.4).
+const CROP_FROM_TOP: (usize, usize) = (2, 5);
+/// How long without a paint before the decoder stops: a closed panel should
+/// not keep a core busy.
+const VISIBLE_MS: u64 = 1_500;
+
+/// A Canvas loop streamed frame by frame for the cover art. The video is
+/// decoded on its own thread, so the whole loop is never held in memory and
+/// the UI thread only uploads the portrait frame it shows.
+pub struct Stream {
+    frames: std::sync::mpsc::Receiver<egui::ColorImage>,
+    control: Arc<StreamControl>,
+}
+
+struct StreamControl {
+    playing: AtomicBool,
+    touched: AtomicU64,
+    stop: AtomicBool,
+    epoch: Instant,
+}
+
+impl Stream {
+    /// Starts decoding `bytes` on a worker thread. The worker waits until
+    /// the stream is painted, decodes one frame even while paused, and
+    /// decodes ahead only while the song plays. `None` only when a thread
+    /// cannot be started.
+    pub fn start(bytes: Arc<[u8]>) -> Option<Self> {
+        let control = Arc::new(StreamControl {
+            playing: AtomicBool::new(false),
+            touched: AtomicU64::new(0),
+            stop: AtomicBool::new(false),
+            epoch: Instant::now(),
+        });
+        control.touch();
+        let (tx, frames) = std::sync::mpsc::sync_channel(1);
+        let worker = Arc::clone(&control);
+        std::thread::Builder::new()
+            .name("canvas-cover".into())
+            .spawn(move || stream_frames(&bytes, &worker, &tx))
+            .ok()?;
+        Some(Self { frames, control })
+    }
+
+    /// Whether the song is playing: a paused cover holds its frame instead of
+    /// decoding ahead.
+    pub fn set_playing(&self, playing: bool) {
+        self.control.playing.store(playing, Ordering::Relaxed);
+    }
+
+    /// Marks the cover as painted now, so the worker keeps decoding while it
+    /// is on screen.
+    pub fn touch(&self) {
+        self.control.touch();
+    }
+
+    /// The newest decoded frame, with older ones that arrived between paints
+    /// dropped.
+    pub fn next_frame(&self) -> Option<egui::ColorImage> {
+        let mut newest = None;
+        while let Ok(frame) = self.frames.try_recv() {
+            newest = Some(frame);
+        }
+        newest
+    }
+}
+
+impl StreamControl {
+    fn touch(&self) {
+        let now = self.epoch.elapsed().as_millis() as u64;
+        self.touched.store(now, Ordering::Relaxed);
+    }
+}
+
+impl Drop for Stream {
+    fn drop(&mut self) {
+        self.control.stop.store(true, Ordering::Relaxed);
+    }
+}
+
+/// Waits until the cover is painted, and the song is playing (or the first
+/// frame is wanted while paused, so a paused song still shows one); `false`
+/// when the stream was dropped.
+fn wait_ready(control: &StreamControl, allow_paused: bool) -> bool {
+    loop {
+        if control.stop.load(Ordering::Relaxed) {
+            return false;
+        }
+        let elapsed = control.epoch.elapsed().as_millis() as u64;
+        let touched = control.touched.load(Ordering::Relaxed);
+        if (control.playing.load(Ordering::Relaxed) || allow_paused)
+            && elapsed.saturating_sub(touched) < VISIBLE_MS
+        {
+            return true;
+        }
+        std::thread::sleep(Duration::from_millis(50));
+    }
+}
+
+/// Decodes a Canvas loop at its own pace, handing over one portrait frame at a
+/// time. A whole loop is read from the first sample again when it ends, which
+/// is what makes the loop repeat.
+fn stream_frames(
+    bytes: &Arc<[u8]>,
+    control: &Arc<StreamControl>,
+    frames: &std::sync::mpsc::SyncSender<egui::ColorImage>,
+) {
+    let size = bytes.len() as u64;
+    let mut sent = false;
+    loop {
+        if !wait_ready(control, !sent) {
+            return;
+        }
+        let Ok(mut mp4) = Mp4Reader::read_header(Cursor::new(&bytes[..]), size) else {
+            return;
+        };
+        let Some(track) = mp4
+            .tracks()
+            .values()
+            .find(|track| track.track_type().ok() == Some(TrackType::Video))
+        else {
+            return;
+        };
+        let id = track.track_id();
+        let rate = (track.frame_rate() as f32).max(1.0);
+        let Ok(sps) = track.sequence_parameter_set().map(|set| set.to_vec()) else {
+            return;
+        };
+        let Ok(pps) = track.picture_parameter_set().map(|set| set.to_vec()) else {
+            return;
+        };
+        let Ok(samples) = mp4.sample_count(id) else {
+            return;
+        };
+        if samples == 0 {
+            return;
+        }
+        let Ok(mut decoder) = Decoder::new() else {
+            return;
+        };
+        let mut scratch = Vec::new();
+        let period = Duration::from_secs_f32(1.0 / rate);
+        let mut due = Instant::now();
+        for index in 1..=samples {
+            let waited_from = Instant::now();
+            if !wait_ready(control, !sent) {
+                return;
+            }
+            // A pause does not make the rest of the loop race to catch up.
+            due += waited_from.elapsed();
+            if let Some(delay) = due.checked_duration_since(Instant::now()) {
+                std::thread::sleep(delay);
+            }
+            due += period;
+            let Some(sample) = mp4.read_sample(id, index).ok().flatten() else {
+                continue;
+            };
+            let packet = annex_b(&sps, &pps, &sample.bytes);
+            if let Ok(Some(yuv)) = decoder.decode_with_options(
+                &packet,
+                DecodeOptions::new().flush_after_decode(Flush::NoFlush),
+            ) && let Some(image) = portrait_frame(&yuv, &mut scratch)
+                && frames.try_send(image).is_ok()
+            {
+                sent = true;
+            }
+        }
+        // The decoder can hold the last frames back until it is flushed.
+        if let Ok(rest) = decoder.flush_remaining() {
+            for yuv in &rest {
+                if let Some(image) = portrait_frame(yuv, &mut scratch) {
+                    let _ = frames.try_send(image);
+                }
+            }
+        }
+        if let Some(delay) = due.checked_duration_since(Instant::now()) {
+            std::thread::sleep(delay);
+        }
+    }
+}
+
+/// The portrait 9:16 crop a cover or the panel stage shows of a frame, no
+/// larger than [`FRAME_WIDTH`] by [`FRAME_HEIGHT`], its top a little above
+/// centre.
+fn portrait_box(width: usize, height: usize) -> (usize, usize, usize, usize) {
+    let source_aspect = width as f32 / height as f32;
+    let portrait_aspect = 9.0 / 16.0;
+    let (mut out_w, mut out_h) = if source_aspect > portrait_aspect {
+        ((height as f32 * portrait_aspect).round() as usize, height)
+    } else {
+        (width, (width as f32 / portrait_aspect).round() as usize)
+    };
+    out_w = out_w.min(width).min(FRAME_WIDTH);
+    out_h = out_h.min(height).min(FRAME_HEIGHT);
+    let x = (width - out_w) / 2;
+    let y = (height - out_h) * CROP_FROM_TOP.0 / CROP_FROM_TOP.1;
+    (x, y, out_w, out_h)
+}
+
+/// Converts one decoded frame into the portrait picture the cover and the
+/// panel stage use. The full RGBA frame is written with OpenH264's SIMD path,
+/// then the portrait crop is copied out of it.
+fn portrait_frame(
+    yuv: &openh264::decoder::DecodedYUV<'_>,
+    scratch: &mut Vec<u8>,
+) -> Option<egui::ColorImage> {
+    let (width, height) = yuv.dimensions();
+    if width < 8 || height < 8 {
+        return None;
+    }
+    scratch.resize(width * height * 4, 0);
+    yuv.write_rgba8(scratch);
+    let (x, y, out_w, out_h) = portrait_box(width, height);
+    let mut pixels = Vec::with_capacity(out_w * out_h);
+    for row in 0..out_h {
+        let start = ((y + row) * width + x) * 4;
+        pixels.extend(
+            scratch[start..start + out_w * 4]
+                .chunks_exact(4)
+                .map(|pixel| egui::Color32::from_rgb(pixel[0], pixel[1], pixel[2])),
+        );
+    }
+    Some(egui::ColorImage::new([out_w, out_h], pixels))
 }
 
 pub struct SpotifyCanvasFinder {
@@ -508,6 +761,32 @@ mod tests {
     }
 
     #[test]
+    fn the_portrait_crop_keeps_the_frame_above_centre() {
+        assert_eq!(portrait_box(720, 1280), (0, 0, 720, 1280));
+        // A larger 9:16 frame is cropped to the cap, not scaled.
+        assert_eq!(portrait_box(1080, 1920), (180, 256, 720, 1280));
+        assert_eq!(portrait_box(480, 854), (0, 0, 480, 853));
+        // A square or landscape frame keeps a 9:16 strip from the middle.
+        assert_eq!(portrait_box(720, 720), (157, 0, 405, 720));
+        assert_eq!(portrait_box(1280, 720), (437, 0, 405, 720));
+    }
+
+    #[test]
+    fn the_ambient_grade_keeps_grey_and_deepens_colour() {
+        let mut image = egui::ColorImage::new(
+            [2, 1],
+            vec![
+                egui::Color32::from_rgb(128, 128, 128),
+                egui::Color32::from_rgb(200, 20, 20),
+            ],
+        );
+        grade(&mut image, 2.5, 0.65);
+        assert_eq!(image.pixels[0].r(), 83);
+        assert_eq!(image.pixels[0].r(), image.pixels[0].g());
+        assert!(image.pixels[1].r() > image.pixels[1].g());
+    }
+
+    #[test]
     fn the_kawarp_blur_keeps_a_flat_colour_flat() {
         let image = RgbaImage::from_pixel(64, 64, image::Rgba([200, 40, 10, 255]));
         let blurred = blur_frame(&image, 8);
@@ -541,5 +820,29 @@ mod tests {
             (video.frames[0].width(), video.frames[0].height()),
             (VIDEO_WIDTH, VIDEO_HEIGHT)
         );
+    }
+
+    #[test]
+    fn streams_portrait_cover_frames_when_asked() {
+        let Ok(path) = std::env::var("SPOTIFAST_CANVAS_MP4") else {
+            return;
+        };
+        let bytes: Arc<[u8]> = std::fs::read(path).expect("the canvas file").into();
+        let stream = Stream::start(bytes).expect("a player");
+        stream.set_playing(true);
+        stream.touch();
+        let started = Instant::now();
+        let frame = loop {
+            if let Some(frame) = stream.next_frame() {
+                break frame;
+            }
+            assert!(
+                started.elapsed() < Duration::from_secs(5),
+                "no frame from the cover player"
+            );
+            std::thread::sleep(Duration::from_millis(10));
+        };
+        assert!(frame.size[0] < frame.size[1], "{:?}", frame.size);
+        assert!(frame.size[0] > 100, "{}", frame.size[0]);
     }
 }

@@ -6,7 +6,7 @@ msgstr ""
 "Project-Id-Version: Spotifast\n"
 "Report-Msgid-Bugs-To: https://github.com/crmne/spotifast/issues/new?"
 "template=translation.yml\n"
-"POT-Creation-Date: 2026-11-30 21:19+0100\n"
+"POT-Creation-Date: 2026-12-03 21:42+0100\n"
 "PO-Revision-Date: 2026-10-06 18:00+0300\n"
 "Last-Translator: Spotifast contributors\n"
 "Language-Team: Ukrainian\n"
@@ -241,16 +241,16 @@ msgstr "{name}, папка, розгорнута"
 msgid "Click to change the visualizer"
 msgstr "Натисніть, щоб змінити візуалізатор"
 
-#: src/ui/player_bar.rs:440 src/ui/lyrics/mod.rs:72 src/ui/lyrics/mod.rs:499
+#: src/ui/player_bar.rs:440 src/ui/lyrics/mod.rs:81 src/ui/lyrics/mod.rs:515
 msgid "Nothing playing"
 msgstr "Нічого не відтворюється"
 
-#: src/ui/player_bar.rs:446 src/ui/lyrics/mod.rs:500 src/app.rs:11482
+#: src/ui/player_bar.rs:446 src/ui/lyrics/mod.rs:516 src/app.rs:11482
 msgid "Pick a song, album, or playlist"
 msgstr "Виберіть пісню, альбом або плейліст"
 
 #: src/ui/player_bar.rs:475 src/ui/player_bar.rs:480 src/ui/queue.rs:409
-#: src/ui/lyrics/mod.rs:472
+#: src/ui/lyrics/mod.rs:488
 msgid "Now playing"
 msgstr "Відтворюється"
 
@@ -258,7 +258,7 @@ msgstr "Відтворюється"
 msgid "Add to playlist"
 msgstr "Додати до плейліста"
 
-#: src/ui/player_bar.rs:619 src/ui/lyrics/mod.rs:556 src/ui/widgets.rs:749
+#: src/ui/player_bar.rs:619 src/ui/lyrics/mod.rs:647 src/ui/widgets.rs:749
 #: src/ui/widgets.rs:1248 src/ui/widgets.rs:2263
 msgid "Save to Liked Songs"
 msgstr "Зберегти в «Пісні, що сподобалися»"
@@ -305,11 +305,11 @@ msgstr "Вимкнути повтор"
 msgid "Playback position (%)"
 msgstr "Позиція відтворення (%)"
 
-#: src/ui/player_bar.rs:977 src/ui/lyrics/mod.rs:801
+#: src/ui/player_bar.rs:977 src/ui/lyrics/mod.rs:845
 msgid "Leave full screen (Esc)"
 msgstr "Вийти з повноекранного режиму (Esc)"
 
-#: src/ui/player_bar.rs:979 src/ui/lyrics/mod.rs:238 src/ui/lyrics/mod.rs:815
+#: src/ui/player_bar.rs:979 src/ui/lyrics/mod.rs:254 src/ui/lyrics/mod.rs:859
 #: src/ui/keys.rs:306
 msgid "Full screen lyrics"
 msgstr "Текст пісні на весь екран"
@@ -339,7 +339,7 @@ msgstr "Під’єднатися до пристрою"
 msgid "Queue"
 msgstr "Черга"
 
-#: src/ui/player_bar.rs:1103 src/ui/lyrics/mod.rs:224 src/ui/lyrics/mod.rs:283
+#: src/ui/player_bar.rs:1103 src/ui/lyrics/mod.rs:240 src/ui/lyrics/mod.rs:299
 #: src/ui/settings.rs:186 src/ui/settings.rs:1711
 msgid "Lyrics"
 msgstr "Текст пісні"
@@ -352,8 +352,8 @@ msgstr "Що слухають"
 msgid "Recent"
 msgstr "Нещодавні"
 
-#: src/ui/queue.rs:92 src/ui/queue.rs:241 src/ui/lyrics/mod.rs:485
-#: src/ui/lyrics/mod.rs:808 src/ui/friends.rs:69 src/ui/mod.rs:697
+#: src/ui/queue.rs:92 src/ui/queue.rs:241 src/ui/lyrics/mod.rs:501
+#: src/ui/lyrics/mod.rs:852 src/ui/friends.rs:69 src/ui/mod.rs:699
 #: src/window.rs:35
 msgid "Close"
 msgstr "Закрити"
@@ -384,7 +384,7 @@ msgid "Playing next"
 msgstr "Далі в черзі"
 
 #. Translators: Upcoming songs from the current playlist or album, after manually queued songs.
-#: src/ui/queue.rs:584 src/ui/lyrics/mod.rs:607
+#: src/ui/queue.rs:584 src/ui/lyrics/mod.rs:552
 msgid "Next up"
 msgstr "Далі"
 
@@ -405,11 +405,11 @@ msgstr "Тут з’являться прослухані пісні."
 msgid "Load more"
 msgstr "Завантажити ще"
 
-#: src/ui/lyrics/mod.rs:73
+#: src/ui/lyrics/mod.rs:82
 msgid "Play a song to see its lyrics."
 msgstr "Увімкніть пісню, щоб побачити її текст."
 
-#: src/ui/lyrics/mod.rs:80 src/ui/artist.rs:325 src/ui/artist.rs:353
+#: src/ui/lyrics/mod.rs:89 src/ui/artist.rs:325 src/ui/artist.rs:353
 #: src/ui/collection.rs:782 src/ui/collection.rs:1900 src/ui/collection.rs:2036
 #: src/ui/collection.rs:2062 src/ui/collection.rs:2126
 #: src/ui/collection.rs:2243 src/ui/collection.rs:2269
@@ -418,7 +418,7 @@ msgstr "Увімкніть пісню, щоб побачити її текст."
 msgid "You're offline"
 msgstr "Немає підключення до мережі"
 
-#: src/ui/lyrics/mod.rs:83 src/ui/artist.rs:328 src/ui/artist.rs:356
+#: src/ui/lyrics/mod.rs:92 src/ui/artist.rs:328 src/ui/artist.rs:356
 #: src/ui/collection.rs:785 src/ui/collection.rs:1903 src/ui/collection.rs:2039
 #: src/ui/collection.rs:2065 src/ui/collection.rs:2129
 #: src/ui/collection.rs:2246 src/ui/collection.rs:2272
@@ -428,75 +428,75 @@ msgid "Spotifast will reconnect automatically when your connection returns."
 msgstr "Spotifast автоматично підключиться, коли з’єднання відновиться."
 
 #. Translators: Keep {error} unchanged. It is the original failure detail.
-#: src/ui/lyrics/mod.rs:90
+#: src/ui/lyrics/mod.rs:99
 #, rust-format
 msgid "Couldn't fetch the lyrics: {error}"
 msgstr "Не вдалося отримати текст пісні: {error}"
 
-#: src/ui/lyrics/mod.rs:96 src/ui/settings.rs:481 src/ui/settings.rs:780
+#: src/ui/lyrics/mod.rs:105 src/ui/settings.rs:481 src/ui/settings.rs:780
 #: src/ui/soloist.rs:481 src/ui/soloist.rs:709 src/ui/soloist.rs:719
 #: src/ui/soloist.rs:763 src/ui/soloist.rs:771 src/ui/soloist.rs:986
 msgid "Try again"
 msgstr "Спробувати ще раз"
 
-#: src/ui/lyrics/mod.rs:104
+#: src/ui/lyrics/mod.rs:113
 msgid "No lyrics"
 msgstr "Немає тексту"
 
-#: src/ui/lyrics/mod.rs:105
+#: src/ui/lyrics/mod.rs:114
 msgid "No lyrics found for this track."
 msgstr "Текст для цього треку не знайдено."
 
-#: src/ui/lyrics/mod.rs:111
+#: src/ui/lyrics/mod.rs:120
 msgid "Instrumental"
 msgstr "Інструментальна композиція"
 
-#: src/ui/lyrics/mod.rs:112
+#: src/ui/lyrics/mod.rs:121
 msgid "No timed lyrics for this track."
 msgstr "Для цього треку немає синхронізованого тексту."
 
-#: src/ui/lyrics/mod.rs:244 src/ui/lyrics/mod.rs:826
+#: src/ui/lyrics/mod.rs:260 src/ui/lyrics/mod.rs:870
 msgid "Lyrics settings"
 msgstr ""
 
-#: src/ui/lyrics/mod.rs:290 src/ui/settings.rs:1714
+#: src/ui/lyrics/mod.rs:306 src/ui/settings.rs:1714
 msgid "Style"
 msgstr ""
 
-#: src/ui/lyrics/mod.rs:315 src/ui/settings.rs:1721
+#: src/ui/lyrics/mod.rs:331 src/ui/settings.rs:1721
 msgid "Lyrics size"
 msgstr ""
 
-#: src/ui/lyrics/mod.rs:340 src/ui/settings.rs:1853
+#: src/ui/lyrics/mod.rs:356 src/ui/settings.rs:1853
 msgid "Line spacing"
 msgstr ""
 
-#: src/ui/lyrics/mod.rs:366 src/ui/settings.rs:1725
+#: src/ui/lyrics/mod.rs:382 src/ui/settings.rs:1725
 msgid "Fade away previous lines"
 msgstr ""
 
-#: src/ui/lyrics/mod.rs:386
+#: src/ui/lyrics/mod.rs:402
 msgid "All settings…"
 msgstr ""
 
-#: src/ui/lyrics/mod.rs:554 src/ui/widgets.rs:746 src/ui/widgets.rs:1245
+#: src/ui/lyrics/mod.rs:645 src/ui/widgets.rs:746 src/ui/widgets.rs:1245
 #: src/ui/widgets.rs:2261
 msgid "Remove from Liked Songs"
 msgstr "Видалити з «Пісні, що сподобалися»"
 
-#: src/ui/lyrics/mod.rs:1002
+#: src/ui/lyrics/mod.rs:1047
 msgid "Source unknown"
 msgstr ""
 
-#: src/ui/lyrics/mod.rs:1009
+#: src/ui/lyrics/mod.rs:1054
 msgid "Uploaded by"
 msgstr ""
 
-#: src/ui/lyrics/mod.rs:1012
+#: src/ui/lyrics/mod.rs:1057
 msgid "Made by"
 msgstr ""
 
-#: src/ui/lyrics/mod.rs:1048
+#: src/ui/lyrics/mod.rs:1093
 #, rust-format
 msgid "Written by {names}"
 msgstr ""
@@ -1301,7 +1301,7 @@ msgstr "Не вдалося змінити режим перемішування
 msgid "Couldn't change repeat"
 msgstr "Не вдалося змінити режим повтору"
 
-#: src/app.rs:15977 src/ui/mod.rs:454
+#: src/app.rs:15977 src/ui/mod.rs:456
 msgid "Spotify won't let this computer play this song right now."
 msgstr "Spotify зараз не дає цьому комп’ютеру відтворити цю пісню."
 
@@ -1453,7 +1453,7 @@ msgstr ""
 "Spotify."
 
 #: src/ui/settings.rs:600 src/ui/dialogs.rs:50 src/ui/login.rs:456
-#: src/ui/mod.rs:429
+#: src/ui/mod.rs:431
 msgid "Register Spotifast"
 msgstr "Зареєструвати Spotifast"
 
@@ -2079,8 +2079,8 @@ msgstr ""
 
 #: src/ui/settings.rs:1860
 msgid ""
-"Show the song's Canvas behind the lyrics. The track ID is sent to Spicy "
-"Lyrics' Canvas service."
+"Play the song's Canvas behind the lyrics and in the Now Playing column. The "
+"track ID is sent to Spicy Lyrics' Canvas service."
 msgstr ""
 
 #: src/ui/settings.rs:2090
@@ -3883,11 +3883,11 @@ msgstr "Позначте «Web API», прийміть умови та збер�
 msgid "Paste the Client ID into the field and sign in."
 msgstr "Вставте Client ID у поле й увійдіть."
 
-#: src/ui/mod.rs:421
+#: src/ui/mod.rs:423
 msgid "Spotify is being slow on the shared sign-in."
 msgstr "Spotify повільно працює через спільний вхід."
 
-#: src/ui/mod.rs:424
+#: src/ui/mod.rs:426
 msgid ""
 "Spotifast no longer offers the shared sign-in, and Spotify can stop "
 "accepting it at any time. Register Spotifast and you won't have to wait."
@@ -3897,11 +3897,11 @@ msgstr ""
 
 #. Translators: a button that opens a page explaining why
 #. the banner it sits in appeared.
-#: src/ui/mod.rs:435 src/ui/mod.rs:467
+#: src/ui/mod.rs:437 src/ui/mod.rs:469
 msgid "Why?"
 msgstr "Чому?"
 
-#: src/ui/mod.rs:458
+#: src/ui/mod.rs:460
 msgid ""
 "Spotify refused the key that unlocks the audio. Spotifast can't fix that, "
 "but it sometimes clears up on its own. You can still play on your phone or "
@@ -3911,23 +3911,23 @@ msgstr ""
 "виправити, але іноді це минає само. Ви й далі можете слухати на телефоні чи "
 "іншому пристрої Spotify."
 
-#: src/ui/mod.rs:463
+#: src/ui/mod.rs:465
 msgid "Play on another device"
 msgstr "Слухати на іншому пристрої"
 
-#: src/ui/mod.rs:516
+#: src/ui/mod.rs:518
 msgid "Close banner"
 msgstr "Закрити банер"
 
-#: src/ui/mod.rs:694
+#: src/ui/mod.rs:696
 msgid "Minimize"
 msgstr "Згорнути"
 
-#: src/ui/mod.rs:695
+#: src/ui/mod.rs:697
 msgid "Maximize"
 msgstr "Розгорнути"
 
-#: src/ui/mod.rs:696
+#: src/ui/mod.rs:698
 msgid "Restore"
 msgstr "Відновити"
 
