@@ -532,7 +532,20 @@ pub fn now_playing_side_panel(app: &mut App, ui: &mut egui::Ui) {
                     .auto_shrink([false, false])
                     .show(ui, |ui| {
                         let width = ui.available_width();
-                        let height = (width * 16.0 / 9.0).min((viewport - 260.0).max(width * 0.8));
+                        // The tall card belongs to the Canvas. A plain cover
+                        // keeps its square shape, and the card grows only
+                        // while a Canvas is playing, easing in and out.
+                        let stage = ui.ctx().animate_value_with_time(
+                            egui::Id::new("now-playing-canvas-card"),
+                            if canvas_cover::ready(app, ui.ctx()) {
+                                1.0
+                            } else {
+                                0.0
+                            },
+                            0.35,
+                        );
+                        let tall = (width * 16.0 / 9.0).min((viewport - 260.0).max(width * 0.8));
+                        let height = width + (tall - width) * stage;
                         now_playing_cover(app, ui, &now, &palette, locale, width, height, true);
                         if !now.album_name.is_empty() {
                             ui.add_space(4.0);
@@ -558,7 +571,7 @@ pub fn now_playing_side_panel(app: &mut App, ui: &mut egui::Ui) {
                             .queue
                             .iter()
                             .filter(|item| item.uri() != now.uri.as_str())
-                            .take(8)
+                            .take(16)
                         {
                             theme::text(ui, item.name(), theme::regular(13.0), palette.text);
                             let subtitle = item.subtitle();
@@ -611,6 +624,13 @@ fn now_playing_cover(
     } else {
         canvas_cover::paint(app, ui, art, 8.0);
     }
+    let cover = ui
+        .interact(art, ui.id().with("now-playing-cover"), Sense::click())
+        .on_hover_cursor(egui::CursorIcon::PointingHand);
+    if cover.double_clicked() {
+        app.actions.push(Action::TogglePlay);
+    }
+    cover.on_hover_text(gettext(locale, "Double-click to play or pause"));
     ui.add_space(12.0);
     let saved = !now.is_episode && app.is_saved(&now.uri).unwrap_or(false);
     let mut toggle_save = false;

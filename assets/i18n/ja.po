@@ -6,7 +6,7 @@ msgstr ""
 "Project-Id-Version: Spotifast\n"
 "Report-Msgid-Bugs-To: https://github.com/crmne/spotifast/issues/new?"
 "template=translation.yml\n"
-"POT-Creation-Date: 2026-12-03 22:31+0100\n"
+"POT-Creation-Date: 2026-12-04 09:13+0100\n"
 "PO-Revision-Date: 2026-09-09 13:30+0000\n"
 "Last-Translator: Spotifast contributors\n"
 "Language-Team: Japanese\n"
@@ -249,7 +249,7 @@ msgstr "再生中"
 msgid "Add to playlist"
 msgstr "プレイリストに追加"
 
-#: src/ui/player_bar.rs:619 src/ui/lyrics/mod.rs:647 src/ui/widgets.rs:749
+#: src/ui/player_bar.rs:619 src/ui/lyrics/mod.rs:667 src/ui/widgets.rs:749
 #: src/ui/widgets.rs:1248 src/ui/widgets.rs:2263
 msgid "Save to Liked Songs"
 msgstr "お気に入りの曲に保存"
@@ -296,11 +296,11 @@ msgstr "リピートをオフ"
 msgid "Playback position (%)"
 msgstr "再生位置 (%)"
 
-#: src/ui/player_bar.rs:977 src/ui/lyrics/mod.rs:864
+#: src/ui/player_bar.rs:977 src/ui/lyrics/mod.rs:884
 msgid "Leave full screen (Esc)"
 msgstr "全画面表示を終了 (Esc)"
 
-#: src/ui/player_bar.rs:979 src/ui/lyrics/mod.rs:254 src/ui/lyrics/mod.rs:878
+#: src/ui/player_bar.rs:979 src/ui/lyrics/mod.rs:254 src/ui/lyrics/mod.rs:898
 #: src/ui/keys.rs:306
 msgid "Full screen lyrics"
 msgstr "歌詞を全画面表示"
@@ -344,7 +344,7 @@ msgid "Recent"
 msgstr "履歴"
 
 #: src/ui/queue.rs:92 src/ui/queue.rs:241 src/ui/lyrics/mod.rs:501
-#: src/ui/lyrics/mod.rs:871 src/ui/friends.rs:69 src/ui/mod.rs:699
+#: src/ui/lyrics/mod.rs:891 src/ui/friends.rs:69 src/ui/mod.rs:699
 #: src/window.rs:35
 msgid "Close"
 msgstr "閉じる"
@@ -375,7 +375,7 @@ msgid "Playing next"
 msgstr "次に再生"
 
 #. Translators: Upcoming songs from the current playlist or album, after manually queued songs.
-#: src/ui/queue.rs:584 src/ui/lyrics/mod.rs:552
+#: src/ui/queue.rs:584 src/ui/lyrics/mod.rs:565
 msgid "Next up"
 msgstr "このあと再生"
 
@@ -446,7 +446,7 @@ msgstr "インストゥルメンタル"
 msgid "No timed lyrics for this track."
 msgstr "この曲には同期された歌詞がありません。"
 
-#: src/ui/lyrics/mod.rs:260 src/ui/lyrics/mod.rs:889
+#: src/ui/lyrics/mod.rs:260 src/ui/lyrics/mod.rs:909
 msgid "Lyrics settings"
 msgstr ""
 
@@ -470,24 +470,28 @@ msgstr ""
 msgid "All settings…"
 msgstr ""
 
-#: src/ui/lyrics/mod.rs:645 src/ui/widgets.rs:746 src/ui/widgets.rs:1245
+#: src/ui/lyrics/mod.rs:633
+msgid "Double-click to play or pause"
+msgstr ""
+
+#: src/ui/lyrics/mod.rs:665 src/ui/widgets.rs:746 src/ui/widgets.rs:1245
 #: src/ui/widgets.rs:2261
 msgid "Remove from Liked Songs"
 msgstr "お気に入りの曲から削除"
 
-#: src/ui/lyrics/mod.rs:1066
+#: src/ui/lyrics/mod.rs:1086
 msgid "Source unknown"
 msgstr ""
 
-#: src/ui/lyrics/mod.rs:1073
+#: src/ui/lyrics/mod.rs:1093
 msgid "Uploaded by"
 msgstr ""
 
-#: src/ui/lyrics/mod.rs:1076
+#: src/ui/lyrics/mod.rs:1096
 msgid "Made by"
 msgstr ""
 
-#: src/ui/lyrics/mod.rs:1112
+#: src/ui/lyrics/mod.rs:1132
 #, rust-format
 msgid "Written by {names}"
 msgstr ""
