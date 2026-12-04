@@ -730,4 +730,41 @@ mod tests {
         assert!((metrics.line_gap() - gap * 1.5).abs() < 1e-4);
         assert_eq!(metrics.line_height(metrics.font), height);
     }
+
+    #[test]
+    fn long_words_wrap_at_spaces_then_between_characters() {
+        let parts = wrap_fragments("a bb ccc", |part| part.len() <= 2);
+        assert_eq!(parts, [(0, 1), (2, 4), (5, 6), (6, 7), (7, 8)]);
+
+        let cjk = wrap_fragments("你好", |part| part.len() <= 3);
+        assert_eq!(cjk, [(0, 3), (3, 6)]);
+
+        assert!(wrap_fragments("   ", |_| true).is_empty());
+    }
+
+    #[test]
+    fn an_empty_line_has_no_rows() {
+        assert_eq!(breaks(&[], 100.0, 5.0, 0.0, false), [0, 0]);
+    }
+
+    #[test]
+    fn row_breaks_count_a_trailing_gap_after_a_glued_run() {
+        let pieces = [(30.0, "aa", false), (30.0, "bb", true), (30.0, "cc", false)];
+        assert_eq!(breaks(&pieces, 65.0, 5.0, 0.0, false), [0, 2, 3]);
+        assert_eq!(
+            breaks(&pieces, 65.0, 5.0, 10.0, false),
+            [0, 1, 3],
+            "the trailing gap makes the first row too wide"
+        );
+    }
+
+    #[test]
+    fn right_alignment_follows_the_duet_and_the_direction() {
+        assert!(right_aligned(false, true, false));
+        assert!(!right_aligned(false, false, true));
+        assert!(right_aligned(true, true, false));
+        assert!(!right_aligned(true, true, true));
+        assert!(right_aligned(true, false, true));
+        assert!(!right_aligned(true, false, false));
+    }
 }

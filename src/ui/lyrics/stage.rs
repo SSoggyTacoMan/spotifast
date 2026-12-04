@@ -1138,4 +1138,172 @@ mod tests {
         assert!((boosted_lift(-0.02, 1.25) + 0.025).abs() < 1e-6);
         assert_eq!(boosted_lift(0.01, 1.25), 0.01);
     }
+
+    fn key_lyrics() -> Lyrics {
+        Lyrics {
+            lines: vec![crate::lyrics::Line::new(Some(0), "hello")],
+            synced: true,
+            ..Lyrics::default()
+        }
+    }
+
+    fn key_options() -> BuildOptions {
+        BuildOptions {
+            bloom: false,
+            minimal: false,
+            merge: crate::settings::SyllableMerge::Off,
+            pace: false,
+            notes: true,
+        }
+    }
+
+    fn key_config() -> Config {
+        Config {
+            bloom: false,
+            minimal: false,
+            blur: true,
+            glow: true,
+            background_pop: false,
+            keep_overlapping: true,
+            pace: false,
+        }
+    }
+
+    fn key(lyrics: &Lyrics, options: &BuildOptions, config: &Config) -> u64 {
+        lyrics_key(lyrics, "spotify:track:test", options, config)
+    }
+
+    #[test]
+    fn the_layout_key_follows_the_lyrics_and_the_look() {
+        let lyrics = key_lyrics();
+        let mut options = key_options();
+        let mut config = key_config();
+        let first = key(&lyrics, &options, &config);
+        assert_eq!(first, key(&lyrics, &options, &config));
+
+        let mut changed = lyrics.clone();
+        changed.lines[0].text = "goodbye".into();
+        assert_ne!(first, key(&changed, &options, &config));
+
+        let mut translated = lyrics.clone();
+        translated.lines[0].translated = Some("bonjour".into());
+        assert_ne!(first, key(&translated, &options, &config));
+
+        options.notes = false;
+        assert_ne!(first, key(&lyrics, &options, &config));
+        options = key_options();
+
+        config.glow = false;
+        assert_ne!(first, key(&lyrics, &options, &config));
+    }
+
+    #[test]
+    fn the_uri_is_part_of_the_layout_key() {
+        let lyrics = key_lyrics();
+        let options = key_options();
+        let config = key_config();
+        let first = lyrics_key(&lyrics, "spotify:track:one", &options, &config);
+        assert_ne!(
+            first,
+            lyrics_key(&lyrics, "spotify:track:two", &options, &config)
+        );
+    }
+
+    #[test]
+    fn a_blurred_line_draws_only_its_shadow() {
+        match shadow_only(0.8, 0.3) {
+            (Fill::Solid(alpha), None) => assert_eq!(alpha, 0.8),
+            _ => panic!("a crisp line is solid"),
+        }
+        match shadow_only(0.8, 0.4) {
+            (Fill::None, Some((alpha, blur))) => {
+                assert_eq!(alpha, 0.8);
+                assert_eq!(blur, 0.4);
+            }
+            _ => panic!("a blurred line is shadow only"),
+        }
+    }
+
+    #[test]
+    fn the_wipe_runs_left_to_right_and_backwards_for_rtl() {
+        match wipe(50.0, 100.0, 7.0, 1.0, 0.2, false, 0.0) {
+            Fill::Wipe {
+                along,
+                lo,
+                hi,
+                left,
+                right,
+                vertical,
+            } => {
+                assert_eq!(along, 7.0);
+                assert!((lo - 50.0).abs() < 1e-4 && (hi - 70.0).abs() < 1e-4);
+                assert_eq!((left, right), (1.0, 0.2));
+                assert!(!vertical);
+            }
+            _ => panic!("a word is filled by a wipe"),
+        }
+        match wipe(50.0, 100.0, 0.0, 1.0, 0.2, true, 0.0) {
+            Fill::Wipe {
+                lo,
+                hi,
+                left,
+                right,
+                ..
+            } => {
+                assert!((lo - 30.0).abs() < 1e-4 && (hi - 50.0).abs() < 1e-4);
+                assert_eq!((left, right), (0.2, 1.0));
+            }
+            _ => panic!("a word is filled by a wipe"),
+        }
+    }
+
+    fn inactive(state: State, lit: f32, opacity: f32) -> LineAnim {
+        LineAnim {
+            opacity,
+            blur: 0.0,
+            scale: 1.0,
+            active: false,
+            state,
+            words: Vec::new(),
+            line_gradient: 0.0,
+            line_glow: 0.0,
+            lit,
+            presence: 1.0,
+            presence_goal: 1.0,
+            group_scale: 1.0,
+        }
+    }
+
+    #[test]
+    fn inactive_lines_take_their_tone_from_the_style_and_state() {
+        let config = key_config();
+        assert_eq!(
+            inactive_alpha(&config, &inactive(State::NotSung, 0.0, 1.0), false, 0.5),
+            0.5
+        );
+        assert_eq!(
+            inactive_alpha(&config, &inactive(State::Sung, 0.0, 1.0), false, 0.5),
+            0.85,
+            "a sung line keeps the bright tone"
+        );
+        assert_eq!(
+            inactive_alpha(&config, &inactive(State::NotSung, 0.0, 1.0), true, 0.5),
+            0.3,
+            "background vocals dim by their own amount"
+        );
+
+        let bloom = Config {
+            bloom: true,
+            ..config
+        };
+        let lit = inactive_alpha(&bloom, &inactive(State::NotSung, 0.5, 1.0), false, 0.5);
+        let dim = inactive_alpha(&bloom, &inactive(State::NotSung, 0.0, 1.0), false, 0.5);
+        let bright = inactive_alpha(&bloom, &inactive(State::NotSung, 1.0, 1.0), false, 0.5);
+        assert!(dim < lit && lit < bright);
+        assert_eq!(
+            inactive_alpha(&config, &inactive(State::Sung, 0.0, 2.0), false, 0.5),
+            1.0,
+            "the alpha stays in range"
+        );
+    }
 }

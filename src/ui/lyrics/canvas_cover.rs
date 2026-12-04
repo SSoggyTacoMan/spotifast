@@ -15,8 +15,10 @@ const FADE_S: f64 = 0.6;
 const FRAME_MS: u64 = 10;
 
 /// Where the track's Canvas lookup stands.
+#[derive(Default)]
 enum Lookup {
     /// Nothing asked for this track yet.
+    #[default]
     Idle,
     /// The Canvas service is being asked.
     UrlPending,
@@ -24,12 +26,6 @@ enum Lookup {
     StreamPending,
     /// No Canvas, or it could not be read: the still cover stays.
     None,
-}
-
-impl Default for Lookup {
-    fn default() -> Self {
-        Self::Idle
-    }
 }
 
 enum Reply {
@@ -265,4 +261,38 @@ fn paint_texture(
         .corner_radius(CornerRadius::same(radius.min(127.0) as u8))
         .tint(tint)
         .paint_at(ui, rect);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn assert_rect(uv: Rect, min: (f32, f32), max: (f32, f32)) {
+        assert!((uv.min.x - min.0).abs() < 1e-5, "{uv:?}");
+        assert!((uv.min.y - min.1).abs() < 1e-5, "{uv:?}");
+        assert!((uv.max.x - max.0).abs() < 1e-5, "{uv:?}");
+        assert!((uv.max.y - max.1).abs() < 1e-5, "{uv:?}");
+    }
+
+    #[test]
+    fn a_wide_canvas_is_cropped_at_its_sides_on_a_square_cover() {
+        assert_rect(cover_uv(16.0 / 9.0, 1.0), (0.21875, 0.0), (0.78125, 1.0));
+    }
+
+    #[test]
+    fn a_portrait_canvas_is_cropped_at_its_top_and_bottom() {
+        assert_rect(cover_uv(9.0 / 16.0, 1.0), (0.0, 0.175), (1.0, 0.825));
+        assert_rect(cover_uv(0.5625, 0.5625), (0.0, 0.0), (1.0, 1.0));
+    }
+
+    #[test]
+    fn a_portrait_column_crops_a_portrait_canvas_at_its_sides() {
+        assert_rect(cover_uv(0.5625, 0.45), (0.1, 0.0), (0.9, 1.0));
+    }
+
+    #[test]
+    fn the_same_aspect_fills_the_whole_texture() {
+        assert_rect(cover_uv(1.0, 1.0), (0.0, 0.0), (1.0, 1.0));
+        assert_rect(cover_uv(0.45, 0.45), (0.0, 0.0), (1.0, 1.0));
+    }
 }

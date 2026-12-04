@@ -467,4 +467,132 @@ mod tests {
         assert_eq!(row_delay_ms(0), 0);
         assert_eq!(row_delay_ms(9), 63);
     }
+
+    #[test]
+    fn a_letter_reaches_further_when_it_ends_its_row() {
+        assert_eq!(reach(2, true, false), 0.25);
+        assert_eq!(reach(3, true, false), 0.12);
+        assert_eq!(reach(3, false, true), 1.0);
+        assert_eq!(reach(2, false, false), 0.5);
+        assert_eq!(reach(3, false, false), 0.25);
+    }
+
+    #[test]
+    fn a_sweep_edge_fills_with_the_syllable_then_runs_to_the_row_end() {
+        let spans = [
+            Some(Span {
+                x: 0.0,
+                w: 10.0,
+                reach: 0.0,
+                row_start: true,
+                row_end: false,
+            }),
+            Some(Span {
+                x: 20.0,
+                w: 10.0,
+                reach: 0.0,
+                row_start: false,
+                row_end: true,
+            }),
+        ];
+        let starts = [0.0, 1_000.0];
+        let ends = [1_000.0, 2_000.0];
+
+        let before = sweep_edges(&spans, &starts, &ends, 0.0, -10.0, |_| None);
+        assert_eq!(before, [f64::NEG_INFINITY, f64::NEG_INFINITY]);
+
+        let halfway = sweep_edges(&spans, &starts, &ends, 0.0, 500.0, |_| None);
+        assert_eq!(
+            halfway,
+            [5.0, 5.0],
+            "the next word waits at the previous edge"
+        );
+
+        let after = sweep_edges(&spans, &starts, &ends, 0.0, 3_000.0, |_| None);
+        assert_eq!(after, [30.0, 30.0], "finished lines light to the last edge");
+    }
+
+    #[test]
+    fn paced_share_follows_the_letter_timings() {
+        let starts = [0.0, 1_000.0];
+        let ends = [1_000.0, 2_000.0];
+        let xs = [0.0, 10.0];
+        let ws = [10.0, 10.0];
+        assert_eq!(paced_share(&starts, &ends, &xs, &ws, 500.0), Some(0.25));
+        assert_eq!(paced_share(&starts, &ends, &xs, &ws, 1_000.0), Some(0.5));
+        assert_eq!(paced_share(&starts, &ends, &xs, &ws, 1_500.0), Some(0.75));
+        assert_eq!(paced_share(&starts, &ends, &xs, &ws, 0.0), Some(0.0));
+        assert_eq!(paced_share(&starts[..1], &ends, &xs, &ws, 0.0), None);
+        assert_eq!(
+            paced_share(&starts[..1], &ends[..1], &[-5.0], &[5.0], 0.0),
+            None,
+            "a zero-width line has no pace"
+        );
+    }
+
+    #[test]
+    fn the_gradient_maps_an_edge_to_tone_and_wipe() {
+        assert_eq!(gradient_position(f64::NEG_INFINITY, 0.0, 100.0, 0.0), -50.0);
+        assert_eq!(gradient_position(-100.0, 0.0, 100.0, 0.0), -50.0);
+        assert_eq!(gradient_position(500.0, 0.0, 100.0, 0.0), 100.0);
+        let middle = gradient_position(50.0, 0.0, 100.0, 0.0);
+        assert!((middle - 25.0).abs() < 1e-4);
+        assert!((letter_tone(-50.0) - UNLIT).abs() < 1e-6);
+        assert!((letter_tone(100.0) - LIT).abs() < 1e-6);
+        assert!(letter_tone(middle) > UNLIT && letter_tone(middle) < LIT);
+
+        let (from, to) = wipe_stops(middle, 100.0, 0.0);
+        assert!((from - 0.5).abs() < 1e-6);
+        assert!((to - 0.5).abs() < 1e-6);
+    }
+
+    #[test]
+    fn interlude_dots_light_up_and_then_leave() {
+        assert!(dot_opacity(0.0, 3_000.0, 0, 3, 500.0) < 0.01);
+        let lit = dot_opacity(4_000.0, 3_000.0, 0, 3, 500.0);
+        assert!((lit - DOT_LIT as f32).abs() < 1e-5);
+
+        assert_eq!(dot_group(0.0, 3_000.0, 500.0), (1.0, 1.0));
+        let (scale, alpha) = dot_group(10_000.0, 3_000.0, 500.0);
+        assert!((scale - EXIT_SCALE as f32).abs() < 1e-5);
+        assert!(alpha < 1e-5);
+    }
+
+    #[test]
+    fn the_scroll_time_follows_the_gap_before_the_next_line() {
+        fn line(start: f64, word_end: f64) -> super::super::timeline::TLine {
+            use super::super::timeline::{Role, TLine, Word};
+            TLine {
+                words: vec![Word {
+                    text: "la".into(),
+                    start,
+                    end: word_end,
+                    glued: false,
+                    letters: Vec::new(),
+                }],
+                start,
+                end: word_end,
+                role: Role::Lead,
+                group: 0,
+                opposite: false,
+                line_timed: false,
+                text: String::new(),
+                notes: Vec::new(),
+            }
+        }
+        assert_eq!(scroll_ms(&[line(0.0, 1_000.0)], 0.0), SCROLL_MAX_MS as u32);
+        assert_eq!(
+            scroll_ms(&[line(0.0, 1_000.0), line(800.0, 1_800.0)], 0.0),
+            SCROLL_MIN_MS as u32,
+            "a short gap moves at once"
+        );
+        assert_eq!(
+            scroll_ms(&[line(0.0, 1_000.0), line(1_300.0, 2_300.0)], 0.0),
+            529
+        );
+        assert_eq!(
+            scroll_ms(&[line(0.0, 1_000.0), line(6_000.0, 7_000.0)], 0.0),
+            SCROLL_MAX_MS as u32
+        );
+    }
 }

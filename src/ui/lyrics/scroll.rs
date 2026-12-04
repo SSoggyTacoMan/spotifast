@@ -601,4 +601,102 @@ mod tests {
         manager.update(5000.0, 0.016, 1000.0, Some(2), Some(-500.0), false, 100.0);
         assert!(!manager.hide_blur, "back after 750 ms");
     }
+
+    #[test]
+    fn an_interlude_hands_over_to_the_next_lead_before_it_ends() {
+        let lines = vec![
+            line(0.0, 1_000.0, Role::Lead),
+            line(1_000.0, 4_000.0, Role::Interlude),
+            line(4_000.0, 5_000.0, Role::Lead),
+        ];
+        assert_eq!(select_target(&lines, 2_000.0), Some(1));
+        assert_eq!(select_target(&lines, 3_500.0), Some(1));
+        assert_eq!(
+            select_target(&lines, 3_600.0),
+            Some(2),
+            "the last 500 ms point at the coming line"
+        );
+        assert_eq!(select_target(&lines, 5_500.0), None, "after the last line");
+    }
+
+    #[test]
+    fn a_gap_keeps_the_last_target_without_moving() {
+        let lines = vec![
+            line(0.0, 1_000.0, Role::Lead),
+            line(2_000.0, 3_000.0, Role::Lead),
+        ];
+        let mut policy = Policy::default();
+        assert_eq!(policy.decide(&lines, 500.0, 0.0), (Some(0), Motion::Snap));
+        assert_eq!(
+            policy.decide(&lines, 1_500.0, 0.0),
+            (Some(0), Motion::None),
+            "the gap holds the previous line still"
+        );
+        assert_eq!(policy.decide(&lines, 1_600.0, 0.0), (Some(0), Motion::None));
+    }
+
+    #[test]
+    fn replaying_the_song_snaps_back_to_the_first_line() {
+        let lines = vec![
+            line(0.0, 1_000.0, Role::Lead),
+            line(2_000.0, 3_000.0, Role::Lead),
+        ];
+        let mut policy = Policy::default();
+        assert_eq!(policy.decide(&lines, 500.0, 0.0), (Some(0), Motion::Snap));
+        assert_eq!(
+            policy.decide(&lines, 5_000.0, 0.0),
+            (Some(1), Motion::Snap),
+            "a long seek snaps"
+        );
+        assert_eq!(
+            policy.decide(&lines, 50.0, 0.0),
+            (Some(0), Motion::Snap),
+            "a restart replays from the top"
+        );
+    }
+
+    #[test]
+    fn a_hand_scroll_clamps_to_the_overscroll_then_returns() {
+        let mut manager = Manager::default();
+        manager.wheel(0.0, 5_000.0, 1_000.0);
+        assert_eq!(manager.scroll, manager.top + OVERSCROLL);
+        manager.wheel(1.0, -9_000.0, 1_000.0);
+        assert_eq!(manager.scroll, -1_000.0 - OVERSCROLL);
+        manager.drag_start(2.0);
+        manager.drag(2.0, 100.0, 1_000.0);
+        assert_eq!(manager.scroll, -1_060.0 + 50.0, "a drag outside moves half");
+        manager.drag_end(200.0);
+        assert_eq!(manager.velocity, 0.0, "a paused drag does not fling");
+    }
+
+    #[test]
+    fn relayout_snaps_the_next_target_even_without_the_snap_flag() {
+        let mut manager = Manager::default();
+        manager.update(0.0, 0.016, 1_000.0, Some(0), Some(-100.0), false, 100.0);
+        assert_eq!(manager.scroll, -100.0);
+        manager.relayout();
+        manager.update(16.0, 0.016, 1_000.0, Some(1), Some(-300.0), false, 100.0);
+        assert_eq!(manager.scroll, -300.0);
+    }
+
+    #[test]
+    fn a_ripple_snap_puts_every_row_in_place() {
+        let mut ripple = Ripple::default();
+        let active = ripple.update(
+            0.0,
+            -200.0,
+            Some(0),
+            &[0.0, 100.0],
+            &[50.0, 50.0],
+            0.0,
+            500.0,
+            0.016,
+            true,
+            false,
+            300,
+        );
+        assert!(!active);
+        assert_eq!(ripple.offset(0), 0.0);
+        assert_eq!(ripple.offset(99), 0.0, "the last row clamps");
+    }
 }

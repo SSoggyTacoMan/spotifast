@@ -1314,3 +1314,63 @@ fn cover_opens_immersive(app: &mut App, ui: &egui::Ui, cover: Rect, art: bool) {
     #[cfg(not(feature = "milkdrop"))]
     let _ = (app, ui, cover, art);
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn syllable(
+        transliterated: Option<&str>,
+        part_of_word: bool,
+        transliterated_part_of_word: Option<bool>,
+    ) -> crate::lyrics::Syllable {
+        crate::lyrics::Syllable {
+            transliterated: transliterated.map(str::to_owned),
+            part_of_word,
+            transliterated_part_of_word,
+            ..crate::lyrics::Syllable::default()
+        }
+    }
+
+    #[test]
+    fn transliteration_joins_by_its_own_markers() {
+        let syllables = [
+            syllable(Some("ka"), false, Some(true)),
+            syllable(Some("na"), false, Some(false)),
+        ];
+        assert_eq!(joined_transliteration(&syllables).as_deref(), Some("kana"));
+    }
+
+    #[test]
+    fn transliteration_falls_back_to_the_word_marker() {
+        let syllables = [
+            syllable(Some("Shi"), true, None),
+            syllable(Some("ro"), false, None),
+        ];
+        assert_eq!(joined_transliteration(&syllables).as_deref(), Some("Shiro"));
+    }
+
+    #[test]
+    fn transliteration_markers_can_differ_from_the_original() {
+        let syllables = [
+            syllable(Some("a"), true, Some(false)),
+            syllable(Some("b"), true, Some(false)),
+        ];
+        assert_eq!(joined_transliteration(&syllables).as_deref(), Some("a b"));
+    }
+
+    #[test]
+    fn empty_transliterations_are_skipped() {
+        let syllables = [
+            syllable(Some("  "), false, None),
+            syllable(None, false, None),
+            syllable(Some("ka"), false, None),
+        ];
+        assert_eq!(joined_transliteration(&syllables).as_deref(), Some("ka"));
+        assert_eq!(joined_transliteration(&[]), None);
+        assert_eq!(
+            joined_transliteration(&[syllable(Some(" "), false, None)]),
+            None
+        );
+    }
+}

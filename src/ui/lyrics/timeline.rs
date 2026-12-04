@@ -661,4 +661,229 @@ mod tests {
         assert_eq!(b.1, 3633.0);
         assert_eq!(c.1, 5450.0);
     }
+
+    #[test]
+    fn line_ends_use_the_next_line_then_four_seconds() {
+        let timeline = Timeline::build(
+            &lyrics(vec![
+                Line::new(Some(1_000), "one"),
+                Line::new(Some(3_000), "two"),
+                Line::new(Some(8_000), "three"),
+            ]),
+            options(),
+        );
+        let leads: Vec<&TLine> = timeline
+            .lines
+            .iter()
+            .filter(|line| line.role == Role::Lead)
+            .collect();
+        assert_eq!(leads.len(), 3);
+        assert_eq!(leads[0].end, 3_000.0, "the next line's start");
+        assert_eq!(leads[1].end, 8_000.0);
+        assert_eq!(leads[2].end, 12_000.0, "the last line holds for 4 s");
+    }
+
+    #[test]
+    fn an_end_before_the_start_falls_back_to_the_next_line() {
+        let timeline = Timeline::build(
+            &lyrics(vec![
+                Line {
+                    at_ms: Some(1_000),
+                    end_ms: Some(500),
+                    text: "one".into(),
+                    ..Line::default()
+                },
+                Line::new(Some(4_000), "two"),
+            ]),
+            options(),
+        );
+        let lead = timeline
+            .lines
+            .iter()
+            .find(|line| line.role == Role::Lead)
+            .expect("a lead line");
+        assert_eq!(lead.end, 4_000.0);
+    }
+
+    #[test]
+    fn interludes_need_the_longer_gap_in_minimal_mode() {
+        let lines = || {
+            lyrics(vec![
+                Line {
+                    at_ms: Some(0),
+                    end_ms: Some(1_000),
+                    text: "one".into(),
+                    ..Line::default()
+                },
+                Line::new(Some(4_000), "two"),
+            ])
+        };
+        let normal = Timeline::build(&lines(), options());
+        assert!(
+            normal.lines.iter().any(TLine::is_interlude),
+            "a 3 s gap draws dots"
+        );
+        let minimal = Timeline::build(
+            &lines(),
+            BuildOptions {
+                minimal: true,
+                ..options()
+            },
+        );
+        assert!(
+            !minimal.lines.iter().any(TLine::is_interlude),
+            "minimal waits for 5 s"
+        );
+        let longer = Timeline::build(
+            &lyrics(vec![
+                Line {
+                    at_ms: Some(0),
+                    end_ms: Some(1_000),
+                    text: "one".into(),
+                    ..Line::default()
+                },
+                Line::new(Some(6_000), "two"),
+            ]),
+            BuildOptions {
+                minimal: true,
+                ..options()
+            },
+        );
+        assert!(
+            longer.lines.iter().any(TLine::is_interlude),
+            "minimal draws dots after 5 s"
+        );
+    }
+
+    #[test]
+    fn notes_join_transliteration_and_translation_only_when_asked() {
+        let line = Line {
+            at_ms: Some(0),
+            syllables: vec![
+                Syllable {
+                    transliterated: Some("ka".into()),
+                    ..syl("Ka", 0, 500, true)
+                },
+                Syllable {
+                    transliterated: Some("na".into()),
+                    ..syl("na", 500, 1_000, false)
+                },
+            ],
+            translated: Some("hello".into()),
+            ..Line::default()
+        };
+        let with_notes = Timeline::build(&lyrics(vec![line.clone()]), options());
+        assert_eq!(with_notes.lines[0].notes, ["kana", "hello"]);
+        let without_notes = Timeline::build(
+            &lyrics(vec![line]),
+            BuildOptions {
+                notes: false,
+                ..options()
+            },
+        );
+        assert!(without_notes.lines[0].notes.is_empty());
+    }
+
+    #[test]
+    fn a_short_or_right_to_left_word_is_not_split_into_letters() {
+        let short = Timeline::build(
+            &lyrics(vec![Line {
+                at_ms: Some(0),
+                syllables: vec![syl("Oh", 0, 800, false)],
+                ..Line::default()
+            }]),
+            options(),
+        );
+        assert!(short.lines[0].words[0].letters.is_empty());
+
+        let rtl = Timeline::build(
+            &lyrics(vec![Line {
+                at_ms: Some(0),
+                syllables: vec![syl("مرحبا", 0, 2_000, false)],
+                ..Line::default()
+            }]),
+            options(),
+        );
+        assert!(rtl.lines[0].words[0].letters.is_empty());
+    }
+
+    #[test]
+    fn bloom_leaves_background_words_whole() {
+        let timeline = Timeline::build(
+            &lyrics(vec![Line {
+                at_ms: Some(0),
+                syllables: vec![syl("Oh", 0, 2_000, false)],
+                background: vec![syl("ah", 0, 2_000, false)],
+                ..Line::default()
+            }]),
+            BuildOptions {
+                bloom: true,
+                ..options()
+            },
+        );
+        let lead = timeline
+            .lines
+            .iter()
+            .find(|line| line.role == Role::Lead)
+            .expect("a lead line");
+        let background = timeline
+            .lines
+            .iter()
+            .find(|line| line.role == Role::Background)
+            .expect("a background line");
+        assert_eq!(lead.words[0].letters.len(), 2);
+        assert!(background.words[0].letters.is_empty());
+    }
+
+    #[test]
+    fn steady_merging_keeps_words_sung_unevenly_apart() {
+        let line = Line {
+            at_ms: Some(0),
+            syllables: vec![syl("a", 0, 1_000, true), syl("bcdef", 1_000, 1_100, false)],
+            ..Line::default()
+        };
+        let steady = Timeline::build(
+            &lyrics(vec![line.clone()]),
+            BuildOptions {
+                merge: SyllableMerge::Steady,
+                ..options()
+            },
+        );
+        assert_eq!(steady.lines[0].words.len(), 2);
+        let full = Timeline::build(
+            &lyrics(vec![line]),
+            BuildOptions {
+                merge: SyllableMerge::Full,
+                ..options()
+            },
+        );
+        assert_eq!(full.lines[0].words.len(), 1);
+        assert_eq!(full.lines[0].words[0].text, "abcdef");
+    }
+
+    #[test]
+    fn graphemes_keep_combining_marks_and_viramas_with_their_cluster() {
+        assert_eq!(graphemes("a\u{301}"), ["a\u{301}"]);
+        assert_eq!(graphemes("👨‍👩‍👧").len(), 1);
+        assert_eq!(graphemes("क\u{094D}ष").len(), 1);
+        assert_eq!(graphemes("ab").len(), 2);
+    }
+
+    #[test]
+    fn run_starts_follow_glue_and_word_joiners() {
+        let word = |text: &str, glued: bool| Word {
+            text: text.into(),
+            start: 0.0,
+            end: 1.0,
+            glued,
+            letters: Vec::new(),
+        };
+        let words = [word("Hel", false), word("lo", true), word("world", false)];
+        assert_eq!(run_starts(&words), [0, 0, 2]);
+        // A dash or unspaced script starts a new word even when glued.
+        let joined = [word("well-", false), word("known", true)];
+        assert_eq!(run_starts(&joined), [0, 1]);
+        let cjk = [word("你", false), word("好", true)];
+        assert_eq!(run_starts(&cjk), [0, 1]);
+    }
 }

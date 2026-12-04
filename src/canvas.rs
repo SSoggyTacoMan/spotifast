@@ -517,7 +517,9 @@ fn portrait_frame(
         let start = ((y + row) * width + x) * 4;
         pixels.extend(
             scratch[start..start + out_w * 4]
-                .chunks_exact(4)
+                .as_chunks::<4>()
+                .0
+                .iter()
                 .map(|pixel| egui::Color32::from_rgb(pixel[0], pixel[1], pixel[2])),
         );
     }
