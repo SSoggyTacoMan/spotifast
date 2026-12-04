@@ -81,7 +81,7 @@ fn missing(app: &mut App, ui: &mut egui::Ui, why: Missing) {
             &gettext(locale, "Nothing playing"),
             &gettext(locale, "Play a song to see its lyrics."),
         ),
-        Missing::Loading => widgets::loading_row(ui, &palette, locale),
+        Missing::Loading => loading_skeleton(ui, &palette, locale),
         Missing::Offline => widgets::empty_state(
             ui,
             &palette,
@@ -121,6 +121,37 @@ fn missing(app: &mut App, ui: &mut egui::Ui, why: Missing) {
             &gettext(locale, "No timed lyrics for this track."),
         ),
     }
+}
+
+/// The loading skeleton: ragged placeholder lines under the spinner,
+/// softly pulsing, filling the height the words will use so the card never
+/// sits empty while it waits. The bars are the width of wrapped lyric rows.
+fn loading_skeleton(ui: &mut egui::Ui, palette: &theme::Palette, locale: crate::i18n::Locale) {
+    widgets::loading_row(ui, palette, locale);
+    let rect = ui.available_rect_before_wrap();
+    if rect.width() < 40.0 || rect.height() < 40.0 {
+        return;
+    }
+    let now = ui.input(|input| input.time) as f32;
+    let pulse = 0.5 + 0.5 * (now * 2.2).sin();
+    let color = Color32::from_white_alpha((26.0 + 14.0 * pulse).round() as u8);
+    let widths = [0.86, 0.61, 0.93, 0.74, 0.57, 0.82, 0.49, 0.68, 0.78, 0.54];
+    let bar_h = (rect.width() * 0.05).clamp(12.0, 26.0);
+    let gap = bar_h * 0.9;
+    let mut top = rect.top() + 12.0;
+    let mut index = 0;
+    while top + bar_h <= rect.bottom() - 4.0 {
+        let bar = Rect::from_min_size(
+            pos2(rect.left() + 8.0, top),
+            vec2((rect.width() - 16.0) * widths[index % widths.len()], bar_h),
+        );
+        ui.painter()
+            .rect_filled(bar, CornerRadius::same((bar_h * 0.45) as u8), color);
+        top += bar_h + gap;
+        index += 1;
+    }
+    ui.ctx()
+        .request_repaint_after(std::time::Duration::from_millis(50));
 }
 
 /// The lyric size for a view `width` points wide: Spicy's
