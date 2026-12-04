@@ -946,7 +946,7 @@ fn transport(app: &mut App, ui: &mut egui::Ui, now: Option<&NowPlaying>, region:
 
 /// What the right of the bar always holds, in points: the volume slider and
 /// its button, the devices, queue and lyrics buttons, and the gaps.
-const EXTRAS_WIDTH: f32 = 92.0 + 4.0 * (18.0 + theme::ICON_BUTTON_PAD) + 4.0 * 6.0 + 4.0;
+const EXTRAS_WIDTH: f32 = 92.0 + 5.0 * (18.0 + theme::ICON_BUTTON_PAD) + 5.0 * 6.0 + 4.0;
 
 /// Whether the full screen button has room beside the rest, keeping clear of
 /// the transport, with `room` points to the right of it.
@@ -1089,6 +1089,34 @@ fn extras(app: &mut App, ui: &mut egui::Ui, now: Option<&NowPlaying>, transport_
                 .map(|item| (item.uri().to_string(), item.name().to_string()))
                 .collect(),
         });
+    }
+    // Spotify's own button for the Now Playing view, beside the lyrics.
+    let (icon, tip) = if app.show_now_playing_panel {
+        (
+            Icon::PanelRightClose,
+            gettext(app.locale, "Hide Now Playing view"),
+        )
+    } else {
+        (
+            Icon::PanelRightOpen,
+            gettext(app.locale, "Show Now Playing view"),
+        )
+    };
+    if theme::icon_button(
+        ui,
+        icon,
+        18.0,
+        if app.show_now_playing_panel {
+            palette.accent
+        } else {
+            palette.secondary
+        },
+        palette.text,
+        &tip,
+    )
+    .clicked()
+    {
+        app.actions.push(Action::ToggleNowPlayingPanel);
     }
     if theme::icon_button(
         ui,
