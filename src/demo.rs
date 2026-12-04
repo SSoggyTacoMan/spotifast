@@ -9535,25 +9535,21 @@ mod tests {
             let _ = accessible_frame_height(&ctx, &mut app, Vec::new(), 900.0);
         }
         let tree = accessible_frame_height(&ctx, &mut app, Vec::new(), 900.0);
-        let leave_label = crate::i18n::gettext(app.locale, "Leave full screen (Esc)");
-        let leave = tree
+        let gear_label = crate::i18n::gettext(app.locale, "Lyrics settings");
+        // The full screen gear, in the controls' pill over the page.
+        let gear = tree
             .nodes
             .iter()
             .find(|(_, node)| {
-                node.role() == Role::Button && node.label() == Some(leave_label.as_ref())
+                node.role() == Role::Button && node.label() == Some(gear_label.as_ref())
             })
-            .expect("the leave button is a button")
+            .expect("the gear is a button")
             .1
             .bounds()
-            .expect("the leave button has bounds");
-        // The tree's Leave button is the player bar's, at the bottom right.
-        // The full screen gear sits in the page's top-right strip, one button
-        // and a gap left of the strip's own shrink control, which shares the
-        // right edge: 46 points left of the bar's button and near the top of
-        // the window lands on it with and without a titlebar inset.
+            .expect("the gear has bounds");
         let at = egui::pos2(
-            ((leave.x0 + leave.x1) / 2.0) as f32 - 46.0,
-            900.0 - ((leave.y0 + leave.y1) / 2.0) as f32,
+            ((gear.x0 + gear.x1) / 2.0) as f32,
+            ((gear.y0 + gear.y1) / 2.0) as f32,
         );
         app.actions.clear();
         let _ = accessible_frame_height(&ctx, &mut app, vec![egui::Event::PointerMoved(at)], 900.0);
@@ -9588,7 +9584,7 @@ mod tests {
             painted
                 .iter()
                 .any(|(text, _)| text == &spring || text == &all),
-            "the popup opens at {at:?} (leave {leave:?}): {painted:?}"
+            "the popup opens at {at:?}: {painted:?}"
         );
         assert!(
             painted.iter().any(|(text, _)| text == &spacing),

@@ -305,7 +305,9 @@ fn lyrics_card(app: &mut App, ui: &mut egui::Ui, rest: f32) {
         pad_left: side,
         pad_right: side,
         anchor: stage::Anchor::Top(body.height() * 0.267),
-        mask: (8.0, 28.0),
+        // A deep fade under the header, so the line above the sung one
+        // dissolves instead of being cut off by it.
+        mask: (6.0, 56.0),
         minimal: false,
     };
     let mut clipped = ui.new_child(UiBuilder::new().max_rect(body));
@@ -1172,7 +1174,8 @@ fn fullscreen_page(app: &mut App, ui: &mut egui::Ui, rect: Rect) {
         // 13% of the bar from it, at the lyrics' 5% inset.
         let inset = w * 0.05;
         let bar = (h * 0.15).max(72.0);
-        let bar_top = page.top() + inset.max(16.0);
+        // Under the controls' pill.
+        let bar_top = page.top() + inset.max(16.0) + 62.0;
         let art = Rect::from_min_size(pos2(page.left() + inset, bar_top), vec2(bar, bar));
         cover(app, ui, art, 0.03, true);
         let scale = font / (w * 0.07).clamp(48.0, 64.0);
@@ -1249,16 +1252,15 @@ fn fullscreen_page(app: &mut App, ui: &mut egui::Ui, rect: Rect) {
         scrim.add_triangle(1, 3, 2);
         painter.add(egui::Shape::mesh(scrim));
         let inset = (w * 0.03).clamp(20.0, 48.0);
-        let size = (w * 0.022).clamp(22.0, 40.0);
-        let text = Rect::from_min_max(
-            pos2(page.left() + inset, page.bottom() - inset - size * 2.6),
-            pos2(page.left() + w * 0.4, page.bottom() - inset),
+        let dock_rect = Rect::from_min_max(
+            pos2(page.left() + inset, page.bottom() - inset - DOCK_HEIGHT),
+            pos2(page.left() + (w * 0.4).max(320.0), page.bottom() - inset),
         );
-        let mut song = ui.new_child(UiBuilder::new().max_rect(text));
-        song.multiply_opacity(stage);
-        song_text(app, &mut song, text, size, size * 0.6, Align::Min, false);
+        let mut dock_ui = ui.new_child(UiBuilder::new().max_rect(dock_rect));
+        dock_ui.multiply_opacity(stage);
+        dock(app, &mut dock_ui, dock_rect);
     }
-    let block = bar + gap + text_h;
+    let block = bar + gap + text_h + gap * 0.5 + DOCK_CONTROLS;
     let art_top = page.top() + (page.height() - block) / 2.0;
     let art = Rect::from_min_size(pos2(left, art_top), vec2(bar, bar));
     if stage < 1.0 {
@@ -1275,6 +1277,15 @@ fn fullscreen_page(app: &mut App, ui: &mut egui::Ui, rect: Rect) {
             Align::Center,
             false,
         );
+        // The player under the song, as Spicy's Cinema View keeps it.
+        let dock_rect = Rect::from_min_size(
+            pos2(art.left(), art.bottom() + gap + text_h + gap * 0.5),
+            vec2(bar, DOCK_CONTROLS),
+        );
+        if dock_rect.bottom() <= page.bottom() {
+            let mut dock_ui = still.new_child(UiBuilder::new().max_rect(dock_rect));
+            dock_controls(app, &mut dock_ui, dock_rect);
+        }
     }
     let text = Rect::from_min_size(pos2(art.left(), art.bottom() + gap), vec2(bar, text_h));
     if !words {
@@ -1314,24 +1325,42 @@ fn fullscreen_page(app: &mut App, ui: &mut egui::Ui, rect: Rect) {
     // After the lyrics, so their click area cannot take the buttons.
     view_controls(app, ui, page, true);
 }
-/// The settings and view buttons at the page's top right.
+/// The settings and view buttons in Spicy's frosted pill: at the top left of
+/// full screen, beside the song; at the top right of the Lyrics view.
 fn view_controls(app: &mut App, ui: &mut egui::Ui, page: Rect, fullscreen: bool) {
     let locale = app.locale;
-    let strip = Rect::from_min_max(
-        pos2(page.right() - 220.0, page.top() + 12.0),
-        pos2(page.right() - 20.0, page.top() + 52.0),
+    let size = vec2(3.0 * 38.0 + 4.0 * 6.0, 50.0);
+    let pill = if fullscreen {
+        Rect::from_min_size(page.min + vec2(20.0, 16.0), size)
+    } else {
+        Rect::from_min_size(pos2(page.right() - 20.0 - size.x, page.top() + 12.0), size)
+    };
+    ui.painter().rect(
+        pill,
+        25,
+        Color32::from_black_alpha(70),
+        egui::Stroke::new(1.0, Color32::from_white_alpha(28)),
+        egui::StrokeKind::Inside,
     );
-    let mut controls = ui.new_child(
+    let mut row = ui.new_child(
         UiBuilder::new()
-            .max_rect(strip)
-            .layout(Layout::right_to_left(Align::Center)),
+            .max_rect(pill.shrink2(vec2(6.0, 0.0)))
+            .layout(Layout::left_to_right(Align::Center)),
     );
-    controls.spacing_mut().item_spacing.x = 8.0;
+    row.spacing_mut().item_spacing.x = 6.0;
+    let settings = pill_control(
+        &mut row,
+        Icon::Settings,
+        &gettext(locale, "Lyrics settings"),
+    );
+    lyrics_settings_popup(app, &settings);
     if fullscreen {
-        if view_control(
-            &mut controls,
+        if pill_control(&mut row, Icon::ListVideo, &gettext(locale, "Queue")).clicked() {
+            app.actions.push(Action::ToggleQueuePanel);
+        }
+        if pill_control(
+            &mut row,
             Icon::Shrink,
-            38.0,
             &gettext(locale, "Leave full screen (Esc)"),
         )
         .clicked()
@@ -1339,27 +1368,265 @@ fn view_controls(app: &mut App, ui: &mut egui::Ui, page: Rect, fullscreen: bool)
             app.actions.push(Action::SetLyricsFullscreen(false));
         }
     } else {
-        if view_control(&mut controls, Icon::X, 38.0, &gettext(locale, "Close")).clicked() {
-            app.actions.push(Action::ToggleLyricsPanel);
-        }
-        if view_control(
-            &mut controls,
+        if pill_control(
+            &mut row,
             Icon::Expand,
-            38.0,
             &gettext(locale, "Full screen lyrics"),
         )
         .clicked()
         {
             app.actions.push(Action::SetLyricsFullscreen(true));
         }
+        if pill_control(&mut row, Icon::X, &gettext(locale, "Close")).clicked() {
+            app.actions.push(Action::ToggleLyricsPanel);
+        }
     }
-    let settings = view_control(
-        &mut controls,
-        Icon::Settings,
-        38.0,
-        &gettext(locale, "Lyrics settings"),
+}
+
+/// A borderless round button in the full-screen pill, lit while hovered.
+fn pill_control(ui: &mut egui::Ui, icon: Icon, tooltip: &str) -> egui::Response {
+    let (rect, response) = ui.allocate_exact_size(vec2(38.0, 38.0), Sense::click());
+    response.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, true, tooltip));
+    if response.hovered() {
+        ui.painter()
+            .circle_filled(rect.center(), 19.0, Color32::from_white_alpha(36));
+    }
+    theme::paint_icon(ui, icon, rect, 18.0, Color32::WHITE);
+    response
+        .on_hover_text(tooltip)
+        .on_hover_cursor(egui::CursorIcon::PointingHand)
+}
+
+/// The player's controls under the song: the progress bar and its times,
+/// then shuffle, previous, play, next and repeat, and the volume.
+const DOCK_CONTROLS: f32 = 88.0;
+/// The whole dock: the title and artists, then the controls.
+const DOCK_HEIGHT: f32 = 64.0 + DOCK_CONTROLS;
+
+/// Spicy's full-screen dock over the Canvas: the song with its like
+/// button, then the controls.
+fn dock(app: &mut App, ui: &mut egui::Ui, rect: Rect) {
+    let Some(now) = app.now_playing() else {
+        return;
+    };
+    let palette = theme::Palette::dark();
+    let mut head = ui.new_child(
+        UiBuilder::new().max_rect(Rect::from_min_size(rect.min, vec2(rect.width(), 60.0))),
     );
-    lyrics_settings_popup(app, &settings);
+    egui::Sides::new().shrink_left().spacing(10.0).show(
+        &mut head,
+        |ui| {
+            ui.vertical(|ui| {
+                ui.spacing_mut().item_spacing.y = 2.0;
+                ui.add(
+                    egui::Label::new(
+                        egui::RichText::new(&now.title)
+                            .font(theme::lyrics_face(700, 30.0))
+                            .color(Color32::WHITE),
+                    )
+                    .truncate(),
+                );
+                ui.add(
+                    egui::Label::new(
+                        egui::RichText::new(&now.subtitle)
+                            .font(theme::regular(17.0))
+                            .color(Color32::from_white_alpha(190)),
+                    )
+                    .truncate(),
+                );
+            });
+        },
+        |ui| {
+            if now.is_episode {
+                return;
+            }
+            let saved = app.is_saved(&now.uri).unwrap_or(false);
+            let (icon, tip) = if saved {
+                (
+                    Icon::HeartFilled,
+                    gettext(app.locale, "Remove from Liked Songs"),
+                )
+            } else {
+                (Icon::Heart, gettext(app.locale, "Save to Liked Songs"))
+            };
+            let color = if saved {
+                palette.accent
+            } else {
+                Color32::WHITE
+            };
+            if theme::icon_button(ui, icon, 24.0, color, color, &tip).clicked() {
+                app.actions.push(Action::ToggleSaved(now.uri.clone()));
+            }
+        },
+    );
+    let controls = Rect::from_min_max(pos2(rect.left(), rect.top() + 64.0), rect.max);
+    dock_controls(app, ui, controls);
+}
+
+/// The controls of the full-screen dock, filling `rect`.
+fn dock_controls(app: &mut App, ui: &mut egui::Ui, rect: Rect) {
+    use super::widgets::{SliderEvent, thin_slider};
+    let Some(now) = app.now_playing() else {
+        return;
+    };
+    let palette = theme::Palette::dark();
+    let locale = app.locale;
+    // The progress bar, its times under its ends.
+    let bar = Rect::from_min_size(rect.min, vec2(rect.width(), 16.0));
+    let mut slider = ui.new_child(UiBuilder::new().max_rect(bar));
+    let (position, duration) = (now.position_ms, now.duration_ms);
+    let fraction = if duration > 0 {
+        position as f32 / duration as f32
+    } else {
+        0.0
+    };
+    match thin_slider(
+        &mut slider,
+        &palette,
+        egui::Id::new("dock-seek"),
+        &gettext(locale, "Playback position (%)"),
+        app.seek_preview.unwrap_or(fraction),
+        rect.width(),
+        None,
+    ) {
+        SliderEvent::Dragging(value) => app.seek_preview = Some(value),
+        SliderEvent::Committed(value) => {
+            app.seek_preview = None;
+            if duration > 0 {
+                app.actions
+                    .push(Action::Seek((value * duration as f32) as u32));
+            }
+        }
+        SliderEvent::None => {}
+    }
+    let shown = app
+        .seek_preview
+        .map_or(position, |fraction| (fraction * duration as f32) as u32);
+    let times = rect.top() + 26.0;
+    let dim = Color32::from_white_alpha(170);
+    ui.painter().text(
+        pos2(rect.left(), times),
+        egui::Align2::LEFT_CENTER,
+        crate::util::format_duration_ms(shown),
+        theme::regular(12.0),
+        dim,
+    );
+    ui.painter().text(
+        pos2(rect.right(), times),
+        egui::Align2::RIGHT_CENTER,
+        crate::util::format_duration_ms(duration),
+        theme::regular(12.0),
+        dim,
+    );
+    // The transport, the volume to its right.
+    let row = Rect::from_min_max(pos2(rect.left(), rect.top() + 38.0), rect.max);
+    let volume_w = (rect.width() * 0.28).clamp(70.0, 130.0);
+    let transport = Rect::from_min_max(row.min, pos2(row.right() - volume_w - 12.0, row.bottom()));
+    let mut buttons = ui.new_child(
+        UiBuilder::new()
+            .max_rect(transport)
+            .layout(Layout::left_to_right(Align::Center)),
+    );
+    buttons.spacing_mut().item_spacing.x =
+        ((transport.width() - 5.0 * 34.0) / 4.0).clamp(2.0, 22.0);
+    let white = Color32::WHITE;
+    let soft = Color32::from_white_alpha(200);
+    let lit = |on: bool| if on { palette.accent } else { soft };
+    if theme::icon_button(
+        &mut buttons,
+        Icon::Shuffle,
+        18.0,
+        lit(now.shuffle),
+        white,
+        &gettext(locale, "Shuffle"),
+    )
+    .clicked()
+    {
+        app.actions.push(Action::ToggleShuffle);
+    }
+    if theme::icon_button(
+        &mut buttons,
+        Icon::SkipBackFilled,
+        22.0,
+        white,
+        white,
+        &gettext(locale, "Previous"),
+    )
+    .clicked()
+    {
+        app.actions.push(Action::Previous);
+    }
+    let (icon, tip) = if now.playing {
+        (Icon::PauseFilled, gettext(locale, "Pause"))
+    } else {
+        (Icon::PlayFilled, gettext(locale, "Play"))
+    };
+    if theme::circle_button(&mut buttons, icon, 44.0, white, white, Color32::BLACK, &tip).clicked()
+    {
+        app.actions.push(Action::TogglePlay);
+    }
+    if theme::icon_button(
+        &mut buttons,
+        Icon::SkipForwardFilled,
+        22.0,
+        white,
+        white,
+        &gettext(locale, "Next"),
+    )
+    .clicked()
+    {
+        app.actions.push(Action::Next);
+    }
+    let (icon, on, tip) = match now.repeat {
+        crate::player::RepeatMode::Off => (Icon::Repeat, false, gettext(locale, "Repeat")),
+        crate::player::RepeatMode::Context => (Icon::Repeat, true, gettext(locale, "Repeat one")),
+        crate::player::RepeatMode::Track => (Icon::Repeat1, true, gettext(locale, "Repeat off")),
+    };
+    if theme::icon_button(&mut buttons, icon, 18.0, lit(on), white, &tip).clicked() {
+        app.actions.push(Action::CycleRepeat);
+    }
+    let volume = Rect::from_min_max(pos2(row.right() - volume_w, row.top()), row.max);
+    let mut volume_ui = ui.new_child(
+        UiBuilder::new()
+            .max_rect(volume)
+            .layout(Layout::left_to_right(Align::Center)),
+    );
+    volume_ui.add_enabled_ui(now.can_set_volume, |ui| {
+        ui.spacing_mut().item_spacing.x = 4.0;
+        let shown = app
+            .volume_preview
+            .unwrap_or(now.volume_percent as f32 / 100.0);
+        let icon = if shown <= 0.0 {
+            Icon::VolumeX
+        } else {
+            Icon::Volume2
+        };
+        if theme::icon_button(ui, icon, 16.0, soft, white, &gettext(locale, "Mute")).clicked() {
+            app.actions.push(Action::ToggleMute);
+        }
+        let width = ui.available_width();
+        match thin_slider(
+            ui,
+            &palette,
+            egui::Id::new("dock-volume"),
+            &gettext(locale, "Volume (%)"),
+            shown,
+            width,
+            Some(0.05),
+        ) {
+            SliderEvent::Dragging(value) => {
+                app.volume_preview = Some(value);
+                app.actions
+                    .push(Action::PreviewVolume((value * 100.0).round() as u8));
+            }
+            SliderEvent::Committed(value) => {
+                app.volume_preview = None;
+                app.actions
+                    .push(Action::SetVolume((value * 100.0).round() as u8));
+            }
+            SliderEvent::None => {}
+        }
+    });
 }
 
 /// The cover, rounded by `corner` of its side, with Spicy's soft shadow;
