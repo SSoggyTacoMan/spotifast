@@ -3062,6 +3062,7 @@ impl Worker {
             }
         }
         if let Some(engine) = self.engine.take() {
+            self.art.set_canvas_session(None);
             engine.shutdown();
         }
         self.stop_kept_player();
@@ -3616,6 +3617,7 @@ impl Worker {
         self.prerelease_waiting = None;
         self.carry_volume();
         if let Some(engine) = self.engine.take() {
+            self.art.set_canvas_session(None);
             engine.shutdown();
         }
         self.stop_kept_player();
@@ -3940,6 +3942,7 @@ impl Worker {
         self.playlist_header_lookup.requeue_active_for_new_engine();
         self.carry_volume();
         if let Some(engine) = self.engine.take() {
+            self.art.set_canvas_session(None);
             self.resume = engine.resume_point();
             engine.shutdown();
         }
@@ -3954,6 +3957,7 @@ impl Worker {
         self.playlist_header_lookup.requeue_active_for_new_engine();
         self.carry_volume();
         if let Some(engine) = self.engine.take() {
+            self.art.set_canvas_session(None);
             // A replacement that dropped before picking the song up has no
             // playback of its own to give: the first pickup stands.
             if !engine.carrying() || self.resume.is_none() {
@@ -4259,6 +4263,7 @@ impl Worker {
                     self.resume_verify = Some((spec, 0));
                     self.schedule_resume_check(1_500);
                 }
+                self.art.set_canvas_session(Some(engine.session().clone()));
                 self.engine = Some(engine);
                 self.start_rootlist();
                 self.reconnects.clear();
@@ -4334,6 +4339,7 @@ impl Worker {
             self.playlist_header_lookup.clear_engine_work();
             self.carry_volume();
             if let Some(engine) = self.engine.take() {
+                self.art.set_canvas_session(None);
                 engine.shutdown();
             }
             self.stop_kept_player();

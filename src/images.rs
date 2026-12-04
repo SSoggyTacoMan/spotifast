@@ -153,12 +153,10 @@ impl ArtLoader {
     pub fn new(http: impl Into<Http>, runtime: tokio::runtime::Handle, cache_dir: PathBuf) -> Self {
         let _ = std::fs::create_dir_all(&cache_dir);
         let http: Http = http.into();
-        let canvas = http.client().ok().map(|client| {
-            Arc::new(crate::canvas::SpotifyCanvasFinder::new(
-                client,
-                Some(cache_dir.join("canvas/known-v2.json")),
-            ))
-        });
+        let canvas = Some(Arc::new(crate::canvas::SpotifyCanvasFinder::new(
+            http.clone(),
+            Some(cache_dir.join("canvas/known-v2.json")),
+        )));
         Self {
             inner: Arc::new(Inner {
                 entries: Mutex::new(HashMap::new()),
@@ -181,6 +179,14 @@ impl ArtLoader {
     /// Bytes for `url`, from memory, disk, or the network.
     pub async fn fetch(&self, url: &str) -> Result<Arc<[u8]>, String> {
         self.inner.fetch(url).await
+    }
+
+    /// The playback session Canvas lookups ask Spotify through; `None` once
+    /// it ends.
+    pub fn set_canvas_session(&self, session: Option<librespot_core::Session>) {
+        if let Some(finder) = &self.inner.canvas {
+            finder.set_session(session);
+        }
     }
 
     /// Looks up a track's Spotify Canvas URL through Spicy Lyrics' Canvas

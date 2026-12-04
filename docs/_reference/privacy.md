@@ -71,14 +71,15 @@ Spotifast connects only to the services below.
   when empty. Answers are cached for 30 days, then discarded. Without a key,
   or when the API has no sync for the song, the catalogues below answer.
 - **Spotify Canvas.** When the lyrics view or the Now Playing panel is open and
-  Spotify Canvas is on (the default), Spotifast sends the playing track's
-  Spotify ID to Spicy Lyrics' Canvas service at
-  `regional.canvasstore.slnode.spicylyrics.org`. It answers with the track's
-  Canvas MP4 URL, which is downloaded from Spotify's `canvaz.scdn.co` and
-  decoded locally to play behind the words, in the Now Playing column, and in
-  fullscreen; no
-  account data is sent. Answers, including "no Canvas", are remembered for 24
-  hours. A failed lookup is retried once, then pauses before asking again.
+  Spotify Canvas is on (the default), Spotifast asks Spotify for the playing
+  track's Canvas over the signed-in playback session, the request Spotify's
+  web player makes. If Spotify does not answer, the track's Spotify ID goes to
+  Spicy Lyrics' Canvas service at
+  `regional.canvasstore.slnode.spicylyrics.org` instead, with no account
+  data. The Canvas MP4 is downloaded from Spotify's `canvaz.scdn.co` and
+  decoded locally to play behind the words, in the Now Playing panel, and in
+  fullscreen. Answers, including "no Canvas", are remembered for 24 hours. A
+  failed lookup is retried once, then pauses before asking again.
 - **AMLL TTML DB.** The track's artist and title go to
   [api.amll.dev](https://api.amll.dev), which returns community TTML. Nothing
   identifying you is included. Answers are cached for 30 days.

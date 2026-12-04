@@ -18,6 +18,14 @@ use openh264::formats::YUVSource as _;
 use serde::{Deserialize, Serialize};
 
 pub const BASE_URL: &str = "https://regional.canvasstore.slnode.spicylyrics.org";
+/// Spotify's own GraphQL endpoint, asked with the playback session's tokens.
+const PATHFINDER_URL: &str = "https://api-partner.spotify.com/pathfinder/v2/query";
+/// The web player's persisted `canvas` query.
+/// ponytail: fixed hash; when Spotify rotates it the lookup falls back to the
+/// Spicy service. Read it from the web player's bundle if that gets common.
+const CANVAS_QUERY_HASH: &str = "575138ab27cd5c1b3e54da54d0a7cc8d85485402de26340c2145f0f6bb5e7a9f";
+/// How long a lookup waits for the playback session at startup.
+const SESSION_WAIT: Duration = Duration::from_secs(10);
 /// How long a negative result (track has no canvas) is remembered before retrying.
 pub const MISS_TTL_MS: u64 = 24 * 60 * 60 * 1000;
 /// Initial pause after a network or service error.
@@ -70,6 +78,23 @@ pub fn parse_canvas_response(json: &str, track_id: &str) -> Option<Answer> {
         return Some(Answer::Found(url.to_string()));
     }
     Some(Answer::None)
+}
+
+/// Reads Pathfinder's `canvas` answer: `data.trackUnion.canvas` is the
+/// track's Canvas, or null when it has none. No `trackUnion` is a failure.
+pub fn parse_pathfinder_response(root: &serde_json::Value) -> Option<Answer> {
+    let track = root.pointer("/data/trackUnion")?;
+    if track.is_null() {
+        return None;
+    }
+    let url = track
+        .get("canvas")
+        .and_then(|canvas| canvas.get("url"))
+        .and_then(serde_json::Value::as_str);
+    Some(match url {
+        Some(url) if is_video_url(url) => Answer::Found(url.to_string()),
+        _ => Answer::None,
+    })
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -527,22 +552,117 @@ fn portrait_frame(
 }
 
 pub struct SpotifyCanvasFinder {
-    client: reqwest::Client,
+    /// The app's HTTP handle, read at each request: at launch it is still
+    /// restoring the proxy settings, and a client taken then would be none.
+    http: crate::http::Http,
     memo_file: Option<PathBuf>,
     memo: Mutex<Option<HashMap<String, MemoEntry>>>,
     failed_at: Mutex<u64>,
     pause_ms: Mutex<u64>,
+    /// The playback session, for asking Spotify itself first.
+    session: Mutex<Option<librespot_core::Session>>,
 }
 
 impl SpotifyCanvasFinder {
-    pub fn new(client: reqwest::Client, memo_file: Option<PathBuf>) -> Self {
+    pub fn new(http: crate::http::Http, memo_file: Option<PathBuf>) -> Self {
         Self {
-            client,
+            http,
             memo_file,
             memo: Mutex::new(None),
             failed_at: Mutex::new(0),
             pause_ms: Mutex::new(0),
+            session: Mutex::new(None),
         }
+    }
+
+    /// The playback session Spotify is asked through, once it is ready.
+    pub fn set_session(&self, session: Option<librespot_core::Session>) {
+        *self.session.lock().unwrap() = session;
+    }
+
+    fn live_session(&self) -> Option<librespot_core::Session> {
+        self.session
+            .lock()
+            .unwrap()
+            .clone()
+            .filter(|session| !session.is_invalid())
+    }
+
+    /// The session, waiting a little for one at startup so the first song's
+    /// Canvas is not given up before the session connects.
+    async fn wait_for_session(&self) -> Option<librespot_core::Session> {
+        let started = Instant::now();
+        loop {
+            if let Some(session) = self.live_session() {
+                return Some(session);
+            }
+            if started.elapsed() >= SESSION_WAIT {
+                return None;
+            }
+            tokio::time::sleep(Duration::from_millis(250)).await;
+        }
+    }
+
+    /// Spotify's own answer, through Pathfinder with the session's tokens;
+    /// `None` when it could not be asked or did not answer.
+    async fn ask_spotify(&self, track_id: &str) -> Option<Answer> {
+        let Some(session) = self.wait_for_session().await else {
+            log::debug!("canvas: no playback session to ask Spotify through");
+            return None;
+        };
+        let login = session
+            .login5()
+            .auth_token()
+            .await
+            .inspect_err(|error| log::debug!("canvas: no login token: {error}"))
+            .ok()?;
+        let client_token = session
+            .spclient()
+            .client_token()
+            .await
+            .inspect_err(|error| log::debug!("canvas: no client token: {error}"))
+            .ok()?;
+        let query = serde_json::json!({
+            "operationName": "canvas",
+            "variables": {"trackUri": format!("spotify:track:{track_id}")},
+            "extensions": {"persistedQuery": {"version": 1, "sha256Hash": CANVAS_QUERY_HASH}}
+        });
+        let response = self
+            .http
+            .client()
+            .ok()?
+            .post(PATHFINDER_URL)
+            .bearer_auth(&login.access_token)
+            .header("client-token", client_token)
+            .json(&query)
+            .timeout(Duration::from_secs(8))
+            .send()
+            .await
+            .inspect_err(|error| log::debug!("canvas: Spotify unreachable: {error}"))
+            .ok()?;
+        if !response.status().is_success() {
+            log::debug!("canvas: Spotify answered {}", response.status());
+            return None;
+        }
+        let body = response.json::<serde_json::Value>().await.ok()?;
+        let answer = parse_pathfinder_response(&body);
+        if answer.is_none() {
+            log::debug!("canvas: Spotify's answer had no track: {body}");
+        }
+        answer
+    }
+
+    fn remember(&self, track_id: &str, url: &str, now: u64) {
+        let mut guard = self.memo.lock().unwrap();
+        let map = guard.get_or_insert_with(HashMap::new);
+        map.insert(
+            track_id.to_string(),
+            MemoEntry {
+                url: url.to_string(),
+                at: now,
+            },
+        );
+        self.save_memo(map);
     }
 
     fn load_memo(&self) -> HashMap<String, MemoEntry> {
@@ -594,6 +714,17 @@ impl SpotifyCanvasFinder {
             }
         }
 
+        // Spotify itself first: the Spicy service sits behind a bot check
+        // that a desktop client cannot pass.
+        if let Some(answer) = self.ask_spotify(track_id).await {
+            let url = match answer {
+                Answer::Found(url) => url,
+                Answer::None => String::new(),
+            };
+            self.remember(track_id, &url, now);
+            return (!url.is_empty()).then_some(url);
+        }
+
         let failed_at = *self.failed_at.lock().unwrap();
         let pause_ms = *self.pause_ms.lock().unwrap();
         if now.saturating_sub(failed_at) < pause_ms {
@@ -604,30 +735,12 @@ impl SpotifyCanvasFinder {
         match answer {
             Some(Answer::Found(url)) => {
                 *self.pause_ms.lock().unwrap() = 0;
-                let mut guard = self.memo.lock().unwrap();
-                let map = guard.get_or_insert_with(HashMap::new);
-                map.insert(
-                    track_id.to_string(),
-                    MemoEntry {
-                        url: url.clone(),
-                        at: now,
-                    },
-                );
-                self.save_memo(map);
+                self.remember(track_id, &url, now);
                 Some(url)
             }
             Some(Answer::None) => {
                 *self.pause_ms.lock().unwrap() = 0;
-                let mut guard = self.memo.lock().unwrap();
-                let map = guard.get_or_insert_with(HashMap::new);
-                map.insert(
-                    track_id.to_string(),
-                    MemoEntry {
-                        url: String::new(),
-                        at: now,
-                    },
-                );
-                self.save_memo(map);
+                self.remember(track_id, "", now);
                 None
             }
             None => {
@@ -667,8 +780,8 @@ impl SpotifyCanvasFinder {
 
     async fn lookup(&self, track_id: &str) -> Result<Option<Answer>> {
         let url = format!("{BASE_URL}/provider/canvaslist/{track_id}");
-        let response = self
-            .client
+        let client = self.http.client().map_err(anyhow::Error::msg)?;
+        let response = client
             .get(&url)
             .header("Accept", "application/json")
             .timeout(Duration::from_secs(5))
@@ -755,6 +868,30 @@ mod tests {
             parse_canvas_response(json, "4cOdK2wGLETKBW3PvgPWqT"),
             Some(Answer::None)
         );
+    }
+
+    #[test]
+    fn reads_spotifys_own_canvas_answer() {
+        let found = serde_json::json!({"data": {"trackUnion": {"canvas": {
+            "url": "https://canvaz.scdn.co/upload/artist/x/video/y.cnvs.mp4",
+            "type": "VIDEO_LOOPING_RANDOM"
+        }}}});
+        assert_eq!(
+            parse_pathfinder_response(&found),
+            Some(Answer::Found(
+                "https://canvaz.scdn.co/upload/artist/x/video/y.cnvs.mp4".into()
+            ))
+        );
+        let none = serde_json::json!({"data": {"trackUnion": {"canvas": null}}});
+        assert_eq!(parse_pathfinder_response(&none), Some(Answer::None));
+        let image = serde_json::json!({"data": {"trackUnion": {"canvas": {
+            "url": "https://canvaz.scdn.co/still.jpg"
+        }}}});
+        assert_eq!(parse_pathfinder_response(&image), Some(Answer::None));
+        let failed = serde_json::json!({"errors": [{"message": "PersistedQueryNotFound"}]});
+        assert_eq!(parse_pathfinder_response(&failed), None);
+        let empty = serde_json::json!({"data": {"trackUnion": null}});
+        assert_eq!(parse_pathfinder_response(&empty), None);
     }
 
     #[test]

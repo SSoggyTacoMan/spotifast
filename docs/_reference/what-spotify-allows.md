@@ -265,4 +265,5 @@ The Web API and librespot do not provide these features:
   [contribution guide](https://github.com/crmne/spotifast/blob/main/CONTRIBUTING.md).
 - **Private-session status and similar social features.** Spotify has no
   public API for them.
-- **Canvas videos and video podcasts.** librespot does not provide them.
+- **Video podcasts.** librespot does not provide them. (Canvas loops are
+  read through the web player's own Pathfinder request, not librespot.)
