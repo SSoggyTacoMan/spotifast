@@ -1376,6 +1376,10 @@ pub enum Action {
     /// Show or hide the Now Playing view, the cover, the song and what is
     /// queued next, in the right panel.
     ToggleNowPlayingPanel,
+    /// The player-bar cover: open the standalone Now Playing view, leaving
+    /// the Lyrics view for its own side column. From the Lyrics view this
+    /// switches to the view that shows the lyrics card.
+    OpenNowPlayingPanel,
     /// Show or hide what friends are listening to, in the right panel.
     ToggleFriendsPanel,
     SetLyricsFullscreen(bool),

@@ -860,10 +860,12 @@ choose a line to jump to that part of the song.
 Choose the cover in the player bar to open the **Now playing** panel on the
 right: what it is playing from, the cover, the song, a save-to-Liked-Songs
 button, and Spicy Lyrics' frosted lyrics card underneath over Kawarp, with the
-line being sung about a quarter of the way down. Beside the Lyrics view, where
-the words already fill the middle, the panel shows what is queued next instead;
-its close button folds it away for full-width words. Now playing, the Queue and
-Listening activity share the right side: opening one closes the others.
+line being sung about a quarter of the way down. Choosing the cover while the
+Lyrics view is open switches back to this panel and closes the words, so the
+lyrics card is back. Beside the Lyrics view, where the words already fill the
+middle, the panel shows what is queued next instead; its close button folds it
+away for full-width words. Now playing, the Queue and Listening activity share
+the right side: opening one closes the others.
 
 Word-synced lyrics follow each word and fill it in as it is sung, with Spring
 motion and its holding, glow and distance blur, as Spicy Lyrics draws them.

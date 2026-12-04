@@ -13862,6 +13862,24 @@ impl App {
                     self.request_lyrics();
                 }
             }
+            Action::OpenNowPlayingPanel => {
+                // The player-bar cover is the way into the standalone Now
+                // Playing view: from the Lyrics view it switches over, so the
+                // panel shows its lyrics card instead of the side column.
+                self.leave_lyrics_fullscreen(ctx);
+                if self.show_lyrics_panel {
+                    self.show_lyrics_panel = false;
+                    self.show_now_playing_panel = true;
+                } else {
+                    self.show_now_playing_panel = !self.show_now_playing_panel;
+                }
+                if self.show_now_playing_panel {
+                    self.show_queue_panel = false;
+                    self.show_friends_panel = false;
+                    self.lyrics_following = true;
+                    self.request_lyrics();
+                }
+            }
             Action::ToggleFriendsPanel => {
                 self.show_friends_panel = !self.show_friends_panel;
                 if self.show_friends_panel {
@@ -24862,6 +24880,22 @@ mod tests {
         app.apply(Action::ToggleFriendsPanel, &ctx);
         app.apply(Action::ToggleNowPlayingPanel, &ctx);
         assert!(app.show_now_playing_panel);
+        app.backend.shutdown();
+    }
+
+    /// The player-bar cover opens the standalone Now Playing view. From the
+    /// Lyrics view it switches over, so the panel shows its lyrics card
+    /// instead of the Lyrics side column.
+    #[test]
+    fn the_player_bar_cover_switches_to_the_now_playing_view() {
+        let ctx = egui::Context::default();
+        let mut app = test_app("cover-now-playing-view");
+        app.apply(Action::ToggleLyricsPanel, &ctx);
+        assert!(app.show_lyrics_panel && app.show_now_playing_panel);
+        app.apply(Action::OpenNowPlayingPanel, &ctx);
+        assert!(!app.show_lyrics_panel && app.show_now_playing_panel);
+        app.apply(Action::OpenNowPlayingPanel, &ctx);
+        assert!(!app.show_lyrics_panel && !app.show_now_playing_panel);
         app.backend.shutdown();
     }
 
