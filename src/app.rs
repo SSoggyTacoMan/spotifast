@@ -14255,6 +14255,13 @@ impl App {
                 }
             }
             Action::RequestPlayCounts(uri) => self.request_play_counts(&uri),
+            Action::RequestArtist(id) => {
+                let page = self.artist_pages.entry(id.clone()).or_default();
+                if matches!(page.artist, Loadable::NotLoaded) && self.network_reachable {
+                    page.artist = Loadable::Loading;
+                    self.backend.api(ApiRequest::Artist { id });
+                }
+            }
             Action::SetPrereleaseSaved { uri, saved } => {
                 if self.local_ready {
                     for page in self.album_pages.values_mut() {

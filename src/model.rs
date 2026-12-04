@@ -1325,6 +1325,8 @@ pub enum Action {
     OpenUrl(String),
     /// Read page metadata after drawing, with the existing per-URI retry guard.
     RequestPlayCounts(String),
+    /// Read an artist's details for a card, by id, unless they are read.
+    RequestArtist(String),
     SetPrereleaseSaved {
         uri: String,
         saved: bool,

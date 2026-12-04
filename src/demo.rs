@@ -2080,6 +2080,7 @@ pub fn apply_flags(app: &mut App, page: Option<&str>, show: Option<&str>) {
             | "lyrics-spicy"
             | "lyrics-minimal"
             | "lyrics-canvas"
+            | "lyrics-now-playing-canvas"
             | "lyrics-now-playing"
             | "lyrics-now-playing-open"
             | "lyrics-now-playing-narrow"
@@ -2100,9 +2101,10 @@ pub fn apply_flags(app: &mut App, page: Option<&str>, show: Option<&str>) {
                 app.show_lyrics_panel = true;
                 // A real track with a Spotify Canvas, for checking the moving
                 // background. The sample words and cover stay fake.
-                if surface == "lyrics-canvas" {
-                    app.show_lyrics_panel = true;
+                if matches!(surface, "lyrics-canvas" | "lyrics-now-playing-canvas") {
+                    app.show_lyrics_panel = surface == "lyrics-canvas";
                     app.show_now_playing_panel = true;
+                    app.settings.lyrics_width = 360.0;
                     if let Some(remote) = &mut app.remote
                         && let Some(PlayableItem::Track(track)) = &mut remote.state.item
                     {
@@ -9770,6 +9772,36 @@ mod tests {
                 "the Lyrics view draws {text}: {painted:?}"
             );
         }
+        // The player bar's own Now Playing button closes the panel and opens
+        // it again, without passing through the Lyrics view.
+        let hide = crate::i18n::gettext(app.locale, "Hide Now Playing view");
+        let tree = accessible_frame_height(&ctx, &mut app, Vec::new(), 900.0);
+        let button = bar_buttons(&tree, hide.as_ref())[0];
+        accessible_frame_height(
+            &ctx,
+            &mut app,
+            vec![accessible_action(
+                button,
+                egui::accesskit::Action::Click,
+                None,
+            )],
+            900.0,
+        );
+        assert!(!app.show_now_playing_panel);
+        let show = crate::i18n::gettext(app.locale, "Show Now Playing view");
+        let tree = accessible_frame_height(&ctx, &mut app, Vec::new(), 900.0);
+        let button = bar_buttons(&tree, show.as_ref())[0];
+        accessible_frame_height(
+            &ctx,
+            &mut app,
+            vec![accessible_action(
+                button,
+                egui::accesskit::Action::Click,
+                None,
+            )],
+            900.0,
+        );
+        assert!(app.show_now_playing_panel);
         app.backend.shutdown();
     }
 

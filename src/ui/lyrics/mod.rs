@@ -248,14 +248,14 @@ fn view_control(ui: &mut egui::Ui, icon: Icon, size: f32, tooltip: &str) -> egui
 
 /// The words in Spicy Lyrics' frosted card, filling the rest of the Now Playing
 /// panel.
-fn lyrics_card(app: &mut App, ui: &mut egui::Ui) {
+fn lyrics_card(app: &mut App, ui: &mut egui::Ui, rest: f32) {
     let locale = app.locale;
     let width = ui.available_width();
 
     // The card: rgba(255,255,255,0.07), radius 8, the header's 38-point
-    // controls, the words filling what is left.
+    // controls, the words `rest` points tall.
     let card_top = ui.cursor().top();
-    let rest = (ui.available_rect_before_wrap().bottom() - card_top).max(120.0);
+    let rest = rest.max(120.0);
     let card = Rect::from_min_size(pos2(ui.max_rect().left(), card_top), vec2(width, rest));
     ui.advance_cursor_after_rect(card);
     ui.painter()
@@ -459,9 +459,11 @@ pub fn fullscreen(app: &mut App, ui: &mut egui::Ui) {
         });
 }
 
-/// The Now Playing panel, Spotify's: the cover and song over Kawarp; beside
-/// a page the lyrics card fills the rest; beside the Lyrics view, which
-/// already shows the words, what is queued next.
+/// The Now Playing panel, Spotify's: the song over Kawarp, the playing
+/// context's name between a collapse button and the view buttons. Beside a
+/// page the cover sits over the lyrics card; beside the Lyrics view, which
+/// already shows the words, a Canvas fills the panel's top edge to edge, and
+/// Next up and the artist follow under the song.
 pub fn now_playing_side_panel(app: &mut App, ui: &mut egui::Ui) {
     let palette = theme::Palette::dark();
     let locale = app.locale;
@@ -477,21 +479,49 @@ pub fn now_playing_side_panel(app: &mut App, ui: &mut egui::Ui) {
         .default_size(app.settings.lyrics_width)
         .size_range(fit.range.clone())
         .show_separator_line(false)
-        .frame(
-            Frame::new()
-                .fill(Color32::from_rgb(18, 18, 20))
-                .inner_margin(Margin {
-                    left: 16,
-                    right: 16,
-                    top: 12,
-                    bottom: 12,
-                }),
-        )
+        .frame(Frame::new().fill(Color32::BLACK).inner_margin(Margin {
+            left: 16 + PANEL_GAP as i8,
+            right: 16,
+            top: 12,
+            bottom: 12,
+        }))
         .show(ui, |ui| {
             theme::apply_local(ui, &palette);
-            let back = ui.max_rect().expand2(vec2(16.0, 12.0));
-            if app.now_playing().is_some() {
+            let outer = ui.max_rect().expand2(vec2(16.0, 12.0));
+            let outer = Rect::from_min_max(outer.min - vec2(PANEL_GAP, 0.0), outer.max);
+            // Spotify's seam: a black gap, then the panel as a rounded card.
+            let back = Rect::from_min_max(outer.min + vec2(PANEL_GAP, 0.0), outer.max);
+            let now = app.now_playing();
+            if now.is_some() {
                 backdrop::paint(app, ui, back, (2.65, 0.6));
+            }
+            let card = !app.show_lyrics_panel;
+            // The Canvas stage: the loop fills the panel's top, fading into
+            // the backdrop under the song, with the header over it.
+            let stage_shown = ui.ctx().animate_value_with_time(
+                egui::Id::new("now-playing-canvas-stage"),
+                if canvas_cover::ready(app, ui.ctx()) {
+                    1.0
+                } else {
+                    0.0
+                },
+                0.35,
+            );
+            // Beside a page the lyrics card needs room under the song.
+            let reach = if card { 0.5 } else { 0.72 };
+            let stage_h = (back.width() * 16.0 / 9.0).min(back.height() * reach);
+            let stage = Rect::from_min_size(back.min, vec2(back.width(), stage_h));
+            if now.is_some() {
+                let shapes = canvas_cover::stage_shapes(app, ui, stage, stage_shown, |_, y| {
+                    1.0 - canvas_cover::smoothstep(0.6, 1.0, y)
+                });
+                if !shapes.is_empty() {
+                    let painter = ui.painter().with_clip_rect(back);
+                    painter.extend(shapes);
+                    // A scrim keeps the header readable over a bright loop.
+                    let scrim = Rect::from_min_size(stage.min, vec2(stage.width(), 96.0));
+                    gradient(&painter, scrim, Color32::from_black_alpha(110), 0.0);
+                }
             }
             let window_controls = super::window_controls_reservation(
                 ui.ctx(),
@@ -500,45 +530,9 @@ pub fn now_playing_side_panel(app: &mut App, ui: &mut egui::Ui) {
                 ui.available_width(),
             );
             ui.add_space(window_controls.now_playing_top);
-            let mut close = false;
-            egui::Sides::new().shrink_left().spacing(6.0).show(
-                ui,
-                |ui| {
-                    if let Some(from) = app.playing_from() {
-                        ui.add(
-                            egui::Label::new(
-                                egui::RichText::new(from.name)
-                                    .font(theme::bold(16.0))
-                                    .color(palette.text),
-                            )
-                            .truncate(),
-                        );
-                    } else {
-                        theme::text(
-                            ui,
-                            gettext(locale, "Now playing"),
-                            theme::bold(16.0),
-                            palette.text,
-                        );
-                    }
-                },
-                |ui| {
-                    close = theme::icon_button(
-                        ui,
-                        Icon::X,
-                        18.0,
-                        palette.secondary,
-                        palette.text,
-                        &gettext(locale, "Close"),
-                    )
-                    .clicked();
-                },
-            );
-            if close {
-                app.actions.push(Action::ToggleNowPlayingPanel);
-            }
+            panel_header(app, ui, &palette, card);
             ui.add_space(12.0);
-            let Some(now) = app.now_playing() else {
+            let Some(now) = now else {
                 widgets::empty_state(
                     ui,
                     &palette,
@@ -546,38 +540,28 @@ pub fn now_playing_side_panel(app: &mut App, ui: &mut egui::Ui) {
                     &gettext(locale, "Nothing playing"),
                     &gettext(locale, "Pick a song, album, or playlist"),
                 );
+                round_corners(&ui.painter().with_clip_rect(outer), back);
                 return;
             };
-            let card = !app.show_lyrics_panel;
             let viewport = ui.available_height();
-            if card {
-                let width = ui.available_width();
-                let side = width.min((viewport - 76.0 - 240.0).max(96.0));
-                now_playing_cover(app, ui, &now, &palette, locale, side, side, false);
-                ui.add_space(14.0);
-                lyrics_card(app, ui);
-            } else {
-                // The references' Now Playing column scrolls under its
-                // header, so the tall Canvas never squeezes Next up out.
-                egui::ScrollArea::vertical()
-                    .auto_shrink([false, false])
-                    .show(ui, |ui| {
-                        let width = ui.available_width();
-                        // The tall card belongs to the Canvas. A plain cover
-                        // keeps its square shape, and the card grows only
-                        // while a Canvas is playing, easing in and out.
-                        let stage = ui.ctx().animate_value_with_time(
-                            egui::Id::new("now-playing-canvas-card"),
-                            if canvas_cover::ready(app, ui.ctx()) {
-                                1.0
-                            } else {
-                                0.0
-                            },
-                            0.35,
-                        );
-                        let tall = (width * 16.0 / 9.0).min((viewport - 260.0).max(width * 0.8));
-                        let height = width + (tall - width) * stage;
-                        now_playing_cover(app, ui, &now, &palette, locale, width, height, true);
+            let song_top = stage.bottom() - 64.0;
+            // The column scrolls under its header: beside a page the lyrics
+            // card fills the first screen with Next up and the artist under
+            // it, and a tall Canvas never pushes Next up out of reach.
+            egui::ScrollArea::vertical()
+                .auto_shrink([false, false])
+                .show(ui, |ui| {
+                    let top = ui.cursor().top();
+                    let width = ui.available_width();
+                    if card {
+                        let side = width.min((viewport - 76.0 - 240.0).max(96.0));
+                        song_block(app, ui, &now, &palette, side, stage_shown, song_top);
+                        ui.add_space(14.0);
+                        // A little of Next up peeks out under the card.
+                        let used = ui.cursor().top() - top;
+                        lyrics_card(app, ui, viewport - used - 28.0);
+                    } else {
+                        song_block(app, ui, &now, &palette, width, stage_shown, song_top);
                         if !now.album_name.is_empty() {
                             ui.add_space(4.0);
                             theme::text(
@@ -587,32 +571,14 @@ pub fn now_playing_side_panel(app: &mut App, ui: &mut egui::Ui) {
                                 palette.secondary,
                             );
                         }
-                        ui.add_space(18.0);
-                        let Some(queue) = app.queue.get() else {
-                            return;
-                        };
-                        theme::text(
-                            ui,
-                            gettext(locale, "Next up"),
-                            theme::semibold(12.0),
-                            palette.secondary,
-                        );
-                        ui.add_space(6.0);
-                        for item in queue
-                            .queue
-                            .iter()
-                            .filter(|item| item.uri() != now.uri.as_str())
-                            .take(16)
-                        {
-                            theme::text(ui, item.name(), theme::regular(13.0), palette.text);
-                            let subtitle = item.subtitle();
-                            if !subtitle.is_empty() {
-                                theme::text(ui, subtitle, theme::regular(11.5), palette.secondary);
-                            }
-                            ui.add_space(7.0);
-                        }
-                    });
-            }
+                    }
+                    ui.add_space(18.0);
+                    next_up_card(app, ui, &now, &palette, locale);
+                    ui.add_space(12.0);
+                    artist_card(app, ui, &now, &palette, locale);
+                    ui.add_space(8.0);
+                });
+            round_corners(&ui.painter().with_clip_rect(outer), back);
         });
     let current_width = response.response.rect.width();
     if (app.settings.lyrics_width - current_width).abs() > 1.0
@@ -623,10 +589,416 @@ pub fn now_playing_side_panel(app: &mut App, ui: &mut egui::Ui) {
     }
 }
 
-/// The now-playing cover, title, artist and save button, shared by the card
-/// view and the tall Now Playing column. `fill` draws the Canvas at the tall
-/// card's own shape instead of the square crop.
-#[allow(clippy::too_many_arguments)]
+/// The song at the panel's top: the square cover `side` wide over the title,
+/// or, as a Canvas fills the stage (`stage` of the way in), the title alone
+/// where the loop fades out, at `song_top`.
+fn song_block(
+    app: &mut App,
+    ui: &mut egui::Ui,
+    now: &crate::app::NowPlaying,
+    palette: &theme::Palette,
+    side: f32,
+    stage: f32,
+    song_top: f32,
+) {
+    let locale = app.locale;
+    let art_side = side * (1.0 - stage);
+    if art_side >= 1.0 {
+        now_playing_cover(app, ui, now, palette, locale, side, art_side);
+        return;
+    }
+    let header = ui.cursor().top();
+    ui.add_space((song_top - header).max(0.0));
+    let hit = Rect::from_min_max(
+        pos2(ui.max_rect().left(), header),
+        pos2(ui.max_rect().right(), ui.cursor().top()),
+    );
+    if ui
+        .interact(hit, ui.id().with("now-playing-stage"), Sense::click())
+        .on_hover_text(gettext(locale, "Double-click to play or pause"))
+        .double_clicked()
+    {
+        app.actions.push(Action::TogglePlay);
+    }
+    song_row(app, ui, now, palette, locale);
+}
+
+/// The black gap between the page and the Now Playing panel.
+const PANEL_GAP: f32 = 8.0;
+
+/// Rounds `rect`'s corners by painting the black around them, so whatever
+/// was drawn inside, the Kawarp and Canvas included, ends in a card.
+fn round_corners(painter: &egui::Painter, rect: Rect) {
+    const RADIUS: f32 = 10.0;
+    const STEPS: usize = 8;
+    let corners = [
+        (rect.left_top(), vec2(1.0, 1.0)),
+        (rect.right_top(), vec2(-1.0, 1.0)),
+        (rect.left_bottom(), vec2(1.0, -1.0)),
+        (rect.right_bottom(), vec2(-1.0, -1.0)),
+    ];
+    let mut mesh = egui::Mesh::default();
+    for (corner, inward) in corners {
+        let centre = corner + inward * RADIUS;
+        let first = mesh.vertices.len() as u32;
+        mesh.colored_vertex(corner, Color32::BLACK);
+        for step in 0..=STEPS {
+            let angle = step as f32 / STEPS as f32 * std::f32::consts::FRAC_PI_2;
+            let arc = vec2(-angle.cos() * inward.x, -angle.sin() * inward.y) * RADIUS;
+            mesh.colored_vertex(centre + arc, Color32::BLACK);
+        }
+        for step in 0..STEPS as u32 {
+            mesh.add_triangle(first, first + 1 + step, first + 2 + step);
+        }
+    }
+    painter.add(egui::Shape::mesh(mesh));
+}
+
+/// A vertical fade over `rect`, `top` at its top to `bottom_alpha` of it at
+/// its bottom.
+fn gradient(painter: &egui::Painter, rect: Rect, top: Color32, bottom_alpha: f32) {
+    let mut mesh = egui::Mesh::default();
+    let bottom = top.gamma_multiply(bottom_alpha);
+    mesh.colored_vertex(rect.left_top(), top);
+    mesh.colored_vertex(rect.right_top(), top);
+    mesh.colored_vertex(rect.left_bottom(), bottom);
+    mesh.colored_vertex(rect.right_bottom(), bottom);
+    mesh.add_triangle(0, 1, 2);
+    mesh.add_triangle(1, 3, 2);
+    painter.add(egui::Shape::mesh(mesh));
+}
+
+/// The panel's header, Spotify's: the collapse button on the left, the
+/// playing context's name, then More and full screen on the right. Beside a
+/// page the header's full screen button opens the Lyrics view; beside it,
+/// full screen.
+fn panel_header(app: &mut App, ui: &mut egui::Ui, palette: &theme::Palette, card: bool) {
+    let locale = app.locale;
+    let mut collapse = false;
+    let mut expand = false;
+    let name = app
+        .playing_from()
+        .map(|from| from.name)
+        .unwrap_or_else(|| gettext(locale, "Now playing").to_string());
+    egui::Sides::new().shrink_left().spacing(6.0).show(
+        ui,
+        |ui| {
+            collapse = theme::icon_button(
+                ui,
+                Icon::PanelRightClose,
+                20.0,
+                palette.secondary,
+                palette.text,
+                &gettext(locale, "Hide Now Playing view"),
+            )
+            .clicked();
+            ui.add(
+                egui::Label::new(
+                    egui::RichText::new(name)
+                        .font(theme::bold(16.0))
+                        .color(palette.text),
+                )
+                .truncate(),
+            );
+        },
+        |ui| {
+            let tip = if card {
+                gettext(locale, "Expand Now Playing view")
+            } else {
+                gettext(locale, "Full screen lyrics")
+            };
+            expand = theme::icon_button(
+                ui,
+                Icon::Maximize,
+                18.0,
+                palette.secondary,
+                palette.text,
+                &tip,
+            )
+            .clicked();
+            if let Some(item) = app.now_playing_item() {
+                let more = theme::icon_button(
+                    ui,
+                    Icon::Ellipsis,
+                    18.0,
+                    palette.secondary,
+                    palette.text,
+                    &gettext(locale, "More"),
+                );
+                let context = app.editable_context_playlist();
+                egui::Popup::menu(&more)
+                    .frame(widgets::menu_frame(palette))
+                    .show(|ui| widgets::item_menu(ui, app, &item, context.as_ref(), None));
+            }
+        },
+    );
+    if collapse {
+        app.actions.push(Action::ToggleNowPlayingPanel);
+    }
+    if expand {
+        app.actions.push(if card {
+            Action::ToggleLyricsPanel
+        } else {
+            Action::SetLyricsFullscreen(true)
+        });
+    }
+}
+
+/// A frosted card, the Spotify panel's own, holding `add`.
+fn panel_card<R>(ui: &mut egui::Ui, add: impl FnOnce(&mut egui::Ui) -> R) -> R {
+    Frame::new()
+        .fill(Color32::from_white_alpha(18))
+        .corner_radius(8)
+        .inner_margin(Margin::same(14))
+        .show(ui, |ui| {
+            ui.set_width(ui.available_width());
+            add(ui)
+        })
+        .inner
+}
+
+/// The next songs in a card, Spicy's Next Up rows: cover, title, artists
+/// and length; a click plays the row, and the heading opens the queue.
+fn next_up_card(
+    app: &mut App,
+    ui: &mut egui::Ui,
+    now: &crate::app::NowPlaying,
+    palette: &theme::Palette,
+    locale: crate::i18n::Locale,
+) {
+    if matches!(app.queue, Loadable::NotLoaded) {
+        app.actions.push(Action::RefreshQueue);
+    }
+    let rows: Vec<(usize, crate::api::models::PlayableItem)> = app
+        .queue
+        .get()
+        .map(|queue| {
+            queue
+                .queue
+                .iter()
+                .enumerate()
+                .filter(|(_, item)| item.uri() != now.uri.as_str())
+                .take(5)
+                .map(|(index, item)| (index, item.clone()))
+                .collect()
+        })
+        .unwrap_or_default();
+    if rows.is_empty() {
+        return;
+    }
+    panel_card(ui, |ui| {
+        let mut open_queue = false;
+        egui::Sides::new().show(
+            ui,
+            |ui| {
+                theme::text(
+                    ui,
+                    gettext(locale, "Next up"),
+                    theme::bold(15.0),
+                    palette.text,
+                );
+            },
+            |ui| {
+                open_queue = theme::link(
+                    ui,
+                    gettext(locale, "Open queue"),
+                    theme::semibold(12.0),
+                    palette.secondary,
+                )
+                .clicked();
+            },
+        );
+        if open_queue {
+            app.actions.push(Action::ToggleQueuePanel);
+        }
+        ui.add_space(8.0);
+        for (index, item) in rows {
+            let height = 48.0;
+            let (rect, response) =
+                ui.allocate_exact_size(vec2(ui.available_width(), height), Sense::click());
+            if response.hovered() {
+                ui.painter().rect_filled(
+                    rect.expand2(vec2(6.0, 0.0)),
+                    6,
+                    Color32::from_white_alpha(14),
+                );
+            }
+            let art = Rect::from_min_size(rect.min + vec2(0.0, 4.0), vec2(40.0, 40.0));
+            widgets::paint_cover(
+                ui,
+                palette,
+                app.item_image(&item, 64).as_deref(),
+                art,
+                4.0,
+                Icon::Music,
+                Some(app.backend.art()),
+            );
+            let length = crate::util::format_duration_ms(item.duration_ms());
+            let length_w = 40.0;
+            let text = Rect::from_min_max(
+                pos2(art.right() + 10.0, rect.top() + 6.0),
+                pos2(rect.right() - length_w, rect.bottom() - 6.0),
+            );
+            let mut words = ui.new_child(
+                UiBuilder::new()
+                    .max_rect(text)
+                    .layout(Layout::top_down(Align::Min)),
+            );
+            words.spacing_mut().item_spacing.y = 1.0;
+            words.add(
+                egui::Label::new(
+                    egui::RichText::new(item.name())
+                        .font(theme::medium(13.5))
+                        .color(palette.text),
+                )
+                .truncate()
+                .selectable(false),
+            );
+            words.add(
+                egui::Label::new(
+                    egui::RichText::new(item.subtitle())
+                        .font(theme::regular(12.0))
+                        .color(palette.secondary),
+                )
+                .truncate()
+                .selectable(false),
+            );
+            ui.painter().text(
+                pos2(rect.right(), rect.center().y),
+                egui::Align2::RIGHT_CENTER,
+                length,
+                theme::regular(12.0),
+                palette.secondary,
+            );
+            let response = response
+                .on_hover_cursor(egui::CursorIcon::PointingHand)
+                .on_hover_text(gettext(locale, "Play"));
+            if response.clicked() {
+                app.actions.push(Action::PlayFromRow {
+                    context: crate::model::RowContext::Queue,
+                    uri: item.uri().to_string(),
+                    index: index as u32,
+                });
+            }
+        }
+    });
+}
+
+/// The main artist, Spotify's About the artist card: the picture, the name
+/// and monthly listeners; a click opens the artist.
+fn artist_card(
+    app: &mut App,
+    ui: &mut egui::Ui,
+    now: &crate::app::NowPlaying,
+    palette: &theme::Palette,
+    locale: crate::i18n::Locale,
+) {
+    let Some(artist) = now.artists.first() else {
+        return;
+    };
+    let Some(id) = artist.id.clone() else {
+        return;
+    };
+    let uri = format!("spotify:artist:{id}");
+    let picture = app
+        .known_artist(&id)
+        .or_else(|| app.artist_pages.get(&id).and_then(|page| page.artist.get()))
+        .and_then(|artist| crate::api::models::pick_image(&artist.images, 640))
+        .map(str::to_owned);
+    if picture.is_none()
+        && app
+            .artist_pages
+            .get(&id)
+            .is_none_or(|page| matches!(page.artist, Loadable::NotLoaded))
+    {
+        app.actions.push(Action::RequestArtist(id.clone()));
+    }
+    let listeners = app.play_counts.get(&uri).copied();
+    if listeners.is_none() {
+        app.actions.push(Action::RequestPlayCounts(uri.clone()));
+    }
+    let width = ui.available_width();
+    let (rect, response) = ui.allocate_exact_size(
+        vec2(width, (width * 0.75).min(300.0) + 64.0),
+        Sense::click(),
+    );
+    let painter = ui.painter();
+    painter.rect_filled(rect, 8, Color32::from_white_alpha(18));
+    let art = Rect::from_min_size(rect.min, vec2(width, rect.height() - 64.0));
+    widgets::paint_cover(
+        ui,
+        palette,
+        picture.as_deref(),
+        art,
+        8.0,
+        Icon::User,
+        Some(app.backend.art()),
+    );
+    // The heading sits over the picture, as Spotify's does.
+    gradient(
+        painter,
+        Rect::from_min_size(art.min, vec2(art.width(), 64.0)),
+        Color32::from_black_alpha(140),
+        0.0,
+    );
+    painter.text(
+        art.min + vec2(14.0, 14.0),
+        egui::Align2::LEFT_TOP,
+        gettext(locale, "About the artist"),
+        theme::bold(15.0),
+        Color32::WHITE,
+    );
+    let mut words = ui.new_child(
+        UiBuilder::new()
+            .max_rect(Rect::from_min_max(
+                pos2(rect.left() + 14.0, art.bottom() + 10.0),
+                rect.max - vec2(14.0, 8.0),
+            ))
+            .layout(Layout::top_down(Align::Min)),
+    );
+    words.spacing_mut().item_spacing.y = 2.0;
+    words.add(
+        egui::Label::new(
+            egui::RichText::new(&artist.name)
+                .font(theme::bold(16.0))
+                .color(palette.text),
+        )
+        .truncate()
+        .selectable(false),
+    );
+    if let Some(listeners) = listeners {
+        words.add(
+            egui::Label::new(
+                egui::RichText::new(
+                    crate::i18n::ngettext(
+                        locale,
+                        // Translators: {count} is the number of people who listened
+                        // to an artist in the last 28 days, as Spotify counts them.
+                        "{count} monthly listener",
+                        "{count} monthly listeners",
+                        u32::try_from(listeners).unwrap_or(u32::MAX),
+                    )
+                    .replace("{count}", &crate::util::format_count(listeners)),
+                )
+                .font(theme::regular(12.5))
+                .color(palette.secondary),
+            )
+            .truncate()
+            .selectable(false),
+        );
+    }
+    if response
+        .on_hover_cursor(egui::CursorIcon::PointingHand)
+        .on_hover_text(gettext(locale, "Go to artist"))
+        .clicked()
+    {
+        app.actions
+            .push(Action::Open(crate::model::Page::Artist(id)));
+    }
+}
+
+/// The now-playing cover, `art_h` of it shown while a Canvas stage takes its
+/// place, with the title, artist and save button under it.
 fn now_playing_cover(
     app: &mut App,
     ui: &mut egui::Ui,
@@ -635,7 +1007,6 @@ fn now_playing_cover(
     locale: crate::i18n::Locale,
     art_w: f32,
     art_h: f32,
-    fill: bool,
 ) {
     let width = ui.available_width();
     let left = ui.cursor().left() + (width - art_w) / 2.0;
@@ -650,11 +1021,6 @@ fn now_playing_cover(
         art,
         8.0,
     );
-    if fill {
-        canvas_cover::paint_fill(app, ui, art, 8.0);
-    } else {
-        canvas_cover::paint(app, ui, art, 8.0);
-    }
     let cover = ui
         .interact(art, ui.id().with("now-playing-cover"), Sense::click())
         .on_hover_cursor(egui::CursorIcon::PointingHand);
@@ -663,6 +1029,17 @@ fn now_playing_cover(
     }
     cover.on_hover_text(gettext(locale, "Double-click to play or pause"));
     ui.add_space(12.0);
+    song_row(app, ui, now, palette, locale);
+}
+
+/// The song's title and artists with the save button beside them.
+fn song_row(
+    app: &mut App,
+    ui: &mut egui::Ui,
+    now: &crate::app::NowPlaying,
+    palette: &theme::Palette,
+    locale: crate::i18n::Locale,
+) {
     let saved = !now.is_episode && app.is_saved(&now.uri).unwrap_or(false);
     let mut toggle_save = false;
     egui::Sides::new().shrink_left().spacing(8.0).show(
@@ -758,6 +1135,7 @@ pub fn lyrics_page(app: &mut App, ui: &mut egui::Ui) {
             };
             lyrics_view(app, ui, body, "split", look);
             view_controls(app, ui, body, false);
+            round_corners(&ui.painter().with_clip_rect(rect), rect);
         });
 }
 
@@ -796,7 +1174,7 @@ fn fullscreen_page(app: &mut App, ui: &mut egui::Ui, rect: Rect) {
         let bar = (h * 0.15).max(72.0);
         let bar_top = page.top() + inset.max(16.0);
         let art = Rect::from_min_size(pos2(page.left() + inset, bar_top), vec2(bar, bar));
-        cover(app, ui, art, 0.03);
+        cover(app, ui, art, 0.03, true);
         let scale = font / (w * 0.07).clamp(48.0, 64.0);
         let text = Rect::from_min_max(
             pos2(art.right() + bar * 0.13, art.top()),
@@ -832,33 +1210,75 @@ fn fullscreen_page(app: &mut App, ui: &mut egui::Ui, rect: Rect) {
     let base = (bar * 0.03).clamp(8.0, 38.4);
     let text_h = base * 2.25 * 1.2 + base * 1.5 * 1.4;
     let gap = bar * 0.05;
-    // A Canvas gets the references' portrait stage with the song under it;
-    // the square cover returns when the song has none. The change is eased,
-    // so a track that gains a Canvas does not jump.
+    // A Canvas takes the whole left side, Spicy's Canvas Stage: the loop
+    // fills it edge to edge and fades into the backdrop under the words,
+    // the song at its foot. The change is eased, so a track that gains a
+    // Canvas does not jump.
     let stage = ui.ctx().animate_value_with_time(
         egui::Id::new("lyrics-canvas-stage"),
-        if canvas_cover::ready(app, ui.ctx()) {
+        if words && canvas_cover::ready(app, ui.ctx()) {
             1.0
         } else {
             0.0
         },
         0.35,
     );
-    let tall_h = (page.height() - text_h - gap - 24.0).max(bar);
-    let tall_w = (tall_h * 9.0 / 16.0).min(bar);
-    let art_w = bar + (tall_w - bar) * stage;
-    let art_h = bar + (tall_h - bar) * stage;
-    let block = art_h + gap + text_h;
+    // Half the page, faded out before the words begin, so the loop is
+    // never blown up past what its frames hold or drawn under the lyrics.
+    let stage_rect = Rect::from_min_max(rect.min, pos2(page.left() + w * 0.5, rect.bottom()));
+    let shapes = canvas_cover::stage_shapes(app, ui, stage_rect, stage, |x, _| {
+        1.0 - canvas_cover::smoothstep(0.5, 0.95, x)
+    });
+    if !shapes.is_empty() {
+        let painter = ui.painter().with_clip_rect(rect);
+        painter.extend(shapes);
+        let foot = Rect::from_min_max(
+            pos2(
+                stage_rect.left(),
+                stage_rect.bottom() - stage_rect.height() * 0.35,
+            ),
+            stage_rect.max,
+        );
+        let mut scrim = egui::Mesh::default();
+        let dark = Color32::from_black_alpha((150.0 * stage) as u8);
+        scrim.colored_vertex(foot.left_top(), Color32::TRANSPARENT);
+        scrim.colored_vertex(foot.right_top(), Color32::TRANSPARENT);
+        scrim.colored_vertex(foot.left_bottom(), dark);
+        scrim.colored_vertex(foot.right_bottom(), Color32::TRANSPARENT);
+        scrim.add_triangle(0, 1, 2);
+        scrim.add_triangle(1, 3, 2);
+        painter.add(egui::Shape::mesh(scrim));
+        let inset = (w * 0.03).clamp(20.0, 48.0);
+        let size = (w * 0.022).clamp(22.0, 40.0);
+        let text = Rect::from_min_max(
+            pos2(page.left() + inset, page.bottom() - inset - size * 2.6),
+            pos2(page.left() + w * 0.4, page.bottom() - inset),
+        );
+        let mut song = ui.new_child(UiBuilder::new().max_rect(text));
+        song.multiply_opacity(stage);
+        song_text(app, &mut song, text, size, size * 0.6, Align::Min, false);
+    }
+    let block = bar + gap + text_h;
     let art_top = page.top() + (page.height() - block) / 2.0;
-    let art = Rect::from_min_size(
-        pos2(left + (bar - art_w) / 2.0, art_top),
-        vec2(art_w, art_h),
-    );
-    cover(app, ui, art, 0.02);
-    let text = Rect::from_min_size(pos2(art.left(), art.bottom() + gap), vec2(art_w, text_h));
-    song_text(app, ui, text, base * 2.25, base * 1.5, Align::Center, false);
+    let art = Rect::from_min_size(pos2(left, art_top), vec2(bar, bar));
+    if stage < 1.0 {
+        let mut still = ui.new_child(UiBuilder::new().max_rect(page));
+        still.multiply_opacity(1.0 - stage);
+        cover(app, &mut still, art, 0.02, false);
+        let text = Rect::from_min_size(pos2(art.left(), art.bottom() + gap), vec2(bar, text_h));
+        song_text(
+            app,
+            &mut still,
+            text,
+            base * 2.25,
+            base * 1.5,
+            Align::Center,
+            false,
+        );
+    }
+    let text = Rect::from_min_size(pos2(art.left(), art.bottom() + gap), vec2(bar, text_h));
     if !words {
-        let below = Rect::from_min_size(pos2(art.left(), text.bottom() + 12.0), vec2(art_w, 120.0));
+        let below = Rect::from_min_size(pos2(art.left(), text.bottom() + 12.0), vec2(bar, 120.0));
         let mut note = ui.new_child(
             UiBuilder::new()
                 .max_rect(below)
@@ -942,8 +1362,9 @@ fn view_controls(app: &mut App, ui: &mut egui::Ui, page: Rect, fullscreen: bool)
     lyrics_settings_popup(app, &settings);
 }
 
-/// The cover, rounded by `corner` of its side, with Spicy's soft shadow.
-fn cover(app: &mut App, ui: &mut egui::Ui, rect: Rect, corner: f32) {
+/// The cover, rounded by `corner` of its side, with Spicy's soft shadow;
+/// `canvas` plays the song's Canvas in it, cropped square.
+fn cover(app: &mut App, ui: &mut egui::Ui, rect: Rect, corner: f32, canvas: bool) {
     let Some(now) = app.now_playing() else { return };
     let radius = rect.width() * corner;
     ui.painter().add(
@@ -964,7 +1385,9 @@ fn cover(app: &mut App, ui: &mut egui::Ui, rect: Rect, corner: f32) {
         rect,
         radius,
     );
-    canvas_cover::paint_fill(app, ui, rect, radius);
+    if canvas {
+        canvas_cover::paint(app, ui, rect, radius);
+    }
     let art = now.art_url.is_some() || now.art_small.is_some();
     cover_opens_immersive(app, ui, rect, art);
 }
