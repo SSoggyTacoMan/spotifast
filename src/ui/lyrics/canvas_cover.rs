@@ -1,6 +1,7 @@
-//! The song's Spotify Canvas on the now-playing cover and the tall Now
-//! Playing column. The same switch that lets Kawarp use the loop behind the
-//! words turns it on, and a track without one keeps its still cover.
+//! The song's Spotify Canvas on the full-screen cover and the Canvas stage
+//! of the Now Playing panel and full screen. The same switch that lets
+//! Kawarp use the loop behind the words turns it on, and a track without one
+//! keeps its still cover.
 
 use std::sync::mpsc::Receiver;
 use std::sync::{Arc, Mutex};
@@ -65,14 +66,6 @@ pub fn paint(app: &App, ui: &egui::Ui, rect: Rect, radius: f32) {
     paint_with(app, ui, rect, radius, 1.0);
 }
 
-/// Paints the loop filling `rect` at its own portrait shape, cropped like a
-/// background image. The Now Playing column uses it for its tall card.
-pub fn paint_fill(app: &App, ui: &egui::Ui, rect: Rect, radius: f32) {
-    if rect.height() > 0.0 {
-        paint_with(app, ui, rect, radius, rect.width() / rect.height());
-    }
-}
-
 /// The part of a frame a rect shows: cover, not contain, with the overflow a
 /// little above centre.
 fn cover_uv(source_aspect: f32, target_aspect: f32) -> Rect {
@@ -108,12 +101,78 @@ fn paint_with(app: &App, ui: &egui::Ui, rect: Rect, radius: f32, target_aspect: 
     if !ui.is_rect_visible(rect) {
         return;
     }
+    for (texture, alpha) in frames(app, ui) {
+        paint_texture(ui, rect, radius, &texture, alpha, target_aspect);
+    }
+}
+
+/// The loop filling `rect` edge to edge, cropped like a background image,
+/// each point's opacity scaled by `mask` at its place in `rect` (0..1 on both
+/// axes) so the picture fades into what is around it. Always moves the loop
+/// along, so a view can call it before it knows whether to show it; nothing
+/// is returned at zero `opacity`.
+pub fn stage_shapes(
+    app: &App,
+    ui: &egui::Ui,
+    rect: Rect,
+    opacity: f32,
+    mask: impl Fn(f32, f32) -> f32,
+) -> Vec<egui::Shape> {
+    const STEPS: u32 = 16;
+    let frames = frames(app, ui);
+    if opacity <= 0.0 || rect.height() <= 0.0 || !ui.is_rect_visible(rect) {
+        return Vec::new();
+    }
+    let mut shapes = Vec::new();
+    for (texture, alpha) in frames {
+        let [width, height] = texture.size();
+        let source_aspect = if height == 0 {
+            9.0 / 16.0
+        } else {
+            width as f32 / height as f32
+        };
+        let uv = cover_uv(source_aspect, rect.width() / rect.height());
+        let mut mesh = egui::Mesh::with_texture(texture.id());
+        for row in 0..=STEPS {
+            for column in 0..=STEPS {
+                let at = egui::vec2(column as f32, row as f32) / STEPS as f32;
+                let shown = mask(at.x, at.y).clamp(0.0, 1.0) * alpha * opacity;
+                mesh.vertices.push(egui::epaint::Vertex {
+                    pos: rect.lerp_inside(at),
+                    uv: uv.lerp_inside(at),
+                    color: Color32::from_white_alpha((shown * 255.0).round() as u8),
+                });
+            }
+        }
+        let line = STEPS + 1;
+        for row in 0..STEPS {
+            for column in 0..STEPS {
+                let at = row * line + column;
+                mesh.add_triangle(at, at + 1, at + line);
+                mesh.add_triangle(at + 1, at + line + 1, at + line);
+            }
+        }
+        shapes.push(egui::Shape::mesh(mesh));
+    }
+    shapes
+}
+
+/// Eases 0 to 1 as `x` goes from `from` to `to`.
+pub fn smoothstep(from: f32, to: f32, x: f32) -> f32 {
+    let t = ((x - from) / (to - from)).clamp(0.0, 1.0);
+    t * t * (3.0 - 2.0 * t)
+}
+
+/// Moves the lookup and the loop along, and returns what to paint this
+/// frame: the held loop under the current one, each with its opacity.
+fn frames(app: &App, ui: &egui::Ui) -> Vec<(TextureHandle, f32)> {
+    let mut shown = Vec::new();
     let ctx = ui.ctx().clone();
     let shared = shared(&ctx);
     let mut state = shared.lock().expect("canvas cover");
     let now = ui.input(|input| input.time);
     let Some(now_playing) = app.now_playing() else {
-        return;
+        return shown;
     };
     let wanted =
         app.settings.lyrics_canvas && !app.settings.lyrics_low_performance && !app.motion.reduced();
@@ -135,7 +194,7 @@ fn paint_with(app: &App, ui: &egui::Ui, rect: Rect, radius: f32, target_aspect: 
             track,
             ..Default::default()
         };
-        return;
+        return shown;
     }
     if matches!(state.lookup, Lookup::Idle) {
         match now_playing
@@ -217,24 +276,23 @@ fn paint_with(app: &App, ui: &egui::Ui, rect: Rect, radius: f32, target_aspect: 
             state.since = Some(now);
         }
     }
-    let held = state.held.clone();
-    let current = state.texture.clone();
-    if let Some(held) = &held {
-        paint_texture(ui, rect, radius, held, 1.0, target_aspect);
+    if let Some(held) = state.held.clone() {
+        shown.push((held, 1.0));
     }
-    let Some(texture) = &current else {
-        return;
+    let Some(texture) = state.texture.clone() else {
+        return shown;
     };
     let since = *state.since.get_or_insert(now);
     let fade = ((now - since) / FADE_S).clamp(0.0, 1.0) as f32;
     let alpha = fade * fade * (3.0 - 2.0 * fade);
-    paint_texture(ui, rect, radius, texture, alpha, target_aspect);
+    shown.push((texture, alpha));
     if alpha >= 1.0 {
         state.held = None;
     }
     if alpha < 1.0 || now_playing.playing {
         ctx.request_repaint_after(std::time::Duration::from_millis(FRAME_MS));
     }
+    shown
 }
 
 fn paint_texture(
