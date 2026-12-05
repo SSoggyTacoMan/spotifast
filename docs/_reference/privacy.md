@@ -77,9 +77,10 @@ Spotifast connects only to the services below.
   Spicy Lyrics' Canvas service at
   `regional.canvasstore.slnode.spicylyrics.org` instead, with no account
   data. The Canvas MP4 is downloaded from Spotify's `canvaz.scdn.co` and
-  decoded locally to play behind the words, in the Now Playing panel, and in
-  fullscreen. Answers, including "no Canvas", are remembered for 24 hours. A
-  failed lookup is retried once, then pauses before asking again.
+  decoded locally to play across the top of the Now Playing panel and in the
+  song's half of full screen. Answers, including "no Canvas", are remembered
+  for 24 hours. A failed lookup is retried once, then pauses before asking
+  again.
 - **AMLL TTML DB.** The track's artist and title go to
   [api.amll.dev](https://api.amll.dev), which returns community TTML. Nothing
   identifying you is included. Answers are cached for 30 days.

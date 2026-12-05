@@ -286,11 +286,11 @@ song whose audio does not arrive is skipped as before.
   panel is open and no source has lyrics for the song, it asks the services
   described in [Privacy](/privacy/) and finally sends the track's artist,
   title, album, and length to [lrclib.net](https://lrclib.net). With Spotify
-  Canvas on (the default), the lyrics view asks Spotify for the playing
-  track's Canvas over the playback session, falling back to Spicy Lyrics'
-  Canvas service, and downloads the MP4 from Spotify; the loop plays behind
-  the words, in the Now Playing panel, and in fullscreen. Turn it off in the
-  lyrics settings. It also checks
+  Canvas on (the default), the lyrics view or the Now Playing panel asks
+  Spotify for the playing track's Canvas over the playback session, falling
+  back to Spicy Lyrics' Canvas service, and downloads the MP4 from Spotify;
+  the loop plays across the panel's top and in the song's half of full
+  screen. Turn it off in the lyrics settings. It also checks
   api.github.com once a day for updates. You can turn off automatic checks in
   Settings, or request one there at any time. On macOS, **Check for Updates**
   is also in the application menu. On a connection the system reports as

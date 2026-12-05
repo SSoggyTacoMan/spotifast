@@ -391,10 +391,10 @@ main fields are:
 | `custom_theme_cache` | absent | Last accepted custom palette; preserves appearance if its file is missing or invalid |
 | `system_theme_cache` | absent | Last accepted Omarchy palette for Follow system; retained across restarts |
 | `theme_pair` | absent | The themes Follow system uses in light and dark mode: `{"light": {"filename": "Catppuccin Latte.json", "palette": {...}}, "dark": {...}}`. Each `palette` is the last accepted copy of that file's colours. A missing side, or the whole field, is Spotifast's own Light or Dark; it is written only once you choose one |
-| `accent_from_art` | `true` | Tint pages with album art, and colour the player bar visualizer with the cover's colours |
+| `accent_from_art` | `true` | Tint pages with album art |
 | `player_bar_vis` | `off` | Kept so older files load; the player bar no longer draws a visualizer |
 | `player_bar_vis_click` | `true` | Kept so older files load; no longer used |
-| `visualizer_fps` | `60` | Frame rate of the player bar and mini player visualizers; `0` is uncapped. Half that out of focus, at most 30 while the system saves energy, none while the window is hidden. MilkDrop uses `milkdrop_fps` |
+| `visualizer_fps` | `60` | Frame rate of the mini player's visualizer; `0` is uncapped. Half that out of focus, at most 30 while the system saves energy, none while the window is hidden. MilkDrop uses `milkdrop_fps` |
 | `library_sort` | `{}` | Per-section Library order overrides, since 0.8.0: `library`, `recently_played`, `name`, `recently_added`, `local`, or `spotify`, where supported |
 | `library_by_you` | `false` | Show only playlists owned by the signed-in account, alongside Liked Songs; applies only to the Playlists shelf |
 | `sidebar_order` | `[]` | Saved local playlist arrangement, including an unpinned Liked Songs, retained when another sort is selected |
@@ -435,7 +435,7 @@ main fields are:
 | `lyrics_style` | `spring` | Look: `spring` or `bloom`. Older `spicy` and `minimal` read as `spring`, and `apple_music` as `bloom` |
 | `lyrics_glow` | `true` | Soft glow around the sung word, letters and interlude dots |
 | `lyrics_distance_blur` | `true` | Fade lines away from the sung line |
-| `lyrics_canvas` | `true` | Use the song's Spotify Canvas as the moving background, in the Now Playing panel, and in fullscreen; asked of Spotify, or Spicy Lyrics' Canvas service when Spotify does not answer |
+| `lyrics_canvas` | `true` | Use the song's Spotify Canvas in the Now Playing panel and in the song's half of full screen; asked of Spotify, or Spicy Lyrics' Canvas service when Spotify does not answer |
 | `cover_ambience` | `true` | The cover's colour glowing in from the left of the player bar |
 | `lyrics_background` | `dynamic` | Behind the lyrics views: `dynamic` (Kawarp), `artist`, `cover`, `colors` or `none` |
 | `lyrics_background_blur` | `0` | Veil over the `artist` and `cover` backgrounds, 0 to 40 |
@@ -459,9 +459,9 @@ main fields are:
 | `lyrics_background_pop` | `false` | Show background vocals while their lead is sung, then tuck them away |
 | `lyrics_smooth_scroll` | `false` | Move between lines with a spring instead of the browser glide |
 | `lyrics_early_scroll_ms` | `0` | Pick the next line this many milliseconds early, 0 to 800 |
-| `lyrics_defaults` | `1` | Which set of lyrics defaults the file has taken. Files from before the mobile renderer take them once |
+| `lyrics_defaults` | `2` | Which set of lyrics defaults the file has taken. Files from before the mobile renderer take them once; files before full screen became the system's own take the new full-screen default once |
 | `spicy_lyrics_key` | none | Developer key for word-synced lyrics from Spicy Lyrics |
-| `lyrics_milkdrop` | `false` | MilkDrop rather than the cover's art behind full screen lyrics |
+| `lyrics_milkdrop` | `false` | MilkDrop behind full screen lyrics instead of the chosen background |
 | `milkdrop_size` | `640, 480` | The MilkDrop window's size in points |
 | `keep_playing_in_background` | `true` | Close to tray |
 | `tray_icon` | `colour` | Linux and Windows: the tray icon in `colour`, or in `white` or `black` to match the panel or taskbar. macOS ignores it: the menu bar draws its icon black or white to match itself |
@@ -519,9 +519,9 @@ and `--demo-show` adds surfaces on top of it: a comma separated list of
 `focus`, `winamp`, `playlist`, `eq`, `eq-shade`, `compact`, `update`, `personal-app`, `slow-banner`, `audio-key-banner`,
 `collection-loading`, `shuffle-selected`, `shuffle-started`, `library-list`,
 `library-list-narrow`, `library-list-wide`, `library-grid`, `library-grid-narrow`,
-`library-grid-wide`, `eq-user-presets`, `start-in-tray`, `rtl`, `player-bar-spectrum`, `player-bar-waveform`,
+`library-grid-wide`, `eq-user-presets`, `start-in-tray`, `rtl`,
 `lyrics-now-playing`, `lyrics-now-playing-open`, `lyrics-now-playing-narrow`,
-`lyrics-now-playing-open-narrow`, `lyrics-fullscreen-view`, `lyrics-fullscreen-instrumental`, `signed-out`, `connecting`,
+`lyrics-now-playing-open-narrow`, `lyrics-fullscreen-view`, `lyrics-fullscreen-instrumental`, `lyrics-words-fullscreen-view`, `signed-out`, `connecting`,
 `waiting-for-browser`, `sign-in-returning`, `sign-in-malformed`, `sign-in-shared-retired`,
 `sign-in-unknown-client`, `sign-in-not-allowed`, `shared-grant`, and `own-app`. The Library variants show the list or cover grid with
 a normal, narrow, or wide sidebar and collapsed artwork for matching captures.
@@ -549,8 +549,6 @@ Settings for a listener still on a shared grant from before 0.14.2, and
 light or dark (on Linux), to show the light and dark mode themes; with an
 explicit `--demo-data` directory, its `config/settings.json` and
 `config/themes` supply them.
-`player-bar-spectrum` and `player-bar-waveform` play a fixed, music-like
-sound on this computer with that player bar visualizer on.
 `lyrics-fullscreen-view` and `lyrics-fullscreen-instrumental` draw full-screen
 lyrics, with words or without, at the window's own size.
 `lyrics-now-playing` opens the Now Playing panel with its lyrics card, and
