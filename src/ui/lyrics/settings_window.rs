@@ -7,7 +7,7 @@ use egui::{Align, Color32, Frame, Layout, Margin, Sense, vec2};
 use crate::app::App;
 use crate::i18n::gettext;
 use crate::model::Action;
-use crate::settings::{LyricsStyle, SyllableMerge};
+use crate::settings::{LyricsBackground, LyricsStyle, SyllableMerge};
 use crate::theme::{self, Icon};
 
 use super::super::widgets;
@@ -382,6 +382,70 @@ fn page(app: &mut App, ui: &mut egui::Ui, palette: &theme::Palette, category: Ca
         }
         Category::Background => {
             heading(ui, palette, &gettext(locale, "Background"));
+            subheading(ui, palette, &gettext(locale, "Lyrics view"));
+            row(
+                ui,
+                palette,
+                &gettext(locale, "Background"),
+                &gettext(
+                    locale,
+                    "Dynamic (Kawarp) swirls the cover art in time with the music. Artist image uses the artist's photo, or the cover when there isn't one. None leaves the window's own colour.",
+                ),
+                |ui| {
+                    let current = s.lyrics_background;
+                    egui::ComboBox::from_id_salt("lyrics-background")
+                        .selected_text(current.label(locale))
+                        .width(180.0)
+                        .show_ui(ui, |ui| {
+                            for choice in LyricsBackground::ALL {
+                                if ui
+                                    .selectable_label(current == choice, choice.label(locale))
+                                    .clicked()
+                                {
+                                    s.lyrics_background = choice;
+                                    changed = true;
+                                }
+                            }
+                        });
+                },
+            );
+            let still = matches!(
+                s.lyrics_background,
+                LyricsBackground::Artist | LyricsBackground::Cover
+            );
+            ui.add_enabled_ui(still, |ui| {
+                row(
+                    ui,
+                    palette,
+                    &gettext(locale, "Image blur"),
+                    &gettext(
+                        locale,
+                        "Softens the Artist image and Cover art backgrounds.",
+                    ),
+                    |ui| {
+                        let mut blur = s.lyrics_background_blur.min(40);
+                        if ui
+                            .add(egui::Slider::new(&mut blur, 0..=40).suffix(" px"))
+                            .changed()
+                        {
+                            s.lyrics_background_blur = blur;
+                            changed = true;
+                        }
+                    },
+                );
+            });
+            subheading(ui, palette, &gettext(locale, "Now Playing panel"));
+            changed |= toggle(
+                ui,
+                palette,
+                &gettext(locale, "Animated background"),
+                &gettext(
+                    locale,
+                    "Show the lyrics background behind the Now Playing panel.",
+                ),
+                &mut s.now_playing_background,
+            );
+            subheading(ui, palette, &gettext(locale, "Canvas and cover"));
             changed |= toggle(
                 ui,
                 palette,
@@ -398,7 +462,7 @@ fn page(app: &mut App, ui: &mut egui::Ui, palette: &theme::Palette, category: Ca
                 &gettext(locale, "Cover ambience"),
                 &gettext(
                     locale,
-                    "A soft glow of the cover's colours around the cover art.",
+                    "The cover's colour glowing in from the left of the player bar.",
                 ),
                 &mut s.cover_ambience,
             );
@@ -508,6 +572,14 @@ fn page(app: &mut App, ui: &mut egui::Ui, palette: &theme::Palette, category: Ca
         }
     }
     changed
+}
+
+/// A group's name inside a category, Spicy's Lyrics View and Now Playing
+/// Sidebar.
+fn subheading(ui: &mut egui::Ui, palette: &theme::Palette, title: &str) {
+    ui.add_space(8.0);
+    theme::text(ui, title, theme::semibold(14.0), palette.secondary);
+    ui.add_space(6.0);
 }
 
 fn heading(ui: &mut egui::Ui, palette: &theme::Palette, title: &str) {

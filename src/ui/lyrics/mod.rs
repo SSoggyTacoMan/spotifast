@@ -379,8 +379,10 @@ pub fn now_playing_side_panel(app: &mut App, ui: &mut egui::Ui) {
             // Spotify's seam: a black gap, then the panel as a rounded card.
             let back = Rect::from_min_max(outer.min + vec2(PANEL_GAP, 0.0), outer.max);
             let now = app.now_playing();
-            if now.is_some() {
-                backdrop::paint(app, ui, back, (2.65, 0.6));
+            if now.is_some() && app.settings.now_playing_background {
+                styled_background(app, ui, back, (2.65, 0.6));
+            } else {
+                ui.painter().rect_filled(back, 0, app.palette.panel);
             }
             let card = !app.show_lyrics_panel;
             // The Canvas stage: the loop fills the panel's top, fading into
@@ -491,8 +493,15 @@ pub fn now_playing_side_panel(app: &mut App, ui: &mut egui::Ui) {
 /// arrow pointing out, lit as the pointer comes near; a click unfolds it.
 pub fn collapsed_now_playing_strip(app: &mut App, ui: &mut egui::Ui) {
     let palette = app.palette;
+    // Spotify's folded panel: a sliver of its own background with an arrow
+    // pointing out, opening a little under the pointer.
+    let hover_id = egui::Id::new("now-playing-strip-lit");
+    let lit = ui
+        .ctx()
+        .data(|data| data.get_temp::<f32>(hover_id))
+        .unwrap_or(0.0);
     egui::Panel::right("now-playing-strip")
-        .exact_size(PANEL_GAP + 22.0)
+        .exact_size(PANEL_GAP + 28.0 + 10.0 * lit)
         .resizable(false)
         .show_separator_line(false)
         .frame(Frame::new().fill(app.palette.window))
@@ -506,16 +515,30 @@ pub fn collapsed_now_playing_strip(app: &mut App, ui: &mut egui::Ui) {
             let lit = ui.ctx().animate_bool_with_time(
                 ui.id().with("unfold-lit"),
                 response.hovered(),
-                0.18,
+                0.22,
             );
-            let fill = palette.surface.lerp_to_gamma(palette.surface_hover, lit);
-            ui.painter().rect_filled(strip, 10, fill);
+            ui.ctx().data_mut(|data| data.insert_temp(hover_id, lit));
+            if app.settings.now_playing_background {
+                styled_background(app, ui, strip, (2.65, 0.6));
+                ui.painter().rect_filled(
+                    strip,
+                    0,
+                    Color32::from_black_alpha((70.0 - 40.0 * lit) as u8),
+                );
+            } else {
+                ui.painter().rect_filled(
+                    strip,
+                    0,
+                    palette.surface.lerp_to_gamma(palette.surface_hover, lit),
+                );
+            }
+            round_corners(&ui.painter().with_clip_rect(outer), strip, palette.window);
             theme::paint_icon(
                 ui,
                 Icon::ChevronLeft,
-                Rect::from_center_size(strip.center() - vec2(2.0 * lit, 0.0), vec2(18.0, 18.0)),
-                18.0,
-                palette.secondary.lerp_to_gamma(palette.text, lit),
+                Rect::from_center_size(strip.center() - vec2(3.0 * lit, 0.0), vec2(20.0, 20.0)),
+                20.0,
+                Color32::from_white_alpha((190.0 + 65.0 * lit) as u8),
             );
             if response.clicked() {
                 app.actions.push(Action::ToggleNowPlayingPanel);
@@ -1038,9 +1061,6 @@ fn now_playing_cover(
     let left = ui.cursor().left() + (width - art_w) / 2.0;
     let art = Rect::from_min_size(pos2(left, ui.cursor().top()), vec2(art_w, art_h));
     ui.advance_cursor_after_rect(art);
-    if app.settings.cover_ambience && !app.settings.lyrics_low_performance {
-        backdrop::glow(ui, art, 22.0, 0.55);
-    }
     widgets::playing_cover(
         ui,
         palette,
@@ -1205,6 +1225,12 @@ fn fullscreen_page(app: &mut App, ui: &mut egui::Ui, rect: Rect) {
     // Below 1000 points the two halves are too narrow; compact is the only
     // layout that fits.
     let compact = app.fullscreen_compact || w < 1000.0;
+    if app.fullscreen_nowbar_hidden && !compact {
+        words_only_page(app, ui, page, words, queue);
+        view_switch(app, ui, page, false);
+        view_controls(app, ui, page, true);
+        return;
+    }
     // Spicy's lyrics and queue switch, at the far corner from the song.
     view_switch(app, ui, page, app.fullscreen_swapped && !compact);
     if compact {
@@ -1301,6 +1327,7 @@ fn fullscreen_page(app: &mut App, ui: &mut egui::Ui, rect: Rect) {
         let mut still = ui.new_child(UiBuilder::new().max_rect(page));
         still.multiply_opacity(1.0 - stage);
         cover(app, &mut still, art, 0.025, false);
+        cover_controls(app, &mut still, art);
         let dock_rect = Rect::from_min_size(
             pos2(art.left(), art.bottom() + 28.0),
             vec2(bar, DOCK_HEIGHT),
@@ -1345,6 +1372,45 @@ fn fullscreen_page(app: &mut App, ui: &mut egui::Ui, rect: Rect) {
     }
     // After the lyrics, so their click area cannot take the buttons.
     view_controls(app, ui, page, true);
+}
+
+/// Full screen with the song side hidden: the words, or Up Next, across
+/// the whole screen.
+fn words_only_page(app: &mut App, ui: &mut egui::Ui, page: Rect, words: bool, queue: bool) {
+    let w = page.width();
+    let inset = (w * 0.1).clamp(40.0, 220.0);
+    let body = Rect::from_min_max(
+        pos2(page.left() + inset, page.top()),
+        pos2(page.right() - inset, page.bottom()),
+    );
+    if queue {
+        up_next_page(app, ui, body);
+    } else if words {
+        let font = lyric_size(app, w * 0.7);
+        let look = stage::Look {
+            font,
+            pad_left: 0.0,
+            pad_right: 0.0,
+            anchor: stage::Anchor::Center {
+                lift: 30.0 * font / 56.0,
+                rest_top: 0.25,
+            },
+            mask: (16.0, 64.0),
+            minimal: true,
+            wheel: true,
+        };
+        lyrics_view(app, ui, body, "fullscreen", look);
+    } else {
+        let mut note = ui.new_child(
+            UiBuilder::new()
+                .max_rect(Rect::from_center_size(page.center(), vec2(360.0, 160.0)))
+                .layout(Layout::top_down(Align::Center)),
+        );
+        match shown_lyrics(app) {
+            Ok(_) | Err(Missing::Nothing) => {}
+            Err(why) => missing(app, &mut note, why),
+        }
+    }
 }
 
 /// Full screen's compact layout, Spicy's Compact Mode: a cover with the
@@ -1410,6 +1476,7 @@ fn view_controls(app: &mut App, ui: &mut egui::Ui, page: Rect, fullscreen: bool)
     let compact = app.fullscreen_compact || page.width() < 1000.0;
     let mut buttons: Vec<(Icon, String, Action, bool)> = Vec::new();
     if fullscreen {
+        // Spicy's order: compact mode, the NowBar, swap sides, full screen.
         buttons.push((
             Icon::LayoutPanelTop,
             if compact {
@@ -1422,8 +1489,16 @@ fn view_controls(app: &mut App, ui: &mut egui::Ui, page: Rect, fullscreen: bool)
         ));
         if !compact {
             buttons.push((
+                Icon::PanelLeft,
+                gettext(locale, "NowBar").to_string(),
+                Action::ToggleFullscreenNowBar,
+                !app.fullscreen_nowbar_hidden,
+            ));
+        }
+        if !compact && !app.fullscreen_nowbar_hidden {
+            buttons.push((
                 Icon::ArrowLeftRight,
-                gettext(locale, "Swap sides").to_string(),
+                gettext(locale, "Swap NowBar side").to_string(),
                 Action::SwapFullscreenSides,
                 false,
             ));
@@ -1442,18 +1517,15 @@ fn view_controls(app: &mut App, ui: &mut egui::Ui, page: Rect, fullscreen: bool)
     }
     let count = buttons.len() as f32 + if fullscreen { 2.0 } else { 3.0 };
     let size = vec2(count * 38.0 + (count + 1.0) * 6.0, 50.0);
-    // On the words' side, so it never sits on the cover or the Canvas.
-    let on_right = !fullscreen || (!app.fullscreen_swapped || compact);
-    let pill = if fullscreen && !on_right {
-        Rect::from_min_size(page.min + vec2(20.0, 16.0), size)
-    } else {
+    // Centred at the top of full screen, as Spicy's; at the top right of the
+    // Lyrics view.
+    let pill = if fullscreen {
         Rect::from_min_size(
-            pos2(
-                page.right() - 20.0 - size.x,
-                page.top() + if fullscreen { 16.0 } else { 12.0 },
-            ),
+            pos2(page.center().x - size.x / 2.0, page.top() + 16.0),
             size,
         )
+    } else {
+        Rect::from_min_size(pos2(page.right() - 20.0 - size.x, page.top() + 12.0), size)
     };
     ui.painter().rect(
         pill,
@@ -2027,14 +2099,169 @@ fn dock_controls(app: &mut App, ui: &mut egui::Ui, rect: Rect) {
     });
 }
 
+/// Spicy's controls over the cover: hovering it fades in a veil with a big
+/// save heart, the transport along its foot and a tall volume bar at its
+/// edge, so the cover itself is the player.
+fn cover_controls(app: &mut App, ui: &mut egui::Ui, art: Rect) {
+    let Some(now) = app.now_playing() else {
+        return;
+    };
+    let locale = app.locale;
+    let hovered = ui.rect_contains_pointer(art.expand(4.0));
+    let shown = ui.ctx().animate_bool_with_time(
+        egui::Id::new(("cover-controls", art.left() as i32)),
+        hovered,
+        0.2,
+    );
+    if shown <= 0.01 {
+        return;
+    }
+    let radius = (art.width() * 0.025).min(127.0) as u8;
+    ui.painter().rect_filled(
+        art,
+        radius,
+        Color32::from_black_alpha((110.0 * shown) as u8),
+    );
+    let mut over = ui.new_child(UiBuilder::new().max_rect(art));
+    over.multiply_opacity(shown);
+    let white = Color32::WHITE;
+    let size = art.width();
+    // The save heart in the middle.
+    if !now.is_episode {
+        let saved = app.is_saved(&now.uri).unwrap_or(false);
+        let heart = Rect::from_center_size(
+            art.center() - vec2(0.0, size * 0.08),
+            vec2(size * 0.32, size * 0.32),
+        );
+        let mut cell = over.new_child(
+            UiBuilder::new()
+                .max_rect(heart)
+                .layout(Layout::centered_and_justified(egui::Direction::LeftToRight)),
+        );
+        let (icon, tip) = if saved {
+            (
+                Icon::HeartFilled,
+                gettext(locale, "Remove from Liked Songs"),
+            )
+        } else {
+            (Icon::Heart, gettext(locale, "Save to Liked Songs"))
+        };
+        if theme::icon_button(&mut cell, icon, size * 0.24, white, white, &tip).clicked() {
+            app.actions.push(Action::ToggleSaved(now.uri.clone()));
+        }
+    }
+    // The transport across the foot.
+    let row_y = art.bottom() - size * 0.14;
+    let slot = size * 0.7 / 5.0;
+    let left = art.center().x - size * 0.35;
+    let (play_icon, play_tip) = if now.playing {
+        (Icon::PauseFilled, gettext(locale, "Pause"))
+    } else {
+        (Icon::PlayFilled, gettext(locale, "Play"))
+    };
+    let lit = |on: bool| {
+        if on {
+            theme::Palette::dark().accent
+        } else {
+            white
+        }
+    };
+    let (repeat_icon, repeat_on, repeat_tip) = match now.repeat {
+        crate::player::RepeatMode::Off => (Icon::Repeat, false, gettext(locale, "Repeat")),
+        crate::player::RepeatMode::Context => (Icon::Repeat, true, gettext(locale, "Repeat one")),
+        crate::player::RepeatMode::Track => (Icon::Repeat1, true, gettext(locale, "Repeat off")),
+    };
+    let buttons = [
+        (
+            Icon::Shuffle,
+            0.06,
+            lit(now.shuffle),
+            gettext(locale, "Shuffle"),
+            Action::ToggleShuffle,
+        ),
+        (
+            Icon::SkipBackFilled,
+            0.085,
+            white,
+            gettext(locale, "Previous"),
+            Action::Previous,
+        ),
+        (play_icon, 0.11, white, play_tip, Action::TogglePlay),
+        (
+            Icon::SkipForwardFilled,
+            0.085,
+            white,
+            gettext(locale, "Next"),
+            Action::Next,
+        ),
+        (
+            repeat_icon,
+            0.06,
+            lit(repeat_on),
+            repeat_tip,
+            Action::CycleRepeat,
+        ),
+    ];
+    for (index, (icon, scale, colour, tip, action)) in buttons.into_iter().enumerate() {
+        let centre = pos2(left + slot * (index as f32 + 0.5), row_y);
+        let glyph = size * scale;
+        let mut cell = over.new_child(
+            UiBuilder::new()
+                .max_rect(Rect::from_center_size(
+                    centre,
+                    vec2(glyph + 16.0, glyph + 16.0),
+                ))
+                .layout(Layout::centered_and_justified(egui::Direction::LeftToRight)),
+        );
+        if theme::icon_button(&mut cell, icon, glyph, colour, white, &tip).clicked() {
+            app.actions.push(action);
+        }
+    }
+    // A tall volume bar at the right edge, filling from the foot.
+    if now.can_set_volume {
+        let track = Rect::from_min_size(
+            pos2(art.right() - size * 0.08, art.top() + size * 0.3),
+            vec2(size * 0.035, size * 0.34),
+        );
+        let response = over.interact(
+            track.expand(8.0),
+            egui::Id::new("cover-volume"),
+            Sense::click_and_drag(),
+        );
+        let volume = app
+            .volume_preview
+            .unwrap_or(now.volume_percent as f32 / 100.0);
+        let at = |pos: egui::Pos2| ((track.bottom() - pos.y) / track.height()).clamp(0.0, 1.0);
+        if (response.dragged() || response.clicked())
+            && let Some(pos) = response.interact_pointer_pos()
+        {
+            let value = at(pos);
+            app.volume_preview = Some(value);
+            app.actions
+                .push(Action::PreviewVolume((value * 100.0).round() as u8));
+        }
+        if (response.drag_stopped() || response.clicked())
+            && let Some(value) = app.volume_preview.take()
+        {
+            app.actions
+                .push(Action::SetVolume((value * 100.0).round() as u8));
+        }
+        let rounding = (track.width() / 2.0) as u8;
+        over.painter()
+            .rect_filled(track, rounding, Color32::from_white_alpha(40));
+        let filled = Rect::from_min_max(
+            pos2(track.left(), track.bottom() - track.height() * volume),
+            track.max,
+        );
+        over.painter().rect_filled(filled, rounding, white);
+    }
+}
+
 /// The cover, rounded by `corner` of its side, with Spicy's soft shadow;
 /// `canvas` plays the song's Canvas in it, cropped square.
 fn cover(app: &mut App, ui: &mut egui::Ui, rect: Rect, corner: f32, canvas: bool) {
     let Some(now) = app.now_playing() else { return };
     let radius = rect.width() * corner;
-    if app.settings.cover_ambience && !app.settings.lyrics_low_performance {
-        backdrop::glow(ui, rect, rect.width() * 0.12, 0.6);
-    }
     ui.painter().add(
         egui::epaint::Shadow {
             offset: [0, 9],
@@ -2111,8 +2338,123 @@ fn background(app: &mut App, ui: &mut egui::Ui, rect: Rect) {
     if milkdrop_backdrop(app, ui, rect) {
         return;
     }
-    // filter: saturate(2.5) brightness(0.65), over the whole page.
-    backdrop::paint(app, ui, rect, (2.5, 0.65));
+    styled_background(app, ui, rect, (2.5, 0.65));
+}
+
+/// The lyrics views' background in the chosen style: Kawarp, a still image,
+/// the cover's colours, or the window's own colour. `filter` is Kawarp's
+/// saturation and brightness.
+fn styled_background(app: &mut App, ui: &mut egui::Ui, rect: Rect, filter: (f32, f32)) {
+    use crate::settings::LyricsBackground;
+    let painter = ui.painter().with_clip_rect(rect.intersect(ui.clip_rect()));
+    match app.settings.lyrics_background {
+        LyricsBackground::Dynamic => {
+            backdrop::paint(app, ui, rect, filter);
+        }
+        LyricsBackground::None => {
+            painter.rect_filled(rect, 0, app.palette.window);
+        }
+        LyricsBackground::Colors => {
+            painter.rect_filled(rect, 0, Color32::BLACK);
+            let colours = app.now_playing_art_colours().unwrap_or(&[]);
+            let pick = |index: usize, fallback: [u8; 3]| {
+                let [r, g, b] = colours.get(index).copied().unwrap_or(fallback);
+                Color32::from_rgb(r, g, b)
+            };
+            // Spicy's Cover Colors: the deep colour under, the bright one
+            // fading down from the top, darkened at the foot.
+            let low = pick(1, [40, 40, 60]).gamma_multiply(0.55);
+            let high = pick(0, [90, 90, 120]).gamma_multiply(0.85);
+            let low = eased_colour(ui.ctx(), "bg-colours-low", low);
+            let high = eased_colour(ui.ctx(), "bg-colours-high", high);
+            painter.rect_filled(rect, 0, low);
+            let band = Rect::from_min_max(
+                rect.min,
+                pos2(rect.right(), rect.top() + rect.height() * 0.9),
+            );
+            gradient(&painter, band, high, 0.0);
+            let foot = Rect::from_min_max(pos2(rect.left(), rect.center().y), rect.max);
+            let mut shade = egui::Mesh::default();
+            shade.colored_vertex(foot.left_top(), Color32::TRANSPARENT);
+            shade.colored_vertex(foot.right_top(), Color32::TRANSPARENT);
+            shade.colored_vertex(foot.left_bottom(), Color32::from_black_alpha(80));
+            shade.colored_vertex(foot.right_bottom(), Color32::from_black_alpha(80));
+            shade.add_triangle(0, 1, 2);
+            shade.add_triangle(1, 3, 2);
+            painter.add(egui::Shape::mesh(shade));
+        }
+        LyricsBackground::Artist | LyricsBackground::Cover => {
+            painter.rect_filled(rect, 0, Color32::BLACK);
+            let url = background_image(app);
+            if let Some(url) = url {
+                let blur = app.settings.lyrics_background_blur as f32;
+                // Spicy's still background: the image cropped to cover the
+                // page, scaled up a touch, dimmed so the words read.
+                let shown = rect.expand(rect.width().max(rect.height()) * 0.06 + blur);
+                let mut image_ui = ui.new_child(UiBuilder::new().max_rect(shown));
+                image_ui.set_clip_rect(rect.intersect(ui.clip_rect()));
+                widgets::paint_cover(
+                    &image_ui,
+                    &app.palette,
+                    Some(url.as_str()),
+                    shown,
+                    0.0,
+                    Icon::Music,
+                    Some(app.backend.art()),
+                );
+                if blur > 0.0 {
+                    // A soft veil stands in for the blur on a still image.
+                    painter.rect_filled(
+                        rect,
+                        0,
+                        Color32::from_black_alpha((blur * 4.0).min(110.0) as u8),
+                    );
+                }
+            }
+            painter.rect_filled(rect, 0, Color32::from_black_alpha(115));
+        }
+    }
+}
+
+/// `target`, reached over about a second and a half from the colour shown
+/// last time, as Spicy's Cover Colors fade between songs.
+fn eased_colour(ctx: &egui::Context, key: &str, target: Color32) -> Color32 {
+    let [r, g, b, a] = target.to_array();
+    let channel = |name: &str, value: u8| {
+        ctx.animate_value_with_time(egui::Id::new((key, name)), f32::from(value), 1.5)
+            .round() as u8
+    };
+    Color32::from_rgba_premultiplied(
+        channel("r", r),
+        channel("g", g),
+        channel("b", b),
+        channel("a", a),
+    )
+}
+
+/// The still background's picture: the artist's photo for Artist image,
+/// else the cover.
+fn background_image(app: &mut App) -> Option<String> {
+    let now = app.now_playing()?;
+    let cover = now.art_url.clone().or(now.art_small.clone());
+    if app.settings.lyrics_background != crate::settings::LyricsBackground::Artist {
+        return cover;
+    }
+    let id = now.artists.first().and_then(|artist| artist.id.clone())?;
+    let photo = app
+        .known_artist(&id)
+        .or_else(|| app.artist_pages.get(&id).and_then(|page| page.artist.get()))
+        .and_then(|artist| crate::api::models::pick_image(&artist.images, 1280))
+        .map(str::to_owned);
+    if photo.is_none()
+        && app
+            .artist_pages
+            .get(&id)
+            .is_none_or(|page| matches!(page.artist, Loadable::NotLoaded))
+    {
+        app.actions.push(Action::RequestArtist(id));
+    }
+    photo.or(cover)
 }
 
 /// The credits required beside the words, at the end of the scroll.

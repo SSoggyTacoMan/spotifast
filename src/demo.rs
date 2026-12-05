@@ -5583,7 +5583,9 @@ mod tests {
         const LINE: &str = "But the night is wide and the road is long";
         const BAR: &str = "1:23";
         let (ctx, mut app) = immersive_app("immersive");
-        let cover = egui::pos2(288.0, 300.0);
+        // Near the cover's top left, clear of the controls that fade in over
+        // its middle and foot while it is hovered.
+        let cover = egui::pos2(120.0, 150.0);
         let mut t = 10.0;
         let mut step = |ctx: &egui::Context, app: &mut App, events| {
             t += 0.1;
@@ -10036,10 +10038,11 @@ mod tests {
     }
 
     /// Swap sides moves the song to the right half and the words to the
-    /// left; compact mode puts the song above the words.
+    /// left; compact mode puts the song above the words; the NowBar button
+    /// hides the song.
     #[cfg(feature = "demo")]
     #[test]
-    fn full_screen_swaps_sides_and_goes_compact() {
+    fn full_screen_swaps_sides_goes_compact_and_hides_the_nowbar() {
         let (ctx, mut app) = accessible_app("lyrics-swap-sides");
         apply_flags(&mut app, None, Some("lyrics-words-fullscreen-view"));
         let size = egui::vec2(1600.0, 900.0);
@@ -10067,6 +10070,23 @@ mod tests {
         assert!(
             compact.center().y < 400.0,
             "compact puts it at the top: {compact:?}"
+        );
+        // The NowBar off hides the song; the words take the screen.
+        app.apply(Action::ToggleFullscreenCompact, &ctx);
+        app.apply(Action::ToggleFullscreenNowBar, &ctx);
+        let mut drawn = Vec::new();
+        for _ in 0..4 {
+            drawn = view_frame_sized(&ctx, &mut app, Vec::new(), App::frame_ui, size);
+        }
+        assert!(
+            !drawn.iter().any(|(text, _)| text == "Rosewood"),
+            "the NowBar is hidden"
+        );
+        assert!(
+            drawn
+                .iter()
+                .any(|(text, _)| text == "But the night is wide and the road is long"),
+            "the words stay"
         );
         app.backend.shutdown();
     }

@@ -1390,6 +1390,8 @@ pub enum Action {
     SwapFullscreenSides,
     /// Switch full screen between its two-sided and compact layouts.
     ToggleFullscreenCompact,
+    /// Show or hide full screen's song side.
+    ToggleFullscreenNowBar,
     /// Enter or leave the system's own full screen from lyrics full screen.
     ToggleNativeFullscreen,
     /// Show or hide what friends are listening to, in the right panel.

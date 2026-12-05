@@ -39,6 +39,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
         .show(ui, |ui| {
             let rect = ui.max_rect();
             let now = app.now_playing();
+            cover_ambience(app, ui, rect.expand2(vec2(16.0, 0.0)));
             ui.painter().hline(
                 rect.x_range(),
                 rect.top() + 0.5,
@@ -70,6 +71,46 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
             let transport_right = center.center().x + transport_width() / 2.0;
             extras(app, &mut right_ui, now.as_ref(), transport_right);
         });
+}
+
+/// Cover Ambience: the cover's colour glowing in from the bar's left edge
+/// and fading into the bar over 280 points, as the extension draws it.
+fn cover_ambience(app: &App, ui: &egui::Ui, rect: Rect) {
+    if !app.settings.cover_ambience {
+        return;
+    }
+    let colour = app
+        .now_playing_art_colours()
+        .and_then(|colours| colours.first())
+        .map_or(Color32::TRANSPARENT, |[r, g, b]| {
+            // Kept dark enough that the bar's words stay readable.
+            Color32::from_rgb(*r, *g, *b).gamma_multiply(if app.palette.dark { 0.55 } else { 0.35 })
+        });
+    let [r, g, b, a] = colour.to_array();
+    let ease = |name: &str, value: u8| {
+        ui.ctx()
+            .animate_value_with_time(
+                egui::Id::new(("cover-ambience", name)),
+                f32::from(value),
+                0.5,
+            )
+            .round() as u8
+    };
+    let shown =
+        Color32::from_rgba_premultiplied(ease("r", r), ease("g", g), ease("b", b), ease("a", a));
+    if shown.a() == 0 {
+        return;
+    }
+    let reach = Rect::from_min_max(rect.min, pos2(rect.left() + 280.0, rect.bottom()));
+    let edge = shown;
+    let mut mesh = egui::Mesh::default();
+    mesh.colored_vertex(reach.left_top(), edge);
+    mesh.colored_vertex(reach.right_top(), Color32::TRANSPARENT);
+    mesh.colored_vertex(reach.left_bottom(), edge);
+    mesh.colored_vertex(reach.right_bottom(), Color32::TRANSPARENT);
+    mesh.add_triangle(0, 1, 2);
+    mesh.add_triangle(1, 3, 2);
+    ui.painter().add(egui::Shape::mesh(mesh));
 }
 
 /// Ease the final fill's RGB. Untinted custom panels keep their alpha while

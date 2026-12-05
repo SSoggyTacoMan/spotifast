@@ -246,52 +246,6 @@ impl Backdrop {
     }
 }
 
-/// Cover Ambience: the cover's own blurred colours as a soft glow around
-/// `cover`, under it, fading out over `reach` points. Uses the picture the
-/// backdrop already blurred, so it costs one textured mesh.
-pub fn glow(ui: &egui::Ui, cover: Rect, reach: f32, strength: f32) {
-    let shared = shared(ui.ctx());
-    let backdrop = shared.lock().expect("backdrop");
-    let Some(texture) = backdrop.next.as_ref().or(backdrop.current.as_ref()) else {
-        return;
-    };
-    let id = texture.id();
-    drop(backdrop);
-    if reach <= 0.0 {
-        return;
-    }
-    // One mesh over the cover and its surround, its opacity easing from
-    // `strength` at the cover's edge to nothing `reach` points out.
-    const STEPS: u32 = 24;
-    let outer = cover.expand(reach);
-    let mut mesh = egui::Mesh::with_texture(id);
-    for row in 0..=STEPS {
-        for column in 0..=STEPS {
-            let at = egui::vec2(column as f32, row as f32) / STEPS as f32;
-            let pos = outer.lerp_inside(at);
-            let dx = (cover.left() - pos.x).max(pos.x - cover.right()).max(0.0);
-            let dy = (cover.top() - pos.y).max(pos.y - cover.bottom()).max(0.0);
-            let out = (dx * dx + dy * dy).sqrt() / reach;
-            let t = (1.0 - out).clamp(0.0, 1.0);
-            let alpha = strength * t * t * (3.0 - 2.0 * t);
-            mesh.vertices.push(egui::epaint::Vertex {
-                pos,
-                uv: egui::pos2(at.x, at.y),
-                color: Color32::from_white_alpha((alpha * 255.0) as u8),
-            });
-        }
-    }
-    let line = STEPS + 1;
-    for row in 0..STEPS {
-        for column in 0..STEPS {
-            let at = row * line + column;
-            mesh.add_triangle(at, at + 1, at + line);
-            mesh.add_triangle(at + 1, at + line + 1, at + line);
-        }
-    }
-    ui.painter().add(egui::Shape::mesh(mesh));
-}
-
 /// Paints the background over `rect`; `filter` is the CSS `saturate()` and
 /// `brightness()` over it (2.5 and 0.65 on the page, 2.65 and 0.6 in the
 /// side panel). Returns whether it could draw.

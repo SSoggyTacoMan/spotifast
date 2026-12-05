@@ -436,7 +436,10 @@ main fields are:
 | `lyrics_glow` | `true` | Soft glow around the sung word, letters and interlude dots |
 | `lyrics_distance_blur` | `true` | Fade lines away from the sung line |
 | `lyrics_canvas` | `true` | Use the song's Spotify Canvas as the moving background, in the Now Playing panel, and in fullscreen; asked of Spotify, or Spicy Lyrics' Canvas service when Spotify does not answer |
-| `cover_ambience` | `true` | A soft glow of the cover's colours around the cover art in Now Playing and full screen |
+| `cover_ambience` | `true` | The cover's colour glowing in from the left of the player bar |
+| `lyrics_background` | `dynamic` | Behind the lyrics views: `dynamic` (Kawarp), `artist`, `cover`, `colors` or `none` |
+| `lyrics_background_blur` | `0` | Veil over the `artist` and `cover` backgrounds, 0 to 40 |
+| `now_playing_background` | `true` | Show the lyrics background behind the Now Playing panel |
 | `lyrics_offset_ms` | `0` | Shift lyrics timing, in milliseconds, -500 to 500 |
 | `lyrics_windowed_fullscreen` | `false` | Fill the app window instead of entering the system's full screen |
 | `lyrics_split_view` | `false` | Ignored; full screen no longer keeps the sidebar and Now Playing column. Kept so older settings files load |

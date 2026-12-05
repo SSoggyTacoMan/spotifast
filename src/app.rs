@@ -763,6 +763,9 @@ pub struct App {
     /// Full screen's compact layout: a small cover with the song beside it
     /// over the words.
     pub fullscreen_compact: bool,
+    /// Full screen's song side is hidden, Spicy's NowBar off: the words take
+    /// the whole screen.
+    pub fullscreen_nowbar_hidden: bool,
     /// Friend activity takes the right panel's place, so at most one of the
     /// Queue, Now Playing and Friend activity is open.
     pub show_friends_panel: bool,
@@ -1513,6 +1516,7 @@ impl App {
             sleep_timer: None,
             fullscreen_swapped: false,
             fullscreen_compact: false,
+            fullscreen_nowbar_hidden: false,
             show_friends_panel: false,
             friends: Loadable::NotLoaded,
             friends_in_flight: false,
@@ -2795,6 +2799,14 @@ impl App {
         let now = self.now_playing()?;
         let url = now.art_small.or(now.art_url)?;
         self.accents.get(&url).copied()
+    }
+
+    /// The playing art's colours, whatever the tint setting says, for the
+    /// Cover colours background.
+    pub fn now_playing_art_colours(&self) -> Option<&[[u8; 3]]> {
+        let now = self.now_playing()?;
+        let url = now.art_small.or(now.art_url)?;
+        self.art_palettes.get(&url).map(Vec::as_slice)
     }
 
     /// The playing art's colours, the accent first, for the visualizer.
@@ -13919,6 +13931,9 @@ impl App {
             }
             Action::SetSleepTimer(timer) => self.sleep_timer = timer,
             Action::SwapFullscreenSides => self.fullscreen_swapped = !self.fullscreen_swapped,
+            Action::ToggleFullscreenNowBar => {
+                self.fullscreen_nowbar_hidden = !self.fullscreen_nowbar_hidden;
+            }
             Action::ToggleFullscreenCompact => {
                 self.fullscreen_compact = !self.fullscreen_compact;
             }

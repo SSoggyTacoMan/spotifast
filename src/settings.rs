@@ -215,6 +215,44 @@ impl LyricsStyle {
     }
 }
 
+/// What fills the lyrics views behind the words, Spicy Lyrics' choices.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum LyricsBackground {
+    /// Kawarp: the cover swirling in time with the music.
+    #[default]
+    Dynamic,
+    /// The artist's photo, or the cover when there is none.
+    Artist,
+    /// The cover, still.
+    Cover,
+    /// The cover's colours, in two soft bands.
+    Colors,
+    /// The window's own colour.
+    None,
+}
+
+impl LyricsBackground {
+    pub const ALL: [Self; 5] = [
+        Self::Dynamic,
+        Self::Artist,
+        Self::Cover,
+        Self::Colors,
+        Self::None,
+    ];
+
+    pub fn label(self, locale: crate::i18n::Locale) -> std::borrow::Cow<'static, str> {
+        use crate::i18n::pgettext;
+        match self {
+            Self::Dynamic => pgettext(locale, "lyrics background", "Dynamic (Kawarp)"),
+            Self::Artist => pgettext(locale, "lyrics background", "Artist image"),
+            Self::Cover => pgettext(locale, "lyrics background", "Cover art"),
+            Self::Colors => pgettext(locale, "lyrics background", "Cover colours"),
+            Self::None => pgettext(locale, "lyrics background", "None"),
+        }
+    }
+}
+
 /// The lyrics defaults a settings file has taken.
 const LYRICS_DEFAULTS: u8 = 2;
 
@@ -527,10 +565,19 @@ pub struct Settings {
     /// Playing column, and in fullscreen.
     #[serde(default = "default_true")]
     pub lyrics_canvas: bool,
-    /// A soft glow of the cover's colours around the cover art, as the
+    /// The cover's colour glowing in from the left of the player bar, as the
     /// Cover Ambience extension draws it.
     #[serde(default = "default_true")]
     pub cover_ambience: bool,
+    /// What fills the lyrics views behind the words.
+    #[serde(default)]
+    pub lyrics_background: LyricsBackground,
+    /// Blur over the Artist image and Cover art backgrounds, in points.
+    #[serde(default)]
+    pub lyrics_background_blur: u32,
+    /// Show the animated background behind the Now Playing panel.
+    #[serde(default = "default_true")]
+    pub now_playing_background: bool,
     /// Timing offset in milliseconds, negative is early (-500..=500).
     #[serde(default)]
     pub lyrics_offset_ms: i32,
@@ -748,6 +795,9 @@ impl Default for Settings {
             lyrics_distance_blur: true,
             lyrics_canvas: true,
             cover_ambience: true,
+            lyrics_background: LyricsBackground::Dynamic,
+            lyrics_background_blur: 0,
+            now_playing_background: true,
             lyrics_offset_ms: 0,
             lyrics_windowed_fullscreen: false,
             lyrics_split_view: false,
