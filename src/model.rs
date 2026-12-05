@@ -1476,8 +1476,6 @@ pub enum Action {
     SetRandomSkin(bool),
     /// Cycle bars, scope, and off.
     CycleVisualiser,
-    /// A click on the player bar's empty space: spectrum, waveform, off.
-    CyclePlayerBarVis,
     /// Set the visualizer mode directly.
     SetVisualiser(crate::settings::VisMode),
     /// Open or close the playlist window under the mini player.
@@ -1521,8 +1519,6 @@ pub enum Action {
     EnterImmersive,
     /// Full screen lyrics back as they were.
     LeaveImmersive,
-    /// Puts MilkDrop behind full screen lyrics, or the cover's art back.
-    ToggleLyricsMilkdrop,
     /// The size of the picture in the skinned MilkDrop window, in points.
     SetMilkdropPanel(u32),
     /// How long each MilkDrop preset plays, in seconds.

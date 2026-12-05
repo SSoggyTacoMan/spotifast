@@ -1104,13 +1104,13 @@ fn clutter_bar(app: &mut App, view: &mut View, now: Option<&NowPlaying>) {
 }
 
 /// The full or rolled-up display: the spectrum analyser, the oscilloscope,
-/// or nothing, in the skin's own colours. A click goes to the next.
-/// Only sound from this computer passes the tap; a device across the room
-/// leaves the bars flat. Returns whether anything is still moving.
+/// or nothing, in the skin's own colours. The display is inert; the V menu
+/// and Settings choose the mode. Only sound from this computer passes the
+/// tap; a device across the room leaves the bars flat. Returns whether
+/// anything is still moving.
 fn visualiser(app: &mut App, view: &mut View, now: Option<&NowPlaying>, area: Area) -> bool {
-    if view.interact(area, "visualiser", Sense::click()).clicked() {
-        app.actions.push(Action::CycleVisualiser);
-    }
+    // Keep clicks from reaching the shade toggle behind the display.
+    let _ = view.interact(area, "visualiser", Sense::click());
     let mode = app.settings.vis;
     if mode == VisMode::Off {
         return false;

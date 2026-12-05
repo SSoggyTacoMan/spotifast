@@ -335,13 +335,6 @@ pub fn fullscreen(app: &mut App, ui: &mut egui::Ui) {
             theme::apply_local(ui, &theme::Palette::dark());
             let rect = ui.max_rect();
             background(app, ui, rect);
-            #[cfg(feature = "milkdrop")]
-            if ui
-                .interact(rect, ui.id().with("lyrics-backdrop"), Sense::click())
-                .clicked()
-            {
-                app.actions.push(Action::ToggleLyricsMilkdrop);
-            }
             fullscreen_page(app, ui, rect);
         });
 }
@@ -2733,10 +2726,12 @@ pub fn immersive_click(app: &mut App, ui: &mut egui::Ui) {
         });
 }
 
-/// The cover is the way into immersive mode, if there is MilkDrop to go to.
+/// The cover is the way into immersive mode, when the MilkDrop backdrop is
+/// chosen and there is a picture to show.
 fn cover_opens_immersive(app: &mut App, ui: &egui::Ui, cover: Rect, art: bool) {
     #[cfg(feature = "milkdrop")]
     if art
+        && app.milkdrop_behind_lyrics()
         && ui
             .interact(cover, ui.id().with("lyrics-cover"), Sense::click())
             .on_hover_cursor(egui::CursorIcon::PointingHand)

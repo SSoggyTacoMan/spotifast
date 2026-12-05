@@ -159,12 +159,9 @@ pub fn handle(app: &mut App, ctx: &egui::Context) {
                 },
             );
             #[cfg(feature = "milkdrop")]
-            if app.lyrics_fullscreen.is_some() {
-                key(Modifiers::NONE, Key::V, Action::ToggleLyricsMilkdrop);
-                if app.milkdrop_behind_lyrics() {
-                    key(Modifiers::NONE, Key::N, Action::MilkdropEffect(1));
-                    key(Modifiers::NONE, Key::P, Action::MilkdropEffect(-1));
-                }
+            if app.milkdrop_behind_lyrics() {
+                key(Modifiers::NONE, Key::N, Action::MilkdropEffect(1));
+                key(Modifiers::NONE, Key::P, Action::MilkdropEffect(-1));
             }
         }
     });
@@ -306,13 +303,8 @@ pub fn shortcuts(locale: Locale) -> Vec<(Cow<'static, str>, Cow<'static, str>)> 
         (keys("F"), gettext(locale, "Full screen lyrics")),
         #[cfg(feature = "milkdrop")]
         (
-            keys("V"),
-            gettext(locale, "Full screen lyrics: MilkDrop behind the words"),
-        ),
-        #[cfg(feature = "milkdrop")]
-        (
             keys("N  /  P"),
-            gettext(locale, "Full screen lyrics: next or previous preset"),
+            gettext(locale, "MilkDrop backdrop: next or previous preset"),
         ),
         (keys("Esc"), gettext(locale, "Lyrics: leave full screen")),
         (

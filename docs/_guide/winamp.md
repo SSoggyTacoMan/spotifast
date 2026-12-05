@@ -140,9 +140,10 @@ MONO/STEREO controls affect playback on this computer. Quit from the
 right-click menu or with Ctrl+Q.
 
 The shade button, or a double-click on the title bar, rolls the player up. Its
-tiny spectrum analyser or oscilloscope keeps moving in the collapsed bar;
-click the display to cycle through bars, waveform and off, just like the full
-player. The playlist and equalizer have their own shade buttons.
+tiny spectrum analyser or oscilloscope keeps moving in the collapsed bar. The
+display no longer changes on a click; choose the mode in Settings → Mini player
+→ Visualisation, or from the V menu. The playlist and equalizer have their own
+shade buttons.
 
 Switching to the main window and back keeps the shade modes and restores the
 mini player's own position. It does not inherit the main window's fullscreen
@@ -150,10 +151,10 @@ or maximized state. On Linux desktops using Wayland, the desktop chooses where
 windows appear and may ignore the saved position.
 
 The left display shows bars that react to the sound (a spectrum analyser).
-Click it to switch to a moving sound wave (an oscilloscope), then off.
-You can also use the **V** menu. Changes to the equalizer affect the picture;
-turning down the volume does not, even at zero. The display reacts only to
-music playing on this computer.
+Choose Spectrum analyser, Oscilloscope, or Nothing in Settings → Mini player →
+Visualisation, or from the **V** menu. Changes to the equalizer affect the
+picture; turning down the volume does not, even at zero. The display reacts
+only to music playing on this computer.
 
 ## Playlist
 

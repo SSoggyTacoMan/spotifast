@@ -1862,6 +1862,13 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
                 "Play the song's Canvas behind the lyrics, in the Now Playing column, and in fullscreen. The track ID is sent to Spicy Lyrics' Canvas service.",
             ),
         ),
+        RowText::new(
+            gettext(locale, "MilkDrop backdrop"),
+            gettext(
+                locale,
+                "Show MilkDrop instead of the Spicy background behind full-screen lyrics.",
+            ),
+        ),
     ];
     if section_matches(&needle, &lyrics_title, &lyrics_rows) {
         any_visible = true;
@@ -1949,6 +1956,15 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
                 &lyrics_title,
                 &lyrics_rows[23],
                 |settings| &mut settings.lyrics_canvas,
+            );
+            lyrics_switch_row(
+                app,
+                ui,
+                &palette,
+                &needle,
+                &lyrics_title,
+                &lyrics_rows[24],
+                |settings| &mut settings.lyrics_milkdrop,
             );
             let switches: [(usize, LyricsField); 2] = [
                 (2, |s| &mut s.lyrics_minimal_mode),
@@ -2314,6 +2330,13 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
                 "Winamp and Windows Media Player skins are both kept here.",
             ),
         ),
+        RowText::new(
+            gettext(locale, "Visualisation"),
+            gettext(
+                locale,
+                "The spectrum analyser, oscilloscope, or nothing, in the mini player's display.",
+            ),
+        ),
     ];
     if section_matches(&needle, &mini_player, &mini_rows) {
         any_visible = true;
@@ -2331,6 +2354,31 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
                 {
                     app.actions.push(Action::OpenSkinsFolder);
                 }
+            });
+            filtered_row(ui, &palette, &needle, &mini_player, &mini_rows[8], |ui| {
+                use crate::settings::VisMode;
+                let choices = [
+                    (VisMode::Bars, gettext(locale, "Spectrum analyser")),
+                    (VisMode::Scope, gettext(locale, "Oscilloscope")),
+                    (VisMode::Off, pgettext(locale, "visualiser", "Nothing")),
+                ];
+                let current = app.settings.vis;
+                let selected = choices
+                    .iter()
+                    .find(|(mode, _)| *mode == current)
+                    .map_or("", |(_, label)| label.as_ref());
+                egui::ComboBox::from_id_salt("mini-player-visualisation")
+                    .selected_text(selected)
+                    .width(180.0)
+                    .show_ui(ui, |ui| {
+                        for (mode, label) in choices {
+                            if ui.selectable_label(current == mode, label).clicked()
+                                && current != mode
+                            {
+                                app.actions.push(Action::SetVisualiser(mode));
+                            }
+                        }
+                    });
             });
             let choices = app.winamp.choices.clone();
             let generation = app.winamp.choices_generation();

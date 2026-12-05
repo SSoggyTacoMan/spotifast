@@ -459,6 +459,16 @@ fn page(app: &mut App, ui: &mut egui::Ui, palette: &theme::Palette, category: Ca
             changed |= toggle(
                 ui,
                 palette,
+                &gettext(locale, "MilkDrop backdrop"),
+                &gettext(
+                    locale,
+                    "Show MilkDrop instead of the Spicy background behind full-screen lyrics.",
+                ),
+                &mut s.lyrics_milkdrop,
+            );
+            changed |= toggle(
+                ui,
+                palette,
                 &gettext(locale, "Cover ambience"),
                 &gettext(
                     locale,

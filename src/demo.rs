@@ -1754,6 +1754,14 @@ pub fn apply_flags(app: &mut App, page: Option<&str>, show: Option<&str>) {
             "settings-updates" => {
                 app.winamp.demo_settings_filter = Some("Update automatically".into());
             }
+            // Settings filtered down to the mini player's visualizer choice.
+            "settings-visualisation" => {
+                app.winamp.demo_settings_filter = Some("Visualisation".into());
+            }
+            // Settings filtered down to the MilkDrop lyrics backdrop.
+            "settings-milkdrop-backdrop" => {
+                app.winamp.demo_settings_filter = Some("MilkDrop backdrop".into());
+            }
             // The update window of a copy that can't update itself, for
             // each way Spotifast is installed.
             "update-aur" | "update-homebrew" | "update-copr" | "update-nixos" | "update-deb"
@@ -4459,6 +4467,69 @@ mod tests {
         app.backend.shutdown();
     }
 
+    /// The MilkDrop backdrop is a Lyrics setting, off by default, and the
+    /// settings page can turn it on.
+    #[test]
+    fn the_milkdrop_backdrop_is_a_searchable_lyrics_setting() {
+        use egui::accesskit::{Action as AccessibleAction, Role};
+        let (ctx, mut app) = accessible_app("settings-milkdrop-backdrop");
+        app.open(Page::Settings);
+        assert!(!app.settings.lyrics_milkdrop);
+        ctx.data_mut(|data| {
+            data.insert_temp(
+                egui::Id::new("settings-filter"),
+                "MilkDrop backdrop".to_string(),
+            )
+        });
+        let tree = accessible_frame(&ctx, &mut app, vec![]);
+        let toggle = accessible_node(&tree, "MilkDrop backdrop", Role::CheckBox);
+        accessible_frame(
+            &ctx,
+            &mut app,
+            vec![accessible_action(toggle, AccessibleAction::Click, None)],
+        );
+        assert!(app.settings.lyrics_milkdrop);
+        app.backend.shutdown();
+    }
+
+    /// The mini player's visualiser is chosen in Settings, not by clicking the
+    /// display.
+    #[test]
+    fn the_mini_player_visualizer_is_a_settings_choice() {
+        use crate::settings::VisMode;
+        let (ctx, mut app) = accessible_app("settings-visualisation");
+        app.open(Page::Settings);
+        ctx.data_mut(|data| {
+            data.insert_temp(
+                egui::Id::new("settings-filter"),
+                "Visualisation".to_string(),
+            )
+        });
+        let painted = view_frame(&ctx, &mut app, vec![], App::frame_ui);
+        let combo = sidebar_text(&painted, "Spectrum analyser").center();
+        view_frame(
+            &ctx,
+            &mut app,
+            pointer_click(combo, egui::PointerButton::Primary),
+            App::frame_ui,
+        );
+        let painted = view_frame(&ctx, &mut app, vec![], App::frame_ui);
+        let scope = painted
+            .iter()
+            .filter(|(text, rect)| text == "Oscilloscope" && rect.center().y > combo.y)
+            .map(|(_, rect)| rect.center())
+            .next()
+            .expect("the visualiser menu");
+        view_frame(
+            &ctx,
+            &mut app,
+            pointer_click(scope, egui::PointerButton::Primary),
+            App::frame_ui,
+        );
+        assert_eq!(app.settings.vis, VisMode::Scope);
+        app.backend.shutdown();
+    }
+
     #[test]
     fn settings_search_filters_rows_clearing_and_empty_state() {
         use egui::accesskit::{Action as AccessibleAction, Role};
@@ -5565,6 +5636,7 @@ mod tests {
         app.lyrics_fullscreen = Some(false);
         app.lyrics = Loadable::Loaded(Some(sample_lyrics()));
         app.lyrics_following = false;
+        app.settings.lyrics_milkdrop = true;
         app.answer_milkdrop(Picture::Frame(egui::TextureId::default()));
         // With a preset here, nothing is fetched.
         let presets = app.dirs.milkdrop_dir();
@@ -5595,10 +5667,7 @@ mod tests {
         assert!(text.iter().any(|text| text == LINE), "lyrics to begin with");
         step(&ctx, &mut app, Vec::new());
         step(&ctx, &mut app, pointer_click(cover, Primary));
-        assert!(
-            !app.settings.lyrics_milkdrop,
-            "the backdrop's memory is safe"
-        );
+        assert!(app.settings.lyrics_milkdrop, "the chosen backdrop");
         assert!(app.milkdrop_behind_lyrics(), "MilkDrop comes on");
         step(&ctx, &mut app, Vec::new());
         let (text, cursor) = step(&ctx, &mut app, Vec::new());
@@ -5622,12 +5691,11 @@ mod tests {
         timed(&ctx, &mut app, 41.0, vec![egui::Event::PointerMoved(far)]);
         timed(&ctx, &mut app, 41.1, pointer_click(far, Primary));
         assert!(!app.immersive());
-        assert!(!app.milkdrop_behind_lyrics(), "off as it was, not toggled");
+        assert!(app.milkdrop_behind_lyrics(), "on as it was, not toggled");
         let text = timed(&ctx, &mut app, 41.2, Vec::new());
         assert!(text.iter().any(|text| text == LINE));
 
-        // With the backdrop on, it stays on.
-        app.actions.push(Action::ToggleLyricsMilkdrop);
+        // A second trip leaves the chosen backdrop on.
         timed(&ctx, &mut app, 45.0, vec![egui::Event::PointerMoved(cover)]);
         timed(&ctx, &mut app, 45.1, Vec::new());
         timed(&ctx, &mut app, 45.2, pointer_click(cover, Primary));
@@ -5637,7 +5705,6 @@ mod tests {
         timed(&ctx, &mut app, 45.5, pointer_click(far, Primary));
         assert!(app.milkdrop_behind_lyrics(), "on as it was");
         assert!(app.settings.lyrics_milkdrop);
-        app.actions.push(Action::ToggleLyricsMilkdrop);
         timed(&ctx, &mut app, 45.6, Vec::new());
 
         // Esc leaves full screen as ever, and the backdrop as it was.
@@ -5659,10 +5726,11 @@ mod tests {
         assert!(!app.immersive());
         app.actions.push(Action::SetLyricsFullscreen(true));
         timed(&ctx, &mut app, 50.4, Vec::new());
-        assert!(!app.milkdrop_behind_lyrics());
+        assert!(app.milkdrop_behind_lyrics(), "the chosen backdrop");
+        assert!(app.settings.lyrics_milkdrop);
         app.lyrics = Loadable::Loaded(Some(sample_lyrics()));
 
-        // V stays a choice of its own: MilkDrop off, and remembered.
+        // N changes the preset, and nothing else.
         timed(&ctx, &mut app, 54.8, vec![egui::Event::PointerMoved(cover)]);
         timed(&ctx, &mut app, 54.9, Vec::new());
         timed(&ctx, &mut app, 55.0, pointer_click(cover, Primary));
@@ -5678,9 +5746,6 @@ mod tests {
         };
         timed(&ctx, &mut app, 55.3, vec![key(egui::Key::N)]);
         assert!(app.immersive(), "N changes the preset and nothing else");
-        timed(&ctx, &mut app, 55.4, vec![key(egui::Key::V)]);
-        assert!(!app.immersive());
-        assert!(!app.milkdrop_behind_lyrics(), "V is the backdrop's own key");
         app.backend.shutdown();
     }
 
@@ -5700,7 +5765,7 @@ mod tests {
             timed(&ctx, &mut app, 10.3 + f64::from(frame) / 10.0, Vec::new());
         }
         assert!(!app.immersive());
-        assert!(!app.milkdrop_behind_lyrics(), "and the backdrop as it was");
+        assert!(app.milkdrop_behind_lyrics(), "the chosen backdrop stays");
 
         let (ctx, mut app) = immersive_app("immersive-no-art");
         if let Some(remote) = &mut app.remote
@@ -5717,11 +5782,11 @@ mod tests {
         app.backend.shutdown();
     }
 
-    /// A click on nothing in full screen lyrics is the backdrop's switch, and
-    /// nothing else that happens there touches it.
+    /// The MilkDrop backdrop is a settings choice. A click on nothing, a drag
+    /// or a line does not turn it on or off.
     #[cfg(feature = "milkdrop")]
     #[test]
-    fn only_a_click_on_nothing_switches_the_lyrics_backdrop() {
+    fn only_the_setting_puts_milkdrop_behind_the_lyrics() {
         use egui::PointerButton::Primary;
         let (ctx, mut app) = accessible_app("lyrics-backdrop-click");
         app.backend.set_offline(true);
@@ -5734,7 +5799,10 @@ mod tests {
         for _ in 0..3 {
             frame(&ctx, &mut app);
         }
-        assert!(!app.milkdrop_behind_lyrics(), "the art by default");
+        assert!(
+            !app.milkdrop_behind_lyrics(),
+            "Spicy's background by default"
+        );
 
         // Far enough apart in time that no two make a double click.
         let run = |ctx: &egui::Context, app: &mut App, events: Vec<egui::Event>| {
@@ -5753,48 +5821,22 @@ mod tests {
         };
         run(&ctx, &mut app, vec![egui::Event::PointerMoved(empty)]);
         run(&ctx, &mut app, pointer_click(empty, Primary));
-        assert!(app.milkdrop_behind_lyrics(), "a click turns it on");
-        assert!(app.settings.lyrics_milkdrop, "remembered as V is");
-        run(&ctx, &mut app, Vec::new());
-        run(&ctx, &mut app, pointer_click(empty, Primary));
-        assert!(!app.milkdrop_behind_lyrics(), "and off");
-        run(&ctx, &mut app, Vec::new());
+        assert!(!app.milkdrop_behind_lyrics(), "a click changes nothing");
+        assert!(!app.settings.lyrics_milkdrop);
 
-        // A drag is no click.
-        let press = |pos, pressed| egui::Event::PointerButton {
-            pos,
-            button: Primary,
-            pressed,
-            modifiers: egui::Modifiers::NONE,
-        };
-        let far = egui::pos2(160.0, 400.0);
-        run(&ctx, &mut app, vec![press(empty, true)]);
-        run(&ctx, &mut app, vec![egui::Event::PointerMoved(far)]);
-        run(&ctx, &mut app, vec![press(far, false)]);
-        assert!(!app.milkdrop_behind_lyrics(), "dragged, not clicked");
-
-        // A synced line still seeks and a plain one does nothing; neither
-        // reaches the backdrop.
+        // A synced line still seeks; it does not reach the backdrop.
         let line = lyric_at(&ctx, &mut app, "But the night is wide and the road is long");
         run(&ctx, &mut app, vec![egui::Event::PointerMoved(line)]);
         run(&ctx, &mut app, pointer_click(line, Primary));
-        assert!(!app.milkdrop_behind_lyrics(), "a timed line");
-        if let Loadable::Loaded(Some(lyrics)) = &mut app.lyrics {
-            lyrics.synced = false;
-        }
-        app.lyrics_following = false;
-        run(&ctx, &mut app, Vec::new());
-        let line = lyric_at(&ctx, &mut app, "But the night is wide and the road is long");
-        run(&ctx, &mut app, vec![egui::Event::PointerMoved(line)]);
-        run(&ctx, &mut app, pointer_click(line, Primary));
-        assert!(!app.milkdrop_behind_lyrics(), "an untimed line");
+        assert!(!app.milkdrop_behind_lyrics());
 
-        // A double click is two clicks, back where it started, and leaves
-        // nothing: full screen has no double click of its own.
+        // The setting is the switch; a click leaves it alone.
+        app.settings.lyrics_milkdrop = true;
+        run(&ctx, &mut app, Vec::new());
+        assert!(app.milkdrop_behind_lyrics());
         run(&ctx, &mut app, vec![egui::Event::PointerMoved(empty)]);
-        frame_clicks_close_together(&ctx, &mut app, empty);
-        assert!(app.lyrics_fullscreen.is_some());
-        assert!(!app.milkdrop_behind_lyrics(), "off, on, off");
+        run(&ctx, &mut app, pointer_click(empty, Primary));
+        assert!(app.milkdrop_behind_lyrics(), "and a click leaves it on");
 
         // Full screen's own leave button is a control: it leaves, and the
         // backdrop stays out of it. In the pill at the top left, its second
@@ -5814,29 +5856,7 @@ mod tests {
         run(&ctx, &mut app, vec![egui::Event::PointerMoved(button)]);
         run(&ctx, &mut app, pointer_click(button, Primary));
         assert!(app.lyrics_fullscreen.is_none(), "the button leaves");
-        assert!(!app.settings.lyrics_milkdrop);
-    }
-
-    #[cfg(feature = "milkdrop")]
-    fn frame_clicks_close_together(ctx: &egui::Context, app: &mut App, at: egui::Pos2) {
-        let start = ctx.input(|input| input.time) + 2.0;
-        for step in 0..4 {
-            let input = egui::RawInput {
-                time: Some(start + f64::from(step) * 0.1),
-                screen_rect: Some(egui::Rect::from_min_size(
-                    egui::Pos2::ZERO,
-                    egui::vec2(1280.0, 800.0),
-                )),
-                events: if step % 2 == 0 {
-                    pointer_click(at, egui::PointerButton::Primary)
-                } else {
-                    Vec::new()
-                },
-                ..Default::default()
-            };
-            let mut output = ctx.run_ui(input, |ui| app.frame_ui(ui));
-            output.textures_delta.clear();
-        }
+        assert!(app.settings.lyrics_milkdrop, "the choice stays");
     }
 
     #[test]
@@ -6694,9 +6714,7 @@ mod tests {
             view,
         );
         assert!(
-            !app.actions
-                .iter()
-                .any(|action| matches!(action, Action::CyclePlayerBarVis)),
+            app.actions.is_empty(),
             "the bar no longer has a visualizer to change: {:?}",
             app.actions
         );
@@ -7095,20 +7113,14 @@ mod tests {
         // The margin at the bar's left edge, beside the cover.
         let empty = egui::pos2(6.0, 796.0);
         draw(&mut app, pointer_click(empty, egui::PointerButton::Primary));
-        assert!(
-            !app.actions
-                .iter()
-                .any(|action| matches!(action, Action::CyclePlayerBarVis))
-        );
+        assert!(app.actions.is_empty(), "{:?}", app.actions);
 
         // The play button, in the middle of the bar, is still the play button.
         app.actions.clear();
         let play = egui::pos2(640.0, 800.0 - crate::theme::PLAYER_BAR_HEIGHT / 2.0 - 10.0);
         draw(&mut app, pointer_click(play, egui::PointerButton::Primary));
         assert!(
-            !app.actions
-                .iter()
-                .any(|action| matches!(action, Action::CyclePlayerBarVis)),
+            matches!(app.actions.as_slice(), [Action::TogglePlay]),
             "{:?}",
             app.actions
         );
@@ -8515,9 +8527,11 @@ mod tests {
         app.backend.shutdown();
     }
 
+    /// A click on the collapsed visualiser changes nothing: the mode is
+    /// chosen in Settings or the V menu.
     #[cfg(feature = "demo")]
     #[test]
-    fn clicking_the_collapsed_visualizer_cycles_without_unshading_or_seeking() {
+    fn clicking_the_collapsed_visualizer_changes_nothing() {
         use crate::settings::VisMode;
         let (ctx, mut app) = accessible_app("winamp-shade-vis-click");
         app.backend.set_offline(true);
@@ -8546,7 +8560,8 @@ mod tests {
                 app.actions.clear();
                 let at = egui::pos2(98.0, 7.0) * f32::from(scale);
                 draw(&mut app, pointer_click(at, egui::PointerButton::Primary));
-                assert!(matches!(app.actions.as_slice(), [Action::CycleVisualiser]));
+                assert!(app.actions.is_empty(), "{:?}", app.actions);
+                assert_eq!(app.settings.vis, mode);
                 assert!(app.settings.winamp_shaded);
                 assert!(!app.winamp.time_remaining);
             }

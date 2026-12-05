@@ -459,9 +459,9 @@ main fields are:
 | `lyrics_background_pop` | `false` | Show background vocals while their lead is sung, then tuck them away |
 | `lyrics_smooth_scroll` | `false` | Move between lines with a spring instead of the browser glide |
 | `lyrics_early_scroll_ms` | `0` | Pick the next line this many milliseconds early, 0 to 800 |
-| `lyrics_defaults` | `2` | Which set of lyrics defaults the file has taken. Files from before the mobile renderer take them once; files before full screen became the system's own take the new full-screen default once |
+| `lyrics_defaults` | `3` | Which set of lyrics defaults the file has taken. Files from before the mobile renderer take them once; files before full screen became the system's own take the new full-screen default once; files before the MilkDrop backdrop became opt-in take Spicy's background once |
 | `spicy_lyrics_key` | none | Developer key for word-synced lyrics from Spicy Lyrics |
-| `lyrics_milkdrop` | `false` | MilkDrop behind full screen lyrics instead of the chosen background |
+| `lyrics_milkdrop` | `false` | MilkDrop behind full screen lyrics instead of the chosen background; opt-in in Settings → Lyrics |
 | `milkdrop_size` | `640, 480` | The MilkDrop window's size in points |
 | `keep_playing_in_background` | `true` | Close to tray |
 | `tray_icon` | `colour` | Linux and Windows: the tray icon in `colour`, or in `white` or `black` to match the panel or taskbar. macOS ignores it: the menu bar draws its icon black or white to match itself |

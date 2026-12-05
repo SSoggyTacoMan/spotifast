@@ -5163,6 +5163,7 @@ impl App {
     /// Puts the demo in full screen lyrics with MilkDrop behind them.
     #[cfg(feature = "demo")]
     pub fn demo_lyrics_milkdrop(&mut self, milkdrop: bool) {
+        self.settings.lyrics_milkdrop = milkdrop;
         self.milkdrop_backdrop = milkdrop;
         self.lyrics_fullscreen = Some(false);
         self.show_lyrics_panel = true;
@@ -5224,9 +5225,12 @@ impl App {
             && !self.milkdrop_behind_lyrics()
     }
 
-    /// Whether full screen lyrics want MilkDrop behind them.
+    /// Whether full screen lyrics want MilkDrop behind them: the setting, or
+    /// a trip from a skin that brought its own picture.
     pub fn milkdrop_behind_lyrics(&self) -> bool {
-        self.milkdrop_backdrop && self.lyrics_fullscreen.is_some()
+        self.lyrics_fullscreen.is_some()
+            && (self.settings.lyrics_milkdrop
+                || (self.milkdrop_backdrop && (self.skin_return || self.immersive.is_some())))
     }
 
     /// MilkDrop's picture for a pane this many physical pixels big. Called
@@ -14607,10 +14611,6 @@ impl App {
             // The same request the window's own close button makes, so the
             // close-to-tray setting decides what follows.
             Action::CloseWindow => ctx.send_viewport_cmd(egui::ViewportCommand::Close),
-            Action::CyclePlayerBarVis => {
-                self.settings.player_bar_vis = self.settings.player_bar_vis.next();
-                self.settings_dirty = true;
-            }
             Action::CycleVisualiser => {
                 self.settings.vis = self.settings.vis.next();
                 self.settings_dirty = true;
@@ -14663,7 +14663,10 @@ impl App {
                 }
             }
             Action::EnterImmersive => {
-                if self.lyrics_fullscreen.is_some() && self.immersive.is_none() {
+                if self.lyrics_fullscreen.is_some()
+                    && self.immersive.is_none()
+                    && (self.settings.lyrics_milkdrop || self.skin_return)
+                {
                     self.immersive = Some(Immersive {
                         backdrop_was: self.milkdrop_backdrop,
                         showing: false,
@@ -14675,16 +14678,6 @@ impl App {
                 }
             }
             Action::LeaveImmersive => self.end_immersive(),
-            Action::ToggleLyricsMilkdrop => {
-                // Off is a choice of its own, and there is nothing left to be
-                // immersed in; the mode's memory of the backdrop goes with it.
-                self.immersive = None;
-                self.milkdrop_backdrop = !self.milkdrop_backdrop;
-                if !self.skin_return {
-                    self.settings.lyrics_milkdrop = self.milkdrop_backdrop;
-                    self.mark_settings_dirty();
-                }
-            }
             Action::SetMilkdropPanel(height) => {
                 self.settings.milkdrop_panel_height = height;
                 self.mark_settings_dirty();
@@ -27988,47 +27981,46 @@ mod tests {
         assert!(!app.settings.milkdrop_open, "and no window of its own");
     }
 
-    /// One child at a time: the plain window waits out the backdrop, and its
-    /// being open is not forgotten.
+    /// One child at a time: the plain window waits out the chosen backdrop,
+    /// and its being open is not forgotten.
     #[cfg(feature = "milkdrop")]
     #[test]
     fn the_plain_milkdrop_window_steps_aside_for_the_backdrop() {
-        let ctx = egui::Context::default();
         let mut app = test_app("milkdrop-one-child");
         app.settings.milkdrop_open = true;
         assert!(app.plain_milkdrop_wanted());
         app.lyrics_fullscreen = Some(false);
         assert!(app.plain_milkdrop_wanted(), "art behind the lyrics");
-        app.actions.push(Action::ToggleLyricsMilkdrop);
-        app.apply_actions(&ctx);
+        app.settings.lyrics_milkdrop = true;
         assert!(!app.plain_milkdrop_wanted());
         assert!(app.settings.milkdrop_open);
-        app.actions.push(Action::SetLyricsFullscreen(false));
-        app.apply_actions(&ctx);
+        app.settings.lyrics_milkdrop = false;
         assert!(app.plain_milkdrop_wanted(), "back with the backdrop gone");
     }
 
-    /// In the main window the key flips the backdrop and it is remembered; a
-    /// page opened from full screen ends a trip from a skin where it is.
+    /// The MilkDrop backdrop is a settings choice, not a click or a stale
+    /// state left over from an earlier view. A page opened from full screen
+    /// still ends a trip from a skin where it is.
     #[test]
-    fn the_lyrics_backdrop_is_remembered_and_a_page_ends_the_trip() {
+    fn the_lyrics_backdrop_is_the_settings_choice() {
         let ctx = egui::Context::default();
         let mut app = test_app("milkdrop-backdrop");
-        assert!(!app.milkdrop_backdrop, "art by default");
-        app.actions.push(Action::SetLyricsFullscreen(true));
-        app.actions.push(Action::ToggleLyricsMilkdrop);
-        app.apply_actions(&ctx);
-        assert!(app.milkdrop_behind_lyrics());
-        assert!(app.settings.lyrics_milkdrop);
-        app.actions.push(Action::SetLyricsFullscreen(false));
-        app.apply_actions(&ctx);
-        assert!(!app.milkdrop_behind_lyrics(), "only in full screen");
-        assert!(app.settings.lyrics_milkdrop, "and kept for next time");
+        assert!(!app.milkdrop_behind_lyrics(), "art by default");
+        app.lyrics_fullscreen = Some(false);
+        assert!(!app.milkdrop_behind_lyrics(), "and with a fresh state");
+        app.settings.lyrics_milkdrop = true;
+        assert!(app.milkdrop_behind_lyrics(), "the setting turns it on");
+        app.settings.lyrics_milkdrop = false;
+        assert!(!app.milkdrop_behind_lyrics(), "and off");
 
         app.settings.lyrics_milkdrop = false;
         app.milkdrop_backdrop = true;
         app.skin_return = true;
         app.lyrics_fullscreen = Some(false);
+        assert!(
+            app.milkdrop_behind_lyrics(),
+            "a trip from a skin keeps its picture"
+        );
         app.actions.push(Action::Open(Page::Home));
         app.apply_actions(&ctx);
         assert!(
@@ -28037,6 +28029,10 @@ mod tests {
         );
         assert!(!app.skin_return);
         assert!(!app.milkdrop_backdrop);
+        assert!(
+            !app.milkdrop_behind_lyrics(),
+            "and the stale state cannot mix MilkDrop into the lyrics"
+        );
     }
 
     #[test]

@@ -254,7 +254,7 @@ impl LyricsBackground {
 }
 
 /// The lyrics defaults a settings file has taken.
-const LYRICS_DEFAULTS: u8 = 2;
+const LYRICS_DEFAULTS: u8 = 3;
 
 /// Whether a word split into syllables is filled as one word, from its first
 /// syllable to its last, or syllable by syllable as it sounds.
@@ -883,23 +883,28 @@ impl Settings {
             return;
         }
         let fresh = Self::default();
-        if self.lyrics_defaults < 2 {
+        let version = self.lyrics_defaults;
+        if version < 3 {
+            // MilkDrop behind the lyrics is opt-in now.
+            self.lyrics_milkdrop = fresh.lyrics_milkdrop;
+        }
+        if version < 2 {
             // Full screen became the system's own.
             self.lyrics_windowed_fullscreen = fresh.lyrics_windowed_fullscreen;
-            if self.lyrics_defaults == 1 {
+            if version == 1 {
                 self.lyrics_defaults = LYRICS_DEFAULTS;
                 return;
             }
+            self.lyrics_syllable_merge = fresh.lyrics_syllable_merge;
+            self.lyrics_seek_fade_compensation = fresh.lyrics_seek_fade_compensation;
+            self.lyrics_refined_credits = fresh.lyrics_refined_credits;
+            self.lyrics_background_pop = fresh.lyrics_background_pop;
+            self.lyrics_smooth_scroll = fresh.lyrics_smooth_scroll;
+            self.lyrics_early_scroll_ms = fresh.lyrics_early_scroll_ms;
+            self.lyrics_glow = true;
+            self.lyrics_distance_blur = true;
+            self.lyrics_font_size = self.lyrics_font_size.clamp(60, 200);
         }
-        self.lyrics_syllable_merge = fresh.lyrics_syllable_merge;
-        self.lyrics_seek_fade_compensation = fresh.lyrics_seek_fade_compensation;
-        self.lyrics_refined_credits = fresh.lyrics_refined_credits;
-        self.lyrics_background_pop = fresh.lyrics_background_pop;
-        self.lyrics_smooth_scroll = fresh.lyrics_smooth_scroll;
-        self.lyrics_early_scroll_ms = fresh.lyrics_early_scroll_ms;
-        self.lyrics_glow = true;
-        self.lyrics_distance_blur = true;
-        self.lyrics_font_size = self.lyrics_font_size.clamp(60, 200);
         self.lyrics_defaults = LYRICS_DEFAULTS;
     }
 
@@ -1513,6 +1518,21 @@ mod tests {
         chosen.lyrics_windowed_fullscreen = true;
         chosen.adopt_lyrics_defaults();
         assert!(chosen.lyrics_windowed_fullscreen, "a later choice stays");
+    }
+
+    /// A profile that put MilkDrop behind the lyrics before it became an
+    /// opt-in setting gets Spicy's background back once.
+    #[test]
+    fn the_lyrics_backdrop_gives_milkdrop_up_once() {
+        let mut older: Settings =
+            serde_json::from_str(r#"{"lyrics_defaults": 2, "lyrics_milkdrop": true}"#).unwrap();
+        older.adopt_lyrics_defaults();
+        assert!(!older.lyrics_milkdrop);
+        assert_eq!(older.lyrics_defaults, super::LYRICS_DEFAULTS);
+        let mut chosen = older.clone();
+        chosen.lyrics_milkdrop = true;
+        chosen.adopt_lyrics_defaults();
+        assert!(chosen.lyrics_milkdrop, "a later choice stays");
     }
 
     /// The old join-words switch becomes the matching merge mode, and files

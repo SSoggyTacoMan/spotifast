@@ -327,8 +327,7 @@ Winamp skins do not yet have equivalent accessibility coverage.
 | `Q` | Queue panel, or the Up next page in full screen |
 | `L` | Lyrics view |
 | `F` | Enter or leave full screen lyrics |
-| `V` | Full screen lyrics: MilkDrop or the chosen background behind the words |
-| `N` / `P` | Full screen lyrics: next or previous MilkDrop preset |
+| `N` / `P` | Full screen lyrics with the MilkDrop backdrop: next or previous preset |
 | `Ctrl+F` or `/` | Search |
 | `Ctrl+B` | Show or hide the sidebar |
 | `Alt+←` / `Alt+→` | Back or forward |
@@ -956,20 +955,20 @@ on the song's side. Point at the cover to fade in Spicy's controls over it:
 the save button, the transport and a tall volume bar, so the cover itself is a
 player.
 
-Press **V** in full screen lyrics, or click anywhere that isn't a line of
-lyrics or a control, to put MilkDrop behind the words, and do the same again
-to bring the background back; Spotifast remembers which you chose. **N** and
-**P** change the preset there. The picture is dimmed as far as it takes to
-keep the words clear, and holds still while the music is paused. It uses the
-presets you have: with none, the background stays as it is. It follows the
-sound after the equalizer and before the volume, like every visualizer.
+Settings → Lyrics → **MilkDrop backdrop** puts MilkDrop behind the words in
+full screen. It is off by default, so full screen keeps Spicy's own background.
+While it is on, **N** and **P** change the preset. The picture is dimmed as far
+as it takes to keep the words clear, and holds still while the music is paused.
+It uses the presets you have: with none, the background stays as it is. It
+follows the sound after the equalizer and before the volume, like every
+visualizer.
 
-Click the album art in full screen lyrics to leave MilkDrop alone on the
-screen, edge to edge and at full brightness, even if it was off. Move the mouse
-to see the player's controls for a few seconds; the cursor hides with them.
-Any other click brings everything back as it was, and **Esc** leaves full
-screen. **V**, **N** and **P** still work. A song with no art, or a computer
-with no MilkDrop to show, stays as it is.
+With the backdrop on, click the album art in full screen lyrics to leave
+MilkDrop alone on the screen, edge to edge and at full brightness. Move the
+mouse to see the player's controls for a few seconds; the cursor hides with
+them. Any other click brings everything back as it was, and **Esc** leaves full
+screen. **N** and **P** still work. A song with no art, or a computer with no
+MilkDrop to show, stays as it is.
 
 Since 0.10.0, quitting while lyrics are full screen no longer leaves
 the next launch stuck in full screen: the window returns to its previous size.
