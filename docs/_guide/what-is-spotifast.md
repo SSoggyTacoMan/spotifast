@@ -35,6 +35,13 @@ cannot play music through Spotifast on this computer or another device.
   show several devices at once, fitting the window; longer lists scroll.
 - **Library.** Browse playlists, Liked Songs, saved albums, followed artists,
   podcasts, and saved episodes. Create, edit, and reorder your playlists.
+- **Lyrics.** Spotify lyrics, or community word timing from Spicy Lyrics,
+  AMLL, Unison, lrc.red, NetEase and LRCLIB. Spicy Lyrics' Now Playing panel
+  opens beside any page with the cover, the lyrics card, Next up and the artist;
+  the Lyrics view and full screen add Spring and Bloom motion, Spotify Canvas,
+  Kawarp backgrounds, an Up next page and a lyrics settings window. A sleep
+  timer lives in the panel's More menu.
+  [Read the lyrics guide](/using-spotifast/#lyrics).
 - **Search** across songs, artists, albums, playlists, podcasts, and
   episodes, with artist pages, discographies, and related artists. When Spotify
   provides an artist profile, select its name on a song, including the top

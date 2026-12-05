@@ -324,9 +324,10 @@ Winamp skins do not yet have equivalent accessibility coverage.
 | `M` | Mute |
 | `B` | Like or unlike the playing song |
 | `S` / `R` | Shuffle / cycle repeat |
-| `Q` | Queue panel, or the queue column in full screen |
+| `Q` | Queue panel, or the Up next page in full screen |
+| `L` | Lyrics view |
 | `F` | Enter or leave full screen lyrics |
-| `V` | Full screen lyrics: MilkDrop or the cover's art behind the words |
+| `V` | Full screen lyrics: MilkDrop or the chosen background behind the words |
 | `N` / `P` | Full screen lyrics: next or previous MilkDrop preset |
 | `Ctrl+F` or `/` | Search |
 | `Ctrl+B` | Show or hide the sidebar |
@@ -513,24 +514,17 @@ has no place in Spotify's playlist tree. Returning to **Local custom order**
 restores its saved position. Dragging a song onto Liked Songs still saves that
 song, wherever the row sits.
 
-**Player bar visualizer** in **Settings > Appearance** shows the song moving
-behind the player bar's controls: **Spectrum** draws glowing bars from bass
-to treble with peaks that hang and fall, and **Waveform** draws the sound's
-wave as a glowing line. With **Colour from album art** on, both sweep from
-bass to treble across up to four colours read from the cover, its hues first
-and its greys after, so a black and white cover moves in grey; with it off,
-they take the accent colour. It follows the equalizer, not the volume, and moves only while the
-song plays on this computer. It is off by default. Clicking the player
-bar's empty space switches it, as Winamp's visualizer did: off, then
-Spectrum, then Waveform, then off again. **Frame rate** in **Settings >
-Appearance** sets how often it and the mini player's analyser draw: 30, 60
-(the default), the rate of the screen showing the window, or Uncapped,
-which follows the display. They draw at half that rate while Spotifast's
-window is out of focus, at most 30 frames a second while the system saves
-energy, and not at all while nobody can see the window: minimised, in the
+**Cover ambience** in the lyrics settings glows the playing cover's colour in
+from the left of the player bar, fading across it. It is on by default and
+stays dark enough for the bar's text. The player bar no longer draws a
+spectrum or waveform; the mini player's display and MilkDrop remain. **Frame
+rate** in **Settings > Appearance** sets how often the mini player's analyser
+draws: 30, 60 (the default), the rate of the screen showing the window, or
+Uncapped, which follows the display. It draws at half that rate while
+Spotifast's window is out of focus, at most 30 frames a second while the system
+saves energy, and not at all while nobody can see the window: minimised, in the
 tray, with the display off or the screen locked. MilkDrop has its own frame
-rate. Disable **Click player bar to change
-visualizer** in **Settings > Appearance** to prevent accidental changes.
+rate.
 
 Spotifast follows the system when it asks for less motion: **Animation
 effects** turned off in Windows, **Reduce motion** on macOS, or GNOME's
@@ -674,9 +668,10 @@ Settings under **Playback on this computer**.
 
 ## Where the music is playing from
 
-Above the current song, the queue panel says what it is playing from: the
-playlist, album, artist or other page. Click the name to open that page. A
-radio has no page, so its name is plain text.
+Above the current song, the queue panel and the Now Playing panel's header say
+what it is playing from: the playlist, album, artist or other page. Click the
+name in the queue to open that page. A radio has no page, so its name is plain
+text.
 
 ## Recent
 
@@ -757,6 +752,12 @@ the computer to sleep yourself or close the lid. Pausing or stopping, or
 playing on another device, lets the computer sleep again. On Linux this asks
 the desktop (through the desktop portal, or else systemd-logind), so it
 depends on the desktop honouring the request; GNOME and KDE do.
+
+To stop playback after a set time, open **More** (the three dots) in the Now
+playing panel and choose **Sleep timer**: 5, 10, 15, 30, 45 or 60 minutes, the
+end of this song, or after three more songs. The menu shows the time or the
+songs left, and **Turn off timer** clears it. The timer lasts for this session
+and pauses playback when it runs out.
 
 ## Google Cast playback
 
@@ -845,27 +846,38 @@ use your own Client ID, authorize it again in Settings as well.
 
 ## Lyrics
 
+The **Now playing** panel opens beside the page when Spotifast starts. Choose
+the cover in the player bar to open or close it: what the song is playing
+from, the cover, the song, the plus that saves it to Liked Songs (a saved song
+shows a green check that opens your playlists), and Spicy Lyrics' frosted
+lyrics card underneath over Kawarp, with the line being sung about a quarter
+of the way down. With
+**Spotify Canvas** on (the default), a track that has one plays its loop across
+the panel's top instead, fading into the backdrop under the song. **Next up**
+follows the card with the time left in the queue, then **About the artist**;
+the panel scrolls. The collapse button folds it to a strip at the window's
+edge with an arrow, and **More** (the three dots) holds the song's menu and the
+sleep timer.
+
 Choose the microphone button in the player bar, or press **L**, to open the
 Lyrics view: the words fill the middle of the window over the moving Kawarp
 background, with the sidebar and the **Now playing** panel beside them, and
-close, full-screen and settings buttons at the top right. A local file from a
-playlist shows the words in a `.lrc` file of the same name beside it, or in its
-own tags, and the cover in its tags. Otherwise Spotifast asks the sources below
-in turn, and falls back to Spotify's own lyrics when the session is signed in,
-and to LRCLIB by artist, title, album and length.
+settings, full screen and close buttons in a frosted pill at the top right. A
+local file from a playlist shows the words in a `.lrc` file of the same name
+beside it, or in its own tags, and the cover in its tags. Otherwise Spotifast
+asks the sources below in turn, and falls back to Spotify's own lyrics when the
+session is signed in, and to LRCLIB by artist, title, album and length.
 Synced lyrics follow the playing line automatically. Scroll to pause following;
 the view returns to the song after a moment once the sung line is in sight, or
 choose a line to jump to that part of the song.
 
-Choose the cover in the player bar to open the **Now playing** panel on the
-right: what it is playing from, the cover, the song, a save-to-Liked-Songs
-button, and Spicy Lyrics' frosted lyrics card underneath over Kawarp, with the
-line being sung about a quarter of the way down. Choosing the cover while the
-Lyrics view is open switches back to this panel and closes the words, so the
-lyrics card is back. Beside the Lyrics view, where the words already fill the
-middle, the panel shows what is queued next instead; its close button folds it
-away for full-width words. Now playing, the Queue and Listening activity share
-the right side: opening one closes the others.
+Choosing the cover while the Lyrics view is open switches back to the Now
+playing panel and closes the words, so the lyrics card is back. Beside the
+Lyrics view, where the words already fill the middle, the panel fills its top
+with the Canvas (or the animated background) and then shows the song and
+album, Next up and About the artist; the card is not repeated. Its close button folds it away for full-width
+words. Now playing, the Queue and Listening activity share the right side:
+opening one closes the others.
 
 Word-synced lyrics follow each word and fill it in as it is sung, with Spring
 motion and its holding, glow and distance blur, as Spicy Lyrics draws them.
@@ -895,43 +907,62 @@ When a remote source answers, the end of the panel credits the provider and,
 where the source names them, the people who uploaded or made the sync, along
 with the song's writers.
 
-Behind the words, the cover is blurred and warped by Kawarp, Spicy's moving
-background, and follows the song's energy. With **Spotify Canvas** on (the
-default), a track that has one plays its looping Canvas there instead, and
-the same loop fills the Now Playing column's tall card and the fullscreen
-stage, while the Now Playing card keeps its square cover. The track ID is
-sent to Spicy Lyrics' Canvas service; turn it off in the lyrics settings.
+The Lyrics view can sit over Kawarp, Spicy's moving background that blurs and
+warps the cover in time with the music, or over the artist's image, a still
+cover, the cover's colours, or the window's own colour; the two still images
+can be blurred. With **Spotify Canvas** on (the default), the loop fills the
+top of the Now playing panel and the song's half of full screen instead, while
+the panel's card keeps its square cover. Canvas is asked of Spotify over the
+playback session and falls back to Spicy Lyrics' Canvas service; turn it off in
+the lyrics settings. **Cover ambience** glows the cover's colour in from the
+left of the player bar.
+
+The gear beside the words, in the Now playing card, the Lyrics view or full
+screen, opens the lyrics settings window. **Look**, **Motion**,
+**Background**, **Content** and **Timing and window** sit on the left and
+their settings on the right: Spring or Bloom, size, line spacing, glow,
+distance blur, fade away previous lines, duet padding; smooth scrolling, early
+scroll, syllable merging and its pace, background vocal pop-out, original word
+motion, overlapping lines; the background and its image blur, the Now Playing
+panel's animated background, Spotify Canvas, Cover ambience, low performance
+mode; translations and credits; timing offset, seek fade compensation and
+In-window full screen. The window opens on the category you used last, and
+**All settings…** opens the complete Settings window. The renderer is a native
+port of Spicy Lyrics Mobile; Spicy Lyrics is credited at the end of the words
+like any other source.
 
 The expand button in the Lyrics view, the Now playing panel or at the right of
 the player bar, or **F** when no text field has focus, opens lyrics in full
-screen. By default it fills the app window; turn off **In-window full screen**
-in the lyrics settings to use the system's own full screen space. A narrow
+screen. By default it enters the system's own full screen; turn on **In-window
+full screen** in the lyrics settings to fill the app window instead. A narrow
 window has no room for the player bar's button. Press **F** or **Esc**, or
-choose the shrink button, to return to your previous window size. Full-screen
-lyrics scroll smoothly and highlight the playing line automatically. Scrolling
-by hand pauses following; it picks the song back up once the sung line is in
-view. Since 0.11.0, a wide window shows the song's cover beside the lyrics, the
-two centred together, and a song without words, such as an instrumental, shows
-just its cover in the middle of the screen.
+choose the close button in the pill, to return to your previous window size.
+Full-screen lyrics scroll smoothly and highlight the playing line
+automatically. Scrolling by hand pauses following; it picks the song back up
+once the sung line is in view.
 
-The gear beside the words, in the Now playing card, the Lyrics view or full
-screen, opens quick lyrics settings: **Spring** or **Bloom**, the text size,
-and **Fade away previous lines**. **All settings...** there opens the complete Lyrics section, where the
-same choices sit at the top and every part stays adjustable: line spacing, glow,
-distance blur, syllable merging and its pace, the original word motion, translations,
-credits, background vocal pop-out, duet padding, keeping overlapping lines,
-smooth scrolling with an early lead, seek fade compensation, and a low
-performance mode. Timing offset tunes the moment the words change. The renderer
-is a native port of Spicy Lyrics Mobile; Spicy Lyrics is credited at the end of
-the words like any other source.
+Full screen gives half the window to the song and half to the words. The cover
+sits at the screen's edge with the song, progress bar, transport and volume
+under it; a Canvas fills that half edge to edge, with a dark foot under the
+player. The pill at the top holds compact mode, the NowBar, swap sides, the
+system's own full screen, settings and close. At the bottom of the words'
+half, the lyrics and Up next switch turns the words into the queue with the
+time left; **Q** does the same. **Compact mode** puts a small cover and the
+song above the words; **NowBar** hides the song half so the words or Up next
+fill the screen; **Swap NowBar side** moves the song to the other side. Below
+1000 points wide, the compact layout is used automatically. A song without
+words, such as an instrumental, leaves the words' half quiet; its cover stays
+on the song's side. Point at the cover to fade in Spicy's controls over it:
+the save button, the transport and a tall volume bar, so the cover itself is a
+player.
 
 Press **V** in full screen lyrics, or click anywhere that isn't a line of
-lyrics or a control, to put MilkDrop behind the words instead of the cover's
-art, and do the same again to bring the art back; Spotifast remembers which you
-chose. **N** and **P** change the preset there. The picture is dimmed as far as
-it takes to keep the words clear, and holds still while the music is paused.
-It uses the presets you have: with none, the art stays. It follows the sound
-after the equalizer and before the volume, like every visualizer.
+lyrics or a control, to put MilkDrop behind the words, and do the same again
+to bring the background back; Spotifast remembers which you chose. **N** and
+**P** change the preset there. The picture is dimmed as far as it takes to
+keep the words clear, and holds still while the music is paused. It uses the
+presets you have: with none, the background stays as it is. It follows the
+sound after the equalizer and before the volume, like every visualizer.
 
 Click the album art in full screen lyrics to leave MilkDrop alone on the
 screen, edge to edge and at full brightness, even if it was off. Move the mouse
@@ -943,6 +974,6 @@ with no MilkDrop to show, stays as it is.
 Since 0.10.0, quitting while lyrics are full screen no longer leaves
 the next launch stuck in full screen: the window returns to its previous size.
 
-| Dark theme | Light theme |
+| Now playing and the Lyrics view | Full screen |
 | --- | --- |
-| ![Full-screen lyrics with the dark player bar](/assets/images/lyrics-fullscreen-dark.png) | ![Full-screen lyrics with the light player bar](/assets/images/lyrics-fullscreen-light.png) |
+| ![The Lyrics view with the Now playing panel, Canvas and Up next beside it](/assets/images/lyrics-view.png) | ![Full-screen lyrics with the cover, player dock and controls pill](/assets/images/lyrics-fullscreen.png) |

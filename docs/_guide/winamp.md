@@ -55,7 +55,8 @@ The button beside its close button, a double click on the picture, or **F**
 takes MilkDrop to full screen. A Windows Media Player skin's visualisation area
 does the same with a double click, or the button that shows when you point at
 it. Full screen is the lyrics view, with MilkDrop behind the words in place of
-the cover's art; leaving it brings the skin back as it was.
+the chosen background and the player under the cover; leaving it brings the
+skin back as it was.
 
 ## Windows Media Player skins
 

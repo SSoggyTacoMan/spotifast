@@ -111,9 +111,10 @@ You can rename it in Settings.
   the up and down arrows choose another. You can add one song or a selection.
   If the playlist already contains the song, Spotifast asks before adding
   another copy.
-- **The heart likes, then adds to a playlist.** In the player bar, the heart
-  saves the playing song to Liked Songs. Once it is liked, the heart opens a
-  list of your playlists with their covers, Liked Songs checked at the top.
+- **The plus likes, then adds to a playlist.** In the player bar, the plus
+  saves the playing song to Liked Songs. Once it is saved, the plus becomes a
+  green check and opens a list of your playlists with their covers, Liked
+  Songs checked at the top.
   Check the playlists the song belongs in, uncheck Liked Songs to remove it
   there, then choose **Done**. A playlist Spotifast has loaded shows a check
   when it already holds the song; unchecking it takes the song out. A fainter
