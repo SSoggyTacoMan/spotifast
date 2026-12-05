@@ -31,7 +31,7 @@ The interface includes complete
 **Playback needs Spotify Premium.** Free accounts can browse and search, but
 cannot play music through Spotifast.
 
-![Spotifast Home with the playlist library, recommendations, queue, and player visible](docs/screenshot.png)
+![Spotifast Home with the Now Playing panel, Canvas and lyrics card open beside the playlist library and player](docs/screenshot.png)
 
 <details>
 <summary><strong>Watch Spotifast in action</strong></summary>
@@ -40,7 +40,7 @@ https://github.com/user-attachments/assets/a5f669ce-b3b7-4f8e-9933-976a78876c7e
 
 </details>
 
-[Features](#your-music-on-your-desktop) · [Install](#install) · [First playback](#start-listening) · [Mini player](#the-winamp-mini-player) · [MilkDrop](#music-in-motion) · [Help](#guides-and-help)
+[Features](#your-music-on-your-desktop) · [Install](#install) · [First playback](#start-listening) · [Lyrics](#lyrics-in-motion) · [Mini player](#the-winamp-mini-player) · [MilkDrop](#music-in-motion) · [Help](#guides-and-help)
 
 Since 0.15, setup leads with Spotify's
 [Soloist player](https://spotifast.rocks/soloist/), with guided key setup,
@@ -73,9 +73,10 @@ Spotify lyrics without changing players.
 |---|---|
 | **Library and search** | Browse playlists, Liked Songs, albums, artists, and podcasts. Discover upcoming albums on artist pages and open their countdown to pre-save. Search the catalogue and edit playlists you own. Copy a song's link, title, or artists from its menu. |
 | **Local files** | Play the local files your playlists list from a folder you choose in Settings, at any sample rate. Names show spaces and accents correctly, including in cached playlists. |
-| **Lyrics** | Spotify lyrics when the playback session is signed in, with community timing from Spicy Lyrics (with a key), AMLL, Unison, lrc.red and NetEase, then LRCLIB, as fallbacks. A native port of Spicy Lyrics Mobile supplies Spring and Bloom motion, held letters, glow, distance blur, background vocals, duets and interlude dots. Spicy's Now Playing card, fullscreen arrangement, Spotify Canvas loops and animated artwork background work without a browser engine; the player bar's Now Playing button opens the panel directly, with Next up and the artist beside the Lyrics view. Size, timing and a small set of renderer options remain adjustable. Temporary LRCLIB overloads retry and try search; older cached lyrics remain available during outages. |
+| **Lyrics** | Spotify lyrics when the playback session is signed in, with community timing from Spicy Lyrics (with a key), AMLL, Unison, lrc.red and NetEase, then LRCLIB, as fallbacks. A native port of Spicy Lyrics Mobile supplies Spring and Bloom motion, held letters, glow, distance blur, background vocals, duets and interlude dots. Spicy's Now Playing panel, lyrics card, fullscreen arrangement with its Up next page, Spotify Canvas and Kawarp backgrounds work without a browser engine. A lyrics settings window covers the look, motion, background, content and timing. Temporary LRCLIB overloads retry and try search; older cached lyrics remain available during outages. |
 | **Spotify Connect** | Play on this computer or control playback on your other devices, including Google Cast speakers and groups. Cast devices appear as they are discovered; frequently and recently chosen outputs rise to the top. Remote volume keeps your chosen level while Spotify updates. |
 | **Queue** | Add songs to the queue, or choose **Play next** to put a song or selection first when playing on this computer. |
+| **Sleep timer** | Pause after 5, 10, 15, 30, 45 or 60 minutes, at the end of this song, or after three more songs, from the Now Playing panel's **More** menu. |
 | **Themes** | Choose light, dark, system appearance, or custom colours, with one theme for light mode and one for dark mode that switch with the system. On Omarchy, follow your desktop theme, in the panel, selection and muted shades each theme defines ([details](https://spotifast.rocks/settings-and-files/#follow-an-omarchy-theme)). |
 | **Desktop controls** | Use keyboard shortcuts and media keys. Keep music playing from the tray when supported by your desktop and settings, and start Spotifast with your computer, with its window or in the tray. |
 | **Winamp mini player** | Use classic skins with an equalizer, playlist, and animated sound displays. |
@@ -115,6 +116,36 @@ both using your computer's protected storage. See
 [Getting started](https://spotifast.rocks/getting-started/) for the full walkthrough
 and [How it connects](https://spotifast.rocks/how-it-connects/) for the details.
 
+## Lyrics, in motion
+
+The **Now playing** panel opens beside the page at launch. The player bar's
+cover shows or hides it: the playing context, the cover, the song, the plus
+that saves it, and Spicy Lyrics' frosted lyrics card over Kawarp, with the line being
+sung about a quarter of the way down. **Next up** and **About the artist**
+follow underneath, and **More** holds the song menu and the sleep timer. The
+microphone button, or **L**, opens the Lyrics view, the words over Kawarp
+beside the sidebar and the panel. **F**, or the expand button, goes full screen:
+the cover and player dock on one side, the words or Up next on the other, with
+compact mode, the NowBar, swapped sides and the system's own full screen in the
+pill above them.
+
+<p align="center">
+  <img src="docs/assets/images/lyrics-view.png" alt="The Lyrics view with the Now playing panel, Spotify Canvas and Up next beside it" width="720">
+</p>
+
+Beyond Spotify's own lyrics and LRCLIB, Spotifast asks Spicy Lyrics (with a
+key), AMLL, Unison, lrc.red and NetEase for community timing, and draws
+word-synced words with Spicy's Spring and Bloom motion, held letters, glow,
+distance blur, background vocals, duets and interlude dots. The gear opens the
+lyrics settings window: Spring or Bloom, size, spacing, motion, translations,
+credits, timing, the background (Kawarp, the artist's image, the cover, the
+cover's colours or none), Spotify Canvas, Cover ambience and a low performance
+mode. Canvas fills the top of the Now Playing panel and the song's half of full
+screen. Temporary LRCLIB overloads retry and try search; older cached lyrics
+remain available during outages.
+
+[Read the lyrics guide](https://spotifast.rocks/using-spotifast/#lyrics)
+
 ## The Winamp mini player
 
 A classic look for your music, with Winamp 2 `.wsz` and Windows Media Player `.wmz` skins, an equalizer,
@@ -132,7 +163,7 @@ window sizes, controls, and the return to the main player.
 ## Music in motion
 
 MilkDrop reacts to music playing on this computer, with more than 10,000
-presets downloaded on first use. Open it from the visualiser button,
+presets downloaded on first use. Open it from the top bar's visualiser button,
 Settings, or the mini player's **V** menu.
 
 ![MilkDrop visualiser displaying coloured concentric patterns in Spotifast](docs/assets/images/milkdrop-poster.jpg)
@@ -150,6 +181,8 @@ The complete guide lives at **[spotifast.rocks](https://spotifast.rocks/)**.
 |---|---|
 | Sign in, set up playback, or configure themes, fonts, and proxies | [Getting started](https://spotifast.rocks/getting-started/) |
 | Learn shortcuts, command-line controls, and updates | [Everyday use](https://spotifast.rocks/using-spotifast/) |
+| Follow lyrics, the Now Playing panel, and the Up next page | [Lyrics](https://spotifast.rocks/using-spotifast/#lyrics) |
+| Set a sleep timer | [Sleep while playing](https://spotifast.rocks/using-spotifast/#sleep-while-playing) |
 | Check storage sizes, clear cached audio and find stored files | [Settings and files](https://spotifast.rocks/settings-and-files/) |
 | Understand scrolling performance and reduce loading delays | [Make it even faster](https://spotifast.rocks/make-it-even-faster/) |
 | Fix "Spotify refused the audio key" or "Spotify is being slow" | [When something goes wrong](https://spotifast.rocks/troubleshooting/) |
