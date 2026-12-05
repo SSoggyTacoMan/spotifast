@@ -20,8 +20,11 @@ const FIRST_CROSSFADE_S: f64 = 0.5;
 const CROSSFADE_S: f64 = 1.0;
 const PAUSED_RATE: f32 = 0.1;
 /// Flow at the quietest and loudest music, before the song's energy joins it.
-const BASE_RATE: f32 = 1.2;
-const ENERGY_RATE: f32 = 1.4;
+/// Spicy runs Kawarp at 1 while playing; the energy adds a gentle lift.
+const BASE_RATE: f32 = 0.85;
+const ENERGY_RATE: f32 = 0.45;
+/// How quickly the Canvas ambient eases towards each new frame.
+const VIDEO_SMOOTHING_S: f32 = 0.1;
 /// Energy without an audio analysis, as Spicy's own neutral value.
 const NEUTRAL_ENERGY: f32 = 0.35;
 /// Easing times for play/pause and for the music's energy, in seconds.
@@ -91,6 +94,9 @@ struct VideoFrames {
     texture: Option<egui::TextureHandle>,
     clock: f64,
     index: usize,
+    /// The colours on screen, eased towards the loop's current frame so a
+    /// new frame flows in instead of swapping the whole picture at once.
+    shown: Vec<[f32; 4]>,
 }
 
 type Shared = Arc<Mutex<Backdrop>>;
@@ -225,6 +231,7 @@ impl Backdrop {
             texture: Some(texture),
             clock: 0.0,
             index: 0,
+            shown: Vec::new(),
         });
     }
 
@@ -363,12 +370,38 @@ pub fn paint(app: &App, ui: &egui::Ui, rect: Rect, filter: (f32, f32)) -> bool {
         }
         if playing {
             video.clock += f64::from(dt);
-            let index = ((video.clock * f64::from(video.fps)) as usize) % video.frames.len();
-            if index != video.index {
-                video.index = index;
-                if let Some(texture) = &mut video.texture {
-                    texture.set(video.frames[index].clone(), egui::TextureOptions::LINEAR);
+            video.index = ((video.clock * f64::from(video.fps)) as usize) % video.frames.len();
+            // Kawarp's video smoothing: ease towards the current frame with
+            // a 100 ms response, as Spicy runs it, so the warped picture
+            // drifts between frames rather than stepping at the loop's rate.
+            let target = &video.frames[video.index];
+            let response = ease(dt, VIDEO_SMOOTHING_S);
+            if video.shown.len() == target.pixels.len() {
+                for (shown, pixel) in video.shown.iter_mut().zip(&target.pixels) {
+                    let goal = pixel.to_array();
+                    for (channel, value) in shown.iter_mut().zip(goal) {
+                        *channel += (f32::from(value) - *channel) * response;
+                    }
                 }
+            } else {
+                video.shown = target
+                    .pixels
+                    .iter()
+                    .map(|pixel| pixel.to_array().map(f32::from))
+                    .collect();
+            }
+            let image = egui::ColorImage::new(
+                target.size,
+                video
+                    .shown
+                    .iter()
+                    .map(|[r, g, b, a]| {
+                        Color32::from_rgba_premultiplied(*r as u8, *g as u8, *b as u8, *a as u8)
+                    })
+                    .collect(),
+            );
+            if let Some(texture) = &mut video.texture {
+                texture.set(image, egui::TextureOptions::LINEAR);
             }
         }
         video.texture.as_ref().map(egui::TextureHandle::id)
