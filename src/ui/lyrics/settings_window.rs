@@ -37,20 +37,33 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
     if !open {
         return;
     }
-    let palette = theme::Palette::dark();
+    let palette = app.palette;
     let locale = app.locale;
     let mut category = ctx.data(|data| data.get_temp::<Category>(id()).unwrap_or_default());
     let screen = ctx.content_rect();
     let size = vec2(
-        (screen.width() - 80.0).clamp(420.0, 760.0),
-        (screen.height() - 80.0).clamp(360.0, 560.0),
+        (screen.width() - 80.0).clamp(460.0, 780.0),
+        (screen.height() - 80.0).clamp(380.0, 580.0),
     );
+    let (fill, rail, line) = if palette.dark {
+        (
+            Color32::from_rgb(24, 24, 27),
+            Color32::from_white_alpha(6),
+            Color32::from_white_alpha(22),
+        )
+    } else {
+        (
+            Color32::from_rgb(250, 250, 251),
+            Color32::from_black_alpha(8),
+            Color32::from_black_alpha(26),
+        )
+    };
     let modal = egui::Modal::new(id())
         .backdrop_color(Color32::from_black_alpha(150))
         .frame(
             Frame::new()
-                .fill(Color32::from_rgb(24, 24, 27))
-                .stroke(egui::Stroke::new(1.0, Color32::from_white_alpha(22)))
+                .fill(fill)
+                .stroke(egui::Stroke::new(1.0, line))
                 .corner_radius(18)
                 .inner_margin(Margin::same(0))
                 .shadow(egui::epaint::Shadow {
@@ -62,101 +75,95 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
         )
         .show(ctx, |ui| {
             theme::apply_local(ui, &palette);
-            ui.set_min_size(size);
-            ui.set_max_size(size);
-            let mut changed = false;
-            ui.horizontal_top(|ui| {
-                ui.spacing_mut().item_spacing = vec2(0.0, 0.0);
-                // The categories.
-                Frame::new()
-                    .fill(Color32::from_white_alpha(6))
-                    .corner_radius(egui::CornerRadius {
-                        nw: 18,
-                        sw: 18,
-                        ne: 0,
-                        se: 0,
-                    })
-                    .inner_margin(Margin::symmetric(10, 16))
-                    .show(ui, |ui| {
-                        ui.set_width(180.0);
-                        ui.set_min_height(size.y - 32.0);
-                        ui.spacing_mut().item_spacing.y = 4.0;
-                        ui.horizontal(|ui| {
-                            ui.add_space(8.0);
-                            theme::text(
-                                ui,
-                                gettext(locale, "Lyrics settings"),
-                                theme::bold(16.0),
-                                palette.text,
-                            );
-                        });
-                        ui.add_space(12.0);
-                        for (choice, icon, label) in [
-                            (Category::Look, Icon::Sparkles, gettext(locale, "Look")),
-                            (
-                                Category::Motion,
-                                Icon::AudioLines,
-                                gettext(locale, "Motion"),
-                            ),
-                            (
-                                Category::Background,
-                                Icon::Monitor,
-                                gettext(locale, "Background"),
-                            ),
-                            (Category::Content, Icon::Mic, gettext(locale, "Content")),
-                            (
-                                Category::Playback,
-                                Icon::Clock,
-                                gettext(locale, "Timing and window"),
-                            ),
-                        ] {
-                            if nav_item(ui, &palette, icon, &label, category == choice) {
-                                category = choice;
-                            }
-                        }
-                    });
-                // The settings of the chosen category.
-                ui.vertical(|ui| {
-                    ui.set_width(size.x - 200.0);
-                    egui::Sides::new().show(
-                        ui,
-                        |ui| {
-                            ui.add_space(24.0);
-                        },
-                        |ui| {
-                            ui.add_space(10.0);
-                            if theme::icon_button(
-                                ui,
-                                Icon::X,
-                                18.0,
-                                palette.secondary,
-                                palette.text,
-                                &gettext(locale, "Close"),
-                            )
-                            .clicked()
-                            {
-                                ui.ctx()
-                                    .data_mut(|data| data.insert_temp(id().with("open"), false));
-                            }
-                        },
-                    );
-                    egui::ScrollArea::vertical()
-                        .auto_shrink([false, false])
-                        .max_height(size.y - 50.0)
-                        .show(ui, |ui| {
-                            Frame::new()
-                                .inner_margin(Margin {
-                                    left: 24,
-                                    right: 24,
-                                    top: 0,
-                                    bottom: 20,
-                                })
-                                .show(ui, |ui| {
-                                    changed |= page(app, ui, &palette, category);
-                                });
-                        });
-                });
+            let (whole, _) = ui.allocate_exact_size(size, Sense::hover());
+            let nav = egui::Rect::from_min_size(whole.min, vec2(196.0, size.y));
+            let body = egui::Rect::from_min_max(egui::pos2(nav.right(), whole.top()), whole.max);
+            ui.painter().rect_filled(
+                nav,
+                egui::CornerRadius {
+                    nw: 18,
+                    sw: 18,
+                    ne: 0,
+                    se: 0,
+                },
+                rail,
+            );
+            // The categories, one under the other.
+            let mut list = ui.new_child(
+                egui::UiBuilder::new()
+                    .max_rect(nav.shrink2(vec2(10.0, 16.0)))
+                    .layout(Layout::top_down(Align::Min)),
+            );
+            list.spacing_mut().item_spacing.y = 4.0;
+            list.horizontal(|ui| {
+                ui.add_space(10.0);
+                theme::text(
+                    ui,
+                    gettext(locale, "Lyrics settings"),
+                    theme::bold(16.0),
+                    palette.text,
+                );
             });
+            list.add_space(14.0);
+            for (choice, icon, label) in [
+                (Category::Look, Icon::Sparkles, gettext(locale, "Look")),
+                (
+                    Category::Motion,
+                    Icon::AudioLines,
+                    gettext(locale, "Motion"),
+                ),
+                (
+                    Category::Background,
+                    Icon::Monitor,
+                    gettext(locale, "Background"),
+                ),
+                (Category::Content, Icon::Mic, gettext(locale, "Content")),
+                (
+                    Category::Playback,
+                    Icon::Clock,
+                    gettext(locale, "Timing and window"),
+                ),
+            ] {
+                if nav_item(&mut list, &palette, icon, &label, category == choice) {
+                    category = choice;
+                }
+            }
+            // The close button, at the body's top right.
+            let close = egui::Rect::from_min_size(
+                egui::pos2(body.right() - 46.0, body.top() + 12.0),
+                vec2(32.0, 32.0),
+            );
+            let mut close_ui = ui.new_child(egui::UiBuilder::new().max_rect(close));
+            if theme::icon_button(
+                &mut close_ui,
+                Icon::X,
+                18.0,
+                palette.secondary,
+                palette.text,
+                &gettext(locale, "Close"),
+            )
+            .clicked()
+            {
+                ui.ctx()
+                    .data_mut(|data| data.insert_temp(id().with("open"), false));
+            }
+            // The chosen category's settings.
+            let mut changed = false;
+            let mut page_ui = ui.new_child(
+                egui::UiBuilder::new()
+                    .max_rect(egui::Rect::from_min_max(
+                        egui::pos2(body.left() + 24.0, body.top() + 18.0),
+                        egui::pos2(body.right() - 24.0, body.bottom() - 12.0),
+                    ))
+                    .layout(Layout::top_down(Align::Min)),
+            );
+            egui::ScrollArea::vertical()
+                .id_salt("lyrics-settings-page")
+                .auto_shrink([false, false])
+                .show(&mut page_ui, |ui| {
+                    ui.set_width(ui.available_width() - 8.0);
+                    changed |= page(app, ui, &palette, category);
+                });
             if changed {
                 app.actions.push(Action::SettingsChanged);
             }
@@ -180,9 +187,9 @@ fn nav_item(
         .ctx()
         .animate_bool_with_time(response.id, chosen || response.hovered(), 0.12);
     if lit > 0.0 {
-        let alpha = if chosen { 30.0 } else { 16.0 * lit };
+        let alpha = if chosen { 1.0 } else { 0.55 * lit };
         ui.painter()
-            .rect_filled(rect, 10, Color32::from_white_alpha(alpha as u8));
+            .rect_filled(rect, 10, palette.surface_hover.gamma_multiply(alpha));
     }
     let color = if chosen {
         palette.text
@@ -518,7 +525,11 @@ fn row(
     control: impl FnOnce(&mut egui::Ui),
 ) {
     Frame::new()
-        .fill(Color32::from_white_alpha(8))
+        .fill(
+            palette
+                .surface
+                .gamma_multiply(if palette.dark { 0.8 } else { 1.0 }),
+        )
         .corner_radius(12)
         .inner_margin(Margin::symmetric(14, 10))
         .show(ui, |ui| {
