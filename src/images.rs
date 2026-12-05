@@ -226,12 +226,9 @@ impl ArtLoader {
                                 .frames
                                 .iter()
                                 .map(|frame| {
-                                    // The ambient is stretched and heavily blurred,
-                                    // so four Kawase passes already read as the
-                                    // references' `blur(5px)`.
-                                    let mut image = crate::canvas::blur_frame(frame, 4);
-                                    crate::canvas::grade(&mut image, 2.5, 0.65);
-                                    image
+                                    // Kawarp's own input: blurred as a cover is,
+                                    // and graded by the shader's filter.
+                                    crate::canvas::blur_frame(frame, 8)
                                 })
                                 .collect();
                             crate::canvas::BlurredVideo {

@@ -239,6 +239,52 @@ impl Backdrop {
     }
 }
 
+/// Cover Ambience: the cover's own blurred colours as a soft glow around
+/// `cover`, under it, fading out over `reach` points. Uses the picture the
+/// backdrop already blurred, so it costs one textured mesh.
+pub fn glow(ui: &egui::Ui, cover: Rect, reach: f32, strength: f32) {
+    let shared = shared(ui.ctx());
+    let backdrop = shared.lock().expect("backdrop");
+    let Some(texture) = backdrop.next.as_ref().or(backdrop.current.as_ref()) else {
+        return;
+    };
+    let id = texture.id();
+    drop(backdrop);
+    if reach <= 0.0 {
+        return;
+    }
+    // One mesh over the cover and its surround, its opacity easing from
+    // `strength` at the cover's edge to nothing `reach` points out.
+    const STEPS: u32 = 24;
+    let outer = cover.expand(reach);
+    let mut mesh = egui::Mesh::with_texture(id);
+    for row in 0..=STEPS {
+        for column in 0..=STEPS {
+            let at = egui::vec2(column as f32, row as f32) / STEPS as f32;
+            let pos = outer.lerp_inside(at);
+            let dx = (cover.left() - pos.x).max(pos.x - cover.right()).max(0.0);
+            let dy = (cover.top() - pos.y).max(pos.y - cover.bottom()).max(0.0);
+            let out = (dx * dx + dy * dy).sqrt() / reach;
+            let t = (1.0 - out).clamp(0.0, 1.0);
+            let alpha = strength * t * t * (3.0 - 2.0 * t);
+            mesh.vertices.push(egui::epaint::Vertex {
+                pos,
+                uv: egui::pos2(at.x, at.y),
+                color: Color32::from_white_alpha((alpha * 255.0) as u8),
+            });
+        }
+    }
+    let line = STEPS + 1;
+    for row in 0..STEPS {
+        for column in 0..STEPS {
+            let at = row * line + column;
+            mesh.add_triangle(at, at + 1, at + line);
+            mesh.add_triangle(at + 1, at + line + 1, at + line);
+        }
+    }
+    ui.painter().add(egui::Shape::mesh(mesh));
+}
+
 /// Paints the background over `rect`; `filter` is the CSS `saturate()` and
 /// `brightness()` over it (2.5 and 0.65 on the page, 2.65 and 0.6 in the
 /// side panel). Returns whether it could draw.
@@ -331,41 +377,43 @@ pub fn paint(app: &App, ui: &egui::Ui, rect: Rect, filter: (f32, f32)) -> bool {
         .video
         .as_ref()
         .and_then(|video| video.texture.as_ref().map(egui::TextureHandle::id));
-    // The references crossfade Kawarp out while the Canvas ambient covers
-    // it, and hold Kawarp still underneath. Skip the full-screen shader once
-    // the ambient is opaque.
+    // A Canvas becomes Kawarp's picture, as better-lyrics' Kawarp warps
+    // whatever source it is given: the loop's current frame flows through
+    // the same domain warp as a cover would, at the display's rate, instead
+    // of being stretched flat at the loop's own few frames a second. Kawarp
+    // crossfades between the cover and the loop as the loop comes and goes.
     let target = if video_frame.is_some() { 1.0 } else { 0.0 };
     backdrop.ambient += (target - backdrop.ambient) * ease(dt, 0.45);
     if (target - backdrop.ambient).abs() < 0.001 {
         backdrop.ambient = target;
     }
     let mixing = (target - backdrop.ambient).abs() > 0.001;
-    if backdrop.ambient < 1.0 {
-        let blend = backdrop.blend(now);
-        let current = backdrop.current.as_ref().map_or(black, |t| t.id());
-        let next = backdrop.next.as_ref().map_or(black, |t| t.id());
-        super::gpu::background(
-            &ui.painter().with_clip_rect(rect),
-            rect,
-            current,
-            next,
-            backdrop.time,
-            blend,
-            scale,
-            filter,
-        );
-    }
-    if let Some(frame) = video_texture
-        && backdrop.ambient > 0.0
-    {
-        let tint = Color32::from_white_alpha((backdrop.ambient * 255.0) as u8);
-        ui.painter().with_clip_rect(rect).image(
-            frame,
-            rect,
-            Rect::from_min_max(egui::pos2(0.0, 0.0), egui::pos2(1.0, 1.0)),
-            tint,
-        );
-    }
+    let cover_blend = backdrop.blend(now);
+    let cover = backdrop
+        .current
+        .as_ref()
+        .map_or(black, egui::TextureHandle::id);
+    let cover_next = backdrop
+        .next
+        .as_ref()
+        .map_or(black, egui::TextureHandle::id);
+    let (current, next, blend) = match video_texture {
+        // Settled on the loop: warp it alone.
+        Some(frame) if backdrop.ambient >= 1.0 => (frame, frame, 1.0),
+        // Coming or going: from the cover to the loop.
+        Some(frame) if backdrop.ambient > 0.0 => (cover_next, frame, backdrop.ambient),
+        _ => (cover, cover_next, cover_blend),
+    };
+    super::gpu::background(
+        &ui.painter().with_clip_rect(rect),
+        rect,
+        current,
+        next,
+        backdrop.time,
+        blend,
+        scale,
+        filter,
+    );
     let crossfading = backdrop.since.is_some();
     drop(backdrop);
     if crossfading || mixing || (!low && playing && !reduced) {

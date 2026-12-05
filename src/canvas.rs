@@ -117,30 +117,6 @@ pub struct BlurredVideo {
     pub fps: f32,
 }
 
-/// The Kawarp CSS grade the references bake into their Canvas ambient:
-/// `saturate(saturate) brightness(brightness)`, with the shader's own
-/// luminance weights.
-pub fn grade(image: &mut egui::ColorImage, saturate: f32, brightness: f32) {
-    for pixel in &mut image.pixels {
-        let [red, green, blue, alpha] = pixel.to_array();
-        let (red, green, blue) = (
-            f32::from(red) / 255.0,
-            f32::from(green) / 255.0,
-            f32::from(blue) / 255.0,
-        );
-        let gray = 0.213 * red + 0.715 * green + 0.072 * blue;
-        let channel = |value: f32| {
-            ((gray + (value - gray) * saturate).clamp(0.0, 1.0) * brightness * 255.0).round() as u8
-        };
-        *pixel = egui::Color32::from_rgba_unmultiplied(
-            channel(red),
-            channel(green),
-            channel(blue),
-            alpha,
-        );
-    }
-}
-
 /// downsample, then `passes` Kawase passes (taps at ±(i + 0.5) texels), the
 /// separable form of `KawarpBlurCore.processFast`.
 pub fn blur_frame(image: &image::RgbaImage, passes: usize) -> egui::ColorImage {
@@ -204,7 +180,7 @@ pub fn blur_frame(image: &image::RgbaImage, passes: usize) -> egui::ColorImage {
 /// resolution) at about this many a second.
 const VIDEO_WIDTH: u32 = 96;
 const VIDEO_HEIGHT: u32 = 171;
-const VIDEO_FPS: f32 = 12.5;
+const VIDEO_FPS: f32 = 25.0;
 
 /// Decodes a Canvas MP4 into small RGBA frames, or `None` when it cannot be
 /// read. Runs off the UI thread; best effort, like the lookup.
@@ -908,21 +884,6 @@ mod tests {
         // A square or landscape frame keeps a 9:16 strip from the middle.
         assert_eq!(portrait_box(720, 720), (157, 0, 405, 720));
         assert_eq!(portrait_box(1280, 720), (437, 0, 405, 720));
-    }
-
-    #[test]
-    fn the_ambient_grade_keeps_grey_and_deepens_colour() {
-        let mut image = egui::ColorImage::new(
-            [2, 1],
-            vec![
-                egui::Color32::from_rgb(128, 128, 128),
-                egui::Color32::from_rgb(200, 20, 20),
-            ],
-        );
-        grade(&mut image, 2.5, 0.65);
-        assert_eq!(image.pixels[0].r(), 83);
-        assert_eq!(image.pixels[0].r(), image.pixels[0].g());
-        assert!(image.pixels[1].r() > image.pixels[1].g());
     }
 
     #[test]
