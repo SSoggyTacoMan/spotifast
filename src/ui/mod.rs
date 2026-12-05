@@ -93,7 +93,10 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
             ),
         );
     }
-    player_bar::show(app, ui);
+    // Full screen carries its own player dock; the bar would only repeat it.
+    if app.lyrics_fullscreen.is_none() {
+        player_bar::show(app, ui);
+    }
     if app.lyrics_fullscreen.is_some() {
         lyrics::fullscreen(app, ui);
     } else {
@@ -108,6 +111,12 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
         }
         if app.show_now_playing_panel {
             lyrics::now_playing_side_panel(app, ui);
+        } else if app.now_playing_collapsed
+            && !app.show_queue_panel
+            && !app.show_friends_panel
+            && app.now_playing().is_some()
+        {
+            lyrics::collapsed_now_playing_strip(app, ui);
         }
         if app.show_lyrics_panel {
             lyrics::lyrics_page(app, ui);
@@ -116,6 +125,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
         }
     }
     keep_room_for_panels(app, ctx);
+    lyrics::settings_window(app, ctx);
     devices::popup(app, ctx);
     dialogs::show(app, ctx);
     update::show(app, ctx);

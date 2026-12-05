@@ -1382,6 +1382,10 @@ pub enum Action {
     /// the Lyrics view for its own side column. From the Lyrics view this
     /// switches to the view that shows the lyrics card.
     OpenNowPlayingPanel,
+    /// Fold the Now Playing panel to a strip at the window's edge.
+    CollapseNowPlayingPanel,
+    /// Set or clear the sleep timer.
+    SetSleepTimer(Option<crate::app::SleepTimer>),
     /// Show or hide what friends are listening to, in the right panel.
     ToggleFriendsPanel,
     SetLyricsFullscreen(bool),

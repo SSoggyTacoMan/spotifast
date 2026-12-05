@@ -40,6 +40,9 @@ pub struct Look {
     pub mask: (f32, f32),
     /// Fade Away Previous Lines applies here.
     pub minimal: bool,
+    /// Whether the wheel scrolls the words. The Now Playing card leaves it
+    /// to the panel, which scrolls past the card.
+    pub wheel: bool,
 }
 
 struct Stage {
@@ -559,7 +562,7 @@ pub fn show(
     if response.drag_stopped() {
         stage.manager.drag_end(now_ms);
     }
-    if ui.rect_contains_pointer(rect) {
+    if look.wheel && ui.rect_contains_pointer(rect) {
         let wheel = ui.input(|i| i.smooth_scroll_delta.y);
         if wheel != 0.0 {
             stage.manager.wheel(now_ms, wheel, content);

@@ -276,6 +276,29 @@ pub struct NowPlaying {
     pub resuming: bool,
 }
 
+/// A sleep timer: pause at a time, or after some more songs have ended.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SleepTimer {
+    At(Instant),
+    /// Songs still to finish, the playing one included.
+    Songs(u32),
+}
+
+impl SleepTimer {
+    /// Whether it is due at `now`.
+    pub fn due(self, now: Instant) -> bool {
+        matches!(self, Self::At(at) if now >= at) || self == Self::Songs(0)
+    }
+
+    /// The timer after the playing song ends.
+    pub fn song_ended(self) -> Self {
+        match self {
+            Self::Songs(left) => Self::Songs(left.saturating_sub(1)),
+            other => other,
+        }
+    }
+}
+
 /// What Soloist's state does to the window: see `App::soloist_view`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum SoloistView {
@@ -729,6 +752,12 @@ pub struct App {
     /// The Now Playing panel takes the right panel's place, so at most one of
     /// the Queue, Now Playing and Friend activity is open.
     pub show_now_playing_panel: bool,
+    /// The Now Playing panel was folded away by its own collapse button: a
+    /// thin strip with an arrow stays at the window's edge to bring it back.
+    pub now_playing_collapsed: bool,
+    /// When playback pauses by itself, if a sleep timer is set. Lives only
+    /// as long as the session, as Spotify's own does.
+    pub sleep_timer: Option<SleepTimer>,
     /// Friend activity takes the right panel's place, so at most one of the
     /// Queue, Now Playing and Friend activity is open.
     pub show_friends_panel: bool,
@@ -1475,6 +1504,8 @@ impl App {
             show_queue_panel: session.queue_open.unwrap_or(false),
             show_lyrics_panel: false,
             show_now_playing_panel: false,
+            now_playing_collapsed: false,
+            sleep_timer: None,
             show_friends_panel: false,
             friends: Loadable::NotLoaded,
             friends_in_flight: false,
@@ -4497,6 +4528,11 @@ impl App {
         }
         // A new track is a new resume point.
         self.session_dirty = true;
+        if let Some(timer) = self.sleep_timer
+            && self.last_now_playing_uri.is_some()
+        {
+            self.sleep_timer = Some(timer.song_ended());
+        }
         let queue_already_updated =
             self.queue_start_pending.take().as_ref() == Some(&self.target());
         let repeating = same_uri && new_occurrence && now.repeat == RepeatMode::Track;
@@ -4704,6 +4740,16 @@ impl App {
 
     fn tick(&mut self, ctx: &egui::Context) {
         self.poll_custom_themes(ctx);
+        if let Some(timer) = self.sleep_timer {
+            if timer.due(Instant::now()) {
+                self.sleep_timer = None;
+                if self.now_playing().is_some_and(|now| now.playing) {
+                    self.actions.push(Action::TogglePlay);
+                }
+            } else if let SleepTimer::At(at) = timer {
+                ctx.request_repaint_after(at.saturating_duration_since(Instant::now()));
+            }
+        }
         self.retry_soloist_when_due(ctx);
         if self.queued_play.is_some() && self.soloist_waiting() && !self.soloist_recovering() {
             self.soloist_give_up();
@@ -13829,6 +13875,7 @@ impl App {
             Action::ToggleQueuePanel => {
                 self.show_queue_panel = !self.show_queue_panel;
                 if self.show_queue_panel {
+                    self.now_playing_collapsed = false;
                     self.show_now_playing_panel = false;
                     self.show_friends_panel = false;
                     self.refresh_queue(true);
@@ -13855,12 +13902,18 @@ impl App {
                 // view, never over full screen lyrics.
                 self.leave_lyrics_fullscreen(ctx);
                 self.show_now_playing_panel = !self.show_now_playing_panel;
+                self.now_playing_collapsed = false;
                 if self.show_now_playing_panel {
                     self.show_queue_panel = false;
                     self.show_friends_panel = false;
                     self.lyrics_following = true;
                     self.request_lyrics();
                 }
+            }
+            Action::SetSleepTimer(timer) => self.sleep_timer = timer,
+            Action::CollapseNowPlayingPanel => {
+                self.show_now_playing_panel = false;
+                self.now_playing_collapsed = true;
             }
             Action::OpenNowPlayingPanel => {
                 // The player-bar cover is the way into the standalone Now
@@ -13883,6 +13936,7 @@ impl App {
             Action::ToggleFriendsPanel => {
                 self.show_friends_panel = !self.show_friends_panel;
                 if self.show_friends_panel {
+                    self.now_playing_collapsed = false;
                     self.show_queue_panel = false;
                     self.show_now_playing_panel = false;
                     self.refresh_friends();
@@ -16184,6 +16238,26 @@ fn cover_error(locale: Locale, error: &crate::api::client::ApiError) -> String {
 }
 
 mod radio;
+
+#[cfg(test)]
+mod sleep_timer_tests {
+    use super::SleepTimer;
+    use std::time::{Duration, Instant};
+
+    #[test]
+    fn a_sleep_timer_is_due_at_its_time_or_its_last_song() {
+        let now = Instant::now();
+        assert!(!SleepTimer::At(now + Duration::from_secs(60)).due(now));
+        assert!(SleepTimer::At(now).due(now));
+        let two = SleepTimer::Songs(2);
+        assert!(!two.due(now));
+        assert!(!two.song_ended().due(now));
+        assert!(two.song_ended().song_ended().due(now));
+        assert_eq!(SleepTimer::Songs(0).song_ended(), SleepTimer::Songs(0));
+        let at = SleepTimer::At(now);
+        assert_eq!(at.song_ended(), at, "a time does not count songs");
+    }
+}
 
 #[cfg(test)]
 mod tests {

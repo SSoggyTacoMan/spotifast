@@ -5794,17 +5794,24 @@ mod tests {
         assert!(app.lyrics_fullscreen.is_some());
         assert!(!app.milkdrop_behind_lyrics(), "off, on, off");
 
-        // The bar's button is a control: it leaves and comes back, and the
-        // backdrop stays out of it.
-        let button = egui::pos2(1280.0 - 16.0 - 15.0, 800.0 - 45.0);
+        // Full screen's own leave button is a control: it leaves, and the
+        // backdrop stays out of it. In the pill at the top left, its second
+        // button.
+        let label = crate::i18n::gettext(app.locale, "Leave full screen (Esc)");
+        let tree = accessible_frame(&ctx, &mut app, vec![]);
+        let leave = tree
+            .nodes
+            .iter()
+            .find(|(_, node)| node.label() == Some(label.as_ref()))
+            .and_then(|(_, node)| node.bounds())
+            .expect("full screen has its leave button");
+        let button = egui::pos2(
+            ((leave.x0 + leave.x1) / 2.0) as f32,
+            ((leave.y0 + leave.y1) / 2.0) as f32,
+        );
         run(&ctx, &mut app, vec![egui::Event::PointerMoved(button)]);
         run(&ctx, &mut app, pointer_click(button, Primary));
         assert!(app.lyrics_fullscreen.is_none(), "the button leaves");
-        assert!(!app.settings.lyrics_milkdrop);
-        run(&ctx, &mut app, Vec::new());
-        run(&ctx, &mut app, Vec::new());
-        run(&ctx, &mut app, pointer_click(button, Primary));
-        assert!(app.lyrics_fullscreen.is_some(), "and enters");
         assert!(!app.settings.lyrics_milkdrop);
     }
 
@@ -6646,10 +6653,9 @@ mod tests {
     }
 
     /// Beside an artist line shorter than the title, the player bar's empty
-    /// space is the visualizer's control (#979), and the words keep their
-    /// links.
+    /// space does nothing, and the words keep their links.
     #[test]
-    fn a_click_beside_the_playing_artist_changes_the_visualizer() {
+    fn a_click_beside_the_playing_artist_does_nothing() {
         use crate::player::{LocalState, LocalTrack, Playback};
 
         let (ctx, mut app) = accessible_app("player-bar-beside-artist");
@@ -6686,8 +6692,10 @@ mod tests {
             view,
         );
         assert!(
-            matches!(app.actions.as_slice(), [Action::CyclePlayerBarVis]),
-            "{:?}",
+            !app.actions
+                .iter()
+                .any(|action| matches!(action, Action::CyclePlayerBarVis)),
+            "the bar no longer has a visualizer to change: {:?}",
             app.actions
         );
 
@@ -7011,11 +7019,11 @@ mod tests {
         );
     }
 
-    /// The player bar's visualizer draws only when chosen and while the
-    /// song plays on this computer, and asks for frames only then.
+    /// The player bar draws no visualizer, even for an older settings file
+    /// that chose one, and asks for no frames for it.
     #[cfg(feature = "demo")]
     #[test]
-    fn the_player_bar_visualizer_moves_only_when_chosen_and_playing() {
+    fn the_player_bar_draws_no_visualizer() {
         use crate::settings::PlayerBarVis;
         let (ctx, mut app) = accessible_app("player-bar-vis");
         let draw = |app: &mut App| {
@@ -7049,47 +7057,23 @@ mod tests {
         };
         let spectrum = |output: &egui::FullOutput| drawn(output) && lines(output) < 20;
         let waveform = |output: &egui::FullOutput| drawn(output) && lines(output) >= 20;
-        let wants_frames = |output: &egui::FullOutput| {
-            output
-                .viewport_output
-                .get(&egui::ViewportId::ROOT)
-                .is_some_and(|viewport| {
-                    viewport.repaint_delay < std::time::Duration::from_millis(100)
-                })
-        };
 
-        // #given a song playing here with the spectrum chosen
+        // #given a song playing here with an old settings file's spectrum
         apply_flags(&mut app, None, Some("player-bar-spectrum"));
         draw(&mut app);
         let output = draw(&mut app);
-        assert!(spectrum(&output), "the spectrum is drawn");
-        assert!(wants_frames(&output));
-
-        // #when the waveform is chosen
+        assert!(!spectrum(&output), "the bar draws no spectrum");
         app.settings.player_bar_vis = PlayerBarVis::Waveform;
         let output = draw(&mut app);
-        assert!(waveform(&output), "the waveform is drawn");
-        assert!(!spectrum(&output));
-
-        // #when it is turned off
-        app.settings.player_bar_vis = PlayerBarVis::Off;
-        let output = draw(&mut app);
-        assert!(!drawn(&output));
-        assert!(!wants_frames(&output), "nothing to animate");
-
-        // #when the song is paused
-        app.settings.player_bar_vis = PlayerBarVis::Waveform;
-        app.local.playback = crate::player::Playback::Paused;
-        let output = draw(&mut app);
-        assert!(!waveform(&output), "a paused song is still");
+        assert!(!waveform(&output), "nor a waveform");
         app.backend.shutdown();
     }
 
-    /// A click on the player bar's empty space moves the visualizer to its
-    /// next mode, and a click on a control does not.
+    /// A click on the player bar's empty space changes nothing, and the
+    /// play button is still the play button.
     #[cfg(feature = "demo")]
     #[test]
-    fn clicking_the_player_bars_empty_space_cycles_the_visualizer() {
+    fn clicking_the_player_bars_empty_space_does_nothing() {
         let (ctx, mut app) = accessible_app("player-bar-cycle");
         let draw = |app: &mut App, events: Vec<egui::Event>| {
             let mut output = ctx.run_ui(
@@ -7110,20 +7094,10 @@ mod tests {
         let empty = egui::pos2(6.0, 796.0);
         draw(&mut app, pointer_click(empty, egui::PointerButton::Primary));
         assert!(
-            app.actions
-                .iter()
-                .any(|action| matches!(action, Action::CyclePlayerBarVis))
-        );
-
-        app.actions.clear();
-        app.settings.player_bar_vis_click = false;
-        draw(&mut app, pointer_click(empty, egui::PointerButton::Primary));
-        assert!(
             !app.actions
                 .iter()
                 .any(|action| matches!(action, Action::CyclePlayerBarVis))
         );
-        app.settings.player_bar_vis_click = true;
 
         // The play button, in the middle of the bar, is still the play button.
         app.actions.clear();
@@ -7136,66 +7110,6 @@ mod tests {
             "{:?}",
             app.actions
         );
-        app.backend.shutdown();
-    }
-
-    /// The empty space's tooltip belongs to the empty space: once shown, it
-    /// closes when the pointer moves onto a control drawn over the bar.
-    #[cfg(feature = "demo")]
-    #[test]
-    fn the_visualizer_tooltip_stays_off_the_player_bar_controls() {
-        let (ctx, mut app) = accessible_app("player-bar-tooltip");
-        ctx.global_style_mut(|style| style.interaction.tooltip_delay = 0.0);
-        let mut time = 0.0;
-        let mut draw = |app: &mut App, pos: egui::Pos2| {
-            time += 1.0;
-            let mut output = ctx.run_ui(
-                egui::RawInput {
-                    screen_rect: Some(egui::Rect::from_min_size(
-                        egui::Pos2::ZERO,
-                        egui::vec2(1280.0, 800.0),
-                    )),
-                    time: Some(time),
-                    events: vec![egui::Event::PointerMoved(pos)],
-                    ..Default::default()
-                },
-                |ui| crate::ui::player_bar::show(app, ui),
-            );
-            output.textures_delta.clear();
-            fn texts(shape: &egui::epaint::Shape, found: &mut Vec<String>) {
-                match shape {
-                    egui::epaint::Shape::Text(text) => found.push(text.galley.job.text.clone()),
-                    egui::epaint::Shape::Vec(shapes) => {
-                        shapes.iter().for_each(|shape| texts(shape, found));
-                    }
-                    _ => {}
-                }
-            }
-            let mut found = Vec::new();
-            output
-                .shapes
-                .iter()
-                .for_each(|clipped| texts(&clipped.shape, &mut found));
-            found
-        };
-        let tip = "Click to change the visualizer";
-
-        // #given the tooltip shown over the empty margin beside the cover
-        let empty = egui::pos2(6.0, 796.0);
-        for _ in 0..3 {
-            draw(&mut app, empty);
-        }
-        assert!(draw(&mut app, empty).iter().any(|text| text == tip));
-
-        // #when the pointer moves onto the play button
-        let play = egui::pos2(640.0, 800.0 - crate::theme::PLAYER_BAR_HEIGHT / 2.0 - 10.0);
-        for _ in 0..3 {
-            draw(&mut app, play);
-        }
-
-        // #then the tooltip is gone
-        let shown = draw(&mut app, play);
-        assert!(!shown.iter().any(|text| text == tip), "{shown:?}");
         app.backend.shutdown();
     }
 
@@ -9768,36 +9682,6 @@ mod tests {
                 "the Lyrics view draws {text}: {painted:?}"
             );
         }
-        // The player bar's own Now Playing button closes the panel and opens
-        // it again, without passing through the Lyrics view.
-        let hide = crate::i18n::gettext(app.locale, "Hide Now Playing view");
-        let tree = accessible_frame_height(&ctx, &mut app, Vec::new(), 900.0);
-        let button = bar_buttons(&tree, hide.as_ref())[0];
-        accessible_frame_height(
-            &ctx,
-            &mut app,
-            vec![accessible_action(
-                button,
-                egui::accesskit::Action::Click,
-                None,
-            )],
-            900.0,
-        );
-        assert!(!app.show_now_playing_panel);
-        let show = crate::i18n::gettext(app.locale, "Show Now Playing view");
-        let tree = accessible_frame_height(&ctx, &mut app, Vec::new(), 900.0);
-        let button = bar_buttons(&tree, show.as_ref())[0];
-        accessible_frame_height(
-            &ctx,
-            &mut app,
-            vec![accessible_action(
-                button,
-                egui::accesskit::Action::Click,
-                None,
-            )],
-            900.0,
-        );
-        assert!(app.show_now_playing_panel);
         app.backend.shutdown();
     }
 
@@ -9833,11 +9717,12 @@ mod tests {
         app.backend.shutdown();
     }
 
-    /// A wheel over the lyrics moves them, and after 750 ms with no hand on
-    /// them the view goes back to the line being sung, as on mobile.
+    /// A wheel over the Now Playing card scrolls the panel, not the words:
+    /// the card moves up with Next up and the artist following it, and the
+    /// sung line keeps its place inside the card.
     #[cfg(feature = "demo")]
     #[test]
-    fn the_lyrics_scroll_by_hand_then_return_to_the_song() {
+    fn the_now_playing_card_scrolls_with_the_panel() {
         let (ctx, mut app, size) = lyrics_panel_app("lyrics-hand");
         let sung = "But the night is wide and the road is long";
         let at =
@@ -9874,34 +9759,23 @@ mod tests {
             ],
         );
         let mut moved = None;
-        for _ in 0..10 {
+        for _ in 0..30 {
             moved = at(&step(&mut app, Vec::new()));
         }
         assert!(
             moved.is_none_or(|r| r.top() < rest.top() - 40.0),
-            "the wheel moves the lyrics: {rest:?} to {moved:?}"
+            "the panel scrolls: {rest:?} to {moved:?}"
         );
-        // Taken back, the view holds where the hand left it until the song
-        // moves on, then follows it to the next line.
-        for _ in 0..60 {
+        // Long after, the words have not drifted back: the panel stays where
+        // the hand left it.
+        for _ in 0..120 {
             step(&mut app, Vec::new());
         }
-        let next = "And there's nowhere I would rather be";
-        app.local.position_ms = 86_000;
-        if let Some(remote) = &mut app.remote {
-            remote.state.progress_ms = Some(86_000);
-        }
-        let mut followed = None;
-        for _ in 0..150 {
-            followed = step(&mut app, Vec::new())
-                .into_iter()
-                .find(|(t, _)| t == next)
-                .map(|(_, r)| r);
-        }
-        let followed = followed.expect("the next line shows");
-        assert!(
-            (followed.top() - rest.top()).abs() < 2.0,
-            "{rest:?} then {followed:?}"
+        let later = at(&step(&mut app, Vec::new()));
+        assert_eq!(
+            later.map(|r| r.top().round()),
+            moved.map(|r| r.top().round()),
+            "the panel holds its scroll"
         );
         app.backend.shutdown();
     }
@@ -10236,7 +10110,7 @@ mod tests {
                 "Audio cache",
                 "Equalizer",
                 "MilkDrop",
-                "Player bar visualizer",
+                "Frame rate",
             ] {
                 let text = settings_text(&ctx, &mut app, title);
                 assert_eq!(
@@ -10293,7 +10167,7 @@ mod tests {
         let (ctx, mut app) = accessible_app("soloist-processing");
         app.settings.soloist_enabled = true;
         app.soloist_audio = true;
-        for title in ["Equalizer", "MilkDrop", "Player bar visualizer"] {
+        for title in ["Equalizer", "MilkDrop", "Frame rate"] {
             let text = settings_text(&ctx, &mut app, title);
             // Windows can observe the owned process but cannot apply EQ to
             // its audible output. Keep the visualizers without promising EQ.
