@@ -1369,9 +1369,11 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
         pair_row(fastframe_theme::Base::Light),
         pair_row(fastframe_theme::Base::Dark),
     ];
-    for index in [8, 9, 10] {
-        appearance_rows[index].available &= visualizers;
-    }
+    appearance_rows[10].available &= visualizers;
+    // The player bar no longer draws a visualizer; the fields stay so older
+    // settings files still load.
+    appearance_rows[8].available = false;
+    appearance_rows[9].available = false;
     if section_matches(&needle, &appearance, &appearance_rows) {
         any_visible = true;
         section(ui, &palette, &appearance, |ui| {
