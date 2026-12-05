@@ -1386,6 +1386,12 @@ pub enum Action {
     CollapseNowPlayingPanel,
     /// Set or clear the sleep timer.
     SetSleepTimer(Option<crate::app::SleepTimer>),
+    /// Move full screen's song to the other side of the words.
+    SwapFullscreenSides,
+    /// Switch full screen between its two-sided and compact layouts.
+    ToggleFullscreenCompact,
+    /// Enter or leave the system's own full screen from lyrics full screen.
+    ToggleNativeFullscreen,
     /// Show or hide what friends are listening to, in the right panel.
     ToggleFriendsPanel,
     SetLyricsFullscreen(bool),

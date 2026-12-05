@@ -570,6 +570,9 @@ pub(crate) fn run() -> eframe::Result<()> {
     }
     #[allow(unused_mut)]
     let mut app = app::App::new(&waker, dirs, settings, options);
+    // Spotify opens with Now Playing beside the page; collapsing it leaves a
+    // strip at the edge to bring it back.
+    app.show_now_playing_panel = true;
     if guarded {
         app.remember_newest_run();
         app.enable_desktop_themes();

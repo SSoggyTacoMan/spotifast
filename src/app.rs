@@ -758,6 +758,11 @@ pub struct App {
     /// When playback pauses by itself, if a sleep timer is set. Lives only
     /// as long as the session, as Spotify's own does.
     pub sleep_timer: Option<SleepTimer>,
+    /// Full screen's song side is on the right, Spicy's Swap NowBar Side.
+    pub fullscreen_swapped: bool,
+    /// Full screen's compact layout: a small cover with the song beside it
+    /// over the words.
+    pub fullscreen_compact: bool,
     /// Friend activity takes the right panel's place, so at most one of the
     /// Queue, Now Playing and Friend activity is open.
     pub show_friends_panel: bool,
@@ -1506,6 +1511,8 @@ impl App {
             show_now_playing_panel: false,
             now_playing_collapsed: false,
             sleep_timer: None,
+            fullscreen_swapped: false,
+            fullscreen_compact: false,
             show_friends_panel: false,
             friends: Loadable::NotLoaded,
             friends_in_flight: false,
@@ -13911,6 +13918,14 @@ impl App {
                 }
             }
             Action::SetSleepTimer(timer) => self.sleep_timer = timer,
+            Action::SwapFullscreenSides => self.fullscreen_swapped = !self.fullscreen_swapped,
+            Action::ToggleFullscreenCompact => {
+                self.fullscreen_compact = !self.fullscreen_compact;
+            }
+            Action::ToggleNativeFullscreen => {
+                let native = ctx.input(|input| input.viewport().fullscreen.unwrap_or(false));
+                ctx.send_viewport_cmd(egui::ViewportCommand::Fullscreen(!native));
+            }
             Action::CollapseNowPlayingPanel => {
                 self.show_now_playing_panel = false;
                 self.now_playing_collapsed = true;

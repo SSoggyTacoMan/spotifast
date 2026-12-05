@@ -10035,18 +10035,53 @@ mod tests {
         }
     }
 
-    /// The cover moves aside only once there are words: while lyrics load,
-    /// and when fetching them failed, it stays in the middle, the failure
-    /// with its retry beneath.
+    /// Swap sides moves the song to the right half and the words to the
+    /// left; compact mode puts the song above the words.
     #[cfg(feature = "demo")]
     #[test]
-    fn full_screen_lyrics_keep_the_cover_centred_until_there_are_words() {
-        let centred = |shapes: &[egui::epaint::ClippedShape], wanted: &str| {
+    fn full_screen_swaps_sides_and_goes_compact() {
+        let (ctx, mut app) = accessible_app("lyrics-swap-sides");
+        apply_flags(&mut app, None, Some("lyrics-words-fullscreen-view"));
+        let size = egui::vec2(1600.0, 900.0);
+        let title = |ctx: &egui::Context, app: &mut App| {
+            let mut found = None;
+            for _ in 0..4 {
+                found = view_frame_sized(ctx, app, Vec::new(), App::frame_ui, size)
+                    .into_iter()
+                    .find(|(text, _)| text == "Rosewood")
+                    .map(|(_, rect)| rect);
+            }
+            found.expect("the song is drawn")
+        };
+        assert!(
+            title(&ctx, &mut app).center().x < 800.0,
+            "the song starts on the left"
+        );
+        app.apply(Action::SwapFullscreenSides, &ctx);
+        assert!(
+            title(&ctx, &mut app).center().x > 800.0,
+            "and swaps to the right"
+        );
+        app.apply(Action::ToggleFullscreenCompact, &ctx);
+        let compact = title(&ctx, &mut app);
+        assert!(
+            compact.center().y < 400.0,
+            "compact puts it at the top: {compact:?}"
+        );
+        app.backend.shutdown();
+    }
+
+    /// While full screen's lyrics load, and when fetching them failed, the
+    /// song keeps its side and the note shows in the words' half, with the
+    /// retry beneath a failure.
+    #[cfg(feature = "demo")]
+    #[test]
+    fn full_screen_keeps_the_song_on_its_side_until_there_are_words() {
+        let in_half = |shapes: &[egui::epaint::ClippedShape], wanted: &str, right: bool| {
             shapes.iter().any(|shape| match &shape.shape {
-                // A centred label anchors at its middle, so measure what is
-                // drawn rather than where it starts.
                 egui::Shape::Text(text) if text.galley.job.text == wanted => {
-                    (shape.shape.visual_bounding_rect().center().x - 800.0).abs() < 3.0
+                    let x = shape.shape.visual_bounding_rect().center().x;
+                    if right { x > 800.0 } else { x < 800.0 }
                 }
                 _ => false,
             })
@@ -10058,7 +10093,7 @@ mod tests {
                 Some("Try again"),
             ),
         ] {
-            let (ctx, mut app) = accessible_app("lyrics-centred-while-loading");
+            let (ctx, mut app) = accessible_app("lyrics-song-side-while-loading");
             apply_flags(&mut app, None, Some("lyrics-fullscreen-view"));
             app.lyrics = state;
             let mut shapes = Vec::new();
@@ -10077,9 +10112,12 @@ mod tests {
                 output.textures_delta.clear();
                 shapes = output.shapes;
             }
-            assert!(centred(&shapes, "Rosewood"), "the title stays centred");
+            assert!(
+                in_half(&shapes, "Rosewood", false),
+                "the song keeps its side"
+            );
             if let Some(below) = below {
-                assert!(centred(&shapes, below), "{below} under the cover");
+                assert!(in_half(&shapes, below, true), "{below} in the words' half");
             }
             app.backend.shutdown();
         }
