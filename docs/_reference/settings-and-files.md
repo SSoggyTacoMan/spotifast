@@ -392,8 +392,8 @@ main fields are:
 | `system_theme_cache` | absent | Last accepted Omarchy palette for Follow system; retained across restarts |
 | `theme_pair` | absent | The themes Follow system uses in light and dark mode: `{"light": {"filename": "Catppuccin Latte.json", "palette": {...}}, "dark": {...}}`. Each `palette` is the last accepted copy of that file's colours. A missing side, or the whole field, is Spotifast's own Light or Dark; it is written only once you choose one |
 | `accent_from_art` | `true` | Tint pages with album art, and colour the player bar visualizer with the cover's colours |
-| `player_bar_vis` | `off` | Since 0.11.0: what moves behind the player bar while a song plays on this computer: `off`, `spectrum` or `waveform` |
-| `player_bar_vis_click` | `true` | Allow clicks on empty player bar space to cycle visualizer modes |
+| `player_bar_vis` | `off` | Kept so older files load; the player bar no longer draws a visualizer |
+| `player_bar_vis_click` | `true` | Kept so older files load; no longer used |
 | `visualizer_fps` | `60` | Frame rate of the player bar and mini player visualizers; `0` is uncapped. Half that out of focus, at most 30 while the system saves energy, none while the window is hidden. MilkDrop uses `milkdrop_fps` |
 | `library_sort` | `{}` | Per-section Library order overrides, since 0.8.0: `library`, `recently_played`, `name`, `recently_added`, `local`, or `spotify`, where supported |
 | `library_by_you` | `false` | Show only playlists owned by the signed-in account, alongside Liked Songs; applies only to the Playlists shelf |
@@ -436,8 +436,9 @@ main fields are:
 | `lyrics_glow` | `true` | Soft glow around the sung word, letters and interlude dots |
 | `lyrics_distance_blur` | `true` | Fade lines away from the sung line |
 | `lyrics_canvas` | `true` | Use the song's Spotify Canvas as the moving background, in the Now Playing panel, and in fullscreen; asked of Spotify, or Spicy Lyrics' Canvas service when Spotify does not answer |
+| `cover_ambience` | `true` | A soft glow of the cover's colours around the cover art in Now Playing and full screen |
 | `lyrics_offset_ms` | `0` | Shift lyrics timing, in milliseconds, -500 to 500 |
-| `lyrics_windowed_fullscreen` | `true` | Fill the app window instead of entering the system's full screen |
+| `lyrics_windowed_fullscreen` | `false` | Fill the app window instead of entering the system's full screen |
 | `lyrics_split_view` | `false` | Ignored; full screen no longer keeps the sidebar and Now Playing column. Kept so older settings files load |
 | `lyrics_now_playing_header` | `true` | Ignored; the Now Playing panel always shows the song above its lyrics card. Kept so older settings files load |
 | `lyrics_minimal_mode` | `false` | Fade away previous lines: keep the sung line and the lines ahead |

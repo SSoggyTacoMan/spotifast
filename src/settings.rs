@@ -216,7 +216,7 @@ impl LyricsStyle {
 }
 
 /// The lyrics defaults a settings file has taken.
-const LYRICS_DEFAULTS: u8 = 1;
+const LYRICS_DEFAULTS: u8 = 2;
 
 /// Whether a word split into syllables is filled as one word, from its first
 /// syllable to its last, or syllable by syllable as it sounds.
@@ -527,11 +527,15 @@ pub struct Settings {
     /// Playing column, and in fullscreen.
     #[serde(default = "default_true")]
     pub lyrics_canvas: bool,
+    /// A soft glow of the cover's colours around the cover art, as the
+    /// Cover Ambience extension draws it.
+    #[serde(default = "default_true")]
+    pub cover_ambience: bool,
     /// Timing offset in milliseconds, negative is early (-500..=500).
     #[serde(default)]
     pub lyrics_offset_ms: i32,
-    /// Expand fills the window instead of entering macOS native fullscreen.
-    #[serde(default = "default_true")]
+    /// Expand fills the window instead of entering the system's full screen.
+    #[serde(default)]
     pub lyrics_windowed_fullscreen: bool,
     /// No longer read: full screen no longer keeps the sidebar and Now
     /// Playing column. Kept so settings files that carry it still load.
@@ -743,8 +747,9 @@ impl Default for Settings {
             lyrics_glow: true,
             lyrics_distance_blur: true,
             lyrics_canvas: true,
+            cover_ambience: true,
             lyrics_offset_ms: 0,
-            lyrics_windowed_fullscreen: true,
+            lyrics_windowed_fullscreen: false,
             lyrics_split_view: false,
             lyrics_now_playing_header: true,
             lyrics_milkdrop: false,
@@ -828,6 +833,14 @@ impl Settings {
             return;
         }
         let fresh = Self::default();
+        if self.lyrics_defaults < 2 {
+            // Full screen became the system's own.
+            self.lyrics_windowed_fullscreen = fresh.lyrics_windowed_fullscreen;
+            if self.lyrics_defaults == 1 {
+                self.lyrics_defaults = LYRICS_DEFAULTS;
+                return;
+            }
+        }
         self.lyrics_syllable_merge = fresh.lyrics_syllable_merge;
         self.lyrics_seek_fade_compensation = fresh.lyrics_seek_fade_compensation;
         self.lyrics_refined_credits = fresh.lyrics_refined_credits;
@@ -1420,7 +1433,7 @@ mod tests {
         assert!(!encoded.contains("lyrics_dim"));
         std::fs::write(
             &path,
-            r#"{"lyrics_defaults": 1, "lyrics_syllable_merge": "full", "lyrics_style": "minimal"}"#,
+            r#"{"lyrics_defaults": 2, "lyrics_syllable_merge": "full", "lyrics_style": "minimal"}"#,
         )
         .unwrap();
         let current = Settings::load(&path);
@@ -1431,6 +1444,25 @@ mod tests {
         );
         assert_eq!(current.lyrics_style, LyricsStyle::Spring);
         std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    /// A profile from before full screen became the system's own takes the
+    /// new default once, keeping everything else it chose.
+    #[test]
+    fn full_screen_becomes_the_systems_own_once() {
+        let older: Settings = serde_json::from_str(
+            r#"{"lyrics_defaults": 1, "lyrics_windowed_fullscreen": true, "lyrics_font_size": 130}"#,
+        )
+        .unwrap();
+        let mut older = older;
+        older.adopt_lyrics_defaults();
+        assert!(!older.lyrics_windowed_fullscreen);
+        assert_eq!(older.lyrics_font_size, 130);
+        assert_eq!(older.lyrics_defaults, super::LYRICS_DEFAULTS);
+        let mut chosen = older.clone();
+        chosen.lyrics_windowed_fullscreen = true;
+        chosen.adopt_lyrics_defaults();
+        assert!(chosen.lyrics_windowed_fullscreen, "a later choice stays");
     }
 
     /// The old join-words switch becomes the matching merge mode, and files
