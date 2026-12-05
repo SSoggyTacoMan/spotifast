@@ -21,9 +21,9 @@ hero:
       link: https://github.com/crmne/spotifast
   image:
     src: /screenshot.png
-    alt: "Spotifast Home with the playlist library, recommendations, queue, and player visible"
-    width: 2018
-    height: 1198
+    alt: "Spotifast Home with the Now Playing panel, Canvas and lyrics card open beside the playlist library and player"
+    width: 1920
+    height: 1200
 
 features:
   - icon: ⚡
@@ -38,6 +38,11 @@ features:
   - icon: 📚
     title: Library and search
     details: Browse playlists, Liked Songs, albums, artists, and podcasts. Search the catalogue and edit playlists you own.
+  - icon: 🎤
+    title: Lyrics
+    details: Spicy Lyrics' Now Playing panel, word-synced motion, Spotify Canvas and Kawarp backgrounds, with a Lyrics view, full screen, an Up next page and its own settings window.
+    link: /using-spotifast/#lyrics
+    link_text: Open the lyrics guide
   - icon: 🎨
     title: Themes
     details: Choose light, dark, or your own colours. On Omarchy, Spotifast can follow your desktop theme as it changes, while the music keeps playing.
@@ -121,6 +126,33 @@ Watch them run, with MilkDrop inside, in the 0.17 film:
 <video class="skins-showcase skins-film" controls playsinline preload="none" poster="/assets/images/skins-0-17-poster.jpg" aria-label="Spotifast 0.17 in 31 seconds: Spotifast Tall and Wide, the Winamp skin and three classic Windows Media Player skins, all running MilkDrop, then MilkDrop behind lyrics and alone">
   <source src="/assets/videos/skins-0-17.mp4" type="video/mp4">
 </video>
+
+## Lyrics, with Spicy's motion
+
+The lyrics renderer is a native port of Spicy Lyrics Mobile, not a web view.
+**Now playing** opens beside every page with the cover, the song, Spicy's
+frosted lyrics card over Kawarp, and Next up and About the artist underneath.
+The microphone button, or **L**, opens the Lyrics view, where the words fill
+the window beside the panel. **F** opens full screen, with the cover and player
+on one side and the words or Up next on the other.
+
+Spotify lyrics, Spicy Lyrics (with a key), AMLL, Unison, lrc.red, NetEase and
+LRCLIB answer in turn. Word-synced words fill as they are sung, with Spring and
+Bloom motion, held letters, glow, distance blur, background vocals, duets and
+interlude dots.
+Spotify Canvas fills the Now Playing panel and the song's half of full screen;
+Kawarp, the artist's image, the cover, the cover's colours or none fill the
+Lyrics view. The gear opens every lyrics setting, and the panel's More menu
+holds a sleep timer for a set time, the end of the song or three more songs.
+[Read the lyrics guide](/using-spotifast/#lyrics).
+
+<div class="skins-gallery">
+  <img src="/assets/images/lyrics-view.png" alt="The Lyrics view with the Now playing panel, Spotify Canvas and Up next beside it" width="1600" height="1028" loading="lazy">
+</div>
+
+<div class="skins-gallery">
+  <img src="/assets/images/lyrics-fullscreen.png" alt="Full screen lyrics with the cover, player dock, controls pill and words" width="1600" height="1028" loading="lazy">
+</div>
 
 ## MilkDrop with more than 10,000 presets
 
