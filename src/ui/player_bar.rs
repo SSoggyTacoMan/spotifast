@@ -26,7 +26,14 @@ pub(crate) fn end_tint_session(ctx: &egui::Context) {
 
 pub fn show(app: &mut App, ui: &mut egui::Ui) {
     let palette = app.palette;
-    let fill = eased_fill(ui.ctx(), palette.panel, app.now_playing_tint());
+    // With Cover Ambience on, the card carries the art's colour; tinting the
+    // whole bar as well stacks two washes of the same colour.
+    let tint = if app.settings.cover_ambience {
+        None
+    } else {
+        app.now_playing_tint()
+    };
+    let fill = eased_fill(ui.ctx(), palette.panel, tint);
     egui::Panel::bottom("player-bar")
         .exact_size(theme::PLAYER_BAR_HEIGHT)
         .resizable(false)
@@ -48,16 +55,9 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
             let side = (width * 0.3).clamp(200.0, 420.0);
             let cy = rect.center().y;
             let left = Rect::from_min_max(rect.min, pos2(rect.left() + side, rect.bottom()));
-            // The card wraps the cover with 8 points around it, as the
-            // extension's rounded ambience does.
-            cover_ambience(
-                app,
-                ui,
-                Rect::from_min_max(
-                    pos2(left.left() - 4.0, cy - 36.0),
-                    pos2(left.right() - 8.0, cy + 36.0),
-                ),
-            );
+            // The card sits under the cover and words, but its width is only
+            // known once they are laid out, so its slot is reserved first.
+            let ambience_slot = ui.painter().add(egui::Shape::Noop);
             let center = Rect::from_min_max(
                 pos2(rect.left() + side, rect.top()),
                 pos2(rect.right() - side, rect.bottom()),
@@ -66,7 +66,16 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
             // egui's cross-axis centring is unreliable across nested layouts of
             // mixed heights, so each region is placed in an explicit band that
             // is sized to its content and centred on the bar's midline.
-            now_playing_block(app, ui, left, now.as_ref());
+            let content_right = now_playing_block(app, ui, left, now.as_ref());
+            // The card wraps the cover, words and save button with 8 points
+            // around them, as the extension's rounded ambience does.
+            let card = Rect::from_min_max(
+                pos2(left.left() - 4.0, cy - 36.0),
+                pos2((content_right + 12.0).min(left.right() - 8.0), cy + 36.0),
+            );
+            if let Some(shape) = cover_ambience(app, ui, card) {
+                ui.painter().set(ambience_slot, shape);
+            }
 
             transport(app, ui, now.as_ref(), center);
 
@@ -85,9 +94,9 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
 /// Cover Ambience: a rounded card around the cover and title, the cover's
 /// colour glowing in from its left edge and fading across it, as the
 /// extension draws it.
-fn cover_ambience(app: &App, ui: &egui::Ui, card: Rect) {
+fn cover_ambience(app: &App, ui: &egui::Ui, card: Rect) -> Option<egui::Shape> {
     if !app.settings.cover_ambience {
-        return;
+        return None;
     }
     let colour = app
         .now_playing_art_colours()
@@ -109,10 +118,10 @@ fn cover_ambience(app: &App, ui: &egui::Ui, card: Rect) {
     let shown =
         Color32::from_rgba_premultiplied(ease("r", r), ease("g", g), ease("b", b), ease("a", a));
     if shown.a() == 0 || card.width() < 40.0 {
-        return;
+        return None;
     }
     let far = shown.gamma_multiply(0.08);
-    ui.painter().add(rounded_gradient(card, 12.0, shown, far));
+    Some(rounded_gradient(card, 12.0, shown, far))
 }
 
 /// A rounded rectangle filled left to right from `left` to `right`. A linear
@@ -179,7 +188,14 @@ fn eased_fill(ctx: &egui::Context, panel: Color32, tint: Option<Color32>) -> Col
     }
 }
 
-fn now_playing_block(app: &mut App, ui: &mut egui::Ui, region: Rect, now: Option<&NowPlaying>) {
+/// Draws the cover, title and save button; returns the right edge of what it
+/// drew.
+fn now_playing_block(
+    app: &mut App,
+    ui: &mut egui::Ui,
+    region: Rect,
+    now: Option<&NowPlaying>,
+) -> f32 {
     let palette = app.palette;
     let cy = region.center().y;
     let cover_rect = Rect::from_min_size(pos2(region.left() + 4.0, cy - 28.0), Vec2::splat(56.0));
@@ -209,7 +225,7 @@ fn now_playing_block(app: &mut App, ui: &mut egui::Ui, region: Rect, now: Option
             theme::regular(12.0),
             palette.dim,
         );
-        return;
+        return text_ui.min_rect().right();
     };
 
     super::widgets::playing_cover(
@@ -363,7 +379,9 @@ fn now_playing_block(app: &mut App, ui: &mut egui::Ui, region: Rect, now: Option
         }
     }
 
-    if !now.is_episode {
+    if now.is_episode {
+        text_left + displayed_text_width
+    } else {
         // Sit the button just past the actual text, not at the region's far
         // edge, so it stays visually attached to the title.
         let heart_x = (text_left + displayed_text_width + 21.0).min(region.right() - 21.0);
@@ -381,6 +399,7 @@ fn now_playing_block(app: &mut App, ui: &mut egui::Ui, region: Rect, now: Option
             LIKED_POPUP_ID,
             17.0,
         );
+        heart_rect.right()
     }
 }
 
