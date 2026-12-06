@@ -661,28 +661,7 @@ fn rail_contents(app: &mut App, ui: &mut egui::Ui) {
     let locale = app.locale;
     let page = app.page().clone();
     ui.add_space(4.0);
-    if rail_button(
-        ui,
-        &palette,
-        Icon::House,
-        page == Page::Home,
-        &gettext(locale, "Home"),
-    )
-    .clicked()
-    {
-        app.actions.push(Action::Open(Page::Home));
-    }
-    if rail_button(
-        ui,
-        &palette,
-        Icon::Search,
-        page == Page::Search,
-        &gettext(locale, "Search"),
-    )
-    .clicked()
-    {
-        app.actions.push(Action::FocusSearch);
-    }
+    // Home and Search live in the top bar, beside the search field.
     if rail_button(
         ui,
         &palette,
@@ -1196,74 +1175,14 @@ fn playlist_entry(
     }
 }
 
-fn nav_row(
-    ui: &mut egui::Ui,
-    palette: &Palette,
-    icon: Icon,
-    label: &str,
-    active: bool,
-) -> egui::Response {
-    let (rect, response) = ui.allocate_exact_size(vec2(ui.available_width(), 40.0), Sense::click());
-    if ui.is_rect_visible(rect) {
-        let color = if active || response.hovered() {
-            palette.text
-        } else {
-            palette.secondary
-        };
-        let icon_rect =
-            Rect::from_center_size(pos2(rect.left() + 22.0, rect.center().y), Vec2::splat(22.0));
-        icon.image(color, 22.0).paint_at(ui, icon_rect);
-        ui.painter().text(
-            pos2(rect.left() + 46.0, rect.center().y),
-            egui::Align2::LEFT_CENTER,
-            label,
-            theme::bold(15.0),
-            color,
-        );
-    }
-    response.widget_info(|| {
-        egui::WidgetInfo::selected(egui::WidgetType::Button, ui.is_enabled(), active, label)
-    });
-    theme::focus_ring(ui, &response);
-    response
-}
-
-/// Draw Library navigation, shelf controls, search, and the visible rows.
+/// Draw the Library: shelf controls, its search, and the visible rows.
 /// Playlist ownership and text filters are applied before ordering and pin placement.
 fn contents(app: &mut App, ui: &mut egui::Ui, grid_art: Option<Rect>) {
     let palette = app.palette;
-    let page = app.page().clone();
     let locale = app.locale;
+    // Home and Search live in the top bar, beside the search field, so the
+    // Library starts at the top of the sidebar.
     ui.add_space(4.0);
-    if nav_row(
-        ui,
-        &palette,
-        Icon::House,
-        &gettext(locale, "Home"),
-        page == Page::Home,
-    )
-    .clicked()
-    {
-        app.actions.push(Action::Open(Page::Home));
-    }
-    if nav_row(
-        ui,
-        &palette,
-        Icon::Search,
-        &gettext(locale, "Search"),
-        page == Page::Search,
-    )
-    .clicked()
-    {
-        app.actions.push(Action::FocusSearch);
-    }
-    ui.add_space(10.0);
-    ui.painter().hline(
-        ui.max_rect().x_range().shrink(4.0),
-        ui.cursor().top(),
-        egui::Stroke::new(1.0, palette.outline),
-    );
-    ui.add_space(10.0);
 
     let filter_id = egui::Id::new("sidebar-filter");
     let mut filter = ui
@@ -1277,41 +1196,25 @@ fn contents(app: &mut App, ui: &mut egui::Ui, grid_art: Option<Rect>) {
     let mut focus_search = false;
 
     ui.horizontal(|ui| {
-        ui.add_space(6.0);
-        theme::icon(ui, Icon::Library, 22.0, palette.secondary);
         ui.add_space(2.0);
+        // Spotify's Library heading folds the sidebar to its cover rail;
+        // the rail's own Library button opens it again.
+        if theme::icon_button(
+            ui,
+            Icon::Library,
+            22.0,
+            palette.secondary,
+            palette.text,
+            &gettext(locale, "Collapse to cover rail"),
+        )
+        .clicked()
+        {
+            app.actions.push(Action::SetSidebarRail(true));
+        }
         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
             ui.spacing_mut().item_spacing.x = 2.0;
-            if theme::icon_button(
-                ui,
-                Icon::X,
-                16.0,
-                palette.secondary,
-                palette.text,
-                super::keys::platform_shortcut(
-                    &gettext(locale, "Hide sidebar (Ctrl+B)"),
-                    &gettext(locale, "Hide sidebar (Cmd+B)"),
-                ),
-            )
-            .clicked()
-            {
-                app.actions.push(Action::ToggleSidebar);
-            }
-            // Folding to the rail is a second way out; keep it only where
-            // the heading still has room beside it.
-            if ui.available_width() >= 180.0
-                && theme::icon_button(
-                    ui,
-                    Icon::PanelLeft,
-                    16.0,
-                    palette.secondary,
-                    palette.text,
-                    &gettext(locale, "Collapse to cover rail"),
-                )
-                .clicked()
-            {
-                app.actions.push(Action::SetSidebarRail(true));
-            }
+            // No close button: the Library icon folds the sidebar to its
+            // rail, and the top bar's sidebar button or Cmd+B hides it.
             let grid = app.settings.sidebar_grid;
             let (icon, label) = if grid {
                 (Icon::LayoutList, gettext(locale, "Show as list"))

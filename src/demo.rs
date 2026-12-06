@@ -1833,6 +1833,13 @@ pub fn apply_flags(app: &mut App, page: Option<&str>, show: Option<&str>) {
                     ..Default::default()
                 }));
             }
+            // The list under the top bar's search field, with matches for
+            // the demo query or, with the field empty, recent searches.
+            "search-dropdown" => app.search.focus_requested = true,
+            "search-dropdown-recent" => {
+                app.search.query.clear();
+                app.search.focus_requested = true;
+            }
             "shortcuts" => app.dialog = Some(Dialog::Shortcuts),
             "premium" => app.dialog = Some(Dialog::PremiumNeeded),
             "edit" => {
@@ -2955,8 +2962,8 @@ mod tests {
             app.locale = locale;
             accessible_frame(&ctx, &mut app, vec![]);
             let tree = accessible_frame(&ctx, &mut app, vec![]);
+            // Home sits in the top bar, right before the search field.
             let home = accessible_node(&tree, &gettext(locale, "Home"), Role::Button);
-            let search = accessible_node(&tree, &gettext(locale, "Search"), Role::Button);
             accessible_node(&tree, &gettext(locale, "Create a playlist"), Role::Button);
             accessible_node(&tree, &gettext(locale, "Albums"), Role::Button);
             accessible_node(&tree, &gettext(locale, "Artists"), Role::Button);
@@ -2966,12 +2973,15 @@ mod tests {
                 &mut app,
                 vec![accessible_action(home, AccessibleAction::Focus, None)],
             );
-            let tree = accessible_frame(
+            accessible_frame(
                 &ctx,
                 &mut app,
                 vec![keyboard(egui::Key::Tab, egui::Modifiers::NONE)],
             );
-            assert_eq!(tree.focus, search, "Tab order must survive translation");
+            assert!(
+                ctx.memory(|memory| memory.has_focus(egui::Id::new("global-search"))),
+                "Tab order must survive translation"
+            );
             accessible_frame(
                 &ctx,
                 &mut app,
@@ -4459,11 +4469,114 @@ mod tests {
             ctx.memory(|memory| memory.has_focus(egui::Id::new("global-search"))),
             "the field stays ready for the next query"
         );
-        // Typing a new query still goes to the search page.
+        // Typing a new query drops the list under the field and stays on
+        // the page; Enter opens the Search page.
         accessible_frame(&ctx, &mut app, vec![egui::Event::Text("Rework".into())]);
         accessible_frame(&ctx, &mut app, vec![]);
         assert_eq!(app.search.query, "Rework");
+        assert!(matches!(app.page(), Page::Home));
+        assert!(crate::ui::search_dropdown::DropdownState::load(&ctx).open);
+        accessible_frame(
+            &ctx,
+            &mut app,
+            vec![keyboard(egui::Key::Enter, egui::Modifiers::NONE)],
+        );
+        accessible_frame(&ctx, &mut app, vec![]);
         assert!(matches!(app.page(), Page::Search));
+        assert_eq!(app.search.committed, "Rework");
+        assert!(!crate::ui::search_dropdown::DropdownState::load(&ctx).open);
+        app.backend.shutdown();
+    }
+
+    /// Clicking the field drops recent searches under it, and a row opens
+    /// the Search page for that query. Cmd+F does the same without leaving
+    /// the page.
+    #[test]
+    fn the_search_field_drops_recent_searches_and_keeps_the_page() {
+        let (ctx, mut app) = accessible_app("search-dropdown-recent");
+        app.open(Page::Home);
+        app.search.query.clear();
+        accessible_frame(&ctx, &mut app, vec![]);
+        accessible_frame(
+            &ctx,
+            &mut app,
+            vec![egui::Event::Key {
+                key: egui::Key::F,
+                physical_key: None,
+                pressed: true,
+                repeat: false,
+                modifiers: egui::Modifiers::COMMAND,
+            }],
+        );
+        accessible_frame(&ctx, &mut app, vec![]);
+        let tree = accessible_frame(&ctx, &mut app, vec![]);
+        assert!(matches!(app.page(), Page::Home), "Cmd+F keeps the page");
+        assert!(crate::ui::search_dropdown::DropdownState::load(&ctx).open);
+        // Down picks the first recent search, Enter runs it.
+        accessible_node(&tree, "Khruangbin", egui::accesskit::Role::Button);
+        accessible_frame(
+            &ctx,
+            &mut app,
+            vec![keyboard(egui::Key::ArrowDown, egui::Modifiers::NONE)],
+        );
+        accessible_frame(
+            &ctx,
+            &mut app,
+            vec![keyboard(egui::Key::Enter, egui::Modifiers::NONE)],
+        );
+        accessible_frame(&ctx, &mut app, vec![]);
+        assert!(matches!(app.page(), Page::Search));
+        assert_eq!(app.search.query, "Khruangbin");
+        // The Search page shows its own results, so the list is gone.
+        assert!(!crate::ui::search_dropdown::DropdownState::load(&ctx).open);
+        app.backend.shutdown();
+    }
+
+    /// A song row in the list under the search field links its artist: the
+    /// link opens the artist's page and closes the list. Its cover plays it
+    /// and the + saves it, each without closing the list.
+    #[cfg(feature = "demo")]
+    #[test]
+    fn the_search_dropdown_links_artists_and_offers_play_and_save() {
+        use egui::accesskit::{Action as AccessibleAction, Role};
+        let (ctx, mut app) = accessible_app("search-dropdown-row-controls");
+        app.open(Page::Home);
+        crate::demo::apply_flags(&mut app, None, Some("search-dropdown"));
+        for _ in 0..4 {
+            accessible_frame(&ctx, &mut app, vec![]);
+        }
+        let tree = accessible_frame(&ctx, &mut app, vec![]);
+        assert!(crate::ui::search_dropdown::DropdownState::load(&ctx).open);
+        // The highest Bonobo link is the first song's, under the field; the
+        // player bar's is at the bottom of the window.
+        let link = tree
+            .nodes
+            .iter()
+            .filter(|(_, node)| node.label() == Some("Bonobo") && node.role() == Role::Link)
+            .min_by(|(_, a), (_, b)| {
+                let top = |node: &egui::accesskit::Node| node.bounds().map_or(f64::MAX, |r| r.y0);
+                top(a).total_cmp(&top(b))
+            })
+            .expect("a song row links its artist")
+            .0;
+        let plays = tree
+            .nodes
+            .iter()
+            .filter(|(_, node)| node.label() == Some("Play") && node.role() == Role::Button)
+            .count();
+        assert!(plays >= 2, "each match's cover offers Play");
+        accessible_frame(
+            &ctx,
+            &mut app,
+            vec![accessible_action(link, AccessibleAction::Click, None)],
+        );
+        accessible_frame(&ctx, &mut app, vec![]);
+        assert!(
+            matches!(app.page(), Page::Artist(_)),
+            "the artist link opens the artist: {:?}",
+            app.page()
+        );
+        assert!(!crate::ui::search_dropdown::DropdownState::load(&ctx).open);
         app.backend.shutdown();
     }
 
@@ -9541,9 +9654,10 @@ mod tests {
             view_frame_sized(&ctx, &mut app, Vec::new(), App::frame_ui, size);
         }
         let painted = view_frame_sized(&ctx, &mut app, Vec::new(), App::frame_ui, size);
+        // Home and Search sit in the top bar now; the Library heading
+        // shows the sidebar stayed.
         for text in [
-            "Home",
-            "Search",
+            "Library",
             "Next up",
             "But the night is wide and the road is long",
         ] {

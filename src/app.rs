@@ -9916,11 +9916,34 @@ impl App {
                 self.search.catalogue_pending = false;
                 match result {
                     Ok(results) => {
+                        // The top artist, album and playlist too: the list
+                        // under the search field offers to save each.
                         let uris = results
                             .tracks
                             .iter()
                             .flat_map(|page| page.items.iter())
                             .map(|track| track.uri.clone())
+                            .chain(
+                                results
+                                    .artists
+                                    .as_ref()
+                                    .and_then(|page| page.items.first())
+                                    .map(|artist| artist.uri.clone()),
+                            )
+                            .chain(
+                                results
+                                    .albums
+                                    .as_ref()
+                                    .and_then(|page| page.items.first())
+                                    .map(|album| album.uri.clone()),
+                            )
+                            .chain(
+                                results
+                                    .playlists
+                                    .as_ref()
+                                    .and_then(|page| page.items.first())
+                                    .map(|playlist| playlist.uri.clone()),
+                            )
                             .collect();
                         self.request_contains(uris);
                         self.remember_search(&query);
@@ -13797,12 +13820,9 @@ impl App {
             }
             Action::SetSearchFilter(filter) => self.search.filter = filter,
             Action::SetTopPeriod(period) => self.set_top_period(period),
-            Action::FocusSearch => {
-                self.search.focus_requested = true;
-                if !matches!(self.page(), Page::Search) {
-                    self.open(Page::Search);
-                }
-            }
+            // The top bar focuses its field and drops its list under it;
+            // the page stays until Enter or a row says where to go.
+            Action::FocusSearch => self.search.focus_requested = true,
             Action::LoadMore(page) => self.load_more(page),
             Action::LoadWindow { page, position } => self.load_window(page, position),
             Action::RetryWindow(page) => self.retry_window(page),

@@ -20,6 +20,7 @@ mod prerelease;
 pub mod queue;
 pub mod radio;
 pub mod search;
+pub mod search_dropdown;
 pub mod settings;
 pub mod show;
 pub mod sidebar;

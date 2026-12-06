@@ -42,8 +42,11 @@ const RIGHT_CONTROLS_WIDTH: f32 =
     super::widgets::PAGE_PADDING + AVATAR_SIZE + 4.0 + 3.0 * ICON_BUTTON_SIZE + 3.0 * ITEM_SPACING;
 
 /// What precedes the field until the bar has drawn once: the page padding,
-/// the back and forward buttons and the gaps after them.
-const LEAD_GUESS: f32 = super::widgets::PAGE_PADDING + 2.0 * 32.0 + 3.0 * ITEM_SPACING + 8.0;
+/// the back, forward and Home buttons and the gaps after them.
+const LEAD_GUESS: f32 =
+    super::widgets::PAGE_PADDING + 2.0 * 32.0 + HOME_SIZE + 4.0 * ITEM_SPACING + 8.0;
+/// The round Home button left of the search field, as tall as the field.
+const HOME_SIZE: f32 = 34.0;
 /// A badge collapsed to its icon: a square as tall as its 12.5 pt label.
 const BADGE_CHIP: f32 = 15.0 + BADGE_PADDING_Y;
 
@@ -194,6 +197,139 @@ fn nav_button(
     }
 }
 
+/// The round Home button beside the search field.
+fn home_button(ui: &mut egui::Ui, palette: &Palette, active: bool, label: &str) -> egui::Response {
+    let (rect, response) = ui.allocate_exact_size(Vec2::splat(HOME_SIZE), Sense::click());
+    response.widget_info(|| {
+        egui::WidgetInfo::selected(egui::WidgetType::Button, ui.is_enabled(), active, label)
+    });
+    if ui.is_rect_visible(rect) {
+        let fill = if response.hovered() || response.has_focus() {
+            palette.surface_hover
+        } else {
+            palette.surface
+        };
+        ui.painter()
+            .circle_filled(rect.center(), HOME_SIZE / 2.0, fill);
+        let color = if active || response.hovered() {
+            palette.text
+        } else {
+            palette.secondary
+        };
+        theme::paint_icon(ui, Icon::House, rect, 20.0, color);
+    }
+    theme::focus_ring(ui, &response);
+    response.on_hover_text(label)
+}
+
+/// Open, steer and close the list under the search field.
+///
+/// Focusing the field or typing in it opens the list; Escape, focus leaving
+/// the field, a press outside both, or choosing a row closes it. Up and Down pick a row and
+/// Enter chooses it; with no row picked, Enter opens the Search page for
+/// what was typed. The Search page shows its own results live, so the list
+/// stays away there.
+fn dropdown(
+    app: &mut App,
+    ui: &mut egui::Ui,
+    id: egui::Id,
+    response: &egui::Response,
+    field: egui::Rect,
+    typed: bool,
+) {
+    use super::search_dropdown::{self, DropdownState};
+    let ctx = ui.ctx().clone();
+    let mut state = DropdownState::load(&ctx);
+    let on_search_page = matches!(app.page(), Page::Search);
+    if response.gained_focus() || typed {
+        state.open = true;
+    }
+    if typed {
+        state.highlight = None;
+    }
+    let (pressed_at, key_enter, escape, down, up) = ctx.input(|input| {
+        (
+            input
+                .pointer
+                .any_pressed()
+                .then(|| input.pointer.interact_pos())
+                .flatten(),
+            input.key_pressed(egui::Key::Enter),
+            input.key_pressed(egui::Key::Escape),
+            input.key_pressed(egui::Key::ArrowDown),
+            input.key_pressed(egui::Key::ArrowUp),
+        )
+    });
+    // The field gives up focus on Enter. When focus moved to another widget
+    // instead, `lost_focus` can arrive a frame late, with that widget's own
+    // Enter: that one is not a submission.
+    let enter = key_enter && ctx.memory(|memory| memory.focused().is_none());
+    let in_list = pressed_at.is_some_and(|at| state.rect.is_some_and(|rect| rect.contains(at)));
+    let outside = pressed_at.is_some_and(|at| !field.contains(at)) && !in_list;
+    // Focus leaving the field closes the list, unless it left because a row
+    // is being pressed: the click lands when the button comes up. Enter
+    // also takes focus away, and is handled below.
+    let focus_left = response.lost_focus() && !in_list && !enter;
+    if outside || focus_left || on_search_page {
+        state.close();
+    }
+    let rows = search_dropdown::rows(app, &mut state);
+    if state.open && response.has_focus() && !rows.is_empty() {
+        let last = rows.len() - 1;
+        if down {
+            state.highlight = Some(state.highlight.map_or(0, |row| (row + 1).min(last)));
+        }
+        if up {
+            state.highlight = state.highlight.and_then(|row| row.checked_sub(1));
+        }
+    }
+    let mut chosen = None;
+    if response.lost_focus() && enter {
+        // Enter on a picked row chooses it; otherwise it opens the full
+        // Search page for the query, which a link answers with its page.
+        chosen = Some(
+            state
+                .highlight
+                .filter(|_| state.open)
+                .and_then(|row| rows.get(row))
+                .map_or_else(
+                    || Action::Search(app.search.query.clone()),
+                    |row| row.action(),
+                ),
+        );
+    }
+    if response.has_focus() && escape {
+        response.surrender_focus();
+        state.close();
+    }
+    if state.open && chosen.is_none() {
+        match search_dropdown::show(app, &ctx, field, &rows, &mut state) {
+            Some(search_dropdown::Pick::Row(row)) => chosen = Some(rows[row].action()),
+            Some(search_dropdown::Pick::Control {
+                action,
+                close: true,
+            }) => chosen = Some(action),
+            // Play and + leave the list open, and the field ready to type.
+            Some(search_dropdown::Pick::Control {
+                action,
+                close: false,
+            }) => {
+                app.actions.push(action);
+                ctx.memory_mut(|memory| memory.request_focus(id));
+            }
+            None => {}
+        }
+    } else {
+        state.rect = None;
+    }
+    if let Some(action) = chosen {
+        state.close();
+        ctx.memory_mut(|memory| memory.surrender_focus(id));
+        app.actions.push(action);
+    }
+    state.store(&ctx);
+}
+
 pub fn show(app: &mut App, ui: &mut egui::Ui) {
     let palette = app.palette;
     let locale = app.locale;
@@ -252,11 +388,6 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
                     app.actions.push(Action::ToggleSidebar);
                 }
                 ui.add_space(2.0);
-            }
-            if !app.settings.sidebar_visible
-                && nav_button(ui, &palette, Icon::House, true, &gettext(locale, "Home")).clicked()
-            {
-                app.actions.push(Action::Open(Page::Home));
             }
             if nav_button(
                 ui,
@@ -344,6 +475,19 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
                     0.0
                 };
 
+            // Home sits right before the field, as in Spotify, rather than at
+            // the top of the sidebar.
+            if home_button(
+                ui,
+                &palette,
+                matches!(app.page(), Page::Home),
+                &gettext(locale, "Home"),
+            )
+            .clicked()
+            {
+                app.actions.push(Action::Open(Page::Home));
+            }
+
             let search_room = (ui.available_width() - window_controls.topbar_width).max(0.0);
             // What sits before the field: the page padding, the navigation
             // buttons, and any window buttons. The panels beside the page
@@ -372,10 +516,14 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
                     state.store(ui.ctx(), id);
                 }
                 ui.memory_mut(|memory| memory.request_focus(id));
+                let mut dropdown = super::search_dropdown::DropdownState::load(ui.ctx());
+                dropdown.open = true;
+                dropdown.store(ui.ctx());
             }
             let selected = egui::TextEdit::load_state(ui.ctx(), id)
                 .and_then(|state| state.cursor.char_range())
                 .is_some_and(|range| !range.is_empty());
+            let field_left = ui.cursor().left();
             let response = super::widgets::search_field(
                 ui,
                 &palette,
@@ -385,30 +533,21 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
                 &gettext(locale, "What do you want to play?"),
                 search_width,
             );
-            // Clear empties the field and hands it focus in the same frame.
-            // Neither should leave the page: only typing a query does.
-            let cleared = app.search.query.is_empty() && !before.is_empty();
-            if response.gained_focus() && !cleared && !matches!(app.page(), Page::Search) {
-                app.actions.push(Action::Open(Page::Search));
-            }
-            if app.search.query != before {
+            let typed = app.search.query != before;
+            if typed {
                 // Typing over a selection, or emptying the field, starts a
                 // new query rather than editing the last one.
                 if selected || app.search.query.is_empty() {
                     app.actions.push(Action::EndSearchRun);
                 }
                 app.search.typed_at = Some(std::time::Instant::now());
-                if !cleared && !matches!(app.page(), Page::Search) {
-                    app.actions.push(Action::Open(Page::Search));
-                }
             }
-            if response.lost_focus() && ui.input(|input| input.key_pressed(egui::Key::Enter)) {
-                let query = app.search.query.clone();
-                app.actions.push(Action::Search(query));
-            }
-            if response.has_focus() && ui.input(|input| input.key_pressed(egui::Key::Escape)) {
-                response.surrender_focus();
-            }
+            // The whole pill, icon included: the response is the text alone.
+            let field = egui::Rect::from_x_y_ranges(
+                field_left..=field_left + search_width,
+                response.rect.y_range(),
+            );
+            dropdown(app, ui, id, &response, field, typed);
 
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                 ui.add_space(window_controls.topbar_width);
