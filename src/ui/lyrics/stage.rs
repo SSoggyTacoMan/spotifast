@@ -411,6 +411,15 @@ pub fn show(
         &|i| sweeps.get(i).cloned().flatten(),
         reduced_motion,
     );
+    // The view's own fade, as when full screen crossfades the words with Up
+    // Next: the glyphs go through a paint callback that egui's opacity does
+    // not reach, so it scales every line here instead.
+    let fade = ui.opacity();
+    if fade < 1.0 {
+        for anim in &mut stage.anims {
+            anim.opacity *= fade;
+        }
+    }
     let anims = &stage.anims;
 
     // Where each line is, interludes opening and background vocals folding.

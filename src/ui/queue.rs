@@ -2,7 +2,7 @@
 
 use std::sync::Arc;
 
-use egui::{Align, Frame, Layout, Margin, Rect, UiBuilder};
+use egui::{Align, Layout, Rect, UiBuilder};
 
 use crate::api::models::PlayableItem;
 use crate::app::App;
@@ -34,7 +34,14 @@ pub fn page(app: &mut App, ui: &mut egui::Ui) {
     contents(app, ui, false);
 }
 
+/// The Queue panel, open.
+#[cfg(test)]
 pub fn side_panel(app: &mut App, ui: &mut egui::Ui) {
+    sliding_side_panel(app, ui, true);
+}
+
+/// The Queue panel, sliding in as `open` turns on and out as it turns off.
+pub fn sliding_side_panel(app: &mut App, ui: &mut egui::Ui, open: bool) {
     let palette = app.palette;
     let fit = super::yielding_panel(
         ui.ctx(),
@@ -48,91 +55,94 @@ pub fn side_panel(app: &mut App, ui: &mut egui::Ui) {
         .default_size(app.settings.queue_width)
         .size_range(fit.range.clone())
         .show_separator_line(false)
-        .frame(
-            Frame::new()
-                .fill(palette.panel)
-                .inner_margin(Margin::symmetric(12, 12)),
-        );
-    let response = panel.show(ui, |ui| {
-        let window_controls = super::window_controls_reservation(
-            ui.ctx(),
-            app.show_queue_panel,
-            app.show_now_playing_panel,
-            ui.available_width(),
-        );
-        ui.add_space(window_controls.queue_top);
-        // Measure buttons first and give the remaining width to the chips.
-        // Without `shrink_left`, wrapped chips can overlap the close button.
-        let tab = app.queue_tab;
-        let offer_save = tab == QueueTab::Queue && !app.queue_playlist_uris().is_empty();
-        let mut picked = None;
-        let mut close = false;
-        let mut save = false;
-        egui::Sides::new().shrink_left().show(
-            ui,
-            |ui| {
-                ui.add_space(4.0);
-                picked = widgets::chips(
-                    ui,
-                    &palette,
-                    &[
-                        (QueueTab::Queue, &gettext(app.locale, "Queue")),
-                        (QueueTab::Recents, &gettext(app.locale, "Recent")),
-                    ],
-                    tab,
-                );
-            },
-            |ui| {
-                close = theme::icon_button(
-                    ui,
-                    Icon::X,
-                    18.0,
-                    palette.secondary,
-                    palette.text,
-                    &gettext(app.locale, "Close"),
-                )
-                .clicked();
-                save = save_button(ui, &palette, offer_save, app.locale);
-            },
-        );
-        if let Some(tab) = picked {
-            app.actions.push(Action::SetQueueTab(tab));
-        }
-        if close {
-            app.actions.push(Action::ToggleQueuePanel);
-        }
-        if save {
-            app.actions.push(Action::SaveQueueAsPlaylist);
-        }
-        ui.add_space(8.0);
-        // Lazy load recents when tab becomes visible.
-        if app.queue_tab == QueueTab::Recents
-            && !app.recents.loading
-            && !app.recents.complete
-            && app.recents.items.is_empty()
-            && app.recents.error.is_none()
-        {
-            app.actions.push(Action::LoadMoreRecents);
-        }
-        crate::autoscroll::show(
-            ui,
-            egui::ScrollArea::vertical()
-                .id_salt("queue-panel-scroll")
-                .auto_shrink([false, false])
-                // Keep rows and headings clear of the scroll bar.
-                .content_margin(egui::Margin {
-                    left: 0,
-                    right: 12,
-                    top: 0,
-                    bottom: 0,
-                }),
-            egui::Vec2b::new(false, true),
-            |ui| match app.queue_tab {
-                QueueTab::Queue => contents(app, ui, true),
-                QueueTab::Recents => recents_contents(app, ui),
-            },
-        );
-    });
+        .frame(super::side_panel_frame(palette.window, 12));
+    let mut shown = open;
+    let Some(response) = panel
+        .drag_to_open(false)
+        .show_collapsible(ui, &mut shown, |ui| {
+            super::side_panel_card(ui, palette.panel, 12);
+            let window_controls = super::window_controls_reservation(
+                ui.ctx(),
+                app.show_queue_panel,
+                app.show_now_playing_panel,
+                ui.available_width(),
+            );
+            ui.add_space(window_controls.queue_top);
+            // Measure buttons first and give the remaining width to the chips.
+            // Without `shrink_left`, wrapped chips can overlap the close button.
+            let tab = app.queue_tab;
+            let offer_save = tab == QueueTab::Queue && !app.queue_playlist_uris().is_empty();
+            let mut picked = None;
+            let mut close = false;
+            let mut save = false;
+            egui::Sides::new().shrink_left().show(
+                ui,
+                |ui| {
+                    ui.add_space(4.0);
+                    picked = widgets::chips(
+                        ui,
+                        &palette,
+                        &[
+                            (QueueTab::Queue, &gettext(app.locale, "Queue")),
+                            (QueueTab::Recents, &gettext(app.locale, "Recent")),
+                        ],
+                        tab,
+                    );
+                },
+                |ui| {
+                    close = theme::icon_button(
+                        ui,
+                        Icon::X,
+                        18.0,
+                        palette.secondary,
+                        palette.text,
+                        &gettext(app.locale, "Close"),
+                    )
+                    .clicked();
+                    save = save_button(ui, &palette, offer_save, app.locale);
+                },
+            );
+            if let Some(tab) = picked {
+                app.actions.push(Action::SetQueueTab(tab));
+            }
+            if close {
+                app.actions.push(Action::ToggleQueuePanel);
+            }
+            if save {
+                app.actions.push(Action::SaveQueueAsPlaylist);
+            }
+            ui.add_space(8.0);
+            // Lazy load recents when tab becomes visible.
+            if app.queue_tab == QueueTab::Recents
+                && !app.recents.loading
+                && !app.recents.complete
+                && app.recents.items.is_empty()
+                && app.recents.error.is_none()
+            {
+                app.actions.push(Action::LoadMoreRecents);
+            }
+            crate::autoscroll::show(
+                ui,
+                egui::ScrollArea::vertical()
+                    .id_salt("queue-panel-scroll")
+                    .auto_shrink([false, false])
+                    // Keep rows and headings clear of the scroll bar.
+                    .content_margin(egui::Margin {
+                        left: 0,
+                        right: 12,
+                        top: 0,
+                        bottom: 0,
+                    }),
+                egui::Vec2b::new(false, true),
+                |ui| match app.queue_tab {
+                    QueueTab::Queue => contents(app, ui, true),
+                    QueueTab::Recents => recents_contents(app, ui),
+                },
+            );
+        })
+    else {
+        return;
+    };
     let width = response.response.rect.width();
     // Adopt the drawn width only from the person's own drag. The panel
     // also draws clamped copies of widths chosen elsewhere (the

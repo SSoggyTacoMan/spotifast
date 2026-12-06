@@ -5770,7 +5770,7 @@ mod tests {
         let (ctx, mut app) = immersive_app("immersive");
         // Near the cover's top left, clear of the controls that fade in over
         // its middle and foot while it is hovered.
-        let cover = egui::pos2(120.0, 150.0);
+        let cover = egui::pos2(120.0, 220.0);
         let mut t = 10.0;
         let mut step = |ctx: &egui::Context, app: &mut App, events| {
             t += 0.1;
@@ -9682,6 +9682,10 @@ mod tests {
         );
         // Folding the Now Playing column away still leaves the words.
         app.apply(Action::ToggleNowPlayingPanel, &ctx);
+        // The panel slides out over a few frames before it is gone.
+        for _ in 0..30 {
+            view_frame_sized(&ctx, &mut app, Vec::new(), App::frame_ui, size);
+        }
         let painted = view_frame_sized(&ctx, &mut app, Vec::new(), App::frame_ui, size);
         assert!(
             !painted.iter().any(|(drawn, _)| drawn == "Next up"),
@@ -12413,7 +12417,7 @@ mod tests {
             &mut app,
             vec![egui::Event::PointerMoved(egui::pos2(
                 start.x,
-                800.0 - crate::theme::PLAYER_BAR_HEIGHT - 14.0,
+                800.0 - crate::theme::PLAYER_BAR_HEIGHT - crate::ui::CARD_GAP - 14.0,
             ))],
         );
         for _ in 0..400 {
@@ -13597,7 +13601,7 @@ mod tests {
                 &mut app,
                 vec![egui::Event::PointerMoved(egui::pos2(
                     112.0,
-                    800.0 - crate::theme::PLAYER_BAR_HEIGHT - 14.0,
+                    800.0 - crate::theme::PLAYER_BAR_HEIGHT - crate::ui::CARD_GAP - 14.0,
                 ))],
             );
             for _ in 0..400 {
@@ -14000,6 +14004,9 @@ mod tests {
         // right edge, so the pill reaches past the rect the field reports.
         const FIELD_RIGHT_INSET: f32 = 30.0;
         let (ctx, mut app) = accessible_app("topbar-badges");
+        // The panels open at once, so each width measures the bar beside a
+        // settled panel rather than one sliding in.
+        app.motion.set(true);
         app.open(Page::Playlist("pl1".into()));
         for panel in [None, Some("queue"), Some("now-playing")] {
             app.show_queue_panel = panel == Some("queue");

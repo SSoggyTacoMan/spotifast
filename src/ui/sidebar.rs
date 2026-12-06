@@ -12,8 +12,8 @@ use crate::theme::{self, Icon, Palette};
 const DEFAULT_ROW_HEIGHT: f32 = 60.0;
 const COMPACT_ROW_HEIGHT: f32 = 32.0;
 /// The cover rail's width, and the least it may be squeezed to.
-pub(crate) const RAIL_WIDTH: f32 = 76.0;
-pub(crate) const RAIL_MIN_WIDTH: f32 = 64.0;
+pub(crate) const RAIL_WIDTH: f32 = 84.0;
+pub(crate) const RAIL_MIN_WIDTH: f32 = 72.0;
 
 struct Entry {
     image: Option<String>,
@@ -567,18 +567,30 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
         chosen,
         ui.available_width() - super::topbar::least_width(ui.ctx()) - beside,
     );
+    let gap = super::CARD_GAP as i8;
+    let margin = Margin {
+        left: if rail { 4 } else { 12 } + gap,
+        right: if rail { 4 } else { 8 },
+        top: top + gap,
+        bottom: if expanded_art { 0 } else { 8 } + gap,
+    };
     let panel = egui::Panel::left("sidebar")
         .resizable(!rail)
         .default_size(chosen)
         .size_range(fit.range.clone())
         .show_separator_line(false)
-        .frame(Frame::new().fill(palette.panel).inner_margin(Margin {
-            left: if rail { 4 } else { 12 },
-            right: if rail { 4 } else { 8 },
-            top,
-            bottom: if expanded_art { 0 } else { 8 },
-        }));
+        .frame(Frame::new().fill(palette.window).inner_margin(margin));
     let response = panel.show(ui, |ui| {
+        // Spotify's card: the window's colour around it on the left, top
+        // and bottom; the page's card keeps the gap on its right.
+        let gap = super::CARD_GAP;
+        let outer = Rect::from_min_max(
+            ui.max_rect().min - vec2(f32::from(margin.left), f32::from(margin.top)),
+            ui.max_rect().max + vec2(f32::from(margin.right), f32::from(margin.bottom)),
+        );
+        let card = Rect::from_min_max(outer.min + vec2(gap, gap), outer.max - vec2(0.0, gap));
+        ui.painter()
+            .rect_filled(card, super::CARD_RADIUS, palette.panel);
         if rail {
             rail_contents(app, ui);
         } else {

@@ -755,6 +755,10 @@ pub struct App {
     /// The Now Playing panel was folded away by its own collapse button: a
     /// thin strip with an arrow stays at the window's edge to bring it back.
     pub now_playing_collapsed: bool,
+    /// How the Now Playing panel stood when the Queue or Friend activity
+    /// took its place: `Some(true)` open, `Some(false)` folded. Closing that
+    /// panel brings Now Playing back as it was.
+    pub now_playing_displaced: Option<bool>,
     /// When playback pauses by itself, if a sleep timer is set. Lives only
     /// as long as the session, as Spotify's own does.
     pub sleep_timer: Option<SleepTimer>,
@@ -1513,6 +1517,7 @@ impl App {
             show_lyrics_panel: false,
             show_now_playing_panel: false,
             now_playing_collapsed: false,
+            now_playing_displaced: None,
             sleep_timer: None,
             fullscreen_swapped: false,
             fullscreen_compact: false,
@@ -7935,12 +7940,15 @@ impl App {
         if uris.is_empty() {
             return;
         }
+        // The suggested name opens in the New playlist dialog, so it can be
+        // changed before anything is created.
         let name = self.queue_playlist_name();
-        self.actions.push(Action::CreatePlaylist {
-            name,
-            public: false,
-            add_uris: uris,
-        });
+        self.actions
+            .push(Action::ShowDialog(Dialog::CreatePlaylist {
+                name,
+                public: false,
+                add_uris: uris,
+            }));
     }
 
     /// Shows the head of Next up as playing before the engine confirms it.
@@ -12946,6 +12954,32 @@ impl App {
         self.show_lyrics_panel || self.show_now_playing_panel || self.lyrics_fullscreen.is_some()
     }
 
+    /// The Queue or Friend activity takes the right side: remember how Now
+    /// Playing stood there so closing it can bring Now Playing back.
+    fn displace_now_playing(&mut self) {
+        if self.show_now_playing_panel || self.now_playing_collapsed {
+            self.now_playing_displaced = Some(self.show_now_playing_panel);
+        }
+        self.show_now_playing_panel = false;
+        self.now_playing_collapsed = false;
+    }
+
+    /// The Queue or Friend activity closed: Now Playing returns as it stood,
+    /// and otherwise folds to its strip, so there is always a way back to it.
+    fn restore_now_playing(&mut self) {
+        if self.show_queue_panel || self.show_friends_panel {
+            return;
+        }
+        match self.now_playing_displaced.take() {
+            Some(true) => {
+                self.show_now_playing_panel = true;
+                self.lyrics_following = true;
+                self.request_lyrics();
+            }
+            _ => self.now_playing_collapsed = true,
+        }
+    }
+
     fn leave_lyrics_fullscreen(&mut self, ctx: &egui::Context) {
         self.end_immersive();
         if let Some(was_fullscreen) = self.lyrics_fullscreen.take() {
@@ -13918,10 +13952,11 @@ impl App {
             Action::ToggleQueuePanel => {
                 self.show_queue_panel = !self.show_queue_panel;
                 if self.show_queue_panel {
-                    self.now_playing_collapsed = false;
-                    self.show_now_playing_panel = false;
+                    self.displace_now_playing();
                     self.show_friends_panel = false;
                     self.refresh_queue(true);
+                } else {
+                    self.restore_now_playing();
                 }
             }
             Action::ToggleLyricsPanel => {
@@ -13946,6 +13981,7 @@ impl App {
                 self.leave_lyrics_fullscreen(ctx);
                 self.show_now_playing_panel = !self.show_now_playing_panel;
                 self.now_playing_collapsed = false;
+                self.now_playing_displaced = None;
                 if self.show_now_playing_panel {
                     self.show_queue_panel = false;
                     self.show_friends_panel = false;
@@ -13968,6 +14004,7 @@ impl App {
             Action::CollapseNowPlayingPanel => {
                 self.show_now_playing_panel = false;
                 self.now_playing_collapsed = true;
+                self.now_playing_displaced = None;
             }
             Action::OpenNowPlayingPanel => {
                 // The player-bar cover is the way into the standalone Now
@@ -13980,6 +14017,7 @@ impl App {
                 } else {
                     self.show_now_playing_panel = !self.show_now_playing_panel;
                 }
+                self.now_playing_displaced = None;
                 if self.show_now_playing_panel {
                     self.show_queue_panel = false;
                     self.show_friends_panel = false;
@@ -13990,10 +14028,11 @@ impl App {
             Action::ToggleFriendsPanel => {
                 self.show_friends_panel = !self.show_friends_panel;
                 if self.show_friends_panel {
-                    self.now_playing_collapsed = false;
+                    self.displace_now_playing();
                     self.show_queue_panel = false;
-                    self.show_now_playing_panel = false;
                     self.refresh_friends();
+                } else {
+                    self.restore_now_playing();
                 }
             }
             Action::SetLyricsFullscreen(fullscreen) => {
@@ -24978,7 +25017,11 @@ mod tests {
             "the Lyrics view keeps an open right panel beside it"
         );
         app.apply(Action::ToggleFriendsPanel, &ctx);
-        assert!(!app.show_friends_panel && !app.show_queue_panel && !app.show_now_playing_panel);
+        assert!(!app.show_friends_panel && !app.show_queue_panel);
+        assert!(
+            app.show_now_playing_panel,
+            "closing Friend activity brings back the Now Playing it replaced"
+        );
         assert!(app.show_lyrics_panel);
         app.backend.shutdown();
     }
@@ -25002,8 +25045,35 @@ mod tests {
         app.apply(Action::ToggleFriendsPanel, &ctx);
         assert!(app.show_friends_panel && !app.show_now_playing_panel);
         app.apply(Action::ToggleFriendsPanel, &ctx);
+        assert!(
+            app.show_now_playing_panel,
+            "closing Friend activity brings back the Now Playing it replaced"
+        );
+        app.backend.shutdown();
+    }
+
+    /// Closing the Queue brings back the Now Playing panel it replaced, open
+    /// or folded, and with nothing to bring back leaves the folded strip.
+    #[test]
+    fn closing_the_queue_brings_now_playing_back() {
+        let ctx = egui::Context::default();
+        let mut app = test_app("queue-restores-now-playing");
         app.apply(Action::ToggleNowPlayingPanel, &ctx);
-        assert!(app.show_now_playing_panel);
+        app.apply(Action::ToggleQueuePanel, &ctx);
+        assert!(app.show_queue_panel && !app.show_now_playing_panel);
+        app.apply(Action::ToggleQueuePanel, &ctx);
+        assert!(!app.show_queue_panel && app.show_now_playing_panel);
+
+        app.apply(Action::CollapseNowPlayingPanel, &ctx);
+        app.apply(Action::ToggleQueuePanel, &ctx);
+        assert!(!app.now_playing_collapsed);
+        app.apply(Action::ToggleQueuePanel, &ctx);
+        assert!(app.now_playing_collapsed && !app.show_now_playing_panel);
+
+        app.now_playing_collapsed = false;
+        app.apply(Action::ToggleQueuePanel, &ctx);
+        app.apply(Action::ToggleQueuePanel, &ctx);
+        assert!(app.now_playing_collapsed, "the strip is always a way back");
         app.backend.shutdown();
     }
 

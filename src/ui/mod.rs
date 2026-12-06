@@ -31,7 +31,7 @@ mod update;
 pub mod widgets;
 pub mod winamp;
 
-use egui::{Align2, Color32, Context, CornerRadius, Frame, Id, Margin, Rect, Stroke, vec2};
+use egui::{Align2, Color32, Context, CornerRadius, Frame, Id, Margin, Rect, Stroke, pos2, vec2};
 
 use crate::api::models::pick_image;
 use crate::app::App;
@@ -104,19 +104,13 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
         if app.settings.sidebar_visible {
             sidebar::show(app, ui);
         }
-        if app.show_queue_panel {
-            queue::side_panel(app, ui);
-        }
-        if app.show_friends_panel {
-            friends::side_panel(app, ui);
-        }
-        if app.show_now_playing_panel {
-            lyrics::now_playing_side_panel(app, ui);
-        } else if app.now_playing_collapsed
-            && !app.show_queue_panel
-            && !app.show_friends_panel
-            && app.now_playing().is_some()
-        {
+        // The right panels slide in and out; one taking another's place
+        // swaps at once instead, so the page never jumps twice.
+        snap_right_panel_swaps(app, ui.ctx());
+        queue::sliding_side_panel(app, ui, app.show_queue_panel);
+        friends::sliding_side_panel(app, ui, app.show_friends_panel);
+        lyrics::now_playing_side_panel(app, ui, app.show_now_playing_panel);
+        if now_playing_strip_shown(app) {
             lyrics::collapsed_now_playing_strip(app, ui);
         }
         if app.show_lyrics_panel {
@@ -134,6 +128,131 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
     toasts(app, ctx, theme::PLAYER_BAR_HEIGHT + 16.0);
     caption_buttons(ui, &app.palette, app.locale);
     fastframe_titlebar::resize(ui);
+}
+
+/// The right panels' ids, with whether each is open.
+fn right_panels(app: &App) -> [(&'static str, bool); 3] {
+    [
+        ("queue-panel", app.show_queue_panel),
+        ("friends-panel", app.show_friends_panel),
+        ("now-playing-panel", app.show_now_playing_panel),
+    ]
+}
+
+/// The slide of a right panel `id` toward `open`, as egui's panel animates
+/// it: 1 when fully out.
+fn panel_slide(ctx: &Context, id: &str, open: bool) -> f32 {
+    ctx.animate_bool_responsive(Id::new(id).with("animation"), open)
+}
+
+/// Whether panel `id` is open and done sliding, so its drawn width is its
+/// own and not a step of the animation.
+pub(crate) fn panel_settled(ctx: &Context, id: &str, open: bool) -> bool {
+    open && panel_slide(ctx, id, open) >= 1.0
+}
+
+/// When one right panel takes another's place, both jump to where they are
+/// going: two panels sliding past each other would squeeze the page.
+fn snap_right_panel_swaps(app: &App, ctx: &Context) {
+    let open = right_panels(app)
+        .into_iter()
+        .find(|(_, open)| *open)
+        .map(|(id, _)| id);
+    let last_id = Id::new("right-panel-open");
+    let last = ctx.data(|data| data.get_temp::<Option<&'static str>>(last_id));
+    if let Some(Some(before)) = last
+        && open.is_some_and(|now| now != before)
+    {
+        for (id, open) in right_panels(app) {
+            ctx.animate_bool_with_time(Id::new(id).with("animation"), open, 0.0);
+        }
+    }
+    ctx.data_mut(|data| data.insert_temp(last_id, open));
+}
+
+/// Whether the folded Now Playing strip holds the window's right edge.
+fn now_playing_strip_shown(app: &App) -> bool {
+    app.now_playing_collapsed
+        && !app.show_now_playing_panel
+        && !app.show_queue_panel
+        && !app.show_friends_panel
+        && app.now_playing().is_some()
+}
+
+/// Whether a panel or the folded strip sits right of the page, bringing its
+/// own gap.
+pub(crate) fn right_side_taken(app: &App) -> bool {
+    app.show_queue_panel
+        || app.show_friends_panel
+        || app.show_now_playing_panel
+        || now_playing_strip_shown(app)
+}
+
+/// The black between Spotify's cards: the sidebar, the page and the panel
+/// beside it each sit on the window's colour with this much around them.
+pub(crate) const CARD_GAP: f32 = 8.0;
+/// The cards' corner radius.
+pub(crate) const CARD_RADIUS: f32 = 10.0;
+
+/// The page's card: under the top bar, a gap from the sidebar and the
+/// player bar, and from the window's edge unless a panel sits beside it.
+pub(crate) fn page_card(app: &App, area: Rect, top: f32) -> Rect {
+    let right = if right_side_taken(app) { 0.0 } else { CARD_GAP };
+    Rect::from_min_max(
+        pos2(area.left() + CARD_GAP, top),
+        pos2(area.right() - right, area.bottom() - CARD_GAP),
+    )
+}
+
+/// A side panel's card inside its `outer` rect: the gap on its left, top,
+/// right and bottom.
+pub(crate) fn side_card(outer: Rect) -> Rect {
+    outer.shrink(CARD_GAP)
+}
+
+/// A side panel's frame: the window's colour, with the card's gap added to
+/// `margin` all round.
+pub(crate) fn side_panel_frame(window: Color32, margin: i8) -> Frame {
+    Frame::new()
+        .fill(window)
+        .inner_margin(Margin::same(margin + CARD_GAP as i8))
+}
+
+/// Paints a side panel's card under what follows, inside a frame from
+/// [`side_panel_frame`] with the same `margin`, and returns it.
+pub(crate) fn side_panel_card(ui: &egui::Ui, fill: Color32, margin: i8) -> Rect {
+    let outer = ui.max_rect().expand(f32::from(margin) + CARD_GAP);
+    let card = side_card(outer);
+    ui.painter().rect_filled(card, CARD_RADIUS, fill);
+    card
+}
+
+/// Rounds `rect`'s corners by painting `around` over them, so whatever was
+/// drawn inside, a Kawarp or a Canvas included, ends in a card.
+pub(crate) fn round_card_corners(painter: &egui::Painter, rect: Rect, around: Color32) {
+    const STEPS: usize = 8;
+    let radius = CARD_RADIUS.min(rect.width() / 2.0).min(rect.height() / 2.0);
+    let corners = [
+        (rect.left_top(), vec2(1.0, 1.0)),
+        (rect.right_top(), vec2(-1.0, 1.0)),
+        (rect.left_bottom(), vec2(1.0, -1.0)),
+        (rect.right_bottom(), vec2(-1.0, -1.0)),
+    ];
+    let mut mesh = egui::Mesh::default();
+    for (corner, inward) in corners {
+        let centre = corner + inward * radius;
+        let first = mesh.vertices.len() as u32;
+        mesh.colored_vertex(corner, around);
+        for step in 0..=STEPS {
+            let angle = step as f32 / STEPS as f32 * std::f32::consts::FRAC_PI_2;
+            let arc = vec2(-angle.cos() * inward.x, -angle.sin() * inward.y) * radius;
+            mesh.colored_vertex(centre + arc, around);
+        }
+        for step in 0..STEPS as u32 {
+            mesh.add_triangle(first, first + 1 + step, first + 2 + step);
+        }
+    }
+    painter.add(egui::Shape::mesh(mesh));
 }
 
 /// The main window's narrowest width with these panels open: their least
@@ -348,17 +467,37 @@ fn central(app: &mut App, ui: &mut egui::Ui) {
                 .unwrap_or(0.0);
             let countdown = matches!(&page, Page::Album(id)
                 if app.album_pages.get(id).is_some_and(|page| page.prerelease.is_some()));
-            // Countdown pages own their hero gradient. The generic artwork wash
-            // otherwise leaves an unrelated color band behind the search bar.
-            if !countdown && let Some((top, bottom)) = header_wash(&palette, overview, tint) {
-                widgets::paint_vertical_gradient(ui, header_rect(rect, scrolled), top, bottom);
-            }
             ui.spacing_mut().item_spacing = vec2(8.0, 6.0);
             // egui fades a scrolled page's edge into the panel's plain
             // colour, which shows as a pale band over a cover's tint; the
             // page casts a shadow under the header instead.
             ui.spacing_mut().scroll.fade.strength = 0.0;
             topbar::show(app, ui);
+            // Spotify's layout: the top bar on the window's own colour, the
+            // page a rounded card under it, apart from the sidebar, the
+            // panel beside it and the player bar.
+            let card = page_card(app, rect, ui.cursor().top());
+            if card.height() < 40.0 || card.width() < 40.0 {
+                return;
+            }
+            ui.painter().rect_filled(card, CARD_RADIUS, palette.panel);
+            // Countdown pages own their hero gradient. The generic artwork wash
+            // otherwise leaves an unrelated color band behind the search bar.
+            let wash = (!countdown)
+                .then(|| header_wash(&palette, overview, tint))
+                .flatten();
+            if let Some((top, bottom)) = eased_wash(ui.ctx(), wash) {
+                let mut washed = ui.new_child(egui::UiBuilder::new().max_rect(card));
+                washed.set_clip_rect(card.intersect(ui.clip_rect()));
+                widgets::paint_vertical_gradient(&washed, header_rect(card, scrolled), top, bottom);
+            }
+            let mut inside = ui.new_child(
+                egui::UiBuilder::new()
+                    .max_rect(card)
+                    .layout(egui::Layout::top_down(egui::Align::Min)),
+            );
+            inside.set_clip_rect(card.intersect(ui.clip_rect()));
+            let ui = &mut inside;
             // One banner at a time: a song that will not play matters more
             // than a slow app, which waits its turn.
             if app.dialog.is_none() && page != Page::Settings {
@@ -413,6 +552,7 @@ fn central(app: &mut App, ui: &mut egui::Ui) {
             ui.ctx()
                 .data_mut(|data| data.insert_temp(scrolled_id, scroll.state.offset.y));
             header_shadow(ui, scroll.inner_rect, scroll.state.offset.y, palette.dark);
+            round_card_corners(&ui.painter().with_clip_rect(card), card, palette.window);
         });
 }
 
@@ -581,9 +721,31 @@ fn header_wash(
 ) -> Option<(Color32, Color32)> {
     if let Some(art) = art {
         let strength = if overview { 0.45 } else { 0.85 };
-        return Some((blend(palette.window, art, strength), palette.window));
+        // The page is a card on the panel's colour; the wash fades into it.
+        return Some((blend(palette.panel, art, strength), palette.panel));
     }
     (palette.tint.a() > 0).then_some((palette.tint, Color32::TRANSPARENT))
+}
+
+/// The header's wash, eased: a page whose cover colour arrives after the
+/// page, or a move to another page, fades the wash over instead of
+/// flashing it.
+fn eased_wash(ctx: &Context, wash: Option<(Color32, Color32)>) -> Option<(Color32, Color32)> {
+    let (top, bottom) = wash.unwrap_or((Color32::TRANSPARENT, Color32::TRANSPARENT));
+    let seconds = crate::motion::seconds(ctx, 0.35);
+    let ease = |part: &'static str, colour: Color32| {
+        let channel = |axis: usize| {
+            ctx.animate_value_with_time(
+                Id::new(("page-wash", part, axis)),
+                f32::from(colour.to_array()[axis]),
+                seconds,
+            )
+            .round() as u8
+        };
+        Color32::from_rgba_premultiplied(channel(0), channel(1), channel(2), channel(3))
+    };
+    let (top, bottom) = (ease("top", top), ease("bottom", bottom));
+    (top.a() > 0 || bottom.a() > 0).then_some((top, bottom))
 }
 
 /// Where the header's wash is painted: the top of the panel, moved up by
@@ -857,8 +1019,8 @@ mod tests {
         let art = Color32::from_rgb(0x50, 0x38, 0xc8);
         let (page, _) = header_wash(&palette, false, Some(art)).unwrap();
         let (overview, _) = header_wash(&palette, true, Some(art)).unwrap();
-        assert_eq!(page, blend(palette.window, art, 0.85));
-        assert_eq!(overview, blend(palette.window, art, 0.45));
+        assert_eq!(page, blend(palette.panel, art, 0.85));
+        assert_eq!(overview, blend(palette.panel, art, 0.45));
 
         palette.tint = Color32::from_black_alpha(24);
         assert_eq!(
