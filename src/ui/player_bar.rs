@@ -39,7 +39,6 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
         .show(ui, |ui| {
             let rect = ui.max_rect();
             let now = app.now_playing();
-            cover_ambience(app, ui, rect.expand2(vec2(16.0, 0.0)));
             ui.painter().hline(
                 rect.x_range(),
                 rect.top() + 0.5,
@@ -49,6 +48,16 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
             let side = (width * 0.3).clamp(200.0, 420.0);
             let cy = rect.center().y;
             let left = Rect::from_min_max(rect.min, pos2(rect.left() + side, rect.bottom()));
+            // The card wraps the cover with 8 points around it, as the
+            // extension's rounded ambience does.
+            cover_ambience(
+                app,
+                ui,
+                Rect::from_min_max(
+                    pos2(left.left() - 4.0, cy - 36.0),
+                    pos2(left.right() - 8.0, cy + 36.0),
+                ),
+            );
             let center = Rect::from_min_max(
                 pos2(rect.left() + side, rect.top()),
                 pos2(rect.right() - side, rect.bottom()),
@@ -73,9 +82,10 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
         });
 }
 
-/// Cover Ambience: the cover's colour glowing in from the bar's left edge
-/// and fading into the bar over 280 points, as the extension draws it.
-fn cover_ambience(app: &App, ui: &egui::Ui, rect: Rect) {
+/// Cover Ambience: a rounded card around the cover and title, the cover's
+/// colour glowing in from its left edge and fading across it, as the
+/// extension draws it.
+fn cover_ambience(app: &App, ui: &egui::Ui, card: Rect) {
     if !app.settings.cover_ambience {
         return;
     }
@@ -84,7 +94,7 @@ fn cover_ambience(app: &App, ui: &egui::Ui, rect: Rect) {
         .and_then(|colours| colours.first())
         .map_or(Color32::TRANSPARENT, |[r, g, b]| {
             // Kept dark enough that the bar's words stay readable.
-            Color32::from_rgb(*r, *g, *b).gamma_multiply(if app.palette.dark { 0.55 } else { 0.35 })
+            Color32::from_rgb(*r, *g, *b).gamma_multiply(if app.palette.dark { 0.6 } else { 0.4 })
         });
     let [r, g, b, a] = colour.to_array();
     let ease = |name: &str, value: u8| {
@@ -98,19 +108,48 @@ fn cover_ambience(app: &App, ui: &egui::Ui, rect: Rect) {
     };
     let shown =
         Color32::from_rgba_premultiplied(ease("r", r), ease("g", g), ease("b", b), ease("a", a));
-    if shown.a() == 0 {
+    if shown.a() == 0 || card.width() < 40.0 {
         return;
     }
-    let reach = Rect::from_min_max(rect.min, pos2(rect.left() + 280.0, rect.bottom()));
-    let edge = shown;
+    let far = shown.gamma_multiply(0.08);
+    ui.painter().add(rounded_gradient(card, 12.0, shown, far));
+}
+
+/// A rounded rectangle filled left to right from `left` to `right`. A linear
+/// fade over a convex outline is exact under a fan from its centre.
+fn rounded_gradient(rect: Rect, radius: f32, left: Color32, right: Color32) -> egui::Shape {
+    const STEPS: usize = 8;
+    let radius = radius.min(rect.width() / 2.0).min(rect.height() / 2.0);
+    let colour_at = |x: f32| {
+        let t = ((x - rect.left()) / rect.width()).clamp(0.0, 1.0);
+        Color32::from_rgba_premultiplied(
+            egui::lerp(f32::from(left.r())..=f32::from(right.r()), t).round() as u8,
+            egui::lerp(f32::from(left.g())..=f32::from(right.g()), t).round() as u8,
+            egui::lerp(f32::from(left.b())..=f32::from(right.b()), t).round() as u8,
+            egui::lerp(f32::from(left.a())..=f32::from(right.a()), t).round() as u8,
+        )
+    };
+    // Corner centres clockwise from the top left, each with its arc's start.
+    let corners = [
+        (pos2(rect.left() + radius, rect.top() + radius), 180.0_f32),
+        (pos2(rect.right() - radius, rect.top() + radius), 270.0),
+        (pos2(rect.right() - radius, rect.bottom() - radius), 0.0),
+        (pos2(rect.left() + radius, rect.bottom() - radius), 90.0),
+    ];
     let mut mesh = egui::Mesh::default();
-    mesh.colored_vertex(reach.left_top(), edge);
-    mesh.colored_vertex(reach.right_top(), Color32::TRANSPARENT);
-    mesh.colored_vertex(reach.left_bottom(), edge);
-    mesh.colored_vertex(reach.right_bottom(), Color32::TRANSPARENT);
-    mesh.add_triangle(0, 1, 2);
-    mesh.add_triangle(1, 3, 2);
-    ui.painter().add(egui::Shape::mesh(mesh));
+    mesh.colored_vertex(rect.center(), colour_at(rect.center().x));
+    for (centre, start) in corners {
+        for step in 0..=STEPS {
+            let angle = (start + 90.0 * step as f32 / STEPS as f32).to_radians();
+            let point = centre + vec2(angle.cos(), angle.sin()) * radius;
+            mesh.colored_vertex(point, colour_at(point.x));
+        }
+    }
+    let ring = mesh.vertices.len() as u32 - 1;
+    for i in 0..ring {
+        mesh.add_triangle(0, 1 + i, 1 + (i + 1) % ring);
+    }
+    egui::Shape::mesh(mesh)
 }
 
 /// Ease the final fill's RGB. Untinted custom panels keep their alpha while
@@ -325,25 +364,7 @@ fn now_playing_block(app: &mut App, ui: &mut egui::Ui, region: Rect, now: Option
     }
 
     if !now.is_episode {
-        let saved = app.is_saved(&now.uri).unwrap_or(false);
-        // Spotify's plus: a saved song's green check opens the playlists it
-        // can go in, and stays green under the pointer, like shuffle.
-        let (icon, color, hover, tooltip) = if saved {
-            (
-                Icon::CircleCheck,
-                palette.accent,
-                palette.accent_hover,
-                gettext(app.locale, "Add to playlist"),
-            )
-        } else {
-            (
-                Icon::CirclePlus,
-                palette.secondary,
-                palette.text,
-                gettext(app.locale, "Save to Liked Songs"),
-            )
-        };
-        // Sit the heart just past the actual text, not at the region's far
+        // Sit the button just past the actual text, not at the region's far
         // edge, so it stays visually attached to the title.
         let heart_x = (text_left + displayed_text_width + 21.0).min(region.right() - 21.0);
         let heart_rect = Rect::from_center_size(pos2(heart_x, cy), Vec2::splat(30.0));
@@ -352,79 +373,118 @@ fn now_playing_block(app: &mut App, ui: &mut egui::Ui, region: Rect, now: Option
                 .max_rect(heart_rect)
                 .layout(Layout::centered_and_justified(egui::Direction::LeftToRight)),
         );
-        let response = theme::icon_button(&mut heart_ui, icon, 17.0, color, hover, &tooltip);
-        let popup_id = egui::Id::new(LIKED_POPUP_ID);
-        let query_id = popup_id.with("query");
-        let checks_id = popup_id.with("checks");
-        // What the menu holds while open, dropped once it closes.
-        let forget = |ui: &mut egui::Ui| {
-            ui.data_mut(|data| {
-                data.remove::<String>(query_id);
-                data.remove::<PlaylistChecks>(checks_id);
-            });
-        };
-        // A liked song's heart opens a checklist of Liked Songs and the
-        // playlists, as Spotify's phone app does: checks change nothing
-        // until Done, and a click outside drops them. The first click on a
-        // song not yet liked still likes it at once (#792).
-        match song.as_ref().filter(|_| saved) {
-            None => {
-                egui::Popup::close_id(ui.ctx(), popup_id);
-                forget(ui);
-                if response.clicked() {
-                    app.actions.push(Action::ToggleSaved(now.uri.clone()));
-                }
+        save_button(
+            app,
+            &mut heart_ui,
+            &now.uri,
+            song.as_ref(),
+            LIKED_POPUP_ID,
+            17.0,
+        );
+    }
+}
+
+/// Spotify's plus: a song not yet liked shows a plus that likes it at once;
+/// a liked song's green check opens a checklist of Liked Songs and the
+/// playlists it can go in. `popup` names the checklist, one per place.
+pub(crate) fn save_button(
+    app: &mut App,
+    ui: &mut egui::Ui,
+    uri: &str,
+    song: Option<&crate::api::models::PlayableItem>,
+    popup: &str,
+    size: f32,
+) {
+    let palette = app.palette;
+    let saved = app.is_saved(uri).unwrap_or(false);
+    // The green check stays green under the pointer, like shuffle.
+    let (icon, color, hover, tooltip) = if saved {
+        (
+            Icon::CircleCheck,
+            palette.accent,
+            palette.accent_hover,
+            gettext(app.locale, "Add to playlist"),
+        )
+    } else {
+        (
+            Icon::CirclePlus,
+            palette.secondary,
+            palette.text,
+            gettext(app.locale, "Save to Liked Songs"),
+        )
+    };
+    let response = theme::icon_button(ui, icon, size, color, hover, &tooltip);
+    let popup_id = egui::Id::new(popup);
+    let query_id = popup_id.with("query");
+    let checks_id = popup_id.with("checks");
+    // What the menu holds while open, dropped once it closes.
+    let forget = |ui: &mut egui::Ui| {
+        ui.data_mut(|data| {
+            data.remove::<String>(query_id);
+            data.remove::<PlaylistChecks>(checks_id);
+        });
+    };
+    // A liked song's heart opens a checklist of Liked Songs and the
+    // playlists, as Spotify's phone app does: checks change nothing
+    // until Done, and a click outside drops them. The first click on a
+    // song not yet liked still likes it at once (#792).
+    match song.filter(|_| saved) {
+        None => {
+            egui::Popup::close_id(ui.ctx(), popup_id);
+            forget(ui);
+            if response.clicked() {
+                app.actions.push(Action::ToggleSaved(uri.to_string()));
             }
-            Some(item) => {
-                let shown = egui::Popup::menu(&response)
-                    .id(popup_id)
-                    .close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside)
-                    .frame(super::widgets::menu_frame(&palette))
-                    .show(|ui| {
-                        let stored = ui.data(|data| data.get_temp::<String>(query_id));
-                        let fresh = stored.is_none();
-                        let mut query = stored.unwrap_or_default();
-                        let mut checks = ui
-                            .data(|data| data.get_temp::<PlaylistChecks>(checks_id))
-                            .filter(|checks| checks.uri == item.uri())
-                            .unwrap_or_else(|| PlaylistChecks::new(app, item));
-                        let before = app.actions.len();
-                        let field = super::widgets::playlist_picker(
-                            ui,
-                            app,
-                            std::slice::from_ref(item),
-                            &mut query,
-                            Some(&mut checks),
-                        );
-                        if fresh {
-                            field.request_focus();
+        }
+        Some(item) => {
+            let shown = egui::Popup::menu(&response)
+                .id(popup_id)
+                .close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside)
+                .frame(super::widgets::menu_frame(&palette))
+                .show(|ui| {
+                    let stored = ui.data(|data| data.get_temp::<String>(query_id));
+                    let fresh = stored.is_none();
+                    let mut query = stored.unwrap_or_default();
+                    let mut checks = ui
+                        .data(|data| data.get_temp::<PlaylistChecks>(checks_id))
+                        .filter(|checks| checks.uri == item.uri())
+                        .unwrap_or_else(|| PlaylistChecks::new(app, item));
+                    let before = app.actions.len();
+                    let field = super::widgets::playlist_picker(
+                        ui,
+                        app,
+                        std::slice::from_ref(item),
+                        &mut query,
+                        Some(&mut checks),
+                    );
+                    if fresh {
+                        field.request_focus();
+                    }
+                    super::widgets::menu_separator(ui, &palette);
+                    let done = ui
+                        .with_layout(Layout::right_to_left(Align::Center), |ui| {
+                            theme::pill_button(ui, &palette, &gettext(app.locale, "Done"), true)
+                        })
+                        .inner
+                        .clicked();
+                    if done {
+                        if !checks.liked {
+                            app.actions.push(Action::ToggleSaved(uri.to_string()));
                         }
-                        super::widgets::menu_separator(ui, &palette);
-                        let done = ui
-                            .with_layout(Layout::right_to_left(Align::Center), |ui| {
-                                theme::pill_button(ui, &palette, &gettext(app.locale, "Done"), true)
-                            })
-                            .inner
-                            .clicked();
-                        if done {
-                            if !checks.liked {
-                                app.actions.push(Action::ToggleSaved(now.uri.clone()));
-                            }
-                            let changes = checks.changes(app, item);
-                            app.actions.extend(changes);
-                        }
-                        ui.data_mut(|data| {
-                            data.insert_temp(query_id, query);
-                            data.insert_temp(checks_id, checks);
-                        });
-                        // Done or New playlist closes it.
-                        if done || app.actions.len() > before {
-                            ui.close();
-                        }
+                        let changes = checks.changes(app, item);
+                        app.actions.extend(changes);
+                    }
+                    ui.data_mut(|data| {
+                        data.insert_temp(query_id, query);
+                        data.insert_temp(checks_id, checks);
                     });
-                if shown.is_none() {
-                    forget(ui);
-                }
+                    // Done or New playlist closes it.
+                    if done || app.actions.len() > before {
+                        ui.close();
+                    }
+                });
+            if shown.is_none() {
+                forget(ui);
             }
         }
     }
