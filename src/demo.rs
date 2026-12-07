@@ -9677,6 +9677,114 @@ mod tests {
         app.backend.shutdown();
     }
 
+    #[cfg(feature = "demo")]
+    #[test]
+    fn the_lyrics_hover_box_glides_and_fades_only_on_timed_lyrics() {
+        let (ctx, mut app, size) = lyrics_panel_app("lyrics-hover-box");
+        if let Some(remote) = &mut app.remote {
+            remote.state.is_playing = false;
+        }
+        let mut lyrics = crate::lyrics::Lyrics {
+            lines: vec![
+                crate::lyrics::Line::new(Some(80_000), "First lyric"),
+                crate::lyrics::Line::new(Some(82_000), "Second lyric"),
+            ],
+            synced: true,
+            ..Default::default()
+        };
+        app.lyrics = Loadable::Loaded(Some(lyrics.clone()));
+        let mut time = ctx.input(|input| input.time);
+        let mut step = |app: &mut App, events| {
+            time += 1.0 / 60.0;
+            let output = ctx.run_ui(
+                egui::RawInput {
+                    time: Some(time),
+                    screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, size)),
+                    events,
+                    ..Default::default()
+                },
+                |ui| app.frame_ui(ui),
+            );
+            let lines = lyric_lines(&ctx);
+            let line_center = |text: &str| {
+                lines
+                    .iter()
+                    .find(|(line, _)| line == text)
+                    .unwrap_or_else(|| panic!("missing visible lyric: {text}"))
+                    .1
+                    .center()
+            };
+            let first = line_center("First lyric");
+            let second = line_center("Second lyric");
+            let hover = output.shapes.iter().find_map(|clipped| {
+                let egui::epaint::Shape::Rect(shape) = &clipped.shape else {
+                    return None;
+                };
+                // The card is also translucent white, but it is taller
+                // than a lyric row. The box stays inside the lyrics clip.
+                let alpha = shape.fill.a();
+                (alpha > 0
+                    && alpha <= 18
+                    && shape.fill == egui::Color32::from_white_alpha(alpha)
+                    && shape.rect.height() < 100.0
+                    && clipped.clip_rect.contains(first)
+                    && clipped.clip_rect.contains(second)
+                    && (first.y - 2.0..=second.y + 2.0).contains(&shape.rect.center().y))
+                .then_some((shape.rect, alpha))
+            });
+            (first, second, hover)
+        };
+
+        let (first, second, idle) = step(&mut app, vec![]);
+        assert!(idle.is_none());
+        step(&mut app, vec![egui::Event::PointerMoved(first)]);
+        for _ in 0..15 {
+            step(&mut app, vec![]);
+        }
+        let (initial, full_alpha) = step(&mut app, vec![]).2.expect("first line is highlighted");
+        assert!(initial.contains(first));
+        assert!(!initial.contains(second));
+
+        let (moving, _) = step(&mut app, vec![egui::Event::PointerMoved(second)])
+            .2
+            .expect("the box remains visible between lines");
+        assert!(initial.center().y < moving.center().y && moving.center().y < second.y);
+        for _ in 0..24 {
+            step(&mut app, vec![]);
+        }
+        let (landed, _) = step(&mut app, vec![])
+            .2
+            .expect("second line is highlighted");
+        assert!(landed.contains(second));
+        assert!(!landed.contains(first));
+
+        step(&mut app, vec![egui::Event::PointerGone]);
+        let (fading, faded_alpha) = step(&mut app, vec![]).2.expect("the box fades in place");
+        assert_eq!(fading, landed);
+        assert!(faded_alpha < full_alpha);
+        for _ in 0..15 {
+            step(&mut app, vec![]);
+        }
+        assert!(step(&mut app, vec![]).2.is_none());
+
+        lyrics.synced = false;
+        app.lyrics = Loadable::Loaded(Some(lyrics));
+        app.local.position_ms = 0;
+        if let Some(remote) = &mut app.remote {
+            remote.state.progress_ms = Some(0);
+        }
+        let (first, _, _) = step(&mut app, vec![]);
+        step(&mut app, vec![egui::Event::PointerMoved(first)]);
+        for _ in 0..15 {
+            step(&mut app, vec![]);
+        }
+        assert!(
+            step(&mut app, vec![]).2.is_none(),
+            "static lyrics do not highlight"
+        );
+        app.backend.shutdown();
+    }
+
     /// Turning the retired header setting off leaves the Now Playing panel
     /// unchanged: the song always sits above its lyrics card.
     #[cfg(feature = "demo")]
@@ -12581,9 +12689,8 @@ mod tests {
     }
 
     /// With nothing manually queued yet, every row the open queue shows
-    /// belongs to "Next up", so the panel offers no drop target at all:
-    /// neither a Next up row nor its heading takes a dragged song. The
-    /// player bar's Queue button still does.
+    /// belongs to "Next up", so neither a Next up row nor its heading takes
+    /// a dragged song. The player bar's Queue button still does.
     #[test]
     fn dropping_a_song_on_next_up_with_an_empty_playing_next_does_nothing() {
         use egui::accesskit::Role;
@@ -12733,16 +12840,37 @@ mod tests {
     /// playing row plays next, as Spotify's queue shows a line under it.
     #[test]
     fn dropping_under_the_playing_song_starts_playing_next() {
+        check_now_playing_drop("queue-drop-under-now-playing", true, false);
+    }
+
+    #[test]
+    fn dropping_on_the_upper_half_of_now_playing_does_nothing() {
+        check_now_playing_drop("queue-drop-upper-now-playing", false, false);
+    }
+
+    #[test]
+    fn dropping_under_now_playing_leaves_an_existing_queue_alone() {
+        check_now_playing_drop("queue-drop-under-now-playing-with-queue", true, true);
+    }
+
+    fn check_now_playing_drop(name: &str, lower_half: bool, already_queued: bool) {
         use egui::accesskit::Role;
-        let (ctx, mut app) = accessible_app("queue-drop-under-now-playing");
+        let (ctx, mut app) = accessible_app(name);
         app.show_queue_panel = true;
-        app.local_ready = true;
-        app.local.track = Some(crate::player::LocalTrack {
-            uri: app.now_playing().unwrap().uri,
-            ..Default::default()
-        });
-        app.local.playback = crate::player::Playback::Paused;
         let item = app.queue.get().unwrap().queue[3].clone();
+        let mut expected = if already_queued {
+            seed_queued_songs(&mut app)
+        } else {
+            app.local_ready = true;
+            app.local.track = Some(crate::player::LocalTrack {
+                uri: app.now_playing().unwrap().uri,
+                ..Default::default()
+            });
+            app.local.playback = crate::player::Playback::Paused;
+            Vec::new()
+        };
+        assert!(app.queue_locally_reorderable());
+        assert_eq!(app.queued_rows_len(), expected.len());
         for _ in 0..3 {
             frame_events(&ctx, &mut app, vec![]);
         }
@@ -12760,7 +12888,12 @@ mod tests {
             .filter_map(|(_, node)| node.bounds())
             .min_by(|a, b| a.y0.total_cmp(&b.y0))
             .expect("the Now playing row");
-        let end = egui::pos2(playing.x0 as f32 + 130.0, playing.y1 as f32 - 4.0);
+        let y = if lower_half {
+            playing.y1 as f32 - 4.0
+        } else {
+            playing.y0 as f32 + 4.0
+        };
+        let end = egui::pos2(playing.x0 as f32 + 130.0, y);
         egui::DragAndDrop::set_payload(
             &ctx,
             DragTrack {
@@ -12783,7 +12916,10 @@ mod tests {
             }],
         );
         frame_events(&ctx, &mut app, vec![]);
-        assert_eq!(app.manual_queue, vec![item.uri().to_string()]);
+        if lower_half && !already_queued {
+            expected.push(item.uri().to_string());
+        }
+        assert_eq!(app.manual_queue, expected, "drop at {end:?}");
         egui::DragAndDrop::clear_payload(&ctx);
         app.backend.shutdown();
     }

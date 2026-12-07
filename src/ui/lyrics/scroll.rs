@@ -607,6 +607,24 @@ mod tests {
     }
 
     #[test]
+    fn short_glides_take_half_a_second_and_long_glides_are_capped() {
+        for (goal, in_flight_at, landed_at) in [
+            (-32.0, 0.350, 0.500),
+            (-400.0, 0.550, 0.700),
+            (-6400.0, 1.000, 1.500),
+        ] {
+            let mut manager = Manager::default();
+            let moving = manager.glide(0.0, goal, in_flight_at);
+            assert!(
+                goal < moving && moving < 0.0,
+                "the glide to {goal} is still moving at {in_flight_at}s: {moving}"
+            );
+            let end = manager.glide(moving, goal, landed_at - in_flight_at);
+            assert!((end - goal).abs() < 1e-4, "the glide lands by {landed_at}s");
+        }
+    }
+
+    #[test]
     fn an_interlude_hands_over_to_the_next_lead_before_it_ends() {
         let lines = vec![
             line(0.0, 1_000.0, Role::Lead),
