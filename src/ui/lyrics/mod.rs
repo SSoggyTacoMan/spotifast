@@ -843,63 +843,66 @@ fn next_up_card(
         let mut glide = glide::Glide::begin(ui, ui.id().with("next-up-glide"), reduced);
         for (slot, (index, item)) in rows.into_iter().enumerate() {
             let height = 48.0;
-            let placed = glide.row(ui, item.uri(), slot, height);
-            let (rect, response) =
-                ui.allocate_exact_size(vec2(ui.available_width(), height), Sense::click());
-            if response.hovered() {
-                ui.painter().rect_filled(
-                    rect.expand2(vec2(6.0, 0.0)),
-                    6,
-                    Color32::from_white_alpha(14),
+            let placed = glide.row(item.uri(), slot, height);
+            // Placed before drawing, so the row's click target follows the
+            // glide as well as its paint.
+            glide::Glide::place(ui, Some(&placed), |ui| {
+                let (rect, response) =
+                    ui.allocate_exact_size(vec2(ui.available_width(), height), Sense::click());
+                if response.hovered() {
+                    ui.painter().rect_filled(
+                        rect.expand2(vec2(6.0, 0.0)),
+                        6,
+                        Color32::from_white_alpha(14),
+                    );
+                }
+                let art = Rect::from_min_size(rect.min + vec2(0.0, 4.0), vec2(40.0, 40.0));
+                widgets::paint_cover(
+                    ui,
+                    palette,
+                    app.item_image(&item, 64).as_deref(),
+                    art,
+                    4.0,
+                    Icon::Music,
+                    Some(app.backend.art()),
                 );
-            }
-            let art = Rect::from_min_size(rect.min + vec2(0.0, 4.0), vec2(40.0, 40.0));
-            widgets::paint_cover(
-                ui,
-                palette,
-                app.item_image(&item, 64).as_deref(),
-                art,
-                4.0,
-                Icon::Music,
-                Some(app.backend.art()),
-            );
-            let length = crate::util::format_duration_ms(item.duration_ms());
-            let length_w = 40.0;
-            let text = Rect::from_min_max(
-                pos2(art.right() + 10.0, rect.top() + 6.0),
-                pos2(rect.right() - length_w, rect.bottom() - 6.0),
-            );
-            let mut words = ui.new_child(
-                UiBuilder::new()
-                    .max_rect(text)
-                    .layout(Layout::top_down(Align::Min)),
-            );
-            words.spacing_mut().item_spacing.y = 1.0;
-            widgets::fading_line(&mut words, item.name(), theme::medium(13.5), palette.text);
-            widgets::fading_line(
-                &mut words,
-                &item.subtitle(),
-                theme::regular(12.0),
-                palette.secondary,
-            );
-            ui.painter().text(
-                pos2(rect.right(), rect.center().y),
-                egui::Align2::RIGHT_CENTER,
-                length,
-                theme::regular(12.0),
-                palette.secondary,
-            );
-            glide.moved(ui, placed);
-            let response = response
-                .on_hover_cursor(egui::CursorIcon::PointingHand)
-                .on_hover_text(gettext(locale, "Play"));
-            if response.clicked() {
-                app.actions.push(Action::PlayFromRow {
-                    context: crate::model::RowContext::Queue,
-                    uri: item.uri().to_string(),
-                    index: index as u32,
-                });
-            }
+                let length = crate::util::format_duration_ms(item.duration_ms());
+                let length_w = 40.0;
+                let text = Rect::from_min_max(
+                    pos2(art.right() + 10.0, rect.top() + 6.0),
+                    pos2(rect.right() - length_w, rect.bottom() - 6.0),
+                );
+                let mut words = ui.new_child(
+                    UiBuilder::new()
+                        .max_rect(text)
+                        .layout(Layout::top_down(Align::Min)),
+                );
+                words.spacing_mut().item_spacing.y = 1.0;
+                widgets::fading_line(&mut words, item.name(), theme::medium(13.5), palette.text);
+                widgets::fading_line(
+                    &mut words,
+                    &item.subtitle(),
+                    theme::regular(12.0),
+                    palette.secondary,
+                );
+                ui.painter().text(
+                    pos2(rect.right(), rect.center().y),
+                    egui::Align2::RIGHT_CENTER,
+                    length,
+                    theme::regular(12.0),
+                    palette.secondary,
+                );
+                let response = response
+                    .on_hover_cursor(egui::CursorIcon::PointingHand)
+                    .on_hover_text(gettext(locale, "Play"));
+                if response.clicked() {
+                    app.actions.push(Action::PlayFromRow {
+                        context: crate::model::RowContext::Queue,
+                        uri: item.uri().to_string(),
+                        index: index as u32,
+                    });
+                }
+            });
         }
         glide.end(ui);
     });
@@ -1892,76 +1895,79 @@ fn up_next_page(app: &mut App, ui: &mut egui::Ui, page: Rect) {
             let mut glide = glide::Glide::begin(ui, ui.id().with("up-next-glide"), reduced);
             for (slot, (index, item)) in rows.into_iter().enumerate() {
                 // 72 points a row and 6 between.
-                let placed = glide.row(ui, item.uri(), slot, 78.0);
-                let (rect, response) =
-                    ui.allocate_exact_size(vec2(ui.available_width(), 72.0), Sense::click());
-                let lit = ui
-                    .ctx()
-                    .animate_bool_with_time(response.id, response.hovered(), 0.12);
-                if lit > 0.0 {
-                    ui.painter().rect_filled(
-                        rect.expand2(vec2(12.0, 2.0)),
-                        14,
-                        Color32::from_white_alpha((22.0 * lit) as u8),
+                let placed = glide.row(item.uri(), slot, 78.0);
+                // Placed before drawing, so the row's click target follows the
+                // glide as well as its paint.
+                glide::Glide::place(ui, Some(&placed), |ui| {
+                    let (rect, response) =
+                        ui.allocate_exact_size(vec2(ui.available_width(), 72.0), Sense::click());
+                    let lit =
+                        ui.ctx()
+                            .animate_bool_with_time(response.id, response.hovered(), 0.12);
+                    if lit > 0.0 {
+                        ui.painter().rect_filled(
+                            rect.expand2(vec2(12.0, 2.0)),
+                            14,
+                            Color32::from_white_alpha((22.0 * lit) as u8),
+                        );
+                    }
+                    let art = Rect::from_min_size(rect.min + vec2(0.0, 6.0), vec2(60.0, 60.0));
+                    widgets::paint_cover(
+                        ui,
+                        &palette,
+                        app.item_image(&item, 128).as_deref(),
+                        art,
+                        8.0,
+                        Icon::Music,
+                        Some(app.backend.art()),
                     );
-                }
-                let art = Rect::from_min_size(rect.min + vec2(0.0, 6.0), vec2(60.0, 60.0));
-                widgets::paint_cover(
-                    ui,
-                    &palette,
-                    app.item_image(&item, 128).as_deref(),
-                    art,
-                    8.0,
-                    Icon::Music,
-                    Some(app.backend.art()),
-                );
-                let text = Rect::from_min_max(
-                    pos2(art.right() + 18.0, rect.top() + 12.0),
-                    pos2(rect.right() - 80.0, rect.bottom() - 10.0),
-                );
-                let mut words = ui.new_child(
-                    UiBuilder::new()
-                        .max_rect(text)
-                        .layout(Layout::top_down(Align::Min)),
-                );
-                words.spacing_mut().item_spacing.y = 2.0;
-                words.add(
-                    egui::Label::new(
-                        egui::RichText::new(item.name())
-                            .font(theme::semibold(19.0))
-                            .color(Color32::WHITE),
-                    )
-                    .truncate()
-                    .selectable(false),
-                );
-                words.add(
-                    egui::Label::new(
-                        egui::RichText::new(item.subtitle())
-                            .font(theme::regular(15.0))
-                            .color(Color32::from_white_alpha(170)),
-                    )
-                    .truncate()
-                    .selectable(false),
-                );
-                ui.painter().text(
-                    pos2(rect.right(), rect.center().y),
-                    egui::Align2::RIGHT_CENTER,
-                    crate::util::format_duration_ms(item.duration_ms()),
-                    theme::regular(15.0),
-                    Color32::from_white_alpha(170),
-                );
-                glide.moved(ui, placed);
-                if response
-                    .on_hover_cursor(egui::CursorIcon::PointingHand)
-                    .on_hover_text(gettext(locale, "Play"))
-                    .clicked()
-                {
-                    app.actions.push(Action::PlayFromRow {
-                        context: crate::model::RowContext::Queue,
-                        uri: item.uri().to_string(),
-                        index: index as u32,
-                    });
-                }
+                    let text = Rect::from_min_max(
+                        pos2(art.right() + 18.0, rect.top() + 12.0),
+                        pos2(rect.right() - 80.0, rect.bottom() - 10.0),
+                    );
+                    let mut words = ui.new_child(
+                        UiBuilder::new()
+                            .max_rect(text)
+                            .layout(Layout::top_down(Align::Min)),
+                    );
+                    words.spacing_mut().item_spacing.y = 2.0;
+                    words.add(
+                        egui::Label::new(
+                            egui::RichText::new(item.name())
+                                .font(theme::semibold(19.0))
+                                .color(Color32::WHITE),
+                        )
+                        .truncate()
+                        .selectable(false),
+                    );
+                    words.add(
+                        egui::Label::new(
+                            egui::RichText::new(item.subtitle())
+                                .font(theme::regular(15.0))
+                                .color(Color32::from_white_alpha(170)),
+                        )
+                        .truncate()
+                        .selectable(false),
+                    );
+                    ui.painter().text(
+                        pos2(rect.right(), rect.center().y),
+                        egui::Align2::RIGHT_CENTER,
+                        crate::util::format_duration_ms(item.duration_ms()),
+                        theme::regular(15.0),
+                        Color32::from_white_alpha(170),
+                    );
+                    if response
+                        .on_hover_cursor(egui::CursorIcon::PointingHand)
+                        .on_hover_text(gettext(locale, "Play"))
+                        .clicked()
+                    {
+                        app.actions.push(Action::PlayFromRow {
+                            context: crate::model::RowContext::Queue,
+                            uri: item.uri().to_string(),
+                            index: index as u32,
+                        });
+                    }
+                });
                 ui.add_space(6.0);
             }
             glide.end(ui);

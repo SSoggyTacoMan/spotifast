@@ -7,7 +7,6 @@
 
 use std::collections::HashMap;
 
-use egui::emath::TSTransform;
 use egui::{Id, Rect, Ui, UiBuilder, pos2, vec2};
 
 /// How long a row takes to reach its new place.
@@ -29,8 +28,8 @@ impl Place {
     }
 }
 
-/// One list's rows over a frame: [`Glide::row`] before drawing each,
-/// [`Glide::moved`] after, [`Glide::end`] once the list is drawn.
+/// One list's rows over a frame: [`Glide::row`] for each, then
+/// [`Glide::place`] to draw it, [`Glide::end`] once the list is drawn.
 pub(crate) struct Glide {
     key: Id,
     now: f64,
@@ -41,10 +40,8 @@ pub(crate) struct Glide {
     moving: bool,
 }
 
-/// What [`Glide::row`] hands back for [`Glide::moved`].
+/// What [`Glide::row`] hands back for [`Glide::place`].
 pub(crate) struct Row {
-    layer: egui::LayerId,
-    start: egui::layers::ShapeIdx,
     offset: f32,
 }
 
@@ -64,7 +61,7 @@ impl Glide {
     /// Notes that the row for `uri` is drawn at `slot`, rows of `height`
     /// apart, before it is drawn. A song queued twice is told apart by
     /// which time it is.
-    pub(crate) fn row(&mut self, ui: &Ui, uri: &str, slot: usize, height: f32) -> Row {
+    pub(crate) fn row(&mut self, uri: &str, slot: usize, height: f32) -> Row {
         let seen = self.seen.entry(uri.to_owned()).or_default();
         let id = format!("{uri}#{seen}");
         *seen += 1;
@@ -77,41 +74,11 @@ impl Glide {
         let offset = place.offset(self.now);
         self.moving |= offset.abs() > 0.05;
         self.after.insert(id, place);
-        let layer = ui.layer_id();
-        let start = ui.ctx().graphics(|graphics| {
-            graphics
-                .get(layer)
-                .map_or(egui::layers::ShapeIdx(0), egui::layers::PaintList::next_idx)
-        });
-        Row {
-            layer,
-            start,
-            offset,
-        }
+        Row { offset }
     }
 
-    /// Moves what was drawn for `row` to where its glide has it. Only the
-    /// shapes move: their clip rectangles stay on the list's viewport, so a
-    /// gliding row never paints past it.
-    pub(crate) fn moved(&self, ui: &Ui, row: Row) {
-        if row.offset == 0.0 {
-            return;
-        }
-        let shift = TSTransform::from_translation(vec2(0.0, row.offset));
-        ui.ctx().graphics_mut(|graphics| {
-            let list = graphics.entry(row.layer);
-            let end = list.next_idx();
-            for index in row.start.0..end.0 {
-                list.mutate_shape(egui::layers::ShapeIdx(index), |clipped| {
-                    clipped.shape.transform(shift);
-                });
-            }
-        });
-    }
-
-    /// Draws a row with `add` where its glide has it, click targets and all,
-    /// instead of moving its shapes afterwards as [`Glide::moved`] does. The
-    /// list's cursor still moves on by the row's own height, and the row
+    /// Draws a row with `add` where its glide has it, click targets and all.
+    /// The list's cursor still moves on by the row's own height, and the row
     /// keeps the list's clip rectangle.
     pub(crate) fn place<R>(ui: &mut Ui, row: Option<&Row>, add: impl FnOnce(&mut Ui) -> R) -> R {
         let offset = row.map_or(0.0, |row| row.offset);
@@ -178,7 +145,7 @@ mod tests {
             };
             let mut output = ctx.run_ui(input, |ui| {
                 let mut glide = Glide::begin(ui, key, reduced);
-                out.push(glide.row(ui, "a", slot, 48.0).offset);
+                out.push(glide.row("a", slot, 48.0).offset);
                 let stored = glide.after["a#0"];
                 if reduced {
                     assert_eq!((stored.slot, stored.from), (1, 0.0), "settled, slot kept");
