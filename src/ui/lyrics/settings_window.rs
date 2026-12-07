@@ -221,6 +221,13 @@ fn nav_item(
 fn page(app: &mut App, ui: &mut egui::Ui, palette: &theme::Palette, category: Category) -> bool {
     let locale = app.locale;
     let mut changed = false;
+    // The playing song's own offset: where it is stored, and its value.
+    let song = app.now_playing().map(|now| {
+        let key = app.lyrics_offset_key(&now);
+        let ms = app.lyrics_track_offsets.get(&key);
+        (key, ms)
+    });
+    let mut song_offset = None;
     let reduced = app.motion.reduced();
     let s = &mut app.settings;
     match category {
@@ -561,6 +568,58 @@ fn page(app: &mut App, ui: &mut egui::Ui, palette: &theme::Palette, category: Ca
                     }
                 },
             );
+            if let Some((key, ms)) = &song {
+                row(
+                    ui,
+                    palette,
+                    &gettext(locale, "This song"),
+                    &gettext(
+                        locale,
+                        "Timing for this song only, added to the offset above. Positive shows the words earlier.",
+                    ),
+                    |ui| {
+                        let limit = crate::settings::TrackOffsets::LIMIT_MS;
+                        let mut wanted = None;
+                        if theme::soft_button(ui, palette, None, &gettext(locale, "Reset"), false)
+                            .clicked()
+                            && *ms != 0
+                        {
+                            wanted = Some(0);
+                        }
+                        if ui
+                            .add_enabled_ui(*ms < limit, |ui| {
+                                theme::soft_button(ui, palette, None, "+", false)
+                            })
+                            .inner
+                            .clicked()
+                        {
+                            wanted = Some(ms + TRACK_OFFSET_STEP_MS);
+                        }
+                        theme::text(
+                            ui,
+                            offset_label(*ms),
+                            theme::medium(13.0),
+                            if *ms == 0 {
+                                palette.secondary
+                            } else {
+                                palette.text
+                            },
+                        );
+                        if ui
+                            .add_enabled_ui(*ms > -limit, |ui| {
+                                theme::soft_button(ui, palette, None, "\u{2212}", false)
+                            })
+                            .inner
+                            .clicked()
+                        {
+                            wanted = Some(ms - TRACK_OFFSET_STEP_MS);
+                        }
+                        if let Some(ms) = wanted {
+                            song_offset = Some((key.clone(), ms));
+                        }
+                    },
+                );
+            }
             changed |= toggle(
                 ui,
                 palette,
@@ -582,6 +641,9 @@ fn page(app: &mut App, ui: &mut egui::Ui, palette: &theme::Palette, category: Ca
                 &mut s.lyrics_windowed_fullscreen,
             );
             ui.add_space(12.0);
+            if let Some((key, ms)) = song_offset.take() {
+                app.actions.push(Action::SetLyricsTrackOffset { key, ms });
+            }
             if theme::pill_button(ui, palette, &gettext(locale, "All settings…"), false).clicked()
             {
                 ui.ctx()
@@ -591,6 +653,20 @@ fn page(app: &mut App, ui: &mut egui::Ui, palette: &theme::Palette, category: Ca
         }
     }
     changed
+}
+
+/// How far one press of the song offset's − or + moves it. BitChord's
+/// `LyricsOffsetSheet.kt` uses the same step.
+const TRACK_OFFSET_STEP_MS: i32 = 100;
+
+/// A song offset as seconds with its sign, "+0.3 s", or "0.0 s" for none.
+fn offset_label(ms: i32) -> String {
+    let seconds = f64::from(ms) / 1000.0;
+    match ms {
+        0 => "0.0 s".into(),
+        ..0 => format!("\u{2212}{:.1} s", -seconds),
+        _ => format!("+{seconds:.1} s"),
+    }
 }
 
 /// A group's name inside a category, Spicy's Lyrics View and Now Playing
@@ -685,4 +761,17 @@ fn percent(
         *value = shown;
     }
     moved
+}
+
+#[cfg(test)]
+mod tests {
+    use super::offset_label;
+
+    #[test]
+    fn a_song_offset_reads_as_signed_seconds() {
+        assert_eq!(offset_label(0), "0.0 s");
+        assert_eq!(offset_label(300), "+0.3 s");
+        assert_eq!(offset_label(-1200), "\u{2212}1.2 s");
+        assert_eq!(offset_label(3000), "+3.0 s");
+    }
 }

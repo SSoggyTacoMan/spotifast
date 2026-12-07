@@ -1017,6 +1017,8 @@ pub struct App {
     pending_pastes: Vec<PendingPaste>,
     /// Sidebar folders rolled up, by their rootlist ids.
     pub collapsed_folders: Vec<String>,
+    /// Lyrics timing set for single songs, saved with the session.
+    pub lyrics_track_offsets: crate::settings::TrackOffsets,
     /// A newer release than this build, once GitHub has said so.
     pub update: Option<crate::updates::Release>,
     last_update_check: Option<Instant>,
@@ -1648,6 +1650,7 @@ impl App {
             copied_songs: Vec::new(),
             pending_pastes: Vec::new(),
             collapsed_folders: session.collapsed_folders.clone(),
+            lyrics_track_offsets: session.lyrics_track_offsets.clone(),
             update: None,
             last_update_check: None,
             update_checking: false,
@@ -2794,6 +2797,21 @@ impl App {
         } else {
             small.or(large)
         }
+    }
+
+    /// What `now`'s own lyrics offset is stored under: its recording
+    /// (ISRC), so every market's copy of it shares one, else its URI.
+    pub fn lyrics_offset_key(&self, now: &NowPlaying) -> String {
+        now.id
+            .as_ref()
+            .and_then(|id| self.track_cache.get(id))
+            .and_then(|track| track.recording_key())
+            .unwrap_or_else(|| now.uri.clone())
+    }
+
+    /// `now`'s own lyrics offset, without the global one.
+    pub fn lyrics_track_offset_ms(&self, now: &NowPlaying) -> i32 {
+        self.lyrics_track_offsets.get(&self.lyrics_offset_key(now))
     }
 
     /// The colour to tint the interface with, from the playing art.
@@ -14157,6 +14175,10 @@ impl App {
                 self.settings.sidebar_grid = grid;
                 self.mark_settings_dirty();
             }
+            Action::SetLyricsTrackOffset { key, ms } => {
+                self.lyrics_track_offsets.set(&key, ms);
+                self.session_dirty = true;
+            }
             Action::ToggleLibraryFolder(id) => {
                 if self.collapsed_folders.contains(&id) {
                     self.collapsed_folders.retain(|held| held != &id);
@@ -15728,6 +15750,7 @@ impl App {
                 last_track: self.resume_track.clone(),
                 last_position_ms: self.resume_position_ms,
                 collapsed_folders: self.collapsed_folders.clone(),
+                lyrics_track_offsets: self.lyrics_track_offsets.clone(),
                 rootlist: self.rootlist_cache.clone(),
                 last_added_queue: if self.resume_queue.is_empty() {
                     self.manual_queue.clone()
