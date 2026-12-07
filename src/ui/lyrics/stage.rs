@@ -562,13 +562,16 @@ pub fn show(
         Sense::click_and_drag(),
     );
     let now_ms = now_s * 1000.0;
-    if response.drag_started() {
+    // Only the primary button (or a touch) drags the lyrics: a held middle
+    // button belongs to autoscroll below.
+    let primary = egui::PointerButton::Primary;
+    if response.drag_started_by(primary) {
         stage.manager.drag_start(now_ms);
     }
-    if response.dragged() {
+    if response.dragged_by(primary) {
         stage.manager.drag(now_ms, response.drag_delta().y, content);
     }
-    if response.drag_stopped() {
+    if response.drag_stopped_by(primary) {
         stage.manager.drag_end(now_ms);
     }
     if look.wheel && ui.rect_contains_pointer(rect) {
@@ -576,6 +579,19 @@ pub fn show(
         if wheel != 0.0 {
             stage.manager.wheel(now_ms, wheel, content);
             ui.ctx().input_mut(|i| i.smooth_scroll_delta.y = 0.0);
+        }
+    }
+    if look.wheel {
+        // Middle-click autoscroll (Windows, and Linux by choice) moves the
+        // stage as the wheel does. The stage scrolls down from `top` to
+        // `top - range`; autoscroll counts from 0 to `range`.
+        let top = stage.manager.top;
+        let range = (top + content.max(0.0)).max(0.0);
+        if let Some(offset) =
+            crate::autoscroll::stage(ui, &response, top - stage.manager.scroll, range)
+        {
+            let dy = (top - offset) - stage.manager.scroll;
+            stage.manager.wheel(now_ms, dy, content);
         }
     }
     let before = stage.manager.scroll;
