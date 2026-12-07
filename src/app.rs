@@ -17525,27 +17525,32 @@ mod tests {
         app.open(Page::Playlist("pl1".into()));
         app.show_queue_panel = true;
         let playing = app.now_playing().unwrap().uri.clone();
+        /// The playlist rows shown on the page, top first.
+        fn visible_rows(
+            tree: &egui::accesskit::TreeUpdate,
+        ) -> Vec<(egui::accesskit::NodeId, egui::accesskit::Rect)> {
+            tree.nodes
+                .iter()
+                .filter(|(_, node)| {
+                    node.role() == Role::Button
+                        && node
+                            .label()
+                            .is_some_and(|label| label.starts_with("Play ") && label.contains(','))
+                })
+                .filter_map(|(id, node)| Some((*id, node.bounds()?)))
+                .filter(|(_, rect)| {
+                    rect.x0 > 250.0
+                        && rect.x0 < 700.0
+                        && rect.width() > 400.0
+                        && rect.y0 > 60.0
+                        && rect.y1 < 700.0
+                })
+                .collect()
+        }
         draw(&ctx, &mut app, 0, vec![]);
         let tree = draw(&ctx, &mut app, 1, vec![]);
-        let (id, node) = tree
-            .nodes
-            .iter()
-            .find(|(_, node)| {
-                node.role() == Role::Button
-                    && node
-                        .label()
-                        .is_some_and(|label| label.starts_with("Play ") && label.contains(','))
-                    && node.bounds().is_some_and(|rect| {
-                        rect.x0 > 250.0
-                            && rect.x0 < 700.0
-                            && rect.width() > 400.0
-                            && rect.y0 > 60.0
-                            && rect.y1 < 700.0
-                    })
-            })
-            .expect("a visible playlist row");
-        let id = *id;
-        let before = node.bounds().unwrap();
+        let shown_before = visible_rows(&tree);
+        let (id, before) = *shown_before.first().expect("a visible playlist row");
         let anchor = egui::pos2(before.x0 as f32 + 120.0, before.y0 as f32 + 12.0);
         draw(
             &ctx,
@@ -17590,16 +17595,27 @@ mod tests {
             .nodes
             .iter()
             .find(|(node_id, _)| *node_id == id)
-            .expect("the same displayed occurrence")
-            .1
-            .bounds()
-            .unwrap();
+            .and_then(|(_, node)| node.bounds());
         if on {
-            assert!(
-                after.y0 < before.y0,
-                "the playlist must scroll while the pointer is over Queue"
-            );
+            // Autoscroll speeds up with the pointer's distance, so in the
+            // card layout the row can leave the view within these frames;
+            // the list then shows other rows than before.
+            match after {
+                Some(after) => assert!(
+                    after.y0 < before.y0,
+                    "the playlist must scroll while the pointer is over Queue"
+                ),
+                None => assert_ne!(
+                    visible_rows(&tree)
+                        .iter()
+                        .map(|(id, _)| *id)
+                        .collect::<Vec<_>>(),
+                    shown_before.iter().map(|(id, _)| *id).collect::<Vec<_>>(),
+                    "the playlist must scroll while the pointer is over Queue"
+                ),
+            }
         } else {
+            let after = after.expect("the same displayed occurrence");
             assert_eq!(after.y0, before.y0, "middle-click must not move the list");
         }
         assert_eq!(app.now_playing().unwrap().uri, playing);
