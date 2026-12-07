@@ -6784,7 +6784,7 @@ mod tests {
     #[test]
     fn a_running_search_shows_skeleton_rows() {
         let (ctx, mut app) = accessible_app("search-skeleton");
-        app.locale = Locale::English;
+        app.locale = crate::i18n::Locale::English;
         app.search.committed = "new query".into();
         for (results, catalogue_pending, playlists_pending) in [
             (Loadable::NotLoaded, true, true),
@@ -6848,7 +6848,7 @@ mod tests {
     #[test]
     fn search_keeps_visible_results_below_the_spinner_until_the_other_half_finishes() {
         let (ctx, mut app) = accessible_app("search-partial-results");
-        app.locale = Locale::English;
+        app.locale = crate::i18n::Locale::English;
         app.search.committed = "new query".into();
         app.search.filter = SearchFilter::Songs;
         let song = track(0);
@@ -6880,7 +6880,7 @@ mod tests {
     #[test]
     fn a_failed_search_shows_one_error_without_a_loading_placeholder() {
         let (ctx, mut app) = accessible_app("search-failed");
-        app.locale = Locale::English;
+        app.locale = crate::i18n::Locale::English;
         app.search.committed = "new query".into();
         let error = "Search: network error";
         app.search.results = Loadable::Failed(error.into());
