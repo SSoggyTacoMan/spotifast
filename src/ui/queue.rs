@@ -420,6 +420,7 @@ fn contents(app: &mut App, ui: &mut egui::Ui, compact: bool) {
             palette.text,
         );
         ui.add_space(4.0);
+        let row_top = ui.cursor().top();
         let context = RowContext::Uris(Arc::from([current.uri().to_string()]));
         widgets::track_row(
             ui,
@@ -444,6 +445,35 @@ fn contents(app: &mut App, ui: &mut egui::Ui, compact: bool) {
                 position: None,
             },
         );
+        // With Playing next still empty, Spotify's drop line sits under the
+        // playing song: the lower half of its row starts Playing next. Next
+        // up below stays out of reach.
+        let row_bottom = ui.cursor().top();
+        if reorderable
+            && app.queued_rows_len() == 0
+            && !queue_is_empty(app)
+            // A row dragged out of Playing next is not a new song for it.
+            && egui::DragAndDrop::payload::<DragTrack>(ui.ctx())
+                .is_some_and(|track| !matches!(&track.from, Some((origin, _)) if origin == "queue"))
+        {
+            let slot = egui::Rect::from_min_max(
+                egui::pos2(ui.clip_rect().left(), (row_top + row_bottom) / 2.0),
+                egui::pos2(ui.clip_rect().right(), row_bottom),
+            );
+            if ui.rect_contains_pointer(slot) {
+                ui.painter().hline(
+                    ui.max_rect().x_range().shrink(8.0),
+                    row_bottom,
+                    egui::Stroke::new(2.0, palette.accent),
+                );
+                if let Some(track) = queue_drop(ui, slot) {
+                    app.actions.push(Action::InsertInQueue {
+                        items: track.items.clone(),
+                        position: 0,
+                    });
+                }
+            }
+        }
         ui.add_space(SECTION_GAP);
     }
     if queue_is_empty(app) {
