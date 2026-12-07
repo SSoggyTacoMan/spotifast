@@ -6630,35 +6630,43 @@ fn settle<T>(result: Result<T, session_reads::Failure>) -> Option<ApiResult<T>> 
     }
 }
 
-/// The community TTML catalogues, in the order the cascade tries them. Each
-/// one is skipped on a miss or an outage, so a provider being down never
-/// hides the next source. An answer without timing is kept aside in
-/// `fallback` and the chain continues, so a later synced source can win.
+/// The community TTML catalogues, in the order the cascade trusts them. All
+/// of them are asked at once, but their answers are taken in this order, so a
+/// lower catalogue that answers first never preempts a better one still on
+/// its way; asked one after another, a song no catalogue has paid every round
+/// trip in turn. Each one is skipped on a miss or an outage, so a provider
+/// being down never hides the next source. An answer without timing is kept
+/// aside in `fallback` and the chain continues, so a later synced source can
+/// win. Returning drops the requests still in flight. The idea comes from
+/// BitChord's `LyricsRepository`.
 async fn remote_lyrics(
     http: &reqwest::Client,
     cache_dir: &std::path::Path,
     query: &crate::lyrics::Query,
     fallback: &mut Option<crate::lyrics::Lyrics>,
 ) -> Option<crate::lyrics::Lyrics> {
-    if let Ok(Some(found)) = crate::lyrics::fetch_amll(http, cache_dir, query).await
-        && let Some(synced) = keep_unsynced(fallback, Some(found))
-    {
-        return Some(synced);
-    }
-    if let Ok(Some(found)) = crate::lyrics::fetch_unison(http, cache_dir, query).await
-        && let Some(synced) = keep_unsynced(fallback, Some(found))
-    {
-        return Some(synced);
-    }
-    if let Ok(Some(found)) = crate::lyrics::fetch_lrc_red(http, cache_dir, query).await
-        && let Some(synced) = keep_unsynced(fallback, Some(found))
-    {
-        return Some(synced);
-    }
-    if let Ok(Some(found)) = crate::lyrics::fetch_netease(http, cache_dir, query).await
-        && let Some(synced) = keep_unsynced(fallback, Some(found))
-    {
-        return Some(synced);
+    use futures_util::StreamExt;
+    use futures_util::future::BoxFuture;
+
+    type Answer = anyhow::Result<Option<crate::lyrics::Lyrics>>;
+    let mut answers: futures_util::stream::FuturesOrdered<BoxFuture<'_, Answer>> =
+        futures_util::stream::FuturesOrdered::new();
+    answers.push_back(Box::pin(crate::lyrics::fetch_amll(http, cache_dir, query)));
+    answers.push_back(Box::pin(crate::lyrics::fetch_unison(
+        http, cache_dir, query,
+    )));
+    answers.push_back(Box::pin(crate::lyrics::fetch_lrc_red(
+        http, cache_dir, query,
+    )));
+    answers.push_back(Box::pin(crate::lyrics::fetch_netease(
+        http, cache_dir, query,
+    )));
+    while let Some(answer) = answers.next().await {
+        if let Ok(Some(found)) = answer
+            && let Some(synced) = keep_unsynced(fallback, Some(found))
+        {
+            return Some(synced);
+        }
     }
     None
 }

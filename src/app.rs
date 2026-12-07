@@ -4729,6 +4729,10 @@ impl App {
         self.lyrics = Loadable::Loading;
         let local_file = self.local_file(&now.uri).map(std::path::Path::to_path_buf);
         let track_id = now.id.clone();
+        let isrc = track_id
+            .as_deref()
+            .and_then(|id| self.track_cache.get(id))
+            .and_then(|track| track.external_ids.isrc.clone());
         let spicy_lyrics_key = if self.settings.spicy_lyrics_key.trim().is_empty() {
             None
         } else {
@@ -4746,6 +4750,7 @@ impl App {
                 title: now.title,
                 album: now.album_name,
                 duration_ms: now.duration_ms,
+                isrc,
             },
             local_file,
             spicy_lyrics_key,

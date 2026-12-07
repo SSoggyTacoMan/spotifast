@@ -144,6 +144,7 @@ mod tests {
             title: "Song".into(),
             album: "Album".into(),
             duration_ms: 120_000,
+            isrc: None,
         }
     }
 

@@ -30,6 +30,15 @@ pub async fn fetch_lrc_red(
 }
 
 async fn request_from(http: &reqwest::Client, base: &str, query: &Query) -> Result<Option<Lyrics>> {
+    // lrc.red files songs by ISRC, so the recording itself is asked first;
+    // the name search below can only guess between a single and its album
+    // cut. The idea comes from BitChord's `LyricsRepository`.
+    if let Some(isrc) = query.isrc.as_deref().and_then(valid_isrc)
+        && let Some(song) = get_json(http, &format!("{base}/s/{isrc}.song.json"), &[], &[]).await?
+        && let Some(lyrics) = payload(&song)
+    {
+        return Ok(Some(lyrics));
+    }
     let Some(root) = get_json(
         http,
         &format!("{base}/search.json"),
@@ -83,6 +92,13 @@ async fn request_from(http: &reqwest::Client, base: &str, query: &Query) -> Resu
         return Ok(Some(lyrics));
     }
     Ok(None)
+}
+
+/// An ISRC fit to go in a path: twelve letters and digits, upper case.
+fn valid_isrc(isrc: &str) -> Option<String> {
+    let isrc = isrc.trim();
+    (isrc.len() == 12 && isrc.bytes().all(|byte| byte.is_ascii_alphanumeric()))
+        .then(|| isrc.to_ascii_uppercase())
 }
 
 /// A `song.json` as lyrics: its TTML with Apple's names put back.
@@ -141,7 +157,60 @@ mod tests {
             title: "Song".into(),
             album: String::new(),
             duration_ms: 120_000,
+            isrc: None,
         }
+    }
+
+    #[test]
+    fn only_a_well_formed_isrc_goes_in_the_path() {
+        assert_eq!(
+            valid_isrc(" gbum71029604 ").as_deref(),
+            Some("GBUM71029604")
+        );
+        assert_eq!(valid_isrc("GBUM7102960"), None);
+        assert_eq!(valid_isrc("../../etc/pas"), None);
+        assert_eq!(valid_isrc("GBUM7102960/"), None);
+    }
+
+    #[tokio::test]
+    async fn the_recording_is_asked_for_by_isrc_before_any_search() {
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let address = listener.local_addr().unwrap();
+        let body = serde_json::json!({
+            "source": "<tt xmlns:lrc=\"http://music.apple.com/lyric-ttml-internal\" lrc:timing=\"word\"><body><div><p begin=\"1\" end=\"2\"><span begin=\"1\" end=\"2\">Hello</span></p></div></body></tt>"
+        })
+        .to_string();
+        let server = tokio::spawn(async move {
+            let (mut socket, _) = listener.accept().await.unwrap();
+            let mut bytes = [0u8; 8192];
+            let len = socket.read(&mut bytes).await.unwrap();
+            let path = String::from_utf8_lossy(&bytes[..len])
+                .split_whitespace()
+                .nth(1)
+                .unwrap_or_default()
+                .to_string();
+            let answer = format!(
+                "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+                body.len()
+            );
+            socket.write_all(answer.as_bytes()).await.unwrap();
+            path
+        });
+        let query = Query {
+            isrc: Some("gbum71029604".into()),
+            ..query()
+        };
+        let lyrics = request_from(
+            &reqwest::Client::new(),
+            &format!("http://{address}"),
+            &query,
+        )
+        .await
+        .unwrap()
+        .unwrap();
+        assert_eq!(lyrics.lines[0].text, "Hello");
+        assert_eq!(server.await.unwrap(), "/s/GBUM71029604.song.json");
     }
 
     #[test]
