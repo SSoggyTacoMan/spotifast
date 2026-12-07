@@ -1114,11 +1114,13 @@ pub fn lyrics_page(app: &mut App, ui: &mut egui::Ui) {
                 card,
             );
             let body = card;
-            let side = (body.width() * 0.07).clamp(20.0, 80.0);
+            // Spicy Lyrics' page: 18cqw on the left and 15.5cqw on the
+            // right, plus the 5cqw every line keeps clear at its end.
+            let w = body.width();
             let look = stage::Look {
-                font: lyric_size(app, body.width()),
-                pad_left: side,
-                pad_right: side,
+                font: lyric_size(app, w),
+                pad_left: w * 0.18,
+                pad_right: w * (0.155 + 0.05),
                 anchor: stage::Anchor::Center {
                     lift: 24.0 * lyric_size(app, body.width()) / 56.0,
                     rest_top: 0.3,
