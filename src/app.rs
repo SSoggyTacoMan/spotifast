@@ -2043,6 +2043,16 @@ impl App {
                 key.clone(),
             );
         }
+        // Once a URI names its recording, `lyrics_offset_key` reads the
+        // recording, so the URI's own offset moves there with it, by
+        // `TrackOffsets::rekey`'s rules, whichever path learned the link.
+        if !self.lyrics_track_offsets.is_empty() {
+            let mut changed = self.lyrics_track_offsets.rekey(&track.uri, &key);
+            if let Some(linked) = &track.linked_from {
+                changed |= self.lyrics_track_offsets.rekey(&linked.uri, &key);
+            }
+            self.session_dirty |= changed;
+        }
         if self.recording_saved(&key) {
             self.saved_recordings.insert(key);
         }
@@ -37572,6 +37582,50 @@ mod tests {
         assert_eq!(app.lyrics_track_offsets.get("spotify:track:t1"), 0);
         assert_eq!(app.lyrics_track_offsets.get("isrc:B"), -300);
         assert_eq!(app.lyrics_track_offsets.get("spotify:track:t2"), 0);
+        assert!(app.session_dirty);
+    }
+
+    /// Any path that files a song under its recording, such as a playlist
+    /// page, carries the song's offset there too, from its own URI and the
+    /// one it was relinked from, so the correction does not drop out once
+    /// the offset is looked up by recording.
+    #[test]
+    fn a_song_offset_moves_wherever_its_recording_is_learned() {
+        // #given offsets set by URI on a song and on its relinked copy
+        let mut app = headless_app();
+        app.lyrics_track_offsets.set("spotify:track:p1", 300);
+        app.lyrics_track_offsets.set("spotify:track:old", -200);
+        app.lyrics_track_offsets.set("spotify:track:new", 100);
+
+        // #when a playlist row names their recordings
+        app.remember_track_recording(&Track {
+            id: Some("p1".into()),
+            uri: "spotify:track:p1".into(),
+            external_ids: crate::api::models::ExternalIds {
+                isrc: Some("P".into()),
+            },
+            ..Track::default()
+        });
+        app.remember_track_recording(&Track {
+            id: Some("new".into()),
+            uri: "spotify:track:new".into(),
+            linked_from: Some(crate::api::models::LinkedTrack {
+                id: Some("old".into()),
+                uri: "spotify:track:old".into(),
+            }),
+            external_ids: crate::api::models::ExternalIds {
+                isrc: Some("R".into()),
+            },
+            ..Track::default()
+        });
+
+        // #then each offset is kept by recording, the newer one winning
+        assert_eq!(app.lyrics_track_offsets.get("isrc:P"), 300);
+        assert_eq!(app.lyrics_track_offsets.get("isrc:R"), 100);
+        for uri in ["spotify:track:p1", "spotify:track:old", "spotify:track:new"] {
+            assert_eq!(app.lyrics_track_offsets.get(uri), 0, "{uri} moved");
+            assert!(app.track_recordings.contains_key(uri));
+        }
         assert!(app.session_dirty);
     }
 
