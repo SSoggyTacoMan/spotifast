@@ -1,0 +1,93 @@
+name: Test build
+
+# Release builds of a branch for trying it by hand without building locally:
+# a macOS app, a Windows exe and a Linux binary, each as an artifact for 14
+# days. The macOS app is ad-hoc signed, not notarized. Nothing is published
+# and no secrets are needed.
+on:
+  push:
+    branches-ignore: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: test-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Spotifast.app (macOS arm64)
+            os: macos-latest
+            artifact: spotifast-macos-arm64
+          - name: spotifast.exe (Windows x64)
+            os: windows-latest
+            artifact: spotifast-windows-x64
+          - name: spotifast (Linux x64)
+            os: ubuntu-latest
+            artifact: spotifast-linux-x64
+    env:
+      CARGO_TERM_COLOR: always
+      CMAKE_GENERATOR: Ninja
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - name: GUI build dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libasound2-dev libpipewire-0.3-dev libxkbcommon-dev \
+            libwayland-dev libgl1-mesa-dev cmake libclang-dev
+      # The same Windows setup ci.yml uses for libprojectM.
+      - name: GLEW for libprojectM
+        if: runner.os == 'Windows'
+        run: vcpkg install glew:x64-windows-static
+      - name: MSVC environment for libprojectM
+        if: runner.os == 'Windows'
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+      - name: Build (release, default features)
+        run: cargo build --locked --release
+
+      - name: Bundle (macOS)
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          version=$(cargo metadata --no-deps --format-version 1 | python3 -c 'import json,sys; print(json.load(sys.stdin)["packages"][0]["version"])')
+          sha=$(git rev-parse --short HEAD)
+          app=dist/Spotifast.app
+          bash packaging/macos/bundle.sh target/release/spotifast "$app" "$version"
+          "$app/Contents/MacOS/Spotifast" --version
+          # ditto keeps the bundle's signature and symlinks intact.
+          ditto -c -k --keepParent "$app" "dist/Spotifast-$version-$sha-macos-arm64.zip"
+      - name: Package (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $sha = (git rev-parse --short HEAD)
+          New-Item -ItemType Directory -Force dist | Out-Null
+          Compress-Archive -Path target\release\spotifast.exe, README.md, LICENSE -DestinationPath "dist\Spotifast-$sha-windows-x64.zip"
+      - name: Package (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sha=$(git rev-parse --short HEAD)
+          mkdir -p dist
+          # A bare binary: it uses the system's audio, Wayland/X11 and GL libraries.
+          tar -C target/release -czf "dist/spotifast-$sha-linux-x64.tar.gz" spotifast
+          tar -tzf "dist/spotifast-$sha-linux-x64.tar.gz"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.artifact }}
+          path: dist/*
+          if-no-files-found: error
+          retention-days: 14
