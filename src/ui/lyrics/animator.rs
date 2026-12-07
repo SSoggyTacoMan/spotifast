@@ -652,10 +652,13 @@ impl Animator {
             (140, OPACITY_EASE)
         } else if config.minimal {
             (400, LINEAR)
+        // A line brightens and dims over about a third of a second, so the
+        // change to the next line reads as one soft crossfade with the
+        // scroll rather than a flash.
         } else if kind == Kind::Line {
-            (200, SCALE_EASE)
+            (360, SCALE_EASE)
         } else {
-            (200, OPACITY_EASE)
+            (320, OPACITY_EASE)
         };
         aim(tween, target, now, ms, 0, ease, reduced);
         tween.value(now)
@@ -1345,8 +1348,44 @@ mod tests {
         assert!(peak > 1.0 && peak < 1.07, "{peak}");
     }
 
+    #[test]
+    fn the_outgoing_and_incoming_lyric_lines_crossfade() {
+        for (kind, still_fading, settled) in
+            [(Kind::Line, 0.335, 0.370), (Kind::Syllable, 0.260, 0.335)]
+        {
+            let lines = [
+                line(0.0, 1000.0, &[(0.0, 1000.0)]),
+                line(1000.0, 2000.0, &[(1000.0, 2000.0)]),
+            ];
+            let mut animator = Animator::new(spring_config());
+            let mut sample = |time_ms, now| {
+                let frame = animator.animate(
+                    &lines,
+                    kind,
+                    time_ms,
+                    1.0 / 60.0,
+                    now,
+                    false,
+                    None,
+                    &|_| None,
+                    false,
+                );
+                [frame[0].opacity, frame[1].opacity]
+            };
+
+            let before = sample(999.0, 0.0);
+            assert_eq!(sample(1000.0, 0.01), before, "{kind:?}: no jump");
+            let [outgoing, incoming] = sample(1300.0, 0.01 + still_fading);
+            let [dimmed, lit] = sample(1400.0, 0.01 + settled);
+            assert!(dimmed < outgoing && outgoing < before[0], "{kind:?}");
+            assert!(before[1] < incoming && incoming < lit, "{kind:?}");
+            assert!((dimmed - 0.497).abs() < 1e-6, "{kind:?}: {dimmed}");
+            assert_eq!(lit, 1.0, "{kind:?}: {lit}");
+        }
+    }
+
     /// With less motion asked for, a line takes its dimmed or lit place in
-    /// the frame it changes instead of easing there over 200 ms.
+    /// the frame it changes.
     #[test]
     fn less_motion_settles_a_line_at_once() {
         let lines = vec![

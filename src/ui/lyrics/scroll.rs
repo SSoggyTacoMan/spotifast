@@ -17,6 +17,7 @@ const MIN_VISIBLE: f32 = 5.0;
 const MIN_FLING_VELOCITY: f32 = 10.0;
 const OVERSCROLL: f32 = 60.0;
 const EDGE_RETURN_RATE: f32 = 12.0;
+const MIN_GLIDE_FRAMES: f32 = 28.0;
 const MAX_GLIDE_FRAMES: f32 = 90.0;
 const GLIDE_EASE: Bezier = Bezier(0.4, 0.0, 0.0, 1.0);
 const SMOOTH_SETTLE: f32 = 0.25;
@@ -321,7 +322,10 @@ impl Manager {
             self.glide_to = goal;
             self.glide_elapsed = 0.0;
             let reference = (goal - y).abs() / self.per_reference.max(0.01);
-            self.glide_duration = reference.sqrt().min(MAX_GLIDE_FRAMES) / 60.0;
+            // Spotify's line change takes about half a second however short
+            // the step; a bare square root made one-line steps snap past.
+            self.glide_duration =
+                (reference.sqrt() * 2.0).clamp(MIN_GLIDE_FRAMES, MAX_GLIDE_FRAMES) / 60.0;
         }
         if self.glide_elapsed >= self.glide_duration {
             return self.glide_to;
@@ -600,6 +604,24 @@ mod tests {
         assert!(manager.hide_blur && (manager.scroll + 250.0).abs() < 0.01);
         manager.update(5000.0, 0.016, 1000.0, Some(2), Some(-500.0), false, 100.0);
         assert!(!manager.hide_blur, "back after 750 ms");
+    }
+
+    #[test]
+    fn short_glides_take_half_a_second_and_long_glides_are_capped() {
+        for (goal, in_flight_at, landed_at) in [
+            (-32.0, 0.350, 0.500),
+            (-400.0, 0.550, 0.700),
+            (-6400.0, 1.000, 1.500),
+        ] {
+            let mut manager = Manager::default();
+            let moving = manager.glide(0.0, goal, in_flight_at);
+            assert!(
+                goal < moving && moving < 0.0,
+                "the glide to {goal} is still moving at {in_flight_at}s: {moving}"
+            );
+            let end = manager.glide(moving, goal, landed_at - in_flight_at);
+            assert!((end - goal).abs() < 1e-4, "the glide lands by {landed_at}s");
+        }
     }
 
     #[test]
