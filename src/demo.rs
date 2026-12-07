@@ -9604,17 +9604,22 @@ mod tests {
             frame(&ctx, &mut app);
         }
         let panel_state = |ctx: &egui::Context| {
-            egui::containers::panel::PanelState::load(ctx, egui::Id::unique("now-playing-panel"))
-                .expect("the panel has drawn")
-                .size()
-                .x
+            egui::containers::panel::PanelState::load(
+                ctx,
+                crate::ui::root_panel_id("now-playing-panel"),
+            )
+            .expect("the panel has drawn")
+            .size()
+            .x
         };
         let before = panel_state(&ctx);
-        let left =
-            egui::containers::panel::PanelState::load(&ctx, egui::Id::unique("now-playing-panel"))
-                .unwrap()
-                .outer_rect
-                .left();
+        let left = egui::containers::panel::PanelState::load(
+            &ctx,
+            crate::ui::root_panel_id("now-playing-panel"),
+        )
+        .unwrap()
+        .outer_rect
+        .left();
         let edge = egui::pos2(left + 3.0, 300.0);
         frame_events(&ctx, &mut app, vec![egui::Event::PointerMoved(edge)]);
         frame_events(
