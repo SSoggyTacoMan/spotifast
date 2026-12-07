@@ -559,8 +559,9 @@ const LINE_FADE: f32 = 28.0;
 /// this is for a title that stands on its own. The full text shows on hover.
 /// The idea comes from BitChord's `FadingEdges.kt` and `SongText.kt`.
 pub fn fading_line(ui: &mut Ui, text: &str, font: egui::FontId, color: Color32) -> egui::Response {
-    // In reading order before the fade, so a right-to-left title fades at
-    // the end it is read to and fits the same as it did as a label.
+    // In visual order before the fade, so it fits the same as it did as a
+    // label. A right-to-left title that overflows is anchored at the right
+    // and fades at the left, the end it is read to, keeping its beginning.
     let galley = crate::bidi::layout_line(ui.painter(), text, font, color);
     let room = ui.available_width().max(0.0);
     let size = galley.size();
@@ -578,10 +579,17 @@ pub fn fading_line(ui: &mut Ui, text: &str, font: egui::FontId, color: Color32) 
     let (rect, response) = ui.allocate_exact_size(vec2(room, size.y), Sense::hover());
     label(&response);
     let fade = LINE_FADE.min(room * 0.25).max(1.0);
-    let faded = fade_galley_end(&galley, rect.width(), fade);
+    let (at, faded) = if crate::bidi::is_rtl(text) {
+        (
+            pos2(rect.right() - size.x, rect.top()),
+            fade_galley_start(&galley, rect.width(), fade),
+        )
+    } else {
+        (rect.min, fade_galley_end(&galley, rect.width(), fade))
+    };
     ui.painter()
         .with_clip_rect(rect.intersect(ui.clip_rect()))
-        .galley(rect.min, faded, color);
+        .galley(at, faded, color);
     response.on_hover_text(text)
 }
 
@@ -592,13 +600,33 @@ fn fade_galley_end(
     width: f32,
     fade: f32,
 ) -> std::sync::Arc<egui::Galley> {
+    fade_galley_by(galley, |x| smoother_step((width - x) / fade))
+}
+
+/// [`fade_galley_end`] mirrored: only the galley's last `width` points
+/// show, and every vertex before `size.x - width + fade` fades toward
+/// nothing, fully gone at `size.x - width`.
+fn fade_galley_start(
+    galley: &std::sync::Arc<egui::Galley>,
+    width: f32,
+    fade: f32,
+) -> std::sync::Arc<egui::Galley> {
+    let edge = galley.size().x - width;
+    fade_galley_by(galley, |x| smoother_step((x - edge) / fade))
+}
+
+/// `galley` with each vertex's colour scaled by `keep` of its x position,
+/// in the galley's own coordinates.
+fn fade_galley_by(
+    galley: &std::sync::Arc<egui::Galley>,
+    keep: impl Fn(f32) -> f32,
+) -> std::sync::Arc<egui::Galley> {
     let mut faded = (**galley).clone();
     for placed in &mut faded.rows {
         let x0 = placed.pos.x;
         let row = std::sync::Arc::make_mut(&mut placed.row);
         for vertex in &mut row.visuals.mesh.vertices {
-            let keep = smoother_step((width - (x0 + vertex.pos.x)) / fade);
-            vertex.color = vertex.color.gamma_multiply(keep);
+            vertex.color = vertex.color.gamma_multiply(keep(x0 + vertex.pos.x));
         }
     }
     std::sync::Arc::new(faded)
@@ -4359,6 +4387,34 @@ mod tests {
                     if x <= width - 20.0 {
                         assert_eq!(vertex.color, Color32::WHITE, "untouched at {x}");
                     } else if x >= width {
+                        assert_eq!(vertex.color.a(), 0, "gone at {x}");
+                    }
+                }
+            }
+        });
+        output.textures_delta.clear();
+    }
+
+    /// A right-to-left title keeps its beginning, at the right, and fades
+    /// at its left instead.
+    #[test]
+    fn a_long_line_can_fade_out_at_its_start_only() {
+        let ctx = egui::Context::default();
+        let mut output = ctx.run_ui(egui::RawInput::default(), |ui| {
+            let galley = ui.painter().layout_no_wrap(
+                "A title much too long for its little room".into(),
+                egui::FontId::proportional(14.0),
+                Color32::WHITE,
+            );
+            let width = galley.size().x / 2.0;
+            let edge = galley.size().x - width;
+            let faded = fade_galley_start(&galley, width, 20.0);
+            for placed in &faded.rows {
+                for vertex in &placed.row.visuals.mesh.vertices {
+                    let x = placed.pos.x + vertex.pos.x;
+                    if x >= edge + 20.0 {
+                        assert_eq!(vertex.color, Color32::WHITE, "untouched at {x}");
+                    } else if x <= edge {
                         assert_eq!(vertex.color.a(), 0, "gone at {x}");
                     }
                 }

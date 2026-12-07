@@ -43,6 +43,9 @@ pub(crate) struct Glide {
 /// What [`Glide::row`] hands back for [`Glide::place`].
 pub(crate) struct Row {
     offset: f32,
+    /// The row's own id, from the list and its queue entry, so its widgets
+    /// keep their ids when rows before it come or go.
+    id: Id,
 }
 
 impl Glide {
@@ -73,13 +76,16 @@ impl Glide {
         }
         let offset = place.offset(self.now);
         self.moving |= offset.abs() > 0.05;
+        let row_id = self.key.with(&id);
         self.after.insert(id, place);
-        Row { offset }
+        Row { offset, id: row_id }
     }
 
     /// Draws a row with `add` where its glide has it, click targets and all.
     /// The list's cursor still moves on by the row's own height, and the row
-    /// keeps the list's clip rectangle.
+    /// keeps the list's clip rectangle. A placed row's ui takes the row's
+    /// own id rather than one counted in drawing order, so hover, focus and
+    /// clicks stay with the entry when an earlier row is removed.
     pub(crate) fn place<R>(ui: &mut Ui, row: Option<&Row>, add: impl FnOnce(&mut Ui) -> R) -> R {
         let offset = row.map_or(0.0, |row| row.offset);
         let top = ui.cursor().top();
@@ -88,12 +94,12 @@ impl Glide {
             pos2(max.left(), top + offset),
             pos2(max.right(), max.bottom().max(top) + offset),
         );
-        let mut child = ui.new_child(
-            UiBuilder::new()
-                .id_salt("glide-row")
-                .max_rect(rect)
-                .layout(*ui.layout()),
-        );
+        let builder = UiBuilder::new().max_rect(rect).layout(*ui.layout());
+        let builder = match row {
+            Some(row) => builder.id(row.id),
+            None => builder.id_salt("glide-row"),
+        };
+        let mut child = ui.new_child(builder);
         let inner = add(&mut child);
         let used = child.min_rect();
         let height = (used.bottom() - (top + offset)).max(0.0);
@@ -131,6 +137,34 @@ fn next_place(before: Option<Place>, slot: usize, height: f32, now: f64) -> Plac
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A row's ui id comes from its entry, not from how many rows were
+    /// drawn before it, so removing an earlier row keeps it.
+    #[test]
+    fn a_rows_id_survives_an_earlier_row_leaving() {
+        let ctx = egui::Context::default();
+        let key = Id::new("glide-ids");
+        let mut ids = Vec::new();
+        for (frame, rows) in [vec!["a", "b"], vec!["b"]].into_iter().enumerate() {
+            let input = egui::RawInput {
+                time: Some(frame as f64),
+                ..Default::default()
+            };
+            let mut output = ctx.run_ui(input, |ui| {
+                let mut glide = Glide::begin(ui, key, true);
+                for (slot, uri) in rows.iter().enumerate() {
+                    let row = glide.row(uri, slot, 48.0);
+                    let id = Glide::place(ui, Some(&row), |ui| ui.unique_id());
+                    if *uri == "b" {
+                        ids.push(id);
+                    }
+                }
+                glide.end(ui);
+            });
+            output.textures_delta.clear();
+        }
+        assert_eq!(ids[0], ids[1]);
+    }
 
     #[test]
     fn reduced_motion_stores_a_settled_place_that_can_glide_later() {

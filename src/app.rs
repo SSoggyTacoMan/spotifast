@@ -2800,12 +2800,16 @@ impl App {
     }
 
     /// What `now`'s own lyrics offset is stored under: its recording
-    /// (ISRC), so every market's copy of it shares one, else its URI.
+    /// (ISRC), so every market's copy of it shares one, else its URI. The
+    /// recording is read from the cached track, or, once that is evicted,
+    /// from the URI's remembered recording, so a migrated offset still
+    /// applies.
     pub fn lyrics_offset_key(&self, now: &NowPlaying) -> String {
         now.id
             .as_ref()
             .and_then(|id| self.track_cache.get(id))
             .and_then(|track| track.recording_key())
+            .or_else(|| self.track_recordings.get(&now.uri).cloned())
             .unwrap_or_else(|| now.uri.clone())
     }
 
@@ -10226,6 +10230,14 @@ impl App {
                             &format!("spotify:track:{id}"),
                             Some(PlayableItem::Track(track.clone())),
                         );
+                        // A relinked answer names another market's copy;
+                        // file it under that id too, so the copy that plays
+                        // finds its recording.
+                        if let Some(returned) = track.id.clone().filter(|returned| *returned != id)
+                        {
+                            self.track_cache.insert(returned.clone(), track.clone());
+                            self.track_used.insert(returned, Instant::now());
+                        }
                         self.track_cache.insert(id.clone(), track);
                         self.track_used.insert(id, Instant::now());
                     }
@@ -37561,6 +37573,80 @@ mod tests {
         assert_eq!(app.lyrics_track_offsets.get("isrc:B"), -300);
         assert_eq!(app.lyrics_track_offsets.get("spotify:track:t2"), 0);
         assert!(app.session_dirty);
+    }
+
+    /// A song's migrated offset still applies once its track has left the
+    /// cache, when another device plays it and only its URI is known.
+    #[test]
+    fn a_migrated_song_offset_outlives_its_cached_track() {
+        // #given an offset set by URI and moved to the recording
+        let mut app = headless_app();
+        app.lyrics_track_offsets.set("spotify:track:t1", 400);
+        app.handle_api(ApiResponse::Track {
+            id: "t1".into(),
+            result: Ok(Track {
+                id: Some("t1".into()),
+                uri: "spotify:track:t1".into(),
+                external_ids: crate::api::models::ExternalIds {
+                    isrc: Some("A".into()),
+                },
+                ..Track::default()
+            }),
+        });
+        assert_eq!(app.lyrics_track_offsets.get("isrc:A"), 400);
+
+        // #when the track is evicted and a phone plays the song
+        app.track_cache.remove("t1");
+        app.track_used.remove("t1");
+        app.remote = Some(RemoteSnapshot {
+            state: PlaybackState {
+                device: Some(Device {
+                    id: Some("phone".into()),
+                    ..Default::default()
+                }),
+                item: Some(PlayableItem::Track(Track {
+                    id: Some("t1".into()),
+                    uri: "spotify:track:t1".into(),
+                    ..Default::default()
+                })),
+                is_playing: true,
+                ..Default::default()
+            },
+            received_at: Instant::now(),
+        });
+
+        // #then the correction still applies
+        let now = app.now_playing().expect("the phone's song");
+        assert_eq!(now.uri, "spotify:track:t1");
+        assert_eq!(app.lyrics_offset_key(&now), "isrc:A");
+        assert_eq!(app.lyrics_track_offset_ms(&now), 400);
+    }
+
+    /// A relinked answer is cached under the id it names too, so the copy
+    /// that plays finds the offset migrated to its recording.
+    #[test]
+    fn a_relinked_track_is_cached_under_both_ids() {
+        // #given an offset set on the requested copy
+        let mut app = headless_app();
+        app.lyrics_track_offsets.set("spotify:track:asked", 250);
+
+        // #when Spotify answers with another market's copy
+        app.handle_api(ApiResponse::Track {
+            id: "asked".into(),
+            result: Ok(Track {
+                id: Some("served".into()),
+                uri: "spotify:track:served".into(),
+                external_ids: crate::api::models::ExternalIds {
+                    isrc: Some("R".into()),
+                },
+                ..Track::default()
+            }),
+        });
+
+        // #then both ids resolve to the recording
+        assert!(app.track_cache.contains_key("asked"));
+        assert!(app.track_cache.contains_key("served"));
+        assert_eq!(app.lyrics_track_offsets.get("isrc:R"), 250);
     }
 
     /// A link to something the app has no page for is refused with a word,

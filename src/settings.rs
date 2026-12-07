@@ -2420,19 +2420,28 @@ impl TrackOffsets {
     }
 
     /// Moves `from`'s offset to `to`, as when a song first known by its URI
-    /// turns out to be a recording. An offset `to` already has wins. Either
-    /// way `from` is forgotten. Returns whether anything changed.
+    /// turns out to be a recording. Of the two, the one set last wins, so a
+    /// correction made before the recording was known is not undone by an
+    /// older one the recording had, and a newer one the recording has is not
+    /// undone by a stale URI. The winner keeps its place in the age order.
+    /// Either way `from` is forgotten. Returns whether anything changed.
     pub fn rekey(&mut self, from: &str, to: &str) -> bool {
         if from == to {
             return false;
         }
-        let ms = self.get(from);
-        if ms == 0 {
+        let Some(at) = self.0.iter().position(|(held, _)| held == from) else {
             return false;
-        }
-        self.0.retain(|(held, _)| held != from);
-        if self.get(to) == 0 {
-            self.set(to, ms);
+        };
+        match self.0.iter().position(|(held, _)| held == to) {
+            Some(own) if own > at => {
+                self.0.remove(at);
+            }
+            own => {
+                to.clone_into(&mut self.0[at].0);
+                if let Some(own) = own {
+                    self.0.remove(own);
+                }
+            }
         }
         true
     }
@@ -2579,7 +2588,7 @@ mod session_tests {
     }
 
     #[test]
-    fn a_song_offset_moves_to_its_recording_unless_that_has_one() {
+    fn a_song_offset_moves_to_its_recording_and_the_newer_one_wins() {
         let mut offsets = TrackOffsets::default();
         offsets.set("spotify:track:a", 400);
         assert!(offsets.rekey("spotify:track:a", "isrc:A"));
@@ -2590,8 +2599,31 @@ mod session_tests {
         offsets.set("spotify:track:b", 200);
         offsets.set("isrc:B", -300);
         assert!(offsets.rekey("spotify:track:b", "isrc:B"));
-        assert_eq!(offsets.get("isrc:B"), -300, "the recording's own wins");
+        assert_eq!(
+            offsets.get("isrc:B"),
+            -300,
+            "the recording's newer one wins"
+        );
+        assert_eq!(offsets.get("spotify:track:b"), 0);
         assert_eq!(offsets.0.len(), 2);
+
+        offsets.set("isrc:C", 100);
+        offsets.set("spotify:track:c", 250);
+        assert!(offsets.rekey("spotify:track:c", "isrc:C"));
+        assert_eq!(offsets.get("isrc:C"), 250, "the URI's newer one survives");
+        assert_eq!(offsets.get("spotify:track:c"), 0);
+        assert_eq!(offsets.0.len(), 3);
+
+        // Two URIs of one recording: the newest of all three wins, whichever
+        // URI moves first.
+        let mut offsets = TrackOffsets::default();
+        offsets.set("isrc:D", 100);
+        offsets.set("spotify:track:d1", 200);
+        offsets.set("spotify:track:d2", 300);
+        assert!(offsets.rekey("spotify:track:d1", "isrc:D"));
+        assert!(offsets.rekey("spotify:track:d2", "isrc:D"));
+        assert_eq!(offsets.get("isrc:D"), 300);
+        assert_eq!(offsets.0.len(), 1);
     }
 
     #[test]

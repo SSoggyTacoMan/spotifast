@@ -5,12 +5,14 @@
 //! some songs carry a word sync from lrc.red's own model instead.
 
 use std::path::Path;
+use std::time::Duration;
 
-use anyhow::Result;
+use anyhow::{Context, Result};
 use serde_json::Value;
 
 use super::remote::{
-    duration_matches, get_json, number_at, same_track, string_at, ttml_in, with_cache,
+    TIMEOUT, duration_matches, get_json, number_at, same_track, string_at, ttml_in,
+    with_cache_within,
 };
 use super::{Attribution, Lyrics, Query, cache_key, ttml};
 
@@ -18,6 +20,9 @@ const BASE: &str = "https://lrc.red";
 const SOURCE: &str = "lrc_red";
 /// How many matched recordings to try, best first.
 const TRIES: usize = 3;
+/// How long the ISRC probe may take. The name search after it keeps a whole
+/// [`TIMEOUT`] of its own, so a slow probe cannot use up the search's time.
+const PROBE_TIMEOUT: Duration = Duration::from_secs(4);
 
 /// lrc.red's lyrics for `query`, or `None` when it has none or cannot be read.
 pub async fn fetch_lrc_red(
@@ -31,7 +36,15 @@ pub async fn fetch_lrc_red(
         Some(isrc) => format!("lrc-red-{}-{isrc}", cache_key(query)),
         None => format!("lrc-red-{}", cache_key(query)),
     };
-    with_cache(cache_dir, &key, request_from(http, BASE, query)).await
+    // The outer bound covers both budgets, so it never cancels a search a
+    // slow probe started late.
+    with_cache_within(
+        cache_dir,
+        &key,
+        PROBE_TIMEOUT + TIMEOUT,
+        request_from(http, BASE, query),
+    )
+    .await
 }
 
 async fn request_from(http: &reqwest::Client, base: &str, query: &Query) -> Result<Option<Lyrics>> {
@@ -39,17 +52,43 @@ async fn request_from(http: &reqwest::Client, base: &str, query: &Query) -> Resu
     // the name search below can only guess between a single and its album
     // cut. The idea comes from BitChord's `LyricsRepository`.
     // A failed probe only loses the shortcut: the name search still runs.
+    // Should that find nothing, the probe's error is the answer, so the
+    // outage keeps the last good lyrics instead of caching a miss.
+    let mut probe_error = None;
     if let Some(isrc) = query.isrc.as_deref().and_then(valid_isrc) {
-        match get_json(http, &format!("{base}/s/{isrc}.song.json"), &[], &[]).await {
+        let probe = tokio::time::timeout(
+            PROBE_TIMEOUT,
+            get_json(http, &format!("{base}/s/{isrc}.song.json"), &[], &[]),
+        )
+        .await
+        .context("lrc.red's ISRC lookup did not respond in time")
+        .and_then(|result| result);
+        match probe {
             Ok(Some(song)) => {
                 if let Some(lyrics) = payload(&song) {
                     return Ok(Some(lyrics));
                 }
             }
             Ok(None) => {}
-            Err(error) => log::debug!("lrc.red ISRC lookup failed: {error:#}"),
+            Err(error) => {
+                log::debug!("lrc.red ISRC lookup failed: {error:#}");
+                probe_error = Some(error);
+            }
         }
     }
+    let found = tokio::time::timeout(TIMEOUT, search(http, base, query))
+        .await
+        .context("lrc.red's search did not respond in time")
+        .and_then(|result| result)?;
+    match (found, probe_error) {
+        (None, Some(error)) => Err(error),
+        (found, _) => Ok(found),
+    }
+}
+
+/// lrc.red's site search for `query`'s title and artist, then the best
+/// matching recordings' lyrics.
+async fn search(http: &reqwest::Client, base: &str, query: &Query) -> Result<Option<Lyrics>> {
     let Some(root) = get_json(
         http,
         &format!("{base}/search.json"),
@@ -222,6 +261,45 @@ mod tests {
         .unwrap();
         assert_eq!(lyrics.lines[0].text, "Hello");
         assert_eq!(server.await.unwrap(), "/s/GBUM71029604.song.json");
+    }
+
+    /// A probe that fails and a search that finds nothing is an outage, not
+    /// a miss, so the cache keeps what it last found.
+    #[tokio::test]
+    async fn a_failed_probe_is_the_answer_when_the_search_finds_nothing() {
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let address = listener.local_addr().unwrap();
+        let server = tokio::spawn(async move {
+            for _ in 0..2 {
+                let (mut socket, _) = listener.accept().await.unwrap();
+                let mut bytes = [0u8; 8192];
+                let len = socket.read(&mut bytes).await.unwrap();
+                let request = String::from_utf8_lossy(&bytes[..len]).to_string();
+                let answer = if request.contains("/s/") {
+                    "HTTP/1.1 503 Service Unavailable\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".to_string()
+                } else {
+                    let body = r#"{"hits":[]}"#;
+                    format!(
+                        "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+                        body.len()
+                    )
+                };
+                socket.write_all(answer.as_bytes()).await.unwrap();
+            }
+        });
+        let query = Query {
+            isrc: Some("GBUM71029604".into()),
+            ..query()
+        };
+        let result = request_from(
+            &reqwest::Client::new(),
+            &format!("http://{address}"),
+            &query,
+        )
+        .await;
+        server.await.unwrap();
+        assert!(result.is_err(), "the probe's outage is kept: {result:?}");
     }
 
     #[test]

@@ -51,11 +51,22 @@ pub(crate) async fn with_cache(
     key: &str,
     call: impl std::future::Future<Output = Result<Option<Lyrics>>>,
 ) -> Result<Option<Lyrics>> {
+    with_cache_within(cache_dir, key, TIMEOUT, call).await
+}
+
+/// [`with_cache`] for a provider that asks more than once in a row and so
+/// needs more than one [`TIMEOUT`] in all: `budget` bounds the whole call.
+pub(crate) async fn with_cache_within(
+    cache_dir: &Path,
+    key: &str,
+    budget: Duration,
+    call: impl std::future::Future<Output = Result<Option<Lyrics>>>,
+) -> Result<Option<Lyrics>> {
     let path = cache_dir.join(format!("{key}.json"));
     if let Some(cached) = cached(&path) {
         return Ok(cached);
     }
-    let result = tokio::time::timeout(TIMEOUT, call)
+    let result = tokio::time::timeout(budget, call)
         .await
         .context("lyrics service did not respond in time")
         .and_then(|result| result);
