@@ -6784,47 +6784,143 @@ mod tests {
     #[test]
     fn a_running_search_shows_skeleton_rows() {
         let (ctx, mut app) = accessible_app("search-skeleton");
+        app.locale = Locale::English;
         app.search.committed = "new query".into();
-        for results in [
-            Loadable::Loading,
-            Loadable::Loaded(SearchResults::default()),
+        for (results, catalogue_pending, playlists_pending) in [
+            (Loadable::NotLoaded, true, true),
+            (Loadable::Loading, false, false),
+            (Loadable::Loading, true, false),
+            (
+                Loadable::Loaded(SearchResults {
+                    playlists: Some(page(vec![])),
+                    ..Default::default()
+                }),
+                true,
+                false,
+            ),
+            (
+                Loadable::Loaded(SearchResults {
+                    tracks: Some(page(vec![])),
+                    ..Default::default()
+                }),
+                false,
+                true,
+            ),
         ] {
             app.search.results = results;
-            app.search.catalogue_pending = true;
+            app.search.catalogue_pending = catalogue_pending;
+            app.search.playlists_pending = playlists_pending;
             search_frame(&ctx, &mut app, vec![]);
             let painted = search_frame(&ctx, &mut app, vec![]);
             assert!(
-                !painted.iter().any(|(text, _)| text.contains("Loading")),
-                "no spinner row"
+                !painted
+                    .iter()
+                    .any(|(text, _)| text == "Loading…" || text.starts_with("No results")),
+                "neither a spinner row nor a premature empty state"
             );
-            // The skeleton paints no text; screen readers hear it as Loading….
-            let mut output = ctx.run_ui(
-                egui::RawInput {
-                    screen_rect: Some(egui::Rect::from_min_size(
-                        egui::Pos2::ZERO,
-                        egui::vec2(1280.0, 2200.0),
-                    )),
-                    ..Default::default()
-                },
-                |ui| crate::ui::search::show(&mut app, ui),
-            );
-            output.textures_delta.clear();
-            let tree = output.platform_output.accesskit_update.unwrap();
-            let skeletons: Vec<_> = tree
-                .nodes
-                .iter()
-                .filter(|(_, node)| {
-                    node.label() == Some("Loading…") || node.value() == Some("Loading…")
-                })
-                .filter_map(|(_, node)| node.bounds())
-                .collect();
-            assert_eq!(skeletons.len(), 1, "one skeleton block");
-            assert!(
-                (skeletons[0].height() as f32) >= crate::theme::ROW_HEIGHT * 6.0 - 1.0,
-                "skeleton rows fill the page"
+            assert_eq!(
+                search_skeleton_count(&ctx, &mut app),
+                1,
+                "one six-row skeleton"
             );
         }
+
+        // Both halves answered without results, so the placeholder gives way to the empty state.
+        app.search.catalogue_pending = false;
+        app.search.playlists_pending = false;
+        app.search.results = Loadable::Loaded(SearchResults {
+            tracks: Some(page(vec![])),
+            playlists: Some(page(vec![])),
+            ..Default::default()
+        });
+        search_frame(&ctx, &mut app, vec![]);
+        let painted = search_frame(&ctx, &mut app, vec![]);
+        assert!(
+            painted
+                .iter()
+                .any(|(text, _)| text.starts_with("No results"))
+        );
+        assert!(!painted.iter().any(|(text, _)| text == "Loading…"));
+        assert_eq!(search_skeleton_count(&ctx, &mut app), 0);
         app.backend.shutdown();
+    }
+
+    #[test]
+    fn search_keeps_visible_results_below_the_spinner_until_the_other_half_finishes() {
+        let (ctx, mut app) = accessible_app("search-partial-results");
+        app.locale = Locale::English;
+        app.search.committed = "new query".into();
+        app.search.filter = SearchFilter::Songs;
+        let song = track(0);
+        let title = song.name.clone();
+        app.search.results = Loadable::Loaded(SearchResults {
+            tracks: Some(page(vec![song])),
+            ..Default::default()
+        });
+        for playlists_pending in [true, false] {
+            app.search.playlists_pending = playlists_pending;
+            search_frame(&ctx, &mut app, vec![]);
+            let painted = search_frame(&ctx, &mut app, vec![]);
+            let (_, result) = painted
+                .iter()
+                .find(|(text, _)| text == &title)
+                .expect("the song remains visible");
+            let spinner = painted.iter().find(|(text, _)| text == "Loading…");
+            if playlists_pending {
+                let (_, spinner) = spinner.expect("a spinner while playlists are pending");
+                assert!(spinner.bottom() <= result.top(), "spinner above the song");
+            } else {
+                assert!(spinner.is_none(), "spinner removed after completion");
+            }
+            assert_eq!(search_skeleton_count(&ctx, &mut app), 0);
+        }
+        app.backend.shutdown();
+    }
+
+    #[test]
+    fn a_failed_search_shows_one_error_without_a_loading_placeholder() {
+        let (ctx, mut app) = accessible_app("search-failed");
+        app.locale = Locale::English;
+        app.search.committed = "new query".into();
+        let error = "Search: network error";
+        app.search.results = Loadable::Failed(error.into());
+        for has_summary in [false, true] {
+            app.search.error = has_summary.then(|| error.into());
+            search_frame(&ctx, &mut app, vec![]);
+            let painted = search_frame(&ctx, &mut app, vec![]);
+            assert_eq!(painted.iter().filter(|(text, _)| text == error).count(), 1);
+            assert!(
+                !painted
+                    .iter()
+                    .any(|(text, _)| text == "Loading…" || text.starts_with("No results"))
+            );
+            assert_eq!(search_skeleton_count(&ctx, &mut app), 0);
+        }
+        app.backend.shutdown();
+    }
+
+    fn search_skeleton_count(ctx: &egui::Context, app: &mut App) -> usize {
+        let mut output = ctx.run_ui(
+            egui::RawInput {
+                screen_rect: Some(egui::Rect::from_min_size(
+                    egui::Pos2::ZERO,
+                    egui::vec2(1280.0, 2200.0),
+                )),
+                ..Default::default()
+            },
+            |ui| crate::ui::search::show(app, ui),
+        );
+        output.textures_delta.clear();
+        let tree = output.platform_output.accesskit_update.unwrap();
+        // The skeleton paints no text; its accessible label spans six rows.
+        tree.nodes
+            .iter()
+            .filter(|(_, node)| {
+                node.label() == Some("Loading…") || node.value() == Some("Loading…")
+            })
+            .filter_map(|(_, node)| node.bounds())
+            .filter(|bounds| bounds.height() >= f64::from(crate::theme::ROW_HEIGHT * 6.0 - 1.0))
+            .count()
     }
 
     fn search_frame(
