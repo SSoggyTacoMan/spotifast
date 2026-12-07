@@ -752,7 +752,7 @@ pub fn show(
         });
     {
         let pad = (metrics.font * 0.3).clamp(8.0, 18.0);
-        let box_id = ui.id().with(("lyrics-hover-box", id));
+        let box_id = ui.scope_id().with(("lyrics-hover-box", id));
         // Less motion: the box shows and hides at once and lands where it goes.
         let fade_s = if reduced_motion { 0.0 } else { 0.18 };
         let lit = ctx.animate_bool_with_time(box_id, hovered_line.is_some(), fade_s);
