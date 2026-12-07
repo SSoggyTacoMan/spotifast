@@ -736,6 +736,62 @@ pub fn show(
             1.0
         }
     };
+    // Spotify's hover: a soft box behind the line under the pointer, gliding
+    // from line to line and fading out as the pointer leaves.
+    let hovered_line = (response.hovered() && !response.dragged() && kind != Kind::Static)
+        .then(|| response.hover_pos())
+        .flatten()
+        .and_then(|pointer| {
+            (0..n).find(|&i| {
+                let top = line_top(i);
+                !layouts[i].interlude
+                    && anims.get(i).is_some_and(|a| a.presence >= 0.5)
+                    && pointer.y >= top
+                    && pointer.y <= top + layouts[i].height
+            })
+        });
+    {
+        let pad = (metrics.font * 0.3).clamp(8.0, 18.0);
+        let box_id = ui.id().with(("lyrics-hover-box", id));
+        let lit = ctx.animate_bool_with_time(box_id, hovered_line.is_some(), 0.18);
+        let goal = hovered_line.map(|i| {
+            let x = rect.left() + layouts[i].start_x();
+            Rect::from_min_size(
+                pos2(x - pad, line_top(i) - pad * 0.6),
+                vec2(
+                    layouts[i].total_width + pad * 2.0,
+                    layouts[i].height + pad * 1.2,
+                ),
+            )
+        });
+        let remembered = box_id.with("rect");
+        let last = ctx.data(|d| d.get_temp::<Rect>(remembered));
+        if let Some(goal) = goal {
+            // A box that has faded out starts where it lands, not at the
+            // line it left.
+            let start = last.filter(|_| lit > 0.02).unwrap_or(goal);
+            let ease = 1.0 - (-dt / 0.07).exp();
+            let shown = Rect::from_min_max(
+                start.min + (goal.min - start.min) * ease,
+                start.max + (goal.max - start.max) * ease,
+            );
+            ctx.data_mut(|d| d.insert_temp(remembered, shown));
+            if (shown.min - goal.min).length() + (shown.max - goal.max).length() > 0.5 {
+                ctx.request_repaint();
+            }
+        }
+        if lit > 0.01
+            && let Some(shown) = ctx.data(|d| d.get_temp::<Rect>(remembered))
+        {
+            ui.painter()
+                .with_clip_rect(ui.clip_rect().intersect(rect))
+                .rect_filled(
+                    shown,
+                    (pad * 0.9) as u8,
+                    egui::Color32::from_white_alpha((18.0 * lit) as u8),
+                );
+        }
+    }
 
     // Paint.
     let mut batch = Batch::new(&ctx);

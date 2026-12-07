@@ -17,6 +17,7 @@ const MIN_VISIBLE: f32 = 5.0;
 const MIN_FLING_VELOCITY: f32 = 10.0;
 const OVERSCROLL: f32 = 60.0;
 const EDGE_RETURN_RATE: f32 = 12.0;
+const MIN_GLIDE_FRAMES: f32 = 28.0;
 const MAX_GLIDE_FRAMES: f32 = 90.0;
 const GLIDE_EASE: Bezier = Bezier(0.4, 0.0, 0.0, 1.0);
 const SMOOTH_SETTLE: f32 = 0.25;
@@ -321,7 +322,10 @@ impl Manager {
             self.glide_to = goal;
             self.glide_elapsed = 0.0;
             let reference = (goal - y).abs() / self.per_reference.max(0.01);
-            self.glide_duration = reference.sqrt().min(MAX_GLIDE_FRAMES) / 60.0;
+            // Spotify's line change takes about half a second however short
+            // the step; a bare square root made one-line steps snap past.
+            self.glide_duration =
+                (reference.sqrt() * 2.0).clamp(MIN_GLIDE_FRAMES, MAX_GLIDE_FRAMES) / 60.0;
         }
         if self.glide_elapsed >= self.glide_duration {
             return self.glide_to;

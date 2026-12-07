@@ -12729,6 +12729,65 @@ mod tests {
         app.backend.shutdown();
     }
 
+    /// With Playing next empty, a song dropped on the lower half of the Now
+    /// playing row plays next, as Spotify's queue shows a line under it.
+    #[test]
+    fn dropping_under_the_playing_song_starts_playing_next() {
+        use egui::accesskit::Role;
+        let (ctx, mut app) = accessible_app("queue-drop-under-now-playing");
+        app.show_queue_panel = true;
+        app.local_ready = true;
+        app.local.track = Some(crate::player::LocalTrack {
+            uri: app.now_playing().unwrap().uri,
+            ..Default::default()
+        });
+        app.local.playback = crate::player::Playback::Paused;
+        let item = app.queue.get().unwrap().queue[3].clone();
+        for _ in 0..3 {
+            frame_events(&ctx, &mut app, vec![]);
+        }
+        let tree = accessible_frame(&ctx, &mut app, vec![]);
+        let playing = tree
+            .nodes
+            .iter()
+            .filter(|(_, node)| {
+                node.role() == Role::Button
+                    && node.label().is_some_and(|text| text.starts_with("Play "))
+                    && node
+                        .bounds()
+                        .is_some_and(|bounds| bounds.x0 >= 900.0 && bounds.y1 <= 800.0)
+            })
+            .filter_map(|(_, node)| node.bounds())
+            .min_by(|a, b| a.y0.total_cmp(&b.y0))
+            .expect("the Now playing row");
+        let end = egui::pos2(playing.x0 as f32 + 130.0, playing.y1 as f32 - 4.0);
+        egui::DragAndDrop::set_payload(
+            &ctx,
+            DragTrack {
+                title: item.name().to_string(),
+                image: None,
+                items: vec![item.clone()],
+                from: None,
+                source_playlist: None,
+            },
+        );
+        frame_events(&ctx, &mut app, vec![egui::Event::PointerMoved(end)]);
+        frame_events(
+            &ctx,
+            &mut app,
+            vec![egui::Event::PointerButton {
+                pos: end,
+                button: egui::PointerButton::Primary,
+                pressed: false,
+                modifiers: egui::Modifiers::NONE,
+            }],
+        );
+        frame_events(&ctx, &mut app, vec![]);
+        assert_eq!(app.manual_queue, vec![item.uri().to_string()]);
+        egui::DragAndDrop::clear_payload(&ctx);
+        app.backend.shutdown();
+    }
+
     /// Dropping a song from elsewhere at a specific row in "Playing next"
     /// inserts it there instead of always appending at the end.
     #[test]

@@ -652,10 +652,13 @@ impl Animator {
             (140, OPACITY_EASE)
         } else if config.minimal {
             (400, LINEAR)
+        // A line brightens and dims over about a third of a second, so the
+        // change to the next line reads as one soft crossfade with the
+        // scroll rather than a flash.
         } else if kind == Kind::Line {
-            (200, SCALE_EASE)
+            (360, SCALE_EASE)
         } else {
-            (200, OPACITY_EASE)
+            (320, OPACITY_EASE)
         };
         aim(tween, target, now, ms, 0, ease, reduced);
         tween.value(now)
