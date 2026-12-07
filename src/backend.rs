@@ -4972,12 +4972,14 @@ impl Worker {
         let cache_dir = self.dirs.lyrics_cache_dir();
         let engine = self.engine.clone();
         tokio::spawn(async move {
-            // A local file's own words go first. Then Spicy Lyrics, which is
-            // the only source with timing inside a line, if a key is set.
-            // The community TTML catalogues follow, then Spotify's
-            // transcription, and everything else, a signed-out session
-            // included, falls back to LRCLIB. Words found without timing are
-            // held back so a synced source later in the chain can still win.
+            // A local file's own words go first, and win outright when timed.
+            // Then Spicy Lyrics, if a key is set, the community TTML
+            // catalogues, Spotify's transcription and, for everything else,
+            // a signed-out session included, LRCLIB. The chain keeps the
+            // most finely timed answer rather than the first synced one: a
+            // catalogue with words timed inside the line beats one asked
+            // earlier that only times whole lines. It stops as soon as
+            // nothing later could do better.
             let own = match request.local_file {
                 Some(file) => tokio::task::spawn_blocking(move || crate::local_tags::lyrics(&file))
                     .await
@@ -4985,13 +4987,13 @@ impl Worker {
                     .flatten(),
                 None => None,
             };
-            let mut fallback: Option<crate::lyrics::Lyrics> = None;
-            let mut found = keep_unsynced(&mut fallback, own);
-            if found.is_none()
+            let mut best = BestLyrics::default();
+            best.offer(own);
+            let own_synced = best.timing() >= LyricsTiming::Lines;
+            if !own_synced
                 && let (Some(id), Ok(client)) = (request.track_id.as_deref(), http.as_ref())
             {
-                found = keep_unsynced(
-                    &mut fallback,
+                best.offer(
                     crate::lyrics::fetch_spicy(
                         client,
                         &cache_dir,
@@ -5003,18 +5005,18 @@ impl Worker {
                     .flatten(),
                 );
             }
-            if found.is_none()
+            if !own_synced
+                && best.timing() < LyricsTiming::Words
                 && let Ok(client) = http.as_ref()
             {
-                found = remote_lyrics(client, &cache_dir, &request.query, &mut fallback).await;
+                remote_lyrics(client, &cache_dir, &request.query, &mut best).await;
             }
-            if found.is_none() {
-                found = keep_unsynced(
-                    &mut fallback,
-                    spotify_lyrics(engine, &request.uri, &cache_dir).await,
-                );
+            // Spotify and LRCLIB time whole lines at best, so they are only
+            // asked when nothing so far is synced at all.
+            if best.timing() < LyricsTiming::Lines {
+                best.offer(spotify_lyrics(engine, &request.uri, &cache_dir).await);
             }
-            let lrclib = if found.is_none() {
+            let lrclib = if best.timing() < LyricsTiming::Lines {
                 match http.as_ref() {
                     Ok(client) => Some(
                         crate::lyrics::fetch(client, &cache_dir, &request.query)
@@ -5026,13 +5028,13 @@ impl Worker {
             } else {
                 None
             };
-            let result = match found {
-                Some(found) => Ok(Some(found)),
-                None => match lrclib.expect("asked when nothing was found") {
-                    Ok(Some(found)) => Ok(Some(found)),
-                    Ok(None) => Ok(fallback),
-                    Err(error) => fallback.map(Some).ok_or(error),
-                },
+            let result = match lrclib {
+                None => Ok(best.into_inner()),
+                Some(Ok(found)) => {
+                    best.offer(found);
+                    Ok(best.into_inner())
+                }
+                Some(Err(error)) => best.into_inner().map(Some).ok_or(error),
             };
             let _ = events.send(Event::Lyrics {
                 uri: request.uri,
@@ -6686,20 +6688,21 @@ fn settle<T>(result: Result<T, session_reads::Failure>) -> Option<ApiResult<T>> 
 }
 
 /// The community TTML catalogues, in the order the cascade trusts them. All
-/// of them are asked at once, but their answers are taken in this order, so a
-/// lower catalogue that answers first never preempts a better one still on
-/// its way; asked one after another, a song no catalogue has paid every round
-/// trip in turn. Each one is skipped on a miss or an outage, so a provider
-/// being down never hides the next source. An answer without timing is kept
-/// aside in `fallback` and the chain continues, so a later synced source can
-/// win. Returning drops the requests still in flight. The idea comes from
-/// BitChord's `LyricsRepository`.
+/// of them are asked at once, but their answers are offered in this order, so
+/// between equally timed answers the more trusted catalogue wins even when a
+/// lower one answers first; asked one after another, a song no catalogue has
+/// paid every round trip in turn. Each one is skipped on a miss or an
+/// outage, so a provider being down never hides the next source. An answer
+/// timed only by line does not end the search, since a later catalogue may
+/// time the words; the first word-timed answer does, and returning drops the
+/// requests still in flight. The idea comes from BitChord's
+/// `LyricsRepository`.
 async fn remote_lyrics(
     http: &reqwest::Client,
     cache_dir: &std::path::Path,
     query: &crate::lyrics::Query,
-    fallback: &mut Option<crate::lyrics::Lyrics>,
-) -> Option<crate::lyrics::Lyrics> {
+    best: &mut BestLyrics,
+) {
     use futures_util::StreamExt;
     use futures_util::future::BoxFuture;
 
@@ -6717,28 +6720,55 @@ async fn remote_lyrics(
         http, cache_dir, query,
     )));
     while let Some(answer) = answers.next().await {
-        if let Ok(Some(found)) = answer
-            && let Some(synced) = keep_unsynced(fallback, Some(found))
-        {
-            return Some(synced);
+        if let Ok(found) = answer {
+            best.offer(found);
+        }
+        if best.timing() == LyricsTiming::Words {
+            return;
         }
     }
-    None
 }
 
-/// Keeps words found without timing aside for the end of the chain, so a
-/// source with a sync still gets its turn. The first such answer is the one
-/// kept: the better catalogues answer first.
-fn keep_unsynced(
-    fallback: &mut Option<crate::lyrics::Lyrics>,
-    found: Option<crate::lyrics::Lyrics>,
-) -> Option<crate::lyrics::Lyrics> {
-    let found = found?;
-    if found.synced {
-        return Some(found);
+/// How finely an answer is timed, worst first.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+enum LyricsTiming {
+    Missing,
+    Unsynced,
+    Lines,
+    Words,
+}
+
+impl LyricsTiming {
+    fn of(lyrics: Option<&crate::lyrics::Lyrics>) -> Self {
+        match lyrics {
+            None => Self::Missing,
+            Some(lyrics) if !lyrics.synced => Self::Unsynced,
+            Some(lyrics) if lyrics.word_synced() => Self::Words,
+            Some(_) => Self::Lines,
+        }
     }
-    fallback.get_or_insert(found);
-    None
+}
+
+/// The best answer the cascade has seen. A new answer replaces the one held
+/// only when it is timed more finely, so between equals the source asked
+/// first, the more trusted one, keeps its place.
+#[derive(Default)]
+struct BestLyrics(Option<crate::lyrics::Lyrics>);
+
+impl BestLyrics {
+    fn offer(&mut self, found: Option<crate::lyrics::Lyrics>) {
+        if LyricsTiming::of(found.as_ref()) > self.timing() {
+            self.0 = found;
+        }
+    }
+
+    fn timing(&self) -> LyricsTiming {
+        LyricsTiming::of(self.0.as_ref())
+    }
+
+    fn into_inner(self) -> Option<crate::lyrics::Lyrics> {
+        self.0
+    }
 }
 
 /// Spotify's transcription of the track, when the local session can ask for
@@ -10294,22 +10324,36 @@ mod cover_routing_tests {
 mod tests {
     use super::*;
 
-    /// Words without timing are held for the end of the chain, and the first
-    /// such answer is the one kept, but a synced answer wins immediately.
+    /// The cascade keeps the most finely timed answer. Between equals the
+    /// first, more trusted source keeps its place, and a word-timed answer
+    /// from a later catalogue beats a line-timed one asked before it.
     #[test]
-    fn words_without_timing_wait_for_a_synced_source() {
-        let mut fallback = None;
+    fn the_most_finely_timed_answer_wins() {
+        let mut best = BestLyrics::default();
         let plain = crate::lyrics::from_text("A test line").unwrap();
-        assert_eq!(keep_unsynced(&mut fallback, Some(plain.clone())), None);
-        assert_eq!(fallback, Some(plain.clone()));
-        let other = crate::lyrics::from_text("Other words").unwrap();
-        assert_eq!(keep_unsynced(&mut fallback, Some(other)), None);
-        assert_eq!(fallback, Some(plain));
-        let synced = crate::lyrics::from_text("[00:01.00] A test line").unwrap();
-        assert_eq!(
-            keep_unsynced(&mut fallback, Some(synced.clone())),
-            Some(synced)
-        );
+        best.offer(Some(plain.clone()));
+        best.offer(crate::lyrics::from_text("Other words"));
+        best.offer(None);
+        assert_eq!(best.timing(), LyricsTiming::Unsynced);
+        assert_eq!(best.0, Some(plain));
+
+        let lines = crate::lyrics::from_text("[00:01.00] A test line").unwrap();
+        best.offer(Some(lines.clone()));
+        best.offer(crate::lyrics::from_text("[00:02.00] Another source"));
+        assert_eq!(best.timing(), LyricsTiming::Lines);
+        assert_eq!(best.0, Some(lines.clone()));
+
+        let mut words = lines;
+        words.lines[0].syllables = vec![crate::lyrics::Syllable {
+            at_ms: 1_000,
+            end_ms: 1_400,
+            text: "A".into(),
+            ..Default::default()
+        }];
+        best.offer(Some(words.clone()));
+        best.offer(crate::lyrics::from_text("[00:01.00] A test line"));
+        assert_eq!(best.timing(), LyricsTiming::Words);
+        assert_eq!(best.into_inner(), Some(words));
     }
 
     #[tokio::test]
