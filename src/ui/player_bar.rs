@@ -69,11 +69,13 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
             // mixed heights, so each region is placed in an explicit band that
             // is sized to its content and centred on the bar's midline.
             let content_right = now_playing_block(app, ui, left, now.as_ref());
-            // The card wraps the cover, words and save button with 8 points
-            // around them, as the extension's rounded ambience does.
+            // The card sits in the bar as the sidebar and page sit above it:
+            // the cards' gap from the window's edge and their corners. Its
+            // fade runs on past the save button and is gone by its right end.
+            let gap = super::CARD_GAP;
             let card = Rect::from_min_max(
-                pos2(left.left() - 4.0, cy - 36.0),
-                pos2((content_right + 12.0).min(left.right() - 8.0), cy + 36.0),
+                pos2(rect.left() - 16.0 + gap, cy - 36.0),
+                pos2((content_right + 56.0).min(left.right()), cy + 36.0),
             );
             if let Some(shape) = cover_ambience(app, ui, card) {
                 ui.painter().set(ambience_slot, shape);
@@ -122,7 +124,7 @@ fn cover_ambience(app: &App, ui: &egui::Ui, card: Rect) -> Option<egui::Shape> {
     if shown.a() == 0 || card.width() < 40.0 {
         return None;
     }
-    Some(rounded_fade(card, 12.0, shown))
+    Some(card_fade(card, shown))
 }
 
 /// How much of `colour` the fade keeps at `t`, 0 at the left edge and 1 at
@@ -136,55 +138,62 @@ fn fade_weight(t: f32) -> f32 {
     1.0 - smooth
 }
 
-/// A rounded rectangle filled with `colour` at its left edge, fading out by
-/// `fade_weight` to transparent at its right. The fade is not linear, so it
-/// is drawn as vertical strips, each column carrying its own colour.
-fn rounded_fade(rect: Rect, radius: f32, colour: Color32) -> egui::Shape {
-    const CORNER_STEPS: usize = 8;
+/// The cards' shape, with the cards' continuous corners, filled with
+/// `colour` at its left edge and fading out by `fade_weight` to transparent
+/// at its right. The fade is not linear, so the outline is cut into vertical
+/// strips, each column carrying its own colour.
+fn card_fade(rect: Rect, colour: Color32) -> egui::Shape {
     const FADE_STEPS: usize = 32;
-    let radius = radius.min(rect.width() / 2.0).min(rect.height() / 2.0);
-    let mut columns = Vec::with_capacity(2 * (CORNER_STEPS + 1) + FADE_STEPS + 1);
-    for step in 0..=CORNER_STEPS {
-        let bend = radius
-            * (1.0
-                - (90.0 * step as f32 / CORNER_STEPS as f32)
-                    .to_radians()
-                    .sin());
-        columns.push(rect.left() + bend);
-        columns.push(rect.right() - bend);
-    }
-    for step in 0..=FADE_STEPS {
-        columns.push(rect.left() + rect.width() * step as f32 / FADE_STEPS as f32);
-    }
+    let outline = super::shape::outline(rect, super::CARD_RADIUS);
+    let mut columns: Vec<f32> = outline.iter().map(|point| point.x).collect();
+    columns.extend(
+        (0..=FADE_STEPS).map(|step| rect.left() + rect.width() * step as f32 / FADE_STEPS as f32),
+    );
     columns.sort_by(f32::total_cmp);
     columns.dedup_by(|a, b| (*a - *b).abs() < 0.01);
 
-    // How far the rounded corner pulls the outline in at `x`.
-    let inset = |x: f32| {
-        let into_corner = (rect.left() + radius - x).max(x - (rect.right() - radius));
-        if into_corner <= 0.0 {
-            0.0
-        } else {
-            radius
-                - (radius * radius - into_corner * into_corner)
-                    .max(0.0)
-                    .sqrt()
-        }
-    };
     let mut mesh = egui::Mesh::default();
-    for (i, &x) in columns.iter().enumerate() {
+    for &x in &columns {
+        let Some((top, bottom)) = span_at(&outline, x) else {
+            continue;
+        };
         let t = (x - rect.left()) / rect.width();
         let shade = colour.gamma_multiply(fade_weight(t));
-        let pull = inset(x);
-        mesh.colored_vertex(pos2(x, rect.top() + pull), shade);
-        mesh.colored_vertex(pos2(x, rect.bottom() - pull), shade);
-        if i > 0 {
-            let at = 2 * i as u32;
+        let at = mesh.vertices.len() as u32;
+        mesh.colored_vertex(pos2(x, top), shade);
+        mesh.colored_vertex(pos2(x, bottom), shade);
+        if at > 0 {
             mesh.add_triangle(at - 2, at - 1, at);
             mesh.add_triangle(at - 1, at + 1, at);
         }
     }
     egui::Shape::mesh(mesh)
+}
+
+/// Where the vertical line at `x` enters and leaves the convex `outline`.
+fn span_at(outline: &[egui::Pos2], x: f32) -> Option<(f32, f32)> {
+    let mut span: Option<(f32, f32)> = None;
+    for (i, &from) in outline.iter().enumerate() {
+        let to = outline[(i + 1) % outline.len()];
+        let (low, high) = if from.x <= to.x {
+            (from, to)
+        } else {
+            (to, from)
+        };
+        if x < low.x || x > high.x {
+            continue;
+        }
+        let crossings = if high.x - low.x < f32::EPSILON {
+            [low.y, high.y]
+        } else {
+            let y = egui::lerp(low.y..=high.y, (x - low.x) / (high.x - low.x));
+            [y, y]
+        };
+        for y in crossings {
+            span = Some(span.map_or((y, y), |(top, bottom)| (top.min(y), bottom.max(y))));
+        }
+    }
+    span
 }
 
 /// Ease the final fill's RGB. Untinted custom panels keep their alpha while
@@ -1216,7 +1225,22 @@ mod player_bar_tint_tests {
 
 #[cfg(test)]
 mod cover_ambience_fade_tests {
-    use super::fade_weight;
+    use super::{fade_weight, span_at};
+    use egui::{Rect, pos2};
+
+    #[test]
+    fn the_card_follows_the_cards_corners() {
+        let card = Rect::from_min_max(pos2(8.0, 0.0), pos2(208.0, 72.0));
+        let outline = crate::ui::shape::outline(card, crate::ui::CARD_RADIUS);
+        let (top, bottom) = span_at(&outline, 108.0).expect("the middle is inside");
+        assert!(top.abs() < 0.01 && (bottom - 72.0).abs() < 0.01);
+        let (top, bottom) = span_at(&outline, 9.0).expect("the edge is inside");
+        assert!(
+            top > 0.5 && bottom < 71.5,
+            "the corner must pull in: {top}..{bottom}"
+        );
+        assert_eq!(span_at(&outline, 7.0), None);
+    }
 
     #[test]
     fn the_fade_holds_behind_the_cover_and_ends_with_no_step() {
