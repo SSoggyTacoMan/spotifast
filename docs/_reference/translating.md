@@ -19,28 +19,29 @@ not contact an online translation service.
 | Language | Tag | Coverage |
 | --- | --- | --- |
 | English | `en` | Source language |
-| Spanish | `es` | Complete |
-| German | `de-DE` | Complete |
-| Dutch | `nl` | Complete |
-| Portuguese (Brazil) | `pt-BR` | Complete |
-| Portuguese (Portugal) | `pt-PT` | Complete |
-| French | `fr` | Complete |
-| Swedish | `sv` | Complete |
-| Polish | `pl` | Complete |
-| Russian | `ru` | Complete |
-| Italian | `it` | Complete |
-| Japanese | `ja` | Complete |
-| Korean | `ko` | Complete |
-| Chinese (Simplified) | `zh-Hans` | Complete |
-| Chinese (Traditional) | `zh-Hant` | Complete |
-| Turkish | `tr` | Complete |
-| Ukrainian | `uk` | Complete |
+| Spanish | `es` | Nearly complete |
+| German | `de-DE` | Nearly complete |
+| Dutch | `nl` | Nearly complete |
+| Portuguese (Brazil) | `pt-BR` | Nearly complete |
+| Portuguese (Portugal) | `pt-PT` | Nearly complete |
+| French | `fr` | Nearly complete |
+| Swedish | `sv` | Nearly complete |
+| Polish | `pl` | Nearly complete |
+| Russian | `ru` | Nearly complete |
+| Italian | `it` | Nearly complete |
+| Japanese | `ja` | Nearly complete |
+| Korean | `ko` | Nearly complete |
+| Chinese (Simplified) | `zh-Hans` | Nearly complete |
+| Chinese (Traditional) | `zh-Hant` | Nearly complete |
+| Turkish | `tr` | Nearly complete |
+| Ukrainian | `uk` | Nearly complete |
 
 The interface is marked for translation throughout: navigation, Home, Search,
 Library and collection pages, menus, the player bar, Queue and Lyrics, dialogs,
 keyboard shortcuts, sign-in, Settings and notifications, including tooltips
-and screen-reader names. All bundled catalogues cover every message in the
-source template. The tray menu, the macOS menu bar and Dock menu, and the Windows
+and screen-reader names. The bundled catalogues cover the source template except
+for strings added in this fork since the upstream 0.17.3 sync, which show in
+English until they are translated. The tray menu, the macOS menu bar and Dock menu, and the Windows
 taskbar buttons are still English in every language,
 as are error details reported by Spotify, the network or the system.
 

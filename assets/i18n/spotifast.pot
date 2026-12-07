@@ -9,7 +9,7 @@ msgstr ""
 "Project-Id-Version: Spotifast\n"
 "Report-Msgid-Bugs-To: https://github.com/crmne/spotifast/issues/new?"
 "template=translation.yml\n"
-"POT-Creation-Date: 2026-12-05 17:11+0100\n"
+"POT-Creation-Date: 2026-12-07 10:15+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -31,14 +31,14 @@ msgstr ""
 msgid "Play {name}"
 msgstr ""
 
-#: src/ui/sidebar.rs:305 src/app.rs:4290 src/app.rs:27231
+#: src/ui/sidebar.rs:305 src/app.rs:4313 src/app.rs:27342
 #: src/ui/collection.rs:2326 src/ui/collection.rs:2555
 msgid "Playlist"
 msgstr ""
 
-#: src/ui/sidebar.rs:315 src/ui/sidebar.rs:621 src/ui/friends.rs:308
-#: src/ui/widgets.rs:1006 src/app.rs:4264 src/app.rs:27236
-#: src/ui/collection.rs:2548 src/ui/home.rs:93 src/ui/keys.rs:376
+#: src/ui/sidebar.rs:315 src/ui/sidebar.rs:636 src/ui/friends.rs:319
+#: src/ui/widgets.rs:1244 src/app.rs:4287 src/app.rs:27347
+#: src/ui/collection.rs:2548 src/ui/home.rs:93 src/ui/keys.rs:368
 #: src/ui/winamp/playlist.rs:658
 msgid "Liked Songs"
 msgstr ""
@@ -68,91 +68,73 @@ msgstr ""
 msgid "Spotify custom order"
 msgstr ""
 
-#: src/ui/sidebar.rs:669 src/ui/sidebar.rs:1242 src/i18n.rs:269 src/i18n.rs:272
-#: src/ui/keys.rs:372 src/ui/topbar.rs:257
-msgid "Home"
-msgstr ""
-
-#: src/ui/sidebar.rs:680 src/ui/sidebar.rs:1253 src/app.rs:9927
-#: src/ui/keys.rs:355
-msgid "Search"
-msgstr ""
-
-#: src/ui/sidebar.rs:691
+#: src/ui/sidebar.rs:685
 msgid "Open Your Library"
 msgstr ""
 
-#: src/ui/sidebar.rs:1004
+#: src/ui/sidebar.rs:998
 msgid "Folder"
 msgstr ""
 
 #. Translators: {owner} is the name of the playlist's owner.
-#: src/ui/sidebar.rs:1184 src/ui/search.rs:228
+#: src/ui/sidebar.rs:1178 src/ui/search.rs:228
 #, rust-format
 msgid "Playlist • {owner}"
 msgstr ""
 
-#: src/ui/sidebar.rs:1292
-msgid "Hide sidebar (Ctrl+B)"
-msgstr ""
-
-#: src/ui/sidebar.rs:1293
-msgid "Hide sidebar (Cmd+B)"
-msgstr ""
-
-#: src/ui/sidebar.rs:1309
+#: src/ui/sidebar.rs:1223
 msgid "Collapse to cover rail"
 msgstr ""
 
-#: src/ui/sidebar.rs:1317
+#: src/ui/sidebar.rs:1235
 msgid "Show as list"
 msgstr ""
 
-#: src/ui/sidebar.rs:1319
+#: src/ui/sidebar.rs:1237
 msgid "Show as grid"
 msgstr ""
 
-#: src/ui/sidebar.rs:1332
+#: src/ui/sidebar.rs:1250
 msgid "Create a playlist"
 msgstr ""
 
-#: src/ui/sidebar.rs:1348
+#: src/ui/sidebar.rs:1266
 msgid "Search Your Library"
 msgstr ""
 
-#: src/ui/sidebar.rs:1364
+#: src/ui/sidebar.rs:1282
 msgid "Library"
 msgstr ""
 
-#: src/ui/sidebar.rs:1384 src/app.rs:9901 src/model.rs:807 src/ui/search.rs:668
+#: src/ui/sidebar.rs:1302 src/app.rs:9936 src/model.rs:807 src/ui/search.rs:668
 msgid "Playlists"
 msgstr ""
 
-#: src/ui/sidebar.rs:1385 src/model.rs:806 src/model.rs:944
+#: src/ui/sidebar.rs:1303 src/model.rs:806 src/model.rs:944
 #: src/ui/library.rs:17 src/ui/search.rs:595
 msgid "Albums"
 msgstr ""
 
-#: src/ui/sidebar.rs:1386 src/model.rs:805 src/ui/library.rs:22
+#: src/ui/sidebar.rs:1304 src/model.rs:805 src/ui/library.rs:22
 #: src/ui/search.rs:527
 msgid "Artists"
 msgstr ""
 
-#: src/ui/sidebar.rs:1387 src/model.rs:808 src/ui/library.rs:27
+#: src/ui/sidebar.rs:1305 src/model.rs:808 src/ui/library.rs:27
 #: src/ui/search.rs:719
 msgid "Podcasts"
 msgstr ""
 
 #. Translators: Library filter for playlists created by the signed-in user.
-#: src/ui/sidebar.rs:1400
+#: src/ui/sidebar.rs:1318
 msgid "By You"
 msgstr ""
 
-#: src/ui/sidebar.rs:1428
+#: src/ui/sidebar.rs:1346
 msgid "Search in Your Library"
 msgstr ""
 
-#: src/ui/sidebar.rs:1532 src/ui/widgets.rs:1436 src/app.rs:4325
+#: src/ui/sidebar.rs:1450 src/ui/widgets.rs:1674 src/app.rs:4348
 #: src/ui/artist.rs:267 src/ui/artist.rs:462 src/ui/home.rs:791
 #: src/ui/library.rs:101 src/ui/search.rs:159 src/ui/search.rs:491
 #: src/ui/winamp/playlist.rs:751
@@ -160,36 +142,36 @@ msgid "Artist"
 msgstr ""
 
 #. Translators: {publisher} is the podcast's publisher.
-#: src/ui/sidebar.rs:1567 src/ui/search.rs:253
+#: src/ui/sidebar.rs:1485 src/ui/search.rs:253
 #, rust-format
 msgid "Podcast • {publisher}"
 msgstr ""
 
-#: src/ui/sidebar.rs:1625
+#: src/ui/sidebar.rs:1543
 msgid "Nothing here yet."
 msgstr ""
 
-#: src/ui/sidebar.rs:1627
+#: src/ui/sidebar.rs:1545
 msgid "No matches."
 msgstr ""
 
-#: src/ui/sidebar.rs:2256
+#: src/ui/sidebar.rs:2174
 msgid "Sort by recently played"
 msgstr ""
 
-#: src/ui/sidebar.rs:2277 src/ui/player_bar.rs:553 src/ui/lyrics/mod.rs:924
-#: src/ui/lyrics/mod.rs:1808 src/ui/lyrics/mod.rs:2023
-#: src/ui/lyrics/mod.rs:2160 src/ui/widgets.rs:1478 src/ui/artist.rs:544
+#: src/ui/sidebar.rs:2195 src/ui/player_bar.rs:651 src/ui/lyrics/mod.rs:895
+#: src/ui/lyrics/mod.rs:1956 src/ui/lyrics/mod.rs:2252
+#: src/ui/lyrics/mod.rs:2424 src/ui/widgets.rs:1716 src/ui/artist.rs:544
 #: src/ui/collection.rs:373 src/ui/new_releases.rs:117 src/ui/prerelease.rs:365
 #: src/ui/search.rs:408 src/ui/show.rs:390
 msgid "Play"
 msgstr ""
 
-#: src/ui/sidebar.rs:2295
+#: src/ui/sidebar.rs:2213
 msgid "Unpin"
 msgstr ""
 
-#: src/ui/sidebar.rs:2297
+#: src/ui/sidebar.rs:2215
 msgid "Pin to top"
 msgstr ""
 
@@ -204,7 +186,7 @@ msgstr[1] ""
 #. Translators: Keep {count} exactly as written. It becomes a number of songs.
 #. Translators: Keep {count} exactly as written. It becomes the number of selected songs.
 #. Translators: {count} is a number of songs.
-#: src/i18n.rs:201 src/ui/widgets.rs:701 src/ui/collection.rs:2650
+#: src/i18n.rs:201 src/ui/widgets.rs:939 src/ui/collection.rs:2650
 #, rust-format
 msgid "{count} song"
 msgid_plural "{count} songs"
@@ -237,178 +219,181 @@ msgstr ""
 msgid "{name}, folder, expanded"
 msgstr ""
 
-#: src/ui/player_bar.rs:163 src/ui/lyrics/mod.rs:86 src/ui/lyrics/mod.rs:429
+#: src/i18n.rs:269 src/i18n.rs:272 src/ui/keys.rs:364 src/ui/topbar.rs:484
+msgid "Home"
+msgstr ""
+
+#: src/ui/player_bar.rs:219 src/ui/lyrics/mod.rs:89 src/ui/lyrics/mod.rs:429
 msgid "Nothing playing"
 msgstr ""
 
-#: src/ui/player_bar.rs:169 src/ui/lyrics/mod.rs:430 src/app.rs:11547
+#: src/ui/player_bar.rs:225 src/ui/lyrics/mod.rs:430 src/app.rs:11605
 msgid "Pick a song, album, or playlist"
 msgstr ""
 
-#: src/ui/player_bar.rs:198 src/ui/player_bar.rs:203 src/ui/queue.rs:409
-#: src/ui/lyrics/mod.rs:639
+#: src/ui/player_bar.rs:254 src/ui/player_bar.rs:259 src/ui/queue.rs:419
+#: src/ui/lyrics/mod.rs:614
 msgid "Now playing"
 msgstr ""
 
-#: src/ui/player_bar.rs:336 src/ui/lyrics/mod.rs:1887 src/ui/widgets.rs:784
+#: src/ui/player_bar.rs:434 src/ui/widgets.rs:1022
 msgid "Add to playlist"
 msgstr ""
 
-#: src/ui/player_bar.rs:343 src/ui/lyrics/mod.rs:1124 src/ui/lyrics/mod.rs:1893
-#: src/ui/lyrics/mod.rs:2147 src/ui/widgets.rs:749 src/ui/widgets.rs:1248
-#: src/ui/widgets.rs:2263
+#: src/ui/player_bar.rs:441 src/ui/lyrics/mod.rs:2193 src/ui/lyrics/mod.rs:2411
+#: src/ui/widgets.rs:987 src/ui/widgets.rs:1486 src/ui/widgets.rs:2501
 msgid "Save to Liked Songs"
 msgstr ""
 
-#: src/ui/player_bar.rs:405 src/ui/dialogs.rs:196
+#: src/ui/player_bar.rs:494 src/ui/dialogs.rs:196
 msgid "Done"
 msgstr ""
 
-#: src/ui/player_bar.rs:493 src/ui/player_bar.rs:500 src/ui/lyrics/mod.rs:2002
-#: src/ui/lyrics/mod.rs:2179 src/ui/collection.rs:427
+#: src/ui/player_bar.rs:581 src/ui/player_bar.rs:588 src/ui/lyrics/mod.rs:2222
+#: src/ui/lyrics/mod.rs:2443 src/ui/collection.rs:427
 #: src/ui/new_releases.rs:146
 msgid "Shuffle"
 msgstr ""
 
-#: src/ui/player_bar.rs:514 src/ui/lyrics/mod.rs:2014 src/ui/lyrics/mod.rs:2186
+#: src/ui/player_bar.rs:609 src/ui/lyrics/mod.rs:2241 src/ui/lyrics/mod.rs:2450
 msgid "Previous"
 msgstr ""
 
-#: src/ui/player_bar.rs:529 src/ui/widgets.rs:3087 src/ui/widgets.rs:3161
-#: src/ui/widgets.rs:3189 src/app.rs:15883 src/ui/collection.rs:997
+#: src/ui/player_bar.rs:626 src/ui/widgets.rs:3325 src/ui/widgets.rs:3399
+#: src/ui/widgets.rs:3427 src/app.rs:15963 src/ui/collection.rs:997
 msgid "Loading…"
 msgstr ""
 
-#: src/ui/player_bar.rs:551 src/ui/lyrics/mod.rs:2021 src/ui/lyrics/mod.rs:2158
-#: src/ui/friends.rs:212 src/ui/collection.rs:371
+#: src/ui/player_bar.rs:649 src/ui/lyrics/mod.rs:2250 src/ui/lyrics/mod.rs:2422
+#: src/ui/friends.rs:223 src/ui/collection.rs:371
 msgid "Pause"
 msgstr ""
 
-#: src/ui/player_bar.rs:569 src/ui/lyrics/mod.rs:2044 src/ui/lyrics/mod.rs:2194
+#: src/ui/player_bar.rs:674 src/ui/lyrics/mod.rs:2278 src/ui/lyrics/mod.rs:2458
 msgid "Next"
 msgstr ""
 
-#: src/ui/player_bar.rs:577 src/ui/lyrics/mod.rs:2051 src/ui/lyrics/mod.rs:2170
+#: src/ui/player_bar.rs:684 src/ui/lyrics/mod.rs:2287 src/ui/lyrics/mod.rs:2434
 msgid "Repeat"
 msgstr ""
 
-#: src/ui/player_bar.rs:581 src/ui/lyrics/mod.rs:2052 src/ui/lyrics/mod.rs:2171
+#: src/ui/player_bar.rs:688 src/ui/lyrics/mod.rs:2288 src/ui/lyrics/mod.rs:2435
 msgid "Repeat one"
 msgstr ""
 
-#: src/ui/player_bar.rs:586 src/ui/lyrics/mod.rs:2053 src/ui/lyrics/mod.rs:2172
+#: src/ui/player_bar.rs:693 src/ui/lyrics/mod.rs:2289 src/ui/lyrics/mod.rs:2436
 msgid "Repeat off"
 msgstr ""
 
-#: src/ui/player_bar.rs:647 src/ui/lyrics/mod.rs:1940
+#: src/ui/player_bar.rs:754 src/ui/lyrics/mod.rs:2133 src/ui/lyrics/mod.rs:2523
 msgid "Playback position (%)"
 msgstr ""
 
-#: src/ui/player_bar.rs:701 src/ui/lyrics/mod.rs:1559
+#: src/ui/player_bar.rs:808 src/ui/lyrics/mod.rs:1688
 msgid "Leave full screen (Esc)"
 msgstr ""
 
-#: src/ui/player_bar.rs:703 src/ui/lyrics/mod.rs:290 src/ui/lyrics/mod.rs:665
-#: src/ui/lyrics/mod.rs:1570 src/ui/keys.rs:306
+#: src/ui/player_bar.rs:810 src/ui/lyrics/mod.rs:293 src/ui/lyrics/mod.rs:640
+#: src/ui/lyrics/mod.rs:1699 src/ui/keys.rs:303
 msgid "Full screen lyrics"
 msgstr ""
 
-#: src/ui/player_bar.rs:714 src/ui/lyrics/mod.rs:2082
+#: src/ui/player_bar.rs:821 src/ui/lyrics/mod.rs:2344
 msgid "Volume (%)"
 msgstr ""
 
-#: src/ui/player_bar.rs:744
+#: src/ui/player_bar.rs:851
 msgid "Unmute"
 msgstr ""
 
-#: src/ui/player_bar.rs:746 src/ui/lyrics/mod.rs:2074
+#: src/ui/player_bar.rs:853 src/ui/lyrics/mod.rs:2331
 msgid "Mute"
 msgstr ""
 
-#: src/ui/player_bar.rs:762
+#: src/ui/player_bar.rs:869
 msgid "This device's volume can't be changed from Spotifast"
 msgstr ""
 
-#: src/ui/player_bar.rs:782 src/ui/devices.rs:401
+#: src/ui/player_bar.rs:889 src/ui/devices.rs:401
 msgid "Connect to a device"
 msgstr ""
 
-#: src/ui/player_bar.rs:801 src/ui/queue.rs:23 src/ui/queue.rs:79
-#: src/ui/queue.rs:228
+#: src/ui/player_bar.rs:908 src/ui/queue.rs:23 src/ui/queue.rs:86
+#: src/ui/queue.rs:238
 msgid "Queue"
 msgstr ""
 
-#: src/ui/player_bar.rs:827 src/ui/lyrics/mod.rs:276 src/ui/lyrics/mod.rs:1605
-#: src/ui/lyrics/mod.rs:1653 src/ui/settings.rs:186 src/ui/settings.rs:1713
+#: src/ui/player_bar.rs:934 src/ui/lyrics/mod.rs:279 src/ui/lyrics/mod.rs:1774
+#: src/ui/settings.rs:186 src/ui/settings.rs:1715
 msgid "Lyrics"
 msgstr ""
 
-#: src/ui/player_bar.rs:847 src/ui/friends.rs:57
+#: src/ui/player_bar.rs:954 src/ui/friends.rs:64
 msgid "Listening activity"
 msgstr ""
 
-#: src/ui/queue.rs:80 src/ui/queue.rs:229
+#: src/ui/queue.rs:87 src/ui/queue.rs:239
 msgid "Recent"
 msgstr ""
 
-#: src/ui/queue.rs:92 src/ui/queue.rs:241 src/ui/lyrics/mod.rs:1577
-#: src/ui/lyrics/settings_window.rs:143 src/ui/friends.rs:69 src/ui/mod.rs:709
+#: src/ui/queue.rs:99 src/ui/queue.rs:251 src/ui/lyrics/mod.rs:1706
+#: src/ui/lyrics/settings_window.rs:143 src/ui/friends.rs:76 src/ui/mod.rs:853
 #: src/window.rs:35
 msgid "Close"
 msgstr ""
 
-#: src/ui/queue.rs:300
+#: src/ui/queue.rs:310
 msgid "Save as a playlist"
 msgstr ""
 
-#: src/ui/queue.rs:317
+#: src/ui/queue.rs:327
 msgid "Clear queue"
 msgstr ""
 
-#: src/ui/queue.rs:389
+#: src/ui/queue.rs:399
 msgid "Playing from"
 msgstr ""
 
-#: src/ui/queue.rs:453 src/ui/lyrics/mod.rs:1737
+#: src/ui/queue.rs:463 src/ui/lyrics/mod.rs:1881
 msgid "Nothing queued"
 msgstr ""
 
-#: src/ui/queue.rs:454
+#: src/ui/queue.rs:464
 msgid "Queued songs appear here."
 msgstr ""
 
 #. Translators: Songs added manually, before the current playlist or album continues.
-#: src/ui/queue.rs:477
+#: src/ui/queue.rs:487
 msgid "Playing next"
 msgstr ""
 
 #. Translators: Upcoming songs from the current playlist or album, after manually queued songs.
-#: src/ui/queue.rs:584 src/ui/lyrics/mod.rs:836
+#: src/ui/queue.rs:594 src/ui/lyrics/mod.rs:815
 msgid "Next up"
 msgstr ""
 
-#: src/ui/queue.rs:625 src/ui/queue.rs:658 src/ui/widgets.rs:3223
+#: src/ui/queue.rs:635 src/ui/queue.rs:668 src/ui/widgets.rs:3461
 #: src/ui/collection.rs:1376 src/ui/prerelease.rs:283
 msgid "Retry"
 msgstr ""
 
-#: src/ui/queue.rs:640
+#: src/ui/queue.rs:650
 msgid "No recent plays"
 msgstr ""
 
-#: src/ui/queue.rs:641
+#: src/ui/queue.rs:651
 msgid "Played songs appear here."
 msgstr ""
 
-#: src/ui/queue.rs:719 src/ui/artist.rs:226
+#: src/ui/queue.rs:729 src/ui/artist.rs:226
 msgid "Load more"
 msgstr ""
 
-#: src/ui/lyrics/mod.rs:87
+#: src/ui/lyrics/mod.rs:90
 msgid "Play a song to see its lyrics."
 msgstr ""
 
-#: src/ui/lyrics/mod.rs:94 src/ui/artist.rs:325 src/ui/artist.rs:353
+#: src/ui/lyrics/mod.rs:97 src/ui/artist.rs:325 src/ui/artist.rs:353
 #: src/ui/collection.rs:782 src/ui/collection.rs:1900 src/ui/collection.rs:2036
 #: src/ui/collection.rs:2062 src/ui/collection.rs:2126
 #: src/ui/collection.rs:2243 src/ui/collection.rs:2269
@@ -417,7 +402,7 @@ msgstr ""
 msgid "You're offline"
 msgstr ""
 
-#: src/ui/lyrics/mod.rs:97 src/ui/artist.rs:328 src/ui/artist.rs:356
+#: src/ui/lyrics/mod.rs:100 src/ui/artist.rs:328 src/ui/artist.rs:356
 #: src/ui/collection.rs:785 src/ui/collection.rs:1903 src/ui/collection.rs:2039
 #: src/ui/collection.rs:2065 src/ui/collection.rs:2129
 #: src/ui/collection.rs:2246 src/ui/collection.rs:2272
@@ -427,424 +412,446 @@ msgid "Spotifast will reconnect automatically when your connection returns."
 msgstr ""
 
 #. Translators: Keep {error} unchanged. It is the original failure detail.
-#: src/ui/lyrics/mod.rs:104
+#: src/ui/lyrics/mod.rs:107
 #, rust-format
 msgid "Couldn't fetch the lyrics: {error}"
 msgstr ""
 
-#: src/ui/lyrics/mod.rs:110 src/ui/settings.rs:481 src/ui/settings.rs:780
+#: src/ui/lyrics/mod.rs:113 src/ui/settings.rs:481 src/ui/settings.rs:780
 #: src/ui/soloist.rs:481 src/ui/soloist.rs:709 src/ui/soloist.rs:719
 #: src/ui/soloist.rs:763 src/ui/soloist.rs:771 src/ui/soloist.rs:986
 msgid "Try again"
 msgstr ""
 
-#: src/ui/lyrics/mod.rs:118
+#: src/ui/lyrics/mod.rs:121
 msgid "No lyrics"
 msgstr ""
 
-#: src/ui/lyrics/mod.rs:119
+#: src/ui/lyrics/mod.rs:122
 msgid "No lyrics found for this track."
 msgstr ""
 
-#: src/ui/lyrics/mod.rs:125
+#: src/ui/lyrics/mod.rs:128
 msgid "Instrumental"
 msgstr ""
 
-#: src/ui/lyrics/mod.rs:126
+#: src/ui/lyrics/mod.rs:129
 msgid "No timed lyrics for this track."
 msgstr ""
 
-#: src/ui/lyrics/mod.rs:296 src/ui/lyrics/mod.rs:1551
+#: src/ui/lyrics/mod.rs:299 src/ui/lyrics/mod.rs:1680
 #: src/ui/lyrics/settings_window.rs:102
 msgid "Lyrics settings"
 msgstr ""
 
-#: src/ui/lyrics/mod.rs:514
+#: src/ui/lyrics/mod.rs:518
 msgid "Show Now Playing view"
 msgstr ""
 
-#: src/ui/lyrics/mod.rs:575 src/ui/lyrics/mod.rs:1079
+#: src/ui/lyrics/mod.rs:573 src/ui/lyrics/mod.rs:1051
 msgid "Double-click to play or pause"
 msgstr ""
 
-#: src/ui/lyrics/mod.rs:649
+#: src/ui/lyrics/mod.rs:624
 msgid "Hide Now Playing view"
 msgstr ""
 
-#: src/ui/lyrics/mod.rs:663
+#: src/ui/lyrics/mod.rs:638
 msgid "Expand Now Playing view"
 msgstr ""
 
-#: src/ui/lyrics/mod.rs:683 src/ui/widgets.rs:2308 src/ui/artist.rs:574
+#: src/ui/lyrics/mod.rs:658 src/ui/widgets.rs:2546 src/ui/artist.rs:574
 #: src/ui/collection.rs:476 src/ui/show.rs:260 src/ui/show.rs:468
 msgid "More"
 msgstr ""
 
-#: src/ui/lyrics/mod.rs:715
+#: src/ui/lyrics/mod.rs:690
 #, rust-format
 msgid "Sleep timer: {minutes} min left"
 msgstr ""
 
-#: src/ui/lyrics/mod.rs:722
+#: src/ui/lyrics/mod.rs:697
 msgid "Sleep timer: end of this song"
 msgstr ""
 
-#: src/ui/lyrics/mod.rs:723
+#: src/ui/lyrics/mod.rs:698
 #, rust-format
 msgid "Sleep timer: {songs} songs left"
 msgstr ""
 
-#: src/ui/lyrics/mod.rs:725
+#: src/ui/lyrics/mod.rs:700
 msgid "Sleep timer"
 msgstr ""
 
-#: src/ui/lyrics/mod.rs:732
+#: src/ui/lyrics/mod.rs:707
 #, rust-format
 msgid "{minutes} minutes"
 msgstr ""
 
-#: src/ui/lyrics/mod.rs:743
+#: src/ui/lyrics/mod.rs:718
 msgid "End of this song"
 msgstr ""
 
-#: src/ui/lyrics/mod.rs:751
+#: src/ui/lyrics/mod.rs:726
 msgid "After 3 songs"
 msgstr ""
 
-#: src/ui/lyrics/mod.rs:760
+#: src/ui/lyrics/mod.rs:735
 msgid "Turn off timer"
 msgstr ""
 
-#: src/ui/lyrics/mod.rs:844
+#: src/ui/lyrics/mod.rs:823
 msgid "Open queue"
 msgstr ""
 
-#: src/ui/lyrics/mod.rs:854 src/ui/lyrics/mod.rs:1708
+#: src/ui/lyrics/mod.rs:833 src/ui/lyrics/mod.rs:1852
 #, rust-format
 msgid "{time} left in the queue"
 msgstr ""
 
-#: src/ui/lyrics/mod.rs:996
+#: src/ui/lyrics/mod.rs:968
 msgid "About the artist"
 msgstr ""
 
 #. Translators: {count} is the number of people who listened
 #. to an artist in the last 28 days, as Spotify counts them.
-#: src/ui/lyrics/mod.rs:1026 src/ui/artist.rs:487
+#: src/ui/lyrics/mod.rs:998 src/ui/artist.rs:487
 #, rust-format
 msgid "{count} monthly listener"
 msgid_plural "{count} monthly listeners"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/ui/lyrics/mod.rs:1041 src/ui/widgets.rs:1366 src/ui/widgets.rs:1373
+#: src/ui/lyrics/mod.rs:1013 src/ui/widgets.rs:1604 src/ui/widgets.rs:1611
 msgid "Go to artist"
 msgstr ""
 
-#: src/ui/lyrics/mod.rs:1122 src/ui/lyrics/mod.rs:2144 src/ui/widgets.rs:746
-#: src/ui/widgets.rs:1245 src/ui/widgets.rs:2261
-msgid "Remove from Liked Songs"
-msgstr ""
-
-#: src/ui/lyrics/mod.rs:1483
+#: src/ui/lyrics/mod.rs:1617
 msgid "Disable compact mode"
 msgstr ""
 
-#: src/ui/lyrics/mod.rs:1485
+#: src/ui/lyrics/mod.rs:1619
 msgid "Compact mode"
 msgstr ""
 
-#: src/ui/lyrics/mod.rs:1493
+#: src/ui/lyrics/mod.rs:1627
 msgid "NowBar"
 msgstr ""
 
-#: src/ui/lyrics/mod.rs:1501
+#: src/ui/lyrics/mod.rs:1635
 msgid "Swap NowBar side"
 msgstr ""
 
-#: src/ui/lyrics/mod.rs:1510
+#: src/ui/lyrics/mod.rs:1644
 msgid "Leave system full screen"
 msgstr ""
 
-#: src/ui/lyrics/mod.rs:1512
+#: src/ui/lyrics/mod.rs:1646
 msgid "System full screen"
 msgstr ""
 
-#: src/ui/lyrics/mod.rs:1606 src/ui/lyrics/mod.rs:1654
-#: src/ui/lyrics/mod.rs:1700
+#: src/ui/lyrics/mod.rs:1775 src/ui/lyrics/mod.rs:1844
 msgid "Up next"
 msgstr ""
 
-#: src/ui/lyrics/mod.rs:2550
+#: src/ui/lyrics/mod.rs:2190 src/ui/lyrics/mod.rs:2408 src/ui/widgets.rs:984
+#: src/ui/widgets.rs:1483 src/ui/widgets.rs:2499
+msgid "Remove from Liked Songs"
+msgstr ""
+
+#: src/ui/lyrics/mod.rs:3007
 msgid "Source unknown"
 msgstr ""
 
-#: src/ui/lyrics/mod.rs:2557
+#: src/ui/lyrics/mod.rs:3014
 msgid "Uploaded by"
 msgstr ""
 
-#: src/ui/lyrics/mod.rs:2560
+#: src/ui/lyrics/mod.rs:3017
 msgid "Made by"
 msgstr ""
 
-#: src/ui/lyrics/mod.rs:2596
+#: src/ui/lyrics/mod.rs:3053
 #, rust-format
 msgid "Written by {names}"
 msgstr ""
 
-#: src/ui/lyrics/settings_window.rs:109 src/ui/lyrics/settings_window.rs:227
+#: src/ui/lyrics/settings_window.rs:109 src/ui/lyrics/settings_window.rs:235
 msgid "Look"
 msgstr ""
 
-#: src/ui/lyrics/settings_window.rs:113 src/ui/lyrics/settings_window.rs:301
+#: src/ui/lyrics/settings_window.rs:113 src/ui/lyrics/settings_window.rs:313
 msgid "Motion"
 msgstr ""
 
-#: src/ui/lyrics/settings_window.rs:118 src/ui/lyrics/settings_window.rs:384
-#: src/ui/lyrics/settings_window.rs:389
+#: src/ui/lyrics/settings_window.rs:118 src/ui/lyrics/settings_window.rs:400
+#: src/ui/lyrics/settings_window.rs:405
 msgid "Background"
 msgstr ""
 
-#: src/ui/lyrics/settings_window.rs:120 src/ui/lyrics/settings_window.rs:481
+#: src/ui/lyrics/settings_window.rs:120 src/ui/lyrics/settings_window.rs:507
 msgid "Content"
 msgstr ""
 
-#: src/ui/lyrics/settings_window.rs:124 src/ui/lyrics/settings_window.rs:521
+#: src/ui/lyrics/settings_window.rs:124 src/ui/lyrics/settings_window.rs:547
 msgid "Timing and window"
 msgstr ""
 
-#: src/ui/lyrics/settings_window.rs:231 src/ui/settings.rs:1716
+#: src/ui/lyrics/settings_window.rs:239 src/ui/settings.rs:1718
 msgid "Style"
 msgstr ""
 
-#: src/ui/lyrics/settings_window.rs:232
+#: src/ui/lyrics/settings_window.rs:240
 msgid "Spring bounces each word; Bloom glows them in."
 msgstr ""
 
-#: src/ui/lyrics/settings_window.rs:253 src/ui/settings.rs:1723
+#: src/ui/lyrics/settings_window.rs:265 src/ui/settings.rs:1725
 msgid "Lyrics size"
 msgstr ""
 
-#: src/ui/lyrics/settings_window.rs:254 src/ui/settings.rs:1724
+#: src/ui/lyrics/settings_window.rs:266 src/ui/settings.rs:1726
 msgid "Relative size of lyrics text."
 msgstr ""
 
-#: src/ui/lyrics/settings_window.rs:262 src/ui/settings.rs:1855
+#: src/ui/lyrics/settings_window.rs:274 src/ui/settings.rs:1857
 msgid "Line spacing"
 msgstr ""
 
-#: src/ui/lyrics/settings_window.rs:263 src/ui/settings.rs:1856
+#: src/ui/lyrics/settings_window.rs:275 src/ui/settings.rs:1858
 msgid "Gap between lines as a percentage of the default."
 msgstr ""
 
-#: src/ui/lyrics/settings_window.rs:271 src/ui/settings.rs:1780
+#: src/ui/lyrics/settings_window.rs:283 src/ui/settings.rs:1782
 msgid "Glow"
 msgstr ""
 
-#: src/ui/lyrics/settings_window.rs:272 src/ui/settings.rs:1781
+#: src/ui/lyrics/settings_window.rs:284 src/ui/settings.rs:1783
 msgid "Soft light around sung words and interlude dots."
 msgstr ""
 
-#: src/ui/lyrics/settings_window.rs:278 src/ui/settings.rs:1773
+#: src/ui/lyrics/settings_window.rs:290 src/ui/settings.rs:1775
 msgid "Distance blur"
 msgstr ""
 
-#: src/ui/lyrics/settings_window.rs:281
+#: src/ui/lyrics/settings_window.rs:293
 msgid "Blur lines more the further they are from the sung one."
 msgstr ""
 
-#: src/ui/lyrics/settings_window.rs:288 src/ui/settings.rs:1727
+#: src/ui/lyrics/settings_window.rs:300 src/ui/settings.rs:1729
 msgid "Fade away previous lines"
 msgstr ""
 
-#: src/ui/lyrics/settings_window.rs:289
+#: src/ui/lyrics/settings_window.rs:301
 msgid "Sung lines fade out in full screen."
 msgstr ""
 
-#: src/ui/lyrics/settings_window.rs:295 src/ui/settings.rs:1748
+#: src/ui/lyrics/settings_window.rs:307 src/ui/settings.rs:1750
 msgid "Duet padding"
 msgstr ""
 
-#: src/ui/lyrics/settings_window.rs:296 src/ui/settings.rs:1749
+#: src/ui/lyrics/settings_window.rs:308 src/ui/settings.rs:1751
 msgid "Step duet lines in from the singer's side."
 msgstr ""
 
-#: src/ui/lyrics/settings_window.rs:305 src/ui/settings.rs:1784
+#: src/ui/lyrics/settings_window.rs:317 src/ui/settings.rs:1786
 msgid "Smooth scrolling"
 msgstr ""
 
-#: src/ui/lyrics/settings_window.rs:306
+#: src/ui/lyrics/settings_window.rs:318
 msgid "Glide between lines instead of springing to them."
 msgstr ""
 
-#: src/ui/lyrics/settings_window.rs:312 src/ui/settings.rs:1791
+#: src/ui/lyrics/settings_window.rs:324 src/ui/settings.rs:1793
 msgid "Early scroll"
 msgstr ""
 
-#: src/ui/lyrics/settings_window.rs:313 src/ui/settings.rs:1792
+#: src/ui/lyrics/settings_window.rs:325 src/ui/settings.rs:1794
 msgid "Move to the next line before it starts sounding."
 msgstr ""
 
-#: src/ui/lyrics/settings_window.rs:332 src/ui/settings.rs:1734
+#: src/ui/lyrics/settings_window.rs:344 src/ui/settings.rs:1736
 msgid "Merge syllables"
 msgstr ""
 
-#: src/ui/lyrics/settings_window.rs:333
+#: src/ui/lyrics/settings_window.rs:345
 msgid "Animate whole words instead of each syllable."
 msgstr ""
 
-#: src/ui/lyrics/settings_window.rs:354 src/ui/settings.rs:1741
+#: src/ui/lyrics/settings_window.rs:370 src/ui/settings.rs:1743
 msgid "Syllable pace"
 msgstr ""
 
-#: src/ui/lyrics/settings_window.rs:357
+#: src/ui/lyrics/settings_window.rs:373
 msgid "Stretch each syllable's motion over its own length."
 msgstr ""
 
-#: src/ui/lyrics/settings_window.rs:364 src/ui/settings.rs:1759
+#: src/ui/lyrics/settings_window.rs:380 src/ui/settings.rs:1761
 msgid "Background vocal pop-out"
 msgstr ""
 
-#: src/ui/lyrics/settings_window.rs:365
+#: src/ui/lyrics/settings_window.rs:381
 msgid "Background vocals rise as they are sung."
 msgstr ""
 
-#: src/ui/lyrics/settings_window.rs:371 src/ui/settings.rs:1766
+#: src/ui/lyrics/settings_window.rs:387 src/ui/settings.rs:1768
 msgid "Original word motion"
 msgstr ""
 
-#: src/ui/lyrics/settings_window.rs:372
+#: src/ui/lyrics/settings_window.rs:388
 msgid "Spicy's original, gentler word lift."
 msgstr ""
 
-#: src/ui/lyrics/settings_window.rs:378 src/ui/settings.rs:1752
+#: src/ui/lyrics/settings_window.rs:394 src/ui/settings.rs:1754
 msgid "Keep overlapping lines"
 msgstr ""
 
-#: src/ui/lyrics/settings_window.rs:379
+#: src/ui/lyrics/settings_window.rs:395
 msgid "Keep a line lit while the next one starts over it."
 msgstr ""
 
-#: src/ui/lyrics/settings_window.rs:385
+#: src/ui/lyrics/settings_window.rs:401
 msgid "Lyrics view"
 msgstr ""
 
-#: src/ui/lyrics/settings_window.rs:392
+#: src/ui/lyrics/settings_window.rs:408
 msgid ""
 "Dynamic (Kawarp) swirls the cover art in time with the music. Artist image "
 "uses the artist's photo, or the cover when there isn't one. None leaves the "
 "window's own colour."
 msgstr ""
 
-#: src/ui/lyrics/settings_window.rs:420
+#: src/ui/lyrics/settings_window.rs:436
 msgid "Image blur"
 msgstr ""
 
-#: src/ui/lyrics/settings_window.rs:423
+#: src/ui/lyrics/settings_window.rs:439
 msgid "Softens the Artist image and Cover art backgrounds."
 msgstr ""
 
-#: src/ui/lyrics/settings_window.rs:437
+#: src/ui/lyrics/settings_window.rs:453
 msgid "Now Playing panel"
 msgstr ""
 
-#: src/ui/lyrics/settings_window.rs:441
+#: src/ui/lyrics/settings_window.rs:457
 msgid "Animated background"
 msgstr ""
 
-#: src/ui/lyrics/settings_window.rs:444
+#: src/ui/lyrics/settings_window.rs:460
 msgid "Show the lyrics background behind the Now Playing panel."
 msgstr ""
 
-#: src/ui/lyrics/settings_window.rs:448
+#: src/ui/lyrics/settings_window.rs:464
 msgid "Canvas and cover"
 msgstr ""
 
-#: src/ui/lyrics/settings_window.rs:452 src/ui/settings.rs:1859
+#: src/ui/lyrics/settings_window.rs:468 src/ui/settings.rs:1861
 msgid "Spotify Canvas"
 msgstr ""
 
-#: src/ui/lyrics/settings_window.rs:455
+#: src/ui/lyrics/settings_window.rs:471
 msgid ""
 "Play the song's Canvas behind the lyrics, in Now Playing and in full screen."
 msgstr ""
 
-#: src/ui/lyrics/settings_window.rs:462
+#: src/ui/lyrics/settings_window.rs:478 src/ui/settings.rs:1868
+msgid "MilkDrop backdrop"
+msgstr ""
+
+#: src/ui/lyrics/settings_window.rs:481 src/ui/settings.rs:1871
+msgid ""
+"Show MilkDrop instead of the Spicy background behind full-screen lyrics."
+msgstr ""
+
+#: src/ui/lyrics/settings_window.rs:488
 msgid "Cover ambience"
 msgstr ""
 
-#: src/ui/lyrics/settings_window.rs:465
+#: src/ui/lyrics/settings_window.rs:491
 msgid "The cover's colour glowing in from the left of the player bar."
 msgstr ""
 
-#: src/ui/lyrics/settings_window.rs:472 src/ui/settings.rs:1827
+#: src/ui/lyrics/settings_window.rs:498 src/ui/settings.rs:1829
 msgid "Low performance"
 msgstr ""
 
-#: src/ui/lyrics/settings_window.rs:475 src/ui/settings.rs:1830
+#: src/ui/lyrics/settings_window.rs:501 src/ui/settings.rs:1832
 msgid "No blur, glow or background motion, for slower machines."
 msgstr ""
 
-#: src/ui/lyrics/settings_window.rs:485 src/ui/settings.rs:1802
+#: src/ui/lyrics/settings_window.rs:511 src/ui/settings.rs:1804
 msgid "Translations"
 msgstr ""
 
-#: src/ui/lyrics/settings_window.rs:488 src/ui/settings.rs:1805
+#: src/ui/lyrics/settings_window.rs:514 src/ui/settings.rs:1807
 msgid "Show translations and romanisations under the words."
 msgstr ""
 
-#: src/ui/lyrics/settings_window.rs:495 src/ui/settings.rs:1809
+#: src/ui/lyrics/settings_window.rs:521 src/ui/settings.rs:1811
 msgid "Credits"
 msgstr ""
 
-#: src/ui/lyrics/settings_window.rs:496 src/ui/settings.rs:1810
+#: src/ui/lyrics/settings_window.rs:522 src/ui/settings.rs:1812
 msgid "Show the lyrics source and credits at the end."
 msgstr ""
 
-#: src/ui/lyrics/settings_window.rs:502 src/ui/settings.rs:1813
+#: src/ui/lyrics/settings_window.rs:528 src/ui/settings.rs:1815
 msgid "Refined credits"
 msgstr ""
 
-#: src/ui/lyrics/settings_window.rs:505 src/ui/settings.rs:1816
+#: src/ui/lyrics/settings_window.rs:531 src/ui/settings.rs:1818
 msgid ""
 "Show the credits as quiet type close under the last line, dim until the song "
 "is sung."
 msgstr ""
 
-#: src/ui/lyrics/settings_window.rs:512 src/ui/settings.rs:1820
+#: src/ui/lyrics/settings_window.rs:538 src/ui/settings.rs:1822
 msgid "Credits follow the last singer"
 msgstr ""
 
-#: src/ui/lyrics/settings_window.rs:515 src/ui/settings.rs:1823
+#: src/ui/lyrics/settings_window.rs:541 src/ui/settings.rs:1825
 msgid "Place the credits on the side of the last duet line."
 msgstr ""
 
-#: src/ui/lyrics/settings_window.rs:525 src/ui/settings.rs:1834
+#: src/ui/lyrics/settings_window.rs:551 src/ui/settings.rs:1836
 msgid "Timing offset"
 msgstr ""
 
-#: src/ui/lyrics/settings_window.rs:528 src/ui/settings.rs:1837
+#: src/ui/lyrics/settings_window.rs:554 src/ui/settings.rs:1839
 msgid "Shift lyrics timing earlier or later to match audio."
 msgstr ""
 
-#: src/ui/lyrics/settings_window.rs:548 src/ui/settings.rs:1795
+#: src/ui/lyrics/settings_window.rs:575
+msgid "This song"
+msgstr ""
+
+#: src/ui/lyrics/settings_window.rs:578
+msgid ""
+"Timing for this song only, added to the offset above. Positive shows the "
+"words earlier."
+msgstr ""
+
+#: src/ui/lyrics/settings_window.rs:583
+msgid "Reset"
+msgstr ""
+
+#: src/ui/lyrics/settings_window.rs:626 src/ui/settings.rs:1797
 msgid "Seek fade compensation"
 msgstr ""
 
-#: src/ui/lyrics/settings_window.rs:551
+#: src/ui/lyrics/settings_window.rs:629
 msgid "Start the line's fade early after a seek, so it lands on time."
 msgstr ""
 
-#: src/ui/lyrics/settings_window.rs:558 src/ui/settings.rs:1841
+#: src/ui/lyrics/settings_window.rs:636 src/ui/settings.rs:1843
 msgid "In-window full screen"
 msgstr ""
 
-#: src/ui/lyrics/settings_window.rs:561
+#: src/ui/lyrics/settings_window.rs:639
 msgid ""
 "Fill the application window instead of entering the system's full screen."
 msgstr ""
 
-#: src/ui/lyrics/settings_window.rs:566
+#: src/ui/lyrics/settings_window.rs:647
 msgid "All settings…"
 msgstr ""
 
@@ -858,162 +865,162 @@ msgstr ""
 msgid "Lyrics from {provider} via {source}"
 msgstr ""
 
-#: src/ui/friends.rs:103
+#: src/ui/friends.rs:114
 msgid "Connect Spotify to see listening activity."
 msgstr ""
 
-#: src/ui/friends.rs:133
+#: src/ui/friends.rs:144
 msgid "No listening activity"
 msgstr ""
 
-#: src/ui/friends.rs:136
+#: src/ui/friends.rs:147
 msgid "What the people you follow play on Spotify shows here."
 msgstr ""
 
-#: src/ui/friends.rs:214
+#: src/ui/friends.rs:225
 #, rust-format
 msgid "Play {song}"
 msgstr ""
 
-#: src/ui/friends.rs:243
+#: src/ui/friends.rs:254
 msgid "Listening now"
 msgstr ""
 
-#: src/ui/widgets.rs:720 src/ui/widgets.rs:1206
+#: src/ui/widgets.rs:958 src/ui/widgets.rs:1444
 msgid "Play next"
 msgstr ""
 
-#: src/ui/widgets.rs:731 src/ui/widgets.rs:1217 src/ui/widgets.rs:1500
+#: src/ui/widgets.rs:969 src/ui/widgets.rs:1455 src/ui/widgets.rs:1738
 msgid "Add to queue"
 msgstr ""
 
-#: src/ui/widgets.rs:765 src/ui/widgets.rs:1309 src/ui/keys.rs:330
+#: src/ui/widgets.rs:1003 src/ui/widgets.rs:1547 src/ui/keys.rs:322
 msgid "Remove from this playlist"
 msgstr ""
 
-#: src/ui/widgets.rs:962
+#: src/ui/widgets.rs:1200
 msgid "Filter playlists"
 msgstr ""
 
-#: src/ui/widgets.rs:973 src/ui/dialogs.rs:359
+#: src/ui/widgets.rs:1211 src/ui/dialogs.rs:359
 msgid "New playlist"
 msgstr ""
 
-#: src/ui/widgets.rs:1023
+#: src/ui/widgets.rs:1261
 msgid "No editable playlists"
 msgstr ""
 
-#: src/ui/widgets.rs:1025
+#: src/ui/widgets.rs:1263
 msgid "No matching playlists"
 msgstr ""
 
-#: src/ui/widgets.rs:1233
+#: src/ui/widgets.rs:1471
 msgid "Remove from queue"
 msgstr ""
 
-#: src/ui/widgets.rs:1258
+#: src/ui/widgets.rs:1496
 msgid "Save episode"
 msgstr ""
 
-#: src/ui/widgets.rs:1283
+#: src/ui/widgets.rs:1521
 msgid "Move up"
 msgstr ""
 
-#: src/ui/widgets.rs:1296
+#: src/ui/widgets.rs:1534
 msgid "Move down"
 msgstr ""
 
-#: src/ui/widgets.rs:1330
+#: src/ui/widgets.rs:1568
 msgid "Show in this playlist"
 msgstr ""
 
-#: src/ui/widgets.rs:1332
+#: src/ui/widgets.rs:1570
 msgid "Hide in this playlist"
 msgstr ""
 
-#: src/ui/widgets.rs:1349
+#: src/ui/widgets.rs:1587
 msgid "Go to song radio"
 msgstr ""
 
-#: src/ui/widgets.rs:1391
+#: src/ui/widgets.rs:1629
 msgid "Go to album"
 msgstr ""
 
-#: src/ui/widgets.rs:1404
+#: src/ui/widgets.rs:1642
 msgid "Go to podcast"
 msgstr ""
 
-#: src/ui/widgets.rs:1416 src/ui/widgets.rs:1563 src/ui/prerelease.rs:267
+#: src/ui/widgets.rs:1654 src/ui/widgets.rs:1801 src/ui/prerelease.rs:267
 msgid "Copy link"
 msgstr ""
 
-#: src/ui/widgets.rs:1429
+#: src/ui/widgets.rs:1667
 msgid "Copy details"
 msgstr ""
 
-#: src/ui/widgets.rs:1433
+#: src/ui/widgets.rs:1671
 msgid "Song title"
 msgstr ""
 
-#: src/ui/widgets.rs:1445
+#: src/ui/widgets.rs:1683
 msgid "Artist and song title"
 msgstr ""
 
-#: src/ui/widgets.rs:1459 src/ui/widgets.rs:1571 src/ui/prerelease.rs:271
+#: src/ui/widgets.rs:1697 src/ui/widgets.rs:1809 src/ui/prerelease.rs:271
 msgid "Open in Spotify"
 msgstr ""
 
-#: src/ui/widgets.rs:1490
+#: src/ui/widgets.rs:1728
 msgid "Shuffle play"
 msgstr ""
 
-#: src/ui/widgets.rs:1510
+#: src/ui/widgets.rs:1748
 msgctxt "artist"
 msgid "Unfollow"
 msgstr ""
 
-#: src/ui/widgets.rs:1511 src/ui/artist.rs:560
+#: src/ui/widgets.rs:1749 src/ui/artist.rs:560
 msgctxt "artist"
 msgid "Follow"
 msgstr ""
 
-#: src/ui/widgets.rs:1512 src/ui/collection.rs:2376 src/ui/collection.rs:2399
+#: src/ui/widgets.rs:1750 src/ui/collection.rs:2376 src/ui/collection.rs:2399
 #: src/ui/show.rs:242
 msgid "Remove from Your Library"
 msgstr ""
 
-#: src/ui/widgets.rs:1513 src/ui/collection.rs:2375
+#: src/ui/widgets.rs:1751 src/ui/collection.rs:2375
 msgid "Add to Your Library"
 msgstr ""
 
-#: src/ui/widgets.rs:1523 src/ui/dialogs.rs:458
+#: src/ui/widgets.rs:1761 src/ui/dialogs.rs:458
 msgid "Edit details"
 msgstr ""
 
-#: src/ui/widgets.rs:1537 src/ui/dialogs.rs:94
+#: src/ui/widgets.rs:1775 src/ui/dialogs.rs:94
 msgid "Delete"
 msgstr ""
 
-#: src/ui/widgets.rs:1548
+#: src/ui/widgets.rs:1786
 msgid "Go to playlist radio"
 msgstr ""
 
-#: src/ui/widgets.rs:1549
+#: src/ui/widgets.rs:1787
 msgid "Go to album radio"
 msgstr ""
 
-#: src/ui/widgets.rs:1550
+#: src/ui/widgets.rs:1788
 msgid "Go to artist radio"
 msgstr ""
 
 #. Translators: {title} is a song or episode name, {subtitle} its artists or podcast.
-#: src/ui/widgets.rs:1772
+#: src/ui/widgets.rs:2010
 #, rust-format
 msgid "Play {title}, {subtitle}"
 msgstr ""
 
 #. Translators: The label beside the pointer while songs are dragged. {name} is the first song's name and {count} how many more songs are dragged with it.
-#: src/ui/widgets.rs:2460
+#: src/ui/widgets.rs:2698
 #, rust-format
 msgid "{name} + {count} more"
 msgid_plural "{name} + {count} more"
@@ -1021,172 +1028,172 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. Translators: {column} is a column heading of a song list, such as Title.
-#: src/ui/widgets.rs:2578
+#: src/ui/widgets.rs:2816
 #, rust-format
 msgid "Sort by {column}"
 msgstr ""
 
-#: src/ui/widgets.rs:2628
+#: src/ui/widgets.rs:2866
 msgid "Sort by playlist order"
 msgstr ""
 
-#: src/ui/widgets.rs:2663
+#: src/ui/widgets.rs:2901
 msgid "Original order, reversed"
 msgstr ""
 
-#: src/ui/widgets.rs:2676
+#: src/ui/widgets.rs:2914
 msgctxt "column heading"
 msgid "TITLE"
 msgstr ""
 
-#: src/ui/widgets.rs:2705
+#: src/ui/widgets.rs:2943
 msgctxt "column heading"
 msgid "ALBUM"
 msgstr ""
 
-#: src/ui/widgets.rs:2714
+#: src/ui/widgets.rs:2952
 msgctxt "column heading"
 msgid "ADDED BY"
 msgstr ""
 
-#: src/ui/widgets.rs:2723
+#: src/ui/widgets.rs:2961
 msgctxt "column heading"
 msgid "DATE ADDED"
 msgstr ""
 
-#: src/ui/widgets.rs:2732
+#: src/ui/widgets.rs:2970
 msgctxt "column heading"
 msgid "PLAYS"
 msgstr ""
 
-#: src/ui/widgets.rs:2753 src/ui/widgets.rs:2783
+#: src/ui/widgets.rs:2991 src/ui/widgets.rs:3021
 msgid "Sort by duration"
 msgstr ""
 
-#: src/ui/widgets.rs:3200 src/app.rs:16102 src/app.rs:16116
+#: src/ui/widgets.rs:3438 src/app.rs:16182 src/app.rs:16196
 msgid "Network connection error. Check your connection."
 msgstr ""
 
-#: src/ui/widgets.rs:3522
+#: src/ui/widgets.rs:3760
 msgid "Cut"
 msgstr ""
 
-#: src/ui/widgets.rs:3527 src/ui/widgets.rs:4010
+#: src/ui/widgets.rs:3765 src/ui/widgets.rs:4248
 msgid "Copy"
 msgstr ""
 
-#: src/ui/widgets.rs:3532
+#: src/ui/widgets.rs:3770
 msgid "Paste"
 msgstr ""
 
-#: src/ui/widgets.rs:3549
+#: src/ui/widgets.rs:3787
 msgid "Select all"
 msgstr ""
 
-#: src/ui/widgets.rs:3656
+#: src/ui/widgets.rs:3894
 msgid "Clear"
 msgstr ""
 
 #. Translators: {name} is replaced by the author's name, shown as a link.
-#: src/ui/widgets.rs:3701
+#: src/ui/widgets.rs:3939
 #, rust-format
 msgid "Built with love by {name}"
 msgstr ""
 
-#: src/ui/widgets.rs:3861
+#: src/ui/widgets.rs:4099
 msgid "Host"
 msgstr ""
 
-#: src/ui/widgets.rs:3878
+#: src/ui/widgets.rs:4116
 msgid "Port"
 msgstr ""
 
-#: src/ui/widgets.rs:3896
+#: src/ui/widgets.rs:4134
 msgid "Username"
 msgstr ""
 
-#: src/ui/widgets.rs:3907
+#: src/ui/widgets.rs:4145
 msgid "Password"
 msgstr ""
 
-#: src/ui/widgets.rs:3925
+#: src/ui/widgets.rs:4163
 msgid ""
 "Proxy login applies to Web requests. Local playback uses this proxy only "
 "without a login."
 msgstr ""
 
-#: src/ui/widgets.rs:3929
+#: src/ui/widgets.rs:4167
 msgid ""
 "Spotify hostnames are resolved by the proxy. Local playback connects "
 "directly."
 msgstr ""
 
 #. Translators: shown on the Copy button for a moment after it copied.
-#: src/ui/widgets.rs:4012 src/app.rs:13738
+#: src/ui/widgets.rs:4250 src/app.rs:13822
 msgid "Copied"
 msgstr ""
 
-#: src/app.rs:1268
+#: src/app.rs:1274
 msgid "Restoring proxy settings"
 msgstr ""
 
-#: src/app.rs:1874
+#: src/app.rs:1882
 msgid "Couldn't change how Spotifast starts with your computer."
 msgstr ""
 
-#: src/app.rs:2172 src/ui/soloist.rs:884
+#: src/app.rs:2180 src/ui/soloist.rs:884
 msgid "Starting Soloist…"
 msgstr ""
 
-#: src/app.rs:2173
+#: src/app.rs:2181
 msgid "Downloading Soloist from Spotify…"
 msgstr ""
 
-#: src/app.rs:2174 src/ui/soloist.rs:657 src/ui/soloist.rs:883
+#: src/app.rs:2182 src/ui/soloist.rs:657 src/ui/soloist.rs:883
 msgid "Verifying Soloist…"
 msgstr ""
 
-#: src/app.rs:2176 src/ui/settings.rs:478 src/ui/settings.rs:766
+#: src/app.rs:2184 src/ui/settings.rs:478 src/ui/settings.rs:766
 #: src/ui/login.rs:273
 msgid "Connecting to Spotify…"
 msgstr ""
 
 #. Translators: {size} includes its unit, such as 12.5 MB.
-#: src/app.rs:3055
+#: src/app.rs:3078
 #, rust-format
 msgid "Cleared {size} of audio"
 msgstr ""
 
 #. Translators: Files in the audio cache that Spotifast did not put there, such as .DS_Store. They were not deleted.
-#: src/app.rs:3065
+#: src/app.rs:3088
 #, rust-format
 msgid "{count} unrecognized file was left in place."
 msgid_plural "{count} unrecognized files were left in place."
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/app.rs:3078
+#: src/app.rs:3101
 msgid "Playback is reconnecting. Try again once it is ready."
 msgstr ""
 
-#: src/app.rs:3083
+#: src/app.rs:3106
 msgid "The audio cache folder is a symbolic link."
 msgstr ""
 
 #. Translators: {error} describes a filesystem or playback error.
-#: src/app.rs:3090
+#: src/app.rs:3113
 #, rust-format
 msgid "Couldn't clear audio cache: {error}"
 msgstr ""
 
 #. Translators: {name} is the name of a speaker or other playback device.
-#: src/app.rs:3154
+#: src/app.rs:3177
 #, rust-format
 msgid "{name} is ready"
 msgstr ""
 
 #. Translators: {error} is a sentence saying why the proxy password could not be stored.
-#: src/app.rs:3205
+#: src/app.rs:3228
 #, rust-format
 msgid ""
 "{error} The original settings file is kept intact; changed preferences are "
@@ -1194,70 +1201,70 @@ msgid ""
 msgstr ""
 
 #. Translators: {version} is a version number such as 1.4.0.
-#: src/app.rs:3391
+#: src/app.rs:3414
 #, rust-format
 msgid "Spotifast {version} is available"
 msgstr ""
 
-#: src/app.rs:3402
+#: src/app.rs:3425
 msgid "Spotifast is up to date"
 msgstr ""
 
 #. Translators: {error} is an error message.
-#: src/app.rs:3410
+#: src/app.rs:3433
 #, rust-format
 msgid "Couldn't check for updates: {error}"
 msgstr ""
 
-#: src/app.rs:3484
+#: src/app.rs:3507
 msgid ""
 "Soloist could not download its renewal. It will retry tomorrow; the current "
 "build is still installed."
 msgstr ""
 
-#: src/app.rs:3485
+#: src/app.rs:3508
 msgid ""
 "Spotify's new Soloist build kept crashing on this computer, so Spotifast "
 "went back to the previous one."
 msgstr ""
 
-#: src/app.rs:3739
+#: src/app.rs:3762
 #, rust-format
 msgid "Spotify connection: {error}"
 msgstr ""
 
-#: src/app.rs:3741
+#: src/app.rs:3764
 #, rust-format
 msgid "Local playback: {error}"
 msgstr ""
 
-#: src/app.rs:3749
+#: src/app.rs:3772
 msgid "Opening your browser to connect Spotify"
 msgstr ""
 
-#: src/app.rs:3751
+#: src/app.rs:3774
 msgid "Opening your browser to set up local playback"
 msgstr ""
 
-#: src/app.rs:4152
+#: src/app.rs:4175
 msgid "Spotify audio disconnected. Reconnecting local playback"
 msgstr ""
 
-#: src/app.rs:4272 src/app/radio.rs:191 src/ui/radio.rs:35 src/ui/radio.rs:77
+#: src/app.rs:4295 src/app/radio.rs:191 src/ui/radio.rs:35 src/ui/radio.rs:77
 msgid "Radio"
 msgstr ""
 
-#: src/app.rs:4306 src/api/models.rs:299 src/ui/artist.rs:379
+#: src/app.rs:4329 src/api/models.rs:299 src/ui/artist.rs:379
 #: src/ui/prerelease.rs:78
 msgid "Album"
 msgstr ""
 
-#: src/app.rs:4344 src/ui/show.rs:189
+#: src/app.rs:4367 src/ui/show.rs:189
 msgid "Podcast"
 msgstr ""
 
 #. Translators: {count} is the number of visualizer presets added.
-#: src/app.rs:5067
+#: src/app.rs:5095
 #, rust-format
 msgid "Added {count} MilkDrop preset"
 msgid_plural "Added {count} MilkDrop presets"
@@ -1265,236 +1272,240 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. Translators: {error} is an error message.
-#: src/app.rs:5088
+#: src/app.rs:5116
 #, rust-format
 msgid "Couldn't fetch presets: {error}"
 msgstr ""
 
-#: src/app.rs:5181
+#: src/app.rs:5210
 msgid "Downloading MilkDrop preset packs"
 msgstr ""
 
 #. Translators: {folder} is a folder path and {error} is an error message.
-#: src/app.rs:5382
+#: src/app.rs:5414
 #, rust-format
 msgid "Couldn't open {folder}: {error}"
 msgstr ""
 
 #. Translators: {skin} is the name of a Winamp skin.
-#: src/app.rs:5674
+#: src/app.rs:5706
 #, rust-format
 msgid "Added {skin} skin"
 msgstr ""
 
-#: src/app.rs:5778
+#: src/app.rs:5810
 msgid "Proxy applied. Restarting local playback."
 msgstr ""
 
-#: src/app.rs:5780
+#: src/app.rs:5812
 msgid "Proxy settings applied"
 msgstr ""
 
 #. Translators: {error} is an error message.
-#: src/app.rs:5787
+#: src/app.rs:5819
 #, rust-format
 msgid ""
 "Proxy could not be applied: {error}. Previous connection settings are still "
 "in use."
 msgstr ""
 
-#: src/app.rs:7393
+#: src/app.rs:7425
 msgid ""
 "Spotify hasn't confirmed your playlist changes yet. Try refreshing again."
 msgstr ""
 
-#: src/app.rs:7895
+#: src/app.rs:7927
 msgid "Queue cleared"
 msgstr ""
 
 #. Translators: Keep {date} unchanged. It is a date in YYYY-MM-DD form.
-#: src/app.rs:7925 src/app.rs:27221
+#: src/app.rs:7957 src/app.rs:27332
 #, rust-format
 msgid "Queue {date}"
 msgstr ""
 
-#: src/app.rs:8587 src/ui/login.rs:185
+#: src/app.rs:8622 src/ui/login.rs:185
 msgid "Your Spotify sign-in expired. Please sign in again."
 msgstr ""
 
 #. Translators: {error} is an error message.
-#: src/app.rs:8594
+#: src/app.rs:8629
 #, rust-format
 msgid "Couldn't load your profile: {error}"
 msgstr ""
 
 #. Translators: {error} is an error message.
-#: src/app.rs:8657
+#: src/app.rs:8692
 #, rust-format
 msgid "Couldn't list devices: {error}"
 msgstr ""
 
 #. Translators: {error} is an error message.
-#: src/app.rs:9145
+#: src/app.rs:9180
 #, rust-format
 msgid "Couldn't load more playlists: {error}"
 msgstr ""
 
 #. Translators: {name} is a playlist name.
-#: src/app.rs:9393
+#: src/app.rs:9428
 #, rust-format
 msgid "Created {name}"
 msgstr ""
 
 #. Translators: {error} is an error message.
-#: src/app.rs:9419
+#: src/app.rs:9454
 #, rust-format
 msgid "Couldn't create the playlist: {error}"
 msgstr ""
 
-#: src/app.rs:9473
+#: src/app.rs:9508
 msgid "Playlist cover updated"
 msgstr ""
 
-#: src/app.rs:9482
+#: src/app.rs:9517
 msgid "Playlist updated"
 msgstr ""
 
 #. Translators: {error} is an error message.
-#: src/app.rs:9492 src/app.rs:9611
+#: src/app.rs:9527 src/app.rs:9646
 #, rust-format
 msgid "Couldn't update the playlist: {error}"
 msgstr ""
 
 #. Translators: {error} is an error message.
-#: src/app.rs:9567
+#: src/app.rs:9602
 #, rust-format
 msgid "Playlist change failed: {error}"
 msgstr ""
 
-#: src/app.rs:9595
+#: src/app.rs:9630
 msgid "Added to Your Library"
 msgstr ""
 
-#: src/app.rs:9597 src/app.rs:9805
+#: src/app.rs:9632 src/app.rs:9840
 msgid "Removed from Your Library"
 msgstr ""
 
-#: src/app.rs:9798
+#: src/app.rs:9833
 msgid "Added to Liked Songs"
 msgstr ""
 
-#: src/app.rs:9800
+#: src/app.rs:9835
 msgid "Removed from Liked Songs"
 msgstr ""
 
-#: src/app.rs:9802
+#: src/app.rs:9837
 msgid "Following artist"
 msgstr ""
 
-#: src/app.rs:9803
+#: src/app.rs:9838
 msgid "Unfollowed artist"
 msgstr ""
 
-#: src/app.rs:9804
+#: src/app.rs:9839
 msgid "Saved to Your Library"
 msgstr ""
 
 #. Translators: {error} is an error message.
-#: src/app.rs:9819
+#: src/app.rs:9854
 #, rust-format
 msgid "Couldn't update your library: {error}"
 msgstr ""
 
 #. Translators: {query} is the words someone searched for.
-#: src/app.rs:9871
+#: src/app.rs:9906
 #, rust-format
 msgid "Nothing on Spotify matches “{query}”"
 msgstr ""
 
 #. Translators: {query} is the words someone searched for; {error} is an error message.
-#: src/app.rs:9879
+#: src/app.rs:9914
 #, rust-format
 msgid "Couldn't search for “{query}”: {error}"
 msgstr ""
 
+#: src/app.rs:9985 src/ui/keys.rs:347
+msgid "Search"
+msgstr ""
+
 #. Translators: {error} is an error message.
-#: src/app.rs:10155
+#: src/app.rs:10213
 #, rust-format
 msgid "Cannot open this song: {error}"
 msgstr ""
 
-#: src/app.rs:10169
+#: src/app.rs:10227
 msgid "This episode's podcast is not on Spotify"
 msgstr ""
 
 #. Translators: {error} is an error message.
-#: src/app.rs:10174
+#: src/app.rs:10232
 #, rust-format
 msgid "Cannot open this episode: {error}"
 msgstr ""
 
-#: src/app.rs:10228
+#: src/app.rs:10286
 msgid "Choose a device from the devices menu first."
 msgstr ""
 
 #. Translators: {error} is an error message.
-#: src/app.rs:10252
+#: src/app.rs:10310
 #, rust-format
 msgid "Couldn't switch device: {error}"
 msgstr ""
 
 #. Translators: {error} is an error message.
-#: src/app.rs:10263 src/app.rs:10287
+#: src/app.rs:10321 src/app.rs:10345
 #, rust-format
 msgid "Couldn't add to queue: {error}"
 msgstr ""
 
-#: src/app.rs:10458
+#: src/app.rs:10516
 msgid "This song's album is not on Spotify"
 msgstr ""
 
-#: src/app.rs:10475
+#: src/app.rs:10533
 msgid "Spotifast cannot open this kind of Spotify link"
 msgstr ""
 
-#: src/app.rs:10723
+#: src/app.rs:10781
 msgid "Nothing is playing. Pick something first"
 msgstr ""
 
-#: src/app.rs:11125
+#: src/app.rs:11183
 msgid "Choose a device, or enable playback on this computer"
 msgstr ""
 
-#: src/app.rs:11530 src/app.rs:11535
+#: src/app.rs:11588 src/app.rs:11593
 msgid "Pick something to play"
 msgstr ""
 
 #. Translators: {name} is an album name.
-#: src/app.rs:11994
+#: src/app.rs:12052
 #, rust-format
 msgid "Loading {name} to queue…"
 msgstr ""
 
-#: src/app.rs:12013
+#: src/app.rs:12071
 msgid "Playback device changed. Add the album to queue again"
 msgstr ""
 
-#: src/app.rs:12022 src/app.rs:12040 src/app.rs:12049
+#: src/app.rs:12080 src/app.rs:12098 src/app.rs:12107
 msgid "Couldn't load the album's songs in order. Try again"
 msgstr ""
 
 #. Translators: {name} is an album name and {error} is an error message.
-#: src/app.rs:12029
+#: src/app.rs:12087
 #, rust-format
 msgid "Couldn't add {name} to queue: {error}"
 msgstr ""
 
-#: src/app.rs:12087
+#: src/app.rs:12145
 msgid "This album has no playable songs to queue"
 msgstr ""
 
 #. Translators: {count} is a number of songs and {name} is an album name.
-#: src/app.rs:12096
+#: src/app.rs:12154
 #, rust-format
 msgid "{count} song from {name} added to queue"
 msgid_plural "{count} songs from {name} added to queue"
@@ -1502,7 +1513,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. Translators: {count} is a number of songs.
-#: src/app.rs:12144
+#: src/app.rs:12202
 #, rust-format
 msgid "{count} song added to queue"
 msgid_plural "{count} songs added to queue"
@@ -1510,150 +1521,150 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. Translators: {name} is a song, episode, album, or playlist name.
-#: src/app.rs:12184
+#: src/app.rs:12242
 #, rust-format
 msgid "{name} added to queue"
 msgstr ""
 
-#: src/app.rs:12781
+#: src/app.rs:12839
 msgid "The clipboard has no Spotify song links"
 msgstr ""
 
 #. Translators: {count} is the number of pasted links that failed.
-#: src/app.rs:12862
+#: src/app.rs:12920
 #, rust-format
 msgid "{count} pasted link could not be added"
 msgid_plural "{count} pasted links could not be added"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/app.rs:13670
+#: src/app.rs:13754
 msgid "Spotify doesn't let apps remove a playlist description, so it was kept"
 msgstr ""
 
-#: src/app.rs:13732 src/app.rs:13751
+#: src/app.rs:13816 src/app.rs:13835
 msgid "Link copied"
 msgstr ""
 
 #. Translators: {count} is a number of song links, always more than one.
-#: src/app.rs:13755
+#: src/app.rs:13839
 #, rust-format
 msgid "{count} link copied"
 msgid_plural "{count} links copied"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/app.rs:14118
+#: src/app.rs:14208
 msgid ""
 "Spotify doesn't let apps reorder your playlists, so this order is saved on "
 "this computer"
 msgstr ""
 
-#: src/app.rs:14289
+#: src/app.rs:14379
 msgid "Restarting local playback"
 msgstr ""
 
-#: src/app.rs:14325
+#: src/app.rs:14415
 msgid "Local playback needs Spotify Premium"
 msgstr ""
 
-#: src/app.rs:14384
+#: src/app.rs:14474
 msgid "Play history cleared"
 msgstr ""
 
 #. Translators: {size} is a size in megabytes, such as 12.5.
-#: src/app.rs:14403
+#: src/app.rs:14493
 #, rust-format
 msgid "Cleared {size} MB of artwork"
 msgstr ""
 
 #. Translators: {error} is an error message.
-#: src/app.rs:14409
+#: src/app.rs:14499
 #, rust-format
 msgid "Couldn't clear artwork: {error}"
 msgstr ""
 
 #. Translators: {name} is the name of a visualizer preset pack.
-#: src/app.rs:14722
+#: src/app.rs:14801
 #, rust-format
 msgid "Downloading {name} presets"
 msgstr ""
 
-#: src/app.rs:14801
+#: src/app.rs:14880
 msgid "The update is installed. Restart your computer to finish it."
 msgstr ""
 
-#: src/app.rs:16036
+#: src/app.rs:16116
 msgid "Couldn't start playback"
 msgstr ""
 
-#: src/app.rs:16037
+#: src/app.rs:16117
 msgid "Couldn't pause"
 msgstr ""
 
-#: src/app.rs:16038
+#: src/app.rs:16118
 msgid "Couldn't skip"
 msgstr ""
 
-#: src/app.rs:16039
+#: src/app.rs:16119
 msgid "Couldn't go back"
 msgstr ""
 
-#: src/app.rs:16040
+#: src/app.rs:16120
 msgid "Couldn't seek"
 msgstr ""
 
-#: src/app.rs:16041
+#: src/app.rs:16121
 msgid "Couldn't change the volume"
 msgstr ""
 
-#: src/app.rs:16042
+#: src/app.rs:16122
 msgid "Couldn't change shuffle"
 msgstr ""
 
-#: src/app.rs:16043
+#: src/app.rs:16123
 msgid "Couldn't change repeat"
 msgstr ""
 
-#: src/app.rs:16086 src/ui/mod.rs:466
+#: src/app.rs:16166 src/ui/mod.rs:588
 msgid "Spotify won't let this computer play this song right now."
 msgstr ""
 
-#: src/app.rs:16093
+#: src/app.rs:16173
 msgid ""
 "No audio output device was found. Connect or enable one, then press play "
 "again."
 msgstr ""
 
-#: src/app.rs:16107
+#: src/app.rs:16187
 msgid ""
 "Spotify doesn't make this playlist's songs available to third-party apps."
 msgstr ""
 
-#: src/app.rs:16253
+#: src/app.rs:16333
 msgid "Spotify sign-in expired. Sign in again, then retry the cover upload."
 msgstr ""
 
-#: src/app.rs:16258
+#: src/app.rs:16338
 msgid ""
 "Spotify refused this cover. Check that you own the playlist, then sign in "
 "again to grant image upload permission. If you use your own Client ID, "
 "authorize it again in Settings too."
 msgstr ""
 
-#: src/app.rs:16262
+#: src/app.rs:16342
 msgid "Spotify rejected the image size. Choose a smaller image."
 msgstr ""
 
 #. Translators: {error} is an error message.
-#: src/app.rs:16265
+#: src/app.rs:16345
 #, rust-format
 msgid "Couldn't upload the cover: {error}. Try again."
 msgstr ""
 
 #. Translators: Keep {track} unchanged. It is the name of the song,
 #. playlist, album, or artist the radio is based on, not translated.
-#: src/app.rs:27241 src/app/radio.rs:38
+#: src/app.rs:27352 src/app/radio.rs:38
 #, rust-format
 msgid "{track} Radio"
 msgstr ""
@@ -1663,7 +1674,7 @@ msgid "Preset name"
 msgstr ""
 
 #. Translators: a search keyword for saving equalizer presets.
-#: src/ui/settings.rs:101 src/ui/settings.rs:2744
+#: src/ui/settings.rs:101 src/ui/settings.rs:2794
 msgid "Save preset"
 msgstr ""
 
@@ -1708,8 +1719,8 @@ msgstr ""
 msgid "Authorize"
 msgstr ""
 
-#: src/ui/settings.rs:516 src/ui/keys.rs:408 src/ui/topbar.rs:511
-#: src/ui/topbar.rs:571
+#: src/ui/settings.rs:516 src/ui/keys.rs:400 src/ui/topbar.rs:650
+#: src/ui/topbar.rs:710
 msgid "Settings"
 msgstr ""
 
@@ -1729,11 +1740,11 @@ msgstr ""
 msgid "Open folder"
 msgstr ""
 
-#: src/ui/settings.rs:582 src/ui/topbar.rs:430
+#: src/ui/settings.rs:582 src/ui/topbar.rs:569
 msgid "Account"
 msgstr ""
 
-#: src/ui/settings.rs:583 src/ui/topbar.rs:529
+#: src/ui/settings.rs:583 src/ui/topbar.rs:668
 msgid "Sign out"
 msgstr ""
 
@@ -1752,7 +1763,7 @@ msgid "Spotifast connects with the Client ID you registered with Spotify."
 msgstr ""
 
 #: src/ui/settings.rs:600 src/ui/dialogs.rs:50 src/ui/login.rs:456
-#: src/ui/mod.rs:441
+#: src/ui/mod.rs:563
 msgid "Register Spotifast"
 msgstr ""
 
@@ -2008,407 +2019,431 @@ msgctxt "tray icon"
 msgid "Black"
 msgstr ""
 
-#: src/ui/settings.rs:1146
+#: src/ui/settings.rs:1148
 msgid "Choose folder"
 msgstr ""
 
-#: src/ui/settings.rs:1147 src/ui/dialogs.rs:96
+#: src/ui/settings.rs:1149 src/ui/dialogs.rs:96
 msgid "Remove"
 msgstr ""
 
-#: src/ui/settings.rs:1237
+#: src/ui/settings.rs:1239
 msgid "Playback settings applied."
 msgstr ""
 
-#: src/ui/settings.rs:1244
+#: src/ui/settings.rs:1246
 msgid "Appearance"
 msgstr ""
 
-#: src/ui/settings.rs:1245
+#: src/ui/settings.rs:1247
 msgid "Theme"
 msgstr ""
 
-#: src/ui/settings.rs:1246
+#: src/ui/settings.rs:1248
 msgid "How to make a theme"
 msgstr ""
 
-#: src/ui/settings.rs:1247
+#: src/ui/settings.rs:1249
 msgid "Open themes folder"
 msgstr ""
 
-#: src/ui/settings.rs:1248
+#: src/ui/settings.rs:1250
 msgid "Colour from album art"
 msgstr ""
 
-#: src/ui/settings.rs:1249
+#: src/ui/settings.rs:1251
 msgid "Compact library sidebar"
 msgstr ""
 
-#: src/ui/settings.rs:1250
+#: src/ui/settings.rs:1252
 msgid "Compact track list"
 msgstr ""
 
-#: src/ui/settings.rs:1251
+#: src/ui/settings.rs:1253
 msgid "Middle-click autoscroll"
 msgstr ""
 
-#: src/ui/settings.rs:1252
+#: src/ui/settings.rs:1254
 msgid "Custom title bar"
 msgstr ""
 
-#: src/ui/settings.rs:1254
+#: src/ui/settings.rs:1256
 msgid "Player bar visualizer"
 msgstr ""
 
-#: src/ui/settings.rs:1255
+#: src/ui/settings.rs:1257
 msgid "Click player bar to change visualizer"
 msgstr ""
 
-#: src/ui/settings.rs:1264
+#: src/ui/settings.rs:1266
 msgid "Light mode theme"
 msgstr ""
 
-#: src/ui/settings.rs:1267
+#: src/ui/settings.rs:1269
 msgid ""
 "Used while your computer is in light mode. Only light themes are listed."
 msgstr ""
 
-#: src/ui/settings.rs:1271
+#: src/ui/settings.rs:1273
 msgid "Dark mode theme"
 msgstr ""
 
-#: src/ui/settings.rs:1274
+#: src/ui/settings.rs:1276
 msgid "Used while your computer is in dark mode. Only dark themes are listed."
 msgstr ""
 
-#: src/ui/settings.rs:1291
+#: src/ui/settings.rs:1293
 msgid "Follow system uses your Omarchy colours."
 msgstr ""
 
-#: src/ui/settings.rs:1295
+#: src/ui/settings.rs:1297
 msgid "Follow system uses your desktop's light or dark appearance."
 msgstr ""
 
-#: src/ui/settings.rs:1300 src/ui/settings.rs:3291
+#: src/ui/settings.rs:1302 src/ui/settings.rs:3341
 msgid "Language"
 msgstr ""
 
-#: src/ui/settings.rs:1303
+#: src/ui/settings.rs:1305
 msgid ""
 "System follows your computer's language. Untranslated text stays in English."
 msgstr ""
 
-#: src/ui/settings.rs:1310
+#: src/ui/settings.rs:1312
 msgid "Use the current cover's colour on pages and the player bar."
 msgstr ""
 
-#: src/ui/settings.rs:1315
+#: src/ui/settings.rs:1317
 msgid "Show names without covers in the sidebar."
 msgstr ""
 
-#: src/ui/settings.rs:1319
+#: src/ui/settings.rs:1321
 msgid "Show each track on one line without a cover."
 msgstr ""
 
-#: src/ui/settings.rs:1322
+#: src/ui/settings.rs:1324
 msgid "Interface zoom"
 msgstr ""
 
-#: src/ui/settings.rs:1326
+#: src/ui/settings.rs:1328
 msgid "Ctrl+Plus and Ctrl+Minus work anywhere; Ctrl+0 resets."
 msgstr ""
 
-#: src/ui/settings.rs:1330
+#: src/ui/settings.rs:1332
 msgid "Cmd+Plus and Cmd+Minus work anywhere; Cmd+0 resets."
 msgstr ""
 
-#: src/ui/settings.rs:1339
+#: src/ui/settings.rs:1341
 msgid ""
 "Middle-click a list, then move the pointer to scroll it. Off by default, "
 "because a middle click usually pastes on Linux."
 msgstr ""
 
-#: src/ui/settings.rs:1347
+#: src/ui/settings.rs:1349
 msgid ""
 "Draw Spotifast's own title bar and window buttons instead of the desktop's."
 msgstr ""
 
-#: src/ui/settings.rs:1355
+#: src/ui/settings.rs:1357
 msgid ""
 "Show the song moving behind the player bar's controls while it plays here."
 msgstr ""
 
-#: src/ui/settings.rs:1360
+#: src/ui/settings.rs:1362
 msgid "Allow clicks on empty player bar space to cycle the visualizer."
 msgstr ""
 
-#: src/ui/settings.rs:1363 src/ui/settings.rs:2581
+#: src/ui/settings.rs:1365 src/ui/settings.rs:2631
 msgid "Frame rate"
 msgstr ""
 
-#: src/ui/settings.rs:1366
+#: src/ui/settings.rs:1368
 msgid ""
 "How often the player bar and mini player visualizers draw. Lower rates use "
 "fewer resources. MilkDrop has its own."
 msgstr ""
 
-#: src/ui/settings.rs:1516 src/settings.rs:282
+#: src/ui/settings.rs:1518 src/settings.rs:282
 msgid "Off"
 msgstr ""
 
-#: src/ui/settings.rs:1517
+#: src/ui/settings.rs:1519
 msgid "Spectrum"
 msgstr ""
 
-#: src/ui/settings.rs:1518
+#: src/ui/settings.rs:1520
 msgid "Waveform"
 msgstr ""
 
-#: src/ui/settings.rs:1719
+#: src/ui/settings.rs:1721
 msgid "Spring is Spicy Lyrics' own look. Bloom is softer, like Apple Music."
 msgstr ""
 
-#: src/ui/settings.rs:1730
+#: src/ui/settings.rs:1732
 msgid "In full screen, sung lines fade out and the next ones wait dimmed."
 msgstr ""
 
-#: src/ui/settings.rs:1737
+#: src/ui/settings.rs:1739
 msgid ""
 "Draw a word split into syllables as one word, filling evenly from its first "
 "syllable to its last."
 msgstr ""
 
-#: src/ui/settings.rs:1744
+#: src/ui/settings.rs:1746
 msgid "A merged held word's letters keep each syllable's own pace."
 msgstr ""
 
-#: src/ui/settings.rs:1755
+#: src/ui/settings.rs:1757
 msgid ""
 "Keep a line that ends while the one above it is still being sung on screen, "
 "dimmed."
 msgstr ""
 
-#: src/ui/settings.rs:1762
+#: src/ui/settings.rs:1764
 msgid "Keep background vocals tucked under their line until it is sung."
 msgstr ""
 
-#: src/ui/settings.rs:1769
+#: src/ui/settings.rs:1771
 msgid "Words grow and lift as much as on the desktop, not a quarter more."
 msgstr ""
 
-#: src/ui/settings.rs:1776
+#: src/ui/settings.rs:1778
 msgid "Blur lines by their distance from the one being sung."
 msgstr ""
 
-#: src/ui/settings.rs:1787
+#: src/ui/settings.rs:1789
 msgid "A spring moves the lyrics, carrying its speed into the next line."
 msgstr ""
 
-#: src/ui/settings.rs:1798
+#: src/ui/settings.rs:1800
 msgid ""
 "Start a little before a line you tap, so the player's fade-in does not "
 "swallow its first word."
 msgstr ""
 
-#: src/ui/settings.rs:1844
+#: src/ui/settings.rs:1846
 msgid ""
 "Fill the application window instead of entering macOS system full screen."
 msgstr ""
 
-#: src/ui/settings.rs:1848
+#: src/ui/settings.rs:1850
 msgid "Spicy Lyrics API key"
 msgstr ""
 
-#: src/ui/settings.rs:1851
+#: src/ui/settings.rs:1853
 msgid ""
 "Word-synced lyrics token. Without one, community catalogues, Spotify and "
 "LRCLIB answer."
 msgstr ""
 
-#: src/ui/settings.rs:1862
+#: src/ui/settings.rs:1864
 msgid ""
 "Play the song's Canvas behind the lyrics, in the Now Playing column, and in "
 "fullscreen. The track ID is sent to Spicy Lyrics' Canvas service."
 msgstr ""
 
-#: src/ui/settings.rs:2092
+#: src/ui/settings.rs:2110
 msgid "API key"
 msgstr ""
 
-#: src/ui/settings.rs:2104
+#: src/ui/settings.rs:2122
 msgid "Developers"
 msgstr ""
 
-#: src/ui/settings.rs:2119
+#: src/ui/settings.rs:2137
 msgid "Spicy Lyrics"
 msgstr ""
 
-#: src/ui/settings.rs:2127
+#: src/ui/settings.rs:2145
 msgid ""
 "Provides word-synced lyrics with rich timing. When no key is set or a track "
 "is not found, Spotifast automatically falls back to Spotify and LRCLIB."
 msgstr ""
 
-#: src/ui/settings.rs:2139
+#: src/ui/settings.rs:2157
 msgid "Proxy"
 msgstr ""
 
-#: src/ui/settings.rs:2141
+#: src/ui/settings.rs:2159
 msgid "Mode, host, port, username and password"
 msgstr ""
 
-#: src/ui/settings.rs:2144
+#: src/ui/settings.rs:2162
 msgid "Off, System, HTTP or SOCKS5 proxy for network requests."
 msgstr ""
 
-#: src/ui/settings.rs:2154
+#: src/ui/settings.rs:2172
 msgctxt "proxy"
 msgid "Mode"
 msgstr ""
 
-#: src/ui/settings.rs:2157
+#: src/ui/settings.rs:2175
 msgid ""
 "Off ignores environment variables. System uses them, and the OS proxy on "
 "macOS and Windows."
 msgstr ""
 
-#: src/ui/settings.rs:2209 src/ui/login.rs:609
+#: src/ui/settings.rs:2227 src/ui/login.rs:609
 msgid "Apply settings"
 msgstr ""
 
-#: src/ui/settings.rs:2221
+#: src/ui/settings.rs:2239
 msgid "Not using a proxy."
 msgstr ""
 
-#: src/ui/settings.rs:2222
+#: src/ui/settings.rs:2240
 msgid "Using the system proxy."
 msgstr ""
 
-#: src/ui/settings.rs:2234 src/ui/keys.rs:386
+#: src/ui/settings.rs:2252 src/ui/keys.rs:378
 msgid "Mini player"
 msgstr ""
 
-#: src/ui/settings.rs:2235 src/ui/winamp/mod.rs:874 src/ui/winamp/mod.rs:1020
+#: src/ui/settings.rs:2253 src/ui/winamp/mod.rs:874 src/ui/winamp/mod.rs:1020
 msgid "Always on top"
 msgstr ""
 
-#: src/ui/settings.rs:2236
+#: src/ui/settings.rs:2254
 msgid "Show the mini player in taskbar"
 msgstr ""
 
-#: src/ui/settings.rs:2237
+#: src/ui/settings.rs:2255
 msgid "Random skin"
 msgstr ""
 
-#: src/ui/settings.rs:2238
+#: src/ui/settings.rs:2256
 msgid "Winamp"
 msgstr ""
 
-#: src/ui/settings.rs:2239
+#: src/ui/settings.rs:2257
 msgid "Windows Media Player"
 msgstr ""
 
-#: src/ui/settings.rs:2251
+#: src/ui/settings.rs:2269
 msgid "Show the mini player"
 msgstr ""
 
-#: src/ui/settings.rs:2255
+#: src/ui/settings.rs:2273
 msgid ""
 "Use a Winamp or Windows Media Player skin. Press Ctrl+M to return. Drop a "
 "skin on either window to add it."
 msgstr ""
 
-#: src/ui/settings.rs:2259
+#: src/ui/settings.rs:2277
 msgid ""
 "Use a Winamp or Windows Media Player skin. Press Cmd+Shift+M to return. Drop "
 "a skin on either window to add it."
 msgstr ""
 
-#: src/ui/settings.rs:2270 src/ui/settings.rs:2357
+#: src/ui/settings.rs:2288 src/ui/settings.rs:2407
 msgid "Classic .wsz skins. Find more at the Winamp Skin Museum."
 msgstr ""
 
-#: src/ui/settings.rs:2281 src/ui/settings.rs:2410
+#: src/ui/settings.rs:2299 src/ui/settings.rs:2460
 msgid ""
 "Windows Media Player .wmz skins. Find more in the Internet Archive's "
 "collection."
 msgstr ""
 
-#: src/ui/settings.rs:2288
+#: src/ui/settings.rs:2306
 msgid "Pick another skin each time the mini player opens."
 msgstr ""
 
-#: src/ui/settings.rs:2291 src/ui/winamp/mod.rs:861
+#: src/ui/settings.rs:2309 src/ui/winamp/mod.rs:861
 msgid "Size"
 msgstr ""
 
-#: src/ui/settings.rs:2292
+#: src/ui/settings.rs:2310
 msgid "Whole-number scaling keeps skin pixels sharp."
 msgstr ""
 
-#: src/ui/settings.rs:2297
+#: src/ui/settings.rs:2315
 msgid "Keep the mini player above everything else."
 msgstr ""
 
-#: src/ui/settings.rs:2303 src/ui/winamp/mod.rs:884
+#: src/ui/settings.rs:2321 src/ui/winamp/mod.rs:884
 msgid "Show in taskbar"
 msgstr ""
 
-#: src/ui/settings.rs:2306
+#: src/ui/settings.rs:2324
 msgid ""
 "Keep a taskbar button for the mini player. The tray icon stays available "
 "when hidden."
 msgstr ""
 
-#: src/ui/settings.rs:2311
+#: src/ui/settings.rs:2329
 msgid "Skins folder"
 msgstr ""
 
-#: src/ui/settings.rs:2314
+#: src/ui/settings.rs:2332
 msgid "Winamp and Windows Media Player skins are both kept here."
 msgstr ""
 
-#: src/ui/settings.rs:2322
+#: src/ui/settings.rs:2336 src/ui/winamp/mod.rs:1078
+msgid "Visualisation"
+msgstr ""
+
+#: src/ui/settings.rs:2339
+msgid ""
+"The spectrum analyser, oscilloscope, or nothing, in the mini player's "
+"display."
+msgstr ""
+
+#: src/ui/settings.rs:2347
 msgid "Switch to it"
 msgstr ""
 
-#: src/ui/settings.rs:2366
+#: src/ui/settings.rs:2363 src/ui/winamp/mod.rs:1082
+msgid "Spectrum analyser"
+msgstr ""
+
+#: src/ui/settings.rs:2364 src/ui/winamp/mod.rs:1083
+msgid "Oscilloscope"
+msgstr ""
+
+#. Translators: The visualiser choice that shows no visualisation.
+#: src/ui/settings.rs:2365 src/ui/winamp/mod.rs:1085
+msgctxt "visualiser"
+msgid "Nothing"
+msgstr ""
+
+#: src/ui/settings.rs:2416
 msgid "Skin Museum"
 msgstr ""
 
-#: src/ui/settings.rs:2418
+#: src/ui/settings.rs:2468
 msgid "Windows Media Player Skins Collection"
 msgstr ""
 
-#: src/ui/settings.rs:2441
+#: src/ui/settings.rs:2491
 #, rust-format
 msgid "Installed skins are in {folder}. None of this kind yet."
 msgstr ""
 
-#: src/ui/settings.rs:2530
+#: src/ui/settings.rs:2580
 msgid "MilkDrop window"
 msgstr ""
 
-#: src/ui/settings.rs:2538
+#: src/ui/settings.rs:2588
 msgid ""
 "A projectM visualiser for local playback. Open it here, from the top bar, "
 "with Ctrl+Shift+K, or from the mini player's V menu. Press ? or F1 for its "
 "shortcuts."
 msgstr ""
 
-#: src/ui/settings.rs:2542
+#: src/ui/settings.rs:2592
 msgid ""
 "A projectM visualiser for local playback. Open it here, from the top bar, "
 "with Cmd+Shift+K, or from the mini player's V menu. Press ? or F1 for its "
 "shortcuts."
 msgstr ""
 
-#: src/ui/settings.rs:2548 src/ui/settings.rs:2727
+#: src/ui/settings.rs:2598 src/ui/settings.rs:2777
 msgid "Presets"
 msgstr ""
 
 #. Translators: {folder} is the path of the MilkDrop presets folder.
-#: src/ui/settings.rs:2553
+#: src/ui/settings.rs:2603
 #, rust-format
 msgid ""
 "None yet in {folder}. Add .milk files here. Spotifast downloads presets when "
@@ -2416,7 +2451,7 @@ msgid ""
 msgstr ""
 
 #. Translators: {folder} is the path of the MilkDrop presets folder.
-#: src/ui/settings.rs:2559
+#: src/ui/settings.rs:2609
 #, rust-format
 msgid ""
 "One preset in {folder}. Add .milk files here. Spotifast downloads presets "
@@ -2424,7 +2459,7 @@ msgid ""
 msgstr ""
 
 #. Translators: {count} is the number of presets, {folder} the path of the MilkDrop presets folder.
-#: src/ui/settings.rs:2565
+#: src/ui/settings.rs:2615
 #, rust-format
 msgid ""
 "{count} preset in {folder}. Add .milk files here. Spotifast downloads "
@@ -2435,255 +2470,255 @@ msgid_plural ""
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/ui/settings.rs:2574
+#: src/ui/settings.rs:2624
 msgid "Time per preset"
 msgstr ""
 
-#: src/ui/settings.rs:2577
+#: src/ui/settings.rs:2627
 msgid "How long each preset plays before the next fades in."
 msgstr ""
 
-#: src/ui/settings.rs:2585
+#: src/ui/settings.rs:2635
 msgid "Lower rates use fewer resources. Uncapped draws as fast as possible."
 msgstr ""
 
 #. Translators: {hz} is the screen's refresh rate in hertz.
-#: src/ui/settings.rs:2590
+#: src/ui/settings.rs:2640
 #, rust-format
 msgid ""
 "Your screen refreshes at {hz} Hz. Higher rates do not add visible frames. "
 "Uncapped draws as fast as possible."
 msgstr ""
 
-#: src/ui/settings.rs:2597
+#: src/ui/settings.rs:2647
 msgid "Resolution"
 msgstr ""
 
-#: src/ui/settings.rs:2600
+#: src/ui/settings.rs:2650
 msgid "Half and Quarter use fewer resources and scale the image back up."
 msgstr ""
 
 #. Translators: search keywords for the MilkDrop preset download buttons.
-#: src/ui/settings.rs:2607
+#: src/ui/settings.rs:2657
 msgid "Get presets"
 msgstr ""
 
-#: src/ui/settings.rs:2645
+#: src/ui/settings.rs:2695
 msgid "Fetching..."
 msgstr ""
 
 #. Translators: {pack} is the name of a MilkDrop preset pack.
-#: src/ui/settings.rs:2648
+#: src/ui/settings.rs:2698
 #, rust-format
 msgid "Get {pack}"
 msgstr ""
 
-#: src/ui/settings.rs:2699
+#: src/ui/settings.rs:2749
 msgctxt "resolution"
 msgid "Full"
 msgstr ""
 
-#: src/ui/settings.rs:2700
+#: src/ui/settings.rs:2750
 msgctxt "resolution"
 msgid "Half"
 msgstr ""
 
-#: src/ui/settings.rs:2701
+#: src/ui/settings.rs:2751
 msgctxt "resolution"
 msgid "Quarter"
 msgstr ""
 
-#: src/ui/settings.rs:2715
+#: src/ui/settings.rs:2765
 msgid "Equalizer"
 msgstr ""
 
-#: src/ui/settings.rs:2721
+#: src/ui/settings.rs:2771
 msgid ""
 "A ten-band equalizer for playback on this computer. It does not affect other "
 "devices."
 msgstr ""
 
 #. Translators: a search keyword for the equalizer's preamplifier slider.
-#: src/ui/settings.rs:2729
+#: src/ui/settings.rs:2779
 msgid "Preamp"
 msgstr ""
 
 #. Translators: a search keyword for the equalizer's frequency band sliders.
-#: src/ui/settings.rs:2731
+#: src/ui/settings.rs:2781
 msgid "Bands"
 msgstr ""
 
 #. Translators: short label under the equalizer's preamplifier slider.
-#: src/ui/settings.rs:2813
+#: src/ui/settings.rs:2863
 msgctxt "equalizer"
 msgid "Pre"
 msgstr ""
 
-#: src/ui/settings.rs:2830
+#: src/ui/settings.rs:2880
 msgid "Storage"
 msgstr ""
 
-#: src/ui/settings.rs:2833
+#: src/ui/settings.rs:2883
 msgid "Artwork cache"
 msgstr ""
 
 #. Translators: {folder} is the path of a cache folder.
-#: src/ui/settings.rs:2835 src/ui/settings.rs:2841
+#: src/ui/settings.rs:2885 src/ui/settings.rs:2891
 #, rust-format
 msgid "Stored in {folder}"
 msgstr ""
 
-#: src/ui/settings.rs:2848
+#: src/ui/settings.rs:2898
 msgid "Play history"
 msgstr ""
 
 #. Translators: {file} is the path of the play history file.
-#: src/ui/settings.rs:2852
+#: src/ui/settings.rs:2902
 #, rust-format
 msgid "Tracks played here are stored in {file}. This file is never uploaded."
 msgstr ""
 
-#: src/ui/settings.rs:2857
+#: src/ui/settings.rs:2907
 msgid "Sign-in"
 msgstr ""
 
-#: src/ui/settings.rs:2860
+#: src/ui/settings.rs:2910
 msgid "Sign-ins are saved in the system credential store when available."
 msgstr ""
 
-#: src/ui/settings.rs:2869 src/ui/settings.rs:2977
+#: src/ui/settings.rs:2919 src/ui/settings.rs:3027
 msgid "Checking…"
 msgstr ""
 
-#: src/ui/settings.rs:2871 src/ui/collection.rs:989 src/ui/collection.rs:1016
+#: src/ui/settings.rs:2921 src/ui/collection.rs:989 src/ui/collection.rs:1016
 msgid "Unavailable"
 msgstr ""
 
-#: src/ui/settings.rs:2881
+#: src/ui/settings.rs:2931
 msgid "Clear artwork"
 msgstr ""
 
-#: src/ui/settings.rs:2891
+#: src/ui/settings.rs:2941
 msgid "Clearing…"
 msgstr ""
 
-#: src/ui/settings.rs:2893
+#: src/ui/settings.rs:2943
 msgid "Clear audio"
 msgstr ""
 
-#: src/ui/settings.rs:2910
+#: src/ui/settings.rs:2960
 msgid "Clear history"
 msgstr ""
 
-#: src/ui/settings.rs:2922
+#: src/ui/settings.rs:2972
 msgid "Updates"
 msgstr ""
 
-#: src/ui/settings.rs:2923
+#: src/ui/settings.rs:2973
 msgid "Automatic update checks"
 msgstr ""
 
-#: src/ui/settings.rs:2924
+#: src/ui/settings.rs:2974
 msgid "Update automatically"
 msgstr ""
 
-#: src/ui/settings.rs:2930
+#: src/ui/settings.rs:2980
 msgid "Checks GitHub once a day. No personal data is sent."
 msgstr ""
 
-#: src/ui/settings.rs:2937
+#: src/ui/settings.rs:2987
 msgid ""
 "Downloads new releases in the background and installs them the next time "
 "Spotifast starts."
 msgstr ""
 
-#: src/ui/settings.rs:2971 src/ui/show.rs:42
+#: src/ui/settings.rs:3021 src/ui/show.rs:42
 msgid "About"
 msgstr ""
 
-#: src/ui/settings.rs:2974
+#: src/ui/settings.rs:3024
 msgid "Built with Rust, egui, and librespot. Not affiliated with Spotify."
 msgstr ""
 
-#: src/ui/settings.rs:2976
+#: src/ui/settings.rs:3026
 msgid "Check for updates"
 msgstr ""
 
-#: src/ui/settings.rs:2978 src/ui/dialogs.rs:153 src/ui/keys.rs:418
-#: src/ui/topbar.rs:519
+#: src/ui/settings.rs:3028 src/ui/dialogs.rs:153 src/ui/keys.rs:410
+#: src/ui/topbar.rs:658
 msgid "Keyboard shortcuts"
 msgstr ""
 
-#: src/ui/settings.rs:2979 src/ui/update.rs:67
+#: src/ui/settings.rs:3029 src/ui/update.rs:67
 msgid "Release notes"
 msgstr ""
 
-#: src/ui/settings.rs:2980
+#: src/ui/settings.rs:3030
 msgid "Source code"
 msgstr ""
 
-#: src/ui/settings.rs:2981
+#: src/ui/settings.rs:3031
 msgid "Licenses"
 msgstr ""
 
-#: src/ui/settings.rs:2984
+#: src/ui/settings.rs:3034
 msgid ""
 "Free software under the GNU AGPL v3.0. Upstream Spotifast code keeps its MIT "
 "permission. Lyrics rendering is adapted from Spicy Lyrics Mobile."
 msgstr ""
 
 #. Translators: {query} is the text typed into the settings search field.
-#: src/ui/settings.rs:3088
+#: src/ui/settings.rs:3138
 #, rust-format
 msgid "No settings for “{query}”"
 msgstr ""
 
-#: src/ui/settings.rs:3089
+#: src/ui/settings.rs:3139
 msgid "Try fewer words, or check the spelling."
 msgstr ""
 
-#: src/ui/settings.rs:3110
+#: src/ui/settings.rs:3160
 msgctxt "start with your computer"
 msgid "Off"
 msgstr ""
 
-#: src/ui/settings.rs:3111
+#: src/ui/settings.rs:3161
 msgid "With the window"
 msgstr ""
 
-#: src/ui/settings.rs:3115
+#: src/ui/settings.rs:3165
 msgid "In the menu bar"
 msgstr ""
 
-#: src/ui/settings.rs:3117
+#: src/ui/settings.rs:3167
 msgid "In the tray"
 msgstr ""
 
-#: src/ui/settings.rs:3136
+#: src/ui/settings.rs:3186
 msgid "Allow Spotifast in System Settings, General, Login Items."
 msgstr ""
 
-#: src/ui/settings.rs:3142
+#: src/ui/settings.rs:3192
 msgid ""
 "Starting in the menu bar needs Keep music playing when the window closes. "
 "Until then, the window opens."
 msgstr ""
 
-#: src/ui/settings.rs:3147
+#: src/ui/settings.rs:3197
 msgid ""
 "Starting in the tray needs Keep music playing when the window closes. Until "
 "then, the window opens."
 msgstr ""
 
-#: src/ui/settings.rs:3153
+#: src/ui/settings.rs:3203
 msgid "Open Spotifast when you log in, with its window or in the menu bar."
 msgstr ""
 
-#: src/ui/settings.rs:3158
+#: src/ui/settings.rs:3208
 msgid "Open Spotifast when you log in, with its window or in the tray."
 msgstr ""
 
-#: src/ui/settings.rs:3264
+#: src/ui/settings.rs:3314
 msgctxt "language"
 msgid "System"
 msgstr ""
@@ -2810,7 +2845,7 @@ msgstr ""
 msgid "Open its list of devices and choose:"
 msgstr ""
 
-#: src/ui/soloist.rs:581 src/ui/soloist.rs:890 src/ui/topbar.rs:619
+#: src/ui/soloist.rs:581 src/ui/soloist.rs:890 src/ui/topbar.rs:758
 msgid "Waiting for Spotify…"
 msgstr ""
 
@@ -3607,169 +3642,165 @@ msgstr ""
 msgid "Recommended for you"
 msgstr ""
 
-#: src/ui/keys.rs:282
+#: src/ui/keys.rs:279
 msgctxt "key"
 msgid "Space"
 msgstr ""
 
-#: src/ui/keys.rs:283
+#: src/ui/keys.rs:280
 msgid "Play or pause"
 msgstr ""
 
-#: src/ui/keys.rs:287
+#: src/ui/keys.rs:284
 msgid "Previous or next"
 msgstr ""
 
-#: src/ui/keys.rs:291
+#: src/ui/keys.rs:288
 msgid "Seek 10 seconds"
 msgstr ""
 
-#: src/ui/keys.rs:295
+#: src/ui/keys.rs:292
 msgid "Volume up or down"
 msgstr ""
 
-#: src/ui/keys.rs:297
+#: src/ui/keys.rs:294
 msgid "Mute or unmute"
 msgstr ""
 
-#: src/ui/keys.rs:300
+#: src/ui/keys.rs:297
 msgid "Like or unlike the playing song"
 msgstr ""
 
-#: src/ui/keys.rs:302
+#: src/ui/keys.rs:299
 msgid "Toggle shuffle"
 msgstr ""
 
-#: src/ui/keys.rs:303
+#: src/ui/keys.rs:300
 msgid "Cycle repeat"
 msgstr ""
 
-#: src/ui/keys.rs:304
+#: src/ui/keys.rs:301
 msgid "Show the queue"
 msgstr ""
 
-#: src/ui/keys.rs:305
+#: src/ui/keys.rs:302
 msgid "Show the lyrics"
 msgstr ""
 
-#: src/ui/keys.rs:310
-msgid "Full screen lyrics: MilkDrop behind the words"
+#: src/ui/keys.rs:307
+msgid "MilkDrop backdrop: next or previous preset"
 msgstr ""
 
-#: src/ui/keys.rs:315
-msgid "Full screen lyrics: next or previous preset"
-msgstr ""
-
-#: src/ui/keys.rs:317
+#: src/ui/keys.rs:309
 msgid "Lyrics: leave full screen"
 msgstr ""
 
-#: src/ui/keys.rs:320
+#: src/ui/keys.rs:312
 msgid "Song list: extend or shrink the selection"
 msgstr ""
 
-#: src/ui/keys.rs:324
+#: src/ui/keys.rs:316
 msgid "Song list: add the selected songs to the queue"
 msgstr ""
 
-#: src/ui/keys.rs:328
+#: src/ui/keys.rs:320
 msgid "Song list: play the selected songs next"
 msgstr ""
 
-#: src/ui/keys.rs:333
+#: src/ui/keys.rs:325
 msgid "Song list: select all"
 msgstr ""
 
-#: src/ui/keys.rs:337
+#: src/ui/keys.rs:329
 msgid "Song list: copy the selected songs' links"
 msgstr ""
 
-#: src/ui/keys.rs:341
+#: src/ui/keys.rs:333
 msgid "Playlist: cut the selected songs"
 msgstr ""
 
-#: src/ui/keys.rs:345
+#: src/ui/keys.rs:337
 msgid "Playlist: add the pasted song links"
 msgstr ""
 
 #. Translators: Keep the key names. Only the word "or" is translated.
-#: src/ui/keys.rs:350
+#: src/ui/keys.rs:342
 msgid "Cmd+F  or  /"
 msgstr ""
 
 #. Translators: Keep the key names. Only the word "or" is translated.
-#: src/ui/keys.rs:353
+#: src/ui/keys.rs:345
 msgid "Ctrl+F  or  /"
 msgstr ""
 
-#: src/ui/keys.rs:359
+#: src/ui/keys.rs:351
 msgid "Show or hide the sidebar"
 msgstr ""
 
-#: src/ui/keys.rs:361
+#: src/ui/keys.rs:353
 msgid "Back or forward"
 msgstr ""
 
-#: src/ui/keys.rs:364
+#: src/ui/keys.rs:356
 msgid "Scroll the page"
 msgstr ""
 
-#: src/ui/keys.rs:368
+#: src/ui/keys.rs:360
 msgid "Top or bottom of the page"
 msgstr ""
 
-#: src/ui/keys.rs:380
+#: src/ui/keys.rs:372
 msgid "Go to the playing artist"
 msgstr ""
 
-#: src/ui/keys.rs:384
+#: src/ui/keys.rs:376
 msgid "Go to the playing album"
 msgstr ""
 
-#: src/ui/keys.rs:389
+#: src/ui/keys.rs:381
 msgid "MilkDrop, under the mini player"
 msgstr ""
 
 #. Translators: Keep the key name F. Translate "or" and "double-click".
-#: src/ui/keys.rs:393
+#: src/ui/keys.rs:385
 msgid "F  or  double-click"
 msgstr ""
 
-#: src/ui/keys.rs:394
+#: src/ui/keys.rs:386
 msgid "MilkDrop: fill the screen"
 msgstr ""
 
-#: src/ui/keys.rs:396
+#: src/ui/keys.rs:388
 msgid "MilkDrop: next preset"
 msgstr ""
 
-#: src/ui/keys.rs:399
+#: src/ui/keys.rs:391
 msgid "MilkDrop: previous preset"
 msgstr ""
 
-#: src/ui/keys.rs:401
+#: src/ui/keys.rs:393
 msgid "MilkDrop: keep this preset"
 msgstr ""
 
-#: src/ui/keys.rs:404
+#: src/ui/keys.rs:396
 msgid "MilkDrop: leave full screen, or close"
 msgstr ""
 
 #. Translators: Keep the key names. Only the word "or" is translated.
-#: src/ui/keys.rs:413
+#: src/ui/keys.rs:405
 msgid "Cmd+/ or ?"
 msgstr ""
 
 #. Translators: Keep the key names. Only the word "or" is translated.
-#: src/ui/keys.rs:416
+#: src/ui/keys.rs:408
 msgid "Ctrl+/ or ?"
 msgstr ""
 
-#: src/ui/keys.rs:422
+#: src/ui/keys.rs:414
 msgid "Close the window"
 msgstr ""
 
-#: src/ui/keys.rs:424 src/ui/winamp/mod.rs:908
+#: src/ui/keys.rs:416 src/ui/winamp/mod.rs:908
 msgid "Quit"
 msgstr ""
 
@@ -3916,11 +3947,11 @@ msgstr ""
 msgid "Paste the Client ID into the field and sign in."
 msgstr ""
 
-#: src/ui/mod.rs:433
+#: src/ui/mod.rs:555
 msgid "Spotify is being slow on the shared sign-in."
 msgstr ""
 
-#: src/ui/mod.rs:436
+#: src/ui/mod.rs:558
 msgid ""
 "Spotifast no longer offers the shared sign-in, and Spotify can stop "
 "accepting it at any time. Register Spotifast and you won't have to wait."
@@ -3928,34 +3959,34 @@ msgstr ""
 
 #. Translators: a button that opens a page explaining why
 #. the banner it sits in appeared.
-#: src/ui/mod.rs:447 src/ui/mod.rs:479
+#: src/ui/mod.rs:569 src/ui/mod.rs:601
 msgid "Why?"
 msgstr ""
 
-#: src/ui/mod.rs:470
+#: src/ui/mod.rs:592
 msgid ""
 "Spotify refused the key that unlocks the audio. Spotifast can't fix that, "
 "but it sometimes clears up on its own. You can still play on your phone or "
 "another Spotify device."
 msgstr ""
 
-#: src/ui/mod.rs:475
+#: src/ui/mod.rs:597
 msgid "Play on another device"
 msgstr ""
 
-#: src/ui/mod.rs:528
+#: src/ui/mod.rs:650
 msgid "Close banner"
 msgstr ""
 
-#: src/ui/mod.rs:706
+#: src/ui/mod.rs:850
 msgid "Minimize"
 msgstr ""
 
-#: src/ui/mod.rs:707
+#: src/ui/mod.rs:851
 msgid "Maximize"
 msgstr ""
 
-#: src/ui/mod.rs:708
+#: src/ui/mod.rs:852
 msgid "Restore"
 msgstr ""
 
@@ -4128,81 +4159,81 @@ msgstr ""
 msgid "Played"
 msgstr ""
 
-#: src/ui/topbar.rs:246
+#: src/ui/topbar.rs:382
 msgid "Show sidebar (Ctrl+B)"
 msgstr ""
 
-#: src/ui/topbar.rs:247
+#: src/ui/topbar.rs:383
 msgid "Show sidebar (Cmd+B)"
 msgstr ""
 
-#: src/ui/topbar.rs:266
+#: src/ui/topbar.rs:397
 msgid "Back"
 msgstr ""
 
-#: src/ui/topbar.rs:277
+#: src/ui/topbar.rs:408
 msgid "Forward"
 msgstr ""
 
 #. Translators: {device} is the name of the device playing the music.
-#: src/ui/topbar.rs:298
+#: src/ui/topbar.rs:429
 #, rust-format
 msgid "Playing on {device}"
 msgstr ""
 
-#: src/ui/topbar.rs:300
+#: src/ui/topbar.rs:431
 msgid "Playing on another device"
 msgstr ""
 
-#: src/ui/topbar.rs:309
+#: src/ui/topbar.rs:440
 msgid "Update ready"
 msgstr ""
 
-#: src/ui/topbar.rs:312 src/ui/update.rs:77
+#: src/ui/topbar.rs:443 src/ui/update.rs:77
 msgid "Downloading update…"
 msgstr ""
 
 #. Translators: {version} is a version number such as 1.2.0.
-#: src/ui/topbar.rs:316
+#: src/ui/topbar.rs:447
 #, rust-format
 msgid "Update to {version}"
 msgstr ""
 
-#: src/ui/topbar.rs:385
+#: src/ui/topbar.rs:533
 msgid "What do you want to play?"
 msgstr ""
 
-#: src/ui/topbar.rs:561
+#: src/ui/topbar.rs:700
 msgid ""
 "Spotifast is offline. Reconnecting automatically when connection returns."
 msgstr ""
 
-#: src/ui/topbar.rs:589
+#: src/ui/topbar.rs:728
 msgid "MilkDrop visualiser (Ctrl+Shift+K)"
 msgstr ""
 
-#: src/ui/topbar.rs:590
+#: src/ui/topbar.rs:729
 msgid "MilkDrop visualiser (Cmd+Shift+K)"
 msgstr ""
 
-#: src/ui/topbar.rs:604
+#: src/ui/topbar.rs:743
 msgid "Mini player (Ctrl+M)"
 msgstr ""
 
-#: src/ui/topbar.rs:605
+#: src/ui/topbar.rs:744
 msgid "Mini player (Cmd+Shift+M)"
 msgstr ""
 
-#: src/ui/topbar.rs:617
+#: src/ui/topbar.rs:756
 msgid "Updating your library…"
 msgstr ""
 
-#: src/ui/topbar.rs:618
+#: src/ui/topbar.rs:757
 msgid "Checking for updates…"
 msgstr ""
 
 #. Translators: {version} is a version number such as 1.2.0.
-#: src/ui/topbar.rs:659
+#: src/ui/topbar.rs:798
 #, rust-format
 msgid "Version {version} is available."
 msgstr ""
@@ -4331,24 +4362,6 @@ msgstr ""
 
 #: src/ui/winamp/mod.rs:1063
 msgid "Size: 1x, 2x, 3x, 4x"
-msgstr ""
-
-#: src/ui/winamp/mod.rs:1078
-msgid "Visualisation"
-msgstr ""
-
-#: src/ui/winamp/mod.rs:1082
-msgid "Spectrum analyser"
-msgstr ""
-
-#: src/ui/winamp/mod.rs:1083
-msgid "Oscilloscope"
-msgstr ""
-
-#. Translators: The visualiser choice that shows no visualisation.
-#: src/ui/winamp/mod.rs:1085
-msgctxt "visualiser"
-msgid "Nothing"
 msgstr ""
 
 #: src/ui/winamp/mod.rs:1227
