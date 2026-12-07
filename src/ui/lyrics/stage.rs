@@ -753,7 +753,9 @@ pub fn show(
     {
         let pad = (metrics.font * 0.3).clamp(8.0, 18.0);
         let box_id = ui.id().with(("lyrics-hover-box", id));
-        let lit = ctx.animate_bool_with_time(box_id, hovered_line.is_some(), 0.18);
+        // Less motion: the box shows and hides at once and lands where it goes.
+        let fade_s = if reduced_motion { 0.0 } else { 0.18 };
+        let lit = ctx.animate_bool_with_time(box_id, hovered_line.is_some(), fade_s);
         let goal = hovered_line.map(|i| {
             let x = rect.left() + layouts[i].start_x();
             Rect::from_min_size(
@@ -770,7 +772,11 @@ pub fn show(
             // A box that has faded out starts where it lands, not at the
             // line it left.
             let start = last.filter(|_| lit > 0.02).unwrap_or(goal);
-            let ease = 1.0 - (-dt / 0.07).exp();
+            let ease = if reduced_motion {
+                1.0
+            } else {
+                1.0 - (-dt / 0.07).exp()
+            };
             let shown = Rect::from_min_max(
                 start.min + (goal.min - start.min) * ease,
                 start.max + (goal.max - start.max) * ease,

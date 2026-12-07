@@ -454,7 +454,9 @@ fn contents(app: &mut App, ui: &mut egui::Ui, compact: bool) {
         if reorderable
             && app.queued_rows_len() == 0
             && !queue_is_empty(app)
-            && egui::DragAndDrop::has_payload_of_type::<DragTrack>(ui.ctx())
+            // A row dragged out of Playing next is not a new song for it.
+            && egui::DragAndDrop::payload::<DragTrack>(ui.ctx())
+                .is_some_and(|track| !matches!(&track.from, Some((origin, _)) if origin == "queue"))
         {
             let slot = egui::Rect::from_min_max(
                 egui::pos2(ui.clip_rect().left(), (row_top + row_bottom) / 2.0),

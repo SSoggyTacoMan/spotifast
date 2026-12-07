@@ -12840,20 +12840,36 @@ mod tests {
     /// playing row plays next, as Spotify's queue shows a line under it.
     #[test]
     fn dropping_under_the_playing_song_starts_playing_next() {
-        check_now_playing_drop("queue-drop-under-now-playing", true, false);
+        check_now_playing_drop("queue-drop-under-now-playing", true, false, None);
     }
 
     #[test]
     fn dropping_on_the_upper_half_of_now_playing_does_nothing() {
-        check_now_playing_drop("queue-drop-upper-now-playing", false, false);
+        check_now_playing_drop("queue-drop-upper-now-playing", false, false, None);
     }
 
     #[test]
     fn dropping_under_now_playing_leaves_an_existing_queue_alone() {
-        check_now_playing_drop("queue-drop-under-now-playing-with-queue", true, true);
+        check_now_playing_drop("queue-drop-under-now-playing-with-queue", true, true, None);
     }
 
-    fn check_now_playing_drop(name: &str, lower_half: bool, already_queued: bool) {
+    /// A row dragged out of Playing next is not a new song for it.
+    #[test]
+    fn a_queue_row_dropped_under_now_playing_is_not_added_again() {
+        check_now_playing_drop(
+            "queue-drop-queue-row-under-now-playing",
+            true,
+            false,
+            Some(("queue".into(), 0)),
+        );
+    }
+
+    fn check_now_playing_drop(
+        name: &str,
+        lower_half: bool,
+        already_queued: bool,
+        from: Option<(String, u32)>,
+    ) {
         use egui::accesskit::Role;
         let (ctx, mut app) = accessible_app(name);
         app.show_queue_panel = true;
@@ -12900,7 +12916,7 @@ mod tests {
                 title: item.name().to_string(),
                 image: None,
                 items: vec![item.clone()],
-                from: None,
+                from: from.clone(),
                 source_playlist: None,
             },
         );
@@ -12916,7 +12932,7 @@ mod tests {
             }],
         );
         frame_events(&ctx, &mut app, vec![]);
-        if lower_half && !already_queued {
+        if lower_half && !already_queued && from.is_none() {
             expected.push(item.uri().to_string());
         }
         assert_eq!(app.manual_queue, expected, "drop at {end:?}");
