@@ -221,6 +221,7 @@ fn nav_item(
 fn page(app: &mut App, ui: &mut egui::Ui, palette: &theme::Palette, category: Category) -> bool {
     let locale = app.locale;
     let mut changed = false;
+    let reduced = app.motion.reduced();
     let s = &mut app.settings;
     match category {
         Category::Look => {
@@ -231,19 +232,23 @@ fn page(app: &mut App, ui: &mut egui::Ui, palette: &theme::Palette, category: Ca
                 &gettext(locale, "Style"),
                 &gettext(locale, "Spring bounces each word; Bloom glows them in."),
                 |ui| {
-                    for style in LyricsStyle::ALL.iter().rev() {
-                        if theme::soft_button(
-                            ui,
-                            palette,
-                            None,
-                            &style.label(locale),
-                            s.lyrics_style == *style,
-                        )
-                        .clicked()
-                        {
-                            s.lyrics_style = *style;
-                            changed = true;
-                        }
+                    let labels: Vec<String> = LyricsStyle::ALL
+                        .iter()
+                        .map(|style| style.label(locale).to_string())
+                        .collect();
+                    let chosen = LyricsStyle::ALL
+                        .iter()
+                        .position(|style| *style == s.lyrics_style);
+                    if let Some(i) = widgets::segmented(
+                        ui,
+                        palette,
+                        egui::Id::new("lyrics-style-choice"),
+                        &labels,
+                        chosen,
+                        reduced,
+                    ) {
+                        s.lyrics_style = LyricsStyle::ALL[i];
+                        changed = true;
                     }
                 },
             );
@@ -332,19 +337,23 @@ fn page(app: &mut App, ui: &mut egui::Ui, palette: &theme::Palette, category: Ca
                 &gettext(locale, "Merge syllables"),
                 &gettext(locale, "Animate whole words instead of each syllable."),
                 |ui| {
-                    for mode in SyllableMerge::ALL.iter().rev() {
-                        if theme::soft_button(
-                            ui,
-                            palette,
-                            None,
-                            &mode.label(locale),
-                            s.lyrics_syllable_merge == *mode,
-                        )
-                        .clicked()
-                        {
-                            s.lyrics_syllable_merge = *mode;
-                            changed = true;
-                        }
+                    let labels: Vec<String> = SyllableMerge::ALL
+                        .iter()
+                        .map(|mode| mode.label(locale).to_string())
+                        .collect();
+                    let chosen = SyllableMerge::ALL
+                        .iter()
+                        .position(|mode| *mode == s.lyrics_syllable_merge);
+                    if let Some(i) = widgets::segmented(
+                        ui,
+                        palette,
+                        egui::Id::new("lyrics-merge-choice"),
+                        &labels,
+                        chosen,
+                        reduced,
+                    ) {
+                        s.lyrics_syllable_merge = SyllableMerge::ALL[i];
+                        changed = true;
                     }
                 },
             );

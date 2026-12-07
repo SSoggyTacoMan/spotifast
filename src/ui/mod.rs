@@ -22,6 +22,7 @@ pub mod radio;
 pub mod search;
 pub mod search_dropdown;
 pub mod settings;
+pub(crate) mod shape;
 pub mod show;
 pub mod sidebar;
 pub mod skin_cards;
@@ -223,36 +224,15 @@ pub(crate) fn side_panel_frame(window: Color32, margin: i8) -> Frame {
 pub(crate) fn side_panel_card(ui: &egui::Ui, fill: Color32, margin: i8) -> Rect {
     let outer = ui.max_rect().expand(f32::from(margin) + CARD_GAP);
     let card = side_card(outer);
-    ui.painter().rect_filled(card, CARD_RADIUS, fill);
+    ui.painter().add(shape::filled(card, CARD_RADIUS, fill));
     card
 }
 
 /// Rounds `rect`'s corners by painting `around` over them, so whatever was
-/// drawn inside, a Kawarp or a Canvas included, ends in a card.
+/// drawn inside, a Kawarp or a Canvas included, ends in a card. The corners
+/// are continuous ones, like the cards' own ([`shape`]).
 pub(crate) fn round_card_corners(painter: &egui::Painter, rect: Rect, around: Color32) {
-    const STEPS: usize = 8;
-    let radius = CARD_RADIUS.min(rect.width() / 2.0).min(rect.height() / 2.0);
-    let corners = [
-        (rect.left_top(), vec2(1.0, 1.0)),
-        (rect.right_top(), vec2(-1.0, 1.0)),
-        (rect.left_bottom(), vec2(1.0, -1.0)),
-        (rect.right_bottom(), vec2(-1.0, -1.0)),
-    ];
-    let mut mesh = egui::Mesh::default();
-    for (corner, inward) in corners {
-        let centre = corner + inward * radius;
-        let first = mesh.vertices.len() as u32;
-        mesh.colored_vertex(corner, around);
-        for step in 0..=STEPS {
-            let angle = step as f32 / STEPS as f32 * std::f32::consts::FRAC_PI_2;
-            let arc = vec2(-angle.cos() * inward.x, -angle.sin() * inward.y) * radius;
-            mesh.colored_vertex(centre + arc, around);
-        }
-        for step in 0..STEPS as u32 {
-            mesh.add_triangle(first, first + 1 + step, first + 2 + step);
-        }
-    }
-    painter.add(egui::Shape::mesh(mesh));
+    shape::mask_corners(painter, rect, CARD_RADIUS, around);
 }
 
 /// The main window's narrowest width with these panels open: their least
@@ -480,7 +460,8 @@ fn central(app: &mut App, ui: &mut egui::Ui) {
             if card.height() < 40.0 || card.width() < 40.0 {
                 return;
             }
-            ui.painter().rect_filled(card, CARD_RADIUS, palette.panel);
+            ui.painter()
+                .add(shape::filled(card, CARD_RADIUS, palette.panel));
             // Countdown pages own their hero gradient. The generic artwork wash
             // otherwise leaves an unrelated color band behind the search bar.
             let wash = (!countdown)

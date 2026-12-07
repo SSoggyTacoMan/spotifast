@@ -758,15 +758,18 @@ fn queue_time_left(app: &App) -> Option<u64> {
 
 /// A frosted card, the Spotify panel's own, holding `add`.
 fn panel_card<R>(ui: &mut egui::Ui, add: impl FnOnce(&mut egui::Ui) -> R) -> R {
-    Frame::new()
-        .fill(Color32::from_white_alpha(18))
-        .corner_radius(8)
-        .inner_margin(Margin::same(14))
-        .show(ui, |ui| {
-            ui.set_width(ui.available_width());
-            add(ui)
-        })
-        .inner
+    // Painted after the contents are laid out, under them, with continuous
+    // corners ([`super::shape`]).
+    let fill = ui.painter().add(egui::Shape::Noop);
+    let shown = Frame::new().inner_margin(Margin::same(14)).show(ui, |ui| {
+        ui.set_width(ui.available_width());
+        add(ui)
+    });
+    ui.painter().set(
+        fill,
+        super::shape::filled(shown.response.rect, 8.0, Color32::from_white_alpha(18)),
+    );
+    shown.inner
 }
 
 /// The next songs in a card, Spicy's Next Up rows: cover, title, artists
@@ -866,23 +869,12 @@ fn next_up_card(
                     .layout(Layout::top_down(Align::Min)),
             );
             words.spacing_mut().item_spacing.y = 1.0;
-            words.add(
-                egui::Label::new(
-                    egui::RichText::new(item.name())
-                        .font(theme::medium(13.5))
-                        .color(palette.text),
-                )
-                .truncate()
-                .selectable(false),
-            );
-            words.add(
-                egui::Label::new(
-                    egui::RichText::new(item.subtitle())
-                        .font(theme::regular(12.0))
-                        .color(palette.secondary),
-                )
-                .truncate()
-                .selectable(false),
+            widgets::fading_line(&mut words, item.name(), theme::medium(13.5), palette.text);
+            widgets::fading_line(
+                &mut words,
+                &item.subtitle(),
+                theme::regular(12.0),
+                palette.secondary,
             );
             ui.painter().text(
                 pos2(rect.right(), rect.center().y),
@@ -2037,23 +2029,17 @@ fn dock(app: &mut App, ui: &mut egui::Ui, rect: Rect, right: bool, chrome: f32, 
         if right { Align::Max } else { Align::Min },
     )));
     text.spacing_mut().item_spacing.y = 1.0;
-    text.add(
-        egui::Label::new(
-            egui::RichText::new(&now.title)
-                .font(theme::lyrics_face(800, 27.0))
-                .color(Color32::WHITE),
-        )
-        .truncate()
-        .selectable(false),
+    widgets::fading_line(
+        &mut text,
+        &now.title,
+        theme::lyrics_face(800, 27.0),
+        Color32::WHITE,
     );
-    text.add(
-        egui::Label::new(
-            egui::RichText::new(&now.subtitle)
-                .font(theme::medium(17.0))
-                .color(Color32::from_white_alpha(175)),
-        )
-        .truncate()
-        .selectable(false),
+    widgets::fading_line(
+        &mut text,
+        &now.subtitle,
+        theme::medium(17.0),
+        Color32::from_white_alpha(175),
     );
     if chrome > 0.01 {
         let controls = Rect::from_min_max(pos2(rect.left(), rect.top() + DOCK_HEAD), rect.max);
@@ -2064,8 +2050,10 @@ fn dock(app: &mut App, ui: &mut egui::Ui, rect: Rect, right: bool, chrome: f32, 
 }
 
 /// Spicy's NowBar bar: a rounded white fill over a faint track that
-/// thickens under the pointer. `thin_slider` takes the input and gives the
+/// thickens under the pointer, with a light running along it while
+/// `loading`. `thin_slider` takes the input and gives the
 /// keyboard and screen readers their slider; its own look is hidden.
+#[allow(clippy::too_many_arguments)]
 fn bar_slider(
     ui: &mut egui::Ui,
     rect: Rect,
@@ -2074,6 +2062,7 @@ fn bar_slider(
     value: f32,
     wheel_step: Option<f32>,
     thickness: f32,
+    loading: bool,
 ) -> super::widgets::SliderEvent {
     use super::widgets::{SliderEvent, thin_slider};
     let palette = theme::Palette::dark();
@@ -2109,6 +2098,9 @@ fn bar_slider(
         let fill = Rect::from_min_size(track.min, vec2((track.width() * shown).max(h), h));
         painter.rect_filled(fill, radius, Color32::from_white_alpha(240));
     }
+    if loading {
+        super::widgets::paint_sheen(ui, track, Color32::from_white_alpha(90));
+    }
     event
 }
 
@@ -2137,6 +2129,7 @@ fn dock_controls(app: &mut App, ui: &mut egui::Ui, rect: Rect) {
         app.seek_preview.unwrap_or(fraction),
         None,
         6.0,
+        now.loading && !app.motion.reduced(),
     ) {
         SliderEvent::Dragging(value) => app.seek_preview = Some(value),
         SliderEvent::Committed(value) => {
@@ -2331,6 +2324,7 @@ fn dock_controls(app: &mut App, ui: &mut egui::Ui, rect: Rect) {
             shown,
             Some(0.05),
             8.0,
+            false,
         ) {
             SliderEvent::Dragging(value) => {
                 app.volume_preview = Some(value);
@@ -2509,6 +2503,7 @@ fn cover_controls(app: &mut App, ui: &mut egui::Ui, art: Rect) {
             app.seek_preview.unwrap_or(fraction),
             None,
             (size * 0.012).clamp(4.0, 7.0),
+            now.loading && !app.motion.reduced(),
         ) {
             SliderEvent::Dragging(value) => app.seek_preview = Some(value),
             SliderEvent::Committed(value) => {

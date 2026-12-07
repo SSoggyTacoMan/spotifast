@@ -1128,20 +1128,22 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
             });
             #[cfg(windows)]
             filtered_row(ui, &palette, &needle, &playback, &playback_rows[7], |ui| {
-                ui.horizontal(|ui| {
-                    ui.spacing_mut().item_spacing.x = 6.0;
-                    let current = app.settings.audio_buffer_ms;
-                    for ms in [50u32, 100, 200] {
-                        let label = format!("{ms} ms");
-                        if theme::soft_button(ui, &palette, None, &label, current == ms).clicked()
-                            && current != ms
-                        {
-                            app.settings.audio_buffer_ms = ms;
-                            changed = true;
-                            playback_dirty = true;
-                        }
-                    }
-                });
+                const BUFFERS: [u32; 3] = [50, 100, 200];
+                let labels: Vec<String> = BUFFERS.iter().map(|ms| format!("{ms} ms")).collect();
+                let current = app.settings.audio_buffer_ms;
+                let chosen = BUFFERS.iter().position(|ms| *ms == current);
+                if let Some(i) = super::widgets::segmented(
+                    ui,
+                    &palette,
+                    egui::Id::new("audio-buffer-choice"),
+                    &labels,
+                    chosen,
+                    app.motion.reduced(),
+                ) {
+                    app.settings.audio_buffer_ms = BUFFERS[i];
+                    changed = true;
+                    playback_dirty = true;
+                }
             });
             let choose_folder = gettext(locale, "Choose folder");
             let remove_folder = gettext(locale, "Remove");
