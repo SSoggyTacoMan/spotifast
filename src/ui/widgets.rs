@@ -2022,16 +2022,33 @@ pub(crate) fn track_row_response(
         "track-row",
         std::mem::discriminant(row.context),
         row.item.uri(),
-        // Playback can omit unavailable rows; the displayed occurrence keeps
-        // a distinct identity even when playback positions are compacted.
-        row.number
-            .map(|number| number.saturating_sub(1))
-            .unwrap_or(row.index),
+        row_occurrence(app, &row),
     ));
     ui.scope_builder(UiBuilder::new().id(id), |ui| {
         track_row_contents(ui, app, row)
     })
     .inner
+}
+
+/// Which occurrence of its song `row` is, for its ids. A queue row counts
+/// the copies of its song above it, so it keeps its id, and with it hover,
+/// focus and an open menu, when a different song before it leaves the
+/// queue and the row glides up. Elsewhere it is the displayed position:
+/// playback can omit unavailable rows, and the displayed occurrence keeps a
+/// distinct identity even when playback positions are compacted.
+fn row_occurrence(app: &App, row: &TrackRow<'_>) -> usize {
+    if matches!(row.context, RowContext::Queue)
+        && let Some(above) = app
+            .queue
+            .get()
+            .and_then(|queue| queue.queue.get(..row.index))
+    {
+        let uri = row.item.uri();
+        return above.iter().filter(|item| item.uri() == uri).count();
+    }
+    row.number
+        .map(|number| number.saturating_sub(1))
+        .unwrap_or(row.index)
 }
 
 fn track_row_contents(
@@ -2575,7 +2592,7 @@ fn track_row_contents(
     // The row's menu stays alive while it is open: when the button existed
     // only on a hovered row, the pointer's trip to the menu could leave
     // the row and close it before anything was clicked.
-    let menu_id = ui.id().with(("row-menu", row.index));
+    let menu_id = ui.id().with(("row-menu", row_occurrence(app, &row)));
     if cols.more > 0.0 {
         let more_rect = Rect::from_min_size(pos2(x, rect.top()), vec2(cols.more, row_height));
         let mut child = ui.new_child(
@@ -5127,6 +5144,52 @@ mod tests {
             uri: uri.to_string(),
             ..Default::default()
         })
+    }
+
+    /// A queue row keeps its occurrence, and so its id, when a different
+    /// song above it leaves; a second copy of a song stays apart.
+    #[test]
+    fn a_queue_rows_occurrence_survives_an_earlier_row_leaving() {
+        let mut app = test_app();
+        app.backend.shutdown();
+        let row = |app: &App, index: usize, uri: &str| {
+            let item = song(uri);
+            row_occurrence(
+                app,
+                &TrackRow {
+                    index,
+                    number: Some(index + 1),
+                    item: &item,
+                    context: &RowContext::Queue,
+                    show_cover: false,
+                    show_album: false,
+                    added_at: None,
+                    added_by: None,
+                    show_added_by: false,
+                    show_plays: false,
+                    compact: false,
+                    thin: false,
+                    shift: 0.0,
+                    picked: false,
+                    picked_songs: &[],
+                    picked_positions: &[],
+                    position: None,
+                },
+            )
+        };
+        let queue = |uris: &[&str]| {
+            crate::model::Loadable::Loaded(crate::api::models::Queue {
+                currently_playing: None,
+                queue: uris.iter().map(|uri| song(uri)).collect(),
+            })
+        };
+        app.queue = queue(&["a", "b", "c", "b"]);
+        let (first_b, c, second_b) = (row(&app, 1, "b"), row(&app, 2, "c"), row(&app, 3, "b"));
+        assert_ne!(first_b, second_b, "two copies stay apart");
+        app.queue = queue(&["b", "c", "b"]);
+        assert_eq!(row(&app, 0, "b"), first_b);
+        assert_eq!(row(&app, 1, "c"), c);
+        assert_eq!(row(&app, 2, "b"), second_b);
     }
 
     #[test]
