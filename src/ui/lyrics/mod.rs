@@ -19,6 +19,7 @@ mod backdrop;
 mod bloom;
 mod canvas_cover;
 mod clock;
+pub(crate) mod glide;
 mod gpu;
 #[cfg(any(debug_assertions, feature = "demo"))]
 mod hud;
@@ -28,6 +29,7 @@ mod scroll;
 mod settings_window;
 mod stage;
 mod timeline;
+pub(crate) mod transport;
 
 /// Shows the lyrics frame-time readout in a demo build, for performance work.
 #[cfg(feature = "demo")]
@@ -802,6 +804,7 @@ fn next_up_card(
     if rows.is_empty() {
         return;
     }
+    let reduced = app.motion.reduced();
     panel_card(ui, |ui| {
         let mut open_queue = false;
         egui::Sides::new().show(
@@ -837,8 +840,10 @@ fn next_up_card(
             app.actions.push(Action::ToggleQueuePanel);
         }
         ui.add_space(8.0);
-        for (index, item) in rows {
+        let mut glide = glide::Glide::begin(ui, ui.id().with("next-up-glide"), reduced);
+        for (slot, (index, item)) in rows.into_iter().enumerate() {
             let height = 48.0;
+            let placed = glide.row(ui, item.uri(), slot, height);
             let (rect, response) =
                 ui.allocate_exact_size(vec2(ui.available_width(), height), Sense::click());
             if response.hovered() {
@@ -884,6 +889,7 @@ fn next_up_card(
                 theme::regular(12.0),
                 palette.secondary,
             );
+            glide.moved(ui, placed);
             let response = response
                 .on_hover_cursor(egui::CursorIcon::PointingHand)
                 .on_hover_text(gettext(locale, "Play"));
@@ -895,6 +901,7 @@ fn next_up_card(
                 });
             }
         }
+        glide.end(ui);
     });
 }
 
@@ -1054,27 +1061,18 @@ fn song_row(
     palette: &theme::Palette,
 ) {
     let song = app.now_playing_item();
+    let reduced = app.motion.reduced();
     egui::Sides::new().shrink_left().spacing(8.0).show(
         ui,
         |ui| {
-            ui.vertical(|ui| {
-                ui.spacing_mut().item_spacing.y = 2.0;
-                ui.add(
-                    egui::Label::new(
-                        egui::RichText::new(&now.title)
-                            .font(theme::bold(20.0))
-                            .color(palette.text),
-                    )
-                    .truncate(),
-                );
-                ui.add(
-                    egui::Label::new(
-                        egui::RichText::new(&now.subtitle)
-                            .font(theme::regular(14.0))
-                            .color(palette.secondary),
-                    )
-                    .truncate(),
-                );
+            let key = ui.id().with("song-row-swap");
+            song_swap(ui, key, now, reduced, |ui, title, subtitle| {
+                ui.vertical(|ui| {
+                    ui.spacing_mut().item_spacing.y = 2.0;
+                    // A long title runs out in a fade rather than "…".
+                    widgets::fading_line(ui, title, theme::bold(20.0), palette.text);
+                    widgets::fading_line(ui, subtitle, theme::regular(14.0), palette.secondary);
+                });
             });
         },
         |ui| {
@@ -1831,6 +1829,7 @@ fn card_switch(app: &App, ui: &mut egui::Ui, card: Rect, queue: bool) -> Option<
 
 /// Spicy's Up Next page in full screen: big rows of what plays next.
 fn up_next_page(app: &mut App, ui: &mut egui::Ui, page: Rect) {
+    let reduced = app.motion.reduced();
     let palette = theme::Palette::dark();
     let locale = app.locale;
     let inset = (page.width() * 0.07).clamp(24.0, 120.0);
@@ -1890,7 +1889,10 @@ fn up_next_page(app: &mut App, ui: &mut egui::Ui, page: Rect) {
         .id_salt("up-next-page")
         .auto_shrink([false, false])
         .show(&mut ui, |ui| {
-            for (index, item) in rows {
+            let mut glide = glide::Glide::begin(ui, ui.id().with("up-next-glide"), reduced);
+            for (slot, (index, item)) in rows.into_iter().enumerate() {
+                // 72 points a row and 6 between.
+                let placed = glide.row(ui, item.uri(), slot, 78.0);
                 let (rect, response) =
                     ui.allocate_exact_size(vec2(ui.available_width(), 72.0), Sense::click());
                 let lit = ui
@@ -1948,6 +1950,7 @@ fn up_next_page(app: &mut App, ui: &mut egui::Ui, page: Rect) {
                     theme::regular(15.0),
                     Color32::from_white_alpha(170),
                 );
+                glide.moved(ui, placed);
                 if response
                     .on_hover_cursor(egui::CursorIcon::PointingHand)
                     .on_hover_text(gettext(locale, "Play"))
@@ -1961,6 +1964,7 @@ fn up_next_page(app: &mut App, ui: &mut egui::Ui, page: Rect) {
                 }
                 ui.add_space(6.0);
             }
+            glide.end(ui);
         });
 }
 
@@ -2221,13 +2225,22 @@ fn dock_controls(app: &mut App, ui: &mut egui::Ui, rect: Rect) {
     {
         app.actions.push(Action::ToggleShuffle);
     }
-    if theme::icon_button(
+    let reduced = app.motion.reduced();
+    if transport::animated(
         &mut button(ui, at(0.5 - slot), skip),
-        Icon::SkipBackFilled,
-        skip,
-        white,
-        white,
-        &gettext(locale, "Previous"),
+        egui::Id::new("dock-previous"),
+        reduced,
+        Some(-1.0),
+        |ui| {
+            theme::icon_button(
+                ui,
+                Icon::SkipBackFilled,
+                skip,
+                white,
+                white,
+                &gettext(locale, "Previous"),
+            )
+        },
     )
     .clicked()
     {
@@ -2239,25 +2252,32 @@ fn dock_controls(app: &mut App, ui: &mut egui::Ui, rect: Rect) {
         (Icon::PlayFilled, gettext(locale, "Play"))
     };
     let play = 36.0 * scale;
-    if theme::icon_button(
+    if transport::animated(
         &mut button(ui, at(0.5), play),
-        icon,
-        play,
-        white,
-        white,
-        &tip,
+        egui::Id::new("dock-play"),
+        reduced,
+        None,
+        |ui| theme::icon_button(ui, icon, play, white, white, &tip),
     )
     .clicked()
     {
         app.actions.push(Action::TogglePlay);
     }
-    if theme::icon_button(
+    if transport::animated(
         &mut button(ui, at(0.5 + slot), skip),
-        Icon::SkipForwardFilled,
-        skip,
-        white,
-        white,
-        &gettext(locale, "Next"),
+        egui::Id::new("dock-next"),
+        reduced,
+        Some(1.0),
+        |ui| {
+            theme::icon_button(
+                ui,
+                Icon::SkipForwardFilled,
+                skip,
+                white,
+                white,
+                &gettext(locale, "Next"),
+            )
+        },
     )
     .clicked()
     {
@@ -2608,29 +2628,166 @@ fn song_text(
     };
     let mut text = ui.new_child(UiBuilder::new().max_rect(rect).layout(layout));
     text.spacing_mut().item_spacing.y = 2.0;
-    let inner = |ui: &mut egui::Ui| {
-        ui.add(
-            egui::Label::new(
-                egui::RichText::new(&now.title)
-                    .font(theme::lyrics_face(700, title))
-                    .color(Color32::from_white_alpha(242)),
-            )
-            .truncate(),
+    let lines = |ui: &mut egui::Ui, song: &str, by: &str| {
+        widgets::fading_line(
+            ui,
+            song,
+            theme::lyrics_face(700, title),
+            Color32::from_white_alpha(242),
         );
-        ui.add(
-            egui::Label::new(
-                egui::RichText::new(&now.subtitle)
-                    .font(theme::regular(artists))
-                    .color(Color32::from_white_alpha(179)),
-            )
-            .truncate(),
+        widgets::fading_line(
+            ui,
+            by,
+            theme::regular(artists),
+            Color32::from_white_alpha(179),
         );
     };
-    if centred {
-        text.vertical(inner);
-    } else {
-        inner(&mut text);
+    let key = text.id().with("song-text-swap");
+    let reduced = app.motion.reduced();
+    song_swap(&mut text, key, &now, reduced, |ui, song, by| {
+        if centred {
+            ui.vertical(|ui| lines(ui, song, by));
+        } else {
+            lines(ui, song, by);
+        }
+    });
+}
+
+/// How long a song's title and artist take to hand over to the next song's.
+const SONG_SWAP_S: f64 = 0.28;
+/// How far, in points, the outgoing pair rises away and the incoming one
+/// rises from.
+const SONG_SWAP_RISE: f32 = 10.0;
+
+/// A song's title and artist rising into place when the song changes, for
+/// text that carries links and cannot be drawn twice, as in the player bar:
+/// [`Arrival::begin`] before drawing it, [`Arrival::shown`] as its opacity,
+/// and [`Arrival::end`] after, which lifts what was drawn in between.
+pub(crate) struct Arrival {
+    layer: egui::LayerId,
+    start: egui::layers::ShapeIdx,
+    shown: f32,
+}
+
+/// The song an [`Arrival`] last saw under its key, and when it changed.
+#[derive(Clone, Default)]
+struct ArrivalState {
+    uri: String,
+    since: Option<f64>,
+}
+
+impl Arrival {
+    pub(crate) fn begin(ui: &egui::Ui, key: egui::Id, uri: &str, reduced: bool) -> Self {
+        let time = ui.input(|i| i.time);
+        let mut state: ArrivalState = ui.data(|data| data.get_temp(key)).unwrap_or_default();
+        if state.uri != uri {
+            state.since = (!state.uri.is_empty() && !reduced).then_some(time);
+            state.uri = uri.to_string();
+        }
+        let progress = state.since.map_or(1.0, |since| {
+            ((time - since) / SONG_SWAP_S).clamp(0.0, 1.0) as f32
+        });
+        ui.data_mut(|data| data.insert_temp(key, state));
+        if progress < 1.0 {
+            ui.ctx().request_repaint();
+        }
+        let layer = ui.layer_id();
+        let start = ui.ctx().graphics(|graphics| {
+            graphics
+                .get(layer)
+                .map_or(egui::layers::ShapeIdx(0), egui::layers::PaintList::next_idx)
+        });
+        Self {
+            layer,
+            start,
+            shown: 1.0 - (1.0 - progress).powi(3),
+        }
     }
+
+    /// How far the text has arrived, from 0 to 1, for its opacity.
+    pub(crate) fn shown(&self) -> f32 {
+        self.shown
+    }
+
+    pub(crate) fn end(self, ui: &egui::Ui) {
+        if self.shown >= 1.0 {
+            return;
+        }
+        let rise = egui::emath::TSTransform::from_translation(vec2(
+            0.0,
+            (1.0 - self.shown) * SONG_SWAP_RISE,
+        ));
+        ui.ctx().graphics_mut(|graphics| {
+            let list = graphics.entry(self.layer);
+            let end = list.next_idx();
+            list.transform_range(self.start, end, rise);
+        });
+    }
+}
+
+/// The title and artist last drawn under one key, and the pair they replaced
+/// while it is still leaving.
+#[derive(Clone, Default)]
+struct SongSwap {
+    uri: String,
+    title: String,
+    subtitle: String,
+    leaving: Option<(String, String)>,
+    since: f64,
+}
+
+/// Draws a song's title and artist with `draw`, handing over when the song
+/// changes: the old pair rises out and fades while the new one rises in, as
+/// BitChord's player does, instead of the text snapping. Reduced motion, and
+/// the first song a view shows, swap at once.
+fn song_swap(
+    ui: &mut egui::Ui,
+    key: egui::Id,
+    now: &crate::app::NowPlaying,
+    reduced: bool,
+    draw: impl Fn(&mut egui::Ui, &str, &str),
+) {
+    let time = ui.input(|i| i.time);
+    let mut swap: SongSwap = ui.data(|data| data.get_temp(key)).unwrap_or_default();
+    if swap.uri != now.uri {
+        swap.leaving = (!swap.uri.is_empty() && !reduced).then(|| {
+            (
+                std::mem::take(&mut swap.title),
+                std::mem::take(&mut swap.subtitle),
+            )
+        });
+        swap.uri.clone_from(&now.uri);
+        swap.since = time;
+    }
+    // Metadata can arrive after the song does; the newest text always shows.
+    swap.title.clone_from(&now.title);
+    swap.subtitle.clone_from(&now.subtitle);
+    let progress = ((time - swap.since) / SONG_SWAP_S).clamp(0.0, 1.0) as f32;
+    if progress >= 1.0 {
+        swap.leaving = None;
+    }
+    let leaving = swap.leaving.clone();
+    ui.data_mut(|data| data.insert_temp(key, swap));
+    let Some((old_title, old_subtitle)) = leaving else {
+        draw(ui, &now.title, &now.subtitle);
+        return;
+    };
+    ui.ctx().request_repaint();
+    let eased = 1.0 - (1.0 - progress).powi(3);
+    let rise = |y: f32| egui::emath::TSTransform::from_translation(vec2(0.0, y));
+    let arrived = ui.with_visual_transform(rise((1.0 - eased) * SONG_SWAP_RISE), |ui| {
+        ui.multiply_opacity(eased);
+        draw(ui, &now.title, &now.subtitle);
+    });
+    let mut out = ui.new_child(
+        UiBuilder::new()
+            .max_rect(arrived.response.rect)
+            .layout(*ui.layout()),
+    );
+    out.multiply_opacity(1.0 - eased);
+    out.with_visual_transform(rise(-eased * SONG_SWAP_RISE), |ui| {
+        draw(ui, &old_title, &old_subtitle);
+    });
 }
 
 fn background(app: &mut App, ui: &mut egui::Ui, rect: Rect) {
