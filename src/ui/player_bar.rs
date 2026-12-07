@@ -183,7 +183,7 @@ fn span_at(outline: &[egui::Pos2], x: f32) -> Option<(f32, f32)> {
         if x < low.x || x > high.x {
             continue;
         }
-        let crossings = if high.x - low.x < f32::EPSILON {
+        let crossings = if (high.x - low.x).abs() < f32::EPSILON {
             [low.y, high.y]
         } else {
             let y = egui::lerp(low.y..=high.y, (x - low.x) / (high.x - low.x));
