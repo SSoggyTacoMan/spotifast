@@ -10,6 +10,7 @@ use egui::{Rect, Sense, pos2, vec2};
 
 use super::animator::{self, Animator, Config, LineAnim, State};
 use super::bloom;
+use super::clock::Clock;
 use super::gpu::{Batch, Fill};
 use super::layout::{self, LineLayout, Metrics};
 use super::scroll::{Manager, Motion, Policy, Ripple};
@@ -69,7 +70,19 @@ struct Stage {
     atlas_fill: f32,
     atlas_size: [usize; 2],
     rippling: bool,
+    /// The playhead the words are drawn at, steered by the player's reports.
+    clock: Clock,
+    /// The line last held under the pointer, and how far it has dipped.
+    press_line: Option<usize>,
+    press: f32,
 }
+
+/// How far a line under a held button dips, the way a button does; from
+/// BitChord's lyric rows. It tells a click that will seek from a drag that
+/// will scroll before the button comes up.
+const PRESSED_SCALE: f32 = 0.96;
+/// How quickly the dip follows the button, in seconds.
+const PRESS_EASE_S: f32 = 0.08;
 
 fn lyrics_key(lyrics: &Lyrics, uri: &str, options: &BuildOptions, config: &Config) -> u64 {
     let mut hasher = std::collections::hash_map::DefaultHasher::new();
@@ -102,6 +115,20 @@ fn lyrics_key(lyrics: &Lyrics, uri: &str, options: &BuildOptions, config: &Confi
     )
         .hash(&mut hasher);
     hasher.finish()
+}
+
+/// Where the words are, in lyric time, at the player's `position_ms` with
+/// `offset_ms` applied (positive shows them earlier). Never before the start.
+fn lyric_time(position_ms: u32, offset_ms: i32) -> f64 {
+    (f64::from(position_ms) + f64::from(offset_ms)).max(0.0)
+}
+
+/// The player position that plays a line starting at `line_start` (lyric
+/// time), so a tapped line lands on itself whatever the offset; with
+/// `early`, 300 ms before it so its fade finishes on time.
+fn seek_target(line_start: f64, offset_ms: i32, early: bool) -> u32 {
+    let lead = if early { 300.0 } else { 0.0 };
+    (line_start - f64::from(offset_ms) - lead).clamp(0.0, f64::from(u32::MAX)) as u32
 }
 
 fn boosted_scale(scale: f32, boost: f32) -> f32 {
@@ -249,7 +276,9 @@ pub fn show(
     let reduced_motion = app.motion.reduced();
     let lead = f64::from(settings.lyrics_early_scroll_ms);
     let wide_duet = settings.lyrics_duet_padding;
-    let time = (f64::from(now.position_ms) + f64::from(settings.lyrics_offset_ms)).max(0.0);
+    let offset_ms = settings.lyrics_offset_ms + app.lyrics_track_offset_ms(&now);
+    let reported = lyric_time(now.position_ms, offset_ms);
+    let frame_s = ui.input(|i| i.time);
 
     let ctx = ui.ctx().clone();
     let shared: Arc<Mutex<Option<Stage>>> = ctx.data_mut(|d| {
@@ -278,14 +307,18 @@ pub fn show(
             heights: Vec::new(),
             footer: 0.0,
             center: 0.0,
-            last_time: time,
+            last_time: reported,
             still_since: 0.0,
             atlas_fill: 0.0,
             atlas_size: [0, 0],
             rippling: false,
+            clock: Clock::default(),
+            press_line: None,
+            press: 0.0,
         });
     }
     let stage = guard.as_mut().expect("a stage");
+    let time = stage.clock.frame(reported, frame_s, now.playing);
     let kind = stage.timeline.kind;
     let width = rect.width();
     let height = rect.height();
@@ -640,12 +673,7 @@ pub fn show(
                 continue;
             }
             if let Some(first) = lines[i].words.first() {
-                let start = first.start.max(0.0) as u32;
-                let at = if seek_early {
-                    start.saturating_sub(300)
-                } else {
-                    start
-                };
+                let at = seek_target(first.start, offset_ms, seek_early);
                 app.actions.push(Action::Seek(at));
                 stage.manager.return_to_active();
             }
@@ -655,10 +683,45 @@ pub fn show(
     if response.hovered() && kind != Kind::Static {
         ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
     }
+    let held =
+        (kind != Kind::Static && response.is_pointer_button_down_on() && !response.dragged())
+            .then(|| response.interact_pointer_pos())
+            .flatten()
+            .and_then(|pointer| {
+                (0..n).find(|&i| {
+                    let l = &layouts[i];
+                    let top = line_top(i);
+                    !l.interlude && pointer.y >= top && pointer.y <= top + l.height
+                })
+            });
+    // Kept in locals while the layout closures borrow the stage; stored
+    // back once the frame is painted.
+    let mut press_line = stage.press_line;
+    if held.is_some() {
+        press_line = held;
+    }
+    let pressed = if held.is_some() { 1.0 } else { 0.0 };
+    let mut press = if reduced_motion {
+        pressed
+    } else {
+        stage.press + (pressed - stage.press) * (1.0 - (-dt / PRESS_EASE_S).exp())
+    };
+    if held.is_none() && press < 0.002 {
+        press = 0.0;
+        press_line = None;
+    }
+    let press_scale = |i: usize| {
+        if press_line == Some(i) {
+            1.0 - (1.0 - PRESSED_SCALE) * press
+        } else {
+            1.0
+        }
+    };
 
     // Paint.
     let mut batch = Batch::new(&ctx);
     batch.mask(rect, look.mask.0, look.mask.1);
+    batch.split(rect.top() + center);
     for i in 0..n {
         let (Some(anim), l) = (anims.get(i), &layouts[i]) else {
             continue;
@@ -733,8 +796,9 @@ pub fn show(
             },
             pivot_y,
         );
-        let line_transform = if (anim.scale - 1.0).abs() > 1e-4 {
-            scale_about(pivot, anim.scale)
+        let scale = anim.scale * press_scale(i);
+        let line_transform = if (scale - 1.0).abs() > 1e-4 {
+            scale_about(pivot, scale)
         } else {
             TSTransform::IDENTITY
         };
@@ -1000,7 +1064,10 @@ pub fn show(
     }
 
     // Keep the frames coming while anything moves.
-    let moving = stage.animator.tweening(now_s) || stage.manager.moving() || stage.rippling;
+    let moving =
+        stage.animator.tweening(now_s) || stage.manager.moving() || stage.rippling || press > 0.0;
+    stage.press = press;
+    stage.press_line = press_line;
     if (time - stage.last_time).abs() > 0.5 {
         stage.still_since = now_s;
     }
@@ -1116,6 +1183,26 @@ fn paint_notes(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn an_offset_moves_the_words_and_never_before_the_start() {
+        assert_eq!(lyric_time(10_000, 1_500), 11_500.0, "positive is earlier");
+        assert_eq!(lyric_time(10_000, -1_500), 8_500.0);
+        assert_eq!(lyric_time(500, -1_500), 0.0);
+    }
+
+    #[test]
+    fn a_tapped_line_lands_on_itself_whatever_the_offset() {
+        assert_eq!(seek_target(10_000.0, 0, false), 10_000);
+        assert_eq!(seek_target(10_000.0, 1_500, false), 8_500);
+        assert_eq!(seek_target(10_000.0, -1_500, false), 11_500);
+        assert_eq!(seek_target(10_000.0, -1_500, true), 11_200);
+        assert_eq!(seek_target(200.0, 1_500, true), 0);
+        for offset in [-1_500, 0, 900] {
+            let at = seek_target(42_000.0, offset, false);
+            assert_eq!(lyric_time(at, offset), 42_000.0);
+        }
+    }
 
     #[test]
     fn a_cached_layout_survives_until_the_type_or_atlas_changes() {

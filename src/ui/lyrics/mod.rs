@@ -18,6 +18,7 @@ mod animator;
 mod backdrop;
 mod bloom;
 mod canvas_cover;
+mod clock;
 mod gpu;
 #[cfg(any(debug_assertions, feature = "demo"))]
 mod hud;
