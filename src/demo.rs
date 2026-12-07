@@ -9696,7 +9696,7 @@ mod tests {
         let mut time = ctx.input(|input| input.time);
         let mut step = |app: &mut App, events| {
             time += 1.0 / 60.0;
-            let output = ctx.run_ui(
+            let mut output = ctx.run_ui(
                 egui::RawInput {
                     time: Some(time),
                     screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, size)),
@@ -9705,6 +9705,8 @@ mod tests {
                 },
                 |ui| app.frame_ui(ui),
             );
+            // No renderer applies the frame's texture changes here.
+            output.textures_delta.clear();
             let lines = lyric_lines(&ctx);
             let line_center = |text: &str| {
                 lines
