@@ -6779,6 +6779,54 @@ mod tests {
         app.backend.shutdown();
     }
 
+    /// While a new search runs, the page holds skeleton rows, not a lone
+    /// spinner over an empty page, also when an empty half has answered.
+    #[test]
+    fn a_running_search_shows_skeleton_rows() {
+        let (ctx, mut app) = accessible_app("search-skeleton");
+        app.search.committed = "new query".into();
+        for results in [
+            Loadable::Loading,
+            Loadable::Loaded(SearchResults::default()),
+        ] {
+            app.search.results = results;
+            app.search.catalogue_pending = true;
+            search_frame(&ctx, &mut app, vec![]);
+            let painted = search_frame(&ctx, &mut app, vec![]);
+            assert!(
+                !painted.iter().any(|(text, _)| text.contains("Loading")),
+                "no spinner row"
+            );
+            // The skeleton paints no text; screen readers hear it as Loading….
+            let mut output = ctx.run_ui(
+                egui::RawInput {
+                    screen_rect: Some(egui::Rect::from_min_size(
+                        egui::Pos2::ZERO,
+                        egui::vec2(1280.0, 2200.0),
+                    )),
+                    ..Default::default()
+                },
+                |ui| crate::ui::search::show(&mut app, ui),
+            );
+            output.textures_delta.clear();
+            let tree = output.platform_output.accesskit_update.unwrap();
+            let skeletons: Vec<_> = tree
+                .nodes
+                .iter()
+                .filter(|(_, node)| {
+                    node.label() == Some("Loading…") || node.value() == Some("Loading…")
+                })
+                .filter_map(|(_, node)| node.bounds())
+                .collect();
+            assert_eq!(skeletons.len(), 1, "one skeleton block");
+            assert!(
+                (skeletons[0].height() as f32) >= crate::theme::ROW_HEIGHT * 6.0 - 1.0,
+                "skeleton rows fill the page"
+            );
+        }
+        app.backend.shutdown();
+    }
+
     fn search_frame(
         ctx: &egui::Context,
         app: &mut App,
