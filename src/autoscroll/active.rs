@@ -52,7 +52,12 @@ impl Input {
 enum Kind {
     Ordinary,
     Lyrics,
-    Playlist { row_points: f32 },
+    /// The lyrics stage scrolls with its own springs instead of ScrollArea;
+    /// it reads the gesture's offset back on its next frame.
+    Stage,
+    Playlist {
+        row_points: f32,
+    },
 }
 
 #[derive(Clone, Copy)]
@@ -229,6 +234,9 @@ impl Autoscroll {
             state.offset = offset;
             match owner.kind {
                 Kind::Ordinary | Kind::Lyrics => state.store(ctx, owner.id),
+                Kind::Stage => {
+                    ctx.data_mut(|data| data.insert_temp(stage_offset(owner.id), offset.y));
+                }
                 Kind::Playlist { row_points } => {
                     outcome.playlist_scroll = Some((offset.y / row_points).floor() as usize)
                 }
@@ -284,7 +292,7 @@ impl Autoscroll {
         ctx.set_cursor_icon(cursor(Vec2::ZERO, owner.max));
         Outcome {
             scrolling: true,
-            stop_following_lyrics: matches!(owner.kind, Kind::Lyrics),
+            stop_following_lyrics: matches!(owner.kind, Kind::Lyrics | Kind::Stage),
             playlist_scroll: None,
         }
     }
@@ -413,6 +421,46 @@ pub fn lyrics(ui: &Ui, id: Id) {
             area.kind = Kind::Lyrics;
         }
     });
+}
+
+fn stage_offset(id: Id) -> Id {
+    id.with("autoscroll-stage-offset")
+}
+
+/// The lyrics stage scrolls with its own springs instead of ScrollArea. It
+/// reports how far it is from its top (`offset`) and how far it can go
+/// (`maximum`), both in points, and gets back the offset the gesture moved
+/// it to on the previous frame. The stage's drag sense still yields a middle
+/// press to the gesture, as a list row's does.
+pub fn stage(ui: &Ui, response: &Response, offset: f32, maximum: f32) -> Option<f32> {
+    let enabled = ui.ctx().data_mut(|data| {
+        data.get_temp_mut_or_default::<Observations>(Id::new(FRAME_ID))
+            .enabled
+    });
+    if !enabled {
+        return None;
+    }
+    row(ui, response);
+    let moved = ui
+        .ctx()
+        .data_mut(|data| data.remove_temp::<f32>(stage_offset(response.id)));
+    let mut state = egui::scroll_area::State::default();
+    state.offset = egui::vec2(0.0, moved.unwrap_or(offset));
+    let area = Area {
+        kind: Kind::Stage,
+        id: response.id,
+        layer: response.layer_id,
+        rect: response.rect.intersect(ui.clip_rect()),
+        max: egui::vec2(0.0, maximum.max(0.0)),
+        input: Input::read(ui.ctx()),
+        state,
+    };
+    ui.ctx().data_mut(|data| {
+        data.get_temp_mut_or_default::<Observations>(Id::new(FRAME_ID))
+            .areas
+            .push(area)
+    });
+    moved
 }
 
 /// The skinned playlist scrolls in whole rows instead of using ScrollArea.

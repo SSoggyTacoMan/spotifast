@@ -645,3 +645,57 @@ fn the_cursor_matches_chromium() {
     assert_eq!(cursor(egui::vec2(30.0, -30.0), vertical), ResizeNorth);
     assert_eq!(cursor(egui::vec2(30.0, 0.0), vertical), AllScroll);
 }
+
+#[test]
+fn the_lyrics_stage_takes_a_middle_press_from_its_drag_and_reads_the_offset_back() {
+    let ctx = Context::default();
+    let mut controller = Autoscroll::default();
+    let mut frame = 0;
+    // Points from the stage's top, as the stage reports them.
+    let mut offset = 0.0_f32;
+    let mut following_stopped = false;
+    let mut render = |events| {
+        frame += 1;
+        let mut output = ctx.run_ui(
+            egui::RawInput {
+                screen_rect: Some(Rect::from_min_size(Pos2::ZERO, egui::vec2(500.0, 340.0))),
+                events,
+                focused: true,
+                time: Some(frame as f64 / 60.0),
+                ..Default::default()
+            },
+            |ui| {
+                controller.begin(&ctx, true);
+                let rect = Rect::from_min_size(egui::pos2(10.0, 10.0), egui::vec2(240.0, 200.0));
+                // The stage senses dragging for its own touch and mouse drags.
+                let response = ui.interact(rect, Id::new("stage"), egui::Sense::click_and_drag());
+                if let Some(moved) = stage(ui, &response, offset, 1000.0) {
+                    offset = moved;
+                }
+                following_stopped |= controller.finish(&ctx, true).stop_following_lyrics;
+            },
+        );
+        output.textures_delta.clear();
+        (controller.active(), offset, following_stopped)
+    };
+    render(vec![]);
+    render(vec![]);
+    let anchor = egui::pos2(100.0, 80.0);
+    let (active, _, following_stopped) = render(vec![
+        egui::Event::PointerMoved(anchor),
+        button(anchor, egui::PointerButton::Middle, true),
+    ]);
+    assert!(active);
+    assert!(following_stopped);
+    render(vec![button(anchor, egui::PointerButton::Middle, false)]);
+    for _ in 0..30 {
+        render(vec![egui::Event::PointerMoved(egui::pos2(100.0, 140.0))]);
+    }
+    let (_, moved, _) = render(vec![]);
+    assert!(moved > 0.0 && moved < 1000.0, "{moved}");
+    // A primary click stops it where it is.
+    let (active, stopped, _) = render(vec![button(anchor, egui::PointerButton::Primary, true)]);
+    assert!(!active);
+    let (_, after, _) = render(vec![]);
+    assert_eq!(after, stopped);
+}

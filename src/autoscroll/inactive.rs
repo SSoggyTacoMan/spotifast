@@ -40,4 +40,8 @@ pub fn show<R>(
 
 pub fn lyrics(_ui: &Ui, _id: Id) {}
 
+pub fn stage(_ui: &Ui, _response: &Response, _offset: f32, _maximum: f32) -> Option<f32> {
+    None
+}
+
 pub fn playlist(_ui: &mut Ui, _rect: Rect, _offset: usize, _maximum: usize, _row_points: f32) {}
