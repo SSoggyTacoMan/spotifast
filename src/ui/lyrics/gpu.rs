@@ -115,7 +115,7 @@ type BatchPool = Arc<Mutex<Vec<Batch>>>;
 
 fn batch_pool(ctx: &egui::Context) -> BatchPool {
     ctx.data_mut(|d| {
-        d.get_temp_mut_or_insert_with(egui::Id::new("lyrics-batches"), || {
+        d.get_temp_mut_or_insert_with(egui::Id::unique("lyrics-batches"), || {
             Arc::new(Mutex::new(Vec::new()))
         })
         .clone()
@@ -150,7 +150,7 @@ impl Batch {
             .ok()
             .and_then(|mut batches| batches.pop())
             .unwrap_or_else(Self::empty);
-        let [w, h] = ctx.fonts(|f| f.font_image_size());
+        let [w, h] = ctx.fonts(|f| f.font_image_resolution());
         batch.atlas = [w.max(1) as f32, h.max(1) as f32];
         batch.ppp = ctx.pixels_per_point();
         batch.mask = None;
@@ -334,7 +334,7 @@ impl Gpu {
 /// Without this the context would free them only when it is destroyed, which
 /// a window closed to the tray keeps alive.
 pub fn release(ctx: &egui::Context, gl: &glow::Context) {
-    let shared: Option<Shared> = ctx.data(|data| data.get_temp(egui::Id::new("lyrics-gpu")));
+    let shared: Option<Shared> = ctx.data(|data| data.get_temp(egui::Id::unique("lyrics-gpu")));
     if let Some(shared) = shared
         && let Ok(mut gpu) = shared.lock()
     {
@@ -344,7 +344,7 @@ pub fn release(ctx: &egui::Context, gl: &glow::Context) {
 
 fn gpu(ctx: &egui::Context) -> Shared {
     ctx.data_mut(|d| {
-        d.get_temp_mut_or_insert_with(egui::Id::new("lyrics-gpu"), || {
+        d.get_temp_mut_or_insert_with(egui::Id::unique("lyrics-gpu"), || {
             Arc::new(Mutex::new(Gpu::default()))
         })
         .clone()

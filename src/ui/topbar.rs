@@ -201,7 +201,7 @@ fn nav_button(
 fn home_button(ui: &mut egui::Ui, palette: &Palette, active: bool, label: &str) -> egui::Response {
     let (rect, response) = ui.allocate_exact_size(Vec2::splat(HOME_SIZE), Sense::click());
     response.widget_info(|| {
-        egui::WidgetInfo::selected(egui::WidgetType::Button, ui.is_enabled(), active, label)
+        egui::WidgetInfo::selected(egui::Role::Button, ui.is_enabled(), active, label)
     });
     if ui.is_rect_visible(rect) {
         let fill = if response.hovered() || response.has_focus() {

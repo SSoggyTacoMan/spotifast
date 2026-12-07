@@ -747,7 +747,7 @@ fn eased_wash(ctx: &Context, wash: Option<(Color32, Color32)>) -> Option<(Color3
     let ease = |part: &'static str, colour: Color32| {
         let channel = |axis: usize| {
             ctx.animate_value_with_time(
-                Id::new(("page-wash", part, axis)),
+                Id::unique(("page-wash", part, axis)),
                 f32::from(colour.to_array()[axis]),
                 seconds,
             )

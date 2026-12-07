@@ -1137,7 +1137,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
                 if let Some(i) = super::widgets::segmented(
                     ui,
                     &palette,
-                    egui::Id::new("audio-buffer-choice"),
+                    egui::Id::unique("audio-buffer-choice"),
                     &labels,
                     chosen,
                     app.motion.reduced(),
@@ -2106,7 +2106,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
                                     ui,
                                     app.locale,
                                     egui::TextEdit::singleline(&mut app.settings.spicy_lyrics_key)
-                                        .id(egui::Id::new("spicy-lyrics-api-key"))
+                                        .id(egui::Id::unique("spicy-lyrics-api-key"))
                                         .password(true)
                                         .hint_text(
                                             egui::RichText::new(gettext(locale, "API key"))

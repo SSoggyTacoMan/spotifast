@@ -111,7 +111,7 @@ fn cover_ambience(app: &App, ui: &egui::Ui, card: Rect) -> Option<egui::Shape> {
     let ease = |name: &str, value: u8| {
         ui.ctx()
             .animate_value_with_time(
-                egui::Id::new(("cover-ambience", name)),
+                egui::Id::unique(("cover-ambience", name)),
                 f32::from(value),
                 0.5,
             )
@@ -282,11 +282,7 @@ fn now_playing_block(
         })
         .on_hover_text(gettext(app.locale, "Now playing"));
     cover_response.widget_info(|| {
-        egui::WidgetInfo::labeled(
-            egui::WidgetType::Button,
-            true,
-            gettext(app.locale, "Now playing"),
-        )
+        egui::WidgetInfo::labeled(egui::Role::Button, true, gettext(app.locale, "Now playing"))
     });
     // Hovering the cover offers to dock the art large at the sidebar's
     // bottom, the way Spotify expands it. (#92)

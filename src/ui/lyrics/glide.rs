@@ -96,7 +96,7 @@ impl Glide {
         );
         let builder = UiBuilder::new().max_rect(rect).layout(*ui.layout());
         let builder = match row {
-            Some(row) => builder.id(row.id),
+            Some(row) => builder.scope_id(row.id),
             None => builder.id_salt("glide-row"),
         };
         let mut child = ui.new_child(builder);
@@ -143,7 +143,7 @@ mod tests {
     #[test]
     fn a_rows_id_survives_an_earlier_row_leaving() {
         let ctx = egui::Context::default();
-        let key = Id::new("glide-ids");
+        let key = Id::unique("glide-ids");
         let mut ids = Vec::new();
         for (frame, rows) in [vec!["a", "b"], vec!["b"]].into_iter().enumerate() {
             let input = egui::RawInput {
@@ -169,7 +169,7 @@ mod tests {
     #[test]
     fn reduced_motion_stores_a_settled_place_that_can_glide_later() {
         let ctx = egui::Context::default();
-        let key = Id::new("glide-test");
+        let key = Id::unique("glide-test");
         let mut out = Vec::new();
         for (frame, (slot, reduced)) in [(2, false), (1, true), (0, false)].into_iter().enumerate()
         {

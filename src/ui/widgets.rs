@@ -439,7 +439,7 @@ pub fn segmented(
         let response = ui.interact(*segment_rect, id.with(i), Sense::click());
         response.widget_info(|| {
             egui::WidgetInfo::selected(
-                egui::WidgetType::RadioButton,
+                egui::Role::RadioButton,
                 ui.is_enabled(),
                 Some(i) == selected,
                 label,
@@ -572,7 +572,7 @@ pub fn fading_line(ui: &mut Ui, text: &str, font: egui::FontId, color: Color32) 
     // Read out whole, as the label this replaced was, cut or not.
     let enabled = ui.is_enabled();
     let label = |response: &egui::Response| {
-        response.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Label, enabled, text));
+        response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Label, enabled, text));
     };
     if size.x <= room {
         let (rect, response) = ui.allocate_exact_size(size, Sense::hover());

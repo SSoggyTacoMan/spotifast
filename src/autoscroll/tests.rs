@@ -665,7 +665,8 @@ fn the_lyrics_stage_takes_a_middle_press_from_its_drag_and_reads_the_offset_back
                 controller.begin(&ctx, true);
                 let rect = Rect::from_min_size(egui::pos2(10.0, 10.0), egui::vec2(240.0, 200.0));
                 // The stage senses dragging for its own touch and mouse drags.
-                let response = ui.interact(rect, Id::new("stage"), egui::Sense::click_and_drag());
+                let response =
+                    ui.interact(rect, Id::unique("stage"), egui::Sense::click_and_drag());
                 if let Some(moved) = stage(ui, &response, offset, 1000.0) {
                     offset = moved;
                 }

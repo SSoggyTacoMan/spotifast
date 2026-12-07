@@ -890,8 +890,8 @@ mod tests {
     fn the_kawarp_blur_keeps_a_flat_colour_flat() {
         let image = RgbaImage::from_pixel(64, 64, image::Rgba([200, 40, 10, 255]));
         let blurred = blur_frame(&image, 8);
-        assert_eq!(blurred.size, [128, 128]);
-        let pixel = blurred.pixels[128 * 64 + 64];
+        assert_eq!(blurred.resolution(), [128, 128]);
+        let pixel = blurred.pixels()[128 * 64 + 64];
         assert_eq!((pixel.r(), pixel.g(), pixel.b()), (200, 40, 10));
     }
 
@@ -942,7 +942,8 @@ mod tests {
             );
             std::thread::sleep(Duration::from_millis(10));
         };
-        assert!(frame.size[0] < frame.size[1], "{:?}", frame.size);
-        assert!(frame.size[0] > 100, "{}", frame.size[0]);
+        let [width, height] = frame.resolution();
+        assert!(width < height, "{width}x{height}");
+        assert!(width > 100, "{width}");
     }
 }

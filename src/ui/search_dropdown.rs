@@ -33,7 +33,7 @@ const SKELETON_ROWS: usize = 4;
 const SAVE_WIDTH: f32 = 36.0;
 
 pub fn state_id() -> egui::Id {
-    egui::Id::new("global-search-dropdown")
+    egui::Id::unique("global-search-dropdown")
 }
 
 /// What the dropdown keeps between frames, in egui's temporary memory.
@@ -331,9 +331,7 @@ fn suggestion_row(
     };
     let (rect, response) =
         ui.allocate_exact_size(vec2(ui.available_width(), height), Sense::click());
-    response.widget_info(|| {
-        egui::WidgetInfo::labeled(egui::WidgetType::Button, ui.is_enabled(), title)
-    });
+    response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, ui.is_enabled(), title));
     let row_hovered = ui.rect_contains_pointer(rect);
     let mut control = None;
     // The + sits at the right edge of rows that can be saved or followed;
@@ -460,7 +458,7 @@ fn cover_play(
         ui.scope_id().with(("search-dropdown-play", index)),
         Sense::click(),
     );
-    play.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, true, &label));
+    play.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, &label));
     let current = match row {
         Suggestion::Track(_) => app.now_playing().is_some_and(|now| now.uri == uri),
         _ => app.playing_context_uri().as_deref() == Some(uri),

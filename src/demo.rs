@@ -3012,7 +3012,7 @@ mod tests {
                 vec![keyboard(egui::Key::Tab, egui::Modifiers::NONE)],
             );
             assert!(
-                ctx.memory(|memory| memory.has_focus(egui::Id::new("global-search"))),
+                ctx.memory(|memory| memory.has_focus(egui::Id::unique("global-search"))),
                 "Tab order must survive translation"
             );
             accessible_frame(
@@ -4660,7 +4660,7 @@ mod tests {
         assert!(!app.settings.lyrics_milkdrop);
         ctx.data_mut(|data| {
             data.insert_temp(
-                egui::Id::new("settings-filter"),
+                egui::Id::unique("settings-filter"),
                 "MilkDrop backdrop".to_string(),
             )
         });
@@ -4684,7 +4684,7 @@ mod tests {
         app.open(Page::Settings);
         ctx.data_mut(|data| {
             data.insert_temp(
-                egui::Id::new("settings-filter"),
+                egui::Id::unique("settings-filter"),
                 "Visualisation".to_string(),
             )
         });
@@ -5745,7 +5745,7 @@ mod tests {
     /// egui's own text shapes leave out.
     fn lyric_lines(ctx: &egui::Context) -> Vec<(String, egui::Rect)> {
         let lines = crate::ui::lyrics::drawn(ctx);
-        ctx.data_mut(|d| d.remove::<Vec<(String, egui::Rect)>>(egui::Id::new("lyrics-drawn")));
+        ctx.data_mut(|d| d.remove::<Vec<(String, egui::Rect)>>(egui::Id::unique("lyrics-drawn")));
         lines
     }
 
@@ -9604,14 +9604,14 @@ mod tests {
             frame(&ctx, &mut app);
         }
         let panel_state = |ctx: &egui::Context| {
-            egui::containers::panel::PanelState::load(ctx, egui::Id::new("now-playing-panel"))
+            egui::containers::panel::PanelState::load(ctx, egui::Id::unique("now-playing-panel"))
                 .expect("the panel has drawn")
                 .size()
                 .x
         };
         let before = panel_state(&ctx);
         let left =
-            egui::containers::panel::PanelState::load(&ctx, egui::Id::new("now-playing-panel"))
+            egui::containers::panel::PanelState::load(&ctx, egui::Id::unique("now-playing-panel"))
                 .unwrap()
                 .outer_rect
                 .left();

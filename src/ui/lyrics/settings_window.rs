@@ -23,7 +23,7 @@ enum Category {
 }
 
 fn id() -> egui::Id {
-    egui::Id::new("lyrics-settings-window")
+    egui::Id::unique("lyrics-settings-window")
 }
 
 /// Opens the window, on the first category it was left on.
@@ -210,8 +210,7 @@ fn nav_item(
         theme::medium(13.5),
         color,
     );
-    response
-        .widget_info(|| egui::WidgetInfo::selected(egui::WidgetType::Button, true, chosen, label));
+    response.widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, true, chosen, label));
     response
         .on_hover_cursor(egui::CursorIcon::PointingHand)
         .clicked()
@@ -249,7 +248,7 @@ fn page(app: &mut App, ui: &mut egui::Ui, palette: &theme::Palette, category: Ca
                     if let Some(i) = widgets::segmented(
                         ui,
                         palette,
-                        egui::Id::new("lyrics-style-choice"),
+                        egui::Id::unique("lyrics-style-choice"),
                         &labels,
                         chosen,
                         reduced,
@@ -354,7 +353,7 @@ fn page(app: &mut App, ui: &mut egui::Ui, palette: &theme::Palette, category: Ca
                     if let Some(i) = widgets::segmented(
                         ui,
                         palette,
-                        egui::Id::new("lyrics-merge-choice"),
+                        egui::Id::unique("lyrics-merge-choice"),
                         &labels,
                         chosen,
                         reduced,

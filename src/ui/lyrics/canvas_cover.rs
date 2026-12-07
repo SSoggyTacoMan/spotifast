@@ -52,7 +52,7 @@ type Shared = Arc<Mutex<State>>;
 
 fn shared(ctx: &egui::Context) -> Shared {
     ctx.data_mut(|data| {
-        data.get_temp_mut_or_insert_with(egui::Id::new("lyrics-canvas-cover"), || {
+        data.get_temp_mut_or_insert_with(egui::Id::unique("lyrics-canvas-cover"), || {
             Arc::new(Mutex::new(State::default()))
         })
         .clone()
@@ -125,7 +125,7 @@ pub fn stage_shapes(
     }
     let mut shapes = Vec::new();
     for (texture, alpha) in frames {
-        let [width, height] = texture.size();
+        let [width, height] = texture.resolution();
         let source_aspect = if height == 0 {
             9.0 / 16.0
         } else {
@@ -308,7 +308,7 @@ fn paint_texture(
     } else {
         Color32::from_white_alpha((alpha * 255.0).round() as u8)
     };
-    let [width, height] = texture.size();
+    let [width, height] = texture.resolution();
     let source_aspect = if height == 0 {
         9.0 / 16.0
     } else {

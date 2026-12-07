@@ -695,7 +695,7 @@ fn rail_contents(app: &mut App, ui: &mut egui::Ui) {
                 let rect = Rect::from_center_size(row.center(), Vec2::splat(48.0));
                 let response = ui.interact(
                     rect,
-                    egui::Id::new(("sidebar-rail-entry", index)),
+                    egui::Id::unique(("sidebar-rail-entry", index)),
                     egui::Sense::click(),
                 );
                 if ui.is_rect_visible(rect) {
@@ -749,7 +749,7 @@ fn rail_button(
     let rect = Rect::from_center_size(row.center(), Vec2::splat(40.0));
     let response = ui.interact(
         rect,
-        egui::Id::new(("sidebar-rail-button", label)),
+        egui::Id::unique(("sidebar-rail-button", label)),
         egui::Sense::click(),
     );
     let foreground = if active || response.hovered() {
