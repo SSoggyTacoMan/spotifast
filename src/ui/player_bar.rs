@@ -1,6 +1,7 @@
 //! The now-playing bar along the bottom of the window.
 
 use super::lyrics::transport::animated;
+use egui::emath::GuiRounding as _;
 use egui::{Align, Color32, Frame, Layout, Margin, Rect, Sense, UiBuilder, Vec2, pos2, vec2};
 
 use crate::app::{App, NowPlaying};
@@ -10,7 +11,7 @@ use crate::player::RepeatMode;
 use crate::theme::{self, Icon};
 use crate::util;
 
-use super::widgets::{PlaylistChecks, SliderEvent, thin_slider};
+use super::widgets::{PlaylistChecks, SliderEvent, thin_slider, thin_slider_at};
 
 /// How much of the playing art's tint the bar's fill carries.
 const TINT_STRENGTH: f32 = 0.12;
@@ -22,7 +23,7 @@ const LIKED_POPUP_ID: &str = "player-bar-liked-playlists";
 
 /// Forget this bar's animation session while the sign-in screen is shown.
 pub(crate) fn end_tint_session(ctx: &egui::Context) {
-    ctx.data_mut(|data| data.remove::<u64>(egui::Id::new(TINT_SESSION_ID)));
+    ctx.data_mut(|data| data.remove::<u64>(egui::Id::unique(TINT_SESSION_ID)));
 }
 
 pub fn show(app: &mut App, ui: &mut egui::Ui) {
@@ -121,43 +122,67 @@ fn cover_ambience(app: &App, ui: &egui::Ui, card: Rect) -> Option<egui::Shape> {
     if shown.a() == 0 || card.width() < 40.0 {
         return None;
     }
-    let far = shown.gamma_multiply(0.08);
-    Some(rounded_gradient(card, 12.0, shown, far))
+    Some(rounded_fade(card, 12.0, shown))
 }
 
-/// A rounded rectangle filled left to right from `left` to `right`. A linear
-/// fade over a convex outline is exact under a fan from its centre.
-fn rounded_gradient(rect: Rect, radius: f32, left: Color32, right: Color32) -> egui::Shape {
-    const STEPS: usize = 8;
+/// How much of `colour` the fade keeps at `t`, 0 at the left edge and 1 at
+/// the right. It eases to nothing with a flat tail, so the card's right edge
+/// and corners dissolve instead of ending on a visible step.
+fn fade_weight(t: f32) -> f32 {
+    // The colour holds behind the cover before it starts to fall away.
+    const HOLD: f32 = 0.12;
+    let t = ((t - HOLD) / (1.0 - HOLD)).clamp(0.0, 1.0);
+    let smooth = t * t * (3.0 - 2.0 * t);
+    1.0 - smooth
+}
+
+/// A rounded rectangle filled with `colour` at its left edge, fading out by
+/// `fade_weight` to transparent at its right. The fade is not linear, so it
+/// is drawn as vertical strips, each column carrying its own colour.
+fn rounded_fade(rect: Rect, radius: f32, colour: Color32) -> egui::Shape {
+    const CORNER_STEPS: usize = 8;
+    const FADE_STEPS: usize = 32;
     let radius = radius.min(rect.width() / 2.0).min(rect.height() / 2.0);
-    let colour_at = |x: f32| {
-        let t = ((x - rect.left()) / rect.width()).clamp(0.0, 1.0);
-        Color32::from_rgba_premultiplied(
-            egui::lerp(f32::from(left.r())..=f32::from(right.r()), t).round() as u8,
-            egui::lerp(f32::from(left.g())..=f32::from(right.g()), t).round() as u8,
-            egui::lerp(f32::from(left.b())..=f32::from(right.b()), t).round() as u8,
-            egui::lerp(f32::from(left.a())..=f32::from(right.a()), t).round() as u8,
-        )
-    };
-    // Corner centres clockwise from the top left, each with its arc's start.
-    let corners = [
-        (pos2(rect.left() + radius, rect.top() + radius), 180.0_f32),
-        (pos2(rect.right() - radius, rect.top() + radius), 270.0),
-        (pos2(rect.right() - radius, rect.bottom() - radius), 0.0),
-        (pos2(rect.left() + radius, rect.bottom() - radius), 90.0),
-    ];
-    let mut mesh = egui::Mesh::default();
-    mesh.colored_vertex(rect.center(), colour_at(rect.center().x));
-    for (centre, start) in corners {
-        for step in 0..=STEPS {
-            let angle = (start + 90.0 * step as f32 / STEPS as f32).to_radians();
-            let point = centre + vec2(angle.cos(), angle.sin()) * radius;
-            mesh.colored_vertex(point, colour_at(point.x));
-        }
+    let mut columns = Vec::with_capacity(2 * (CORNER_STEPS + 1) + FADE_STEPS + 1);
+    for step in 0..=CORNER_STEPS {
+        let bend = radius
+            * (1.0
+                - (90.0 * step as f32 / CORNER_STEPS as f32)
+                    .to_radians()
+                    .sin());
+        columns.push(rect.left() + bend);
+        columns.push(rect.right() - bend);
     }
-    let ring = mesh.vertices.len() as u32 - 1;
-    for i in 0..ring {
-        mesh.add_triangle(0, 1 + i, 1 + (i + 1) % ring);
+    for step in 0..=FADE_STEPS {
+        columns.push(rect.left() + rect.width() * step as f32 / FADE_STEPS as f32);
+    }
+    columns.sort_by(f32::total_cmp);
+    columns.dedup_by(|a, b| (*a - *b).abs() < 0.01);
+
+    // How far the rounded corner pulls the outline in at `x`.
+    let inset = |x: f32| {
+        let into_corner = (rect.left() + radius - x).max(x - (rect.right() - radius));
+        if into_corner <= 0.0 {
+            0.0
+        } else {
+            radius
+                - (radius * radius - into_corner * into_corner)
+                    .max(0.0)
+                    .sqrt()
+        }
+    };
+    let mut mesh = egui::Mesh::default();
+    for (i, &x) in columns.iter().enumerate() {
+        let t = (x - rect.left()) / rect.width();
+        let shade = colour.gamma_multiply(fade_weight(t));
+        let pull = inset(x);
+        mesh.colored_vertex(pos2(x, rect.top() + pull), shade);
+        mesh.colored_vertex(pos2(x, rect.bottom() - pull), shade);
+        if i > 0 {
+            let at = 2 * i as u32;
+            mesh.add_triangle(at - 2, at - 1, at);
+            mesh.add_triangle(at - 1, at + 1, at);
+        }
     }
     egui::Shape::mesh(mesh)
 }
@@ -171,11 +196,11 @@ fn eased_fill(ctx: &egui::Context, panel: Color32, tint: Option<Color32>) -> Col
     // A new pass after sign-out gets new ids without clearing other animations.
     let pass = ctx.cumulative_pass_nr();
     let session = ctx.data_mut(|data| {
-        *data.get_temp_mut_or_insert_with(egui::Id::new(TINT_SESSION_ID), || pass)
+        *data.get_temp_mut_or_insert_with(egui::Id::unique(TINT_SESSION_ID), || pass)
     });
     let channel = |axis: &'static str, value: u8| {
         ctx.animate_value_with_time(
-            egui::Id::new(("player-bar-tint", session, axis)),
+            egui::Id::unique(("player-bar-tint", session, axis)),
             f32::from(value),
             crate::motion::seconds(ctx, TINT_FADE_SECONDS),
         )
@@ -245,7 +270,11 @@ fn now_playing_block(
         Sense::click()
     };
     let cover_response = ui
-        .interact(cover_rect, egui::Id::new("now-playing-cover"), drag_sense)
+        .interact(
+            cover_rect,
+            egui::Id::unique("now-playing-cover"),
+            drag_sense,
+        )
         .on_hover_cursor(if song.is_some() {
             egui::CursorIcon::Grab
         } else {
@@ -274,7 +303,7 @@ fn now_playing_block(
     if offer_expand && (cover_response.hovered() || over_expand) {
         let expand = ui.interact(
             expand_rect,
-            egui::Id::new("now-playing-art-expand"),
+            egui::Id::unique("now-playing-art-expand"),
             Sense::click(),
         );
         ui.painter()
@@ -313,7 +342,7 @@ fn now_playing_block(
     text_ui.spacing_mut().item_spacing.y = 2.0;
     let arrival = super::lyrics::Arrival::begin(
         ui,
-        ui.id().with("bar-song-arrival"),
+        ui.scope_id().with("bar-song-arrival"),
         &now.uri,
         app.motion.reduced(),
     );
@@ -382,9 +411,9 @@ fn now_playing_block(
     if let Some(item) = &song {
         let context = app.editable_context_playlist();
         for response in &responses {
-            egui::Popup::context_menu(response)
-                .frame(super::widgets::menu_frame(&palette))
-                .show(|ui| super::widgets::item_menu(ui, app, item, context.as_ref(), None));
+            fastframe_ui::Menu::new().show_context(response, |ui| {
+                super::widgets::item_menu(ui, app, item, context.as_ref(), None)
+            });
         }
     }
 
@@ -442,7 +471,7 @@ pub(crate) fn save_button(
         )
     };
     let response = theme::icon_button(ui, icon, size, color, hover, &tooltip);
-    let popup_id = egui::Id::new(popup);
+    let popup_id = egui::Id::unique(popup);
     let query_id = popup_id.with("query");
     let checks_id = popup_id.with("checks");
     // What the menu holds while open, dropped once it closes.
@@ -465,11 +494,11 @@ pub(crate) fn save_button(
             }
         }
         Some(item) => {
-            let shown = egui::Popup::menu(&response)
+            let shown = fastframe_ui::Menu::new()
                 .id(popup_id)
-                .close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside)
-                .frame(super::widgets::menu_frame(&palette))
-                .show(|ui| {
+                .close_on_click_outside(true)
+                .show(&response, |menu| {
+                    let ui = menu.ui();
                     let stored = ui.data(|data| data.get_temp::<String>(query_id));
                     let fresh = stored.is_none();
                     let mut query = stored.unwrap_or_default();
@@ -488,7 +517,7 @@ pub(crate) fn save_button(
                     if fresh {
                         field.request_focus();
                     }
-                    super::widgets::menu_separator(ui, &palette);
+                    super::widgets::picker_separator(ui, &palette);
                     let done = ui
                         .with_layout(Layout::right_to_left(Align::Center), |ui| {
                             theme::pill_button(ui, &palette, &gettext(app.locale, "Done"), true)
@@ -508,7 +537,7 @@ pub(crate) fn save_button(
                     });
                     // Done or New playlist closes it.
                     if done || app.actions.len() > before {
-                        ui.close();
+                        menu.close();
                     }
                 });
             if shown.is_none() {
@@ -526,6 +555,14 @@ const TRANSPORT_GAP: f32 = 10.0;
 /// The transport's buttons from Shuffle to Repeat, centred in the bar.
 fn transport_width() -> f32 {
     TRANSPORT_WIDTHS.iter().sum::<f32>() + TRANSPORT_GAP * 4.0
+}
+
+/// The id of the transport's `name` button, drawn in its cell without the
+/// child Ui it once had: the id the child took from `ui` stays taken, so
+/// the bar's later widgets keep theirs.
+fn transport_id(ui: &mut egui::Ui, name: &'static str) -> egui::Id {
+    ui.skip_ahead_auto_ids(1);
+    ui.scope_id().with(("transport", name))
 }
 
 fn transport(app: &mut App, ui: &mut egui::Ui, now: Option<&NowPlaying>, region: Rect) {
@@ -565,11 +602,14 @@ fn transport(app: &mut App, ui: &mut egui::Ui, now: Option<&NowPlaying>, region:
                 .layout(Layout::centered_and_justified(egui::Direction::LeftToRight)),
         )
     };
+    let hidden = ui.opacity() == 0.0;
 
     let shuffle_color = if shuffle { palette.accent } else { dim };
-    let mut cell = centered(ui, slot(widths[0]));
-    let shuffle_button = theme::icon_button(
-        &mut cell,
+    let id = transport_id(ui, "shuffle");
+    let shuffle_button = theme::icon_button_in_cell(
+        ui,
+        id,
+        slot(widths[0]),
         Icon::Shuffle,
         17.0,
         shuffle_color,
@@ -578,12 +618,13 @@ fn transport(app: &mut App, ui: &mut egui::Ui, now: Option<&NowPlaying>, region:
         } else {
             palette.text
         },
+        hidden,
         &gettext(app.locale, "Shuffle"),
     );
     shuffle_button.widget_info(|| {
         egui::WidgetInfo::selected(
-            egui::WidgetType::Checkbox,
-            cell.is_enabled(),
+            egui::Role::CheckBox,
+            ui.is_enabled(),
             shuffle,
             gettext(app.locale, "Shuffle"),
         )
@@ -593,19 +634,23 @@ fn transport(app: &mut App, ui: &mut egui::Ui, now: Option<&NowPlaying>, region:
     }
 
     let reduced = app.motion.reduced();
-    let mut cell = centered(ui, slot(widths[1]));
+    let id = transport_id(ui, "previous");
+    let cell = slot(widths[1]);
     if animated(
-        &mut cell,
-        egui::Id::new("bar-previous"),
+        ui,
+        egui::Id::unique("bar-previous"),
         reduced,
         Some(-1.0),
         |ui| {
-            theme::icon_button(
+            theme::icon_button_in_cell(
                 ui,
+                id,
+                cell,
                 Icon::SkipBackFilled,
                 18.0,
                 dim,
                 palette.text,
+                hidden,
                 &gettext(app.locale, "Previous"),
             )
         },
@@ -631,15 +676,13 @@ fn transport(app: &mut App, ui: &mut egui::Ui, now: Option<&NowPlaying>, region:
         } else {
             Icon::PlayFilled
         };
-        let hover = if palette.dark {
-            egui::Color32::WHITE
-        } else {
-            palette.text
-        };
-        let mut cell = centered(ui, disc);
-        if animated(&mut cell, egui::Id::new("bar-play"), reduced, None, |ui| {
-            theme::circle_button(
+        let hover = palette.text_hover();
+        let id = transport_id(ui, "play");
+        if animated(ui, egui::Id::unique("bar-play"), reduced, None, |ui| {
+            theme::circle_button_in_cell(
                 ui,
+                id,
+                disc,
                 icon,
                 36.0,
                 palette.text,
@@ -658,23 +701,21 @@ fn transport(app: &mut App, ui: &mut egui::Ui, now: Option<&NowPlaying>, region:
         }
     }
 
-    let mut cell = centered(ui, slot(widths[3]));
-    if animated(
-        &mut cell,
-        egui::Id::new("bar-next"),
-        reduced,
-        Some(1.0),
-        |ui| {
-            theme::icon_button(
-                ui,
-                Icon::SkipForwardFilled,
-                18.0,
-                dim,
-                palette.text,
-                &gettext(app.locale, "Next"),
-            )
-        },
-    )
+    let id = transport_id(ui, "next");
+    let cell = slot(widths[3]);
+    if animated(ui, egui::Id::unique("bar-next"), reduced, Some(1.0), |ui| {
+        theme::icon_button_in_cell(
+            ui,
+            id,
+            cell,
+            Icon::SkipForwardFilled,
+            18.0,
+            dim,
+            palette.text,
+            hidden,
+            &gettext(app.locale, "Next"),
+        )
+    })
     .clicked()
     {
         app.actions.push(Action::Next);
@@ -693,9 +734,11 @@ fn transport(app: &mut App, ui: &mut egui::Ui, now: Option<&NowPlaying>, region:
             gettext(app.locale, "Repeat off"),
         ),
     };
-    let mut cell = centered(ui, slot(widths[4]));
-    if theme::icon_button(
-        &mut cell,
+    let id = transport_id(ui, "repeat");
+    if theme::icon_button_in_cell(
+        ui,
+        id,
+        slot(widths[4]),
         repeat_icon,
         17.0,
         repeat_color,
@@ -704,6 +747,7 @@ fn transport(app: &mut App, ui: &mut egui::Ui, now: Option<&NowPlaying>, region:
         } else {
             palette.accent_hover
         },
+        hidden,
         &tooltip,
     )
     .clicked()
@@ -737,23 +781,21 @@ fn transport(app: &mut App, ui: &mut egui::Ui, now: Option<&NowPlaying>, region:
     );
     let slider_rect =
         Rect::from_center_size(pos2(region.center().x, row_cy), vec2(slider_width, 16.0));
-    let mut slider_ui = ui.new_child(
-        UiBuilder::new()
-            .max_rect(slider_rect)
-            .layout(Layout::left_to_right(Align::Center)),
-    );
+    // The slider fills its rectangle, as it did in a child Ui of its own;
+    // the id that child took stays taken, so the bar's later ids keep.
+    ui.skip_ahead_auto_ids(1);
     let fraction = if duration > 0 {
         position as f32 / duration as f32
     } else {
         0.0
     };
-    match thin_slider(
-        &mut slider_ui,
+    match thin_slider_at(
+        ui,
         &palette,
-        egui::Id::new("seek-slider"),
+        egui::Id::unique("seek-slider"),
         &gettext(app.locale, "Playback position (%)"),
         fraction,
-        slider_width,
+        slider_rect.round_ui(),
         None,
     ) {
         SliderEvent::Dragging(value) => app.seek_preview = Some(value),
@@ -817,7 +859,7 @@ fn extras(app: &mut App, ui: &mut egui::Ui, now: Option<&NowPlaying>, transport_
         match thin_slider(
             ui,
             &palette,
-            egui::Id::new("volume-slider"),
+            egui::Id::unique("volume-slider"),
             &gettext(app.locale, "Volume (%)"),
             shown as f32 / 100.0,
             92.0,
@@ -861,7 +903,7 @@ fn extras(app: &mut App, ui: &mut egui::Ui, now: Option<&NowPlaying>, transport_
     if !adjustable {
         ui.interact(
             controls.response.rect,
-            egui::Id::new("volume-fixed"),
+            egui::Id::unique("volume-fixed"),
             egui::Sense::hover(),
         )
         .on_hover_text(gettext(
@@ -889,7 +931,10 @@ fn extras(app: &mut App, ui: &mut egui::Ui, now: Option<&NowPlaying>, transport_
         &gettext(app.locale, "Connect to a device"),
     );
     ui.ctx().data_mut(|data| {
-        data.insert_temp(egui::Id::new(super::devices::BUTTON_RECT_ID), devices.rect)
+        data.insert_temp(
+            egui::Id::unique(super::devices::BUTTON_RECT_ID),
+            devices.rect,
+        )
     });
     if devices.clicked() {
         app.actions.push(Action::ToggleDevicesPopup);
@@ -957,6 +1002,100 @@ fn extras(app: &mut App, ui: &mut egui::Ui, now: Option<&NowPlaying>, transport_
     {
         app.actions.push(Action::ToggleFriendsPanel);
     }
+    stream_badge(app, ui, now, transport_right);
+}
+
+fn stream_badge(app: &App, ui: &mut egui::Ui, now: Option<&NowPlaying>, transport_right: f32) {
+    let Some(stream) = now.and_then(|now| app.soloist_stream(&now.uri)) else {
+        return;
+    };
+    let palette = app.palette;
+    let colour = if stream.lossless() {
+        palette.accent
+    } else {
+        palette.secondary
+    };
+    let font = theme::semibold(12.0);
+    let galley = ui.painter().layout_no_wrap(stream.label(), font, colour);
+    let padding = vec2(6.0, 2.0);
+    let size = galley.size() + padding * 2.0;
+    let left = ui.min_rect().left() - ui.spacing().item_spacing.x - size.x;
+    if left - transport_right < TRANSPORT_GAP {
+        return;
+    }
+    let (rect, response) = ui.allocate_exact_size(size, Sense::hover());
+    let painter = ui.painter();
+    painter.rect_stroke(
+        rect,
+        4.0,
+        egui::Stroke::new(1.0, colour),
+        egui::StrokeKind::Inside,
+    );
+    painter.galley(rect.min + padding, galley, colour);
+    response.on_hover_text(stream_detail(
+        app.locale,
+        stream,
+        app.settings.soloist_normalize,
+    ));
+}
+
+fn stream_detail(
+    locale: crate::i18n::Locale,
+    stream: &crate::soloist::quality::Stream,
+    normalize: bool,
+) -> String {
+    let mut lines = vec![format!(
+        "{}: {}",
+        gettext(locale, "Format"),
+        if stream.lossless() {
+            format!("{} ({})", stream.codec_name(), gettext(locale, "lossless"))
+        } else {
+            stream.codec_name()
+        }
+    )];
+    if let Some(bits) = stream.bit_depth() {
+        lines.push(format!("{}: {bits}-bit", gettext(locale, "Bit depth")));
+    }
+    lines.push(format!(
+        "{}: {} kHz",
+        gettext(locale, "Sample rate"),
+        stream.khz()
+    ));
+    if stream.average_bitrate > 0 {
+        lines.push(format!(
+            "{}: {} kbps",
+            gettext(locale, "Bitrate"),
+            stream.kbps()
+        ));
+    }
+    if stream.bitrate > 0 {
+        lines.push(format!(
+            "{}: {} kbps",
+            gettext(locale, "Quality tier"),
+            stream.bitrate / 1000
+        ));
+    }
+    if !stream.sample_format.is_empty() {
+        lines.push(format!(
+            "{}: {}",
+            gettext(locale, "Decoded as"),
+            stream.sample_format
+        ));
+    }
+    if !stream.output.is_empty() {
+        lines.push(format!("{}: {}", gettext(locale, "Output"), stream.output));
+    }
+    let normalization = match stream.gain_db {
+        _ if !normalize => gettext(locale, "Off").into_owned(),
+        Some(gain) => format!("{} ({gain:+.1} dB)", stream.normalization),
+        None if stream.normalization.is_empty() => gettext(locale, "On").into_owned(),
+        None => stream.normalization.clone(),
+    };
+    lines.push(format!(
+        "{}: {normalization}",
+        gettext(locale, "Normalization")
+    ));
+    lines.join("\n")
 }
 
 #[cfg(test)]
@@ -1076,5 +1215,26 @@ mod player_bar_tint_tests {
     fn the_full_screen_button_goes_when_the_bar_is_tight() {
         assert!(full_screen_button_fits(360.0));
         assert!(!full_screen_button_fits(200.0));
+    }
+}
+
+#[cfg(test)]
+mod cover_ambience_fade_tests {
+    use super::fade_weight;
+
+    #[test]
+    fn the_fade_holds_behind_the_cover_and_ends_with_no_step() {
+        assert_eq!(fade_weight(0.0), 1.0);
+        assert_eq!(fade_weight(0.1), 1.0);
+        assert_eq!(fade_weight(1.0), 0.0);
+        // A flat tail: the last tenth carries almost nothing, so the card's
+        // right edge cannot show.
+        assert!(fade_weight(0.9) < 0.04, "{}", fade_weight(0.9));
+        let mut last = 1.0;
+        for step in 0..=100 {
+            let weight = fade_weight(step as f32 / 100.0);
+            assert!(weight <= last);
+            last = weight;
+        }
     }
 }

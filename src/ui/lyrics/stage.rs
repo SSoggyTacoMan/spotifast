@@ -594,7 +594,7 @@ pub fn show(
     // The hand on the lyrics.
     let response = ui.interact(
         rect,
-        ui.id().with(("lyrics-stage", id)),
+        ui.scope_id().with(("lyrics-stage", id)),
         Sense::click_and_drag(),
     );
     let now_ms = now_s * 1000.0;
@@ -1050,7 +1050,11 @@ pub fn show(
                 pos2(rect.center().x, rect.bottom() - size / 2.0 - 16.0),
                 vec2(size, size),
             );
-            let button = ui.interact(at, ui.id().with(("lyrics-return", id)), Sense::click());
+            let button = ui.interact(
+                at,
+                ui.scope_id().with(("lyrics-return", id)),
+                Sense::click(),
+            );
             let painter = ui.painter();
             painter.circle_filled(
                 at.center(),

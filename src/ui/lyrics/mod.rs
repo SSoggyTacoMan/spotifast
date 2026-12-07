@@ -352,7 +352,7 @@ pub fn now_playing_side_panel(app: &mut App, ui: &mut egui::Ui, open: bool) {
     let palette = theme::Palette::dark();
     let locale = app.locale;
     let fit = super::yielding_panel(
-        ui.ctx(),
+        ui,
         "now-playing-panel",
         theme::SIDE_PANEL_MIN_WIDTH..=640.0,
         app.settings.lyrics_width,
@@ -485,8 +485,8 @@ pub fn now_playing_side_panel(app: &mut App, ui: &mut egui::Ui, open: bool) {
     };
     let current_width = response.response.rect.width();
     if (app.settings.lyrics_width - current_width).abs() > 1.0
-        && super::panel_settled(ui.ctx(), "now-playing-panel", open)
-        && super::panel_width_chosen(ui.ctx(), "now-playing-panel", &fit)
+        && super::panel_settled(ui, "now-playing-panel", open)
+        && super::panel_width_chosen(ui, "now-playing-panel", &fit)
     {
         app.settings.lyrics_width = current_width;
         app.actions.push(Action::SettingsChanged);
@@ -513,11 +513,11 @@ pub fn collapsed_now_playing_strip(app: &mut App, ui: &mut egui::Ui) {
             let outer = ui.max_rect();
             let strip = super::side_card(outer);
             let response = ui
-                .interact(strip, ui.id().with("unfold"), Sense::click())
+                .interact(strip, ui.scope_id().with("unfold"), Sense::click())
                 .on_hover_cursor(egui::CursorIcon::PointingHand)
                 .on_hover_text(gettext(app.locale, "Show Now Playing view"));
             let lit = ui.ctx().animate_bool_with_time(
-                ui.id().with("unfold-lit"),
+                ui.scope_id().with("unfold-lit"),
                 response.hovered(),
                 0.22,
             );
@@ -569,7 +569,7 @@ fn song_block(
         pos2(ui.max_rect().right(), ui.cursor().top()),
     );
     if ui
-        .interact(hit, ui.id().with("now-playing-stage"), Sense::click())
+        .interact(hit, ui.scope_id().with("now-playing-stage"), Sense::click())
         .on_hover_text(gettext(locale, "Double-click to play or pause"))
         .double_clicked()
     {
@@ -840,7 +840,7 @@ fn next_up_card(
             app.actions.push(Action::ToggleQueuePanel);
         }
         ui.add_space(8.0);
-        let mut glide = glide::Glide::begin(ui, ui.id().with("next-up-glide"), reduced);
+        let mut glide = glide::Glide::begin(ui, ui.scope_id().with("next-up-glide"), reduced);
         for (slot, (index, item)) in rows.into_iter().enumerate() {
             let height = 48.0;
             let placed = glide.row(item.uri(), slot, height);
@@ -1046,7 +1046,7 @@ fn now_playing_cover(
         8.0,
     );
     let cover = ui
-        .interact(art, ui.id().with("now-playing-cover"), Sense::click())
+        .interact(art, ui.scope_id().with("now-playing-cover"), Sense::click())
         .on_hover_cursor(egui::CursorIcon::PointingHand);
     if cover.double_clicked() {
         app.actions.push(Action::TogglePlay);
@@ -1068,7 +1068,7 @@ fn song_row(
     egui::Sides::new().shrink_left().spacing(8.0).show(
         ui,
         |ui| {
-            let key = ui.id().with("song-row-swap");
+            let key = ui.scope_id().with("song-row-swap");
             song_swap(ui, key, now, reduced, |ui, title, subtitle| {
                 ui.vertical(|ui| {
                     ui.spacing_mut().item_spacing.y = 2.0;
@@ -1783,7 +1783,7 @@ fn switch_pill(app: &App, ui: &mut egui::Ui, pill: Rect, queue: bool, key: &str)
         let rect = slot(index);
         let lit = (index == 1) == queue;
         let response = ui
-            .interact(rect, ui.id().with((key, index)), Sense::click())
+            .interact(rect, ui.scope_id().with((key, index)), Sense::click())
             .on_hover_text(tip.as_ref())
             .on_hover_cursor(egui::CursorIcon::PointingHand);
         response.widget_info(|| {
@@ -1892,7 +1892,7 @@ fn up_next_page(app: &mut App, ui: &mut egui::Ui, page: Rect) {
         .id_salt("up-next-page")
         .auto_shrink([false, false])
         .show(&mut ui, |ui| {
-            let mut glide = glide::Glide::begin(ui, ui.id().with("up-next-glide"), reduced);
+            let mut glide = glide::Glide::begin(ui, ui.scope_id().with("up-next-glide"), reduced);
             for (slot, (index, item)) in rows.into_iter().enumerate() {
                 // 72 points a row and 6 between.
                 let placed = glide.row(item.uri(), slot, 78.0);
@@ -2648,7 +2648,7 @@ fn song_text(
             Color32::from_white_alpha(179),
         );
     };
-    let key = text.id().with("song-text-swap");
+    let key = text.scope_id().with("song-text-swap");
     let reduced = app.motion.reduced();
     song_swap(&mut text, key, &now, reduced, |ui, song, by| {
         if centred {
@@ -3193,7 +3193,7 @@ pub fn immersive_click(app: &mut App, ui: &mut egui::Ui) {
         .show(ui, |ui| {
             let rect = ui.max_rect();
             if ui
-                .interact(rect, ui.id().with("immersive"), Sense::click())
+                .interact(rect, ui.scope_id().with("immersive"), Sense::click())
                 .clicked()
             {
                 app.actions.push(Action::LeaveImmersive);
@@ -3208,7 +3208,7 @@ fn cover_opens_immersive(app: &mut App, ui: &egui::Ui, cover: Rect, art: bool) {
     if art
         && app.milkdrop_behind_lyrics()
         && ui
-            .interact(cover, ui.id().with("lyrics-cover"), Sense::click())
+            .interact(cover, ui.scope_id().with("lyrics-cover"), Sense::click())
             .on_hover_cursor(egui::CursorIcon::PointingHand)
             .clicked()
     {

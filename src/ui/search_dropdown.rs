@@ -457,7 +457,7 @@ fn cover_play(
     let label = gettext(app.locale, "Play");
     let play = ui.interact(
         cover,
-        ui.id().with(("search-dropdown-play", index)),
+        ui.scope_id().with(("search-dropdown-play", index)),
         Sense::click(),
     );
     play.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, true, &label));
