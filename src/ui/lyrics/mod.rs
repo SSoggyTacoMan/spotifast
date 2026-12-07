@@ -2684,6 +2684,10 @@ impl Arrival {
             state.since = (!state.uri.is_empty() && !reduced).then_some(time);
             state.uri = uri.to_string();
         }
+        if reduced {
+            // Turned on mid-arrival: the text is simply there.
+            state.since = None;
+        }
         let progress = state.since.map_or(1.0, |since| {
             ((time - since) / SONG_SWAP_S).clamp(0.0, 1.0) as f32
         });
@@ -2763,7 +2767,8 @@ fn song_swap(
     swap.title.clone_from(&now.title);
     swap.subtitle.clone_from(&now.subtitle);
     let progress = ((time - swap.since) / SONG_SWAP_S).clamp(0.0, 1.0) as f32;
-    if progress >= 1.0 {
+    if progress >= 1.0 || reduced {
+        // Done, or reduced motion turned on mid-swap: only the new pair.
         swap.leaving = None;
     }
     let leaving = swap.leaving.clone();
@@ -3222,6 +3227,30 @@ mod tests {
             transliterated_part_of_word,
             ..crate::lyrics::Syllable::default()
         }
+    }
+
+    #[test]
+    fn reduced_motion_ends_an_arrival_already_under_way() {
+        let ctx = egui::Context::default();
+        let key = egui::Id::new("arrival-test");
+        let mut shown = Vec::new();
+        for (frame, (uri, reduced)) in [("a", false), ("b", false), ("b", true)]
+            .into_iter()
+            .enumerate()
+        {
+            let input = egui::RawInput {
+                time: Some(frame as f64 * 0.05),
+                ..Default::default()
+            };
+            let mut output = ctx.run_ui(input, |ui| {
+                let arrival = Arrival::begin(ui, key, uri, reduced);
+                shown.push(arrival.shown());
+                arrival.end(ui);
+            });
+            output.textures_delta.clear();
+        }
+        assert!(shown[1] < 1.0, "the new song starts arriving");
+        assert_eq!(shown[2], 1.0, "reduced motion shows it whole at once");
     }
 
     #[test]

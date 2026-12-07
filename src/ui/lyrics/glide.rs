@@ -8,7 +8,7 @@
 use std::collections::HashMap;
 
 use egui::emath::TSTransform;
-use egui::{Id, Ui, vec2};
+use egui::{Id, Rect, Ui, UiBuilder, pos2, vec2};
 
 /// How long a row takes to reach its new place.
 const GLIDE_S: f64 = 0.26;
@@ -68,12 +68,13 @@ impl Glide {
         let seen = self.seen.entry(uri.to_owned()).or_default();
         let id = format!("{uri}#{seen}");
         *seen += 1;
-        let place = next_place(self.before.get(&id).copied(), slot, height, self.now);
-        let offset = if self.reduced {
-            0.0
-        } else {
-            place.offset(self.now)
-        };
+        let mut place = next_place(self.before.get(&id).copied(), slot, height, self.now);
+        if self.reduced {
+            // Settled where it is: no glide to resume if reduced motion is
+            // turned off, while the slot still lets a later move animate.
+            place.from = 0.0;
+        }
+        let offset = place.offset(self.now);
         self.moving |= offset.abs() > 0.05;
         self.after.insert(id, place);
         let layer = ui.layer_id();
@@ -89,7 +90,9 @@ impl Glide {
         }
     }
 
-    /// Moves what was drawn for `row` to where its glide has it.
+    /// Moves what was drawn for `row` to where its glide has it. Only the
+    /// shapes move: their clip rectangles stay on the list's viewport, so a
+    /// gliding row never paints past it.
     pub(crate) fn moved(&self, ui: &Ui, row: Row) {
         if row.offset == 0.0 {
             return;
@@ -98,8 +101,37 @@ impl Glide {
         ui.ctx().graphics_mut(|graphics| {
             let list = graphics.entry(row.layer);
             let end = list.next_idx();
-            list.transform_range(row.start, end, shift);
+            for index in row.start.0..end.0 {
+                list.mutate_shape(egui::layers::ShapeIdx(index), |clipped| {
+                    clipped.shape.transform(shift);
+                });
+            }
         });
+    }
+
+    /// Draws a row with `add` where its glide has it, click targets and all,
+    /// instead of moving its shapes afterwards as [`Glide::moved`] does. The
+    /// list's cursor still moves on by the row's own height, and the row
+    /// keeps the list's clip rectangle.
+    pub(crate) fn place<R>(ui: &mut Ui, row: Option<&Row>, add: impl FnOnce(&mut Ui) -> R) -> R {
+        let offset = row.map_or(0.0, |row| row.offset);
+        let top = ui.cursor().top();
+        let max = ui.max_rect();
+        let rect = Rect::from_min_max(
+            pos2(max.left(), top + offset),
+            pos2(max.right(), max.bottom().max(top) + offset),
+        );
+        let mut child = ui.new_child(
+            UiBuilder::new()
+                .id_salt("glide-row")
+                .max_rect(rect)
+                .layout(*ui.layout()),
+        );
+        let inner = add(&mut child);
+        let used = child.min_rect();
+        let height = (used.bottom() - (top + offset)).max(0.0);
+        ui.allocate_space(vec2(ui.available_width(), height));
+        inner
     }
 
     /// Keeps the rows drawn this frame for the next, forgetting the rest.
@@ -132,6 +164,32 @@ fn next_place(before: Option<Place>, slot: usize, height: f32, now: f64) -> Plac
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn reduced_motion_stores_a_settled_place_that_can_glide_later() {
+        let ctx = egui::Context::default();
+        let key = Id::new("glide-test");
+        let mut out = Vec::new();
+        for (frame, (slot, reduced)) in [(2, false), (1, true), (0, false)].into_iter().enumerate()
+        {
+            let input = egui::RawInput {
+                time: Some(frame as f64),
+                ..Default::default()
+            };
+            let mut output = ctx.run_ui(input, |ui| {
+                let mut glide = Glide::begin(ui, key, reduced);
+                out.push(glide.row(ui, "a", slot, 48.0).offset);
+                let stored = glide.after["a#0"];
+                if reduced {
+                    assert_eq!((stored.slot, stored.from), (1, 0.0), "settled, slot kept");
+                }
+                glide.end(ui);
+            });
+            output.textures_delta.clear();
+        }
+        assert_eq!(out[1], 0.0, "no glide while reduced");
+        assert_eq!(out[2], 48.0, "the next move glides from the settled slot");
+    }
 
     #[test]
     fn a_new_row_appears_in_place() {

@@ -2809,6 +2809,32 @@ impl App {
             .unwrap_or_else(|| now.uri.clone())
     }
 
+    /// Carries a song's lyrics offset from its URI to its recording when the
+    /// track that names the recording arrives, so a correction made before
+    /// it was known still applies. [`Self::lyrics_offset_key`] reads the
+    /// recording from then on.
+    fn rekey_lyrics_offset(&mut self, id: &str, track: &Track) {
+        let Some(recording) = track.recording_key() else {
+            return;
+        };
+        let mut uris = vec![format!("spotify:track:{id}")];
+        if !track.uri.is_empty() {
+            uris.push(track.uri.clone());
+        }
+        if let Some(now) = self.now_playing()
+            && now.id.as_deref() == Some(id)
+        {
+            uris.push(now.uri);
+        }
+        let mut changed = false;
+        for uri in uris {
+            changed |= self.lyrics_track_offsets.rekey(&uri, &recording);
+        }
+        if changed {
+            self.session_dirty = true;
+        }
+    }
+
     /// `now`'s own lyrics offset, without the global one.
     pub fn lyrics_track_offset_ms(&self, now: &NowPlaying) -> i32 {
         self.lyrics_track_offsets.get(&self.lyrics_offset_key(now))
@@ -10192,6 +10218,7 @@ impl App {
                     Ok(track) => {
                         self.remember_track_recording(&track);
                         self.request_recording_candidates(&track);
+                        self.rekey_lyrics_offset(&id, &track);
                         if self.liked_songs.update_track(&track) {
                             self.sync_liked_songs();
                         }
@@ -37498,6 +37525,42 @@ mod tests {
                 .iter()
                 .any(|toast| toast.message.contains("Cannot open"))
         );
+    }
+
+    /// A lyrics offset set on a song before Spotify named its recording
+    /// moves to the recording, unless the recording already has its own.
+    #[test]
+    fn a_song_offset_follows_it_to_its_recording() {
+        // #given offsets set by URI, one song's recording already corrected
+        let mut app = headless_app();
+        app.lyrics_track_offsets.set("spotify:track:t1", 400);
+        app.lyrics_track_offsets.set("spotify:track:t2", 200);
+        app.lyrics_track_offsets.set("isrc:B", -300);
+        let track = |id: &str, isrc: &str| Track {
+            id: Some(id.into()),
+            uri: format!("spotify:track:{id}"),
+            external_ids: crate::api::models::ExternalIds {
+                isrc: Some(isrc.into()),
+            },
+            ..Track::default()
+        };
+
+        // #when Spotify names both recordings
+        app.handle_api(ApiResponse::Track {
+            id: "t1".into(),
+            result: Ok(track("t1", "A")),
+        });
+        app.handle_api(ApiResponse::Track {
+            id: "t2".into(),
+            result: Ok(track("t2", "B")),
+        });
+
+        // #then the first moved, and the recording's own correction stayed
+        assert_eq!(app.lyrics_track_offsets.get("isrc:A"), 400);
+        assert_eq!(app.lyrics_track_offsets.get("spotify:track:t1"), 0);
+        assert_eq!(app.lyrics_track_offsets.get("isrc:B"), -300);
+        assert_eq!(app.lyrics_track_offsets.get("spotify:track:t2"), 0);
+        assert!(app.session_dirty);
     }
 
     /// A link to something the app has no page for is refused with a word,

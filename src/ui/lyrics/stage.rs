@@ -118,9 +118,12 @@ fn lyrics_key(lyrics: &Lyrics, uri: &str, options: &BuildOptions, config: &Confi
 }
 
 /// Where the words are, in lyric time, at the player's `position_ms` with
-/// `offset_ms` applied (positive shows them earlier). Never before the start.
+/// `offset_ms` applied (positive shows them earlier). Negative while a
+/// negative offset still holds the words at the start: the clock runs on
+/// this, so it keeps pace through the hold instead of creeping ahead of zero
+/// and snapping back, and only what it returns is clamped to the start.
 fn lyric_time(position_ms: u32, offset_ms: i32) -> f64 {
-    (f64::from(position_ms) + f64::from(offset_ms)).max(0.0)
+    f64::from(position_ms) + f64::from(offset_ms)
 }
 
 /// The player position that plays a line starting at `line_start` (lyric
@@ -307,7 +310,7 @@ pub fn show(
             heights: Vec::new(),
             footer: 0.0,
             center: 0.0,
-            last_time: reported,
+            last_time: reported.max(0.0),
             still_since: 0.0,
             atlas_fill: 0.0,
             atlas_size: [0, 0],
@@ -318,7 +321,7 @@ pub fn show(
         });
     }
     let stage = guard.as_mut().expect("a stage");
-    let time = stage.clock.frame(reported, frame_s, now.playing);
+    let time = stage.clock.frame(reported, frame_s, now.playing).max(0.0);
     let kind = stage.timeline.kind;
     let width = rect.width();
     let height = rect.height();
@@ -1185,10 +1188,10 @@ mod tests {
     use super::*;
 
     #[test]
-    fn an_offset_moves_the_words_and_never_before_the_start() {
+    fn an_offset_moves_the_words_and_keeps_its_sign_before_the_start() {
         assert_eq!(lyric_time(10_000, 1_500), 11_500.0, "positive is earlier");
         assert_eq!(lyric_time(10_000, -1_500), 8_500.0);
-        assert_eq!(lyric_time(500, -1_500), 0.0);
+        assert_eq!(lyric_time(500, -1_500), -1_000.0, "clamped after the clock");
     }
 
     #[test]

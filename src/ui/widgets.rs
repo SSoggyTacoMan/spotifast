@@ -422,6 +422,7 @@ pub fn segmented(
     let inner = rect.shrink(INSET);
     let mut clicked = None;
     let mut hovered = None;
+    let mut focused = None;
     let segments: Vec<Rect> = (0..labels.len())
         .map(|i| {
             Rect::from_min_size(
@@ -442,6 +443,12 @@ pub fn segmented(
         });
         if response.hovered() {
             hovered = Some(i);
+        }
+        if response.has_focus() {
+            focused = Some(i);
+        }
+        if response.gained_focus() {
+            response.scroll_to_me(None);
         }
         if response.clicked() && Some(i) != selected {
             clicked = Some(i);
@@ -488,6 +495,14 @@ pub fn segmented(
         let colour = palette.text.lerp_to_gamma(palette.window, under);
         let at = segment_rect.center() - galley.size() / 2.0;
         painter.galley_with_override_text_color(at, galley, colour);
+    }
+    // Keyboard focus is its own ring, apart from hover and the pill, so a
+    // focused segment shows whether or not it is the chosen one.
+    if let Some(i) = focused {
+        painter.add(egui::Shape::closed_line(
+            super::shape::outline(segments[i].expand(1.0), segments[i].height() / 2.0 + 1.0),
+            ui.visuals().selection.stroke,
+        ));
     }
     clicked
 }
@@ -544,15 +559,24 @@ const LINE_FADE: f32 = 28.0;
 /// this is for a title that stands on its own. The full text shows on hover.
 /// The idea comes from BitChord's `FadingEdges.kt` and `SongText.kt`.
 pub fn fading_line(ui: &mut Ui, text: &str, font: egui::FontId, color: Color32) -> egui::Response {
-    let galley = ui.painter().layout_no_wrap(text.to_owned(), font, color);
+    // In reading order before the fade, so a right-to-left title fades at
+    // the end it is read to and fits the same as it did as a label.
+    let galley = crate::bidi::layout_line(ui.painter(), text, font, color);
     let room = ui.available_width().max(0.0);
     let size = galley.size();
+    // Read out whole, as the label this replaced was, cut or not.
+    let enabled = ui.is_enabled();
+    let label = |response: &egui::Response| {
+        response.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Label, enabled, text));
+    };
     if size.x <= room {
         let (rect, response) = ui.allocate_exact_size(size, Sense::hover());
+        label(&response);
         ui.painter().galley(rect.min, galley, color);
         return response;
     }
     let (rect, response) = ui.allocate_exact_size(vec2(room, size.y), Sense::hover());
+    label(&response);
     let fade = LINE_FADE.min(room * 0.25).max(1.0);
     let faded = fade_galley_end(&galley, rect.width(), fade);
     ui.painter()

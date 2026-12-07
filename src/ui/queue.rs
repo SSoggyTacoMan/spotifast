@@ -543,10 +543,11 @@ fn contents(app: &mut App, ui: &mut egui::Ui, compact: bool) {
                 .get()
                 .and_then(|queue| glide_key(&queue.queue, index))
                 .map(|key| glide.row(ui, &key, index, row_height + gap));
-            queue_row(app, ui, index, compact, shift);
-            if let Some(placed) = placed {
-                glide.moved(ui, placed);
-            }
+            // Placed before drawing, so the row's click targets follow the
+            // glide as well as its paint.
+            Glide::place(ui, placed.as_ref(), |ui| {
+                queue_row(app, ui, index, compact, shift);
+            });
             ui.allocate_space(egui::vec2(width, gap));
         });
         glide.end(ui);
@@ -615,10 +616,9 @@ fn contents(app: &mut App, ui: &mut egui::Ui, compact: bool) {
                 .get()
                 .and_then(|queue| glide_key(&queue.queue, queued_len + index))
                 .map(|key| glide.row(ui, &key, index, row_height));
-            queue_row(app, ui, queued_len + index, compact, 0.0);
-            if let Some(placed) = placed {
-                glide.moved(ui, placed);
-            }
+            Glide::place(ui, placed.as_ref(), |ui| {
+                queue_row(app, ui, queued_len + index, compact, 0.0);
+            });
         });
         glide.end(ui);
     }

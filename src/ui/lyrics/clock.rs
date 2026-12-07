@@ -135,6 +135,24 @@ mod tests {
     }
 
     #[test]
+    fn a_negative_offset_hold_never_jumps_back() {
+        // A -1.5 s offset: the report is negative for the first 1.5 s, and
+        // the stage clamps what the clock returns to zero.
+        let mut clock = Clock::default();
+        let shown = run(&mut clock, 0.0, 180, |t| t * 1000.0 - 1_500.0);
+        let drawn: Vec<f64> = shown.iter().map(|time| time.max(0.0)).collect();
+        assert!(
+            drawn.windows(2).all(|pair| pair[1] >= pair[0]),
+            "the drawn time only moves forward"
+        );
+        assert!(
+            drawn[..85].iter().all(|&time| time == 0.0),
+            "held at the start"
+        );
+        assert!((shown[179] - (179.0 * FRAME * 1000.0 - 1_500.0)).abs() < 1e-6);
+    }
+
+    #[test]
     fn paused_shows_the_report_as_is() {
         let mut clock = Clock::default();
         run(&mut clock, 0.0, 30, |t| t * 1000.0);

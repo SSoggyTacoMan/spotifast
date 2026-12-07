@@ -25,7 +25,12 @@ pub async fn fetch_lrc_red(
     cache_dir: &Path,
     query: &Query,
 ) -> Result<Option<Lyrics>> {
-    let key = format!("lrc-red-{}", cache_key(query));
+    // The ISRC probe can find what the name search cannot, so a query that
+    // carries one is cached apart from the same names without it.
+    let key = match query.isrc.as_deref().and_then(valid_isrc) {
+        Some(isrc) => format!("lrc-red-{}-{isrc}", cache_key(query)),
+        None => format!("lrc-red-{}", cache_key(query)),
+    };
     with_cache(cache_dir, &key, request_from(http, BASE, query)).await
 }
 
@@ -33,11 +38,17 @@ async fn request_from(http: &reqwest::Client, base: &str, query: &Query) -> Resu
     // lrc.red files songs by ISRC, so the recording itself is asked first;
     // the name search below can only guess between a single and its album
     // cut. The idea comes from BitChord's `LyricsRepository`.
-    if let Some(isrc) = query.isrc.as_deref().and_then(valid_isrc)
-        && let Some(song) = get_json(http, &format!("{base}/s/{isrc}.song.json"), &[], &[]).await?
-        && let Some(lyrics) = payload(&song)
-    {
-        return Ok(Some(lyrics));
+    // A failed probe only loses the shortcut: the name search still runs.
+    if let Some(isrc) = query.isrc.as_deref().and_then(valid_isrc) {
+        match get_json(http, &format!("{base}/s/{isrc}.song.json"), &[], &[]).await {
+            Ok(Some(song)) => {
+                if let Some(lyrics) = payload(&song) {
+                    return Ok(Some(lyrics));
+                }
+            }
+            Ok(None) => {}
+            Err(error) => log::debug!("lrc.red ISRC lookup failed: {error:#}"),
+        }
     }
     let Some(root) = get_json(
         http,

@@ -2418,6 +2418,24 @@ impl TrackOffsets {
         let over = self.0.len().saturating_sub(Self::CAP);
         self.0.drain(..over);
     }
+
+    /// Moves `from`'s offset to `to`, as when a song first known by its URI
+    /// turns out to be a recording. An offset `to` already has wins. Either
+    /// way `from` is forgotten. Returns whether anything changed.
+    pub fn rekey(&mut self, from: &str, to: &str) -> bool {
+        if from == to {
+            return false;
+        }
+        let ms = self.get(from);
+        if ms == 0 {
+            return false;
+        }
+        self.0.retain(|(held, _)| held != from);
+        if self.get(to) == 0 {
+            self.set(to, ms);
+        }
+        true
+    }
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -2558,6 +2576,22 @@ mod session_tests {
         offsets.set("isrc:A", 0);
         assert_eq!(offsets.get("isrc:A"), 0);
         assert_eq!(offsets.0.len(), 1, "zero forgets the song");
+    }
+
+    #[test]
+    fn a_song_offset_moves_to_its_recording_unless_that_has_one() {
+        let mut offsets = TrackOffsets::default();
+        offsets.set("spotify:track:a", 400);
+        assert!(offsets.rekey("spotify:track:a", "isrc:A"));
+        assert_eq!(offsets.get("isrc:A"), 400);
+        assert_eq!(offsets.get("spotify:track:a"), 0);
+        assert!(!offsets.rekey("spotify:track:a", "isrc:A"), "nothing left");
+
+        offsets.set("spotify:track:b", 200);
+        offsets.set("isrc:B", -300);
+        assert!(offsets.rekey("spotify:track:b", "isrc:B"));
+        assert_eq!(offsets.get("isrc:B"), -300, "the recording's own wins");
+        assert_eq!(offsets.0.len(), 2);
     }
 
     #[test]
