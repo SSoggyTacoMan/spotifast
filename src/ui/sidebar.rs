@@ -589,8 +589,11 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
             ui.max_rect().max + vec2(f32::from(margin.right), f32::from(margin.bottom)),
         );
         let card = Rect::from_min_max(outer.min + vec2(gap, gap), outer.max - vec2(0.0, gap));
-        ui.painter()
-            .rect_filled(card, super::CARD_RADIUS, palette.panel);
+        ui.painter().add(super::shape::filled(
+            card,
+            super::CARD_RADIUS,
+            palette.panel,
+        ));
         if rail {
             rail_contents(app, ui);
         } else {

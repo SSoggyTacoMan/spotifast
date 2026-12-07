@@ -69,7 +69,8 @@ Spotifast connects only to the services below.
   The key identifies your Spicy Lyrics account; no other account data is sent.
   The key is never written to log files and is omitted from settings export
   when empty. Answers are cached for 30 days, then discarded. Without a key,
-  or when the API has no sync for the song, the catalogues below answer.
+  or when the API has no sync for the song, the four catalogues below (AMLL,
+  Unison, lrc.red and NetEase) are all asked at once.
 - **Spotify Canvas.** When the lyrics view or the Now Playing panel is open and
   Spotify Canvas is on (the default), Spotifast asks Spotify for the playing
   track's Canvas over the signed-in playback session, the request Spotify's
@@ -88,9 +89,10 @@ Spotifast connects only to the services below.
   [unison.boidu.dev](https://unison.boidu.dev). Its answer includes the
   submitter's display name and, when they have one, their curator page link.
   Nothing identifying you is included. Answers are cached for 30 days.
-- **lrc.red.** The title and artist go to [lrc.red](https://lrc.red), followed
-  by a request for the matched recording by ISRC. Nothing identifying you is
-  included. Answers are cached for 30 days.
+- **lrc.red.** The track's ISRC (the recording's public code) goes to
+  [lrc.red](https://lrc.red) first. When that finds nothing, the title and
+  artist go there, followed by a request for the matched recording by ISRC.
+  Nothing identifying you is included. Answers are cached for 30 days.
 - **NetEase Cloud Music.** A search phrase built from the artist and title,
   then the matched song id, go to
   [music.163.com](https://music.163.com). Nothing identifying you is

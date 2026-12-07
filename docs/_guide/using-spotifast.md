@@ -896,10 +896,12 @@ from logs and serialized settings when empty. Keep it out of source control,
 screenshots and any build you share. A build distributed to other people
 needs its own arrangement with Spicy Lyrics, such as an app template, rather
 than one shared key. Without a key, or when Spicy Lyrics has no sync for the
-song, Spotifast asks four community catalogues in turn: the
+song, Spotifast asks four community catalogues at once: the
 [AMLL TTML DB](https://github.com/amll-dev/amll-ttml-db), Unison, lrc.red and
 NetEase Cloud Music. Each can answer with word timing, line timing or plain
-words, and a miss or an outage moves on to the next. Spotify and LRCLIB answer
+words. Their answers are taken in that order of preference: the first one
+with timing wins and the rest are dropped, and a miss or an outage just counts
+as no answer. Spotify and LRCLIB answer
 when none of them has the song. Every source's answers are cached for 30 days
 and then discarded, and a temporary outage keeps the last answer readable.
 When a remote source answers, the end of the panel credits the provider and,
