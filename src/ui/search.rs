@@ -32,20 +32,28 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
     }
     ui.add_space(12.0);
     let pending = app.search.catalogue_pending || app.search.playlists_pending;
-    if pending {
+    // Nothing to show yet: skeleton rows hold the page's shape, so it never
+    // sits empty under a lone spinner. That includes an empty answer from
+    // one half of a split search while the other half is still on its way.
+    let waiting = match &app.search.results {
+        Loadable::Loading | Loadable::NotLoaded => true,
+        Loadable::Loaded(results) => pending && results.is_empty(),
+        Loadable::Failed(_) => false,
+    };
+    // Some results are up and more are coming: say so above them.
+    if pending && !waiting {
         widgets::loading_row(ui, &palette, app.locale);
     }
     if let Some(error) = app.search.error.clone() {
         widgets::error_row(ui, app, &error, None);
     }
+    if waiting {
+        widgets::skeleton_rows(ui, &palette, app.locale, 6);
+        return;
+    }
     let results = match &app.search.results {
         Loadable::Loaded(results) => results.clone(),
-        Loadable::Loading | Loadable::NotLoaded => {
-            if !pending {
-                widgets::skeleton_rows(ui, &palette, app.locale, 6);
-            }
-            return;
-        }
+        Loadable::Loading | Loadable::NotLoaded => return,
         Loadable::Failed(error) => {
             let error = error.clone();
             if app.search.error.is_none() {
@@ -54,7 +62,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
             return;
         }
     };
-    if results.is_empty() && (pending || app.search.error.is_some()) {
+    if results.is_empty() && app.search.error.is_some() {
         return;
     }
     if results.is_empty() {
