@@ -1017,6 +1017,8 @@ pub struct App {
     pending_pastes: Vec<PendingPaste>,
     /// Sidebar folders rolled up, by their rootlist ids.
     pub collapsed_folders: Vec<String>,
+    /// Lyrics timing set for single songs, saved with the session.
+    pub lyrics_track_offsets: crate::settings::TrackOffsets,
     /// A newer release than this build, once GitHub has said so.
     pub update: Option<crate::updates::Release>,
     last_update_check: Option<Instant>,
@@ -1648,6 +1650,7 @@ impl App {
             copied_songs: Vec::new(),
             pending_pastes: Vec::new(),
             collapsed_folders: session.collapsed_folders.clone(),
+            lyrics_track_offsets: session.lyrics_track_offsets.clone(),
             update: None,
             last_update_check: None,
             update_checking: false,
@@ -2039,6 +2042,16 @@ impl App {
                 linked.uri.clone(),
                 key.clone(),
             );
+        }
+        // Once a URI names its recording, `lyrics_offset_key` reads the
+        // recording, so the URI's own offset moves there with it, by
+        // `TrackOffsets::rekey`'s rules, whichever path learned the link.
+        if !self.lyrics_track_offsets.is_empty() {
+            let mut changed = self.lyrics_track_offsets.rekey(&track.uri, &key);
+            if let Some(linked) = &track.linked_from {
+                changed |= self.lyrics_track_offsets.rekey(&linked.uri, &key);
+            }
+            self.session_dirty |= changed;
         }
         if self.recording_saved(&key) {
             self.saved_recordings.insert(key);
@@ -2794,6 +2807,51 @@ impl App {
         } else {
             small.or(large)
         }
+    }
+
+    /// What `now`'s own lyrics offset is stored under: its recording
+    /// (ISRC), so every market's copy of it shares one, else its URI. The
+    /// recording is read from the cached track, or, once that is evicted,
+    /// from the URI's remembered recording, so a migrated offset still
+    /// applies.
+    pub fn lyrics_offset_key(&self, now: &NowPlaying) -> String {
+        now.id
+            .as_ref()
+            .and_then(|id| self.track_cache.get(id))
+            .and_then(|track| track.recording_key())
+            .or_else(|| self.track_recordings.get(&now.uri).cloned())
+            .unwrap_or_else(|| now.uri.clone())
+    }
+
+    /// Carries a song's lyrics offset from its URI to its recording when the
+    /// track that names the recording arrives, so a correction made before
+    /// it was known still applies. [`Self::lyrics_offset_key`] reads the
+    /// recording from then on.
+    fn rekey_lyrics_offset(&mut self, id: &str, track: &Track) {
+        let Some(recording) = track.recording_key() else {
+            return;
+        };
+        let mut uris = vec![format!("spotify:track:{id}")];
+        if !track.uri.is_empty() {
+            uris.push(track.uri.clone());
+        }
+        if let Some(now) = self.now_playing()
+            && now.id.as_deref() == Some(id)
+        {
+            uris.push(now.uri);
+        }
+        let mut changed = false;
+        for uri in uris {
+            changed |= self.lyrics_track_offsets.rekey(&uri, &recording);
+        }
+        if changed {
+            self.session_dirty = true;
+        }
+    }
+
+    /// `now`'s own lyrics offset, without the global one.
+    pub fn lyrics_track_offset_ms(&self, now: &NowPlaying) -> i32 {
+        self.lyrics_track_offsets.get(&self.lyrics_offset_key(now))
     }
 
     /// The colour to tint the interface with, from the playing art.
@@ -4729,6 +4787,10 @@ impl App {
         self.lyrics = Loadable::Loading;
         let local_file = self.local_file(&now.uri).map(std::path::Path::to_path_buf);
         let track_id = now.id.clone();
+        let isrc = track_id
+            .as_deref()
+            .and_then(|id| self.track_cache.get(id))
+            .and_then(|track| track.external_ids.isrc.clone());
         let spicy_lyrics_key = if self.settings.spicy_lyrics_key.trim().is_empty() {
             None
         } else {
@@ -4746,6 +4808,7 @@ impl App {
                 title: now.title,
                 album: now.album_name,
                 duration_ms: now.duration_ms,
+                isrc,
             },
             local_file,
             spicy_lyrics_key,
@@ -10169,6 +10232,7 @@ impl App {
                     Ok(track) => {
                         self.remember_track_recording(&track);
                         self.request_recording_candidates(&track);
+                        self.rekey_lyrics_offset(&id, &track);
                         if self.liked_songs.update_track(&track) {
                             self.sync_liked_songs();
                         }
@@ -10176,6 +10240,14 @@ impl App {
                             &format!("spotify:track:{id}"),
                             Some(PlayableItem::Track(track.clone())),
                         );
+                        // A relinked answer names another market's copy;
+                        // file it under that id too, so the copy that plays
+                        // finds its recording.
+                        if let Some(returned) = track.id.clone().filter(|returned| *returned != id)
+                        {
+                            self.track_cache.insert(returned.clone(), track.clone());
+                            self.track_used.insert(returned, Instant::now());
+                        }
                         self.track_cache.insert(id.clone(), track);
                         self.track_used.insert(id, Instant::now());
                     }
@@ -14152,6 +14224,10 @@ impl App {
                 self.settings.sidebar_grid = grid;
                 self.mark_settings_dirty();
             }
+            Action::SetLyricsTrackOffset { key, ms } => {
+                self.lyrics_track_offsets.set(&key, ms);
+                self.session_dirty = true;
+            }
             Action::ToggleLibraryFolder(id) => {
                 if self.collapsed_folders.contains(&id) {
                     self.collapsed_folders.retain(|held| held != &id);
@@ -15723,6 +15799,7 @@ impl App {
                 last_track: self.resume_track.clone(),
                 last_position_ms: self.resume_position_ms,
                 collapsed_folders: self.collapsed_folders.clone(),
+                lyrics_track_offsets: self.lyrics_track_offsets.clone(),
                 rootlist: self.rootlist_cache.clone(),
                 last_added_queue: if self.resume_queue.is_empty() {
                     self.manual_queue.clone()
@@ -37470,6 +37547,160 @@ mod tests {
                 .iter()
                 .any(|toast| toast.message.contains("Cannot open"))
         );
+    }
+
+    /// A lyrics offset set on a song before Spotify named its recording
+    /// moves to the recording, unless the recording already has its own.
+    #[test]
+    fn a_song_offset_follows_it_to_its_recording() {
+        // #given offsets set by URI, one song's recording already corrected
+        let mut app = headless_app();
+        app.lyrics_track_offsets.set("spotify:track:t1", 400);
+        app.lyrics_track_offsets.set("spotify:track:t2", 200);
+        app.lyrics_track_offsets.set("isrc:B", -300);
+        let track = |id: &str, isrc: &str| Track {
+            id: Some(id.into()),
+            uri: format!("spotify:track:{id}"),
+            external_ids: crate::api::models::ExternalIds {
+                isrc: Some(isrc.into()),
+            },
+            ..Track::default()
+        };
+
+        // #when Spotify names both recordings
+        app.handle_api(ApiResponse::Track {
+            id: "t1".into(),
+            result: Ok(track("t1", "A")),
+        });
+        app.handle_api(ApiResponse::Track {
+            id: "t2".into(),
+            result: Ok(track("t2", "B")),
+        });
+
+        // #then the first moved, and the recording's own correction stayed
+        assert_eq!(app.lyrics_track_offsets.get("isrc:A"), 400);
+        assert_eq!(app.lyrics_track_offsets.get("spotify:track:t1"), 0);
+        assert_eq!(app.lyrics_track_offsets.get("isrc:B"), -300);
+        assert_eq!(app.lyrics_track_offsets.get("spotify:track:t2"), 0);
+        assert!(app.session_dirty);
+    }
+
+    /// Any path that files a song under its recording, such as a playlist
+    /// page, carries the song's offset there too, from its own URI and the
+    /// one it was relinked from, so the correction does not drop out once
+    /// the offset is looked up by recording.
+    #[test]
+    fn a_song_offset_moves_wherever_its_recording_is_learned() {
+        // #given offsets set by URI on a song and on its relinked copy
+        let mut app = headless_app();
+        app.lyrics_track_offsets.set("spotify:track:p1", 300);
+        app.lyrics_track_offsets.set("spotify:track:old", -200);
+        app.lyrics_track_offsets.set("spotify:track:new", 100);
+
+        // #when a playlist row names their recordings
+        app.remember_track_recording(&Track {
+            id: Some("p1".into()),
+            uri: "spotify:track:p1".into(),
+            external_ids: crate::api::models::ExternalIds {
+                isrc: Some("P".into()),
+            },
+            ..Track::default()
+        });
+        app.remember_track_recording(&Track {
+            id: Some("new".into()),
+            uri: "spotify:track:new".into(),
+            linked_from: Some(crate::api::models::LinkedTrack {
+                id: Some("old".into()),
+                uri: "spotify:track:old".into(),
+            }),
+            external_ids: crate::api::models::ExternalIds {
+                isrc: Some("R".into()),
+            },
+            ..Track::default()
+        });
+
+        // #then each offset is kept by recording, the newer one winning
+        assert_eq!(app.lyrics_track_offsets.get("isrc:P"), 300);
+        assert_eq!(app.lyrics_track_offsets.get("isrc:R"), 100);
+        for uri in ["spotify:track:p1", "spotify:track:old", "spotify:track:new"] {
+            assert_eq!(app.lyrics_track_offsets.get(uri), 0, "{uri} moved");
+            assert!(app.track_recordings.contains_key(uri));
+        }
+        assert!(app.session_dirty);
+    }
+
+    /// A song's migrated offset still applies once its track has left the
+    /// cache, when another device plays it and only its URI is known.
+    #[test]
+    fn a_migrated_song_offset_outlives_its_cached_track() {
+        // #given an offset set by URI and moved to the recording
+        let mut app = headless_app();
+        app.lyrics_track_offsets.set("spotify:track:t1", 400);
+        app.handle_api(ApiResponse::Track {
+            id: "t1".into(),
+            result: Ok(Track {
+                id: Some("t1".into()),
+                uri: "spotify:track:t1".into(),
+                external_ids: crate::api::models::ExternalIds {
+                    isrc: Some("A".into()),
+                },
+                ..Track::default()
+            }),
+        });
+        assert_eq!(app.lyrics_track_offsets.get("isrc:A"), 400);
+
+        // #when the track is evicted and a phone plays the song
+        app.track_cache.remove("t1");
+        app.track_used.remove("t1");
+        app.remote = Some(RemoteSnapshot {
+            state: PlaybackState {
+                device: Some(Device {
+                    id: Some("phone".into()),
+                    ..Default::default()
+                }),
+                item: Some(PlayableItem::Track(Track {
+                    id: Some("t1".into()),
+                    uri: "spotify:track:t1".into(),
+                    ..Default::default()
+                })),
+                is_playing: true,
+                ..Default::default()
+            },
+            received_at: Instant::now(),
+        });
+
+        // #then the correction still applies
+        let now = app.now_playing().expect("the phone's song");
+        assert_eq!(now.uri, "spotify:track:t1");
+        assert_eq!(app.lyrics_offset_key(&now), "isrc:A");
+        assert_eq!(app.lyrics_track_offset_ms(&now), 400);
+    }
+
+    /// A relinked answer is cached under the id it names too, so the copy
+    /// that plays finds the offset migrated to its recording.
+    #[test]
+    fn a_relinked_track_is_cached_under_both_ids() {
+        // #given an offset set on the requested copy
+        let mut app = headless_app();
+        app.lyrics_track_offsets.set("spotify:track:asked", 250);
+
+        // #when Spotify answers with another market's copy
+        app.handle_api(ApiResponse::Track {
+            id: "asked".into(),
+            result: Ok(Track {
+                id: Some("served".into()),
+                uri: "spotify:track:served".into(),
+                external_ids: crate::api::models::ExternalIds {
+                    isrc: Some("R".into()),
+                },
+                ..Track::default()
+            }),
+        });
+
+        // #then both ids resolve to the recording
+        assert!(app.track_cache.contains_key("asked"));
+        assert!(app.track_cache.contains_key("served"));
+        assert_eq!(app.lyrics_track_offsets.get("isrc:R"), 250);
     }
 
     /// A link to something the app has no page for is refused with a word,

@@ -1,5 +1,6 @@
 //! The now-playing bar along the bottom of the window.
 
+use super::lyrics::transport::animated;
 use egui::{Align, Color32, Frame, Layout, Margin, Rect, Sense, UiBuilder, Vec2, pos2, vec2};
 
 use crate::app::{App, NowPlaying};
@@ -310,6 +311,13 @@ fn now_playing_block(
     );
     text_ui.set_clip_rect(info_rect.intersect(ui.clip_rect()));
     text_ui.spacing_mut().item_spacing.y = 2.0;
+    let arrival = super::lyrics::Arrival::begin(
+        ui,
+        ui.id().with("bar-song-arrival"),
+        &now.uri,
+        app.motion.reduced(),
+    );
+    text_ui.multiply_opacity(arrival.shown());
     let title_response = theme::link(&mut text_ui, &now.title, theme::medium(14.0), palette.text)
         .interact(drag_sense);
     if title_response.clicked() {
@@ -351,6 +359,7 @@ fn now_playing_block(
             }
         }
     });
+    arrival.end(&text_ui);
     if responses
         .iter()
         .any(|response| response.drag_started_by(egui::PointerButton::Primary))
@@ -583,14 +592,23 @@ fn transport(app: &mut App, ui: &mut egui::Ui, now: Option<&NowPlaying>, region:
         app.actions.push(Action::ToggleShuffle);
     }
 
+    let reduced = app.motion.reduced();
     let mut cell = centered(ui, slot(widths[1]));
-    if theme::icon_button(
+    if animated(
         &mut cell,
-        Icon::SkipBackFilled,
-        18.0,
-        dim,
-        palette.text,
-        &gettext(app.locale, "Previous"),
+        egui::Id::new("bar-previous"),
+        reduced,
+        Some(-1.0),
+        |ui| {
+            theme::icon_button(
+                ui,
+                Icon::SkipBackFilled,
+                18.0,
+                dim,
+                palette.text,
+                &gettext(app.locale, "Previous"),
+            )
+        },
     )
     .clicked()
     {
@@ -619,19 +637,21 @@ fn transport(app: &mut App, ui: &mut egui::Ui, now: Option<&NowPlaying>, region:
             palette.text
         };
         let mut cell = centered(ui, disc);
-        if theme::circle_button(
-            &mut cell,
-            icon,
-            36.0,
-            palette.text,
-            hover,
-            palette.window,
-            &if playing {
-                gettext(app.locale, "Pause")
-            } else {
-                gettext(app.locale, "Play")
-            },
-        )
+        if animated(&mut cell, egui::Id::new("bar-play"), reduced, None, |ui| {
+            theme::circle_button(
+                ui,
+                icon,
+                36.0,
+                palette.text,
+                hover,
+                palette.window,
+                &if playing {
+                    gettext(app.locale, "Pause")
+                } else {
+                    gettext(app.locale, "Play")
+                },
+            )
+        })
         .clicked()
         {
             app.actions.push(Action::TogglePlay);
@@ -639,13 +659,21 @@ fn transport(app: &mut App, ui: &mut egui::Ui, now: Option<&NowPlaying>, region:
     }
 
     let mut cell = centered(ui, slot(widths[3]));
-    if theme::icon_button(
+    if animated(
         &mut cell,
-        Icon::SkipForwardFilled,
-        18.0,
-        dim,
-        palette.text,
-        &gettext(app.locale, "Next"),
+        egui::Id::new("bar-next"),
+        reduced,
+        Some(1.0),
+        |ui| {
+            theme::icon_button(
+                ui,
+                Icon::SkipForwardFilled,
+                18.0,
+                dim,
+                palette.text,
+                &gettext(app.locale, "Next"),
+            )
+        },
     )
     .clicked()
     {

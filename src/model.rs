@@ -1185,6 +1185,12 @@ pub enum Action {
     Previous,
     Seek(u32),
     SeekBy(i64),
+    /// Sets one song's lyrics timing offset, by its recording key; zero
+    /// forgets it.
+    SetLyricsTrackOffset {
+        key: String,
+        ms: i32,
+    },
     SetVolume(u8),
     /// Preview volume locally during a drag; send it to Spotify on release.
     PreviewVolume(u8),

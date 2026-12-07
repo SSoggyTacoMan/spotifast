@@ -177,26 +177,59 @@ fn convert(
             return Vec::new();
         }
         let line_timed = kind == Kind::Syllable;
-        return vec![TLine {
-            words: vec![Word {
-                text: line.text.clone(),
-                start,
-                end,
-                glued: false,
-                letters: Vec::new(),
-            }],
+        // A line-synced source writes its backing vocal as a closing bracket;
+        // it stacks under the lead at the line's own time. Static lyrics have
+        // no stage to stack on and keep the line whole.
+        let (lead_text, backing) = match backing_start(&line.text).filter(|_| kind != Kind::Static)
+        {
+            Some(at) => (line.text[..at].trim_end(), Some(line.text[at..].trim())),
+            None => (line.text.as_str(), None),
+        };
+        let single = |text: &str| Word {
+            text: text.to_string(),
+            start,
+            end,
+            glued: false,
+            letters: Vec::new(),
+        };
+        let mut out = vec![TLine {
+            words: vec![single(lead_text)],
             start,
             end,
             role: Role::Lead,
             group,
             opposite: line.opposite_aligned,
             line_timed,
-            text: line.text.clone(),
+            text: lead_text.to_string(),
             notes,
         }];
+        if let Some(backing) = backing {
+            out.push(TLine {
+                words: vec![single(backing)],
+                start,
+                end,
+                role: Role::Background,
+                group,
+                opposite: line.opposite_aligned,
+                line_timed,
+                text: String::new(),
+                notes: Vec::new(),
+            });
+        }
+        return out;
     }
-    let words = words_of(&line.syllables);
-    let background = words_of(&line.background);
+    let mut words = words_of(&line.syllables);
+    let mut background = words_of(&line.background);
+    let mut text = line.text.clone();
+    if background.is_empty()
+        && let Some(split) = backing_word(&words)
+    {
+        background = words.split_off(split);
+        background[0].glued = false;
+        if let Some(at) = backing_start(&text) {
+            text.truncate(text[..at].trim_end().len());
+        }
+    }
     let words_end = words.iter().map(|w| w.end).fold(f64::MIN, f64::max);
     let mut lead_start = words.iter().map(|w| w.start).fold(start, f64::min);
     let mut lead_end = line
@@ -214,7 +247,7 @@ fn convert(
         lead_end = lead_end.max(lead_start);
     }
     let mut out = vec![TLine {
-        text: line.text.clone(),
+        text,
         words,
         start: lead_start,
         end: lead_end.max(lead_start),
@@ -238,6 +271,57 @@ fn convert(
         });
     }
     out
+}
+
+/// Where the bracket that closes `text` opens, when it holds an answering
+/// vocal sung under the line: `I'm patient (so patient)`.
+///
+/// Walked back from the end counting depth, so a nested pair does not split
+/// the line at the inner bracket. A line that is bracketed whole is already a
+/// backing line with no lead to hang under, and a bracket with no letters in
+/// it is punctuation, so both stay as they are. The brackets stay on the text:
+/// they are what the source published, and the smaller line under the lead
+/// says "answer" either way. The idea comes from BitChord's `BackgroundVocals`.
+fn backing_start(text: &str) -> Option<usize> {
+    let text = text.trim_end();
+    if !text.ends_with(')') {
+        return None;
+    }
+    let mut depth = 0usize;
+    for (at, ch) in text.char_indices().rev() {
+        match ch {
+            ')' => depth += 1,
+            '(' => {
+                depth = depth.checked_sub(1)?;
+                if depth == 0 {
+                    let lead = text[..at].trim_end();
+                    let backing = &text[at..];
+                    let worded = |s: &str| s.chars().any(char::is_alphanumeric);
+                    return (worded(lead) && worded(backing)).then_some(at);
+                }
+            }
+            _ => {}
+        }
+    }
+    None
+}
+
+/// The first word of a word-synced line's closing backing bracket, when the
+/// bracket opens on a word boundary; one opening mid-word (`wait(ing)`) has
+/// no timing of its own to hand the backing line.
+fn backing_word(words: &[Word]) -> Option<usize> {
+    let mut joined = String::new();
+    let mut starts = Vec::with_capacity(words.len());
+    for word in words {
+        if !joined.is_empty() && !word.glued {
+            joined.push(' ');
+        }
+        starts.push((joined.len(), word.glued));
+        joined.push_str(&word.text);
+    }
+    let at = backing_start(&joined)?;
+    let index = starts.iter().position(|&(start, _)| start == at)?;
+    (index > 0 && !starts[index].1).then_some(index)
 }
 
 /// Syllables as words: `part_of_word` on a syllable glues the next one to it.
@@ -613,6 +697,82 @@ mod tests {
             "the lead covers its background"
         );
         assert_eq!(timeline.lines[1].words[0].end, 5_900.0);
+    }
+
+    #[test]
+    fn a_closing_bracket_becomes_a_backing_line_in_line_synced_lyrics() {
+        let lines = vec![
+            Line::new(Some(1_000), "I'm foolishly patient (foolishly patient)"),
+            Line::new(Some(4_000), "Next"),
+        ];
+        let timeline = Timeline::build(&lyrics(lines), options());
+        let first: Vec<(Role, String)> = timeline.lines[..2]
+            .iter()
+            .map(|l| (l.role, l.words[0].text.clone()))
+            .collect();
+        assert_eq!(
+            first,
+            [
+                (Role::Lead, "I'm foolishly patient".to_string()),
+                (Role::Background, "(foolishly patient)".to_string()),
+            ]
+        );
+        assert_eq!(timeline.lines[1].start, 1_000.0);
+        assert_eq!(timeline.lines[1].end, 4_000.0);
+    }
+
+    #[test]
+    fn brackets_that_are_not_a_backing_vocal_stay_on_the_line() {
+        for text in [
+            "(whole line in brackets)",
+            "Say it (!)",
+            "Mid (bracket) line",
+            "Unbalanced)",
+        ] {
+            let timeline = Timeline::build(&lyrics(vec![Line::new(Some(0), text)]), options());
+            assert_eq!(timeline.lines.len(), 1, "{text}");
+            assert_eq!(timeline.lines[0].words[0].text, text);
+        }
+        // A nested pair splits at the outer bracket.
+        let timeline =
+            Timeline::build(&lyrics(vec![Line::new(Some(0), "Go (go (go))")]), options());
+        assert_eq!(timeline.lines[1].words[0].text, "(go (go))");
+    }
+
+    #[test]
+    fn a_word_synced_backing_bracket_keeps_its_own_timing() {
+        let line = Line {
+            at_ms: Some(0),
+            text: "Stay (stay)".into(),
+            syllables: vec![syl("Stay", 0, 500, false), syl("(stay)", 600, 1_000, false)],
+            ..Line::default()
+        };
+        let timeline = Timeline::build(&lyrics(vec![line]), options());
+        let lead = timeline
+            .lines
+            .iter()
+            .find(|l| l.role == Role::Lead)
+            .expect("lead");
+        let backing = timeline
+            .lines
+            .iter()
+            .find(|l| l.role == Role::Background)
+            .expect("backing");
+        assert_eq!(lead.text, "Stay");
+        assert_eq!(lead.words.len(), 1);
+        assert_eq!((backing.start, backing.end), (600.0, 1_000.0));
+    }
+
+    #[test]
+    fn a_bracket_opening_mid_word_is_not_split() {
+        let line = Line {
+            at_ms: Some(0),
+            text: "Wait(ing)".into(),
+            syllables: vec![syl("Wait", 0, 300, true), syl("(ing)", 300, 600, false)],
+            ..Line::default()
+        };
+        let timeline = Timeline::build(&lyrics(vec![line]), options());
+        assert!(timeline.lines.iter().all(|l| l.role != Role::Background));
     }
 
     #[test]

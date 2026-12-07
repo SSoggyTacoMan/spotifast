@@ -104,6 +104,9 @@ pub struct Batch {
     /// The lyrics area, for the mask: outer and inner fade distances in
     /// points from its top and bottom.
     mask: Option<(Rect, f32, f32)>,
+    /// Where shadows divide into the ones above and the ones below; see
+    /// [`Batch::split`].
+    split: Option<f32>,
     /// Where the meshes go back for the next frame instead of being dropped.
     pool: Option<BatchPool>,
 }
@@ -126,7 +129,7 @@ impl Batch {
                 bounds: Rect::NOTHING,
                 ..Mesh::default()
             },
-            shadows: (0..SIGMAS.len())
+            shadows: (0..SIGMAS.len() * 2)
                 .map(|_| Mesh {
                     bounds: Rect::NOTHING,
                     ..Mesh::default()
@@ -135,6 +138,7 @@ impl Batch {
             atlas: [1.0, 1.0],
             ppp: 1.0,
             mask: None,
+            split: None,
             pool: None,
         }
     }
@@ -150,6 +154,7 @@ impl Batch {
         batch.atlas = [w.max(1) as f32, h.max(1) as f32];
         batch.ppp = ctx.pixels_per_point();
         batch.mask = None;
+        batch.split = None;
         batch.pool = Some(pool);
         batch
     }
@@ -162,12 +167,24 @@ impl Batch {
             mesh.bounds = Rect::NOTHING;
         }
         self.mask = None;
+        self.split = None;
     }
 
     /// Fades the lyrics out over `inner` points from the area's top and
     /// bottom, fully gone in the outer `outer`.
     pub fn mask(&mut self, rect: Rect, outer: f32, inner: f32) {
         self.mask = Some((rect, outer, inner));
+    }
+
+    /// Blurs the shadows above `y` apart from the ones below it.
+    ///
+    /// Distance blur is symmetric about the line being sung, so one blur
+    /// radius holds a line above it and a line below it, and a single pass
+    /// for both blurs everything between them as well. Split at the sung
+    /// line, each pass covers its own line: the blur's fill work drops to a
+    /// fraction, and the picture is the same.
+    pub fn split(&mut self, y: f32) {
+        self.split = Some(y);
     }
 
     /// Adds a galley's glyphs, its top-left at `origin` before `transform`.
@@ -234,7 +251,10 @@ impl Batch {
                     }
                 };
                 if let Some((alpha, radius)) = shadow {
-                    let index = bucket(radius / 2.0 * self.ppp);
+                    let below = self
+                        .split
+                        .is_some_and(|split| (transform * local(quad[0])).y > split);
+                    let index = bucket(radius / 2.0 * self.ppp) + usize::from(below) * SIGMAS.len();
                     let solid = Fill::Solid(alpha.min(1.0));
                     self.shadows[index].extend(quad.map(|q| make(q, solid)));
                 }
@@ -439,26 +459,64 @@ void main() {
 }
 ";
 
+/// One direction of the separable Gaussian. The kernel comes from
+/// [`kernel`]: the centre tap, then pairs of texels read as one bilinear tap
+/// each side, so a pixel reads half as many texels and computes no weights.
 const BLUR_FS: &str = r"
 uniform sampler2D u_source;
 uniform vec2 u_step;
-uniform float u_sigma;
+uniform float u_offsets[25];
+uniform float u_weights[25];
+uniform int u_count;
 VIN vec2 v_uv;
 void main() {
-    float sum = 0.0;
-    float weights = 0.0;
-    int reach = int(ceil(u_sigma * 3.0));
-    for (int i = -48; i <= 48; i++) {
-        if (i > reach) break;
-        if (i < -reach) continue;
-        float x = float(i);
-        float w = exp(-x * x / (2.0 * u_sigma * u_sigma));
-        sum += TEX(u_source, v_uv + u_step * x).a * w;
-        weights += w;
+    float sum = TEX(u_source, v_uv).a * u_weights[0];
+    for (int i = 1; i < 25; i++) {
+        if (i >= u_count) break;
+        vec2 d = u_step * u_offsets[i];
+        sum += (TEX(u_source, v_uv + d).a + TEX(u_source, v_uv - d).a) * u_weights[i];
     }
-    FRAG = vec4(sum / weights);
+    FRAG = vec4(sum);
 }
 ";
+
+/// Taps in [`BLUR_FS`]'s kernel: the centre and up to 24 linear pairs, which
+/// covers the 48-texel reach of the widest bucket.
+const KERNEL_TAPS: usize = 25;
+
+/// A Gaussian of `sigma` texels out to three sigmas, as offsets and weights
+/// for [`BLUR_FS`]: index 0 is the centre texel, and each later entry merges
+/// texels `k` and `k + 1` into one tap placed between them by weight, which
+/// a linearly filtered read returns exactly. The weights are normalized, so
+/// a flat input stays flat. Returns how many entries are used.
+fn kernel(sigma: f32) -> ([f32; KERNEL_TAPS], [f32; KERNEL_TAPS], usize) {
+    let sigma = sigma.max(0.01);
+    let reach = ((sigma * 3.0).ceil() as usize).min((KERNEL_TAPS - 1) * 2);
+    let weight = |x: usize| {
+        let x = x as f32;
+        (-x * x / (2.0 * sigma * sigma)).exp()
+    };
+    let mut offsets = [0.0; KERNEL_TAPS];
+    let mut weights = [0.0; KERNEL_TAPS];
+    weights[0] = weight(0);
+    let mut total = weights[0];
+    let mut count = 1;
+    let mut k = 1;
+    while k <= reach {
+        let w1 = weight(k);
+        let w2 = if k < reach { weight(k + 1) } else { 0.0 };
+        let w = w1 + w2;
+        offsets[count] = (k as f32 * w1 + (k + 1) as f32 * w2) / w;
+        weights[count] = w;
+        total += 2.0 * w;
+        count += 1;
+        k += 2;
+    }
+    for w in &mut weights[..count] {
+        *w /= total;
+    }
+    (offsets, weights, count)
+}
 
 const BLIT_FS: &str = r"
 uniform sampler2D u_source;
@@ -959,7 +1017,7 @@ impl Renderer {
                 if mesh.vertices.is_empty() {
                     continue;
                 }
-                let sigma_px = SIGMAS[index];
+                let sigma_px = SIGMAS[index % SIGMAS.len()];
                 let scale = if sigma_px < 2.5 {
                     1
                 } else if sigma_px < 6.0 {
@@ -1030,6 +1088,19 @@ impl Renderer {
                 // Across, into the second buffer.
                 gl.bind_framebuffer(glow::FRAMEBUFFER, Some(self.targets[b].framebuffer));
                 self.bind_quad(self.blur);
+                let (offsets, weights, taps) = kernel(sigma);
+                gl.uniform_1_f32_slice(
+                    gl.get_uniform_location(self.blur, "u_offsets").as_ref(),
+                    &offsets,
+                );
+                gl.uniform_1_f32_slice(
+                    gl.get_uniform_location(self.blur, "u_weights").as_ref(),
+                    &weights,
+                );
+                gl.uniform_1_i32(
+                    gl.get_uniform_location(self.blur, "u_count").as_ref(),
+                    taps as i32,
+                );
                 gl.disable(glow::BLEND);
                 gl.active_texture(glow::TEXTURE0);
                 gl.bind_texture(glow::TEXTURE_2D, Some(self.targets[a].texture));
@@ -1039,10 +1110,7 @@ impl Renderer {
                     1.0 / size.0 as f32,
                     0.0,
                 );
-                gl.uniform_1_f32(
-                    gl.get_uniform_location(self.blur, "u_sigma").as_ref(),
-                    sigma.max(0.01),
-                );
+
                 gl.draw_arrays(glow::TRIANGLE_STRIP, 0, 4);
                 // Down, back into the first buffer. The second pass runs at
                 // the buffer's own resolution; doing it while upscaling to
@@ -1055,10 +1123,7 @@ impl Renderer {
                     0.0,
                     1.0 / size.1 as f32,
                 );
-                gl.uniform_1_f32(
-                    gl.get_uniform_location(self.blur, "u_sigma").as_ref(),
-                    sigma.max(0.01),
-                );
+
                 gl.draw_arrays(glow::TRIANGLE_STRIP, 0, 4);
                 // Onto the screen, one bilinear tap per pixel.
                 gl.enable(glow::BLEND);
@@ -1229,6 +1294,52 @@ fn bytes_of<T: Copy>(items: &[T]) -> &[u8] {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The per-texel Gaussian the shader used to compute, for comparison.
+    fn texel_kernel(sigma: f32) -> Vec<f32> {
+        let reach = (sigma * 3.0).ceil() as i32;
+        let raw: Vec<f32> = (-reach..=reach)
+            .map(|x| (-(x * x) as f32 / (2.0 * sigma * sigma)).exp())
+            .collect();
+        let total: f32 = raw.iter().sum();
+        raw.into_iter().map(|w| w / total).collect()
+    }
+
+    #[test]
+    fn the_linear_kernel_matches_the_texel_kernel() {
+        for &sigma_px in &SIGMAS {
+            for scale in [1.0, 2.0, 4.0] {
+                let sigma = sigma_px / scale;
+                let (offsets, weights, taps) = kernel(sigma);
+                let total = weights[0] + 2.0 * weights[1..taps].iter().sum::<f32>();
+                assert!(
+                    (total - 1.0).abs() < 1e-5,
+                    "sigma {sigma}: weights sum to {total}"
+                );
+                // Spread each linear tap back onto its two texels the way a
+                // bilinear read does, and compare with the texel kernel.
+                let texels = texel_kernel(sigma);
+                let reach = (texels.len() - 1) / 2;
+                let mut rebuilt = vec![0.0f32; reach + 2];
+                rebuilt[0] = weights[0];
+                for i in 1..taps {
+                    let left = offsets[i].floor() as usize;
+                    let frac = offsets[i] - left as f32;
+                    rebuilt[left] += weights[i] * (1.0 - frac);
+                    rebuilt[left + 1] += weights[i] * frac;
+                }
+                for x in 0..=reach {
+                    let expected = texels[reach + x];
+                    assert!(
+                        (rebuilt[x] - expected).abs() < 1e-5,
+                        "sigma {sigma}, texel {x}: {} vs {expected}",
+                        rebuilt[x]
+                    );
+                }
+                assert!(taps <= KERNEL_TAPS);
+            }
+        }
+    }
 
     #[test]
     fn blur_buckets_cover_every_radius() {

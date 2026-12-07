@@ -56,6 +56,10 @@ pub struct Query {
     pub title: String,
     pub album: String,
     pub duration_ms: u32,
+    /// The recording's ISRC, when Spotify gave one. A single and its album
+    /// cut share a name and nearly a length but not always the words; an
+    /// ISRC names one recording, so a catalogue filed by it is asked first.
+    pub isrc: Option<String>,
 }
 
 /// One timed piece of a line, usually a syllable or a whole word.
@@ -1092,6 +1096,7 @@ mod tests {
             title: "Song".into(),
             album: "Album".into(),
             duration_ms: 120_000,
+            isrc: None,
         }
     }
 
@@ -1319,6 +1324,18 @@ mod tests {
         assert!(!loose_match("", "Else"));
     }
 
+    /// Folding keeps the letters of every script, so names outside Latin
+    /// are compared, not reduced to nothing and matched to anything. The
+    /// case comes from BitChord's `ArtistCredits.kt`.
+    #[test]
+    fn names_in_other_scripts_are_compared_letter_by_letter() {
+        assert!(!loose_match("Мата", "Мета"));
+        assert!(loose_match("МАТА", "мата"));
+        assert!(!loose_match("中島美嘉", "宇多田ヒカル"));
+        assert!(loose_match("中島美嘉", "中島美嘉"));
+        assert!(!loose_match("Мата", "Rosewood"));
+    }
+
     fn record(track: &str, artist: &str, duration: f64, synced: bool) -> Record {
         Record {
             track_name: track.into(),
@@ -1337,6 +1354,7 @@ mod tests {
             title: "Song".into(),
             album: String::new(),
             duration_ms: 200_000,
+            isrc: None,
         };
         let picked = pick(
             vec![

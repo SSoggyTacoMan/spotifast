@@ -10,6 +10,7 @@ use crate::i18n::{Locale, gettext};
 use crate::model::{Action, DragTrack, Loadable, QueueTab, RowContext};
 use crate::theme::{self, Icon};
 
+use super::lyrics::glide::Glide;
 use super::widgets::{self, TrackRow};
 
 pub fn page(app: &mut App, ui: &mut egui::Ui) {
@@ -525,6 +526,7 @@ fn contents(app: &mut App, ui: &mut egui::Ui, compact: bool) {
                 (row >= 0.0).then(|| (row.round() as usize).min(queued_len))
             })
             .flatten();
+        let mut glide = Glide::begin(ui, ui.id().with("queue-glide"), app.motion.reduced());
         widgets::virtual_rows(ui, queued_len, row_height + gap, |ui, index| {
             let width = ui.available_width();
             let shift = ui.ctx().animate_value_with_time(
@@ -536,9 +538,19 @@ fn contents(app: &mut App, ui: &mut egui::Ui, compact: bool) {
                 },
                 crate::motion::seconds(ui.ctx(), 0.12),
             );
-            queue_row(app, ui, index, compact, shift);
+            let placed = app
+                .queue
+                .get()
+                .and_then(|queue| glide_key(&queue.queue, index))
+                .map(|key| glide.row(&key, index, row_height + gap));
+            // Placed before drawing, so the row's click targets follow the
+            // glide as well as its paint.
+            Glide::place(ui, placed.as_ref(), |ui| {
+                queue_row(app, ui, index, compact, shift);
+            });
             ui.allocate_space(egui::vec2(width, gap));
         });
+        glide.end(ui);
         if let Some(slot) = move_slot {
             let y = list_top + slot as f32 * (row_height + gap);
             ui.painter().hline(
@@ -597,9 +609,18 @@ fn contents(app: &mut App, ui: &mut egui::Ui, compact: bool) {
             palette.text,
         );
         ui.add_space(4.0);
+        let mut glide = Glide::begin(ui, ui.id().with("next-up-glide"), app.motion.reduced());
         widgets::virtual_rows(ui, queue_len - queued_len, row_height, |ui, index| {
-            queue_row(app, ui, queued_len + index, compact, 0.0);
+            let placed = app
+                .queue
+                .get()
+                .and_then(|queue| glide_key(&queue.queue, queued_len + index))
+                .map(|key| glide.row(&key, index, row_height));
+            Glide::place(ui, placed.as_ref(), |ui| {
+                queue_row(app, ui, queued_len + index, compact, 0.0);
+            });
         });
+        glide.end(ui);
     }
 }
 
@@ -739,6 +760,19 @@ fn recents_contents(app: &mut App, ui: &mut egui::Ui) {
 /// One row of the queue, numbered and indexed by its place in the whole
 /// queue, whichever section it sits in. `shift` parts rows around the slot
 /// a dragged row would land in, in the "Playing next" section only.
+/// The glide key of the queued song at `index`: its URI and which copy of it
+/// this is, counted from the top of the queue. The rows are virtualized, so
+/// counting only the rows drawn would renumber a song queued twice whenever
+/// its first copy scrolled out of view.
+fn glide_key(queue: &[PlayableItem], index: usize) -> Option<String> {
+    let uri = queue.get(index)?.uri();
+    let copy = queue[..index]
+        .iter()
+        .filter(|item| item.uri() == uri)
+        .count();
+    Some(format!("{uri}@{copy}"))
+}
+
 fn queue_row(app: &mut App, ui: &mut egui::Ui, index: usize, compact: bool, shift: f32) {
     let Some(item) = app
         .queue
@@ -771,4 +805,27 @@ fn queue_row(app: &mut App, ui: &mut egui::Ui, index: usize, compact: bool, shif
             position: None,
         },
     );
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::api::models::Track;
+
+    fn song(uri: &str) -> PlayableItem {
+        PlayableItem::Track(Track {
+            uri: uri.to_string(),
+            ..Default::default()
+        })
+    }
+
+    #[test]
+    fn a_song_queued_twice_keeps_one_glide_key_per_copy() {
+        let queue = [song("a"), song("b"), song("a")];
+        assert_eq!(glide_key(&queue, 0).as_deref(), Some("a@0"));
+        assert_eq!(glide_key(&queue, 1).as_deref(), Some("b@0"));
+        // Counted from the top of the queue, not from the rows on screen.
+        assert_eq!(glide_key(&queue, 2).as_deref(), Some("a@1"));
+        assert_eq!(glide_key(&queue, 3), None);
+    }
 }

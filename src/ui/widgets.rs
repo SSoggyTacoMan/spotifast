@@ -330,16 +330,306 @@ pub fn paint_vertical_gradient(ui: &Ui, rect: Rect, top: Color32, bottom: Color3
     ui.painter().add(vertical_gradient(rect, top, bottom));
 }
 
+/// Smootherstep, `6t⁵ − 15t⁴ + 10t³`, for a fade across `t` in 0..1.
+///
+/// Its slope and curvature are zero at both ends, so a fade drawn along it
+/// eases out of nothing and settles into nothing: there is no line where it
+/// starts or finishes. A straight ramp turns a corner at both ends, and the
+/// eye picks those corners out as edges. The idea comes from BitChord's
+/// `FadeCurve.kt`.
+pub fn smoother_step(t: f32) -> f32 {
+    let t = t.clamp(0.0, 1.0);
+    t * t * t * (t * (t * 6.0 - 15.0) + 10.0)
+}
+
+/// How many stops a fade is cut into: enough that the straight spans the
+/// graphics card interpolates between them neither band over a near-flat
+/// colour nor show the curve as facets over a tall fade.
+pub const FADE_STOPS: usize = 16;
+
+/// `a` to `b` by `t`, channel by channel. Both are premultiplied, and so is
+/// any mix of them, the same mix the graphics card makes between vertices.
+fn mix(a: Color32, b: Color32, t: f32) -> Color32 {
+    let channel = |x: u8, y: u8| (f32::from(x) + (f32::from(y) - f32::from(x)) * t).round() as u8;
+    Color32::from_rgba_premultiplied(
+        channel(a.r(), b.r()),
+        channel(a.g(), b.g()),
+        channel(a.b(), b.b()),
+        channel(a.a(), b.a()),
+    )
+}
+
 /// A gradient shape whose bounds can be set after laying out its content.
+///
+/// It runs from `top` to `bottom` along [`smoother_step`] in [`FADE_STOPS`]
+/// stops, so the fade has no visible start or end line and does not band.
+/// The idea comes from BitChord's `BottomFadeScrim.kt`.
 pub fn vertical_gradient(rect: Rect, top: Color32, bottom: Color32) -> egui::Shape {
     let mut mesh = egui::Mesh::default();
-    mesh.colored_vertex(rect.left_top(), top);
-    mesh.colored_vertex(rect.right_top(), top);
-    mesh.colored_vertex(rect.right_bottom(), bottom);
-    mesh.colored_vertex(rect.left_bottom(), bottom);
-    mesh.add_triangle(0, 1, 2);
-    mesh.add_triangle(0, 2, 3);
+    if top == bottom {
+        mesh.colored_vertex(rect.left_top(), top);
+        mesh.colored_vertex(rect.right_top(), top);
+        mesh.colored_vertex(rect.right_bottom(), bottom);
+        mesh.colored_vertex(rect.left_bottom(), bottom);
+        mesh.add_triangle(0, 1, 2);
+        mesh.add_triangle(0, 2, 3);
+        return egui::Shape::mesh(mesh);
+    }
+    for (stop, t) in fade_stops().enumerate() {
+        let y = egui::lerp(rect.top()..=rect.bottom(), t);
+        let colour = mix(top, bottom, smoother_step(t));
+        mesh.colored_vertex(pos2(rect.left(), y), colour);
+        mesh.colored_vertex(pos2(rect.right(), y), colour);
+        if stop > 0 {
+            let i = (stop as u32) * 2;
+            mesh.add_triangle(i - 2, i - 1, i + 1);
+            mesh.add_triangle(i - 2, i + 1, i);
+        }
+    }
     egui::Shape::mesh(mesh)
+}
+
+/// Where along a fade its stops sit, 0 to 1.
+fn fade_stops() -> impl Iterator<Item = f32> {
+    (0..FADE_STOPS).map(|stop| stop as f32 / (FADE_STOPS - 1) as f32)
+}
+
+/// A choice of one among `labels`: a pill track with the chosen segment a
+/// pill that slides between the others, Apple's segmented control. Segments
+/// share the width evenly, each as wide as the widest label needs. Returns
+/// the segment clicked, if any. Reduced motion moves the pill at once. The
+/// idea comes from BitChord's `PillSegmentedControl.kt`.
+pub fn segmented(
+    ui: &mut Ui,
+    palette: &Palette,
+    id: egui::Id,
+    labels: &[String],
+    selected: Option<usize>,
+    reduced: bool,
+) -> Option<usize> {
+    const PAD: f32 = 12.0;
+    const INSET: f32 = 3.0;
+    let font = theme::medium(13.0);
+    let galleys: Vec<_> = labels
+        .iter()
+        .map(|label| crate::bidi::layout_line(ui.painter(), label, font.clone(), palette.text))
+        .collect();
+    let widest = galleys.iter().map(|g| g.size().x).fold(0.0, f32::max);
+    let line = galleys.iter().map(|g| g.size().y).fold(0.0, f32::max);
+    let segment = vec2(widest + 2.0 * PAD, line + 14.0);
+    let size = vec2(segment.x * labels.len() as f32, segment.y) + Vec2::splat(2.0 * INSET);
+    let (rect, _) = ui.allocate_exact_size(size, Sense::hover());
+    let inner = rect.shrink(INSET);
+    let mut clicked = None;
+    let mut hovered = None;
+    let mut focused = None;
+    let segments: Vec<Rect> = (0..labels.len())
+        .map(|i| {
+            Rect::from_min_size(
+                inner.min + vec2(segment.x * i as f32, 0.0),
+                vec2(segment.x, inner.height()),
+            )
+        })
+        .collect();
+    for (i, (segment_rect, label)) in segments.iter().zip(labels).enumerate() {
+        let response = ui.interact(*segment_rect, id.with(i), Sense::click());
+        response.widget_info(|| {
+            egui::WidgetInfo::selected(
+                egui::WidgetType::RadioButton,
+                ui.is_enabled(),
+                Some(i) == selected,
+                label,
+            )
+        });
+        if response.hovered() {
+            hovered = Some(i);
+        }
+        if response.has_focus() {
+            focused = Some(i);
+        }
+        if response.gained_focus() {
+            response.scroll_to_me(None);
+        }
+        if response.clicked() && Some(i) != selected {
+            clicked = Some(i);
+        }
+    }
+    if !ui.is_rect_visible(rect) {
+        return clicked;
+    }
+    let target = selected
+        .and_then(|i| segments.get(i))
+        .map_or(inner.left(), |r| r.left());
+    let x = if reduced {
+        ui.ctx()
+            .animate_value_with_time(id.with("pill"), target, 0.0)
+    } else {
+        ui.ctx()
+            .animate_value_with_time(id.with("pill"), target, 0.22)
+    };
+    let painter = ui.painter();
+    painter.add(super::shape::filled(
+        rect,
+        rect.height() / 2.0,
+        palette.surface,
+    ));
+    if let Some(i) = hovered.filter(|i| Some(*i) != selected) {
+        painter.add(super::shape::filled(
+            segments[i],
+            segments[i].height() / 2.0,
+            palette.surface_hover,
+        ));
+    }
+    let pill = Rect::from_min_size(pos2(x, inner.top()), vec2(segment.x, inner.height()));
+    let lit = if selected.is_some() { 1.0 } else { 0.0 };
+    if selected.is_some() {
+        painter.add(super::shape::filled(
+            pill,
+            pill.height() / 2.0,
+            palette.text,
+        ));
+    }
+    for (segment_rect, galley) in segments.iter().zip(galleys) {
+        // Lit by how much of the pill sits under the label.
+        let under = lit * (segment.x - (segment_rect.left() - x).abs()).max(0.0) / segment.x;
+        let colour = palette.text.lerp_to_gamma(palette.window, under);
+        let at = segment_rect.center() - galley.size() / 2.0;
+        painter.galley_with_override_text_color(at, galley, colour);
+    }
+    // Keyboard focus is its own ring, apart from hover and the pill, so a
+    // focused segment shows whether or not it is the chosen one.
+    if let Some(i) = focused {
+        painter.add(egui::Shape::closed_line(
+            super::shape::outline(segments[i].expand(1.0), segments[i].height() / 2.0 + 1.0),
+            ui.visuals().selection.stroke,
+        ));
+    }
+    clicked
+}
+
+/// How long one loading sheen takes to cross a bar, in seconds.
+pub const SHEEN_PERIOD_S: f64 = 1.4;
+/// The sheen's half width, as a share of the bar.
+const SHEEN_HALF: f32 = 0.18;
+
+/// How strong the loading sheen is at `x` (0 at the bar's start, 1 at its
+/// end) a `phase` (0 to 1) of the way through its pass. It travels from
+/// wholly off the start to wholly off the end, which leaves a beat of plain
+/// bar between passes rather than a light parked somewhere on it, and its
+/// edges ease along [`smoother_step`] so it has none the eye can find.
+pub fn sheen(x: f32, phase: f32) -> f32 {
+    let centre = -SHEEN_HALF + phase.clamp(0.0, 1.0) * (1.0 + 2.0 * SHEEN_HALF);
+    1.0 - smoother_step((x - centre).abs() / SHEEN_HALF)
+}
+
+/// A light running along `track` while a song loads, instead of a separate
+/// spinner, clipped to the track. Asks for the next frame itself. The idea
+/// comes from BitChord's `ThinSlider.kt`.
+pub fn paint_sheen(ui: &Ui, track: Rect, colour: Color32) {
+    let time = ui.input(|input| input.time);
+    let phase = ((time / SHEEN_PERIOD_S).fract()) as f32;
+    let mut mesh = egui::Mesh::default();
+    const STOPS: usize = 24;
+    for stop in 0..STOPS {
+        let x = stop as f32 / (STOPS - 1) as f32;
+        let at = egui::lerp(track.left()..=track.right(), x);
+        let tone = colour.gamma_multiply(sheen(x, phase));
+        mesh.colored_vertex(pos2(at, track.top()), tone);
+        mesh.colored_vertex(pos2(at, track.bottom()), tone);
+        if stop > 0 {
+            let i = (stop as u32) * 2;
+            mesh.add_triangle(i - 2, i - 1, i + 1);
+            mesh.add_triangle(i - 2, i + 1, i);
+        }
+    }
+    // Clear of the track's round ends, where a square light would show.
+    let clip = track.shrink2(vec2(track.height() / 2.0, 0.0));
+    ui.painter()
+        .with_clip_rect(clip)
+        .add(egui::Shape::mesh(mesh));
+    ui.ctx().request_repaint();
+}
+
+/// How far a [`fading_line`] runs out over, at most.
+const LINE_FADE: f32 = 28.0;
+
+/// One line of text that, when it is too long for its room, fades out at its
+/// end along [`smoother_step`] instead of ending in "…", the way Apple's
+/// players let a long title run out. Lists and tables keep their ellipses;
+/// this is for a title that stands on its own. The full text shows on hover.
+/// The idea comes from BitChord's `FadingEdges.kt` and `SongText.kt`.
+pub fn fading_line(ui: &mut Ui, text: &str, font: egui::FontId, color: Color32) -> egui::Response {
+    // In visual order before the fade, so it fits the same as it did as a
+    // label. A right-to-left title that overflows is anchored at the right
+    // and fades at the left, the end it is read to, keeping its beginning.
+    let galley = crate::bidi::layout_line(ui.painter(), text, font, color);
+    let room = ui.available_width().max(0.0);
+    let size = galley.size();
+    // Read out whole, as the label this replaced was, cut or not.
+    let enabled = ui.is_enabled();
+    let label = |response: &egui::Response| {
+        response.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Label, enabled, text));
+    };
+    if size.x <= room {
+        let (rect, response) = ui.allocate_exact_size(size, Sense::hover());
+        label(&response);
+        ui.painter().galley(rect.min, galley, color);
+        return response;
+    }
+    let (rect, response) = ui.allocate_exact_size(vec2(room, size.y), Sense::hover());
+    label(&response);
+    let fade = LINE_FADE.min(room * 0.25).max(1.0);
+    let (at, faded) = if crate::bidi::is_rtl(text) {
+        (
+            pos2(rect.right() - size.x, rect.top()),
+            fade_galley_start(&galley, rect.width(), fade),
+        )
+    } else {
+        (rect.min, fade_galley_end(&galley, rect.width(), fade))
+    };
+    ui.painter()
+        .with_clip_rect(rect.intersect(ui.clip_rect()))
+        .galley(at, faded, color);
+    response.on_hover_text(text)
+}
+
+/// `galley` with every vertex past `width - fade` faded toward nothing by
+/// [`smoother_step`], fully gone at `width`. Positions are the galley's own.
+fn fade_galley_end(
+    galley: &std::sync::Arc<egui::Galley>,
+    width: f32,
+    fade: f32,
+) -> std::sync::Arc<egui::Galley> {
+    fade_galley_by(galley, |x| smoother_step((width - x) / fade))
+}
+
+/// [`fade_galley_end`] mirrored: only the galley's last `width` points
+/// show, and every vertex before `size.x - width + fade` fades toward
+/// nothing, fully gone at `size.x - width`.
+fn fade_galley_start(
+    galley: &std::sync::Arc<egui::Galley>,
+    width: f32,
+    fade: f32,
+) -> std::sync::Arc<egui::Galley> {
+    let edge = galley.size().x - width;
+    fade_galley_by(galley, |x| smoother_step((x - edge) / fade))
+}
+
+/// `galley` with each vertex's colour scaled by `keep` of its x position,
+/// in the galley's own coordinates.
+fn fade_galley_by(
+    galley: &std::sync::Arc<egui::Galley>,
+    keep: impl Fn(f32) -> f32,
+) -> std::sync::Arc<egui::Galley> {
+    let mut faded = (**galley).clone();
+    for placed in &mut faded.rows {
+        let x0 = placed.pos.x;
+        let row = std::sync::Arc::make_mut(&mut placed.row);
+        for vertex in &mut row.visuals.mesh.vertices {
+            vertex.color = vertex.color.gamma_multiply(keep(x0 + vertex.pos.x));
+        }
+    }
+    std::sync::Arc::new(faded)
 }
 
 /// Lays out only the rows that intersect the visible area of the enclosing
@@ -1732,16 +2022,33 @@ pub(crate) fn track_row_response(
         "track-row",
         std::mem::discriminant(row.context),
         row.item.uri(),
-        // Playback can omit unavailable rows; the displayed occurrence keeps
-        // a distinct identity even when playback positions are compacted.
-        row.number
-            .map(|number| number.saturating_sub(1))
-            .unwrap_or(row.index),
+        row_occurrence(app, &row),
     ));
     ui.scope_builder(UiBuilder::new().id(id), |ui| {
         track_row_contents(ui, app, row)
     })
     .inner
+}
+
+/// Which occurrence of its song `row` is, for its ids. A queue row counts
+/// the copies of its song above it, so it keeps its id, and with it hover,
+/// focus and an open menu, when a different song before it leaves the
+/// queue and the row glides up. Elsewhere it is the displayed position:
+/// playback can omit unavailable rows, and the displayed occurrence keeps a
+/// distinct identity even when playback positions are compacted.
+fn row_occurrence(app: &App, row: &TrackRow<'_>) -> usize {
+    if matches!(row.context, RowContext::Queue)
+        && let Some(above) = app
+            .queue
+            .get()
+            .and_then(|queue| queue.queue.get(..row.index))
+    {
+        let uri = row.item.uri();
+        return above.iter().filter(|item| item.uri() == uri).count();
+    }
+    row.number
+        .map(|number| number.saturating_sub(1))
+        .unwrap_or(row.index)
 }
 
 fn track_row_contents(
@@ -2285,7 +2592,7 @@ fn track_row_contents(
     // The row's menu stays alive while it is open: when the button existed
     // only on a hovered row, the pointer's trip to the menu could leave
     // the row and close it before anything was clicked.
-    let menu_id = ui.id().with(("row-menu", row.index));
+    let menu_id = ui.id().with(("row-menu", row_occurrence(app, &row)));
     if cols.more > 0.0 {
         let more_rect = Rect::from_min_size(pos2(x, rect.top()), vec2(cols.more, row_height));
         let mut child = ui.new_child(
@@ -4079,6 +4386,112 @@ pub fn copyable_text(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_long_line_fades_out_at_its_end_only() {
+        let ctx = egui::Context::default();
+        let mut output = ctx.run_ui(egui::RawInput::default(), |ui| {
+            let galley = ui.painter().layout_no_wrap(
+                "A title much too long for its little room".into(),
+                egui::FontId::proportional(14.0),
+                Color32::WHITE,
+            );
+            let width = galley.size().x / 2.0;
+            let faded = fade_galley_end(&galley, width, 20.0);
+            for placed in &faded.rows {
+                for vertex in &placed.row.visuals.mesh.vertices {
+                    let x = placed.pos.x + vertex.pos.x;
+                    if x <= width - 20.0 {
+                        assert_eq!(vertex.color, Color32::WHITE, "untouched at {x}");
+                    } else if x >= width {
+                        assert_eq!(vertex.color.a(), 0, "gone at {x}");
+                    }
+                }
+            }
+        });
+        output.textures_delta.clear();
+    }
+
+    /// A right-to-left title keeps its beginning, at the right, and fades
+    /// at its left instead.
+    #[test]
+    fn a_long_line_can_fade_out_at_its_start_only() {
+        let ctx = egui::Context::default();
+        let mut output = ctx.run_ui(egui::RawInput::default(), |ui| {
+            let galley = ui.painter().layout_no_wrap(
+                "A title much too long for its little room".into(),
+                egui::FontId::proportional(14.0),
+                Color32::WHITE,
+            );
+            let width = galley.size().x / 2.0;
+            let edge = galley.size().x - width;
+            let faded = fade_galley_start(&galley, width, 20.0);
+            for placed in &faded.rows {
+                for vertex in &placed.row.visuals.mesh.vertices {
+                    let x = placed.pos.x + vertex.pos.x;
+                    if x >= edge + 20.0 {
+                        assert_eq!(vertex.color, Color32::WHITE, "untouched at {x}");
+                    } else if x <= edge {
+                        assert_eq!(vertex.color.a(), 0, "gone at {x}");
+                    }
+                }
+            }
+        });
+        output.textures_delta.clear();
+    }
+
+    #[test]
+    fn the_sheen_crosses_the_bar_and_leaves_it_plain_between_passes() {
+        for x in [0.0, 0.5, 1.0] {
+            assert_eq!(sheen(x, 0.0), 0.0, "off the start at {x}");
+            assert_eq!(sheen(x, 1.0), 0.0, "off the end at {x}");
+        }
+        assert!((sheen(0.5, 0.5) - 1.0).abs() < 1e-6, "full at its centre");
+        assert!(sheen(0.2, 0.5) < sheen(0.4, 0.5));
+        assert!(sheen(0.1, 0.25) > sheen(0.9, 0.25), "moving start to end");
+    }
+
+    #[test]
+    fn the_fade_curve_eases_out_of_and_into_nothing() {
+        assert_eq!(smoother_step(0.0), 0.0);
+        assert_eq!(smoother_step(1.0), 1.0);
+        assert!((smoother_step(0.5) - 0.5).abs() < 1e-6);
+        let mut last = 0.0;
+        for i in 1..=100 {
+            let t = i as f32 / 100.0;
+            let v = smoother_step(t);
+            assert!(v >= last, "monotonic at {t}");
+            assert!(
+                (v + smoother_step(1.0 - t) - 1.0).abs() < 1e-5,
+                "symmetric at {t}"
+            );
+            last = v;
+        }
+        assert!(smoother_step(0.05) < 0.002, "no visible start");
+    }
+
+    #[test]
+    fn a_fade_keeps_its_ends_and_steps_down_in_stops() {
+        let rect = Rect::from_min_size(pos2(0.0, 10.0), vec2(100.0, 150.0));
+        let top = Color32::from_black_alpha(200);
+        let egui::Shape::Mesh(mesh) = vertical_gradient(rect, top, Color32::TRANSPARENT) else {
+            panic!("a mesh");
+        };
+        assert_eq!(mesh.vertices.len(), FADE_STOPS * 2);
+        assert_eq!(mesh.indices.len(), (FADE_STOPS - 1) * 6);
+        assert_eq!(mesh.vertices[0].color, top);
+        assert_eq!(mesh.vertices[0].pos.y, 10.0);
+        let last = mesh.vertices.last().unwrap();
+        assert_eq!(last.color, Color32::TRANSPARENT);
+        assert_eq!(last.pos.y, 160.0);
+        let alphas: Vec<u8> = mesh
+            .vertices
+            .iter()
+            .step_by(2)
+            .map(|v| v.color.a())
+            .collect();
+        assert!(alphas.windows(2).all(|w| w[0] >= w[1]));
+    }
     use crate::app::{App, AppOptions};
     use crate::model::{Action, Page};
     use crate::paths::AppDirs;
@@ -4731,6 +5144,52 @@ mod tests {
             uri: uri.to_string(),
             ..Default::default()
         })
+    }
+
+    /// A queue row keeps its occurrence, and so its id, when a different
+    /// song above it leaves; a second copy of a song stays apart.
+    #[test]
+    fn a_queue_rows_occurrence_survives_an_earlier_row_leaving() {
+        let mut app = test_app();
+        app.backend.shutdown();
+        let row = |app: &App, index: usize, uri: &str| {
+            let item = song(uri);
+            row_occurrence(
+                app,
+                &TrackRow {
+                    index,
+                    number: Some(index + 1),
+                    item: &item,
+                    context: &RowContext::Queue,
+                    show_cover: false,
+                    show_album: false,
+                    added_at: None,
+                    added_by: None,
+                    show_added_by: false,
+                    show_plays: false,
+                    compact: false,
+                    thin: false,
+                    shift: 0.0,
+                    picked: false,
+                    picked_songs: &[],
+                    picked_positions: &[],
+                    position: None,
+                },
+            )
+        };
+        let queue = |uris: &[&str]| {
+            crate::model::Loadable::Loaded(crate::api::models::Queue {
+                currently_playing: None,
+                queue: uris.iter().map(|uri| song(uri)).collect(),
+            })
+        };
+        app.queue = queue(&["a", "b", "c", "b"]);
+        let (first_b, c, second_b) = (row(&app, 1, "b"), row(&app, 2, "c"), row(&app, 3, "b"));
+        assert_ne!(first_b, second_b, "two copies stay apart");
+        app.queue = queue(&["b", "c", "b"]);
+        assert_eq!(row(&app, 0, "b"), first_b);
+        assert_eq!(row(&app, 1, "c"), c);
+        assert_eq!(row(&app, 2, "b"), second_b);
     }
 
     #[test]

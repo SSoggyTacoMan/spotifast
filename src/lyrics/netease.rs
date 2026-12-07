@@ -323,6 +323,7 @@ mod tests {
             title: "Song".into(),
             album: String::new(),
             duration_ms: 120_000,
+            isrc: None,
         }
     }
 

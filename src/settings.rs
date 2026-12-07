@@ -2370,6 +2370,81 @@ pub struct SessionState {
     /// start returns it to this mode instead.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub lyrics_fullscreen_from: Option<WindowMode>,
+    /// Lyrics timing set for single songs, on top of the global offset.
+    /// Sessions saved before it existed read as none.
+    #[serde(skip_serializing_if = "TrackOffsets::is_empty")]
+    pub lyrics_track_offsets: TrackOffsets,
+}
+
+/// Lyrics timing offsets remembered per recording, in milliseconds, with the
+/// same sign as [`Settings::lyrics_offset_ms`]: positive shows the words
+/// earlier. Keyed by a track's recording key (its ISRC, so market variants of
+/// one recording share it) or its URI.
+///
+/// Oldest first, and capped at [`TrackOffsets::CAP`] so the session file
+/// cannot grow without end; setting one moves it to the newest place. The
+/// idea comes from BitChord's `LyricsOffsetSheet.kt`, which keeps one offset
+/// for all songs.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(transparent)]
+pub struct TrackOffsets(Vec<(String, i32)>);
+
+impl TrackOffsets {
+    /// How many songs keep their offset.
+    pub const CAP: usize = 500;
+    /// The furthest one song's offset goes either way.
+    pub const LIMIT_MS: i32 = 3000;
+
+    pub fn is_empty(&self) -> bool {
+        self.0.is_empty()
+    }
+
+    /// The offset set for `key`, or 0.
+    pub fn get(&self, key: &str) -> i32 {
+        self.0
+            .iter()
+            .rev()
+            .find(|(held, _)| held == key)
+            .map_or(0, |(_, ms)| *ms)
+    }
+
+    /// Sets `key`'s offset, clamped to [`Self::LIMIT_MS`]. Zero forgets it.
+    pub fn set(&mut self, key: &str, ms: i32) {
+        self.0.retain(|(held, _)| held != key);
+        let ms = ms.clamp(-Self::LIMIT_MS, Self::LIMIT_MS);
+        if ms != 0 {
+            self.0.push((key.to_owned(), ms));
+        }
+        let over = self.0.len().saturating_sub(Self::CAP);
+        self.0.drain(..over);
+    }
+
+    /// Moves `from`'s offset to `to`, as when a song first known by its URI
+    /// turns out to be a recording. Of the two, the one set last wins, so a
+    /// correction made before the recording was known is not undone by an
+    /// older one the recording had, and a newer one the recording has is not
+    /// undone by a stale URI. The winner keeps its place in the age order.
+    /// Either way `from` is forgotten. Returns whether anything changed.
+    pub fn rekey(&mut self, from: &str, to: &str) -> bool {
+        if from == to {
+            return false;
+        }
+        let Some(at) = self.0.iter().position(|(held, _)| held == from) else {
+            return false;
+        };
+        match self.0.iter().position(|(held, _)| held == to) {
+            Some(own) if own > at => {
+                self.0.remove(at);
+            }
+            own => {
+                to.clone_into(&mut self.0[at].0);
+                if let Some(own) = own {
+                    self.0.remove(own);
+                }
+            }
+        }
+        true
+    }
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -2428,7 +2503,7 @@ impl SessionState {
 
 #[cfg(test)]
 mod session_tests {
-    use super::{CachedRootlist, SessionState, SoloistOnboarding};
+    use super::{CachedRootlist, SessionState, SoloistOnboarding, TrackOffsets};
     use crate::player::RootlistEntry;
 
     #[test]
@@ -2497,6 +2572,88 @@ mod session_tests {
             crate::player::RepeatMode::Off,
             "no saved repeat mode is off"
         );
+    }
+
+    #[test]
+    fn a_song_offset_is_kept_clamped_and_forgotten_at_zero() {
+        let mut offsets = TrackOffsets::default();
+        assert_eq!(offsets.get("isrc:A"), 0);
+        offsets.set("isrc:A", 300);
+        offsets.set("isrc:B", -9000);
+        assert_eq!(offsets.get("isrc:A"), 300);
+        assert_eq!(offsets.get("isrc:B"), -TrackOffsets::LIMIT_MS);
+        offsets.set("isrc:A", 0);
+        assert_eq!(offsets.get("isrc:A"), 0);
+        assert_eq!(offsets.0.len(), 1, "zero forgets the song");
+    }
+
+    #[test]
+    fn a_song_offset_moves_to_its_recording_and_the_newer_one_wins() {
+        let mut offsets = TrackOffsets::default();
+        offsets.set("spotify:track:a", 400);
+        assert!(offsets.rekey("spotify:track:a", "isrc:A"));
+        assert_eq!(offsets.get("isrc:A"), 400);
+        assert_eq!(offsets.get("spotify:track:a"), 0);
+        assert!(!offsets.rekey("spotify:track:a", "isrc:A"), "nothing left");
+
+        offsets.set("spotify:track:b", 200);
+        offsets.set("isrc:B", -300);
+        assert!(offsets.rekey("spotify:track:b", "isrc:B"));
+        assert_eq!(
+            offsets.get("isrc:B"),
+            -300,
+            "the recording's newer one wins"
+        );
+        assert_eq!(offsets.get("spotify:track:b"), 0);
+        assert_eq!(offsets.0.len(), 2);
+
+        offsets.set("isrc:C", 100);
+        offsets.set("spotify:track:c", 250);
+        assert!(offsets.rekey("spotify:track:c", "isrc:C"));
+        assert_eq!(offsets.get("isrc:C"), 250, "the URI's newer one survives");
+        assert_eq!(offsets.get("spotify:track:c"), 0);
+        assert_eq!(offsets.0.len(), 3);
+
+        // Two URIs of one recording: the newest of all three wins, whichever
+        // URI moves first.
+        let mut offsets = TrackOffsets::default();
+        offsets.set("isrc:D", 100);
+        offsets.set("spotify:track:d1", 200);
+        offsets.set("spotify:track:d2", 300);
+        assert!(offsets.rekey("spotify:track:d1", "isrc:D"));
+        assert!(offsets.rekey("spotify:track:d2", "isrc:D"));
+        assert_eq!(offsets.get("isrc:D"), 300);
+        assert_eq!(offsets.0.len(), 1);
+    }
+
+    #[test]
+    fn song_offsets_keep_only_the_newest() {
+        let mut offsets = TrackOffsets::default();
+        for i in 0..TrackOffsets::CAP + 10 {
+            offsets.set(&format!("song{i}"), 100);
+        }
+        // Setting an old one again moves it to the newest place.
+        offsets.set("song10", 200);
+        offsets.set("extra", 100);
+        assert_eq!(offsets.0.len(), TrackOffsets::CAP);
+        assert_eq!(offsets.get("song10"), 200);
+        assert_eq!(offsets.get("song11"), 0, "the oldest went first");
+        assert_eq!(offsets.get("extra"), 100);
+    }
+
+    #[test]
+    fn song_offsets_round_trip_and_old_sessions_have_none() {
+        let old: SessionState = serde_json::from_str(r#"{"repeat": "off"}"#).unwrap();
+        assert!(old.lyrics_track_offsets.is_empty());
+        let empty = serde_json::to_string(&SessionState::default()).unwrap();
+        assert!(!empty.contains("lyrics_track_offsets"));
+
+        let mut state = SessionState::default();
+        state.lyrics_track_offsets.set("isrc:USUM71703861", -400);
+        let json = serde_json::to_string(&state).unwrap();
+        assert!(json.contains(r#""lyrics_track_offsets":[["isrc:USUM71703861",-400]]"#));
+        let read = serde_json::from_str::<SessionState>(&json).unwrap();
+        assert_eq!(read.lyrics_track_offsets.get("isrc:USUM71703861"), -400);
     }
 
     #[test]

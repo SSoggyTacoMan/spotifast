@@ -1569,6 +1569,33 @@ impl DemoDrag {
     }
 }
 
+/// Brings a covered or minimised demo window to the front.
+///
+/// A capture reads back what the window paints, and eframe paints nothing
+/// while the window is covered or minimised: it only runs the app's logic.
+/// A capture window that opened behind other windows, or on another space,
+/// would wait for its picture until killed, so it floats itself above the
+/// rest. It closes once the capture is written.
+#[cfg(feature = "demo")]
+fn raise_for_capture(ctx: &egui::Context) {
+    static WARNED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+    let hidden = ctx.input(|input| {
+        let viewport = input.viewport();
+        viewport.occluded == Some(true) || viewport.minimized == Some(true)
+    });
+    if !hidden {
+        return;
+    }
+    if !WARNED.swap(true, std::sync::atomic::Ordering::Relaxed) {
+        log::warn!("the window is covered; bringing it to the front for the capture");
+    }
+    ctx.send_viewport_cmd(egui::ViewportCommand::Minimized(false));
+    ctx.send_viewport_cmd(egui::ViewportCommand::WindowLevel(
+        egui::WindowLevel::AlwaysOnTop,
+    ));
+    ctx.send_viewport_cmd(egui::ViewportCommand::Focus);
+}
+
 /// A screenshot the window still owes us.
 ///
 /// Cover art arrives over the network, so the capture waits for `due` before
@@ -1598,6 +1625,7 @@ impl Shell {
         // Nothing here is driven by user input, so the frames have to be
         // asked for: art still has to load and the request has to be issued.
         ctx.request_repaint();
+        raise_for_capture(ctx);
 
         if !shot.asked && std::time::Instant::now() >= shot.due {
             ctx.send_viewport_cmd(egui::ViewportCommand::Screenshot(egui::UserData::default()));
@@ -1611,6 +1639,16 @@ impl Shell {
             })
         });
         let Some(image) = image else {
+            // A window that stays hidden (Hide, for one, cannot be undone
+            // from here) never paints, so give up rather than run forever.
+            if std::time::Instant::now() >= shot.due + std::time::Duration::from_secs(15) {
+                log::error!(
+                    "no picture for {}: the window never showed a frame",
+                    shot.path.display()
+                );
+                self.shot = None;
+                ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+            }
             return;
         };
 
@@ -1705,6 +1743,7 @@ impl Shell {
         // move it, so the frames show scrolling rather than startup drift.
         self.app.hold_demo_playhead();
         ctx.request_repaint();
+        raise_for_capture(ctx);
         let now = std::time::Instant::now();
         let start = *film.start.get_or_insert(now);
         if now >= start + film.length {
