@@ -103,7 +103,7 @@ type Shared = Arc<Mutex<Backdrop>>;
 
 fn shared(ctx: &egui::Context) -> Shared {
     ctx.data_mut(|d| {
-        d.get_temp_mut_or_insert_with(egui::Id::new("lyrics-kawarp"), || {
+        d.get_temp_mut_or_insert_with(egui::Id::unique("lyrics-kawarp"), || {
             Arc::new(Mutex::new(Backdrop::default()))
         })
         .clone()
@@ -330,8 +330,8 @@ pub fn paint(app: &App, ui: &egui::Ui, rect: Rect, filter: (f32, f32)) -> bool {
             // drifts between frames rather than stepping at the loop's rate.
             let target = &video.frames[video.index];
             let response = ease(dt, VIDEO_SMOOTHING_S);
-            if video.shown.len() == target.pixels.len() {
-                for (shown, pixel) in video.shown.iter_mut().zip(&target.pixels) {
+            if video.shown.len() == target.pixels().len() {
+                for (shown, pixel) in video.shown.iter_mut().zip(target.pixels()) {
                     let goal = pixel.to_array();
                     for (channel, value) in shown.iter_mut().zip(goal) {
                         *channel += (f32::from(value) - *channel) * response;
@@ -339,13 +339,13 @@ pub fn paint(app: &App, ui: &egui::Ui, rect: Rect, filter: (f32, f32)) -> bool {
                 }
             } else {
                 video.shown = target
-                    .pixels
+                    .pixels()
                     .iter()
                     .map(|pixel| pixel.to_array().map(f32::from))
                     .collect();
             }
             let image = egui::ColorImage::new(
-                target.size,
+                target.resolution(),
                 video
                     .shown
                     .iter()

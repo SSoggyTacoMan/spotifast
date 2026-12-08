@@ -285,7 +285,7 @@ pub fn show(
 
     let ctx = ui.ctx().clone();
     let shared: Arc<Mutex<Option<Stage>>> = ctx.data_mut(|d| {
-        d.get_temp_mut_or_insert_with(egui::Id::new(("lyrics-stage", id)), || {
+        d.get_temp_mut_or_insert_with(egui::Id::unique(("lyrics-stage", id)), || {
             Arc::new(Mutex::new(None))
         })
         .clone()
@@ -342,7 +342,7 @@ pub fn show(
         wide_duet,
     };
     let fill = ctx.fonts(|f| f.font_atlas_fill_ratio());
-    let atlas_size = ctx.fonts(|f| f.font_image_size());
+    let atlas_size = ctx.fonts(|f| f.font_image_resolution());
     // A rebuild (new fonts, a zoom change, or passing 80% full) starts a
     // fresh, smaller atlas. Growth also changes the ratio, but re-laying out
     // on those rare frames is cheap and far safer than keeping a galley whose
@@ -594,7 +594,7 @@ pub fn show(
     // The hand on the lyrics.
     let response = ui.interact(
         rect,
-        ui.id().with(("lyrics-stage", id)),
+        ui.scope_id().with(("lyrics-stage", id)),
         Sense::click_and_drag(),
     );
     let now_ms = now_s * 1000.0;
@@ -752,7 +752,7 @@ pub fn show(
         });
     {
         let pad = (metrics.font * 0.3).clamp(8.0, 18.0);
-        let box_id = ui.id().with(("lyrics-hover-box", id));
+        let box_id = ui.scope_id().with(("lyrics-hover-box", id));
         // Less motion: the box shows and hides at once and lands where it goes.
         let fade_s = if reduced_motion { 0.0 } else { 0.18 };
         let lit = ctx.animate_bool_with_time(box_id, hovered_line.is_some(), fade_s);
@@ -1094,7 +1094,7 @@ pub fn show(
                 (line.intersects(rect)).then_some((text, line.intersect(rect)))
             })
             .collect();
-        ctx.data_mut(|d| d.insert_temp(egui::Id::new("lyrics-drawn"), drawn));
+        ctx.data_mut(|d| d.insert_temp(egui::Id::unique("lyrics-drawn"), drawn));
     }
     batch.paint(ui.painter(), rect);
 
@@ -1112,7 +1112,11 @@ pub fn show(
                 pos2(rect.center().x, rect.bottom() - size / 2.0 - 16.0),
                 vec2(size, size),
             );
-            let button = ui.interact(at, ui.id().with(("lyrics-return", id)), Sense::click());
+            let button = ui.interact(
+                at,
+                ui.scope_id().with(("lyrics-return", id)),
+                Sense::click(),
+            );
             let painter = ui.painter();
             painter.circle_filled(
                 at.center(),
@@ -1185,14 +1189,14 @@ pub fn show(
 /// The lines the last frame drew, their text and where, for tests.
 #[cfg(test)]
 pub fn drawn(ctx: &egui::Context) -> Vec<(String, Rect)> {
-    ctx.data(|d| d.get_temp(egui::Id::new("lyrics-drawn")))
+    ctx.data(|d| d.get_temp(egui::Id::unique("lyrics-drawn")))
         .unwrap_or_default()
 }
 
 /// Records how tall the credits under the lyrics are, for the scroll.
 pub fn set_footer_height(ctx: &egui::Context, id: &str, height: f32) {
     let shared: Option<Arc<Mutex<Option<Stage>>>> =
-        ctx.data(|d| d.get_temp(egui::Id::new(("lyrics-stage", id))));
+        ctx.data(|d| d.get_temp(egui::Id::unique(("lyrics-stage", id))));
     if let Some(shared) = shared
         && let Ok(mut guard) = shared.lock()
         && let Some(stage) = guard.as_mut()

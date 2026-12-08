@@ -45,7 +45,7 @@ pub fn side_panel(app: &mut App, ui: &mut egui::Ui) {
 pub fn sliding_side_panel(app: &mut App, ui: &mut egui::Ui, open: bool) {
     let palette = app.palette;
     let fit = super::yielding_panel(
-        ui.ctx(),
+        ui,
         "queue-panel",
         theme::SIDE_PANEL_MIN_WIDTH..=560.0,
         app.settings.queue_width,
@@ -124,8 +124,8 @@ pub fn sliding_side_panel(app: &mut App, ui: &mut egui::Ui, open: bool) {
             }
             crate::autoscroll::show(
                 ui,
+                "queue-panel-scroll",
                 egui::ScrollArea::vertical()
-                    .id_salt("queue-panel-scroll")
                     .auto_shrink([false, false])
                     // Keep rows and headings clear of the scroll bar.
                     .content_margin(egui::Margin {
@@ -149,9 +149,7 @@ pub fn sliding_side_panel(app: &mut App, ui: &mut egui::Ui, open: bool) {
     // also draws clamped copies of widths chosen elsewhere (the
     // fullscreen column shares this setting below the panel minimum),
     // and those must never overwrite the remembered width.
-    if (width - app.settings.queue_width).abs() > 1.0
-        && super::panel_dragged(ui.ctx(), "queue-panel")
-    {
+    if (width - app.settings.queue_width).abs() > 1.0 && super::panel_dragged(ui, "queue-panel") {
         app.settings.queue_width = width;
         app.actions.push(Action::SettingsChanged);
     }
@@ -185,7 +183,7 @@ pub fn fullscreen_column(app: &mut App, ui: &mut egui::Ui) {
     );
     let grip = ui.interact(
         strip,
-        egui::Id::new("queue-column-resize"),
+        egui::Id::unique("queue-column-resize"),
         egui::Sense::drag(),
     );
     if grip.hovered() || grip.dragged() {
@@ -201,7 +199,7 @@ pub fn fullscreen_column(app: &mut App, ui: &mut egui::Ui) {
     // The handle stays invisible until hovered, then fades a slim edge in:
     // the theme text color, so it reads white on dark and black on bright.
     let show = ui.ctx().animate_value_with_time(
-        egui::Id::new("queue-column-edge"),
+        egui::Id::unique("queue-column-edge"),
         if grip.hovered() || grip.dragged() {
             1.0
         } else {
@@ -276,8 +274,8 @@ pub fn fullscreen_column(app: &mut App, ui: &mut egui::Ui) {
     }
     crate::autoscroll::show(
         ui,
+        "queue-fullscreen-scroll",
         egui::ScrollArea::vertical()
-            .id_salt("queue-fullscreen-scroll")
             .auto_shrink([false, false])
             // Keep rows and headings clear of the scroll bar.
             .content_margin(egui::Margin {
@@ -556,11 +554,11 @@ fn contents(app: &mut App, ui: &mut egui::Ui, compact: bool) {
                 (row >= 0.0).then(|| (row.round() as usize).min(queued_len))
             })
             .flatten();
-        let mut glide = Glide::begin(ui, ui.id().with("queue-glide"), app.motion.reduced());
+        let mut glide = Glide::begin(ui, ui.scope_id().with("queue-glide"), app.motion.reduced());
         widgets::virtual_rows(ui, queued_len, row_height + gap, |ui, index| {
             let width = ui.available_width();
             let shift = ui.ctx().animate_value_with_time(
-                ui.id().with(("queue-move-shift", index)),
+                ui.scope_id().with(("queue-move-shift", index)),
                 match move_slot {
                     Some(slot) if index < slot => -4.0,
                     Some(_) => 4.0,
@@ -639,7 +637,11 @@ fn contents(app: &mut App, ui: &mut egui::Ui, compact: bool) {
             palette.text,
         );
         ui.add_space(4.0);
-        let mut glide = Glide::begin(ui, ui.id().with("next-up-glide"), app.motion.reduced());
+        let mut glide = Glide::begin(
+            ui,
+            ui.scope_id().with("next-up-glide"),
+            app.motion.reduced(),
+        );
         widgets::virtual_rows(ui, queue_len - queued_len, row_height, |ui, index| {
             let placed = app
                 .queue

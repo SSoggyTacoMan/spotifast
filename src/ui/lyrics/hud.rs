@@ -35,7 +35,7 @@ pub fn frame(ctx: &egui::Context, stage: Duration) {
     let now = Instant::now();
     let stage_ms = stage.as_secs_f64() * 1000.0;
     ctx.data_mut(|data| {
-        let meter: &mut Meter = data.get_temp_mut_or_default(egui::Id::new("lyrics-frame-hud"));
+        let meter: &mut Meter = data.get_temp_mut_or_default(egui::Id::unique("lyrics-frame-hud"));
         let Some(last) = meter.last.replace(now) else {
             meter.window = Some(now);
             return;
@@ -69,7 +69,7 @@ pub fn paint(ui: &egui::Ui, rect: Rect) {
     }
     let meter: Meter = ui
         .ctx()
-        .data(|data| data.get_temp(egui::Id::new("lyrics-frame-hud")))
+        .data(|data| data.get_temp(egui::Id::unique("lyrics-frame-hud")))
         .unwrap_or_default();
     if meter.frame_ms <= 0.0 {
         return;

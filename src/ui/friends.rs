@@ -29,7 +29,7 @@ pub fn sliding_side_panel(app: &mut App, ui: &mut egui::Ui, open: bool) {
     let palette = app.palette;
     let locale = app.locale;
     let fit = super::yielding_panel(
-        ui.ctx(),
+        ui,
         "friends-panel",
         theme::SIDE_PANEL_MIN_WIDTH..=560.0,
         app.settings.queue_width,
@@ -94,8 +94,8 @@ pub fn sliding_side_panel(app: &mut App, ui: &mut egui::Ui, open: bool) {
     // between the two never moves the page.
     let width = response.response.rect.width();
     if (width - app.settings.queue_width).abs() > 1.0
-        && super::panel_settled(ui.ctx(), "friends-panel", open)
-        && super::panel_width_chosen(ui.ctx(), "friends-panel", &fit)
+        && super::panel_settled(ui, "friends-panel", open)
+        && super::panel_width_chosen(ui, "friends-panel", &fit)
     {
         app.settings.queue_width = width;
         app.actions.push(Action::SettingsChanged);
