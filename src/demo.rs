@@ -5664,8 +5664,18 @@ mod tests {
             );
         }
         app.demo_windows_controls = true;
-        for _ in 0..4 {
+        // Settle before looking for the switch: the demo flag starts a
+        // scroll-to-me animation (up to 0.3 s of frame time), and the skin
+        // listing lands on another thread and adds its cards to the rows
+        // above this switch. Either landing between the tree frame and the
+        // click frame misses the click, so run frames until the listing has
+        // landed and the scroll has had time to arrive (capped, in case the
+        // listing thread never answers).
+        for frame in 0..120 {
             accessible_frame(&ctx, &mut app, vec![]);
+            if frame >= 24 && app.winamp.choices_known() {
+                break;
+            }
         }
         let tree = accessible_frame(&ctx, &mut app, vec![]);
         let control = accessible_node(&tree, "Show the mini player in taskbar", Role::CheckBox);
