@@ -5909,8 +5909,10 @@ mod tests {
         // its middle and foot while it is hovered.
         let cover = egui::pos2(120.0, 220.0);
         let mut t = 10.0;
+        // Coarse frames, so the cover click's double-click delay expires
+        // well inside the steps below however the click registers.
         let mut step = |ctx: &egui::Context, app: &mut App, events| {
-            t += 0.1;
+            t += 0.2;
             timed_output(ctx, app, t, events)
         };
         let (text, _) = step(&ctx, &mut app, vec![egui::Event::PointerMoved(cover)]);
@@ -6657,7 +6659,11 @@ mod tests {
                 .take_playlist_add_requests()
                 .into_iter()
                 .filter_map(|request| match request {
-                    ApiRequest::CheckPlaylistDuplicates { playlist_id, .. } => Some(playlist_id),
+                    // Probes only look, to tick the checklist; asking about
+                    // an add is the non-probe duplicate check.
+                    ApiRequest::CheckPlaylistDuplicates {
+                        playlist_id, probe, ..
+                    } if !probe => Some(playlist_id),
                     _ => None,
                 })
                 .collect()
@@ -15134,12 +15140,19 @@ mod tests {
                     let library = rect("sidebar");
                     let player = rect("player-bar");
                     assert_eq!(side.top(), library.top(), "{panel} at {width} in {theme}");
-                    assert_eq!(side.top(), 0.0, "{panel} must start at the window top");
+                    assert_eq!(
+                        side.top(),
+                        rect("topbar").bottom(),
+                        "{panel} must start under the spanning top bar"
+                    );
                     assert_eq!(side.bottom(), player.top());
                     let search = ctx
                         .read_response(egui::Id::unique("global-search"))
                         .unwrap();
-                    assert!(side.top() < search.rect.top());
+                    assert!(
+                        search.rect.top() < side.top(),
+                        "the top bar's search sits above {panel}"
+                    );
                 }
             }
             app.backend.shutdown();
