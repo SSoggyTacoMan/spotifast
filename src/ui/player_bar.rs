@@ -476,6 +476,24 @@ pub(crate) fn save_button(
         )
     };
     let response = theme::icon_button(ui, icon, size, color, hover, &tooltip);
+    if saved && ui.opacity() > 0.0 {
+        // Spotify's saved mark: a filled green disc with a dark check, green
+        // whatever colour the cover lends the interface.
+        let green = if response.hovered() {
+            Color32::from_rgb(0x3b, 0xe4, 0x77)
+        } else {
+            Color32::from_rgb(0x1e, 0xd7, 0x60)
+        };
+        let center = response.rect.center();
+        ui.painter().circle_filled(center, size * 0.43, green);
+        theme::paint_icon(
+            ui,
+            Icon::Check,
+            Rect::from_center_size(center, vec2(size * 0.55, size * 0.55)),
+            size * 0.55,
+            Color32::BLACK,
+        );
+    }
     let popup_id = egui::Id::unique(popup);
     let query_id = popup_id.with("query");
     let checks_id = popup_id.with("checks");
