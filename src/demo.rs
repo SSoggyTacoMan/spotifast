@@ -10375,7 +10375,7 @@ mod tests {
                 drawn
                     .iter()
                     .find(|(drawn, _)| drawn == text)
-                    .unwrap_or_else(|| panic!("{text} is drawn"))
+                    .unwrap_or_else(|| panic!("{text} is drawn: {drawn:?}"))
                     .1
                     .top()
             };
