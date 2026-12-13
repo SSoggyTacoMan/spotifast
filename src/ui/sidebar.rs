@@ -675,12 +675,15 @@ fn rail_contents(app: &mut App, ui: &mut egui::Ui) {
     {
         app.actions.push(Action::SetSidebarRail(false));
     }
-    ui.add_space(4.0);
-    ui.painter().hline(
-        ui.max_rect().x_range().shrink(8.0),
-        ui.cursor().top(),
-        egui::Stroke::new(1.0, palette.outline),
-    );
+    // Spotify's round plus under the Library button: it creates a
+    // playlist, as the expanded sidebar's plus does.
+    if rail_create_button(ui, &palette, &gettext(locale, "Create a playlist")).clicked() {
+        app.actions.push(Action::ShowDialog(Dialog::CreatePlaylist {
+            name: String::new(),
+            public: false,
+            add_uris: Vec::new(),
+        }));
+    }
     ui.add_space(8.0);
     let entries = rail_entries(app);
     egui::ScrollArea::vertical()
@@ -733,6 +736,37 @@ fn rail_contents(app: &mut App, ui: &mut egui::Ui) {
                 ui.add_space(2.0);
             }
         });
+}
+
+/// The rail's create button: a plus in a grey disc, lighter under the
+/// pointer.
+fn rail_create_button(ui: &mut egui::Ui, palette: &Palette, label: &str) -> egui::Response {
+    let (row, _) = ui.allocate_exact_size(vec2(ui.available_width(), 56.0), egui::Sense::hover());
+    let rect = Rect::from_center_size(row.center(), Vec2::splat(44.0));
+    let response = ui.interact(
+        rect,
+        egui::Id::unique("sidebar-rail-create"),
+        egui::Sense::click(),
+    );
+    let lit = ui
+        .ctx()
+        .animate_bool_with_time(response.id, response.hovered(), 0.12);
+    ui.painter().circle_filled(
+        rect.center(),
+        rect.width() / 2.0,
+        palette.surface.lerp_to_gamma(palette.surface_hover, lit),
+    );
+    theme::paint_icon(
+        ui,
+        Icon::Plus,
+        rect,
+        22.0,
+        palette.secondary.lerp_to_gamma(palette.text, lit),
+    );
+    theme::focus_ring(ui, &response);
+    response
+        .on_hover_cursor(egui::CursorIcon::PointingHand)
+        .on_hover_text(label)
 }
 
 /// One round navigation button in the rail.
