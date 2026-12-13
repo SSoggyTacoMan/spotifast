@@ -340,11 +340,10 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
         app.show_now_playing_panel,
         width,
     );
-    if !app.settings.sidebar_visible {
-        window_controls.topbar_top = window_controls
-            .topbar_top
-            .max(super::linux_left_controls_inset(ui.ctx()));
-    }
+    // The bar spans the window, so left-hand Linux buttons sit over it.
+    window_controls.topbar_top = window_controls
+        .topbar_top
+        .max(super::linux_left_controls_inset(ui.ctx()));
     // Where the titlebar used to be: the bar grows upwards into that space and
     // its empty parts drag the window.
     let inset = theme::titlebar_inset(ui.ctx());
