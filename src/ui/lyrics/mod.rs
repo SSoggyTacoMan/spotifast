@@ -1495,76 +1495,9 @@ fn song_row(
                 .push(Action::Open(crate::model::Page::Album(id.clone())));
         }
     }
-    song_progress(app, ui);
 }
 
-/// The song's progress under its title in the Now Playing panel, with the
-/// times at its ends, as Spotify's Now Playing view and Spicy's NowBar show.
-fn song_progress(app: &mut App, ui: &mut egui::Ui) {
-    use super::widgets::SliderEvent;
-    let mut now_owned = None;
-    let Some(now) = app.frame_now_or_owned(&mut now_owned) else {
-        return;
-    };
-    let locale = app.locale;
-    // Copy out every field read below: the app is mutated (seek preview,
-    // action pushes) while these are used, so the borrowed `now` must end
-    // here (see dock_controls).
-    let (position, duration) = (now.position_ms, now.duration_ms);
-    let loading = now.loading;
-    let reduced = app.motion.reduced();
-    let fraction = if duration > 0 {
-        position as f32 / duration as f32
-    } else {
-        0.0
-    };
-    ui.add_space(6.0);
-    let width = ui.available_width();
-    let (block, _) = ui.allocate_exact_size(vec2(width, 34.0), Sense::hover());
-    let bar = Rect::from_min_size(block.min, vec2(width, 16.0));
-    match bar_slider(
-        ui,
-        bar,
-        egui::Id::unique("now-playing-seek"),
-        &gettext(locale, "Playback position (%)"),
-        app.seek_preview.unwrap_or(fraction),
-        None,
-        5.0,
-        loading && !reduced,
-        Some(&|f| crate::util::format_duration_ms((f * duration as f32) as u32)),
-    ) {
-        SliderEvent::Dragging(value) => app.seek_preview = Some(value),
-        SliderEvent::Committed(value) => {
-            app.seek_preview = None;
-            if duration > 0 {
-                app.actions
-                    .push(Action::Seek((value * duration as f32) as u32));
-            }
-        }
-        SliderEvent::None => {}
-    }
-    let shown = app
-        .seek_preview
-        .map_or(position, |fraction| (fraction * duration as f32) as u32);
-    let dim = Color32::from_white_alpha(165);
-    let times = block.top() + 20.0;
-    ui.painter().text(
-        pos2(block.left(), times),
-        egui::Align2::LEFT_TOP,
-        crate::util::format_duration_ms(shown),
-        theme::medium(11.5),
-        dim,
-    );
-    ui.painter().text(
-        pos2(block.right(), times),
-        egui::Align2::RIGHT_TOP,
-        crate::util::format_duration_ms(duration),
-        theme::medium(11.5),
-        dim,
-    );
-}
-
-/// The Lyrics view: the top bar, the Kawarp background and the words in the
+/// The Lyrics view: the Kawarp background and the words in the
 /// middle of the window, the panels left beside it.
 pub fn lyrics_page(app: &mut App, ui: &mut egui::Ui) {
     egui::CentralPanel::default()
