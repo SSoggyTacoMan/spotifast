@@ -622,7 +622,7 @@ pub fn marquee_phase(time: f64) -> f32 {
 }
 
 /// One line of text that, when it is too long for its room, scrolls across
-/// it in passes of [`MARQUEE_PASS_S`] instead of fading out, the way Spicy
+/// it in passes of `MARQUEE_PASS_S` instead of fading out, the way Spicy
 /// Lyrics' marquees run a long title. With `reduced` it sits still at its
 /// start. The full text shows on hover.
 pub fn marquee_line(
