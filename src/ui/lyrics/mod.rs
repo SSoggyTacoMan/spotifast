@@ -935,7 +935,7 @@ fn next_up_peek_height(app: &App, ctx: &egui::Context) -> f32 {
 /// The card's state key. One card shows at a time, so every surface shares
 /// it, and the lyrics' mask can read the same fade the card is drawn with.
 fn next_up_key() -> egui::Id {
-    egui::Id::new("next-up-peek")
+    egui::Id::unique("next-up-peek")
 }
 
 /// Spicy Lyrics' Up Next card: the song queued next, as plain type beside
