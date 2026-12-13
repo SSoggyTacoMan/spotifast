@@ -28,6 +28,9 @@ const MIN_RATE: f64 = 0.5;
 const MAX_RATE: f64 = 1.5;
 /// A frame longer than this was a stall; it counts as this long.
 const MAX_FRAME_MS: f64 = 250.0;
+/// How long a tapped line holds the clock while the player catches up
+/// before the reports take over again whatever they say.
+const HOLD_S: f64 = 2.5;
 
 #[derive(Debug, Default)]
 pub struct Clock {
@@ -35,13 +38,41 @@ pub struct Clock {
     shown: f64,
     /// The frame time of the last call, in seconds.
     last_now: Option<f64>,
+    /// A seek the words have already made, waiting for the player: the song
+    /// time sought and the frame time it was asked at.
+    held: Option<(f64, f64)>,
 }
 
 impl Clock {
+    /// Moves the words to `to` (song milliseconds, offset included) at once,
+    /// as a tapped line seeks there, and keeps them running from it until
+    /// the player's reports arrive there too. Without it the words would
+    /// run on from the old position until the seek lands, then jump.
+    pub fn hold(&mut self, to: f64, now_s: f64) {
+        self.held = Some((to, now_s));
+        self.shown = to;
+        self.last_now = Some(now_s);
+    }
+
     /// Advances the clock to `now_s` (frame time in seconds) and returns the
     /// song time to draw at. `reported` is the player's position for this
     /// frame, offset included.
     pub fn frame(&mut self, reported: f64, now_s: f64, playing: bool) -> f64 {
+        if let Some((to, since)) = self.held {
+            let expected = if playing {
+                to + (now_s - since).max(0.0) * 1000.0
+            } else {
+                to
+            };
+            if (reported - expected).abs() > SNAP_MS && now_s - since < HOLD_S {
+                self.shown = expected;
+                self.last_now = Some(now_s);
+                return self.shown;
+            }
+            // The player has caught up, or gave up: steer by it again from
+            // where the words are.
+            self.held = None;
+        }
         let last = self.last_now.replace(now_s);
         let Some(last) = last.filter(|_| playing) else {
             // First frame, or paused: the reading is exact and not moving.
@@ -67,6 +98,31 @@ impl Clock {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A tapped line moves the words at once and keeps them there, running,
+    /// while the player still reports the old place; once the player gets
+    /// there the clock carries on without a step.
+    #[test]
+    fn a_tapped_line_holds_until_the_player_arrives() {
+        let mut clock = Clock::default();
+        clock.frame(10_000.0, 0.0, true);
+        clock.hold(60_000.0, 0.1);
+        let held = clock.frame(10_100.0, 0.2, true);
+        assert!((held - 60_100.0).abs() < 1.0, "{held}");
+        let arrived = clock.frame(60_250.0, 0.35, true);
+        assert!((arrived - 60_250.0).abs() < 50.0, "{arrived}");
+        assert!(clock.held.is_none());
+    }
+
+    /// A seek that never lands lets go after a while.
+    #[test]
+    fn a_hold_lets_go_when_the_player_never_arrives() {
+        let mut clock = Clock::default();
+        clock.frame(10_000.0, 0.0, true);
+        clock.hold(60_000.0, 0.0);
+        let shown = clock.frame(12_600.0, HOLD_S + 0.1, true);
+        assert_eq!(shown, 12_600.0);
+    }
 
     const FRAME: f64 = 1.0 / 60.0;
 
