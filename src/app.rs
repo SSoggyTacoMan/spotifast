@@ -2302,7 +2302,7 @@ impl App {
             });
             if held || self.remote_lags_local() || (!contradicted && self.believed_playing()) {
                 return (!assumed.uri.is_empty())
-                    .then(|| std::borrow::Cow::Borrowed(assumed.uri.as_str()));
+                    .then_some(std::borrow::Cow::Borrowed(assumed.uri.as_str()));
             }
         }
         remote
@@ -36924,16 +36924,17 @@ mod tests {
         app.shuffle_wanted = true;
         let playing_context = app
             .playing_context_uri()
-            .expect("demo is playing a collection");
+            .expect("demo is playing a collection")
+            .into_owned();
         let other_collection = "spotify:playlist:pl0";
-        assert_ne!(playing_context.as_ref(), other_collection);
+        assert_ne!(playing_context.as_str(), other_collection);
         app.open(Page::Playlist("pl0".into()));
 
         click_collection_action(&ctx, &mut app, other_collection, egui::pos2(87.0, 28.0));
         assert!(!app.playing_context_shuffle());
         assert_eq!(
             app.playing_context_uri().as_deref(),
-            Some(playing_context.as_ref())
+            Some(playing_context.as_str())
         );
         assert!(
             app.backend.take_remote_play_requests().is_empty(),

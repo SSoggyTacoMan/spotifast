@@ -946,6 +946,8 @@ impl Settings {
         self.lyrics_background_pop = fresh.lyrics_background_pop;
         self.lyrics_smooth_scroll = fresh.lyrics_smooth_scroll;
         self.lyrics_early_scroll_ms = fresh.lyrics_early_scroll_ms;
+        self.now_playing_background = fresh.now_playing_background;
+        self.cover_ambience = fresh.cover_ambience;
         self.lyrics_defaults = LYRICS_DEFAULTS;
     }
 
