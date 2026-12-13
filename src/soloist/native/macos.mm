@@ -11,6 +11,7 @@
 #include <atomic>
 #include <chrono>
 #include <memory>
+#include <pthread/qos.h>
 #include <thread>
 #include <vector>
 namespace {
@@ -29,6 +30,15 @@ struct Ring {
     std::atomic<uint64_t> read{0}, write{0};
     // Only the consumer can discard. Never overwrite samples it is reading.
     void discard() { read.store(write.load(std::memory_order_acquire), std::memory_order_release); }
+    // Consumer side: what is held, and dropping the oldest of it.
+    size_t size() const {
+        return static_cast<size_t>(write.load(std::memory_order_acquire) - read.load(std::memory_order_relaxed));
+    }
+    void skip(size_t count) {
+        auto r = read.load(std::memory_order_relaxed);
+        count = std::min(count, static_cast<size_t>(write.load(std::memory_order_acquire) - r));
+        read.store(r + count, std::memory_order_release);
+    }
     bool push(const float *data, size_t count) {
         auto w = write.load(std::memory_order_relaxed);
         if (count > capacity - (w - read.load(std::memory_order_acquire))) return false;
@@ -88,6 +98,14 @@ struct API_AVAILABLE(macos(14.2)) Route {
     std::array<float, 4096> pair{};
     Ring input, rendered;
     std::atomic<bool> audible{false}, overflow{false}, resetOutput{false};
+    // The queue plays from `rendered` only once it holds `cushion` samples, so
+    // a pump thread that wakes late is absorbed instead of heard as a hole.
+    // After an underrun it waits for the cushion again: one short gap rather
+    // than a run of stutters. Above `ceiling`, the oldest samples are dropped
+    // back to the cushion, so clock drift between the tap and the queue does
+    // not end in a full flush. `primed` belongs to the queue's callback alone.
+    size_t cushion = 0, ceiling = 0;
+    bool primed = false;
     std::atomic<OSStatus> error{noErr};
     bool muted = false;
     Route(void *ctx, Control ctl) : context(ctx), control(ctl) {}
@@ -129,9 +147,18 @@ struct API_AVAILABLE(macos(14.2)) Route {
         auto data = static_cast<float *>(buffer->mAudioData);
         const size_t count = buffer->mAudioDataBytesCapacity / sizeof(float);
         size_t copied = 0;
-        if (self.resetOutput.exchange(false)) self.rendered.discard();
-        if (self.audible.load() && (self.control(self.context) & 2)) copied = self.rendered.pop(data, count);
-        else self.rendered.discard();
+        if (self.resetOutput.exchange(false)) { self.rendered.discard(); self.primed = false; }
+        if (self.audible.load() && (self.control(self.context) & 2)) {
+            const size_t held = self.rendered.size();
+            if (held > self.ceiling) self.rendered.skip(held - self.cushion);
+            if (!self.primed && self.rendered.size() >= self.cushion) self.primed = true;
+            if (self.primed) {
+                copied = self.rendered.pop(data, count);
+                if (copied < count) self.primed = false;
+            }
+        } else {
+            self.rendered.discard(); self.primed = false;
+        }
         std::fill(data + copied, data + count, 0.f);
         buffer->mAudioDataByteSize = static_cast<UInt32>(count * sizeof(float));
         OSStatus result = AudioQueueEnqueueBuffer(queue, buffer, 0, nullptr);
@@ -163,6 +190,10 @@ struct API_AVAILABLE(macos(14.2)) Route {
         format = tapFormat;
         format.mChannelsPerFrame = 2;
         format.mBytesPerFrame = format.mBytesPerPacket = 2 * sizeof(float);
+        // 40 ms of stereo, four times that before trimming, both well inside
+        // the ring even at 192 kHz so the pump never overflows it first.
+        cushion = static_cast<size_t>(format.mSampleRate * 0.040) * 2;
+        ceiling = std::min(cushion * 4, Ring::capacity / 2);
         NSDictionary *aggregate = @{@kAudioAggregateDeviceNameKey:@"Spotifast Soloist (private)",
             @kAudioAggregateDeviceUIDKey:NSUUID.UUID.UUIDString, @kAudioAggregateDeviceIsPrivateKey:@YES,
             @kAudioAggregateDeviceTapAutoStartKey:@YES,
@@ -191,6 +222,9 @@ struct API_AVAILABLE(macos(14.2)) Route {
         muted = true;
     }
     void run(Process process, Event event) {
+        // This thread feeds the queue and runs the DSP; at default QoS a busy
+        // machine wakes it late and the queue runs dry.
+        pthread_set_qos_class_self_np(QOS_CLASS_USER_INTERACTIVE, 0);
         std::array<float, 1920> samples{};
         bool playing = false;
         auto nextCheck = std::chrono::steady_clock::now();
