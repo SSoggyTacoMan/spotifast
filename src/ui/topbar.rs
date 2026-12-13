@@ -415,11 +415,12 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
 
             // The badges sit at the right end but grow with their text, so
             // measure them here, before the search field takes its share.
-            let remote_now = app
-                .now_playing()
-                .filter(|now| !now.local && !app.targets_own_soloist());
+            let mut now_owned = None;
+            let remote_now = match app.frame_now_or_owned(&mut now_owned) {
+                Some(now) if !now.local && !app.targets_own_soloist() => Some(now),
+                _ => None,
+            };
             let device_icon = remote_now
-                .as_ref()
                 .and_then(|now| now.device_kind.as_deref())
                 .map_or(Icon::Speaker, crate::ui::devices::device_icon);
             let device_galley = remote_now.map(|now| {
@@ -433,7 +434,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
                 ui.painter()
                     .layout_no_wrap(label, theme::medium(12.5), palette.accent)
             });
-            let update = app.update.clone();
+            let update = &app.update;
             let update_galley = update.as_ref().map(|update| {
                 let label = match &app.update_download {
                     crate::updates::DownloadState::Ready(_) => {

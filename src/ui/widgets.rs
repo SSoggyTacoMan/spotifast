@@ -1825,6 +1825,10 @@ pub struct TrackRow<'a> {
     pub picked_positions: &'a [u32],
     /// This row's position in its playlist, whatever the view's order.
     pub position: Option<u32>,
+    /// Which copy of the song this row is, when the list can repeat songs
+    /// (the queue), counted once by the caller. `None` counts it here from
+    /// the displayed position instead.
+    pub occurrence: Option<usize>,
 }
 
 /// Draw each credited artist separately so its Spotify id remains clickable.
@@ -2009,6 +2013,9 @@ fn cell_child(ui: &mut Ui, rect: Rect, id: Option<egui::Id>) -> Ui {
 /// playback can omit unavailable rows, and the displayed occurrence keeps a
 /// distinct identity even when playback positions are compacted.
 fn row_occurrence(app: &App, row: &TrackRow<'_>) -> usize {
+    if let Some(occurrence) = row.occurrence {
+        return occurrence;
+    }
     if matches!(row.context, RowContext::Queue)
         && let Some(above) = app
             .queue
@@ -2315,7 +2322,9 @@ pub(crate) fn set_row_drag(
         ctx,
         DragTrack {
             title: preview.name().to_string(),
-            image: app.item_image(preview, 64),
+            image: app
+                .item_image(preview, 64)
+                .map(std::borrow::Cow::into_owned),
             items,
             from,
             source_playlist,
@@ -5101,6 +5110,7 @@ mod tests {
                     picked_songs: &[],
                     picked_positions: &[],
                     position: None,
+                    occurrence: None,
                 },
             )
         };
@@ -5167,6 +5177,7 @@ mod tests {
                                     picked_songs: &[],
                                     picked_positions: &[],
                                     position: None,
+                                    occurrence: None,
                                 },
                             );
                             rect = response.rect;

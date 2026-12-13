@@ -403,7 +403,7 @@ fn now_playing_block(
             ui.ctx(),
             DragTrack {
                 title: item.name().to_string(),
-                image: app.item_image(item, 64),
+                image: app.item_image(item, 64).map(std::borrow::Cow::into_owned),
                 items: vec![item.clone()],
                 from: None,
                 source_playlist: None,

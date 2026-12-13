@@ -816,8 +816,9 @@ pub struct App {
     lyrics_retries: usize,
     /// When to ask again for lyrics a busy service didn't answer for.
     lyrics_retry_at: Option<Instant>,
-    /// `Loaded(None)` when no lyrics are available.
-    pub lyrics: Loadable<Option<crate::lyrics::Lyrics>>,
+    /// `Loaded(None)` when no lyrics are available. Shared, so the views read
+    /// the words without cloning them on every frame.
+    pub lyrics: Loadable<Option<std::sync::Arc<crate::lyrics::Lyrics>>>,
     /// Whether the panel follows the current line. Manual scrolling disables
     /// it until Follow is used or the track changes.
     pub lyrics_following: bool,
@@ -1276,6 +1277,23 @@ fn link_recording(
         }
     }
     recording_uris.entry(key).or_default().insert(uri);
+}
+
+/// The playing art's URL: borrowed from this frame's now-playing when the
+/// frame cache holds it (the common case), owned otherwise. Either way it
+/// derefs to the URL string.
+enum ArtUrl<'a> {
+    Borrowed(&'a str),
+    Owned(String),
+}
+
+impl ArtUrl<'_> {
+    fn as_str(&self) -> &str {
+        match self {
+            ArtUrl::Borrowed(url) => url,
+            ArtUrl::Owned(url) => url,
+        }
+    }
 }
 
 impl App {
@@ -2263,12 +2281,12 @@ impl App {
     }
 
     /// Context shown as playing, including pending local play requests.
-    pub fn playing_context_uri(&self) -> Option<String> {
+    pub fn playing_context_uri(&self) -> Option<std::borrow::Cow<'_, str>> {
         let remote = self
             .remote
             .as_ref()
             .and_then(|remote| remote.state.context.as_ref())
-            .map(|context| crate::link::canonical_context_uri(&context.uri));
+            .map(|context| crate::link::canonical_context_uri_cow(&context.uri));
         if let Some(assumed) = &self.assumed_context {
             let held = assumed.at.elapsed() < ASSUMED_CONTEXT_HOLD;
             // A filtered or sorted context plays as plain tracks and will not
@@ -2278,11 +2296,13 @@ impl App {
             let contradicted = self.remote.as_ref().is_some_and(|snapshot| {
                 snapshot.received_at > assumed.at
                     && snapshot.state.context.as_ref().is_some_and(|context| {
-                        crate::link::canonical_context_uri(&context.uri) != assumed.uri
+                        crate::link::canonical_context_uri_cow(&context.uri).as_ref()
+                            != assumed.uri.as_str()
                     })
             });
             if held || self.remote_lags_local() || (!contradicted && self.believed_playing()) {
-                return (!assumed.uri.is_empty()).then(|| assumed.uri.clone());
+                return (!assumed.uri.is_empty())
+                    .then(|| std::borrow::Cow::Borrowed(assumed.uri.as_str()));
             }
         }
         remote
@@ -2308,7 +2328,10 @@ impl App {
         {
             return Some(intent.uri.clone());
         }
-        self.now_playing().map(|now| now.uri)
+        match &self.frame_now {
+            Some(now) => Some(now.uri.clone()),
+            None => self.now_playing().map(|now| now.uri),
+        }
     }
 
     /// Whether a row holding `uri` may show as the current song. A song
@@ -2326,7 +2349,7 @@ impl App {
             && list_uri.starts_with("spotify:playlist:")
             && self
                 .playing_context_uri()
-                .is_some_and(|playing| playing != *list_uri)
+                .is_some_and(|playing| playing.as_ref() != list_uri.as_str())
         {
             return false;
         }
@@ -2496,7 +2519,10 @@ impl App {
         {
             return playing;
         }
-        self.now_playing().is_some_and(|now| now.playing)
+        match &self.frame_now {
+            Some(now) => now.playing,
+            None => self.now_playing().is_some_and(|now| now.playing),
+        }
     }
 
     pub fn playing_context_shuffle(&self) -> bool {
@@ -2505,7 +2531,8 @@ impl App {
 
     /// Current item for menus, using cached track details when available.
     pub fn now_playing_item(&self) -> Option<PlayableItem> {
-        let now = self.now_playing()?;
+        let mut slot = None;
+        let now = self.frame_now_or_owned(&mut slot)?;
         if now.is_episode {
             return None;
         }
@@ -2552,6 +2579,34 @@ impl App {
         self.requested_track_preview()
             .or_else(|| self.now_playing_live())
             .or_else(|| self.resume_preview())
+    }
+
+    /// This frame's now-playing, borrowed from the frame cache when it holds
+    /// one, for callers that only read it a few times a frame.
+    pub fn frame_now(&self) -> Option<&NowPlaying> {
+        self.frame_now.as_ref()
+    }
+
+    /// [`App::frame_now`], but when the cache is empty an owned fallback is
+    /// stored in `slot` so the returned borrow stays valid. Callers that
+    /// mutate the app while the borrow is live must finish reading first.
+    pub fn frame_now_or_owned<'a>(
+        &'a self,
+        slot: &'a mut Option<NowPlaying>,
+    ) -> Option<&'a NowPlaying> {
+        if let Some(now) = self.frame_now() {
+            return Some(now);
+        }
+        *slot = self.now_playing();
+        slot.as_ref()
+    }
+
+    /// Whether anything is playing, reading the frame cache first.
+    pub fn frame_now_playing(&self) -> bool {
+        match &self.frame_now {
+            Some(now) => now.playing,
+            None => self.now_playing().is_some_and(|now| now.playing),
+        }
     }
 
     fn refresh_frame_now(&mut self) {
@@ -2742,8 +2797,8 @@ impl App {
             album_name,
             album_id,
             show_id,
-            art_url: self.item_image(item, 640),
-            art_small: self.item_image(item, 64),
+            art_url: self.item_image(item, 640).map(std::borrow::Cow::into_owned),
+            art_small: self.item_image(item, 64).map(std::borrow::Cow::into_owned),
             duration_ms: item.duration_ms(),
             position_ms: position,
             playing,
@@ -2922,22 +2977,33 @@ impl App {
         self.lyrics_track_offsets.get(&self.lyrics_offset_key(now))
     }
 
+    /// The playing art's URL, borrowed from this frame's now-playing when the
+    /// frame cache holds it (the common case) instead of cloning the whole
+    /// `NowPlaying` for it.
+    fn now_playing_art_url(&self) -> Option<ArtUrl<'_>> {
+        if let Some(now) = &self.frame_now {
+            return Some(ArtUrl::Borrowed(
+                now.art_small.as_deref().or(now.art_url.as_deref())?,
+            ));
+        }
+        let now = self.now_playing()?;
+        Some(ArtUrl::Owned(now.art_small.or(now.art_url)?))
+    }
+
     /// The colour to tint the interface with, from the playing art.
     pub fn now_playing_tint(&self) -> Option<Color32> {
         if !self.settings.accent_from_art {
             return None;
         }
-        let now = self.now_playing()?;
-        let url = now.art_small.or(now.art_url)?;
-        self.accents.get(&url).copied()
+        let url = self.now_playing_art_url()?;
+        self.accents.get(url.as_str()).copied()
     }
 
     /// The playing art's colours, whatever the tint setting says, for the
     /// Cover colours background.
     pub fn now_playing_art_colours(&self) -> Option<&[[u8; 3]]> {
-        let now = self.now_playing()?;
-        let url = now.art_small.or(now.art_url)?;
-        self.art_palettes.get(&url).map(Vec::as_slice)
+        let url = self.now_playing_art_url()?;
+        self.art_palettes.get(url.as_str()).map(Vec::as_slice)
     }
 
     /// The playing art's colours, the accent first, for the visualizer.
@@ -2945,9 +3011,8 @@ impl App {
         if !self.settings.accent_from_art {
             return None;
         }
-        let now = self.now_playing()?;
-        let url = now.art_small.or(now.art_url)?;
-        self.art_palettes.get(&url).map(Vec::as_slice)
+        let url = self.now_playing_art_url()?;
+        self.art_palettes.get(url.as_str()).map(Vec::as_slice)
     }
 
     pub fn tint_for(&mut self, url: Option<&str>) -> Option<Color32> {
@@ -3371,7 +3436,7 @@ impl App {
                 Event::Lyrics { uri, result } => {
                     if self.lyrics_uri.as_deref() == Some(uri.as_str()) {
                         self.lyrics = match result {
-                            Ok(found) => Loadable::Loaded(found),
+                            Ok(found) => Loadable::Loaded(found.map(std::sync::Arc::new)),
                             Err(error) => self.lyrics_failed(error, Instant::now()),
                         };
                     }
@@ -3585,7 +3650,7 @@ impl App {
                     // mid-song, and its song should carry on when it is back.
                     self.soloist_resume |= self.soloist_device_id.is_some()
                         && self.targets_own_soloist()
-                        && self.now_playing().is_some_and(|now| now.playing);
+                        && self.frame_now_playing();
                     self.soloist_audio = false;
                     self.clear_soloist_target();
                     self.backend.send(Command::SoloistDevice(None));
@@ -3760,7 +3825,7 @@ impl App {
                 self.selected_device = Some(id);
                 self.replay_queued_play();
             } else if std::mem::take(&mut self.soloist_select) {
-                let play = resume || self.now_playing().is_some_and(|now| now.playing);
+                let play = resume || self.frame_now_playing();
                 self.transfer_remote(id, play);
             } else if resume {
                 self.transfer_remote(id, true);
@@ -4786,7 +4851,7 @@ impl App {
         if now.local {
             self.last_now_playing_sequence = self.local.track_sequence;
         }
-        self.resume_context = self.playing_context_uri();
+        self.resume_context = self.playing_context_uri().map(std::borrow::Cow::into_owned);
         self.resume_track = Some(now.uri.clone());
         self.resume_position_ms = 0;
         if now.local
@@ -4861,7 +4926,7 @@ impl App {
         &mut self,
         error: String,
         now: Instant,
-    ) -> Loadable<Option<crate::lyrics::Lyrics>> {
+    ) -> Loadable<Option<std::sync::Arc<crate::lyrics::Lyrics>>> {
         let Some(wait) = LYRICS_RETRIES.get(self.lyrics_retries) else {
             return Loadable::Failed(error);
         };
@@ -4948,7 +5013,7 @@ impl App {
         if let Some(timer) = self.sleep_timer {
             if timer.due(Instant::now()) {
                 self.sleep_timer = None;
-                if self.now_playing().is_some_and(|now| now.playing) {
+                if self.frame_now_playing() {
                     self.actions.push(Action::TogglePlay);
                 }
             } else if let SleepTimer::At(at) = timer {
@@ -5203,9 +5268,7 @@ impl App {
         // The resume point moves while music plays, and nothing else marks the
         // session for saving then. Refresh it now and again so a session that
         // ends without a goodbye (a shutdown, a crash) resumes close by.
-        if self.now_playing().is_some_and(|now| now.playing)
-            && self.last_session_save.elapsed() > SESSION_REFRESH
-        {
+        if self.frame_now_playing() && self.last_session_save.elapsed() > SESSION_REFRESH {
             self.session_dirty = true;
         }
         if self.session_dirty && self.last_session_save.elapsed() > SAVE_SETTLE {
@@ -5482,8 +5545,7 @@ impl App {
         }
         // Behind the lyrics the picture holds still with the music. Anywhere
         // else it is a visualizer like the others, and they keep moving.
-        let frozen =
-            self.milkdrop_behind_lyrics() && !self.now_playing().is_some_and(|now| now.playing);
+        let frozen = self.milkdrop_behind_lyrics() && !self.frame_now_playing();
         if let Some(stream) = &mut self.milkdrop_pane {
             stream.tick(&presets, fps, seconds, frozen);
         }
@@ -5767,7 +5829,7 @@ impl App {
         deck: &crate::skin::wmp::deck::Deck,
     ) {
         use crate::skin::wmp::deck::Command;
-        let playing = self.now_playing().is_some_and(|now| now.playing);
+        let playing = self.frame_now_playing();
         match command {
             Command::Play if !playing => self.actions.push(Action::TogglePlay),
             Command::Pause if playing => self.actions.push(Action::TogglePlay),
@@ -6294,7 +6356,7 @@ impl App {
         let commands: Vec<ControlCommand> =
             std::mem::take(&mut *queue.lock().unwrap_or_else(|p| p.into_inner()));
         for command in commands {
-            let playing = self.now_playing().is_some_and(|now| now.playing);
+            let playing = self.frame_now_playing();
             let action = match command {
                 ControlCommand::Show => Some(Action::ShowWindow),
                 ControlCommand::ReloadThemes => Some(Action::ReloadThemes),
@@ -6348,7 +6410,7 @@ impl App {
             return;
         };
         for command in commands {
-            let playing = self.now_playing().is_some_and(|now| now.playing);
+            let playing = self.frame_now_playing();
             let action = match command {
                 MediaCommand::Play => (!playing).then_some(Action::TogglePlay),
                 MediaCommand::Pause | MediaCommand::Stop => playing.then_some(Action::TogglePlay),
@@ -6505,7 +6567,7 @@ impl App {
         if let Some(controls) = &mut self.media_controls {
             controls.update(state);
         }
-        let playing = self.now_playing().is_some_and(|now| now.playing);
+        let playing = self.frame_now_playing();
         if let Some(tray) = &mut self.tray
             && self.tray_playing != playing
         {
@@ -8956,8 +9018,7 @@ impl App {
                                 .and_then(|device| device.id.clone());
                             if let Some(id) = matching {
                                 self.pending_transfer_to = None;
-                                let play = self.activating_play
-                                    || self.now_playing().is_some_and(|now| now.playing);
+                                let play = self.activating_play || self.frame_now_playing();
                                 self.transfer_remote(id, play);
                             } else if since.elapsed() > Duration::from_secs(20) {
                                 self.pending_transfer_to = None;
@@ -12396,7 +12457,7 @@ impl App {
             self.poll_remote_soon();
             return;
         }
-        let play = self.now_playing().is_some_and(|now| now.playing);
+        let play = self.frame_now_playing();
         self.transfer_remote(device_id, play);
     }
 
@@ -12988,11 +13049,17 @@ impl App {
     }
 
     /// The cover for `item` drawn about `pixels` wide: Spotify's, or for a
-    /// local file the one in the file.
-    pub fn item_image(&self, item: &PlayableItem, pixels: u32) -> Option<String> {
-        item.image(pixels)
-            .map(str::to_string)
-            .or_else(|| self.local_art(item.uri()))
+    /// local file the one in the file. Borrowed when the item already holds
+    /// the URL, so painting a row does not allocate.
+    pub fn item_image<'a>(
+        &'a self,
+        item: &'a PlayableItem,
+        pixels: u32,
+    ) -> Option<std::borrow::Cow<'a, str>> {
+        if let Some(url) = item.image(pixels) {
+            return Some(std::borrow::Cow::Borrowed(url));
+        }
+        self.local_art(item.uri()).map(std::borrow::Cow::Owned)
     }
 
     /// Whether `item` can start playback here: a local file only when the
@@ -14219,7 +14286,7 @@ impl App {
                         self.remember_device_choice(&key);
                     }
                     self.activating_receiver = Some(receiver.name.clone());
-                    self.activating_play = self.now_playing().is_some_and(|now| now.playing);
+                    self.activating_play = self.frame_now_playing();
                     self.backend.send(Command::ActivateReceiver(receiver));
                 }
             }
@@ -15865,7 +15932,7 @@ impl App {
         if self.session_dirty {
             deadlines.push(self.last_session_save + SAVE_SETTLE);
         }
-        if self.now_playing().is_some_and(|now| now.playing) {
+        if self.frame_now_playing() {
             deadlines.push(self.last_session_save + SESSION_REFRESH);
         }
         if self.eviction_owed {
@@ -15984,7 +16051,9 @@ impl App {
             || !_ctx.input(|i| i.viewport().focused.unwrap_or(true));
         let enabled = self.settings.mac_notch_widget;
         let active = crate::notch::is_active();
-        let now_opt = self.now_playing();
+        // Borrowed from the frame cache: this runs every frame.
+        let mut now_slot = None;
+        let now_opt = self.frame_now_or_owned(&mut now_slot);
 
         let track_info = now_opt.map(|now| {
             let art_path = now
@@ -16030,10 +16099,22 @@ impl App {
 
     /// Keeps the current track in the window and taskbar title (#94).
     fn sync_window_title(&mut self, ctx: &egui::Context) {
-        let title = match self.now_playing().filter(|now| now.playing) {
-            Some(now) if now.subtitle.is_empty() => format!("{} - Spotifast", now.title),
-            Some(now) => format!("{} - {}", now.subtitle, now.title),
-            None => "Spotifast".to_string(),
+        // The frame cache first: this runs every frame and only reads a few
+        // fields, so the owned fallback is for an empty cache only.
+        let title = match self.frame_now() {
+            Some(now) if now.playing => {
+                if now.subtitle.is_empty() {
+                    format!("{} - Spotifast", now.title)
+                } else {
+                    format!("{} - {}", now.subtitle, now.title)
+                }
+            }
+            Some(_) => "Spotifast".to_string(),
+            None => match self.now_playing().filter(|now| now.playing) {
+                Some(now) if now.subtitle.is_empty() => format!("{} - Spotifast", now.title),
+                Some(now) => format!("{} - {}", now.subtitle, now.title),
+                None => "Spotifast".to_string(),
+            },
         };
         if title != self.window_title {
             ctx.send_viewport_cmd(egui::ViewportCommand::Title(title.clone()));
@@ -16133,8 +16214,7 @@ impl App {
     /// Playback polls start from this interval too, but outside a command
     /// window they go out no more often than `REMOTE_POLL_MIN`.
     fn connected_repaint_interval(&self) -> Duration {
-        let unseen = self.budget == crate::power::Budget::Background
-            && !self.now_playing().is_some_and(|now| now.playing);
+        let unseen = self.budget == crate::power::Budget::Background && !self.frame_now_playing();
         match self.target() {
             Target::Local if self.local.is_active() => REMOTE_POLL_IDLE,
             _ if unseen => REMOTE_POLL_UNSEEN,
@@ -16220,7 +16300,8 @@ impl App {
             let same_song = self.resume_track.as_deref() == Some(now.uri.as_str());
             self.resume_context = self
                 .playing_context_uri()
-                .or_else(|| self.resume_context.clone().filter(|_| same_song));
+                .or_else(|| self.resume_context.clone().map(std::borrow::Cow::Owned))
+                .map(std::borrow::Cow::into_owned);
             self.resume_track = Some(now.uri.clone());
             self.resume_position_ms = now.position_ms;
         }
@@ -17715,7 +17796,7 @@ mod tests {
             if let Loadable::Loaded(queue) = &mut app.queue {
                 queue.queue = queue.queue.iter().cycle().take(80).cloned().collect();
             }
-            app.lyrics = Loadable::Loaded(Some(crate::lyrics::Lyrics {
+            app.lyrics = Loadable::Loaded(Some(std::sync::Arc::new(crate::lyrics::Lyrics {
                 lines: (0..80)
                     .map(|i| {
                         crate::lyrics::Line::new(
@@ -17727,7 +17808,7 @@ mod tests {
                 synced: true,
                 instrumental: false,
                 ..crate::lyrics::Lyrics::default()
-            }));
+            })));
             if let Some(remote) = &mut app.remote {
                 remote.state.is_playing = false;
                 remote.state.progress_ms = Some(0);
@@ -34541,14 +34622,17 @@ mod tests {
         let file = std::path::PathBuf::from("/music/A Song.mp3");
         let mut app = headless_app();
         app.backend.set_offline(true);
-        assert_eq!(app.item_image(&local_track(uri), 64), None);
+        assert_eq!(app.item_image(&local_track(uri), 64).as_deref(), None);
         app.settings.local_files_folder = Some("/music".into());
         app.local_files = Some((
             "/music".into(),
             Arc::new(HashMap::from([(local_file_key(uri), file.clone())])),
         ));
         let url = crate::local_tags::art_url(&file);
-        assert_eq!(app.item_image(&local_track(uri), 64), Some(url.clone()));
+        assert_eq!(
+            app.item_image(&local_track(uri), 64).as_deref(),
+            Some(url.as_str())
+        );
         assert_eq!(app.local_file(uri), Some(file.as_path()));
         assert_eq!(app.local_file("spotify:track:abc"), None);
         assert_eq!(app.local_art("spotify:local:Someone:Else:Song:100"), None);
@@ -36842,14 +36926,14 @@ mod tests {
             .playing_context_uri()
             .expect("demo is playing a collection");
         let other_collection = "spotify:playlist:pl0";
-        assert_ne!(playing_context, other_collection);
+        assert_ne!(playing_context.as_ref(), other_collection);
         app.open(Page::Playlist("pl0".into()));
 
         click_collection_action(&ctx, &mut app, other_collection, egui::pos2(87.0, 28.0));
         assert!(!app.playing_context_shuffle());
         assert_eq!(
             app.playing_context_uri().as_deref(),
-            Some(playing_context.as_str())
+            Some(playing_context.as_ref())
         );
         assert!(
             app.backend.take_remote_play_requests().is_empty(),

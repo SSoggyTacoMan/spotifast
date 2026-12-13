@@ -314,10 +314,9 @@ pub fn episode_row(
         pos2(inner.right() - 40.0, inner.bottom()),
     );
     let painter = ui.painter().with_clip_rect(text_rect);
-    let now_playing = app.now_playing();
-    let is_current = now_playing
-        .as_ref()
-        .is_some_and(|now| now.uri == episode.uri);
+    let mut now_owned = None;
+    let now_playing = app.frame_now_or_owned(&mut now_owned);
+    let is_current = now_playing.is_some_and(|now| now.uri == episode.uri);
     let title_color = if is_current {
         palette.accent
     } else {
@@ -360,7 +359,7 @@ pub fn episode_row(
             .max_rect(button)
             .layout(Layout::centered_and_justified(egui::Direction::LeftToRight)),
     );
-    let playing_here = is_current && now_playing.as_ref().is_some_and(|now| now.playing);
+    let playing_here = is_current && now_playing.is_some_and(|now| now.playing);
     let icon = if playing_here {
         Icon::PauseFilled
     } else {

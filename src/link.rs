@@ -22,6 +22,13 @@ const KINDS: [&str; 7] = [
 /// `spotify:user:NAME:playlist:ID`, while the app's models hold the plain
 /// `spotify:playlist:ID`; strict comparisons need the one shape.
 pub fn canonical_context_uri(uri: &str) -> String {
+    canonical_context_uri_cow(uri).into_owned()
+}
+
+/// [`canonical_context_uri`], borrowed when the URI is already canonical, so
+/// comparing the playing context per row does not allocate.
+pub fn canonical_context_uri_cow(uri: &str) -> std::borrow::Cow<'_, str> {
+    use std::borrow::Cow;
     if let Some(rest) = uri.strip_prefix("spotify:user:") {
         // The collection context reports the account id raw, while the app compares
         // it against the encoded URI it plays. Return the encoded form so both match.
@@ -30,17 +37,17 @@ pub fn canonical_context_uri(uri: &str) -> String {
             && !name.contains(':')
         {
             let decoded = percent_encoding::percent_decode_str(name).decode_utf8_lossy();
-            return liked_songs_uri(&decoded);
+            return Cow::Owned(liked_songs_uri(&decoded));
         }
         const PLAYLIST: &str = ":playlist:";
         if let Some(at) = rest.find(PLAYLIST) {
             let id = &rest[at + PLAYLIST.len()..];
             if !id.is_empty() && !id.contains(':') {
-                return format!("spotify:playlist:{id}");
+                return Cow::Owned(format!("spotify:playlist:{id}"));
             }
         }
     }
-    uri.to_owned()
+    Cow::Borrowed(uri)
 }
 
 /// The `spotify:user:<id>:collection` URI of an account's Liked Songs.
