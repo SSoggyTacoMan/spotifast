@@ -10406,11 +10406,13 @@ mod tests {
     #[test]
     fn line_spacing_moves_the_lines_apart() {
         let (ctx, mut app, _) = lyrics_panel_app("lyrics-spacing");
-        // Taller than the panel helper's window: at 900 points the lyrics
-        // card is short enough that the line after the sung one falls
-        // below its fold and is clipped, so spacing has nothing to measure.
-        let size = egui::vec2(1100.0, 1600.0);
-        for _ in 0..60 {
+        // At the demo's 900pt height the card under the cover and song is
+        // shorter than the sung line's three wrapped rows plus the following
+        // line, so the following line falls below the card body and is not
+        // drawn there. Measure at a taller window, where the card shows
+        // both lines; the spacing itself is what is under test.
+        let size = egui::vec2(1100.0, 1400.0);
+        for _ in 0..10 {
             view_frame_sized(&ctx, &mut app, Vec::new(), App::frame_ui, size);
         }
         let gap = |ctx: &egui::Context, app: &mut App| {
