@@ -911,16 +911,20 @@ const PALETTE_SHARE: f32 = 0.06;
 /// How far round the colour wheel two palette colours must be apart, as a
 /// fraction of a turn.
 const PALETTE_HUE_GAP: f32 = 1.0 / 12.0;
+/// The accent's brightness floor, as its strongest channel: a dark cover's
+/// dominant hue is scaled up to at least this, so the ambience card, which
+/// darkens the accent itself, does not show it as a muddy near-black.
+const ACCENT_VALUE_MIN: u8 = 200;
 
 /// The colours that represent an album cover, at most four,
 /// for the player bar's visualizer to sweep across. The first is the cover's
 /// accent, suitable for tinting a dark or light surface: the most common
-/// saturated hue, with its lightness pulled into a range that still reads as
-/// a background. The rest are the cover's other hues, the most common first,
-/// each far enough round the colour wheel from the ones before to tell apart;
-/// its greys count as one colour. Empty for a cover with no colour to
-/// give; an error when the bytes do not decode, so the cover can be
-/// downloaded again.
+/// saturated hue, with its brightness pulled up to `ACCENT_VALUE_MIN` so it
+/// still reads as a background however dark the cover is. The rest are the
+/// cover's other hues, the most common first, each far enough round the
+/// colour wheel from the ones before to tell apart; its greys count as one
+/// colour. Empty for a cover with no colour to give; an error when the bytes
+/// do not decode, so the cover can be downloaded again.
 pub fn art_palette(bytes: &[u8]) -> Result<Vec<[u8; 3]>, String> {
     let decoded =
         decode(bytes).map_err(|error| format!("the cover's bytes do not decode: {error}"))?;
@@ -940,17 +944,30 @@ pub fn art_palette(bytes: &[u8]) -> Result<Vec<[u8; 3]>, String> {
             None => groups.push((weight, colour)),
         }
     }
+    let share = total * PALETTE_SHARE;
     // The accent leads whatever its group weighs: it is the colour the
     // interface is tinted with, and the visualizer's bass when it is a hue.
-    groups[1..].sort_by_key(|(weight, _)| std::cmp::Reverse(*weight));
-    let accent = groups[0].1;
+    // Among the groups big enough to matter, the heaviest that shows a hue
+    // wins, so a cover's grey field does not mute a smaller splash of colour.
+    let accent_index = groups
+        .iter()
+        .enumerate()
+        .filter(|(_, (weight, colour))| *weight as f32 >= share && has_hue(*colour))
+        .max_by(|(a_index, (a_weight, _)), (b_index, (b_weight, _))| {
+            a_weight.cmp(b_weight).then(b_index.cmp(a_index))
+        })
+        .map(|(index, _)| index)
+        .unwrap_or(0);
+    let accent = background_accent(groups[accent_index].1);
+    let mut rest: Vec<(u64, [u8; 3])> = groups
+        .iter()
+        .enumerate()
+        .filter(|(index, (weight, _))| *index != accent_index && *weight as f32 >= share)
+        .map(|(_, group)| *group)
+        .collect();
+    rest.sort_by_key(|(weight, _)| std::cmp::Reverse(*weight));
     Ok(std::iter::once(accent)
-        .chain(
-            groups[1..]
-                .iter()
-                .filter(|(weight, _)| *weight as f32 >= total * PALETTE_SHARE)
-                .map(|(_, colour)| *colour),
-        )
+        .chain(rest.into_iter().map(|(_, colour)| colour))
         .take(PALETTE_COLOURS)
         .collect())
 }
@@ -979,6 +996,27 @@ fn distinct_colours(a: [u8; 3], b: [u8; 3]) -> bool {
 /// `rgb`'s place on the colour wheel, as a fraction of a turn from red.
 fn hue(rgb: [u8; 3]) -> f32 {
     egui::ecolor::Hsva::from_srgb(rgb).h
+}
+
+/// `rgb` scaled up so its strongest channel reaches `ACCENT_VALUE_MIN`.
+/// Scaling every channel by the same factor keeps the hue and the
+/// saturation, and lifts only the brightness, so a dark cover's accent
+/// still reads as a background colour. Pure black has no scale to keep,
+/// so it lifts to a neutral grey at the floor.
+fn background_accent([r, g, b]: [u8; 3]) -> [u8; 3] {
+    let max = r.max(g).max(b);
+    if max >= ACCENT_VALUE_MIN {
+        return [r, g, b];
+    }
+    if max == 0 {
+        return [ACCENT_VALUE_MIN; 3];
+    }
+    let scale = ACCENT_VALUE_MIN as f32 / f32::from(max);
+    [
+        (f32::from(r) * scale).round() as u8,
+        (f32::from(g) * scale).round() as u8,
+        (f32::from(b) * scale).round() as u8,
+    ]
 }
 
 /// A cover's colours, heaviest first: its pixels in buckets of nearby
@@ -2437,6 +2475,40 @@ mod tests {
             color[2] > color[0],
             "expected the blue field, got {color:?}"
         );
+    }
+
+    /// A dark cover's accent keeps its hue but is lifted to read as a
+    /// background: the ambience card darkens the accent itself, so a
+    /// near-black brown would come out as mud.
+    #[test]
+    fn a_dark_covers_accent_is_lifted_not_muddy() {
+        let sepia = [87, 53, 6];
+        let image = image::RgbImage::from_pixel(48, 48, image::Rgb(sepia));
+        let accent = art_palette(&cover_png(&image)).unwrap()[0];
+        assert_eq!(accent.iter().max(), Some(&ACCENT_VALUE_MIN), "{accent:?}");
+        let turn = (hue(accent) - hue(sepia)).abs();
+        assert!(turn.min(1.0 - turn) < 0.01, "{accent:?} vs {sepia:?}");
+    }
+
+    /// A cover with no brightness at all still meets the accent's floor:
+    /// pure black lifts to a neutral grey instead of staying black.
+    #[test]
+    fn a_black_covers_accent_meets_the_floor() {
+        let image = image::RgbImage::from_pixel(48, 48, image::Rgb([0, 0, 0]));
+        let accent = art_palette(&cover_png(&image)).unwrap()[0];
+        assert_eq!(accent, [ACCENT_VALUE_MIN; 3], "{accent:?}");
+    }
+
+    /// The accent is the cover's most common saturated hue, not a greyer
+    /// field that happens to weigh more: a mostly grey cover with a splash
+    /// of colour tints with the splash.
+    #[test]
+    fn the_accent_prefers_a_hue_over_a_heavier_grey() {
+        let image = image::RgbImage::from_fn(48, 48, |x, _| {
+            image::Rgb(if x < 44 { [90, 90, 90] } else { [30, 130, 220] })
+        });
+        let accent = art_palette(&cover_png(&image)).unwrap()[0];
+        assert!(has_hue(accent) && accent[2] > accent[0], "{accent:?}");
     }
 
     fn cover_png(image: &image::RgbImage) -> Vec<u8> {
