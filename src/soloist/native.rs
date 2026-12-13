@@ -25,6 +25,15 @@ struct Audio {
     resampler: Option<crate::resample::Resampler>,
     rate: u32,
     process_output: bool,
+    scratch: Scratch,
+}
+/// Working buffers `Audio::process` reuses from chunk to chunk.
+#[derive(Default)]
+struct Scratch {
+    output: Vec<f64>,
+    copy: Vec<f32>,
+    resampled: Vec<f32>,
+    visual: Vec<f64>,
 }
 impl Audio {
     fn new(
@@ -40,6 +49,7 @@ impl Audio {
             resampler: None,
             rate: 44_100,
             process_output,
+            scratch: Scratch::default(),
         }
     }
     fn reset(&mut self, rate: u32) {
@@ -57,10 +67,15 @@ impl Audio {
         if self.rate != rate {
             self.reset(rate);
         }
-        let mut output: Vec<f64> = samples
-            .iter()
-            .map(|v| if v.is_finite() { f64::from(*v) } else { 0.0 })
-            .collect();
+        // Buffers are kept between calls: this runs on the thread that keeps
+        // the Mac output fed, and every chunk used to allocate several times.
+        let mut output = std::mem::take(&mut self.scratch.output);
+        output.clear();
+        output.extend(
+            samples
+                .iter()
+                .map(|v| if v.is_finite() { f64::from(*v) } else { 0.0 }),
+        );
         if self.process_output {
             self.eq.process(&mut output);
         }
@@ -77,13 +92,16 @@ impl Audio {
         // Only the visualization copy is resampled. The Mac output stays at
         // the tap's native rate. Windows never modifies the audible signal.
         if let Some(resampler) = &mut self.resampler {
-            let copy: Vec<f32> = output.iter().map(|v| *v as f32).collect();
-            let copy: Vec<f64> = resampler
-                .process(&copy)
-                .into_iter()
-                .map(f64::from)
-                .collect();
-            self.tap.push(&copy, tap_gain);
+            let scratch = &mut self.scratch;
+            scratch.copy.clear();
+            scratch.copy.extend(output.iter().map(|v| *v as f32));
+            scratch.resampled.clear();
+            resampler.process_into(&scratch.copy, &mut scratch.resampled);
+            scratch.visual.clear();
+            scratch
+                .visual
+                .extend(scratch.resampled.iter().copied().map(f64::from));
+            self.tap.push(&scratch.visual, tap_gain);
         } else {
             self.tap.push(&output, tap_gain);
         }
@@ -92,10 +110,11 @@ impl Audio {
             // Apply volume after the tap and limiter, including held audio.
             // Cubic gain matches the built-in player and PipeWire route.
             let gain = (f64::from(volume.min(100)) / 100.0).powi(3);
-            for (sample, output) in samples.iter_mut().zip(output) {
+            for (sample, output) in samples.iter_mut().zip(&output) {
                 *sample = (output * gain) as f32;
             }
         }
+        self.scratch.output = output;
     }
 }
 
