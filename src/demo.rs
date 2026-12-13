@@ -5669,6 +5669,7 @@ mod tests {
         }
         let tree = accessible_frame(&ctx, &mut app, vec![]);
         let control = accessible_node(&tree, "Show the mini player in taskbar", Role::CheckBox);
+        let generation = app.winamp.choices_generation();
         accessible_frame(
             &ctx,
             &mut app,
@@ -5678,7 +5679,27 @@ mod tests {
                 None,
             )],
         );
-        assert!(!app.settings.winamp_show_taskbar);
+        let tree_after = accessible_frame(&ctx, &mut app, vec![]);
+        let control_after = accessible_node(
+            &tree_after,
+            "Show the mini player in taskbar",
+            Role::CheckBox,
+        );
+        let toggled = |tree: &egui::accesskit::TreeUpdate, id: egui::accesskit::NodeId| {
+            tree.nodes
+                .iter()
+                .find(|(found, _)| *found == id)
+                .and_then(|(_, node)| node.toggled())
+        };
+        assert!(
+            !app.settings.winamp_show_taskbar,
+            "setting={} control={control:?} after={control_after:?} \
+             toggled_before={:?} toggled_after={:?} generation={generation} generation_after={}",
+            app.settings.winamp_show_taskbar,
+            toggled(&tree, control),
+            toggled(&tree_after, control_after),
+            app.winamp.choices_generation(),
+        );
         assert!(!app.settings.winamp_window && !app.switch_intent);
         let path = app.dirs.config.join("winamp-taskbar-choice.json");
         app.settings.save(&path);
