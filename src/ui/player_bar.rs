@@ -322,48 +322,6 @@ fn now_playing_block(
             app.actions.push(Action::SettingsChanged);
         }
     }
-    // Hovering the cover offers play or pause over it, as Spotify's does;
-    // the overlay's own click toggles, the cover's still opens Now Playing.
-    if song.is_some() {
-        let hovered = cover_response.hovered() || ui.rect_contains_pointer(cover_rect.expand(4.0));
-        let shown = ui.ctx().animate_bool_with_time(
-            egui::Id::unique("now-playing-cover-play"),
-            hovered,
-            0.2,
-        );
-        if shown > 0.01 {
-            ui.painter().rect_filled(
-                cover_rect,
-                6.0,
-                Color32::from_black_alpha((100.0 * shown) as u8),
-            );
-            let size = cover_rect.width() * 0.6;
-            let cell = Rect::from_center_size(cover_rect.center(), vec2(size, size));
-            let mut over = ui.new_child(
-                UiBuilder::new()
-                    .max_rect(cell)
-                    .layout(Layout::centered_and_justified(egui::Direction::LeftToRight)),
-            );
-            over.multiply_opacity(shown);
-            let (icon, tip) = if now.playing {
-                (Icon::Pause, gettext(app.locale, "Pause"))
-            } else {
-                (Icon::Play, gettext(app.locale, "Play"))
-            };
-            if theme::icon_button(
-                &mut over,
-                icon,
-                size * 0.72,
-                Color32::WHITE,
-                Color32::WHITE,
-                &tip,
-            )
-            .clicked()
-            {
-                app.actions.push(Action::TogglePlay);
-            }
-        }
-    }
     let heart_width = if now.is_episode { 0.0 } else { 42.0 };
     let text_left = cover_rect.right() + 12.0;
     let text_width = (region.right() - text_left - heart_width).max(40.0);
