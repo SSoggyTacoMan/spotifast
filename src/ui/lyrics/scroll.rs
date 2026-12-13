@@ -49,9 +49,8 @@ impl Policy {
 
     pub fn decide(&mut self, lines: &[TLine], time: f64, lead: f64) -> (Option<usize>, Motion) {
         let replay = self.initialized && time <= 100.0 && self.last_time > 1_000.0;
-        let seek = self.initialized
-            && !std::mem::take(&mut self.tapped)
-            && (time - self.last_time).abs() > 1_000.0;
+        let tapped = std::mem::take(&mut self.tapped);
+        let seek = self.initialized && (time - self.last_time).abs() > 1_000.0;
         let jumped = !self.initialized || replay || seek;
         let at = time + lead.max(0.0);
         let target = select_target(lines, at).or_else(|| {
@@ -63,7 +62,9 @@ impl Policy {
         });
         let motion = match target {
             None => Motion::None,
-            Some(_) if jumped => Motion::Snap,
+            // A tap's own jump glides to the line near the new playhead
+            // instead of snapping, but the discontinuity still retargets.
+            Some(_) if jumped && !tapped => Motion::Snap,
             Some(t) if Some(t) != self.last_target => Motion::Smooth,
             Some(_) => Motion::None,
         };
@@ -683,6 +684,26 @@ mod tests {
             "the gap holds the previous line still"
         );
         assert_eq!(policy.decide(&lines, 1_600.0, 0.0), (Some(0), Motion::None));
+    }
+
+    #[test]
+    fn a_tap_into_a_gap_glides_to_the_line_before_the_gap() {
+        let lines = vec![
+            line(0.0, 1_000.0, Role::Lead),
+            line(29_000.0, 29_500.0, Role::Lead),
+            line(90_000.0, 91_000.0, Role::Lead),
+        ];
+        let mut policy = Policy::default();
+        assert_eq!(
+            policy.decide(&lines, 90_500.0, 0.0),
+            (Some(2), Motion::Snap)
+        );
+        policy.tapped();
+        assert_eq!(
+            policy.decide(&lines, 29_700.0, 0.0),
+            (Some(1), Motion::Smooth),
+            "the tap glides near the new playhead instead of keeping the old target"
+        );
     }
 
     #[test]

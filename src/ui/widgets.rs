@@ -1100,6 +1100,9 @@ pub(crate) struct PlaylistChecks {
     /// out of one, and adding to one first looks for it there.
     unread: std::collections::BTreeSet<String>,
     chosen: std::collections::BTreeSet<String>,
+    /// Playlists the reader has checked or unchecked themselves, so a
+    /// late probe answer never overrules an explicit choice.
+    touched: std::collections::BTreeSet<String>,
 }
 
 /// The mark at the end of a checklist row.
@@ -1133,6 +1136,7 @@ impl PlaylistChecks {
             chosen: holding.clone(),
             holding,
             unread,
+            touched: std::collections::BTreeSet::new(),
         }
     }
 
@@ -1156,7 +1160,9 @@ impl PlaylistChecks {
             self.unread.remove(&id);
             if holds {
                 self.holding.insert(id.clone());
-                self.chosen.insert(id);
+                if !self.touched.contains(&id) {
+                    self.chosen.insert(id);
+                }
             }
         }
     }
@@ -1172,6 +1178,7 @@ impl PlaylistChecks {
     }
 
     fn toggle(&mut self, id: &str) {
+        self.touched.insert(id.to_string());
         if !self.chosen.remove(id) {
             self.chosen.insert(id.to_string());
         }

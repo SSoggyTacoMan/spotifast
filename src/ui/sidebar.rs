@@ -764,9 +764,11 @@ fn rail_create_button(ui: &mut egui::Ui, palette: &Palette, label: &str) -> egui
         palette.secondary.lerp_to_gamma(palette.text, lit),
     );
     theme::focus_ring(ui, &response);
-    response
+    let response = response
         .on_hover_cursor(egui::CursorIcon::PointingHand)
-        .on_hover_text(label)
+        .on_hover_text(label);
+    response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, ui.is_enabled(), label));
+    response
 }
 
 /// One round navigation button in the rail.
