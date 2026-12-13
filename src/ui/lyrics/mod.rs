@@ -900,13 +900,12 @@ struct PeekEntry {
     image: Option<String>,
 }
 
-/// The song queued after `now`, if any.
-fn next_up_entry(app: &App, now: &crate::app::NowPlaying) -> Option<PeekEntry> {
+/// The song queued next, if any.
+fn next_up_entry(app: &App) -> Option<PeekEntry> {
     let queue = app.queue.get()?;
-    let item = queue
-        .queue
-        .iter()
-        .find(|item| item.uri() != now.uri.as_str())?;
+    // The first future entry, even a queued copy of the playing song: that
+    // copy is what plays next, and starting it removes only that occurrence.
+    let item = queue.queue.first()?;
     Some(PeekEntry {
         name: item.name().to_string(),
         subtitle: item.subtitle(),
@@ -921,16 +920,21 @@ fn next_up_due(now: &crate::app::NowPlaying) -> bool {
 
 /// How much to lift the lyrics' bottom fade while the Up Next card shows,
 /// so the last lines dissolve above it; 0 when the card is hidden.
-fn next_up_peek_height(app: &App) -> f32 {
+fn next_up_peek_height(app: &App, ctx: &egui::Context) -> f32 {
     let mut owned = None;
-    let Some(now) = app.frame_now_or_owned(&mut owned) else {
-        return 0.0;
-    };
-    if next_up_due(now) && next_up_entry(app, now).is_some() {
-        NEXT_UP_CARD_H + 10.0
-    } else {
-        0.0
-    }
+    let due = app
+        .frame_now_or_owned(&mut owned)
+        .is_some_and(|now| next_up_due(now) && next_up_entry(app).is_some());
+    // The same eased value the card fades with, so the lyrics' fade follows
+    // the card out instead of snapping back when it stops being due.
+    let shown = ctx.animate_value_with_time(next_up_key().with("shown"), f32::from(due), 0.28);
+    (NEXT_UP_CARD_H + 10.0) * shown
+}
+
+/// The card's state key. One card shows at a time, so every surface shares
+/// it, and the lyrics' mask can read the same fade the card is drawn with.
+fn next_up_key() -> egui::Id {
+    egui::Id::new("next-up-peek")
 }
 
 /// Spicy Lyrics' Up Next card: the song queued next, as plain type beside
@@ -938,22 +942,22 @@ fn next_up_peek_height(app: &App) -> f32 {
 /// song is left. Display only; it fades in and out over 0.28 s. `inset` is
 /// the side inset the lyrics' lines keep, where the card starts.
 fn next_up_peek(app: &mut App, ui: &mut egui::Ui, body: Rect, inset: f32) {
-    if matches!(app.queue, Loadable::NotLoaded) {
-        app.actions.push(Action::RefreshQueue);
-    }
     let locale = app.locale;
     let mut owned = None;
     let Some(now) = app.frame_now_or_owned(&mut owned) else {
         return;
     };
-    let next = next_up_entry(app, now);
-    let key = ui.scope_id().with("next-up-peek");
+    let next = next_up_entry(app);
+    let key = next_up_key();
     // Held while the card fades out, so an emptying queue does not blink it.
     let mut held: Option<PeekEntry> = ui.ctx().data(|d| d.get_temp(key));
     if let Some(next) = &next {
         held = Some(next.clone());
     }
     let due = next.is_some() && next_up_due(now);
+    if due && matches!(app.queue, Loadable::NotLoaded) {
+        app.actions.push(Action::RefreshQueue);
+    }
     ui.ctx().data_mut(|d| d.insert_temp(key, held.clone()));
     let Some(entry) = held else { return };
     let shown =
@@ -970,7 +974,7 @@ fn next_up_peek(app: &mut App, ui: &mut egui::Ui, body: Rect, inset: f32) {
     let art = 48.0;
     let gap = 12.0;
     let left = body.left() + inset;
-    let max_w = (body.right() - inset - left).min(360.0).max(140.0);
+    let max_w = (body.right() - inset - left).clamp(140.0, 360.0);
     // The reveal: the card rises a little into place as it fades in.
     let rise = (1.0 - shown) * 8.0;
     let card = Rect::from_min_size(
@@ -1390,7 +1394,7 @@ fn now_playing_cover(
         palette,
         app.backend.art(),
         "now-playing-panel",
-        art_url.as_deref(),
+        art_url,
         draw,
         8.0,
     );
@@ -1522,7 +1526,7 @@ pub fn lyrics_page(app: &mut App, ui: &mut egui::Ui) {
             let w = body.width();
             let size = lyric_size(app, w);
             // The Up Next card lifts the bottom fade while it shows.
-            let peek = next_up_peek_height(app);
+            let peek = next_up_peek_height(app, ui.ctx());
             let look = stage::Look {
                 font: size,
                 pad_left: w * 0.18,
@@ -1738,7 +1742,7 @@ fn fullscreen_page(app: &mut App, ui: &mut egui::Ui, rect: Rect) {
             (24.0, inset * 1.5)
         };
         // The Up Next card lifts the bottom fade while it shows.
-        let peek = next_up_peek_height(app);
+        let peek = next_up_peek_height(app, ui.ctx());
         let look = stage::Look {
             font,
             pad_left,
@@ -1801,7 +1805,7 @@ fn words_only_page(app: &mut App, ui: &mut egui::Ui, page: Rect, words: bool, qu
     } else if words {
         let font = lyric_size(app, w * 0.7);
         // The Up Next card lifts the bottom fade while it shows.
-        let peek = next_up_peek_height(app);
+        let peek = next_up_peek_height(app, ui.ctx());
         let look = stage::Look {
             font,
             pad_left: 0.0,
@@ -2580,10 +2584,17 @@ fn bar_slider(
         let text = preview(if held.is_some() { shown } else { frac });
         let galley = painter.layout_no_wrap(text, theme::medium(12.0), Color32::WHITE);
         let size = galley.size() + vec2(12.0, 6.0);
-        let x = (rect.left() + rect.width() * frac).clamp(
+        // A bubble wider than the slider has no room to follow the pointer
+        // (`clamp` panics on reversed bounds), so it stays centred on it.
+        let (lo, hi) = (
             rect.left() + size.x / 2.0 + 4.0,
             rect.right() - size.x / 2.0 - 4.0,
         );
+        let x = if lo <= hi {
+            (rect.left() + rect.width() * frac).clamp(lo, hi)
+        } else {
+            rect.center().x
+        };
         let bubble = Rect::from_center_size(pos2(x, rect.top() - 10.0 - size.y / 2.0), size);
         painter.rect_filled(bubble, 4.0, Color32::from_black_alpha(210));
         painter.galley(
@@ -3147,9 +3158,7 @@ fn cover(app: &mut App, ui: &mut egui::Ui, rect: Rect, corner: f32, canvas: bool
         ui.set_clip_rect(clip);
     }
     cover_badge(ui, rect, draw, badge, badge_playing);
-    if swipe == 0.0 && !tapped {
-        cover_opens_immersive(app, &response, has_art);
-    }
+    cover_opens_immersive(app, &response, has_art, swipe != 0.0 || tapped);
 }
 
 /// The double-tap badge: a glass disc flashing the glyph over the cover,
@@ -3867,20 +3876,44 @@ pub fn immersive_click(app: &mut App, ui: &mut egui::Ui) {
         });
 }
 
+/// How long a single click waits for a second one before it opens immersive
+/// mode, a little over egui's double-click window, so the double tap that
+/// plays or pauses never also leaves the view.
+#[cfg(feature = "milkdrop")]
+const IMMERSIVE_CLICK_DELAY: f64 = 0.32;
+
 /// The cover is the way into immersive mode, when the MilkDrop backdrop is
-/// chosen and there is a picture to show.
-fn cover_opens_immersive(app: &mut App, response: &egui::Response, art: bool) {
+/// chosen and there is a picture to show. `cancel` drops a click still
+/// waiting, because a swipe or a double tap took the gesture.
+fn cover_opens_immersive(app: &mut App, response: &egui::Response, art: bool, cancel: bool) {
     #[cfg(feature = "milkdrop")]
-    if art && app.milkdrop_behind_lyrics() {
+    {
+        let key = response.id.with("immersive-click");
+        let ctx = &response.ctx;
+        if !(art && app.milkdrop_behind_lyrics()) || cancel {
+            ctx.data_mut(|d| d.remove::<f64>(key));
+            return;
+        }
         let response = response
             .clone()
             .on_hover_cursor(egui::CursorIcon::PointingHand);
+        let now = ctx.input(|i| i.time);
         if response.clicked() {
-            app.actions.push(Action::EnterImmersive);
+            ctx.data_mut(|d| d.insert_temp(key, now));
+        }
+        if let Some(clicked_at) = ctx.data(|d| d.get_temp::<f64>(key)) {
+            if now - clicked_at >= IMMERSIVE_CLICK_DELAY {
+                ctx.data_mut(|d| d.remove::<f64>(key));
+                app.actions.push(Action::EnterImmersive);
+            } else {
+                ctx.request_repaint_after(std::time::Duration::from_secs_f64(
+                    IMMERSIVE_CLICK_DELAY - (now - clicked_at),
+                ));
+            }
         }
     }
     #[cfg(not(feature = "milkdrop"))]
-    let _ = (app, response, art);
+    let _ = (app, response, art, cancel);
 }
 
 #[cfg(test)]

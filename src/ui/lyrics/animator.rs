@@ -1084,13 +1084,13 @@ impl Animator {
             .collect()
     }
 
-    fn bloom_line<'a>(
+    fn bloom_line(
         &mut self,
         key: usize,
         words: &[Word],
         t: f64,
         end: f64,
-        geometry: Option<&'a Sweep>,
+        geometry: Option<&Sweep>,
     ) -> Arc<Vec<WordAnim>> {
         if t < end {
             self.bloom_final.remove(&key);
