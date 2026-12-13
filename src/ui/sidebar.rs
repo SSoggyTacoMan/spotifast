@@ -534,11 +534,9 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
     let rail = app.settings.sidebar_rail;
     let expanded_art = !rail && has_expanded_art(app);
     let floating_art = app.settings.sidebar_grid && expanded_art;
-    // The traffic lights float over the top-left of the sidebar now, so the
-    // first nav row has to start below them.
-    let top = 12
-        + theme::titlebar_inset(ui.ctx()) as i8
-        + super::linux_left_controls_inset(ui.ctx()) as i8;
+    // The top bar spans the window above the sidebar and leaves room for
+    // the window's buttons, so the first row starts under it.
+    let top = 12;
     let beside = if app.show_queue_panel || app.show_now_playing_panel || app.show_friends_panel {
         theme::SIDE_PANEL_MIN_WIDTH
     } else {

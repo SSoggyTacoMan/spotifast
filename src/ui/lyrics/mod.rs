@@ -13,7 +13,6 @@ use crate::lyrics::Lyrics;
 use crate::model::{Action, Loadable};
 use crate::theme::{self, Icon};
 
-use super::topbar;
 use super::widgets;
 
 mod animator;
@@ -1576,11 +1575,10 @@ pub fn lyrics_page(app: &mut App, ui: &mut egui::Ui) {
         .frame(Frame::new().fill(app.palette.window))
         .show(ui, |ui| {
             let rect = ui.max_rect();
-            // Spotify's layout: the top bar on the window's own colour, in
-            // its theme, the words in a rounded card under it.
-            topbar::show(app, ui);
+            // Spotify's layout: the words in a rounded card under the top
+            // bar, which spans the window.
             theme::apply_local(ui, &theme::Palette::dark());
-            let card = super::page_card(app, rect, ui.cursor().top());
+            let card = super::page_card(app, rect, ui.cursor().top() + super::CARD_GAP);
             if card.height() < 80.0 {
                 return;
             }
