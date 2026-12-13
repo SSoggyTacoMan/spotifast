@@ -1592,10 +1592,10 @@ fn fullscreen_page(app: &mut App, ui: &mut egui::Ui, rect: Rect) {
         hide_idle_pointer(ui, page, awake);
         return;
     }
-    // Spicy's lyrics and queue switch, at the far corner from the song.
-    view_switch(app, ui, page, app.fullscreen_swapped && !compact, chrome);
     if compact {
         compact_page(app, ui, page, words, queue, chrome);
+        // After the page, so the words' click area cannot take the switch.
+        view_switch(app, ui, page, false, chrome);
         view_controls(app, ui, page, true, PillAt::Center, chrome);
         hide_idle_pointer(ui, page, awake);
         return;
@@ -1778,6 +1778,9 @@ fn fullscreen_page(app: &mut App, ui: &mut egui::Ui, rect: Rect) {
     } else {
         PillAt::Left(pill_edge)
     };
+    // Spicy's lyrics and queue switch, at the far corner from the song,
+    // after the words so their click area cannot take it.
+    view_switch(app, ui, page, swapped, chrome);
     view_controls(app, ui, page, true, pill_at, chrome);
     hide_idle_pointer(ui, page, awake);
 }
