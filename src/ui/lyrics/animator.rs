@@ -9,6 +9,7 @@
 //!   blur is worked out again only when the active line changes.
 
 use std::collections::HashMap;
+use std::rc::Rc;
 
 use super::bloom;
 use super::motion::{Bezier, Ease, Spline, Spring, Tween, ease_sin_out};
@@ -105,7 +106,9 @@ pub struct LineAnim {
     pub scale: f32,
     pub active: bool,
     pub state: State,
-    pub words: Vec<WordAnim>,
+    /// Shared with the animator's rest cache, so a line at rest is not
+    /// deep-cloned into every frame.
+    pub words: Rc<Vec<WordAnim>>,
     pub line_gradient: f32,
     pub line_glow: f32,
     /// Bloom: how lit the line still is, 1 lit, 0 at rest.
@@ -273,12 +276,20 @@ pub struct Animator {
     tone: HashMap<usize, Tween>,
     presence: HashMap<usize, Tween>,
     pop_fade: HashMap<usize, Tween>,
-    cached: HashMap<usize, Vec<WordAnim>>,
+    cached: HashMap<usize, Rc<Vec<WordAnim>>>,
     line_gradient: HashMap<usize, f32>,
     line_glow: HashMap<usize, f32>,
-    bloom_final: HashMap<usize, (f64, Vec<WordAnim>)>,
+    bloom_final: HashMap<usize, (f64, Rc<Vec<WordAnim>>)>,
     blurring: Option<usize>,
     blur: Vec<f32>,
+    /// Scratch for the per-line states of one frame, reused across frames.
+    states: Vec<State>,
+    /// Bloom mode's rest pose per line, built once: a line not sung yet does
+    /// not change until it starts.
+    bloom_rest: HashMap<usize, Rc<Vec<WordAnim>>>,
+    /// Bloom mode's interlude dots outside their window, per line and whether
+    /// the line is sung: the dots are hidden, so the pose is fixed.
+    bloom_dots_rest: HashMap<(usize, bool), Rc<Vec<WordAnim>>>,
 }
 
 impl Animator {
@@ -301,13 +312,19 @@ impl Animator {
             bloom_final: HashMap::new(),
             blurring: None,
             blur: Vec::new(),
+            states: Vec::new(),
+            bloom_rest: HashMap::new(),
+            bloom_dots_rest: HashMap::new(),
         }
     }
 
     /// Every line's pose at `time_ms`, `dt` seconds after the last frame;
-    /// `now` is the UI clock in seconds, for the tweens.
+    /// `now` is the UI clock in seconds, for the tweens. A fresh Vec per
+    /// call, for tests; the stage fills a reused buffer via
+    /// [`Self::animate_into`].
+    #[cfg(test)]
     #[allow(clippy::too_many_arguments)]
-    pub fn animate(
+    pub fn animate<'a>(
         &mut self,
         lines: &[TLine],
         kind: Kind,
@@ -316,27 +333,58 @@ impl Animator {
         now: f64,
         hide_blur: bool,
         scroll_target: Option<usize>,
-        sweep: &dyn Fn(usize) -> Option<Sweep>,
+        sweep: &dyn Fn(usize) -> Option<&'a Sweep>,
         reduced: bool,
     ) -> Vec<LineAnim> {
+        let mut out = Vec::new();
+        self.animate_into(
+            &mut out,
+            lines,
+            kind,
+            time_ms,
+            dt,
+            now,
+            hide_blur,
+            scroll_target,
+            sweep,
+            reduced,
+        );
+        out
+    }
+
+    /// Fills `out` with every line's pose at `time_ms`, reusing the buffer
+    /// across frames instead of allocating a new one each frame.
+    #[allow(clippy::too_many_arguments)]
+    pub fn animate_into<'a>(
+        &mut self,
+        out: &mut Vec<LineAnim>,
+        lines: &[TLine],
+        kind: Kind,
+        time_ms: f64,
+        dt: f32,
+        now: f64,
+        hide_blur: bool,
+        scroll_target: Option<usize>,
+        sweep: &dyn Fn(usize) -> Option<&'a Sweep>,
+        reduced: bool,
+    ) {
+        out.clear();
         if kind == Kind::Static {
-            return lines
-                .iter()
-                .map(|_| LineAnim {
-                    opacity: 1.0,
-                    blur: 0.0,
-                    scale: 1.0,
-                    active: false,
-                    state: State::NotSung,
-                    words: Vec::new(),
-                    line_gradient: 100.0,
-                    line_glow: 0.0,
-                    lit: 0.0,
-                    presence: 1.0,
-                    presence_goal: 1.0,
-                    group_scale: 1.0,
-                })
-                .collect();
+            out.extend(lines.iter().map(|_| LineAnim {
+                opacity: 1.0,
+                blur: 0.0,
+                scale: 1.0,
+                active: false,
+                state: State::NotSung,
+                words: Rc::new(Vec::new()),
+                line_gradient: 100.0,
+                line_glow: 0.0,
+                lit: 0.0,
+                presence: 1.0,
+                presence_goal: 1.0,
+                group_scale: 1.0,
+            }));
+            return;
         }
         let config = self.config;
         // Less motion: every spring reaches its goal within this frame.
@@ -350,7 +398,11 @@ impl Animator {
         if self.blur.len() != lines.len() {
             self.blur = vec![0.0; lines.len()];
         }
-        let states: Vec<State> = lines.iter().map(|l| state(t, l.start, l.end)).collect();
+        // Taken out for the frame so the loop can call &mut self methods
+        // while reading the states; stored back at the end.
+        let mut states = std::mem::take(&mut self.states);
+        states.clear();
+        states.extend(lines.iter().map(|l| state(t, l.start, l.end)));
         let minimal_look = config.minimal && !hide_blur;
         let all_sung = states.iter().all(|s| *s == State::Sung);
         let first_active = states.iter().position(|s| *s == State::Active);
@@ -372,7 +424,6 @@ impl Animator {
             }
             self.blurring = Some(i);
         }
-        let mut out = Vec::with_capacity(lines.len());
         for (i, line) in lines.iter().enumerate() {
             let line_kind = if line.line_timed && kind == Kind::Syllable {
                 Kind::Line
@@ -493,10 +544,22 @@ impl Animator {
                 }
                 self.line_gradient.insert(i, gradient);
                 self.line_glow.insert(i, glow);
-                Vec::new()
+                Rc::new(Vec::new())
             } else if config.bloom {
                 if line.is_interlude() {
-                    self.bloom_dots(line, t)
+                    // Outside its window an interlude's dots never change:
+                    // hidden before the start, hidden and sung after the end.
+                    // Build the pose once per line and state.
+                    if line_state != State::Active {
+                        let sung = line_state == State::Sung;
+                        Rc::clone(
+                            self.bloom_dots_rest
+                                .entry((i, sung))
+                                .or_insert_with(|| Rc::new(dots_rest_pose(sung))),
+                        )
+                    } else {
+                        Rc::new(self.bloom_dots(line, t))
+                    }
                 } else {
                     let at = if line_state == State::NotSung {
                         f64::NEG_INFINITY
@@ -506,24 +569,24 @@ impl Animator {
                     self.bloom_line(i, &line.words, at, line.end, sweep(i))
                 }
             } else if active {
-                let states = if line.is_interlude() {
+                let states = Rc::new(if line.is_interlude() {
                     self.dots(i, line, t, dt, false)
                 } else {
                     (0..line.words.len())
                         .map(|w| self.word(i, w, &line.words[w], t, dt))
                         .collect()
-                };
-                self.cached.insert(i, states.clone());
+                });
+                self.cached.insert(i, Rc::clone(&states));
                 states
             } else if finishing {
-                let states = if line.is_interlude() {
+                let states = Rc::new(if line.is_interlude() {
                     self.dots(i, line, t, dt, true)
                 } else {
                     (0..line.words.len())
                         .map(|w| self.finalize(i, w, &line.words[w], dt))
                         .collect()
-                };
-                self.cached.insert(i, states.clone());
+                });
+                self.cached.insert(i, Rc::clone(&states));
                 states
             } else {
                 if line_state == State::NotSung
@@ -538,10 +601,12 @@ impl Animator {
                 self.cached
                     .entry(i)
                     .or_insert_with(|| {
-                        line.words
-                            .iter()
-                            .map(|w| WordAnim::rest(w, splines))
-                            .collect()
+                        Rc::new(
+                            line.words
+                                .iter()
+                                .map(|w| WordAnim::rest(w, splines))
+                                .collect(),
+                        )
                     })
                     .clone()
             };
@@ -582,7 +647,7 @@ impl Animator {
                 group_scale,
             });
         }
-        out
+        self.states = states;
     }
 
     /// Whether any tween is still running, so frames must keep coming.
@@ -1019,32 +1084,40 @@ impl Animator {
             .collect()
     }
 
-    fn bloom_line(
+    fn bloom_line<'a>(
         &mut self,
         key: usize,
         words: &[Word],
         t: f64,
         end: f64,
-        geometry: Option<Sweep>,
-    ) -> Vec<WordAnim> {
+        geometry: Option<&'a Sweep>,
+    ) -> Rc<Vec<WordAnim>> {
         if t < end {
             self.bloom_final.remove(&key);
+            if t == f64::NEG_INFINITY {
+                // Not sung yet (the caller passes -inf): every edge is at
+                // -inf, so the pose is the same rest pose whatever the clock.
+                // Build it once per line instead of every frame.
+                return Rc::clone(
+                    self.bloom_rest
+                        .entry(key)
+                        .or_insert_with(|| Rc::new(bloom_rest_pose(words))),
+                );
+            }
         } else if let Some((from, states)) = self.bloom_final.get(&key)
             && t >= *from
         {
-            return states.clone();
+            return Rc::clone(states);
         }
         let n = words.len();
-        let fits = geometry
-            .as_ref()
-            .is_some_and(|g| g.widths.len() == n && g.font_px > 0.0);
-        let font_px = geometry.as_ref().map_or(0.0, |g| g.font_px);
+        let fits = geometry.is_some_and(|g| g.widths.len() == n && g.font_px > 0.0);
+        let font_px = geometry.map_or(0.0, |g| g.font_px);
         let fade = if fits { font_px * bloom::FADE_EM } else { 0.0 };
         let run_starts = timeline::run_starts(words);
         let is_group = |i: usize| words[i].is_letter_group();
         let mut x = vec![0.0_f32; n];
         let mut spans: Vec<Option<bloom::Span>> = vec![None; n];
-        if let (true, Some(g)) = (fits, geometry.as_ref()) {
+        if let (true, Some(g)) = (fits, geometry) {
             let boxes: Vec<f32> = (0..n)
                 .map(|i| {
                     g.widths[i]
@@ -1062,7 +1135,7 @@ impl Animator {
             }
             let mut word_letters = vec![0usize; n];
             for i in 0..n {
-                word_letters[run_starts[i]] += timeline::graphemes(&words[i].text).len();
+                word_letters[run_starts[i]] += timeline::grapheme_count(&words[i].text);
             }
             let mut prev: Option<usize> = None;
             for i in 0..n {
@@ -1084,7 +1157,6 @@ impl Animator {
         }
         let letter_x = |i: usize| -> Option<&Vec<f32>> {
             geometry
-                .as_ref()
                 .and_then(|g| g.letter_widths.get(i))
                 .and_then(Option::as_ref)
                 .filter(|w| fits && w.len() == words[i].letters.len())
@@ -1130,7 +1202,7 @@ impl Animator {
             let word = &words[i];
             let word_state = state(t, word.start, word.end);
             let width = if fits {
-                geometry.as_ref().map_or(0.0, |g| g.widths[i])
+                geometry.map_or(0.0, |g| g.widths[i])
             } else {
                 0.0
             };
@@ -1168,7 +1240,6 @@ impl Animator {
                     offsets[m] = offset;
                     offset += words[m].letters.len();
                     let w = geometry
-                        .as_ref()
                         .and_then(|g| g.letter_widths.get(m))
                         .and_then(Option::as_ref)
                         .filter(|w| fits && w.len() == words[m].letters.len());
@@ -1189,15 +1260,17 @@ impl Animator {
                     offsets,
                 )
             });
-            let flame = whole.slice(offsets[i], word.letters.len());
             if whole.rest != Some(1) {
                 settled = false;
             }
-            let widths = letter_x(i).cloned();
+            // The group's letters are a window into the run's flame: read it
+            // at the word's offset instead of slicing out a copy per word.
+            let base = offsets[i];
+            let widths = letter_x(i);
             let mut lx = 0.0;
             let letters = (0..word.letters.len())
                 .map(|k| {
-                    let position = if let Some(w) = &widths {
+                    let position = if let Some(w) = widths {
                         let p = bloom::gradient_position(edges[i], x[i] + lx, w[k], fade);
                         lx += w[k];
                         p
@@ -1207,10 +1280,10 @@ impl Animator {
                     };
                     LetterAnim {
                         gradient: position,
-                        scale: flame.scale(k),
-                        y: (f64::from(flame.y(k)) * lift_left) as f32,
-                        x: flame.x(k),
-                        glow: flame.glow(k) * bloom::letter_tone(position),
+                        scale: whole.scale(base + k),
+                        y: (f64::from(whole.y(base + k)) * lift_left) as f32,
+                        x: whole.x(base + k),
+                        glow: whole.glow(base + k) * bloom::letter_tone(position),
                         glow_radius: bloom::GLOW_RADIUS_EM,
                     }
                 })
@@ -1225,8 +1298,9 @@ impl Animator {
                 letters,
             });
         }
+        let states = Rc::new(states);
         if settled {
-            self.bloom_final.insert(key, (t, states.clone()));
+            self.bloom_final.insert(key, (t, Rc::clone(&states)));
         }
         states
     }
@@ -1240,10 +1314,64 @@ impl Animator {
         self.letters.retain(|(l, _, _), _| *l != line);
         self.dots.retain(|(l, _), _| *l != line);
         self.bloom_final.remove(&line);
+        self.bloom_rest.remove(&line);
+        self.bloom_dots_rest.retain(|(l, _), _| *l != line);
     }
 }
 
-fn settled(states: Option<&Vec<WordAnim>>) -> bool {
+/// An interlude's three dots outside its window: hidden (glow 0), so the
+/// pose depends only on whether the line is sung.
+fn dots_rest_pose(sung: bool) -> Vec<WordAnim> {
+    let state = if sung { State::Sung } else { State::NotSung };
+    (0..3)
+        .map(|_| WordAnim {
+            scale: 1.0,
+            y: 0.0,
+            glow: 0.0,
+            gradient: 0.0,
+            state,
+            dot_glow: 0.0,
+            letters: Vec::new(),
+        })
+        .collect()
+}
+
+/// A bloom line not sung yet (`t` is -inf, so every sweep edge is -inf): each
+/// word at gradient -50 with the flame at rest. The pose does not depend on
+/// the clock, so the animator builds it once per line.
+fn bloom_rest_pose(words: &[Word]) -> Vec<WordAnim> {
+    words
+        .iter()
+        .map(|word| {
+            let letters = if word.is_letter_group() {
+                word.letters
+                    .iter()
+                    .map(|_| LetterAnim {
+                        gradient: -50.0,
+                        scale: 1.0,
+                        y: 0.0,
+                        x: 0.0,
+                        glow: 0.0,
+                        glow_radius: bloom::GLOW_RADIUS_EM,
+                    })
+                    .collect()
+            } else {
+                Vec::new()
+            };
+            WordAnim {
+                scale: 1.0,
+                y: 0.0,
+                glow: 0.0,
+                gradient: -50.0,
+                state: State::NotSung,
+                dot_glow: 0.0,
+                letters,
+            }
+        })
+        .collect()
+}
+
+fn settled(states: Option<&Rc<Vec<WordAnim>>>) -> bool {
     states.is_some_and(|states| {
         states.iter().all(|w| {
             w.gradient >= 99.5

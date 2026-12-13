@@ -72,18 +72,9 @@ fn sung_from(line: &TLine) -> f64 {
 }
 
 pub fn select_target(lines: &[TLine], t: f64) -> Option<usize> {
-    let active: Vec<usize> = (0..lines.len())
-        .filter(|&i| t >= lines[i].start && t <= lines[i].end)
-        .collect();
-    if active.is_empty() {
-        return None;
-    }
-    if let Some(&index) = active.iter().find(|&&i| lines[i].role == Role::Interlude)
-        && t > lines[index].end - PRE_HIDDEN_DOT_LINE_MS
-        && let Some(next) = (index + 1..lines.len()).find(|&j| lines[j].role == Role::Lead)
-    {
-        return Some(next);
-    }
+    // Runs every frame, so it scans the lines without collecting them. The
+    // active lines are visited twice: once to find the front-most lead,
+    // once to pick the anchor and the far end around it.
     let is_bg = |i: usize| lines[i].role == Role::Background;
     let lead_of = |i: usize| {
         let mut j = i;
@@ -92,14 +83,42 @@ pub fn select_target(lines: &[TLine], t: f64) -> Option<usize> {
         }
         j
     };
-    let front = active.iter().map(|&i| lead_of(i)).max()?;
-    let mut leads: Vec<usize> = active
-        .iter()
-        .filter(|&&i| !(is_bg(i) && lead_of(i) < front))
-        .map(|&i| lead_of(i))
-        .collect();
-    leads.dedup();
-    let anchor = leads[0];
+    let mut interlude: Option<usize> = None;
+    let mut front: Option<usize> = None;
+    for (i, line) in lines.iter().enumerate() {
+        if !(t >= line.start && t <= line.end) {
+            continue;
+        }
+        if line.role == Role::Interlude && interlude.is_none() {
+            interlude = Some(i);
+        }
+        let lead = lead_of(i);
+        front = Some(front.map_or(lead, |f| f.max(lead)));
+    }
+    let front = front?;
+    if let Some(index) = interlude
+        && t > lines[index].end - PRE_HIDDEN_DOT_LINE_MS
+        && let Some(next) = (index + 1..lines.len()).find(|&j| lines[j].role == Role::Lead)
+    {
+        return Some(next);
+    }
+    // lead_of grows with the index, so the kept leads are already sorted:
+    // the first kept one is the anchor, the last kept one the far end.
+    let mut anchor: Option<usize> = None;
+    let mut last = 0;
+    for (i, line) in lines.iter().enumerate() {
+        if !(t >= line.start && t <= line.end)
+            || (line.role == Role::Background && lead_of(i) < front)
+        {
+            continue;
+        }
+        let lead = lead_of(i);
+        if anchor.is_none() {
+            anchor = Some(lead);
+        }
+        last = lead;
+    }
+    let anchor = anchor?;
     let lookahead = (anchor + 1..lines.len()).filter(|&i| !is_bg(i)).nth(1);
     let mut group_end = lines[anchor].end;
     let mut k = anchor + 1;
@@ -110,9 +129,8 @@ pub fn select_target(lines: &[TLine], t: f64) -> Option<usize> {
     if lookahead.is_none_or(|l| group_end <= sung_from(&lines[l])) {
         return Some(anchor);
     }
-    let (first, last) = (leads[0], *leads.last().expect("leads"));
-    let adjacent = (first + 1..last).all(is_bg);
-    Some(if adjacent { first } else { last })
+    let adjacent = (anchor + 1..last).all(is_bg);
+    Some(if adjacent { anchor } else { last })
 }
 
 fn last_started(lines: &[TLine], t: f64) -> Option<usize> {

@@ -260,14 +260,22 @@ pub fn paint(app: &App, ui: &egui::Ui, rect: Rect, filter: (f32, f32)) -> bool {
     } else {
         CROSSFADE_S
     };
-    let now_playing = app.now_playing();
-    let playing = now_playing.as_ref().is_some_and(|n| n.playing);
-    let uri = now_playing
-        .as_ref()
-        .and_then(|n| n.art_small.clone().or_else(|| n.art_url.clone()));
-    let track = now_playing.as_ref().map(|now| now.uri.as_str());
-    let track_id = now_playing.as_ref().and_then(|now| now.id.as_deref());
-    backdrop.want(&ctx, app, uri.as_deref(), track, track_id);
+    // The frame cache when it has the track, a clone otherwise: this runs
+    // every frame and only reads the few fields below.
+    let fallback;
+    let now_playing: Option<&crate::app::NowPlaying> = match app.frame_now() {
+        Some(now) => Some(now),
+        None => {
+            fallback = app.now_playing();
+            fallback.as_ref()
+        }
+    };
+    let playing = now_playing.is_some_and(|n| n.playing);
+    // Borrowed, not cloned: `want` only reads them.
+    let uri = now_playing.and_then(|n| n.art_small.as_deref().or(n.art_url.as_deref()));
+    let track = now_playing.map(|now| now.uri.as_str());
+    let track_id = now_playing.and_then(|now| now.id.as_deref());
+    backdrop.want(&ctx, app, uri, track, track_id);
     backdrop.receive(&ctx, now);
     if !app.settings.lyrics_canvas {
         backdrop.clear_video();
@@ -290,7 +298,7 @@ pub fn paint(app: &App, ui: &egui::Ui, rect: Rect, filter: (f32, f32)) -> bool {
         .last
         .map_or(0.0, |last| (now - last).clamp(0.0, 0.1) as f32);
     backdrop.last = Some(now);
-    let target_energy = audio_energy(app, now_playing.as_ref()).unwrap_or(NEUTRAL_ENERGY);
+    let target_energy = audio_energy(app, now_playing).unwrap_or(NEUTRAL_ENERGY);
     let target_play = if playing { 1.0 } else { 0.0 };
     backdrop.play += (target_play - backdrop.play) * ease(dt, PLAY_EASE_S);
     let energy_tau = if target_energy > backdrop.energy {
@@ -330,11 +338,19 @@ pub fn paint(app: &App, ui: &egui::Ui, rect: Rect, filter: (f32, f32)) -> bool {
             // drifts between frames rather than stepping at the loop's rate.
             let target = &video.frames[video.index];
             let response = ease(dt, VIDEO_SMOOTHING_S);
+            // The loop's own rate is below the display's, so once the
+            // smoothing settles on the current frame there is nothing new to
+            // upload; skipping the set saves a full texture upload per frame.
+            let mut moved = false;
             if video.shown.len() == target.pixels().len() {
                 for (shown, pixel) in video.shown.iter_mut().zip(target.pixels()) {
                     let goal = pixel.to_array();
                     for (channel, value) in shown.iter_mut().zip(goal) {
-                        *channel += (f32::from(value) - *channel) * response;
+                        let delta = (f32::from(value) - *channel) * response;
+                        if delta.abs() > 0.5 / 255.0 {
+                            moved = true;
+                        }
+                        *channel += delta;
                     }
                 }
             } else {
@@ -343,18 +359,19 @@ pub fn paint(app: &App, ui: &egui::Ui, rect: Rect, filter: (f32, f32)) -> bool {
                     .iter()
                     .map(|pixel| pixel.to_array().map(f32::from))
                     .collect();
+                moved = true;
             }
-            let image = egui::ColorImage::new(
-                target.resolution(),
-                video
-                    .shown
-                    .iter()
-                    .map(|[r, g, b, a]| {
-                        Color32::from_rgba_premultiplied(*r as u8, *g as u8, *b as u8, *a as u8)
-                    })
-                    .collect(),
-            );
-            if let Some(texture) = &mut video.texture {
+            if moved && let Some(texture) = &mut video.texture {
+                let image = egui::ColorImage::new(
+                    target.resolution(),
+                    video
+                        .shown
+                        .iter()
+                        .map(|[r, g, b, a]| {
+                            Color32::from_rgba_premultiplied(*r as u8, *g as u8, *b as u8, *a as u8)
+                        })
+                        .collect(),
+                );
                 texture.set(image, egui::TextureOptions::LINEAR);
             }
         }

@@ -9,6 +9,7 @@
 //! are drawn into an offscreen buffer together, blurred in two passes, and
 //! composited; wide blurs run at a fraction of the resolution.
 
+use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 
 use eframe::egui_glow;
@@ -205,7 +206,7 @@ impl Batch {
         for placed in &galley.rows {
             let row = &placed.row;
             let mesh = &row.visuals.mesh;
-            let range = row.visuals.glyph_vertex_range.clone();
+            let range = &row.visuals.glyph_vertex_range;
             let mut v = range.start;
             while v + 3 < range.end {
                 let quad: [&egui::epaint::Vertex; 4] = [
@@ -215,51 +216,51 @@ impl Batch {
                     &mesh.vertices[v + 3],
                 ];
                 v += 4;
-                let local = |vertex: &egui::epaint::Vertex| {
-                    origin + placed.pos.to_vec2() + vertex.pos.to_vec2()
+                // A quad is usually cast as a shadow and a fill: place and
+                // transform its four corners once, then only the fill
+                // channels differ between the two.
+                let base = origin + placed.pos.to_vec2();
+                let ats: [Pos2; 4] = std::array::from_fn(|i| base + quad[i].pos.to_vec2());
+                let screen: [Pos2; 4] = std::array::from_fn(|i| transform * ats[i]);
+                let (lo, hi, left, right) = match fill {
+                    Fill::None => (0.0, 1.0, 0.0, 0.0),
+                    Fill::Solid(a) => (0.0, 1.0, a, a),
+                    Fill::Wipe {
+                        lo,
+                        hi,
+                        left,
+                        right,
+                        ..
+                    } => (lo, hi.max(lo + 1e-4), left, right),
                 };
-                let make = |vertex: &egui::epaint::Vertex, fill: Fill| {
-                    let at = local(vertex);
-                    let screen = transform * at;
-                    let g = match fill {
-                        Fill::Wipe {
-                            along, vertical, ..
-                        } => {
-                            if vertical {
-                                along + (at.y - origin.y)
-                            } else {
-                                along + (at.x - origin.x)
-                            }
+                let g: [f32; 4] = match fill {
+                    Fill::Wipe {
+                        along, vertical, ..
+                    } => std::array::from_fn(|i| {
+                        if vertical {
+                            along + (ats[i].y - origin.y)
+                        } else {
+                            along + (ats[i].x - origin.x)
                         }
-                        _ => 0.0,
-                    };
-                    let (lo, hi, left, right) = match fill {
-                        Fill::None => (0.0, 1.0, 0.0, 0.0),
-                        Fill::Solid(a) => (0.0, 1.0, a, a),
-                        Fill::Wipe {
-                            lo,
-                            hi,
-                            left,
-                            right,
-                            ..
-                        } => (lo, hi.max(lo + 1e-4), left, right),
-                    };
-                    Vertex {
-                        pos: [screen.x, screen.y],
-                        uv: [vertex.uv.x, vertex.uv.y],
-                        fill: [g, lo, hi, left, right],
-                    }
+                    }),
+                    _ => [0.0; 4],
+                };
+                let make = |i: usize, fill: [f32; 5]| Vertex {
+                    pos: [screen[i].x, screen[i].y],
+                    uv: [quad[i].uv.x, quad[i].uv.y],
+                    fill,
                 };
                 if let Some((alpha, radius)) = shadow {
-                    let below = self
-                        .split
-                        .is_some_and(|split| (transform * local(quad[0])).y > split);
+                    let below = self.split.is_some_and(|split| screen[0].y > split);
                     let index = bucket(radius / 2.0 * self.ppp) + usize::from(below) * SIGMAS.len();
-                    let solid = Fill::Solid(alpha.min(1.0));
-                    self.shadows[index].extend(quad.map(|q| make(q, solid)));
+                    let a = alpha.min(1.0);
+                    self.shadows[index]
+                        .extend(std::array::from_fn(|i| make(i, [0.0, 0.0, 1.0, a, a])));
                 }
                 if draw_fill {
-                    self.text.extend(quad.map(|q| make(q, fill)));
+                    self.text.extend(std::array::from_fn(|i| {
+                        make(i, [g[i], lo, hi, left, right])
+                    }));
                 }
             }
         }
@@ -390,6 +391,60 @@ fn clear_area(
     ]
 }
 
+/// Every uniform name any program uses. A program that lacks one simply
+/// gets no location for it, and setting it is skipped.
+const UNIFORM_NAMES: &[&str] = &[
+    "u_masked",
+    "u_mask",
+    "u_screen",
+    "u_atlas_size",
+    "u_atlas",
+    "u_source",
+    "u_step",
+    "u_offsets",
+    "u_weights",
+    "u_count",
+    "u_rect",
+    "u_current",
+    "u_next",
+    "u_time",
+    "u_blend",
+    "u_scale",
+    "u_filter",
+];
+
+/// One program's uniform locations, looked up once when the renderer is
+/// built: each lookup is a driver call, and the draw loop asks for several
+/// per blur bucket on every frame.
+struct ProgramLocations {
+    map: HashMap<&'static str, glow::UniformLocation>,
+}
+
+impl ProgramLocations {
+    fn new(gl: &glow::Context, program: glow::Program) -> Self {
+        // SAFETY: the caller has the context current, as in `Renderer::new`.
+        let map = UNIFORM_NAMES
+            .iter()
+            .filter_map(|name| {
+                unsafe { gl.get_uniform_location(program, name) }.map(|location| (*name, location))
+            })
+            .collect();
+        Self { map }
+    }
+
+    fn get(&self, name: &'static str) -> Option<&glow::UniformLocation> {
+        self.map.get(name)
+    }
+}
+
+struct Locations {
+    text: ProgramLocations,
+    blur: ProgramLocations,
+    kawarp: ProgramLocations,
+    blit: ProgramLocations,
+    composite: ProgramLocations,
+}
+
 struct Renderer {
     gl: Arc<glow::Context>,
     text: glow::Program,
@@ -397,6 +452,7 @@ struct Renderer {
     kawarp: glow::Program,
     blit: glow::Program,
     composite: glow::Program,
+    locs: Locations,
     vao: Option<glow::VertexArray>,
     vbo: glow::Buffer,
     ebo: glow::Buffer,
@@ -714,6 +770,13 @@ impl Renderer {
                 programs[3],
                 programs[4],
             ];
+            let locs = Locations {
+                text: ProgramLocations::new(&gl, text),
+                blur: ProgramLocations::new(&gl, blur),
+                kawarp: ProgramLocations::new(&gl, kawarp),
+                blit: ProgramLocations::new(&gl, blit),
+                composite: ProgramLocations::new(&gl, composite),
+            };
             let vao = gl.create_vertex_array().ok();
             let mut buffers = Vec::new();
             for _ in 0..3 {
@@ -744,6 +807,7 @@ impl Renderer {
                 kawarp,
                 blit,
                 composite,
+                locs,
                 vao,
                 vbo,
                 ebo,
@@ -895,6 +959,7 @@ impl Renderer {
 
     unsafe fn set_mask(
         &self,
+        locs: &ProgramLocations,
         program: glow::Program,
         mask: Option<(Rect, f32, f32)>,
         ppp: f32,
@@ -904,20 +969,20 @@ impl Renderer {
         // SAFETY: as in `new`.
         unsafe {
             gl.use_program(Some(program));
-            let masked = gl.get_uniform_location(program, "u_masked");
-            let at = gl.get_uniform_location(program, "u_mask");
+            let masked = locs.get("u_masked");
+            let at = locs.get("u_mask");
             match mask {
                 Some((rect, outer, inner)) => {
-                    gl.uniform_1_f32(masked.as_ref(), 1.0);
+                    gl.uniform_1_f32(masked, 1.0);
                     gl.uniform_4_f32(
-                        at.as_ref(),
+                        at,
                         screen_h - rect.top() * ppp,
                         screen_h - rect.bottom() * ppp,
                         outer * ppp,
                         inner * ppp,
                     );
                 }
-                None => gl.uniform_1_f32(masked.as_ref(), 0.0),
+                None => gl.uniform_1_f32(masked, 0.0),
             }
         }
     }
@@ -937,18 +1002,18 @@ impl Renderer {
                 gl.bind_vertex_array(Some(vao));
             }
             gl.uniform_2_f32(
-                gl.get_uniform_location(self.text, "u_screen").as_ref(),
+                self.locs.text.get("u_screen"),
                 screen_points[0],
                 screen_points[1],
             );
             gl.active_texture(glow::TEXTURE0);
             gl.bind_texture(glow::TEXTURE_2D, Some(atlas));
             gl.uniform_2_f32(
-                gl.get_uniform_location(self.text, "u_atlas_size").as_ref(),
+                self.locs.text.get("u_atlas_size"),
                 atlas_size[0],
                 atlas_size[1],
             );
-            gl.uniform_1_i32(gl.get_uniform_location(self.text, "u_atlas").as_ref(), 0);
+            gl.uniform_1_i32(self.locs.text.get("u_atlas"), 0);
             gl.bind_buffer(glow::ARRAY_BUFFER, Some(self.vbo));
             gl.buffer_data_u8_slice(
                 glow::ARRAY_BUFFER,
@@ -1083,33 +1148,20 @@ impl Renderer {
                 }
                 gl.scissor(x0, y0, x1 - x0, y1 - y0);
                 gl.bind_framebuffer(glow::FRAMEBUFFER, Some(self.targets[a].framebuffer));
-                self.set_mask(self.text, None, ppp, sh as f32);
+                self.set_mask(&self.locs.text, self.text, None, ppp, sh as f32);
                 self.draw_mesh(mesh, atlas, atlas_size, screen_points);
                 // Across, into the second buffer.
                 gl.bind_framebuffer(glow::FRAMEBUFFER, Some(self.targets[b].framebuffer));
                 self.bind_quad(self.blur);
                 let (offsets, weights, taps) = kernel(sigma);
-                gl.uniform_1_f32_slice(
-                    gl.get_uniform_location(self.blur, "u_offsets").as_ref(),
-                    &offsets,
-                );
-                gl.uniform_1_f32_slice(
-                    gl.get_uniform_location(self.blur, "u_weights").as_ref(),
-                    &weights,
-                );
-                gl.uniform_1_i32(
-                    gl.get_uniform_location(self.blur, "u_count").as_ref(),
-                    taps as i32,
-                );
+                gl.uniform_1_f32_slice(self.locs.blur.get("u_offsets"), &offsets);
+                gl.uniform_1_f32_slice(self.locs.blur.get("u_weights"), &weights);
+                gl.uniform_1_i32(self.locs.blur.get("u_count"), taps as i32);
                 gl.disable(glow::BLEND);
                 gl.active_texture(glow::TEXTURE0);
                 gl.bind_texture(glow::TEXTURE_2D, Some(self.targets[a].texture));
-                gl.uniform_1_i32(gl.get_uniform_location(self.blur, "u_source").as_ref(), 0);
-                gl.uniform_2_f32(
-                    gl.get_uniform_location(self.blur, "u_step").as_ref(),
-                    1.0 / size.0 as f32,
-                    0.0,
-                );
+                gl.uniform_1_i32(self.locs.blur.get("u_source"), 0);
+                gl.uniform_2_f32(self.locs.blur.get("u_step"), 1.0 / size.0 as f32, 0.0);
 
                 gl.draw_arrays(glow::TRIANGLE_STRIP, 0, 4);
                 // Down, back into the first buffer. The second pass runs at
@@ -1118,11 +1170,7 @@ impl Renderer {
                 // bucket with the whole kernel.
                 gl.bind_framebuffer(glow::FRAMEBUFFER, Some(self.targets[a].framebuffer));
                 gl.bind_texture(glow::TEXTURE_2D, Some(self.targets[b].texture));
-                gl.uniform_2_f32(
-                    gl.get_uniform_location(self.blur, "u_step").as_ref(),
-                    0.0,
-                    1.0 / size.1 as f32,
-                );
+                gl.uniform_2_f32(self.locs.blur.get("u_step"), 0.0, 1.0 / size.1 as f32);
 
                 gl.draw_arrays(glow::TRIANGLE_STRIP, 0, 4);
                 // Onto the screen, one bilinear tap per pixel.
@@ -1132,11 +1180,14 @@ impl Renderer {
                 gl.scissor(sx0, sy0, sx1 - sx0, sy1 - sy0);
                 self.bind_quad(self.composite);
                 gl.bind_texture(glow::TEXTURE_2D, Some(self.targets[a].texture));
-                gl.uniform_1_i32(
-                    gl.get_uniform_location(self.composite, "u_source").as_ref(),
-                    0,
+                gl.uniform_1_i32(self.locs.composite.get("u_source"), 0);
+                self.set_mask(
+                    &self.locs.composite,
+                    self.composite,
+                    batch.mask,
+                    ppp,
+                    sh as f32,
                 );
-                self.set_mask(self.composite, batch.mask, ppp, sh as f32);
                 gl.draw_arrays(glow::TRIANGLE_STRIP, 0, 4);
             }
             gl.bind_framebuffer(glow::FRAMEBUFFER, painter.intermediate_fbo());
@@ -1152,7 +1203,7 @@ impl Renderer {
             gl.blend_func(glow::ONE, glow::ONE_MINUS_SRC_ALPHA);
             if !batch.text.vertices.is_empty() {
                 gl.use_program(Some(self.text));
-                self.set_mask(self.text, batch.mask, ppp, sh as f32);
+                self.set_mask(&self.locs.text, self.text, batch.mask, ppp, sh as f32);
                 self.draw_mesh(&batch.text, atlas, atlas_size, screen_points);
             }
             for i in 0..4 {
@@ -1196,17 +1247,14 @@ impl Renderer {
             gl.active_texture(glow::TEXTURE1);
             gl.bind_texture(glow::TEXTURE_2D, Some(next));
             let program = self.kawarp;
-            gl.uniform_1_i32(gl.get_uniform_location(program, "u_current").as_ref(), 0);
-            gl.uniform_1_i32(gl.get_uniform_location(program, "u_next").as_ref(), 1);
-            gl.uniform_1_f32(gl.get_uniform_location(program, "u_time").as_ref(), time);
-            gl.uniform_1_f32(gl.get_uniform_location(program, "u_blend").as_ref(), blend);
-            gl.uniform_1_f32(gl.get_uniform_location(program, "u_scale").as_ref(), scale);
-            gl.uniform_2_f32(
-                gl.get_uniform_location(program, "u_filter").as_ref(),
-                filter.0,
-                filter.1,
-            );
-            self.set_mask(program, None, 1.0, 1.0);
+            let locs = &self.locs.kawarp;
+            gl.uniform_1_i32(locs.get("u_current"), 0);
+            gl.uniform_1_i32(locs.get("u_next"), 1);
+            gl.uniform_1_f32(locs.get("u_time"), time);
+            gl.uniform_1_f32(locs.get("u_blend"), blend);
+            gl.uniform_1_f32(locs.get("u_scale"), scale);
+            gl.uniform_2_f32(locs.get("u_filter"), filter.0, filter.1);
+            self.set_mask(&self.locs.kawarp, program, None, 1.0, 1.0);
             gl.draw_arrays(glow::TRIANGLE_STRIP, 0, 4);
             gl.active_texture(glow::TEXTURE0);
             // Stretched over the area, the browser's bilinear upscale.
@@ -1228,15 +1276,9 @@ impl Renderer {
             );
             self.bind_quad(self.blit);
             gl.bind_texture(glow::TEXTURE_2D, Some(texture));
-            gl.uniform_1_i32(gl.get_uniform_location(self.blit, "u_source").as_ref(), 0);
-            gl.uniform_4_f32(
-                gl.get_uniform_location(self.blit, "u_rect").as_ref(),
-                0.0,
-                0.0,
-                1.0,
-                1.0,
-            );
-            self.set_mask(self.blit, None, 1.0, 1.0);
+            gl.uniform_1_i32(self.locs.blit.get("u_source"), 0);
+            gl.uniform_4_f32(self.locs.blit.get("u_rect"), 0.0, 0.0, 1.0, 1.0);
+            self.set_mask(&self.locs.blit, self.blit, None, 1.0, 1.0);
             gl.draw_arrays(glow::TRIANGLE_STRIP, 0, 4);
             gl.disable_vertex_attrib_array(0);
             if self.vao.is_some() {

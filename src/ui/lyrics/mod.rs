@@ -5,6 +5,8 @@ use egui::{
     Align, Color32, CornerRadius, Frame, Layout, Margin, Rect, Sense, UiBuilder, pos2, vec2,
 };
 
+use std::sync::Arc;
+
 use crate::app::App;
 use crate::i18n::gettext;
 use crate::lyrics::Lyrics;
@@ -59,11 +61,23 @@ enum Missing {
     Failed(String),
     None,
     Instrumental,
+    Episode,
 }
 
-fn shown_lyrics(app: &App) -> Result<Lyrics, Missing> {
-    if app.now_playing().is_none() {
+fn shown_lyrics(app: &App) -> Result<Arc<Lyrics>, Missing> {
+    // The frame cache first: the common case, without cloning NowPlaying.
+    let mut slot = None;
+    let now = app.frame_now_or_owned(&mut slot);
+    if now.is_none() && app.now_playing().is_none() {
         return Err(Missing::Nothing);
+    }
+    // Podcast episodes never have lyrics; say so instead of "not found".
+    let episode = match now {
+        Some(now) => now.is_episode,
+        None => app.now_playing().is_some_and(|now| now.is_episode),
+    };
+    if episode {
+        return Err(Missing::Episode);
     }
     match &app.lyrics {
         Loadable::NotLoaded | Loadable::Loading if !app.network_reachable => Err(Missing::Offline),
@@ -74,7 +88,7 @@ fn shown_lyrics(app: &App) -> Result<Lyrics, Missing> {
         Loadable::Loaded(Some(lyrics)) if lyrics.instrumental || lyrics.lines.is_empty() => {
             Err(Missing::Instrumental)
         }
-        Loadable::Loaded(Some(lyrics)) => Ok(lyrics.clone()),
+        Loadable::Loaded(Some(lyrics)) => Ok(Arc::clone(lyrics)),
     }
 }
 
@@ -110,23 +124,58 @@ fn missing(app: &mut App, ui: &mut egui::Ui, why: Missing) {
             ui.add_space(8.0);
             theme::text(ui, message, theme::regular(13.0), palette.secondary);
             ui.add_space(8.0);
-            if theme::pill_button(ui, &palette, &gettext(locale, "Try again"), false).clicked() {
-                app.actions.push(Action::RetryLyrics);
+            ui.horizontal(|ui| {
+                if theme::pill_button(ui, &palette, &gettext(locale, "Try again"), false).clicked()
+                {
+                    app.actions.push(Action::RetryLyrics);
+                }
+                ui.add_space(8.0);
+                // As Spicy's notice: the detail on the clipboard, to paste
+                // into a report.
+                if theme::pill_button(ui, &palette, &gettext(locale, "Copy details"), false)
+                    .clicked()
+                {
+                    ui.ctx()
+                        .copy_text(format!("Spotifast lyrics fetch failed: {error}"));
+                }
+            });
+        }
+        Missing::None => {
+            widgets::empty_state(
+                ui,
+                &palette,
+                Icon::Mic,
+                &gettext(locale, "No lyrics"),
+                &gettext(locale, "No lyrics found for this track."),
+            );
+            // As Spicy's notice offers: find the song on Spotify.
+            if let Some(item) = app.now_playing_item()
+                && let Some(url) = crate::util::open_spotify_url(item.uri())
+            {
+                ui.add_space(8.0);
+                if theme::pill_button(ui, &palette, &gettext(locale, "Open in Spotify"), false)
+                    .clicked()
+                {
+                    ui.ctx().open_url(egui::OpenUrl::new_tab(&url));
+                }
             }
         }
-        Missing::None => widgets::empty_state(
-            ui,
-            &palette,
-            Icon::Mic,
-            &gettext(locale, "No lyrics"),
-            &gettext(locale, "No lyrics found for this track."),
-        ),
         Missing::Instrumental => widgets::empty_state(
             ui,
             &palette,
             Icon::Music,
             &gettext(locale, "Instrumental"),
             &gettext(locale, "No timed lyrics for this track."),
+        ),
+        Missing::Episode => widgets::empty_state(
+            ui,
+            &palette,
+            Icon::Mic,
+            &gettext(locale, "Podcast episodes don't have lyrics"),
+            &gettext(
+                locale,
+                "Lyrics are only available for songs, not podcast episodes.",
+            ),
         ),
     }
 }
@@ -197,7 +246,10 @@ fn lyrics_view(app: &mut App, ui: &mut egui::Ui, rect: Rect, id: &str, look: sta
         && footer.top() < rect.bottom()
     {
         let palette = theme::Palette::dark();
-        let position_ms = app.now_playing().map_or(0, |now| now.position_ms);
+        let position_ms = match app.frame_now() {
+            Some(now) => now.position_ms,
+            None => app.now_playing().map_or(0, |now| now.position_ms),
+        };
         let mut credits = view.new_child(
             UiBuilder::new()
                 .max_rect(Rect::from_min_size(footer.min, vec2(footer.width(), 400.0)))
@@ -324,11 +376,86 @@ fn lyrics_card(app: &mut App, ui: &mut egui::Ui, rest: f32) {
     lyrics_view(app, &mut clipped, body, "panel", look);
 }
 
-/// The gear opens the lyrics settings window.
-fn lyrics_settings_popup(_app: &mut App, response: &egui::Response) {
-    if response.clicked() {
-        settings_window::open(&response.ctx);
-    }
+/// The gear's quick popup: style, size, line spacing and credits, plus
+/// "All settings…" for the rest, as Spicy's sheet leads with the few that
+/// matter.
+fn lyrics_settings_popup(app: &mut App, response: &egui::Response) {
+    let palette = theme::Palette::dark();
+    let locale = app.locale;
+    let reduced = app.motion.reduced();
+    let id = response.id.with("quick");
+    fastframe_ui::Menu::new()
+        .id(id)
+        .close_on_click_outside(true)
+        .show(response, |menu| {
+            let mut changed = false;
+            {
+                let ui = menu.ui();
+                ui.set_width(230.0);
+                let s = &mut app.settings;
+                let styles = crate::settings::LyricsStyle::ALL;
+                let labels: Vec<String> = styles
+                    .iter()
+                    .map(|style| style.label(locale).to_string())
+                    .collect();
+                let chosen = styles.iter().position(|style| *style == s.lyrics_style);
+                if let Some(i) =
+                    widgets::segmented(ui, &palette, id.with("style"), &labels, chosen, reduced)
+                {
+                    s.lyrics_style = styles[i];
+                    changed = true;
+                }
+                ui.add_space(8.0);
+                theme::text(
+                    ui,
+                    &gettext(locale, "Lyrics size"),
+                    theme::medium(13.0),
+                    palette.secondary,
+                );
+                if ui
+                    .add(egui::Slider::new(&mut s.lyrics_font_size, 60..=200).suffix("%"))
+                    .changed()
+                {
+                    changed = true;
+                }
+                ui.add_space(4.0);
+                theme::text(
+                    ui,
+                    &gettext(locale, "Line spacing"),
+                    theme::medium(13.0),
+                    palette.secondary,
+                );
+                if ui
+                    .add(egui::Slider::new(&mut s.lyrics_line_spacing, 50..=200).suffix("%"))
+                    .changed()
+                {
+                    changed = true;
+                }
+                ui.add_space(4.0);
+                if widgets::switch(
+                    ui,
+                    &palette,
+                    &gettext(locale, "Show credits"),
+                    &mut s.lyrics_show_credits,
+                )
+                .changed()
+                {
+                    changed = true;
+                }
+            }
+            if changed {
+                app.actions.push(Action::SettingsChanged);
+            }
+            widgets::menu_separator(menu, &palette);
+            if widgets::menu_item(
+                menu,
+                &palette,
+                Some(Icon::Settings),
+                &gettext(locale, "All settings…"),
+            ) {
+                settings_window::open(menu.ui().ctx());
+            }
+        });
 }
 
 pub fn fullscreen(app: &mut App, ui: &mut egui::Ui) {
@@ -457,16 +584,9 @@ pub fn now_playing_side_panel(app: &mut App, ui: &mut egui::Ui, open: bool) {
                         let used = ui.cursor().top() - top;
                         lyrics_card(app, ui, viewport - used - 28.0);
                     } else {
+                        // The album and the progress sit under the song in
+                        // song_row already.
                         song_block(app, ui, &now, &palette, width, stage_shown, song_top);
-                        if !now.album_name.is_empty() {
-                            ui.add_space(4.0);
-                            theme::text(
-                                ui,
-                                now.album_name.clone(),
-                                theme::regular(12.0),
-                                palette.secondary,
-                            );
-                        }
                     }
                     ui.add_space(18.0);
                     next_up_card(app, ui, &now, &palette, locale);
@@ -661,6 +781,17 @@ fn panel_header(app: &mut App, ui: &mut egui::Ui, palette: &theme::Palette, card
                 fastframe_ui::Menu::new().show(&more, |menu| {
                     widgets::item_menu(menu, app, &item, context.as_ref(), None);
                     widgets::menu_separator(menu, palette);
+                    // Spicy's resync: fetch the lyrics again, for when the
+                    // timing looks off.
+                    if widgets::menu_item(
+                        menu,
+                        palette,
+                        Some(Icon::Refresh),
+                        &gettext(locale, "Resync lyrics"),
+                    ) {
+                        app.actions.push(Action::RetryLyrics);
+                    }
+                    widgets::menu_separator(menu, palette);
                     sleep_timer_menu(app, menu, palette);
                 });
             }
@@ -743,9 +874,8 @@ fn sleep_timer_menu(app: &mut App, ui: &mut fastframe_ui::MenuUi<'_>, palette: &
 
 /// How long the rest of the queue plays, Queue Time's sum of what is left of
 /// the playing song and every song after it.
-fn queue_time_left(app: &App) -> Option<u64> {
+fn queue_time_left(app: &App, now: &crate::app::NowPlaying) -> Option<u64> {
     let queue = app.queue.get()?;
-    let now = app.now_playing()?;
     let rest = u64::from(now.duration_ms.saturating_sub(now.position_ms));
     let after: u64 = queue
         .queue
@@ -754,6 +884,174 @@ fn queue_time_left(app: &App) -> Option<u64> {
         .map(|item| u64::from(item.duration_ms()))
         .sum();
     (after > 0).then_some(rest + after)
+}
+
+/// The last stretch of a song, in milliseconds, where the Up Next card
+/// shows at the foot of the lyrics, as Spicy Lyrics' does.
+const NEXT_UP_WINDOW_MS: u32 = 30_000;
+
+/// The card's height: the cover plus its padding.
+const NEXT_UP_CARD_H: f32 = 64.0;
+
+/// The song queued after the playing one, held while the card fades out.
+#[derive(Clone)]
+struct PeekEntry {
+    name: String,
+    subtitle: String,
+    image: Option<String>,
+}
+
+/// The song queued after `now`, if any.
+fn next_up_entry(app: &App, now: &crate::app::NowPlaying) -> Option<PeekEntry> {
+    let queue = app.queue.get()?;
+    let item = queue
+        .queue
+        .iter()
+        .find(|item| item.uri() != now.uri.as_str())?;
+    Some(PeekEntry {
+        name: item.name().to_string(),
+        subtitle: item.subtitle(),
+        image: app.item_image(item, 96).map(|url| url.into_owned()),
+    })
+}
+
+/// Whether the song has this little left, the Up Next card's window.
+fn next_up_due(now: &crate::app::NowPlaying) -> bool {
+    now.duration_ms > 0 && now.duration_ms.saturating_sub(now.position_ms) <= NEXT_UP_WINDOW_MS
+}
+
+/// How much to lift the lyrics' bottom fade while the Up Next card shows,
+/// so the last lines dissolve above it; 0 when the card is hidden.
+fn next_up_peek_height(app: &App) -> f32 {
+    let mut owned = None;
+    let Some(now) = app.frame_now_or_owned(&mut owned) else {
+        return 0.0;
+    };
+    if next_up_due(now) && next_up_entry(app, now).is_some() {
+        NEXT_UP_CARD_H + 10.0
+    } else {
+        0.0
+    }
+}
+
+/// Spicy Lyrics' Up Next card: the song queued next, as plain type beside
+/// its cover at the foot of the lyrics once [`NEXT_UP_WINDOW_MS`] of the
+/// song is left. Display only; it fades in and out over 0.28 s. `inset` is
+/// the side inset the lyrics' lines keep, where the card starts.
+fn next_up_peek(app: &mut App, ui: &mut egui::Ui, body: Rect, inset: f32) {
+    if matches!(app.queue, Loadable::NotLoaded) {
+        app.actions.push(Action::RefreshQueue);
+    }
+    let locale = app.locale;
+    let mut owned = None;
+    let Some(now) = app.frame_now_or_owned(&mut owned) else {
+        return;
+    };
+    let next = next_up_entry(app, now);
+    let key = ui.scope_id().with("next-up-peek");
+    // Held while the card fades out, so an emptying queue does not blink it.
+    let mut held: Option<PeekEntry> = ui.ctx().data(|d| d.get_temp(key));
+    if let Some(next) = &next {
+        held = Some(next.clone());
+    }
+    let due = next.is_some() && next_up_due(now);
+    ui.ctx().data_mut(|d| d.insert_temp(key, held.clone()));
+    let Some(entry) = held else { return };
+    let shown =
+        ui.ctx()
+            .animate_value_with_time(key.with("shown"), if due { 1.0 } else { 0.0 }, 0.28);
+    if shown <= 0.0 {
+        if !due {
+            ui.ctx().data_mut(|d| d.insert_temp(key, None::<PeekEntry>));
+        }
+        return;
+    }
+    let palette = theme::Palette::dark();
+    let reduced = app.motion.reduced();
+    let art = 48.0;
+    let gap = 12.0;
+    let left = body.left() + inset;
+    let max_w = (body.right() - inset - left).min(360.0).max(140.0);
+    // The reveal: the card rises a little into place as it fades in.
+    let rise = (1.0 - shown) * 8.0;
+    let card = Rect::from_min_size(
+        pos2(left, body.bottom() - 10.0 - NEXT_UP_CARD_H + rise),
+        vec2(max_w, NEXT_UP_CARD_H),
+    );
+    // The card holds its own box while it shows, so a click meant for it does
+    // not fall through to the faded lines under it.
+    ui.interact(card, key.with("card"), Sense::click());
+    // A scrim fades the last lines into the card while it shows.
+    let scrim = Rect::from_min_max(
+        pos2(body.left(), (card.top() - 72.0).max(body.top())),
+        pos2(body.right(), body.bottom()),
+    );
+    let mut mesh = egui::Mesh::default();
+    let top = Color32::from_black_alpha(0);
+    let bottom = Color32::from_black_alpha((150.0 * shown) as u8);
+    mesh.colored_vertex(scrim.left_top(), top);
+    mesh.colored_vertex(scrim.right_top(), top);
+    mesh.colored_vertex(scrim.left_bottom(), bottom);
+    mesh.colored_vertex(scrim.right_bottom(), bottom);
+    mesh.add_triangle(0, 1, 2);
+    mesh.add_triangle(1, 3, 2);
+    ui.painter()
+        .with_clip_rect(body)
+        .add(egui::Shape::mesh(mesh));
+    let mut row = ui.new_child(
+        UiBuilder::new()
+            .max_rect(Rect::from_min_size(
+                card.min + vec2(8.0, 8.0),
+                vec2(card.width() - 16.0, art),
+            ))
+            .layout(Layout::left_to_right(Align::Center)),
+    );
+    row.multiply_opacity(shown);
+    row.spacing_mut().item_spacing.x = gap;
+    let (art_rect, _) = row.allocate_exact_size(vec2(art, art), Sense::hover());
+    widgets::paint_cover(
+        &row,
+        &palette,
+        entry.image.as_deref(),
+        art_rect,
+        6.0,
+        Icon::Music,
+        Some(app.backend.art()),
+    );
+    let text_rect = Rect::from_min_max(
+        pos2(art_rect.right() + gap, card.top() + 8.0),
+        pos2(card.right() - 8.0, card.bottom() - 8.0),
+    );
+    let mut words = ui.new_child(
+        UiBuilder::new()
+            .max_rect(text_rect)
+            .layout(Layout::top_down(Align::Min).with_main_align(Align::Center)),
+    );
+    words.multiply_opacity(shown);
+    words.spacing_mut().item_spacing.y = 2.0;
+    widgets::marquee_line(
+        &mut words,
+        &gettext(locale, "Up next"),
+        theme::semibold(12.0),
+        Color32::from_white_alpha(170),
+        reduced,
+    );
+    widgets::marquee_line(
+        &mut words,
+        &entry.name,
+        theme::semibold(16.0),
+        Color32::WHITE,
+        reduced,
+    );
+    if !entry.subtitle.is_empty() {
+        widgets::marquee_line(
+            &mut words,
+            &entry.subtitle,
+            theme::regular(13.0),
+            Color32::from_white_alpha(170),
+            reduced,
+        );
+    }
 }
 
 /// A frosted card, the Spotify panel's own, holding `add`.
@@ -784,6 +1082,8 @@ fn next_up_card(
     if matches!(app.queue, Loadable::NotLoaded) {
         app.actions.push(Action::RefreshQueue);
     }
+    // The rows are cloned, so a right-click's menu can take `&mut App`
+    // while reading the row.
     let rows: Vec<(usize, crate::api::models::PlayableItem)> = app
         .queue
         .get()
@@ -802,8 +1102,11 @@ fn next_up_card(
         return;
     }
     let reduced = app.motion.reduced();
+    // The rows borrow the queue, so the clicks are collected and pushed once
+    // the card is drawn, not from inside its closure.
+    let mut open_queue = false;
+    let mut play = None;
     panel_card(ui, |ui| {
-        let mut open_queue = false;
         egui::Sides::new().show(
             ui,
             |ui| {
@@ -824,7 +1127,7 @@ fn next_up_card(
                 .clicked();
             },
         );
-        if let Some(left) = queue_time_left(app) {
+        if let Some(left) = queue_time_left(app, now) {
             theme::text(
                 ui,
                 gettext(locale, "{time} left in the queue")
@@ -832,9 +1135,6 @@ fn next_up_card(
                 theme::regular(12.0),
                 palette.secondary,
             );
-        }
-        if open_queue {
-            app.actions.push(Action::ToggleQueuePanel);
         }
         ui.add_space(8.0);
         let mut glide = glide::Glide::begin(ui, ui.scope_id().with("next-up-glide"), reduced);
@@ -846,6 +1146,16 @@ fn next_up_card(
             glide::Glide::place(ui, Some(&placed), |ui| {
                 let (rect, response) =
                     ui.allocate_exact_size(vec2(ui.available_width(), height), Sense::click());
+                // The queue's row menu on a right-click, as Up Next's column.
+                fastframe_ui::Menu::new().show_context(&response, |menu| {
+                    widgets::item_menu(
+                        menu,
+                        app,
+                        &item,
+                        Some(&crate::model::RowContext::Queue),
+                        Some(index),
+                    );
+                });
                 if response.hovered() {
                     ui.painter().rect_filled(
                         rect.expand2(vec2(6.0, 0.0)),
@@ -863,6 +1173,19 @@ fn next_up_card(
                     Icon::Music,
                     Some(app.backend.art()),
                 );
+                // A play glyph over the cover while the row is hovered, as
+                // the queue's rows show.
+                if response.hovered() {
+                    ui.painter()
+                        .rect_filled(art, 4.0, Color32::from_black_alpha(100));
+                    theme::paint_icon(
+                        ui,
+                        Icon::Play,
+                        Rect::from_center_size(art.center(), vec2(20.0, 20.0)),
+                        20.0,
+                        Color32::WHITE,
+                    );
+                }
                 let length = crate::util::format_duration_ms(item.duration_ms());
                 let length_w = 40.0;
                 let text = Rect::from_min_max(
@@ -875,12 +1198,19 @@ fn next_up_card(
                         .layout(Layout::top_down(Align::Min)),
                 );
                 words.spacing_mut().item_spacing.y = 1.0;
-                widgets::fading_line(&mut words, item.name(), theme::medium(13.5), palette.text);
-                widgets::fading_line(
+                widgets::marquee_line(
+                    &mut words,
+                    item.name(),
+                    theme::medium(13.5),
+                    palette.text,
+                    reduced,
+                );
+                widgets::marquee_line(
                     &mut words,
                     &item.subtitle(),
                     theme::regular(12.0),
                     palette.secondary,
+                    reduced,
                 );
                 ui.painter().text(
                     pos2(rect.right(), rect.center().y),
@@ -893,16 +1223,22 @@ fn next_up_card(
                     .on_hover_cursor(egui::CursorIcon::PointingHand)
                     .on_hover_text(gettext(locale, "Play"));
                 if response.clicked() {
-                    app.actions.push(Action::PlayFromRow {
-                        context: crate::model::RowContext::Queue,
-                        uri: item.uri().to_string(),
-                        index: index as u32,
-                    });
+                    play = Some((item.uri().to_string(), index as u32));
                 }
             });
         }
         glide.end(ui);
     });
+    if open_queue {
+        app.actions.push(Action::ToggleQueuePanel);
+    }
+    if let Some((uri, index)) = play {
+        app.actions.push(Action::PlayFromRow {
+            context: crate::model::RowContext::Queue,
+            uri,
+            index,
+        });
+    }
 }
 
 /// The main artist, Spotify's About the artist card: the picture, the name
@@ -1033,22 +1369,75 @@ fn now_playing_cover(
     let left = ui.cursor().left() + (width - art_w) / 2.0;
     let art = Rect::from_min_size(pos2(left, ui.cursor().top()), vec2(art_w, art_h));
     ui.advance_cursor_after_rect(art);
+    let art_url = app.small_art(now, art_w);
+    // Spicy's cover gestures: drag sideways to skip, double-tap to play or
+    // pause. While dragged the cover follows the pointer, cut off at its
+    // place's sides.
+    let (cover, swipe, badge, badge_playing, _) = cover_gestures(app, ui, art, now.playing);
+    let draw = if swipe == 0.0 {
+        art
+    } else {
+        art.translate(vec2(swipe, 0.0))
+    };
+    let clip = ui.clip_rect();
+    if swipe != 0.0 {
+        ui.set_clip_rect(Rect::from_min_max(
+            pos2(art.left(), art.top() - art.height()),
+            pos2(art.right(), art.bottom() + art.height()),
+        ));
+    }
     widgets::playing_cover(
         ui,
         palette,
         app.backend.art(),
         "now-playing-panel",
-        app.small_art(now, art_w),
-        art,
+        art_url.as_deref(),
+        draw,
         8.0,
     );
-    let cover = ui
-        .interact(art, ui.scope_id().with("now-playing-cover"), Sense::click())
-        .on_hover_cursor(egui::CursorIcon::PointingHand);
-    if cover.double_clicked() {
-        app.actions.push(Action::TogglePlay);
+    if swipe != 0.0 {
+        ui.set_clip_rect(clip);
     }
-    cover.on_hover_text(gettext(locale, "Double-click to play or pause"));
+    cover_badge(ui, art, draw, badge, badge_playing);
+    let cover = cover.on_hover_cursor(egui::CursorIcon::PointingHand);
+    // Spicy's cover player: a play button over the cover while it is hovered.
+    let hovered = cover.hovered() || ui.rect_contains_pointer(art.expand(4.0));
+    let shown =
+        ui.ctx()
+            .animate_bool_with_time(ui.scope_id().with("now-playing-cover-play"), hovered, 0.2);
+    if shown > 0.01 {
+        ui.painter()
+            .rect_filled(art, 8.0, Color32::from_black_alpha((100.0 * shown) as u8));
+        let size = art.width() * 0.3;
+        let cell = Rect::from_center_size(art.center(), vec2(size, size));
+        let mut over = ui.new_child(
+            UiBuilder::new()
+                .max_rect(cell)
+                .layout(Layout::centered_and_justified(egui::Direction::LeftToRight)),
+        );
+        over.multiply_opacity(shown);
+        let (icon, tip) = if now.playing {
+            (Icon::Pause, gettext(locale, "Pause"))
+        } else {
+            (Icon::Play, gettext(locale, "Play"))
+        };
+        if theme::icon_button(
+            &mut over,
+            icon,
+            size * 0.72,
+            Color32::WHITE,
+            Color32::WHITE,
+            &tip,
+        )
+        .clicked()
+        {
+            app.actions.push(Action::TogglePlay);
+        }
+    }
+    cover.on_hover_text(gettext(
+        locale,
+        "Drag sideways to skip, double-click to play or pause",
+    ));
     ui.add_space(12.0);
     song_row(app, ui, now, palette);
 }
@@ -1069,8 +1458,8 @@ fn song_row(
             song_swap(ui, key, now, reduced, |ui, title, subtitle| {
                 ui.vertical(|ui| {
                     ui.spacing_mut().item_spacing.y = 2.0;
-                    // A long title runs out in a fade rather than "…".
-                    widgets::fading_line(ui, title, theme::bold(20.0), palette.text);
+                    // A long title scrolls across, as Spicy's does.
+                    widgets::marquee_line(ui, title, theme::bold(20.0), palette.text, reduced);
                     widgets::fading_line(ui, subtitle, theme::regular(14.0), palette.secondary);
                 });
             });
@@ -1090,6 +1479,89 @@ fn song_row(
                 22.0,
             );
         },
+    );
+    // The album under the artist, as a link to its page.
+    if !now.album_name.is_empty() {
+        ui.add_space(2.0);
+        if theme::link(
+            ui,
+            now.album_name.clone(),
+            theme::regular(13.0),
+            palette.secondary,
+        )
+        .clicked()
+            && let Some(id) = &now.album_id
+        {
+            app.actions
+                .push(Action::Open(crate::model::Page::Album(id.clone())));
+        }
+    }
+    song_progress(app, ui);
+}
+
+/// The song's progress under its title in the Now Playing panel, with the
+/// times at its ends, as Spotify's Now Playing view and Spicy's NowBar show.
+fn song_progress(app: &mut App, ui: &mut egui::Ui) {
+    use super::widgets::SliderEvent;
+    let mut now_owned = None;
+    let Some(now) = app.frame_now_or_owned(&mut now_owned) else {
+        return;
+    };
+    let locale = app.locale;
+    // Copy out every field read below: the app is mutated (seek preview,
+    // action pushes) while these are used, so the borrowed `now` must end
+    // here (see dock_controls).
+    let (position, duration) = (now.position_ms, now.duration_ms);
+    let loading = now.loading;
+    let reduced = app.motion.reduced();
+    let fraction = if duration > 0 {
+        position as f32 / duration as f32
+    } else {
+        0.0
+    };
+    ui.add_space(6.0);
+    let width = ui.available_width();
+    let (block, _) = ui.allocate_exact_size(vec2(width, 34.0), Sense::hover());
+    let bar = Rect::from_min_size(block.min, vec2(width, 16.0));
+    match bar_slider(
+        ui,
+        bar,
+        egui::Id::unique("now-playing-seek"),
+        &gettext(locale, "Playback position (%)"),
+        app.seek_preview.unwrap_or(fraction),
+        None,
+        5.0,
+        loading && !reduced,
+        Some(&|f| crate::util::format_duration_ms((f * duration as f32) as u32)),
+    ) {
+        SliderEvent::Dragging(value) => app.seek_preview = Some(value),
+        SliderEvent::Committed(value) => {
+            app.seek_preview = None;
+            if duration > 0 {
+                app.actions
+                    .push(Action::Seek((value * duration as f32) as u32));
+            }
+        }
+        SliderEvent::None => {}
+    }
+    let shown = app
+        .seek_preview
+        .map_or(position, |fraction| (fraction * duration as f32) as u32);
+    let dim = Color32::from_white_alpha(165);
+    let times = block.top() + 20.0;
+    ui.painter().text(
+        pos2(block.left(), times),
+        egui::Align2::LEFT_TOP,
+        crate::util::format_duration_ms(shown),
+        theme::medium(11.5),
+        dim,
+    );
+    ui.painter().text(
+        pos2(block.right(), times),
+        egui::Align2::RIGHT_TOP,
+        crate::util::format_duration_ms(duration),
+        theme::medium(11.5),
+        dim,
     );
 }
 
@@ -1117,15 +1589,18 @@ pub fn lyrics_page(app: &mut App, ui: &mut egui::Ui) {
             // Spicy Lyrics' page: 18cqw on the left and 15.5cqw on the
             // right, plus the 5cqw every line keeps clear at its end.
             let w = body.width();
+            let size = lyric_size(app, w);
+            // The Up Next card lifts the bottom fade while it shows.
+            let peek = next_up_peek_height(app);
             let look = stage::Look {
-                font: lyric_size(app, w),
+                font: size,
                 pad_left: w * 0.18,
                 pad_right: w * (0.155 + 0.05),
                 anchor: stage::Anchor::Center {
-                    lift: 24.0 * lyric_size(app, body.width()) / 56.0,
+                    lift: 24.0 * size / 56.0,
                     rest_top: 0.3,
                 },
-                mask: (16.0, 64.0),
+                mask: (16.0, 64.0 + peek),
                 minimal: false,
                 wheel: true,
             };
@@ -1139,6 +1614,9 @@ pub fn lyrics_page(app: &mut App, ui: &mut egui::Ui) {
                 up_next_page(app, ui, body);
             } else {
                 lyrics_view(app, ui, body, "split", look);
+                if peek > 0.0 {
+                    next_up_peek(app, ui, body, w * 0.18);
+                }
             }
             if let Some(show) = card_switch(app, ui, body, queue) {
                 ui.ctx()
@@ -1328,6 +1806,8 @@ fn fullscreen_page(app: &mut App, ui: &mut egui::Ui, rect: Rect) {
         } else {
             (24.0, inset * 1.5)
         };
+        // The Up Next card lifts the bottom fade while it shows.
+        let peek = next_up_peek_height(app);
         let look = stage::Look {
             font,
             pad_left,
@@ -1336,11 +1816,14 @@ fn fullscreen_page(app: &mut App, ui: &mut egui::Ui, rect: Rect) {
                 lift: 30.0 * font / 56.0,
                 rest_top: 0.25,
             },
-            mask: (16.0, 64.0),
+            mask: (16.0, 64.0 + peek),
             minimal: true,
             wheel: true,
         };
         lyrics_view(app, ui, words_half, "fullscreen", look);
+        if peek > 0.0 {
+            next_up_peek(app, ui, words_half, pad_left);
+        }
     } else {
         let note_rect = Rect::from_center_size(words_half.center(), vec2(360.0, 160.0));
         let mut note = swap_layer(ui, words_half, from_lyrics).new_child(
@@ -1383,6 +1866,8 @@ fn words_only_page(app: &mut App, ui: &mut egui::Ui, page: Rect, words: bool, qu
     if from_lyrics <= 0.0 {
     } else if words {
         let font = lyric_size(app, w * 0.7);
+        // The Up Next card lifts the bottom fade while it shows.
+        let peek = next_up_peek_height(app);
         let look = stage::Look {
             font,
             pad_left: 0.0,
@@ -1391,11 +1876,14 @@ fn words_only_page(app: &mut App, ui: &mut egui::Ui, page: Rect, words: bool, qu
                 lift: 30.0 * font / 56.0,
                 rest_top: 0.25,
             },
-            mask: (16.0, 64.0),
+            mask: (16.0, 64.0 + peek),
             minimal: true,
             wheel: true,
         };
         lyrics_view(app, ui, body, "fullscreen", look);
+        if peek > 0.0 {
+            next_up_peek(app, ui, body, 0.0);
+        }
     } else {
         let mut note = ui.new_child(
             UiBuilder::new()
@@ -1610,15 +2098,16 @@ fn view_controls(
     let ui = &mut faded;
     let locale = app.locale;
     let compact = app.fullscreen_compact || page.width() < 1000.0;
-    let mut buttons: Vec<(Icon, String, Action, bool)> = Vec::new();
+    // Cow keeps the English source borrowed: no String per button per frame.
+    let mut buttons: Vec<(Icon, std::borrow::Cow<'static, str>, Action, bool)> = Vec::new();
     if fullscreen {
         // Spicy's order: compact mode, the NowBar, swap sides, full screen.
         buttons.push((
             Icon::LayoutPanelTop,
             if compact {
-                gettext(locale, "Disable compact mode").to_string()
+                gettext(locale, "Disable compact mode")
             } else {
-                gettext(locale, "Compact mode").to_string()
+                gettext(locale, "Compact mode")
             },
             Action::ToggleFullscreenCompact,
             app.fullscreen_compact,
@@ -1626,7 +2115,7 @@ fn view_controls(
         if !compact {
             buttons.push((
                 Icon::PanelLeft,
-                gettext(locale, "NowBar").to_string(),
+                gettext(locale, "NowBar"),
                 Action::ToggleFullscreenNowBar,
                 !app.fullscreen_nowbar_hidden,
             ));
@@ -1634,7 +2123,7 @@ fn view_controls(
         if !compact && !app.fullscreen_nowbar_hidden {
             buttons.push((
                 Icon::ArrowLeftRight,
-                gettext(locale, "Swap NowBar side").to_string(),
+                gettext(locale, "Swap NowBar side"),
                 Action::SwapFullscreenSides,
                 false,
             ));
@@ -1643,9 +2132,9 @@ fn view_controls(
         buttons.push((
             Icon::MaximizeScreen,
             if native {
-                gettext(locale, "Leave system full screen").to_string()
+                gettext(locale, "Leave system full screen")
             } else {
-                gettext(locale, "System full screen").to_string()
+                gettext(locale, "System full screen")
             },
             Action::ToggleNativeFullscreen,
             native,
@@ -1841,13 +2330,17 @@ fn up_next_page(app: &mut App, ui: &mut egui::Ui, page: Rect) {
     );
     let title = (page.width() * 0.05).clamp(28.0, 44.0);
     let mut ui = ui.new_child(UiBuilder::new().max_rect(column));
-    theme::text(
-        &mut ui,
-        gettext(locale, "Up next"),
-        theme::bold(title),
-        Color32::WHITE,
-    );
-    if let Some(left) = queue_time_left(app) {
+    // As the queue panel's heading, name the context the songs come from.
+    let heading = match app.playing_from() {
+        Some(from) => gettext(locale, "Next from {context}").replace("{context}", &from.name),
+        None => gettext(locale, "Up next"),
+    };
+    theme::text(&mut ui, heading, theme::bold(title), Color32::WHITE);
+    let mut now_owned = None;
+    let Some(now) = app.frame_now_or_owned(&mut now_owned) else {
+        return;
+    };
+    if let Some(left) = queue_time_left(app, now) {
         ui.add_space(2.0);
         theme::text(
             &mut ui,
@@ -1858,9 +2351,8 @@ fn up_next_page(app: &mut App, ui: &mut egui::Ui, page: Rect) {
         );
     }
     ui.add_space(18.0);
-    let Some(now) = app.now_playing() else {
-        return;
-    };
+    // The rows are cloned, so a right-click's menu can take `&mut App`
+    // while reading the row.
     let rows: Vec<(usize, crate::api::models::PlayableItem)> = app
         .queue
         .get()
@@ -1887,6 +2379,8 @@ fn up_next_page(app: &mut App, ui: &mut egui::Ui, page: Rect) {
         return;
     }
     ui.spacing_mut().scroll.fade.strength = 0.0;
+    // A click is pushed after the list, once the rows' borrows are done.
+    let mut play = None;
     egui::ScrollArea::vertical()
         .id_salt("up-next-page")
         .auto_shrink([false, false])
@@ -1900,6 +2394,17 @@ fn up_next_page(app: &mut App, ui: &mut egui::Ui, page: Rect) {
                 glide::Glide::place(ui, Some(&placed), |ui| {
                     let (rect, response) =
                         ui.allocate_exact_size(vec2(ui.available_width(), 72.0), Sense::click());
+                    // The queue's row menu on a right-click: play next, add,
+                    // remove from queue, save, and the rest.
+                    fastframe_ui::Menu::new().show_context(&response, |menu| {
+                        widgets::item_menu(
+                            menu,
+                            app,
+                            &item,
+                            Some(&crate::model::RowContext::Queue),
+                            Some(index),
+                        );
+                    });
                     let lit =
                         ui.ctx()
                             .animate_bool_with_time(response.id, response.hovered(), 0.12);
@@ -1920,6 +2425,22 @@ fn up_next_page(app: &mut App, ui: &mut egui::Ui, page: Rect) {
                         Icon::Music,
                         Some(app.backend.art()),
                     );
+                    // A play glyph over the cover while the row is hovered,
+                    // as the queue's rows show.
+                    if lit > 0.0 {
+                        ui.painter().rect_filled(
+                            art,
+                            8.0,
+                            Color32::from_black_alpha((100.0 * lit) as u8),
+                        );
+                        theme::paint_icon(
+                            ui,
+                            Icon::Play,
+                            Rect::from_center_size(art.center(), vec2(26.0, 26.0)),
+                            26.0,
+                            Color32::WHITE,
+                        );
+                    }
                     let text = Rect::from_min_max(
                         pos2(art.right() + 18.0, rect.top() + 12.0),
                         pos2(rect.right() - 80.0, rect.bottom() - 10.0),
@@ -1930,23 +2451,19 @@ fn up_next_page(app: &mut App, ui: &mut egui::Ui, page: Rect) {
                             .layout(Layout::top_down(Align::Min)),
                     );
                     words.spacing_mut().item_spacing.y = 2.0;
-                    words.add(
-                        egui::Label::new(
-                            egui::RichText::new(item.name())
-                                .font(theme::semibold(19.0))
-                                .color(Color32::WHITE),
-                        )
-                        .truncate()
-                        .selectable(false),
+                    widgets::marquee_line(
+                        &mut words,
+                        item.name(),
+                        theme::semibold(19.0),
+                        Color32::WHITE,
+                        reduced,
                     );
-                    words.add(
-                        egui::Label::new(
-                            egui::RichText::new(item.subtitle())
-                                .font(theme::regular(15.0))
-                                .color(Color32::from_white_alpha(170)),
-                        )
-                        .truncate()
-                        .selectable(false),
+                    widgets::marquee_line(
+                        &mut words,
+                        &item.subtitle(),
+                        theme::regular(15.0),
+                        Color32::from_white_alpha(170),
+                        reduced,
                     );
                     ui.painter().text(
                         pos2(rect.right(), rect.center().y),
@@ -1960,17 +2477,20 @@ fn up_next_page(app: &mut App, ui: &mut egui::Ui, page: Rect) {
                         .on_hover_text(gettext(locale, "Play"))
                         .clicked()
                     {
-                        app.actions.push(Action::PlayFromRow {
-                            context: crate::model::RowContext::Queue,
-                            uri: item.uri().to_string(),
-                            index: index as u32,
-                        });
+                        play = Some((item.uri().to_string(), index as u32));
                     }
                 });
                 ui.add_space(6.0);
             }
             glide.end(ui);
         });
+    if let Some((uri, index)) = play {
+        app.actions.push(Action::PlayFromRow {
+            context: crate::model::RowContext::Queue,
+            uri,
+            index,
+        });
+    }
 }
 
 /// A borderless round button in the full-screen pill, lit while hovered.
@@ -2024,7 +2544,8 @@ const DOCK_HEIGHT: f32 = DOCK_HEAD + DOCK_CONTROLS;
 /// back, as Spicy's dock does over a Canvas. `right` aligns the title to the
 /// right, for the swapped side.
 fn dock(app: &mut App, ui: &mut egui::Ui, rect: Rect, right: bool, chrome: f32, lift: bool) {
-    let Some(now) = app.now_playing() else {
+    let mut now_owned = None;
+    let Some(now) = app.frame_now_or_owned(&mut now_owned) else {
         return;
     };
     let drop = if lift {
@@ -2039,11 +2560,14 @@ fn dock(app: &mut App, ui: &mut egui::Ui, rect: Rect, right: bool, chrome: f32, 
         if right { Align::Max } else { Align::Min },
     )));
     text.spacing_mut().item_spacing.y = 1.0;
-    widgets::fading_line(
+    // A long title scrolls across, as Spicy's does.
+    let reduced = app.motion.reduced();
+    widgets::marquee_line(
         &mut text,
         &now.title,
         theme::lyrics_face(800, 27.0),
         Color32::WHITE,
+        reduced,
     );
     widgets::fading_line(
         &mut text,
@@ -2073,6 +2597,7 @@ fn bar_slider(
     wheel_step: Option<f32>,
     thickness: f32,
     loading: bool,
+    preview: Option<&dyn Fn(f32) -> String>,
 ) -> super::widgets::SliderEvent {
     use super::widgets::{SliderEvent, thin_slider};
     let palette = theme::Palette::dark();
@@ -2111,6 +2636,31 @@ fn bar_slider(
     if loading {
         super::widgets::paint_sheen(ui, track, Color32::from_white_alpha(90));
     }
+    // Spicy's scrub preview: a small bubble above the bar with the value at
+    // the pointer while hovering, or the dragged value while held.
+    if hot && let Some(preview) = preview {
+        let pointer = ui.ctx().pointer_latest_pos();
+        let frac = pointer.map_or(shown, |p| {
+            ((p.x - rect.left()) / rect.width().max(1.0)).clamp(0.0, 1.0)
+        });
+        let text = preview(if held.is_some() { shown } else { frac });
+        let galley = painter.layout_no_wrap(text, theme::medium(12.0), Color32::WHITE);
+        let size = galley.size() + vec2(12.0, 6.0);
+        let x = (rect.left() + rect.width() * frac).clamp(
+            rect.left() + size.x / 2.0 + 4.0,
+            rect.right() - size.x / 2.0 - 4.0,
+        );
+        let bubble = Rect::from_center_size(pos2(x, rect.top() - 10.0 - size.y / 2.0), size);
+        painter.rect_filled(bubble, 4.0, Color32::from_black_alpha(210));
+        painter.galley(
+            pos2(
+                bubble.center().x - galley.size().x / 2.0,
+                bubble.center().y - galley.size().y / 2.0,
+            ),
+            galley,
+            Color32::WHITE,
+        );
+    }
     event
 }
 
@@ -2119,12 +2669,24 @@ fn bar_slider(
 /// volume on one row, as Spicy's NowBar lays them out.
 fn dock_controls(app: &mut App, ui: &mut egui::Ui, rect: Rect) {
     use super::widgets::SliderEvent;
-    let Some(now) = app.now_playing() else {
+    let mut now_owned = None;
+    let Some(now) = app.frame_now_or_owned(&mut now_owned) else {
         return;
     };
     let palette = theme::Palette::dark();
     let locale = app.locale;
+    // Copy out every field read below: the app is mutated (seek preview,
+    // action pushes) while these are used, so the borrowed `now` must end
+    // here. The uri is the one String cloned per frame.
     let (position, duration) = (now.position_ms, now.duration_ms);
+    let loading = now.loading;
+    let is_episode = now.is_episode;
+    let uri = now.uri.clone();
+    let shuffle = now.shuffle;
+    let playing = now.playing;
+    let repeat = now.repeat;
+    let can_set_volume = now.can_set_volume;
+    let volume_percent = now.volume_percent;
     let fraction = if duration > 0 {
         position as f32 / duration as f32
     } else {
@@ -2139,7 +2701,8 @@ fn dock_controls(app: &mut App, ui: &mut egui::Ui, rect: Rect) {
         app.seek_preview.unwrap_or(fraction),
         None,
         6.0,
-        now.loading && !app.motion.reduced(),
+        loading && !app.motion.reduced(),
+        Some(&|f| crate::util::format_duration_ms((f * duration as f32) as u32)),
     ) {
         SliderEvent::Dragging(value) => app.seek_preview = Some(value),
         SliderEvent::Committed(value) => {
@@ -2187,8 +2750,8 @@ fn dock_controls(app: &mut App, ui: &mut egui::Ui, rect: Rect) {
         )
     };
     let scale = (w / 560.0).clamp(0.8, 1.2);
-    if !now.is_episode {
-        let saved = app.is_saved(&now.uri).unwrap_or(false);
+    if !is_episode {
+        let saved = app.is_saved(&uri).unwrap_or(false);
         let (icon, tip) = if saved {
             (
                 Icon::HeartFilled,
@@ -2212,7 +2775,7 @@ fn dock_controls(app: &mut App, ui: &mut egui::Ui, rect: Rect) {
         )
         .clicked()
         {
-            app.actions.push(Action::ToggleSaved(now.uri.clone()));
+            app.actions.push(Action::ToggleSaved(uri.clone()));
         }
     }
     let slot = 0.115;
@@ -2222,7 +2785,7 @@ fn dock_controls(app: &mut App, ui: &mut egui::Ui, rect: Rect) {
         &mut button(ui, at(0.5 - 2.0 * slot), small),
         Icon::Shuffle,
         small,
-        lit(now.shuffle),
+        lit(shuffle),
         white,
         &gettext(locale, "Shuffle"),
     )
@@ -2251,7 +2814,7 @@ fn dock_controls(app: &mut App, ui: &mut egui::Ui, rect: Rect) {
     {
         app.actions.push(Action::Previous);
     }
-    let (icon, tip) = if now.playing {
+    let (icon, tip) = if playing {
         (Icon::PauseFilled, gettext(locale, "Pause"))
     } else {
         (Icon::PlayFilled, gettext(locale, "Play"))
@@ -2288,7 +2851,7 @@ fn dock_controls(app: &mut App, ui: &mut egui::Ui, rect: Rect) {
     {
         app.actions.push(Action::Next);
     }
-    let (icon, on, tip) = match now.repeat {
+    let (icon, on, tip) = match repeat {
         crate::player::RepeatMode::Off => (Icon::Repeat, false, gettext(locale, "Repeat")),
         crate::player::RepeatMode::Context => (Icon::Repeat, true, gettext(locale, "Repeat one")),
         crate::player::RepeatMode::Track => (Icon::Repeat1, true, gettext(locale, "Repeat off")),
@@ -2312,10 +2875,8 @@ fn dock_controls(app: &mut App, ui: &mut egui::Ui, rect: Rect) {
         pos2(rect.right(), row_y + 16.0),
     );
     let mut volume_ui = ui.new_child(UiBuilder::new().max_rect(volume));
-    volume_ui.add_enabled_ui(now.can_set_volume, |ui| {
-        let shown = app
-            .volume_preview
-            .unwrap_or(now.volume_percent as f32 / 100.0);
+    volume_ui.add_enabled_ui(can_set_volume, |ui| {
+        let shown = app.volume_preview.unwrap_or(volume_percent as f32 / 100.0);
         let icon = if shown <= 0.0 {
             Icon::VolumeX
         } else if shown < 0.5 {
@@ -2351,6 +2912,10 @@ fn dock_controls(app: &mut App, ui: &mut egui::Ui, rect: Rect) {
             Some(0.05),
             8.0,
             false,
+            Some(&|f| {
+                let pct = (f * 100.0).round() as u32;
+                format!("{pct}%")
+            }),
         ) {
             SliderEvent::Dragging(value) => {
                 app.volume_preview = Some(value);
@@ -2371,10 +2936,22 @@ fn dock_controls(app: &mut App, ui: &mut egui::Ui, rect: Rect) {
 /// save heart, the transport along its foot and a tall volume bar at its
 /// edge, so the cover itself is the player.
 fn cover_controls(app: &mut App, ui: &mut egui::Ui, art: Rect) {
-    let Some(now) = app.now_playing() else {
+    let mut now_owned = None;
+    let Some(now) = app.frame_now_or_owned(&mut now_owned) else {
         return;
     };
     let locale = app.locale;
+    // Copy out every field read below (see dock_controls): the app is
+    // mutated while these are used, so the borrowed `now` must end here.
+    let is_episode = now.is_episode;
+    let uri = now.uri.clone();
+    let playing = now.playing;
+    let repeat = now.repeat;
+    let shuffle = now.shuffle;
+    let (position, duration) = (now.position_ms, now.duration_ms);
+    let loading = now.loading;
+    let can_set_volume = now.can_set_volume;
+    let volume_percent = now.volume_percent;
     // A seek held past the cover's edge keeps the controls up.
     let hovered = ui.rect_contains_pointer(art.expand(4.0)) || app.seek_preview.is_some();
     let shown = ui.ctx().animate_bool_with_time(
@@ -2396,8 +2973,8 @@ fn cover_controls(app: &mut App, ui: &mut egui::Ui, art: Rect) {
     let white = Color32::WHITE;
     let size = art.width();
     // The save heart in the middle.
-    if !now.is_episode {
-        let saved = app.is_saved(&now.uri).unwrap_or(false);
+    if !is_episode {
+        let saved = app.is_saved(&uri).unwrap_or(false);
         let heart = Rect::from_center_size(
             art.center() - vec2(0.0, size * 0.08),
             vec2(size * 0.32, size * 0.32),
@@ -2416,14 +2993,14 @@ fn cover_controls(app: &mut App, ui: &mut egui::Ui, art: Rect) {
             (Icon::Heart, gettext(locale, "Save to Liked Songs"))
         };
         if theme::icon_button(&mut cell, icon, size * 0.24, white, white, &tip).clicked() {
-            app.actions.push(Action::ToggleSaved(now.uri.clone()));
+            app.actions.push(Action::ToggleSaved(uri.clone()));
         }
     }
     // The transport across the foot.
     let row_y = art.bottom() - size * 0.19;
     let slot = size * 0.7 / 5.0;
     let left = art.center().x - size * 0.35;
-    let (play_icon, play_tip) = if now.playing {
+    let (play_icon, play_tip) = if playing {
         (Icon::PauseFilled, gettext(locale, "Pause"))
     } else {
         (Icon::PlayFilled, gettext(locale, "Play"))
@@ -2435,7 +3012,7 @@ fn cover_controls(app: &mut App, ui: &mut egui::Ui, art: Rect) {
             white
         }
     };
-    let (repeat_icon, repeat_on, repeat_tip) = match now.repeat {
+    let (repeat_icon, repeat_on, repeat_tip) = match repeat {
         crate::player::RepeatMode::Off => (Icon::Repeat, false, gettext(locale, "Repeat")),
         crate::player::RepeatMode::Context => (Icon::Repeat, true, gettext(locale, "Repeat one")),
         crate::player::RepeatMode::Track => (Icon::Repeat1, true, gettext(locale, "Repeat off")),
@@ -2444,7 +3021,7 @@ fn cover_controls(app: &mut App, ui: &mut egui::Ui, art: Rect) {
         (
             Icon::Shuffle,
             0.06,
-            lit(now.shuffle),
+            lit(shuffle),
             gettext(locale, "Shuffle"),
             Action::ToggleShuffle,
         ),
@@ -2489,7 +3066,6 @@ fn cover_controls(app: &mut App, ui: &mut egui::Ui, art: Rect) {
     // The seek bar along the foot, its times at either end.
     {
         use super::widgets::SliderEvent;
-        let (position, duration) = (now.position_ms, now.duration_ms);
         let fraction = if duration > 0 {
             position as f32 / duration as f32
         } else {
@@ -2529,7 +3105,8 @@ fn cover_controls(app: &mut App, ui: &mut egui::Ui, art: Rect) {
             app.seek_preview.unwrap_or(fraction),
             None,
             (size * 0.012).clamp(4.0, 7.0),
-            now.loading && !app.motion.reduced(),
+            loading && !app.motion.reduced(),
+            Some(&|f| crate::util::format_duration_ms((f * duration as f32) as u32)),
         ) {
             SliderEvent::Dragging(value) => app.seek_preview = Some(value),
             SliderEvent::Committed(value) => {
@@ -2543,7 +3120,7 @@ fn cover_controls(app: &mut App, ui: &mut egui::Ui, art: Rect) {
         }
     }
     // A tall volume bar at the right edge, filling from the foot.
-    if now.can_set_volume {
+    if can_set_volume {
         let track = Rect::from_min_size(
             pos2(art.right() - size * 0.08, art.top() + size * 0.3),
             vec2(size * 0.035, size * 0.34),
@@ -2553,9 +3130,7 @@ fn cover_controls(app: &mut App, ui: &mut egui::Ui, art: Rect) {
             egui::Id::unique("cover-volume"),
             Sense::click_and_drag(),
         );
-        let volume = app
-            .volume_preview
-            .unwrap_or(now.volume_percent as f32 / 100.0);
+        let volume = app.volume_preview.unwrap_or(volume_percent as f32 / 100.0);
         let at = |pos: egui::Pos2| ((track.bottom() - pos.y) / track.height()).clamp(0.0, 1.0);
         if (response.dragged() || response.clicked())
             && let Some(pos) = response.interact_pointer_pos()
@@ -2585,8 +3160,34 @@ fn cover_controls(app: &mut App, ui: &mut egui::Ui, art: Rect) {
 /// The cover, rounded by `corner` of its side, with Spicy's soft shadow;
 /// `canvas` plays the song's Canvas in it, cropped square.
 fn cover(app: &mut App, ui: &mut egui::Ui, rect: Rect, corner: f32, canvas: bool) {
-    let Some(now) = app.now_playing() else { return };
+    let mut now_owned = None;
+    let Some(now) = app.frame_now_or_owned(&mut now_owned) else {
+        return;
+    };
+    // Copy out: the gestures and the canvas below take `&mut App`.
+    let art_url = now.art_url.clone().or(now.art_small.clone());
+    let has_art = now.art_url.is_some() || now.art_small.is_some();
+    let playing = now.playing;
+    let (response, swipe, badge, badge_playing, tapped) = cover_gestures(app, ui, rect, playing);
+    let response = response.on_hover_text(gettext(
+        app.locale,
+        "Drag sideways to skip, double-click to play or pause",
+    ));
+    // While dragged, the cover follows the pointer but never shows past its
+    // place's sides, as Spicy's does.
+    let draw = if swipe == 0.0 {
+        rect
+    } else {
+        rect.translate(vec2(swipe, 0.0))
+    };
     let radius = rect.width() * corner;
+    let clip = ui.clip_rect();
+    if swipe != 0.0 {
+        ui.set_clip_rect(Rect::from_min_max(
+            pos2(rect.left(), rect.top() - rect.height()),
+            pos2(rect.right(), rect.bottom() + rect.height()),
+        ));
+    }
     ui.painter().add(
         egui::epaint::Shadow {
             offset: [0, 9],
@@ -2594,22 +3195,139 @@ fn cover(app: &mut App, ui: &mut egui::Ui, rect: Rect, corner: f32, canvas: bool
             spread: 0,
             color: Color32::from_black_alpha(69),
         }
-        .as_shape(rect, radius),
+        .as_shape(draw, radius),
     );
     widgets::playing_cover(
         ui,
         &theme::Palette::dark(),
         app.backend.art(),
         "fullscreen-lyrics",
-        now.art_url.as_deref().or(now.art_small.as_deref()),
-        rect,
+        art_url.as_deref(),
+        draw,
         radius,
     );
     if canvas {
-        canvas_cover::paint(app, ui, rect, radius);
+        canvas_cover::paint(app, ui, draw, radius);
     }
-    let art = now.art_url.is_some() || now.art_small.is_some();
-    cover_opens_immersive(app, ui, rect, art);
+    if swipe != 0.0 {
+        ui.set_clip_rect(clip);
+    }
+    cover_badge(ui, rect, draw, badge, badge_playing);
+    if swipe == 0.0 && !tapped {
+        cover_opens_immersive(app, &response, has_art);
+    }
+}
+
+/// The double-tap badge: a glass disc flashing the glyph over the cover,
+/// which has been drawn at `draw`.
+fn cover_badge(ui: &egui::Ui, rect: Rect, draw: Rect, badge: f32, badge_playing: bool) {
+    if badge <= 0.01 {
+        return;
+    }
+    let centre = draw.center();
+    let r = rect.width() * 0.16 * (0.8 + 0.2 * badge.min(1.0));
+    let painter = ui.painter();
+    painter.circle_filled(centre, r, Color32::from_black_alpha((89.0 * badge) as u8));
+    painter.circle_stroke(
+        centre,
+        r,
+        egui::Stroke::new(1.0, Color32::from_white_alpha((46.0 * badge) as u8)),
+    );
+    let icon = if badge_playing {
+        Icon::PlayFilled
+    } else {
+        Icon::PauseFilled
+    };
+    theme::paint_icon(
+        ui,
+        icon,
+        Rect::from_center_size(centre, vec2(r, r)),
+        r * 0.8,
+        Color32::from_white_alpha((255.0 * badge) as u8),
+    );
+}
+
+/// Spicy's cover gestures: drag the cover sideways and it follows the
+/// pointer; let go past a third of its width, or fling it, and the song
+/// skips that way, left for next and right for previous. A double tap
+/// plays or pauses. Returns the response, the drag offset, the badge's
+/// strength and whether it shows play, and whether a double tap landed
+/// this frame.
+fn cover_gestures(
+    app: &mut App,
+    ui: &egui::Ui,
+    rect: Rect,
+    playing: bool,
+) -> (egui::Response, f32, f32, bool, bool) {
+    let id = ui.scope_id().with("cover-gestures");
+    let label = gettext(
+        app.locale,
+        "Album cover: drag sideways to skip, double-click to play or pause",
+    );
+    let response = ui.interact(rect, id, Sense::click_and_drag());
+    response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, label.as_str()));
+    let width = rect.width().max(1.0);
+    let mut offset = ui
+        .ctx()
+        .data(|data| data.get_temp::<f32>(id.with("offset")))
+        .unwrap_or(0.0);
+    if response.dragged() {
+        offset = (offset + response.drag_delta().x).clamp(-width, width);
+        ui.ctx()
+            .data_mut(|data| data.insert_temp(id.with("offset"), offset));
+    }
+    let holding = response.dragged() || response.is_pointer_button_down_on();
+    let target = if holding { offset } else { 0.0 };
+    // Held, the cover tracks the pointer exactly; released, it eases back.
+    let swipe = ui.ctx().animate_value_with_time(
+        id.with("swipe"),
+        target as f64,
+        if holding || app.motion.reduced() {
+            0.0
+        } else {
+            0.28
+        },
+    );
+    if response.drag_released() {
+        let velocity = ui.input(|input| input.pointer.velocity().x);
+        // Past a third of the way, or a fling of a thousand points a second.
+        if offset <= -width / 3.0 || velocity < -1000.0 {
+            app.actions.push(Action::Next);
+        } else if offset >= width / 3.0 || velocity > 1000.0 {
+            app.actions.push(Action::Previous);
+        }
+    }
+    if !holding {
+        ui.ctx()
+            .data_mut(|data| data.insert_temp(id.with("offset"), 0.0));
+    }
+    let tapped = response.double_clicked();
+    let now = ui.input(|input| input.time);
+    if tapped {
+        app.actions.push(Action::TogglePlay);
+        ui.ctx()
+            .data_mut(|data| data.insert_temp(id.with("badge-at"), now));
+        ui.ctx()
+            .data_mut(|data| data.insert_temp(id.with("badge-playing"), !playing));
+    }
+    // The badge pops in, holds for 350 ms, then fades over 300 ms, as Spicy's
+    // badge animation does.
+    let at = ui
+        .ctx()
+        .data(|data| data.get_temp::<f64>(id.with("badge-at")))
+        .unwrap_or(f64::NEG_INFINITY);
+    let target = if now - at < 0.35 { 1.0 } else { 0.0 };
+    let span = if tapped { 0.08 } else { 0.3 };
+    let badge = ui.ctx().animate_value_with_time(
+        id.with("badge"),
+        target,
+        if app.motion.reduced() { 0.0 } else { span },
+    );
+    let badge_playing = ui
+        .ctx()
+        .data(|data| data.get_temp::<bool>(id.with("badge-playing")))
+        .unwrap_or(true);
+    (response, swipe, badge, badge_playing, tapped)
 }
 
 /// The song's name (weight 900 on desktop; the heaviest here) at 0.95 and
@@ -2623,7 +3341,10 @@ fn song_text(
     align: Align,
     centred: bool,
 ) {
-    let Some(now) = app.now_playing() else { return };
+    let mut now_owned = None;
+    let Some(now) = app.frame_now_or_owned(&mut now_owned) else {
+        return;
+    };
     let layout = if centred {
         Layout::top_down(align)
             .with_main_align(Align::Center)
@@ -2633,12 +3354,15 @@ fn song_text(
     };
     let mut text = ui.new_child(UiBuilder::new().max_rect(rect).layout(layout));
     text.spacing_mut().item_spacing.y = 2.0;
+    // A long title scrolls across instead of running out, as Spicy's does.
+    let reduced = app.motion.reduced();
     let lines = |ui: &mut egui::Ui, song: &str, by: &str| {
-        widgets::fading_line(
+        widgets::marquee_line(
             ui,
             song,
             theme::lyrics_face(700, title),
             Color32::from_white_alpha(242),
+            reduced,
         );
         widgets::fading_line(
             ui,
@@ -2649,7 +3373,7 @@ fn song_text(
     };
     let key = text.scope_id().with("song-text-swap");
     let reduced = app.motion.reduced();
-    song_swap(&mut text, key, &now, reduced, |ui, song, by| {
+    song_swap(&mut text, key, now, reduced, |ui, song, by| {
         if centred {
             ui.vertical(|ui| lines(ui, song, by));
         } else {
@@ -2902,7 +3626,16 @@ fn eased_colour(ctx: &egui::Context, key: &str, target: Color32) -> Color32 {
 /// The still background's picture: the artist's photo for Artist image,
 /// else the cover.
 fn background_image(app: &mut App) -> Option<String> {
-    let now = app.now_playing()?;
+    // The frame cache first: the common case, without cloning NowPlaying.
+    // `now`'s borrow ends at the `id` line, before any action is pushed.
+    let fallback;
+    let now: &crate::app::NowPlaying = match app.frame_now() {
+        Some(now) => now,
+        None => {
+            fallback = app.now_playing();
+            fallback.as_ref()?
+        }
+    };
     let cover = now.art_url.clone().or(now.art_small.clone());
     if app.settings.lyrics_background != crate::settings::LyricsBackground::Artist {
         return cover;
@@ -3147,7 +3880,7 @@ fn milkdrop_backdrop(app: &mut App, ui: &mut egui::Ui, rect: Rect) -> bool {
     ui.painter()
         .with_clip_rect(rect)
         .image(texture, rect, UV, tint);
-    if app.now_playing().is_some_and(|now| now.playing) {
+    if app.frame_now_playing() {
         theme::visualiser_frame(&ctx, Some(app.milkdrop_pane_fps()));
     }
     true
@@ -3170,7 +3903,7 @@ pub fn immersive(app: &mut App, ui: &mut egui::Ui) -> bool {
         Picture::Waiting => ctx.request_repaint_after(std::time::Duration::from_millis(100)),
         Picture::None => app.actions.push(Action::LeaveImmersive),
     }
-    if app.now_playing().is_some_and(|now| now.playing) {
+    if app.frame_now_playing() {
         theme::visualiser_frame(&ctx, Some(app.milkdrop_pane_fps()));
     }
     let moved = ctx.input(|input| input.pointer.delta() != egui::Vec2::ZERO);
@@ -3202,19 +3935,18 @@ pub fn immersive_click(app: &mut App, ui: &mut egui::Ui) {
 
 /// The cover is the way into immersive mode, when the MilkDrop backdrop is
 /// chosen and there is a picture to show.
-fn cover_opens_immersive(app: &mut App, ui: &egui::Ui, cover: Rect, art: bool) {
+fn cover_opens_immersive(app: &mut App, response: &egui::Response, art: bool) {
     #[cfg(feature = "milkdrop")]
-    if art
-        && app.milkdrop_behind_lyrics()
-        && ui
-            .interact(cover, ui.scope_id().with("lyrics-cover"), Sense::click())
-            .on_hover_cursor(egui::CursorIcon::PointingHand)
-            .clicked()
-    {
-        app.actions.push(Action::EnterImmersive);
+    if art && app.milkdrop_behind_lyrics() {
+        let response = response
+            .clone()
+            .on_hover_cursor(egui::CursorIcon::PointingHand);
+        if response.clicked() {
+            app.actions.push(Action::EnterImmersive);
+        }
     }
     #[cfg(not(feature = "milkdrop"))]
-    let _ = (app, ui, cover, art);
+    let _ = (app, response, art);
 }
 
 #[cfg(test)]

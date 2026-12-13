@@ -83,9 +83,6 @@ fn cover_uv(source_aspect: f32, target_aspect: f32) -> Rect {
 /// Whether the current track has a Canvas frame to show, or is holding the
 /// last one while the next loads, so a view can lay out its tall stage.
 pub fn ready(app: &App, ctx: &egui::Context) -> bool {
-    let Some(now) = app.now_playing() else {
-        return false;
-    };
     let wanted =
         app.settings.lyrics_canvas && !app.settings.lyrics_low_performance && !app.motion.reduced();
     if !wanted {
@@ -93,8 +90,20 @@ pub fn ready(app: &App, ctx: &egui::Context) -> bool {
     }
     let state = shared(ctx);
     let state = state.lock().expect("canvas cover");
-    state.track.as_deref() == Some(now.uri.as_str())
-        && (state.texture.is_some() || state.held.is_some())
+    // The frame cache when it has the track, a clone otherwise: either way
+    // only the uri is read.
+    let fallback;
+    let uri = match app.frame_now() {
+        Some(now) => now.uri.as_str(),
+        None => {
+            fallback = app.now_playing();
+            match &fallback {
+                Some(now) => now.uri.as_str(),
+                None => return false,
+            }
+        }
+    };
+    state.track.as_deref() == Some(uri) && (state.texture.is_some() || state.held.is_some())
 }
 
 fn paint_with(app: &App, ui: &egui::Ui, rect: Rect, radius: f32, target_aspect: f32) {
@@ -171,8 +180,18 @@ fn frames(app: &App, ui: &egui::Ui) -> Vec<(TextureHandle, f32)> {
     let shared = shared(&ctx);
     let mut state = shared.lock().expect("canvas cover");
     let now = ui.input(|input| input.time);
-    let Some(now_playing) = app.now_playing() else {
-        return shown;
+    // The frame cache when it has the track, a clone otherwise; the body
+    // only reads it, so the borrow can span the whole function.
+    let fallback;
+    let now_playing: &crate::app::NowPlaying = match app.frame_now() {
+        Some(now) => now,
+        None => {
+            fallback = app.now_playing();
+            let Some(now) = &fallback else {
+                return shown;
+            };
+            now
+        }
     };
     let wanted =
         app.settings.lyrics_canvas && !app.settings.lyrics_low_performance && !app.motion.reduced();

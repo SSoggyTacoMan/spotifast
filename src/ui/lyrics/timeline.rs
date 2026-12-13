@@ -97,6 +97,8 @@ pub struct BuildOptions {
 pub struct Timeline {
     pub kind: Kind,
     pub lines: Vec<TLine>,
+    /// The last line's end, folded once here instead of every frame.
+    pub last_end: f64,
 }
 
 impl Timeline {
@@ -140,7 +142,12 @@ impl Timeline {
                 };
             }
         }
-        Self { kind, lines }
+        let last_end = lines.iter().map(|l| l.end).fold(f64::MIN, f64::max);
+        Self {
+            kind,
+            lines,
+            last_end,
+        }
     }
 }
 
@@ -546,6 +553,22 @@ fn merge_syllables(words: Vec<Word>, merge: SyllableMerge) -> Vec<Word> {
         .collect()
 }
 
+/// How many grapheme clusters `text` has, without building them: the same
+/// count [`graphemes`] returns, for callers that only need the number.
+pub fn grapheme_count(text: &str) -> usize {
+    use unicode_segmentation::UnicodeSegmentation as _;
+    const JOINERS: [char; 5] = ['\u{200D}', '\u{094D}', '\u{09CD}', '\u{0BCD}', '\u{0CCD}'];
+    let mut count = 0;
+    let mut last_joiner = false;
+    for grapheme in text.graphemes(true) {
+        if !last_joiner {
+            count += 1;
+        }
+        last_joiner = grapheme.ends_with(JOINERS);
+    }
+    count
+}
+
 pub fn graphemes(text: &str) -> Vec<String> {
     use unicode_segmentation::UnicodeSegmentation as _;
     let mut out: Vec<String> = Vec::new();
@@ -563,7 +586,7 @@ pub fn graphemes(text: &str) -> Vec<String> {
 }
 
 fn letter_capable(word: &Word, bloom: bool, background: bool) -> bool {
-    let count = graphemes(&word.text).len();
+    let count = grapheme_count(&word.text);
     let (min, max) = if bloom { (2, 7) } else { (1, usize::MAX) };
     !(bloom && background)
         && word.end - word.start >= LETTER_THRESHOLD_MS
@@ -1027,6 +1050,21 @@ mod tests {
         assert_eq!(graphemes("👨‍👩‍👧").len(), 1);
         assert_eq!(graphemes("क\u{094D}ष").len(), 1);
         assert_eq!(graphemes("ab").len(), 2);
+    }
+
+    #[test]
+    fn grapheme_count_matches_graphemes_without_building_them() {
+        for text in [
+            "",
+            "ab",
+            "a\u{301}",
+            "👨‍👩‍👧",
+            "क\u{094D}ष",
+            "a\u{200D}b\u{200D}c",
+            "hello world",
+        ] {
+            assert_eq!(grapheme_count(text), graphemes(text).len(), "{text:?}");
+        }
     }
 
     #[test]

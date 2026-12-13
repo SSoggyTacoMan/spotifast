@@ -1647,7 +1647,7 @@ pub fn apply_flags(app: &mut App, page: Option<&str>, show: Option<&str>) {
                     _ => {
                         let mut lyrics = sample_lyrics();
                         lyrics.instrumental = surface == "lyrics-instrumental";
-                        Loadable::Loaded(Some(lyrics))
+                        Loadable::Loaded(Some(std::sync::Arc::new(lyrics)))
                     }
                 };
                 if surface == "lyrics-no-playback" {
@@ -2017,7 +2017,7 @@ pub fn apply_flags(app: &mut App, page: Option<&str>, show: Option<&str>) {
             // in the demo's presets folder.
             "lyrics-immersive" => {
                 app.demo_lyrics_milkdrop(true);
-                app.lyrics = Loadable::Loaded(Some(sample_lyrics()));
+                app.lyrics = Loadable::Loaded(Some(std::sync::Arc::new(sample_lyrics())));
                 app.winamp.demo_sounding = true;
                 play_here(app);
                 app.local.playback = crate::player::Playback::Playing;
@@ -2025,7 +2025,7 @@ pub fn apply_flags(app: &mut App, page: Option<&str>, show: Option<&str>) {
             }
             "lyrics-milkdrop" | "lyrics-art" => {
                 app.demo_lyrics_milkdrop(surface == "lyrics-milkdrop");
-                app.lyrics = Loadable::Loaded(Some(sample_lyrics()));
+                app.lyrics = Loadable::Loaded(Some(std::sync::Arc::new(sample_lyrics())));
                 app.winamp.demo_sounding = true;
                 play_here(app);
                 app.local.playback = crate::player::Playback::Playing;
@@ -2114,7 +2114,8 @@ pub fn apply_flags(app: &mut App, page: Option<&str>, show: Option<&str>) {
             | "lyrics-now-playing"
             | "lyrics-now-playing-open"
             | "lyrics-now-playing-narrow"
-            | "lyrics-now-playing-open-narrow" => {
+            | "lyrics-now-playing-open-narrow"
+            | "lyrics-next-up-peek" => {
                 app.lyrics_uri = app.now_playing().map(|now| now.uri);
                 // `lyrics` and the real full screen show the word-synced
                 // renderer; `lyrics-lines` keeps the older line-synced look
@@ -2126,7 +2127,7 @@ pub fn apply_flags(app: &mut App, page: Option<&str>, show: Option<&str>) {
                 } else {
                     word_sample_lyrics()
                 };
-                app.lyrics = Loadable::Loaded(Some(lyrics));
+                app.lyrics = Loadable::Loaded(Some(std::sync::Arc::new(lyrics)));
                 app.lyrics_following = true;
                 app.show_lyrics_panel = true;
                 // A real track with a Spotify Canvas, for checking the moving
@@ -2178,6 +2179,18 @@ pub fn apply_flags(app: &mut App, page: Option<&str>, show: Option<&str>) {
                         remote.state.progress_ms = Some(82_500);
                     }
                 }
+                // The last stretch of the song, where the Up Next card shows
+                // at the foot of the words.
+                if surface == "lyrics-next-up-peek" {
+                    let end = app
+                        .now_playing()
+                        .map_or(170_000, |now| now.duration_ms.saturating_sub(10_000));
+                    app.local.position_ms = end;
+                    app.local.position_at = None;
+                    if let Some(remote) = &mut app.remote {
+                        remote.state.progress_ms = Some(end);
+                    }
+                }
                 if matches!(surface, "lyrics-spicy" | "lyrics-minimal") {
                     if surface == "lyrics-minimal" {
                         app.settings.lyrics_style = crate::settings::LyricsStyle::Bloom;
@@ -2198,15 +2211,19 @@ pub fn apply_flags(app: &mut App, page: Option<&str>, show: Option<&str>) {
             "lyrics-fullscreen-view"
             | "lyrics-fullscreen-instrumental"
             | "lyrics-words-fullscreen-view"
+            | "lyrics-words-fullscreen-peek"
             | "lyrics-fullscreen-canvas" => {
                 app.lyrics_uri = app.now_playing().map(|now| now.uri);
-                let mut lyrics = if surface == "lyrics-words-fullscreen-view" {
+                let mut lyrics = if matches!(
+                    surface,
+                    "lyrics-words-fullscreen-view" | "lyrics-words-fullscreen-peek"
+                ) {
                     word_sample_lyrics()
                 } else {
                     sample_lyrics()
                 };
                 lyrics.instrumental = surface == "lyrics-fullscreen-instrumental";
-                app.lyrics = Loadable::Loaded(Some(lyrics));
+                app.lyrics = Loadable::Loaded(Some(std::sync::Arc::new(lyrics)));
                 app.lyrics_following = true;
                 app.show_lyrics_panel = true;
                 // A real track with a Canvas, for the cover player in full
@@ -2222,6 +2239,18 @@ pub fn apply_flags(app: &mut App, page: Option<&str>, show: Option<&str>) {
                 // part way through a word rather than almost done.
                 if let Some(remote) = &mut app.remote {
                     remote.state.progress_ms = Some(80_400);
+                }
+                // The last stretch of the song, where the Up Next card shows
+                // at the foot of the words.
+                if surface == "lyrics-words-fullscreen-peek" {
+                    let end = app
+                        .now_playing()
+                        .map_or(170_000, |now| now.duration_ms.saturating_sub(10_000));
+                    app.local.position_ms = end;
+                    app.local.position_at = None;
+                    if let Some(remote) = &mut app.remote {
+                        remote.state.progress_ms = Some(end);
+                    }
                 }
                 app.lyrics_fullscreen = Some(false);
             }
@@ -2279,6 +2308,7 @@ pub fn apply_flags(app: &mut App, page: Option<&str>, show: Option<&str>) {
                     *name = "Autumn drives 🍂🚗".into();
                 }
                 if let Loadable::Loaded(Some(lyrics)) = &mut app.lyrics {
+                    let lyrics = std::sync::Arc::make_mut(lyrics);
                     let marks = ["🌃", "🪟", "📻", "🛣️", "⛽", "🗺️", "🌌", "🥰"];
                     for (line, mark) in lyrics.lines.iter_mut().zip(marks.iter().cycle()) {
                         line.text = format!("{} {mark}", line.text);
@@ -3336,7 +3366,7 @@ mod tests {
             app.locale = locale;
             app.show_lyrics_panel = true;
             app.lyrics_uri = app.now_playing().map(|now| now.uri);
-            app.lyrics = Loadable::Loaded(Some(sample_lyrics()));
+            app.lyrics = Loadable::Loaded(Some(std::sync::Arc::new(sample_lyrics())));
             accessible_frame(&ctx, &mut app, vec![]);
             let tree = accessible_frame(&ctx, &mut app, vec![]);
             let expand =
@@ -3419,14 +3449,14 @@ mod tests {
                         ],
                     ),
                     (
-                        Loadable::Loaded(Some(instrumental)),
+                        Loadable::Loaded(Some(std::sync::Arc::new(instrumental))),
                         vec![
                             gettext(locale, "Instrumental").into_owned(),
                             gettext(locale, "No timed lyrics for this track.").into_owned(),
                         ],
                     ),
                     (
-                        Loadable::Loaded(Some(sample_lyrics())),
+                        Loadable::Loaded(Some(std::sync::Arc::new(sample_lyrics()))),
                         vec!["But the night is wide and the road is long".to_owned()],
                     ),
                 ] {
@@ -5328,6 +5358,7 @@ mod tests {
                                 picked_songs: &[],
                                 picked_positions: &[],
                                 position: None,
+                                occurrence: None,
                             },
                         );
                     }
@@ -5436,6 +5467,7 @@ mod tests {
                                     picked_songs: &[],
                                     picked_positions: &[],
                                     position: None,
+                                    occurrence: None,
                                 },
                             );
                         });
@@ -5559,6 +5591,7 @@ mod tests {
                                 picked_songs: &[],
                                 picked_positions: &[],
                                 position: None,
+                                occurrence: None,
                             },
                         );
                     }
@@ -5817,7 +5850,7 @@ mod tests {
         populate(&mut app);
         app.show_lyrics_panel = true;
         app.lyrics_fullscreen = Some(false);
-        app.lyrics = Loadable::Loaded(Some(sample_lyrics()));
+        app.lyrics = Loadable::Loaded(Some(std::sync::Arc::new(sample_lyrics())));
         app.lyrics_following = false;
         app.settings.lyrics_milkdrop = true;
         app.answer_milkdrop(Picture::Frame(egui::TextureId::default()));
@@ -5911,7 +5944,7 @@ mod tests {
         timed(&ctx, &mut app, 50.4, Vec::new());
         assert!(app.milkdrop_behind_lyrics(), "the chosen backdrop");
         assert!(app.settings.lyrics_milkdrop);
-        app.lyrics = Loadable::Loaded(Some(sample_lyrics()));
+        app.lyrics = Loadable::Loaded(Some(std::sync::Arc::new(sample_lyrics())));
 
         // N changes the preset, and nothing else.
         timed(&ctx, &mut app, 54.8, vec![egui::Event::PointerMoved(cover)]);
@@ -5976,7 +6009,7 @@ mod tests {
         populate(&mut app);
         app.show_lyrics_panel = true;
         app.lyrics_fullscreen = Some(false);
-        app.lyrics = Loadable::Loaded(Some(sample_lyrics()));
+        app.lyrics = Loadable::Loaded(Some(std::sync::Arc::new(sample_lyrics())));
         app.lyrics_following = false;
         let empty = egui::pos2(20.0, 400.0);
         for _ in 0..3 {
@@ -7192,6 +7225,7 @@ mod tests {
                         picked_songs: &[],
                         picked_positions: &[],
                         position: None,
+                        occurrence: None,
                     },
                 );
             }
@@ -9690,7 +9724,7 @@ mod tests {
         populate(&mut app);
         app.settings.queue_width = crate::theme::SIDE_PANEL_MIN_WIDTH;
         app.settings.lyrics_width = crate::theme::SIDE_PANEL_MIN_WIDTH;
-        app.lyrics = Loadable::Loaded(Some(sample_lyrics()));
+        app.lyrics = Loadable::Loaded(Some(std::sync::Arc::new(sample_lyrics())));
         app.lyrics_following = false;
 
         let input = egui::RawInput {
@@ -9792,7 +9826,7 @@ mod tests {
         app.backend.set_offline(true);
         app.show_now_playing_panel = true;
         app.settings.lyrics_width = 360.0;
-        app.lyrics = Loadable::Loaded(Some(word_sample_lyrics()));
+        app.lyrics = Loadable::Loaded(Some(std::sync::Arc::new(word_sample_lyrics())));
         app.local.position_ms = 80_400;
         app.local.position_at = None;
         if let Some(remote) = &mut app.remote {
@@ -9875,7 +9909,7 @@ mod tests {
             synced: true,
             ..Default::default()
         };
-        app.lyrics = Loadable::Loaded(Some(lyrics.clone()));
+        app.lyrics = Loadable::Loaded(Some(std::sync::Arc::new(lyrics.clone())));
         let mut time = ctx.input(|input| input.time);
         let mut step = |app: &mut App, events| {
             time += 1.0 / 60.0;
@@ -9953,7 +9987,7 @@ mod tests {
         assert!(step(&mut app, vec![]).2.is_none());
 
         lyrics.synced = false;
-        app.lyrics = Loadable::Loaded(Some(lyrics));
+        app.lyrics = Loadable::Loaded(Some(std::sync::Arc::new(lyrics)));
         app.local.position_ms = 0;
         if let Some(remote) = &mut app.remote {
             remote.state.progress_ms = Some(0);
@@ -10008,7 +10042,7 @@ mod tests {
         let (ctx, mut app) = accessible_app("fullscreen-settings");
         app.show_lyrics_panel = true;
         app.lyrics_uri = app.now_playing().map(|now| now.uri);
-        app.lyrics = Loadable::Loaded(Some(word_sample_lyrics()));
+        app.lyrics = Loadable::Loaded(Some(std::sync::Arc::new(word_sample_lyrics())));
         app.local.position_ms = 80_400;
         app.local.position_at = None;
         app.lyrics_fullscreen = Some(false);
@@ -10083,7 +10117,7 @@ mod tests {
         app.show_lyrics_panel = true;
         app.show_now_playing_panel = true;
         app.lyrics_uri = app.now_playing().map(|now| now.uri);
-        app.lyrics = Loadable::Loaded(Some(word_sample_lyrics()));
+        app.lyrics = Loadable::Loaded(Some(std::sync::Arc::new(word_sample_lyrics())));
         app.local.position_ms = 80_400;
         app.local.position_at = None;
         let size = egui::vec2(1400.0, 900.0);
@@ -10141,6 +10175,59 @@ mod tests {
         app.backend.shutdown();
     }
 
+    /// In the last stretch of a song the Lyrics view shows the Up Next card
+    /// at the foot of the words; earlier in the song it does not.
+    #[cfg(feature = "demo")]
+    #[test]
+    fn the_up_next_card_shows_for_the_last_stretch_of_the_song() {
+        let (ctx, mut app) = accessible_app("lyrics-next-up-peek");
+        app.show_lyrics_panel = true;
+        app.lyrics_uri = app.now_playing().map(|now| now.uri);
+        app.lyrics = Loadable::Loaded(Some(std::sync::Arc::new(word_sample_lyrics())));
+        let duration = app.now_playing().map_or(180_000, |now| now.duration_ms);
+        let size = egui::vec2(1400.0, 900.0);
+        let set_pos = |app: &mut App, ms: u32| {
+            app.local.position_ms = ms;
+            app.local.position_at = None;
+            if let Some(remote) = &mut app.remote {
+                remote.state.progress_ms = Some(ms);
+            }
+        };
+        // Mid-song: no Up Next card over the words.
+        set_pos(&mut app, 80_400);
+        for _ in 0..5 {
+            view_frame_sized(&ctx, &mut app, Vec::new(), App::frame_ui, size);
+        }
+        let painted = view_frame_sized(&ctx, &mut app, Vec::new(), App::frame_ui, size);
+        assert!(
+            !painted.iter().any(|(drawn, _)| drawn == "Up next"),
+            "no Up Next card mid-song: {painted:?}"
+        );
+        // Ten seconds from the end: the card fades in at the foot, naming
+        // the queued song (the demo's second track).
+        set_pos(&mut app, duration.saturating_sub(10_000));
+        for _ in 0..30 {
+            view_frame_sized(&ctx, &mut app, Vec::new(), App::frame_ui, size);
+        }
+        let painted = view_frame_sized(&ctx, &mut app, Vec::new(), App::frame_ui, size);
+        let card = painted
+            .iter()
+            .find(|(drawn, _)| drawn == "Up next")
+            .expect("the Up Next card shows near the end")
+            .1;
+        assert!(
+            card.bottom() > size.y - 220.0,
+            "the card sits at the foot of the view: {card:?}"
+        );
+        assert!(
+            painted
+                .iter()
+                .any(|(drawn, rect)| drawn == "Otomo" && rect.top() > card.top() - 4.0),
+            "the card names the queued song: {painted:?}"
+        );
+        app.backend.shutdown();
+    }
+
     /// Full screen always fills the screen with lyrics only, even if an older
     /// settings file carried `lyrics_split_view = true`.
     #[cfg(feature = "demo")]
@@ -10148,7 +10235,7 @@ mod tests {
     fn full_screen_ignores_split_view_setting() {
         let (ctx, mut app) = accessible_app("fullscreen-ignores-split");
         app.lyrics_uri = app.now_playing().map(|now| now.uri);
-        app.lyrics = Loadable::Loaded(Some(word_sample_lyrics()));
+        app.lyrics = Loadable::Loaded(Some(std::sync::Arc::new(word_sample_lyrics())));
         app.local.position_ms = 80_400;
         app.local.position_at = None;
         app.settings.lyrics_split_view = true;
@@ -10179,7 +10266,7 @@ mod tests {
     fn the_now_playing_button_opens_its_own_panel() {
         let (ctx, mut app) = accessible_app("now-playing-button");
         app.lyrics_uri = app.now_playing().map(|now| now.uri);
-        app.lyrics = Loadable::Loaded(Some(word_sample_lyrics()));
+        app.lyrics = Loadable::Loaded(Some(std::sync::Arc::new(word_sample_lyrics())));
         let size = egui::vec2(1280.0, 900.0);
         for _ in 0..3 {
             view_frame_sized(&ctx, &mut app, Vec::new(), App::frame_ui, size);
@@ -10360,7 +10447,7 @@ mod tests {
     fn full_screen_lyrics_sit_beside_the_cover() {
         let (ctx, mut app, _) = lyrics_panel_app("lyrics-fullscreen-layout");
         app.apply(Action::SetLyricsFullscreen(true), &ctx);
-        app.lyrics = Loadable::Loaded(Some(word_sample_lyrics()));
+        app.lyrics = Loadable::Loaded(Some(std::sync::Arc::new(word_sample_lyrics())));
         for (size, beside) in [
             (egui::vec2(1400.0, 900.0), true),
             (egui::vec2(900.0, 900.0), false),
@@ -11559,7 +11646,7 @@ mod tests {
         frame(&ctx, &mut app);
         app.manual_queue.clear();
         app.lyrics_uri = app.now_playing().map(|now| now.uri);
-        app.lyrics = Loadable::Loaded(Some(sample_lyrics()));
+        app.lyrics = Loadable::Loaded(Some(std::sync::Arc::new(sample_lyrics())));
         app.show_lyrics_panel = true;
         frame(&ctx, &mut app);
         app.lyrics_fullscreen = Some(false);
@@ -12738,11 +12825,15 @@ mod tests {
         // "Otomo" is the first row of "Next up", from the default demo
         // queue past the three manually queued rows seeded above.
         let next_up_row = row_rect("Otomo");
-        // The "Next up" heading sits just below Playing next's last row.
+        // The "Next up" heading (or "Next from {context}" when a context is
+        // playing) sits just below Playing next's last row.
+        let is_heading = |text: Option<&str>| {
+            text.is_some_and(|t| t == "Next up" || t.starts_with("Next from "))
+        };
         let heading = tree
             .nodes
             .iter()
-            .find(|(_, node)| node.label() == Some("Next up") || node.value() == Some("Next up"))
+            .find(|(_, node)| is_heading(node.label()) || is_heading(node.value()))
             .and_then(|(_, node)| node.bounds())
             .expect("the Next up heading");
         let heading = egui::Rect::from_min_max(
@@ -12957,7 +13048,12 @@ mod tests {
         let heading = tree
             .nodes
             .iter()
-            .find(|(_, node)| node.label() == Some("Next up") || node.value() == Some("Next up"))
+            .find(|(_, node)| {
+                let heading = |text: Option<&str>| {
+                    text.is_some_and(|t| t == "Next up" || t.starts_with("Next from "))
+                };
+                heading(node.label()) || heading(node.value())
+            })
             .expect("the Next up heading")
             .0;
         let heading = bounds_of(heading);

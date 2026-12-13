@@ -597,6 +597,81 @@ pub fn fading_line(ui: &mut Ui, text: &str, font: egui::FontId, color: Color32) 
     response.on_hover_text(text)
 }
 
+/// One pass of a [`marquee_line`]'s scroll, in seconds. Each pass holds
+/// still for its first and last tenth, slides linearly in between, and
+/// every other pass runs backwards, as Spicy Lyrics' header marquee does.
+const MARQUEE_PASS_S: f64 = 25.0;
+
+/// How far through its pass a scrolling line is at `time`, 0..1.
+pub fn marquee_phase(time: f64) -> f32 {
+    let t = time.max(0.0);
+    let pass = (t / MARQUEE_PASS_S).floor();
+    let local = (t % MARQUEE_PASS_S) / MARQUEE_PASS_S;
+    let forward = if local <= 0.1 {
+        0.0
+    } else if local >= 0.9 {
+        1.0
+    } else {
+        ((local - 0.1) / 0.8) as f32
+    };
+    if (pass as i64) % 2 == 0 {
+        forward
+    } else {
+        1.0 - forward
+    }
+}
+
+/// One line of text that, when it is too long for its room, scrolls across
+/// it in passes of [`MARQUEE_PASS_S`] instead of fading out, the way Spicy
+/// Lyrics' marquees run a long title. With `reduced` it sits still at its
+/// start. The full text shows on hover.
+pub fn marquee_line(
+    ui: &mut Ui,
+    text: &str,
+    font: egui::FontId,
+    color: Color32,
+    reduced: bool,
+) -> egui::Response {
+    let galley = crate::bidi::layout_line(ui.painter(), text, font, color);
+    let room = ui.available_width().max(0.0);
+    let size = galley.size();
+    // Read out whole, as the label this replaced was, cut or not.
+    let enabled = ui.is_enabled();
+    let label = |response: &egui::Response| {
+        response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Label, enabled, text));
+    };
+    if size.x <= room {
+        let (rect, response) = ui.allocate_exact_size(size, Sense::hover());
+        label(&response);
+        ui.painter().galley(rect.min, galley, color);
+        return response;
+    }
+    let (rect, response) = ui.allocate_exact_size(vec2(room, size.y), Sense::hover());
+    label(&response);
+    // A right-to-left title is anchored at the right and scrolls the other
+    // way, revealing its end on the left.
+    let travel = size.x - room;
+    let phase = if reduced {
+        0.0
+    } else {
+        marquee_phase(ui.input(|input| input.time))
+    };
+    let at = if crate::bidi::is_rtl(text) {
+        pos2(rect.right() - size.x + travel * phase, rect.top())
+    } else {
+        pos2(rect.left() - travel * phase, rect.top())
+    };
+    ui.painter()
+        .with_clip_rect(rect.intersect(ui.clip_rect()))
+        .galley(at, galley, color);
+    if !reduced {
+        // Keep the passes coming while the line is too long to sit still.
+        ui.ctx()
+            .request_repaint_after(std::time::Duration::from_millis(50));
+    }
+    response.on_hover_text(text)
+}
+
 /// `galley` with every vertex past `width - fade` faded toward nothing by
 /// [`smoother_step`], fully gone at `width`. Positions are the galley's own.
 fn fade_galley_end(
