@@ -766,6 +766,12 @@ pub struct App {
     /// Duplicate confirmations waiting for the open one to be answered, as
     /// the heart's Done can raise one for each playlist it adds to.
     duplicate_prompts: std::collections::VecDeque<Dialog>,
+    /// Whether a playlist holds a song, keyed by playlist id and song URI,
+    /// as Spotify answered while the playlist checklist was open: playlists
+    /// whose rows are not loaded get ticked without opening them.
+    playlist_holds: HashMap<(String, String), bool>,
+    /// The checklist's questions still out.
+    playlist_holds_pending: HashSet<(String, String)>,
     cover_request: u64,
     cover_uploads: HashMap<String, u64>,
     /// Successful uploads stay visible while Spotify propagates the new image.
@@ -1575,6 +1581,8 @@ impl App {
             accent_failed: HashMap::new(),
             dialog: None,
             duplicate_prompts: Default::default(),
+            playlist_holds: HashMap::new(),
+            playlist_holds_pending: HashSet::new(),
             cover_request: 0,
             cover_uploads: HashMap::new(),
             uploaded_covers: Default::default(),
@@ -9889,10 +9897,29 @@ impl App {
             }
             ApiResponse::PlaylistDuplicatesChecked {
                 playlist_id,
+                items,
+                probe: true,
+                result,
+                ..
+            } => {
+                // The playlist checklist's look: what it found, or nothing
+                // known after a failed read.
+                for item in &items {
+                    let key = (playlist_id.clone(), item.uri().to_string());
+                    self.playlist_holds_pending.remove(&key);
+                    if let Ok(found) = &result {
+                        let holds = found.iter().any(|uri| uri == item.uri());
+                        self.playlist_holds.insert(key, holds);
+                    }
+                }
+            }
+            ApiResponse::PlaylistDuplicatesChecked {
+                playlist_id,
                 playlist_name,
                 items,
                 position,
                 result,
+                ..
             } => match result {
                 Ok(duplicate_uris) if duplicate_uris.is_empty() => {
                     self.add_to_playlist_now(playlist_id, playlist_name, items, position)
@@ -9919,6 +9946,10 @@ impl App {
                 message,
                 result,
             } => {
+                // The playlist changed: what the checklist learned of it may
+                // not hold any more, so it asks again next time.
+                self.playlist_holds
+                    .retain(|(playlist, _), _| *playlist != id);
                 self.playlist_busy = false;
                 if let Some(page) = self.playlist_pages.get_mut(&id) {
                     page.pending_writes = page.pending_writes.saturating_sub(1);
@@ -13004,6 +13035,35 @@ impl App {
         }
     }
 
+    /// Whether playlist `id` holds `item`: from its loaded rows, or from
+    /// what Spotify answered the playlist checklist. None while unknown.
+    pub(crate) fn playlist_holds(&self, id: &str, item: &PlayableItem) -> Option<bool> {
+        if let Some(found) = self.local_playlist_duplicates(id, std::slice::from_ref(item)) {
+            return Some(!found.is_empty());
+        }
+        self.playlist_holds
+            .get(&(id.to_string(), item.uri().to_string()))
+            .copied()
+    }
+
+    /// Asks Spotify whether each playlist in `ids` holds `item`, once per
+    /// pair until the answer changes, for the playlist checklist.
+    pub(crate) fn look_up_playlist_holds(&mut self, ids: &[String], item: &PlayableItem) {
+        for id in ids {
+            let key = (id.clone(), item.uri().to_string());
+            if self.playlist_holds.contains_key(&key) || !self.playlist_holds_pending.insert(key) {
+                continue;
+            }
+            self.backend.api(ApiRequest::CheckPlaylistDuplicates {
+                playlist_id: id.clone(),
+                playlist_name: String::new(),
+                items: vec![item.clone()],
+                position: None,
+                probe: true,
+            });
+        }
+    }
+
     /// Plays a playlist's `spotify:local:` songs from `folder`, or none.
     /// The player reads the folder when it starts, so it restarts.
     pub(crate) fn set_local_files_folder(&mut self, folder: Option<std::path::PathBuf>) {
@@ -13199,6 +13259,7 @@ impl App {
                     playlist_name,
                     items,
                     position,
+                    probe: false,
                 });
             }
         }
@@ -14044,6 +14105,14 @@ impl App {
             Action::UpdatePlaylists { item, add, remove } => {
                 let item = *item;
                 let uris = vec![item.uri().to_string()];
+                for playlist_id in &remove {
+                    self.playlist_holds
+                        .insert((playlist_id.clone(), item.uri().to_string()), false);
+                }
+                for (playlist_id, _) in &add {
+                    self.playlist_holds
+                        .insert((playlist_id.clone(), item.uri().to_string()), true);
+                }
                 for playlist_id in remove {
                     let removal = Action::RemoveFromPlaylist {
                         playlist_id,
@@ -32843,6 +32912,7 @@ mod tests {
                 playlist_name,
                 items,
                 position: requested,
+                ..
             } = sent.pop().unwrap()
             else {
                 panic!("expected duplicate check");
@@ -32853,6 +32923,7 @@ mod tests {
                 playlist_name,
                 items,
                 position: requested,
+                probe: false,
                 result: if scan_fails {
                     Err(crate::api::ApiError::Network("offline".into()))
                 } else {
@@ -33738,6 +33809,7 @@ mod tests {
                     .unwrap()
                     .clone(),
             ],
+            probe: false,
             result: Ok(vec!["spotify:track:again".into()]),
         });
 
@@ -33786,6 +33858,7 @@ mod tests {
                     .unwrap()
                     .clone(),
             ],
+            probe: false,
             result: Ok(Vec::new()),
         });
 
@@ -33852,6 +33925,7 @@ mod tests {
                 playlist_id: id.into(),
                 playlist_name: name.into(),
                 items: vec![item.clone()],
+                probe: false,
                 result: Ok(duplicates),
             });
         }
@@ -33898,6 +33972,7 @@ mod tests {
             playlist_id: "mix".into(),
             playlist_name: "Mix".into(),
             items: vec![item],
+            probe: false,
             result: Ok(vec!["spotify:track:again".into()]),
         });
         app.apply_actions(&ctx);

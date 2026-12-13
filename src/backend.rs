@@ -282,6 +282,9 @@ pub enum ApiRequest {
         playlist_name: String,
         items: Vec<PlayableItem>,
         position: Option<u32>,
+        /// Only looks: the answer ticks the playlist checklist, and nothing
+        /// is added.
+        probe: bool,
     },
     AddToPlaylist {
         playlist_id: String,
@@ -551,6 +554,7 @@ pub enum ApiResponse {
         playlist_name: String,
         items: Vec<PlayableItem>,
         position: Option<u32>,
+        probe: bool,
         result: ApiResult<Vec<String>>,
     },
     PlaylistItemsChanged {
@@ -6019,6 +6023,7 @@ async fn handle(
             playlist_name,
             items,
             position,
+            probe,
         } => {
             let uris: Vec<String> = items.iter().map(|item| item.uri().to_string()).collect();
             ApiResponse::PlaylistDuplicatesChecked {
@@ -6027,6 +6032,7 @@ async fn handle(
                 playlist_name,
                 items,
                 position,
+                probe,
             }
         }
         ApiRequest::AddToPlaylist {
@@ -10211,6 +10217,7 @@ mod session_tests {
             playlist_name: "Mine".into(),
             items: Vec::new(),
             position: None,
+            probe: false,
         };
         assert_eq!(session_read(&duplicates), None);
         assert_eq!(session_read(&ApiRequest::Me), None);
