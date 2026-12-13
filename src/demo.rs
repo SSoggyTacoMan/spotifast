@@ -5892,7 +5892,10 @@ mod tests {
         // MilkDrop, so a double tap can still play or pause.
         step(&ctx, &mut app, Vec::new());
         assert!(!app.immersive(), "not before the double-click window ends");
-        for _ in 0..3 {
+        // Four more frames: the delay expires on the third, the action lands
+        // after that frame, and the fourth is the first backdrop frame, which
+        // still draws the lyrics until the picture arrives.
+        for _ in 0..4 {
             step(&ctx, &mut app, Vec::new());
         }
         let (text, cursor) = step(&ctx, &mut app, Vec::new());
