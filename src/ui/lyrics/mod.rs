@@ -408,7 +408,7 @@ fn lyrics_settings_popup(app: &mut App, response: &egui::Response) {
                 ui.add_space(8.0);
                 theme::text(
                     ui,
-                    &gettext(locale, "Lyrics size"),
+                    &*gettext(locale, "Lyrics size"),
                     theme::medium(13.0),
                     palette.secondary,
                 );
@@ -421,7 +421,7 @@ fn lyrics_settings_popup(app: &mut App, response: &egui::Response) {
                 ui.add_space(4.0);
                 theme::text(
                     ui,
-                    &gettext(locale, "Line spacing"),
+                    &*gettext(locale, "Line spacing"),
                     theme::medium(13.0),
                     palette.secondary,
                 );
@@ -2333,7 +2333,7 @@ fn up_next_page(app: &mut App, ui: &mut egui::Ui, page: Rect) {
     // As the queue panel's heading, name the context the songs come from.
     let heading = match app.playing_from() {
         Some(from) => gettext(locale, "Next from {context}").replace("{context}", &from.name),
-        None => gettext(locale, "Up next"),
+        None => gettext(locale, "Up next").into_owned(),
     };
     theme::text(&mut ui, heading, theme::bold(title), Color32::WHITE);
     let mut now_owned = None;
@@ -3265,7 +3265,7 @@ fn cover_gestures(
         "Album cover: drag sideways to skip, double-click to play or pause",
     );
     let response = ui.interact(rect, id, Sense::click_and_drag());
-    response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, label.as_str()));
+    response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, &label));
     let width = rect.width().max(1.0);
     let mut offset = ui
         .ctx()
@@ -3281,14 +3281,14 @@ fn cover_gestures(
     // Held, the cover tracks the pointer exactly; released, it eases back.
     let swipe = ui.ctx().animate_value_with_time(
         id.with("swipe"),
-        target as f64,
+        target,
         if holding || app.motion.reduced() {
             0.0
         } else {
             0.28
         },
     );
-    if response.drag_released() {
+    if response.drag_stopped() {
         let velocity = ui.input(|input| input.pointer.velocity().x);
         // Past a third of the way, or a fling of a thousand points a second.
         if offset <= -width / 3.0 || velocity < -1000.0 {

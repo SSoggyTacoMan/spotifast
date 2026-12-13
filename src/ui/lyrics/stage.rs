@@ -1556,7 +1556,7 @@ mod tests {
             scale: 1.0,
             active: false,
             state,
-            words: std::rc::Rc::new(Vec::new()),
+            words: std::sync::Arc::new(Vec::new()),
             line_gradient: 0.0,
             line_glow: 0.0,
             lit,

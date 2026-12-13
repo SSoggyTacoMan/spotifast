@@ -424,7 +424,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
                 .and_then(|now| now.device_kind.as_deref())
                 .map_or(Icon::Speaker, crate::ui::devices::device_icon);
             let device_galley = remote_now.map(|now| {
-                let label = match now.device_name {
+                let label = match &now.device_name {
                     Some(device) => {
                         // Translators: {device} is the name of the device playing the music.
                         gettext(locale, "Playing on {device}").replace("{device}", &device)
@@ -434,7 +434,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
                 ui.painter()
                     .layout_no_wrap(label, theme::medium(12.5), palette.accent)
             });
-            let update = &app.update;
+            let update = app.update.clone();
             let update_galley = update.as_ref().map(|update| {
                 let label = match &app.update_download {
                     crate::updates::DownloadState::Ready(_) => {

@@ -9,7 +9,7 @@
 //!   blur is worked out again only when the active line changes.
 
 use std::collections::HashMap;
-use std::rc::Rc;
+use std::sync::Arc;
 
 use super::bloom;
 use super::motion::{Bezier, Ease, Spline, Spring, Tween, ease_sin_out};
@@ -108,7 +108,7 @@ pub struct LineAnim {
     pub state: State,
     /// Shared with the animator's rest cache, so a line at rest is not
     /// deep-cloned into every frame.
-    pub words: Rc<Vec<WordAnim>>,
+    pub words: Arc<Vec<WordAnim>>,
     pub line_gradient: f32,
     pub line_glow: f32,
     /// Bloom: how lit the line still is, 1 lit, 0 at rest.
@@ -276,20 +276,20 @@ pub struct Animator {
     tone: HashMap<usize, Tween>,
     presence: HashMap<usize, Tween>,
     pop_fade: HashMap<usize, Tween>,
-    cached: HashMap<usize, Rc<Vec<WordAnim>>>,
+    cached: HashMap<usize, Arc<Vec<WordAnim>>>,
     line_gradient: HashMap<usize, f32>,
     line_glow: HashMap<usize, f32>,
-    bloom_final: HashMap<usize, (f64, Rc<Vec<WordAnim>>)>,
+    bloom_final: HashMap<usize, (f64, Arc<Vec<WordAnim>>)>,
     blurring: Option<usize>,
     blur: Vec<f32>,
     /// Scratch for the per-line states of one frame, reused across frames.
     states: Vec<State>,
     /// Bloom mode's rest pose per line, built once: a line not sung yet does
     /// not change until it starts.
-    bloom_rest: HashMap<usize, Rc<Vec<WordAnim>>>,
+    bloom_rest: HashMap<usize, Arc<Vec<WordAnim>>>,
     /// Bloom mode's interlude dots outside their window, per line and whether
     /// the line is sung: the dots are hidden, so the pose is fixed.
-    bloom_dots_rest: HashMap<(usize, bool), Rc<Vec<WordAnim>>>,
+    bloom_dots_rest: HashMap<(usize, bool), Arc<Vec<WordAnim>>>,
 }
 
 impl Animator {
@@ -376,7 +376,7 @@ impl Animator {
                 scale: 1.0,
                 active: false,
                 state: State::NotSung,
-                words: Rc::new(Vec::new()),
+                words: Arc::new(Vec::new()),
                 line_gradient: 100.0,
                 line_glow: 0.0,
                 lit: 0.0,
@@ -544,7 +544,7 @@ impl Animator {
                 }
                 self.line_gradient.insert(i, gradient);
                 self.line_glow.insert(i, glow);
-                Rc::new(Vec::new())
+                Arc::new(Vec::new())
             } else if config.bloom {
                 if line.is_interlude() {
                     // Outside its window an interlude's dots never change:
@@ -552,13 +552,13 @@ impl Animator {
                     // Build the pose once per line and state.
                     if line_state != State::Active {
                         let sung = line_state == State::Sung;
-                        Rc::clone(
+                        Arc::clone(
                             self.bloom_dots_rest
                                 .entry((i, sung))
-                                .or_insert_with(|| Rc::new(dots_rest_pose(sung))),
+                                .or_insert_with(|| Arc::new(dots_rest_pose(sung))),
                         )
                     } else {
-                        Rc::new(self.bloom_dots(line, t))
+                        Arc::new(self.bloom_dots(line, t))
                     }
                 } else {
                     let at = if line_state == State::NotSung {
@@ -569,24 +569,24 @@ impl Animator {
                     self.bloom_line(i, &line.words, at, line.end, sweep(i))
                 }
             } else if active {
-                let states = Rc::new(if line.is_interlude() {
+                let states = Arc::new(if line.is_interlude() {
                     self.dots(i, line, t, dt, false)
                 } else {
                     (0..line.words.len())
                         .map(|w| self.word(i, w, &line.words[w], t, dt))
                         .collect()
                 });
-                self.cached.insert(i, Rc::clone(&states));
+                self.cached.insert(i, Arc::clone(&states));
                 states
             } else if finishing {
-                let states = Rc::new(if line.is_interlude() {
+                let states = Arc::new(if line.is_interlude() {
                     self.dots(i, line, t, dt, true)
                 } else {
                     (0..line.words.len())
                         .map(|w| self.finalize(i, w, &line.words[w], dt))
                         .collect()
                 });
-                self.cached.insert(i, Rc::clone(&states));
+                self.cached.insert(i, Arc::clone(&states));
                 states
             } else {
                 if line_state == State::NotSung
@@ -601,7 +601,7 @@ impl Animator {
                 self.cached
                     .entry(i)
                     .or_insert_with(|| {
-                        Rc::new(
+                        Arc::new(
                             line.words
                                 .iter()
                                 .map(|w| WordAnim::rest(w, splines))
@@ -1091,23 +1091,23 @@ impl Animator {
         t: f64,
         end: f64,
         geometry: Option<&'a Sweep>,
-    ) -> Rc<Vec<WordAnim>> {
+    ) -> Arc<Vec<WordAnim>> {
         if t < end {
             self.bloom_final.remove(&key);
             if t == f64::NEG_INFINITY {
                 // Not sung yet (the caller passes -inf): every edge is at
                 // -inf, so the pose is the same rest pose whatever the clock.
                 // Build it once per line instead of every frame.
-                return Rc::clone(
+                return Arc::clone(
                     self.bloom_rest
                         .entry(key)
-                        .or_insert_with(|| Rc::new(bloom_rest_pose(words))),
+                        .or_insert_with(|| Arc::new(bloom_rest_pose(words))),
                 );
             }
         } else if let Some((from, states)) = self.bloom_final.get(&key)
             && t >= *from
         {
-            return Rc::clone(states);
+            return Arc::clone(states);
         }
         let n = words.len();
         let fits = geometry.is_some_and(|g| g.widths.len() == n && g.font_px > 0.0);
@@ -1298,9 +1298,9 @@ impl Animator {
                 letters,
             });
         }
-        let states = Rc::new(states);
+        let states = Arc::new(states);
         if settled {
-            self.bloom_final.insert(key, (t, Rc::clone(&states)));
+            self.bloom_final.insert(key, (t, Arc::clone(&states)));
         }
         states
     }
@@ -1371,7 +1371,7 @@ fn bloom_rest_pose(words: &[Word]) -> Vec<WordAnim> {
         .collect()
 }
 
-fn settled(states: Option<&Rc<Vec<WordAnim>>>) -> bool {
+fn settled(states: Option<&Arc<Vec<WordAnim>>>) -> bool {
     states.is_some_and(|states| {
         states.iter().all(|w| {
             w.gradient >= 99.5

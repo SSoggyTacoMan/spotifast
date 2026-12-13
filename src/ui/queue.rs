@@ -654,7 +654,8 @@ fn contents(app: &mut App, ui: &mut egui::Ui, compact: bool) {
                 app.locale,
                 // Translators: Upcoming songs from the current playlist or album, after manually queued songs.
                 "Next up",
-            ),
+            )
+            .into_owned(),
         };
         theme::text(ui, heading, theme::semibold(14.0), palette.text);
         ui.add_space(4.0);

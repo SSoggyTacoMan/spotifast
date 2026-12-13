@@ -15601,7 +15601,7 @@ impl App {
             return None;
         }
         Some(RowContext::Context {
-            uri,
+            uri: uri.into_owned(),
             editable_playlist: Some((id, playlist.snapshot_id.clone())),
         })
     }
@@ -16051,9 +16051,9 @@ impl App {
             || !_ctx.input(|i| i.viewport().focused.unwrap_or(true));
         let enabled = self.settings.mac_notch_widget;
         let active = crate::notch::is_active();
-        // Borrowed from the frame cache: this runs every frame.
-        let mut now_slot = None;
-        let now_opt = self.frame_now_or_owned(&mut now_slot);
+        // The card needs the song owned while the art is fetched, which
+        // borrows the app mutably, so the cache's copy is cloned here.
+        let now_opt = self.frame_now().cloned().or_else(|| self.now_playing());
 
         let track_info = now_opt.map(|now| {
             let art_path = now
@@ -16300,8 +16300,8 @@ impl App {
             let same_song = self.resume_track.as_deref() == Some(now.uri.as_str());
             self.resume_context = self
                 .playing_context_uri()
-                .or_else(|| self.resume_context.clone().map(std::borrow::Cow::Owned))
-                .map(std::borrow::Cow::into_owned);
+                .map(std::borrow::Cow::into_owned)
+                .or_else(|| self.resume_context.clone().filter(|_| same_song));
             self.resume_track = Some(now.uri.clone());
             self.resume_position_ms = now.position_ms;
         }
