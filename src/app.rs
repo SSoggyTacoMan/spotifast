@@ -427,6 +427,10 @@ pub enum PlayCountRead {
 /// How long a failed play count read waits before a visit asks again.
 const PLAY_COUNT_RETRY: Duration = Duration::from_secs(60);
 
+/// How long a failed playlist-holds probe waits before the checklist
+/// asks again, so an open popup does not resend it every frame.
+const PLAYLIST_HOLDS_RETRY: Duration = Duration::from_secs(60);
+
 /// How long a user name lookup that failed waits before it is asked again,
 /// as for a rate limit; each further wait doubles.
 const USER_NAME_RETRY: Duration = Duration::from_secs(60);
@@ -766,6 +770,18 @@ pub struct App {
     /// Duplicate confirmations waiting for the open one to be answered, as
     /// the heart's Done can raise one for each playlist it adds to.
     duplicate_prompts: std::collections::VecDeque<Dialog>,
+    /// Whether a playlist holds a song, keyed by playlist id and song URI,
+    /// as Spotify answered while the playlist checklist was open: playlists
+    /// whose rows are not loaded get ticked without opening them.
+    playlist_holds: HashMap<(String, String), bool>,
+    /// The checklist's questions still out, each with the playlist
+    /// revision it read, so an answer from before an edit is dropped.
+    playlist_holds_pending: HashMap<(String, String), u64>,
+    /// How often each playlist's answers have been invalidated by an
+    /// edit; a probe sent under an older revision must not overwrite it.
+    playlist_holds_revisions: HashMap<String, u64>,
+    /// Failed probes wait this long before the checklist asks again.
+    playlist_holds_retry_at: HashMap<(String, String), Instant>,
     cover_request: u64,
     cover_uploads: HashMap<String, u64>,
     /// Successful uploads stay visible while Spotify propagates the new image.
@@ -1575,6 +1591,10 @@ impl App {
             accent_failed: HashMap::new(),
             dialog: None,
             duplicate_prompts: Default::default(),
+            playlist_holds: HashMap::new(),
+            playlist_holds_pending: HashMap::new(),
+            playlist_holds_revisions: HashMap::new(),
+            playlist_holds_retry_at: HashMap::new(),
             cover_request: 0,
             cover_uploads: HashMap::new(),
             uploaded_covers: Default::default(),
@@ -4183,6 +4203,10 @@ impl App {
         self.uploaded_covers.clear();
         // Questions about the signed-out account's playlists go with it.
         self.duplicate_prompts.clear();
+        self.playlist_holds.clear();
+        self.playlist_holds_pending.clear();
+        self.playlist_holds_revisions.clear();
+        self.playlist_holds_retry_at.clear();
         if matches!(self.dialog, Some(Dialog::ConfirmPlaylistDuplicates { .. })) {
             self.dialog = None;
         }
@@ -9889,10 +9913,48 @@ impl App {
             }
             ApiResponse::PlaylistDuplicatesChecked {
                 playlist_id,
+                items,
+                probe: true,
+                result,
+                ..
+            } => {
+                // The playlist checklist's look: what it found, or nothing
+                // known after a failed read.
+                for item in &items {
+                    let key = (playlist_id.clone(), item.uri().to_string());
+                    let sent_revision = self.playlist_holds_pending.remove(&key);
+                    let current_revision = self
+                        .playlist_holds_revisions
+                        .get(&playlist_id)
+                        .copied()
+                        .unwrap_or(0);
+                    // An edit landed while this probe was out: its answer
+                    // may predate the edit, so drop it and ask again.
+                    if sent_revision.is_some_and(|revision| revision != current_revision) {
+                        continue;
+                    }
+                    match &result {
+                        Ok(found) => {
+                            self.playlist_holds_retry_at.remove(&key);
+                            let holds = found.iter().any(|uri| uri == item.uri());
+                            self.playlist_holds.insert(key, holds);
+                        }
+                        // A failed probe stays unknown, and waits before
+                        // the checklist asks again.
+                        Err(_) => {
+                            self.playlist_holds_retry_at
+                                .insert(key, Instant::now() + PLAYLIST_HOLDS_RETRY);
+                        }
+                    }
+                }
+            }
+            ApiResponse::PlaylistDuplicatesChecked {
+                playlist_id,
                 playlist_name,
                 items,
                 position,
                 result,
+                ..
             } => match result {
                 Ok(duplicate_uris) if duplicate_uris.is_empty() => {
                     self.add_to_playlist_now(playlist_id, playlist_name, items, position)
@@ -9919,6 +9981,15 @@ impl App {
                 message,
                 result,
             } => {
+                // The playlist changed: what the checklist learned of it may
+                // not hold any more, so it asks again next time. Bumping
+                // the revision also drops any probe answer still on its
+                // way from before the edit.
+                self.playlist_holds
+                    .retain(|(playlist, _), _| *playlist != id);
+                self.playlist_holds_retry_at
+                    .retain(|(playlist, _), _| *playlist != id);
+                *self.playlist_holds_revisions.entry(id.clone()).or_default() += 1;
                 self.playlist_busy = false;
                 if let Some(page) = self.playlist_pages.get_mut(&id) {
                     page.pending_writes = page.pending_writes.saturating_sub(1);
@@ -13004,6 +13075,47 @@ impl App {
         }
     }
 
+    /// Whether playlist `id` holds `item`: from its loaded rows, or from
+    /// what Spotify answered the playlist checklist. None while unknown.
+    pub(crate) fn playlist_holds(&self, id: &str, item: &PlayableItem) -> Option<bool> {
+        if let Some(found) = self.local_playlist_duplicates(id, std::slice::from_ref(item)) {
+            return Some(!found.is_empty());
+        }
+        self.playlist_holds
+            .get(&(id.to_string(), item.uri().to_string()))
+            .copied()
+    }
+
+    /// Asks Spotify whether each playlist in `ids` holds `item`, once per
+    /// pair until the answer changes, for the playlist checklist.
+    pub(crate) fn look_up_playlist_holds(&mut self, ids: &[String], item: &PlayableItem) {
+        for id in ids {
+            let key = (id.clone(), item.uri().to_string());
+            if self.playlist_holds.contains_key(&key)
+                || self.playlist_holds_pending.contains_key(&key)
+            {
+                continue;
+            }
+            if self
+                .playlist_holds_retry_at
+                .get(&key)
+                .is_some_and(|retry_at| *retry_at > Instant::now())
+            {
+                continue;
+            }
+            self.playlist_holds_retry_at.remove(&key);
+            let revision = self.playlist_holds_revisions.get(id).copied().unwrap_or(0);
+            self.playlist_holds_pending.insert(key, revision);
+            self.backend.api(ApiRequest::CheckPlaylistDuplicates {
+                playlist_id: id.clone(),
+                playlist_name: String::new(),
+                items: vec![item.clone()],
+                position: None,
+                probe: true,
+            });
+        }
+    }
+
     /// Plays a playlist's `spotify:local:` songs from `folder`, or none.
     /// The player reads the folder when it starts, so it restarts.
     pub(crate) fn set_local_files_folder(&mut self, folder: Option<std::path::PathBuf>) {
@@ -13199,6 +13311,7 @@ impl App {
                     playlist_name,
                     items,
                     position,
+                    probe: false,
                 });
             }
         }
@@ -14044,6 +14157,22 @@ impl App {
             Action::UpdatePlaylists { item, add, remove } => {
                 let item = *item;
                 let uris = vec![item.uri().to_string()];
+                for playlist_id in &remove {
+                    self.playlist_holds
+                        .insert((playlist_id.clone(), item.uri().to_string()), false);
+                    *self
+                        .playlist_holds_revisions
+                        .entry(playlist_id.clone())
+                        .or_default() += 1;
+                }
+                for (playlist_id, _) in &add {
+                    self.playlist_holds
+                        .insert((playlist_id.clone(), item.uri().to_string()), true);
+                    *self
+                        .playlist_holds_revisions
+                        .entry(playlist_id.clone())
+                        .or_default() += 1;
+                }
                 for playlist_id in remove {
                     let removal = Action::RemoveFromPlaylist {
                         playlist_id,
@@ -32843,6 +32972,7 @@ mod tests {
                 playlist_name,
                 items,
                 position: requested,
+                ..
             } = sent.pop().unwrap()
             else {
                 panic!("expected duplicate check");
@@ -32853,6 +32983,7 @@ mod tests {
                 playlist_name,
                 items,
                 position: requested,
+                probe: false,
                 result: if scan_fails {
                     Err(crate::api::ApiError::Network("offline".into()))
                 } else {
@@ -33738,6 +33869,7 @@ mod tests {
                     .unwrap()
                     .clone(),
             ],
+            probe: false,
             result: Ok(vec!["spotify:track:again".into()]),
         });
 
@@ -33786,6 +33918,7 @@ mod tests {
                     .unwrap()
                     .clone(),
             ],
+            probe: false,
             result: Ok(Vec::new()),
         });
 
@@ -33852,6 +33985,7 @@ mod tests {
                 playlist_id: id.into(),
                 playlist_name: name.into(),
                 items: vec![item.clone()],
+                probe: false,
                 result: Ok(duplicates),
             });
         }
@@ -33898,6 +34032,7 @@ mod tests {
             playlist_id: "mix".into(),
             playlist_name: "Mix".into(),
             items: vec![item],
+            probe: false,
             result: Ok(vec!["spotify:track:again".into()]),
         });
         app.apply_actions(&ctx);
@@ -33946,6 +34081,94 @@ mod tests {
         assert!(app.dialog.is_none());
         app.apply(Action::CloseDialog, &ctx);
         assert!(app.dialog.is_none(), "no question from before follows");
+    }
+
+    /// A failed playlist-holds probe stays unknown and is not resent while
+    /// the checklist stays open; it waits for its retry deadline.
+    #[test]
+    fn a_failed_playlist_probe_waits_before_asking_again() {
+        let mut app = headless_app();
+        app.backend.set_offline(true);
+        let item = cached_playlist_row("spotify:track:new")
+            .playable()
+            .unwrap()
+            .clone();
+        app.look_up_playlist_holds(&["mix".to_string()], &item);
+        assert_eq!(app.backend.take_playlist_add_requests().len(), 1);
+
+        app.handle_api(ApiResponse::PlaylistDuplicatesChecked {
+            playlist_id: "mix".into(),
+            playlist_name: String::new(),
+            items: vec![item.clone()],
+            position: None,
+            probe: true,
+            result: Err(crate::api::ApiError::Network("offline".into())),
+        });
+        assert_eq!(app.playlist_holds("mix", &item), None, "still unknown");
+        app.look_up_playlist_holds(&["mix".to_string()], &item);
+        assert!(
+            app.backend.take_playlist_add_requests().is_empty(),
+            "the failed probe is not resent at once"
+        );
+    }
+
+    /// A probe answer sent before a playlist edit must not restore the
+    /// answer the edit invalidated.
+    #[test]
+    fn a_playlist_probe_from_before_an_edit_is_dropped() {
+        let mut app = headless_app();
+        app.backend.set_offline(true);
+        let item = cached_playlist_row("spotify:track:new")
+            .playable()
+            .unwrap()
+            .clone();
+        app.look_up_playlist_holds(&["mix".to_string()], &item);
+        assert_eq!(app.backend.take_playlist_add_requests().len(), 1);
+
+        app.handle_api(ApiResponse::PlaylistItemsChanged {
+            id: "mix".into(),
+            message: String::new(),
+            result: Ok(None),
+        });
+        app.handle_api(ApiResponse::PlaylistDuplicatesChecked {
+            playlist_id: "mix".into(),
+            playlist_name: String::new(),
+            items: vec![item.clone()],
+            position: None,
+            probe: true,
+            result: Ok(Vec::new()),
+        });
+        assert_eq!(
+            app.playlist_holds("mix", &item),
+            None,
+            "the stale answer is dropped, so the checklist asks again"
+        );
+        app.look_up_playlist_holds(&["mix".to_string()], &item);
+        assert_eq!(app.backend.take_playlist_add_requests().len(), 1);
+    }
+
+    /// Signing out clears what the checklist learned and asked, so the
+    /// next sign-in probes afresh instead of skipping a pending pair.
+    #[test]
+    fn reset_data_clears_playlist_holds() {
+        let mut app = headless_app();
+        app.backend.set_offline(true);
+        let item = cached_playlist_row("spotify:track:new")
+            .playable()
+            .unwrap()
+            .clone();
+        let key = ("mix".to_string(), item.uri().to_string());
+        app.playlist_holds.insert(key.clone(), true);
+        app.playlist_holds_pending.insert(key.clone(), 3);
+        app.playlist_holds_retry_at
+            .insert(key, Instant::now() + PLAYLIST_HOLDS_RETRY);
+
+        app.reset_data();
+        assert!(app.playlist_holds.is_empty());
+        assert!(app.playlist_holds_pending.is_empty());
+        assert!(app.playlist_holds_retry_at.is_empty());
+        app.look_up_playlist_holds(&["mix".to_string()], &item);
+        assert_eq!(app.backend.take_playlist_add_requests().len(), 1);
     }
 
     #[test]

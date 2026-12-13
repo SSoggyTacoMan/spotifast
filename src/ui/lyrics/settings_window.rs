@@ -22,6 +22,27 @@ enum Category {
     Playback,
 }
 
+impl Category {
+    const ALL: [Self; 5] = [
+        Self::Look,
+        Self::Motion,
+        Self::Background,
+        Self::Content,
+        Self::Playback,
+    ];
+
+    fn title(self, locale: crate::i18n::Locale) -> String {
+        match self {
+            Self::Look => gettext(locale, "Look"),
+            Self::Motion => gettext(locale, "Motion"),
+            Self::Background => gettext(locale, "Background"),
+            Self::Content => gettext(locale, "Content"),
+            Self::Playback => gettext(locale, "Timing"),
+        }
+        .to_string()
+    }
+}
+
 fn id() -> egui::Id {
     egui::Id::unique("lyrics-settings-window")
 }
@@ -40,71 +61,104 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
     let palette = app.palette;
     let locale = app.locale;
     let mut category = ctx.data(|data| data.get_temp::<Category>(id()).unwrap_or_default());
+    let mut query = ctx.data(|data| data.get_temp::<String>(query_id()).unwrap_or_default());
+    // Holding the eye fades the window away to show the lyrics behind it,
+    // as Spicy's peek does.
+    let held = ctx.data(|data| data.get_temp::<bool>(id().with("peek")).unwrap_or(false));
+    let peek = ctx.animate_bool_with_time(id().with("peek-fade"), held, 0.15);
+    let shown = 1.0 - peek;
     let screen = ctx.content_rect();
     let size = vec2(
-        (screen.width() - 80.0).clamp(460.0, 780.0),
-        (screen.height() - 80.0).clamp(380.0, 580.0),
+        (screen.width() - 80.0).clamp(520.0, 880.0),
+        (screen.height() - 80.0).clamp(400.0, 640.0),
     );
-    let (fill, rail, line) = if palette.dark {
+    let (base, rail, line) = if palette.dark {
         (
-            Color32::from_rgb(24, 24, 27),
-            Color32::from_white_alpha(6),
-            Color32::from_white_alpha(22),
+            Color32::from_rgb(22, 22, 25),
+            Color32::from_white_alpha(5),
+            Color32::from_white_alpha(20),
         )
     } else {
         (
             Color32::from_rgb(250, 250, 251),
-            Color32::from_black_alpha(8),
-            Color32::from_black_alpha(26),
+            Color32::from_black_alpha(7),
+            Color32::from_black_alpha(24),
         )
     };
+    // A wash of the playing cover's colour, as Spicy's panel takes its
+    // backdrop from the song.
+    let fill = app
+        .now_playing_tint()
+        .map_or(base, |tint| super::super::blend(base, tint, 0.16));
     let modal = egui::Modal::new(id())
-        .backdrop_color(Color32::from_black_alpha(150))
+        .backdrop_color(Color32::from_black_alpha((150.0 * shown) as u8))
         .frame(
             Frame::new()
-                .fill(fill)
-                .stroke(egui::Stroke::new(1.0, line))
-                .corner_radius(18)
+                .fill(fill.gamma_multiply(shown))
+                .stroke(egui::Stroke::new(1.0, line.gamma_multiply(shown)))
+                .corner_radius(20)
                 .inner_margin(Margin::same(0))
                 .shadow(egui::epaint::Shadow {
                     offset: [0, 18],
                     blur: 48,
                     spread: 0,
-                    color: Color32::from_black_alpha(140),
+                    color: Color32::from_black_alpha((140.0 * shown) as u8),
                 }),
         )
         .show(ctx, |ui| {
             theme::apply_local(ui, &palette);
             let (whole, _) = ui.allocate_exact_size(size, Sense::hover());
-            let nav = egui::Rect::from_min_size(whole.min, vec2(196.0, size.y));
+            let nav = egui::Rect::from_min_size(whole.min, vec2(NAV_WIDTH, size.y));
             let body = egui::Rect::from_min_max(egui::pos2(nav.right(), whole.top()), whole.max);
             ui.painter().rect_filled(
                 nav,
                 egui::CornerRadius {
-                    nw: 18,
-                    sw: 18,
+                    nw: 20,
+                    sw: 20,
                     ne: 0,
                     se: 0,
                 },
-                rail,
+                rail.gamma_multiply(shown),
             );
-            // The categories, one under the other.
+            // The title, the search field and the categories, one under the
+            // other.
             let mut list = ui.new_child(
                 egui::UiBuilder::new()
-                    .max_rect(nav.shrink2(vec2(10.0, 16.0)))
+                    .max_rect(nav.shrink2(vec2(16.0, 22.0)))
                     .layout(Layout::top_down(Align::Min)),
             );
+            list.multiply_opacity(shown);
             list.spacing_mut().item_spacing.y = 4.0;
             list.horizontal(|ui| {
-                ui.add_space(10.0);
+                ui.add_space(4.0);
+                theme::paint_icon(
+                    ui,
+                    Icon::Sparkles,
+                    egui::Rect::from_min_size(ui.cursor().min + vec2(0.0, 1.0), vec2(15.0, 15.0)),
+                    15.0,
+                    palette.secondary,
+                );
+                ui.add_space(21.0);
+                theme::text(ui, "Spicy Lyrics", theme::medium(13.0), palette.secondary);
+            });
+            list.horizontal(|ui| {
+                ui.add_space(4.0);
                 theme::text(
                     ui,
-                    gettext(locale, "Lyrics settings"),
-                    theme::bold(16.0),
+                    gettext(locale, "Settings"),
+                    theme::bold(24.0),
                     palette.text,
                 );
             });
             list.add_space(14.0);
+            search_field(
+                &mut list,
+                &palette,
+                &gettext(locale, "Search settings"),
+                &mut query,
+            );
+            list.add_space(10.0);
+            let searching = !query.trim().is_empty();
             for (choice, icon, label) in [
                 (Category::Look, Icon::Sparkles, gettext(locale, "Look")),
                 (
@@ -118,74 +172,158 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
                     gettext(locale, "Background"),
                 ),
                 (Category::Content, Icon::Mic, gettext(locale, "Content")),
-                (
-                    Category::Playback,
-                    Icon::Clock,
-                    gettext(locale, "Timing and window"),
-                ),
+                (Category::Playback, Icon::Clock, gettext(locale, "Timing")),
             ] {
-                if nav_item(&mut list, &palette, icon, &label, category == choice) {
+                if nav_item(
+                    &mut list,
+                    &palette,
+                    icon,
+                    &label,
+                    !searching && category == choice,
+                ) {
                     category = choice;
+                    query.clear();
                 }
             }
-            // Under the categories: back to Spicy Lyrics' defaults in one tap.
-            list.add_space(12.0);
-            if theme::soft_button(
+            // Under the categories, apart from them: back to Spicy Lyrics'
+            // defaults in one tap.
+            list.add_space(8.0);
+            let divider = list.cursor().top();
+            list.painter().hline(
+                list.max_rect().x_range(),
+                divider,
+                egui::Stroke::new(1.0, line),
+            );
+            list.add_space(10.0);
+            if nav_item(
                 &mut list,
                 &palette,
-                Some(Icon::Refresh),
-                &gettext(locale, "Reset to Spicy Lyrics defaults"),
+                Icon::Refresh,
+                &gettext(locale, "Reset to defaults"),
                 false,
-            )
-            .clicked()
-            {
+            ) {
                 app.settings.reset_lyrics_to_defaults();
                 app.actions.push(Action::SettingsChanged);
             }
-            // The close button, at the body's top right.
+            // The eye and the close button, at the body's top right.
             let close = egui::Rect::from_min_size(
-                egui::pos2(body.right() - 46.0, body.top() + 12.0),
-                vec2(32.0, 32.0),
+                egui::pos2(body.right() - 54.0, body.top() + 20.0),
+                vec2(36.0, 36.0),
             );
             let mut close_ui = ui.new_child(egui::UiBuilder::new().max_rect(close));
-            if theme::icon_button(
-                &mut close_ui,
-                Icon::X,
-                18.0,
-                palette.secondary,
-                palette.text,
-                &gettext(locale, "Close"),
-            )
-            .clicked()
-            {
+            close_ui.multiply_opacity(shown);
+            if round_button(&mut close_ui, &palette, Icon::X, &gettext(locale, "Close")).clicked() {
                 ui.ctx()
                     .data_mut(|data| data.insert_temp(id().with("open"), false));
             }
-            // The chosen category's settings.
+            let eye = close.translate(vec2(-46.0, 0.0));
+            let mut eye_ui = ui.new_child(egui::UiBuilder::new().max_rect(eye));
+            let peeking = round_button(
+                &mut eye_ui,
+                &palette,
+                Icon::Eye,
+                &gettext(locale, "Hold to see the lyrics"),
+            )
+            .is_pointer_button_down_on();
+            ui.ctx()
+                .data_mut(|data| data.insert_temp(id().with("peek"), peeking));
+            // The chosen category's settings, or every match while searching.
             let mut changed = false;
             let mut page_ui = ui.new_child(
                 egui::UiBuilder::new()
                     .max_rect(egui::Rect::from_min_max(
-                        egui::pos2(body.left() + 24.0, body.top() + 18.0),
-                        egui::pos2(body.right() - 24.0, body.bottom() - 12.0),
+                        egui::pos2(body.left() + 32.0, body.top() + 22.0),
+                        egui::pos2(body.right() - 20.0, body.bottom() - 4.0),
                     ))
                     .layout(Layout::top_down(Align::Min)),
             );
+            page_ui.multiply_opacity(shown);
+            ui.ctx().data_mut(|data| {
+                data.insert_temp(query_id(), query.trim().to_lowercase());
+                data.insert_temp(id().with("hits"), 0u32);
+            });
+            let title = if searching {
+                gettext(locale, "Results").to_string()
+            } else {
+                category.title(locale)
+            };
+            page_ui.horizontal(|ui| {
+                theme::text(ui, title, theme::bold(26.0), palette.text);
+            });
+            page_ui.add_space(6.0);
             egui::ScrollArea::vertical()
                 .id_salt("lyrics-settings-page")
                 .auto_shrink([false, false])
                 .show(&mut page_ui, |ui| {
-                    ui.set_width(ui.available_width() - 8.0);
-                    changed |= page(app, ui, &palette, category);
+                    ui.set_width(ui.available_width() - 12.0);
+                    if searching {
+                        for each in Category::ALL {
+                            changed |= page(app, ui, &palette, each);
+                        }
+                        let hits = ui
+                            .ctx()
+                            .data(|data| data.get_temp::<u32>(id().with("hits")).unwrap_or(0));
+                        if hits == 0 {
+                            ui.add_space(24.0);
+                            theme::text(
+                                ui,
+                                gettext(locale, "No settings match your search."),
+                                theme::regular(14.0),
+                                palette.secondary,
+                            );
+                        }
+                    } else {
+                        changed |= page(app, ui, &palette, category);
+                    }
+                    ui.add_space(20.0);
                 });
             if changed {
                 app.actions.push(Action::SettingsChanged);
             }
         });
-    ctx.data_mut(|data| data.insert_temp(id(), category));
+    ctx.data_mut(|data| {
+        data.insert_temp(id(), category);
+        data.insert_temp(query_id(), query);
+    });
     if modal.should_close() {
         ctx.data_mut(|data| data.insert_temp(id().with("open"), false));
     }
+}
+
+/// The category list's width.
+const NAV_WIDTH: f32 = 236.0;
+
+/// Where the search field's text is kept between frames; while drawing a
+/// page it holds the lowercase query the rows are matched against.
+fn query_id() -> egui::Id {
+    id().with("query")
+}
+
+/// The search field at the top of the category list.
+fn search_field(ui: &mut egui::Ui, palette: &theme::Palette, hint: &str, query: &mut String) {
+    let fill = if palette.dark {
+        Color32::from_white_alpha(8)
+    } else {
+        Color32::from_black_alpha(6)
+    };
+    Frame::new()
+        .fill(fill)
+        .stroke(egui::Stroke::new(1.0, palette.outline))
+        .corner_radius(10)
+        .inner_margin(Margin::symmetric(10, 7))
+        .show(ui, |ui| {
+            ui.horizontal(|ui| {
+                let (icon, _) = ui.allocate_exact_size(vec2(16.0, 16.0), Sense::hover());
+                theme::paint_icon(ui, Icon::Search, icon, 15.0, palette.secondary);
+                ui.add(
+                    egui::TextEdit::singleline(query)
+                        .hint_text(egui::RichText::new(hint).color(palette.dim))
+                        .frame(egui::Frame::NONE)
+                        .font(theme::regular(13.5))
+                        .desired_width(f32::INFINITY),
+                );
+            });
+        });
 }
 
 /// A category in the window's list: rounded, lit while chosen or hovered.
@@ -230,6 +368,37 @@ fn nav_item(
         .clicked()
 }
 
+/// A round icon button over the page: the eye and the close cross.
+fn round_button(
+    ui: &mut egui::Ui,
+    palette: &theme::Palette,
+    icon: Icon,
+    label: &str,
+) -> egui::Response {
+    let (rect, response) = ui.allocate_exact_size(vec2(36.0, 36.0), Sense::click());
+    let lit = ui
+        .ctx()
+        .animate_bool_with_time(response.id, response.hovered(), 0.12);
+    let back = if palette.dark {
+        Color32::from_white_alpha((14.0 + 14.0 * lit) as u8)
+    } else {
+        Color32::from_black_alpha((8.0 + 10.0 * lit) as u8)
+    };
+    ui.painter().circle_filled(rect.center(), 18.0, back);
+    theme::paint_icon(
+        ui,
+        icon,
+        rect,
+        18.0,
+        palette.secondary.lerp_to_gamma(palette.text, lit),
+    );
+    theme::focus_ring(ui, &response);
+    response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, label));
+    response
+        .on_hover_cursor(egui::CursorIcon::PointingHand)
+        .on_hover_text(label)
+}
+
 /// One category's settings; whether any changed.
 fn page(app: &mut App, ui: &mut egui::Ui, palette: &theme::Palette, category: Category) -> bool {
     let locale = app.locale;
@@ -245,7 +414,28 @@ fn page(app: &mut App, ui: &mut egui::Ui, palette: &theme::Palette, category: Ca
     let s = &mut app.settings;
     match category {
         Category::Look => {
-            heading(ui, palette, &gettext(locale, "Look"));
+            subheading(ui, palette, &gettext(locale, "Text"));
+            changed |= slider(
+                ui,
+                palette,
+                &gettext(locale, "Lyrics size"),
+                &gettext(locale, "Relative size of lyrics text."),
+                &mut s.lyrics_font_size,
+                60..=200,
+                5.0,
+                "%",
+            );
+            changed |= slider(
+                ui,
+                palette,
+                &gettext(locale, "Line spacing"),
+                &gettext(locale, "Gap between lines as a percentage of the default."),
+                &mut s.lyrics_line_spacing,
+                50..=200,
+                5.0,
+                "%",
+            );
+            subheading(ui, palette, &gettext(locale, "Style"));
             row(
                 ui,
                 palette,
@@ -258,36 +448,19 @@ fn page(app: &mut App, ui: &mut egui::Ui, palette: &theme::Palette, category: Ca
                         .collect();
                     let chosen = LyricsStyle::ALL
                         .iter()
-                        .position(|style| *style == s.lyrics_style);
+                        .position(|style| *style == s.lyrics_style)
+                        .unwrap_or(0);
                     if let Some(i) = widgets::segmented(
                         ui,
                         palette,
                         egui::Id::unique("lyrics-style-choice"),
                         &labels,
-                        chosen,
+                        Some(chosen),
                         reduced,
                     ) {
                         s.lyrics_style = LyricsStyle::ALL[i];
                         changed = true;
                     }
-                },
-            );
-            row(
-                ui,
-                palette,
-                &gettext(locale, "Lyrics size"),
-                &gettext(locale, "Relative size of lyrics text."),
-                |ui| {
-                    changed |= percent(ui, &mut s.lyrics_font_size, 60..=200);
-                },
-            );
-            row(
-                ui,
-                palette,
-                &gettext(locale, "Line spacing"),
-                &gettext(locale, "Gap between lines as a percentage of the default."),
-                |ui| {
-                    changed |= percent(ui, &mut s.lyrics_line_spacing, 50..=200);
                 },
             );
             changed |= toggle(
@@ -314,6 +487,7 @@ fn page(app: &mut App, ui: &mut egui::Ui, palette: &theme::Palette, category: Ca
                 &gettext(locale, "Sung lines fade out in full screen."),
                 &mut s.lyrics_minimal_mode,
             );
+            subheading(ui, palette, &gettext(locale, "Lines"));
             changed |= toggle(
                 ui,
                 palette,
@@ -323,7 +497,7 @@ fn page(app: &mut App, ui: &mut egui::Ui, palette: &theme::Palette, category: Ca
             );
         }
         Category::Motion => {
-            heading(ui, palette, &gettext(locale, "Motion"));
+            subheading(ui, palette, &gettext(locale, "Scrolling"));
             changed |= toggle(
                 ui,
                 palette,
@@ -331,26 +505,21 @@ fn page(app: &mut App, ui: &mut egui::Ui, palette: &theme::Palette, category: Ca
                 &gettext(locale, "Glide between lines instead of springing to them."),
                 &mut s.lyrics_smooth_scroll,
             );
-            row(
+            let mut ms = s.lyrics_early_scroll_ms.min(800);
+            if slider(
                 ui,
                 palette,
                 &gettext(locale, "Early scroll"),
                 &gettext(locale, "Move to the next line before it starts sounding."),
-                |ui| {
-                    let mut ms = s.lyrics_early_scroll_ms.min(800);
-                    if ui
-                        .add(
-                            egui::Slider::new(&mut ms, 0..=800)
-                                .step_by(50.0)
-                                .suffix(" ms"),
-                        )
-                        .changed()
-                    {
-                        s.lyrics_early_scroll_ms = ms;
-                        changed = true;
-                    }
-                },
-            );
+                &mut ms,
+                0..=800,
+                50.0,
+                " ms",
+            ) {
+                s.lyrics_early_scroll_ms = ms;
+                changed = true;
+            }
+            subheading(ui, palette, &gettext(locale, "Words"));
             row(
                 ui,
                 palette,
@@ -363,20 +532,17 @@ fn page(app: &mut App, ui: &mut egui::Ui, palette: &theme::Palette, category: Ca
                         .collect();
                     let chosen = SyllableMerge::ALL
                         .iter()
-                        .position(|mode| *mode == s.lyrics_syllable_merge);
-                    if let Some(i) = widgets::segmented(
-                        ui,
-                        palette,
-                        egui::Id::unique("lyrics-merge-choice"),
-                        &labels,
-                        chosen,
-                        reduced,
-                    ) {
+                        .position(|mode| *mode == s.lyrics_syllable_merge)
+                        .unwrap_or(0);
+                    if let Some(i) = choice(ui, "lyrics-merge-choice", &labels, chosen) {
                         s.lyrics_syllable_merge = SyllableMerge::ALL[i];
                         changed = true;
                     }
                 },
             );
+            // Bloom still splits a held word into timed letters with
+            // merging off, and pace still shapes that fill, so the
+            // toggle stays live in every merge mode.
             changed |= toggle(
                 ui,
                 palette,
@@ -390,17 +556,18 @@ fn page(app: &mut App, ui: &mut egui::Ui, palette: &theme::Palette, category: Ca
             changed |= toggle(
                 ui,
                 palette,
-                &gettext(locale, "Background vocal pop-out"),
-                &gettext(locale, "Background vocals rise as they are sung."),
-                &mut s.lyrics_background_pop,
-            );
-            changed |= toggle(
-                ui,
-                palette,
                 &gettext(locale, "Original word motion"),
                 &gettext(locale, "Spicy's original, gentler word lift."),
                 &mut s.lyrics_original_word_motion,
             );
+            changed |= toggle(
+                ui,
+                palette,
+                &gettext(locale, "Background vocal pop-out"),
+                &gettext(locale, "Background vocals rise as they are sung."),
+                &mut s.lyrics_background_pop,
+            );
+            subheading(ui, palette, &gettext(locale, "Lines"));
             changed |= toggle(
                 ui,
                 palette,
@@ -410,7 +577,6 @@ fn page(app: &mut App, ui: &mut egui::Ui, palette: &theme::Palette, category: Ca
             );
         }
         Category::Background => {
-            heading(ui, palette, &gettext(locale, "Background"));
             subheading(ui, palette, &gettext(locale, "Lyrics view"));
             row(
                 ui,
@@ -421,48 +587,46 @@ fn page(app: &mut App, ui: &mut egui::Ui, palette: &theme::Palette, category: Ca
                     "Dynamic (Kawarp) swirls the cover art in time with the music. Artist image uses the artist's photo, or the cover when there isn't one. None leaves the window's own colour.",
                 ),
                 |ui| {
-                    let current = s.lyrics_background;
-                    egui::ComboBox::from_id_salt("lyrics-background")
-                        .selected_text(current.label(locale))
-                        .width(180.0)
-                        .show_ui(ui, |ui| {
-                            for choice in LyricsBackground::ALL {
-                                if ui
-                                    .selectable_label(current == choice, choice.label(locale))
-                                    .clicked()
-                                {
-                                    s.lyrics_background = choice;
-                                    changed = true;
-                                }
-                            }
-                        });
+                    let labels: Vec<String> = LyricsBackground::ALL
+                        .iter()
+                        .map(|choice| choice.label(locale).to_string())
+                        .collect();
+                    let chosen = LyricsBackground::ALL
+                        .iter()
+                        .position(|choice| *choice == s.lyrics_background)
+                        .unwrap_or(0);
+                    if let Some(i) = choice(ui, "lyrics-background", &labels, chosen) {
+                        s.lyrics_background = LyricsBackground::ALL[i];
+                        changed = true;
+                    }
                 },
             );
             let still = matches!(
                 s.lyrics_background,
                 LyricsBackground::Artist | LyricsBackground::Cover
             );
-            ui.add_enabled_ui(still, |ui| {
-                row(
-                    ui,
-                    palette,
-                    &gettext(locale, "Image blur"),
-                    &gettext(
-                        locale,
-                        "Softens the Artist image and Cover art backgrounds.",
-                    ),
-                    |ui| {
-                        let mut blur = s.lyrics_background_blur.min(40);
-                        if ui
-                            .add(egui::Slider::new(&mut blur, 0..=40).suffix(" px"))
-                            .changed()
-                        {
-                            s.lyrics_background_blur = blur;
-                            changed = true;
-                        }
-                    },
-                );
-            });
+            let mut blur = s.lyrics_background_blur.min(40);
+            if ui
+                .add_enabled_ui(still, |ui| {
+                    slider(
+                        ui,
+                        palette,
+                        &gettext(locale, "Image blur"),
+                        &gettext(
+                            locale,
+                            "Softens the Artist image and Cover art backgrounds.",
+                        ),
+                        &mut blur,
+                        0..=40,
+                        1.0,
+                        " px",
+                    )
+                })
+                .inner
+            {
+                s.lyrics_background_blur = blur;
+                changed = true;
+            }
             subheading(ui, palette, &gettext(locale, "Now Playing panel"));
             changed |= toggle(
                 ui,
@@ -505,6 +669,7 @@ fn page(app: &mut App, ui: &mut egui::Ui, palette: &theme::Palette, category: Ca
                 ),
                 &mut s.cover_ambience,
             );
+            subheading(ui, palette, &gettext(locale, "Performance"));
             changed |= toggle(
                 ui,
                 palette,
@@ -517,7 +682,7 @@ fn page(app: &mut App, ui: &mut egui::Ui, palette: &theme::Palette, category: Ca
             );
         }
         Category::Content => {
-            heading(ui, palette, &gettext(locale, "Content"));
+            subheading(ui, palette, &gettext(locale, "Lines"));
             changed |= toggle(
                 ui,
                 palette,
@@ -528,6 +693,7 @@ fn page(app: &mut App, ui: &mut egui::Ui, palette: &theme::Palette, category: Ca
                 ),
                 &mut s.lyrics_show_translations,
             );
+            subheading(ui, palette, &gettext(locale, "Credits"));
             changed |= toggle(
                 ui,
                 palette,
@@ -535,30 +701,33 @@ fn page(app: &mut App, ui: &mut egui::Ui, palette: &theme::Palette, category: Ca
                 &gettext(locale, "Show the lyrics source and credits at the end."),
                 &mut s.lyrics_show_credits,
             );
-            changed |= toggle(
-                ui,
-                palette,
-                &gettext(locale, "Refined credits"),
-                &gettext(
-                    locale,
-                    "Show the credits as quiet type close under the last line, dim until the song is sung.",
-                ),
-                &mut s.lyrics_refined_credits,
-            );
-            changed |= toggle(
-                ui,
-                palette,
-                &gettext(locale, "Credits follow the last singer"),
-                &gettext(
-                    locale,
-                    "Place the credits on the side of the last duet line.",
-                ),
-                &mut s.lyrics_credits_follow_last_line,
-            );
+            ui.add_enabled_ui(s.lyrics_show_credits, |ui| {
+                changed |= toggle(
+                    ui,
+                    palette,
+                    &gettext(locale, "Refined credits"),
+                    &gettext(
+                        locale,
+                        "Show the credits as quiet type close under the last line, dim until the song is sung.",
+                    ),
+                    &mut s.lyrics_refined_credits,
+                );
+                changed |= toggle(
+                    ui,
+                    palette,
+                    &gettext(locale, "Credits follow the last singer"),
+                    &gettext(
+                        locale,
+                        "Place the credits on the side of the last duet line.",
+                    ),
+                    &mut s.lyrics_credits_follow_last_line,
+                );
+            });
         }
         Category::Playback => {
-            heading(ui, palette, &gettext(locale, "Timing and window"));
-            row(
+            subheading(ui, palette, &gettext(locale, "Timing"));
+            let mut offset = s.lyrics_offset_ms.clamp(-500, 500);
+            if slider(
                 ui,
                 palette,
                 &gettext(locale, "Timing offset"),
@@ -566,21 +735,14 @@ fn page(app: &mut App, ui: &mut egui::Ui, palette: &theme::Palette, category: Ca
                     locale,
                     "Shift lyrics timing earlier or later to match audio.",
                 ),
-                |ui| {
-                    let mut offset = s.lyrics_offset_ms.clamp(-500, 500);
-                    if ui
-                        .add(
-                            egui::Slider::new(&mut offset, -500..=500)
-                                .step_by(25.0)
-                                .suffix(" ms"),
-                        )
-                        .changed()
-                    {
-                        s.lyrics_offset_ms = offset;
-                        changed = true;
-                    }
-                },
-            );
+                &mut offset,
+                -500..=500,
+                25.0,
+                " ms",
+            ) {
+                s.lyrics_offset_ms = offset;
+                changed = true;
+            }
             if let Some((key, ms)) = &song {
                 row(
                     ui,
@@ -593,12 +755,22 @@ fn page(app: &mut App, ui: &mut egui::Ui, palette: &theme::Palette, category: Ca
                     |ui| {
                         let limit = crate::settings::TrackOffsets::LIMIT_MS;
                         let mut wanted = None;
-                        if theme::soft_button(ui, palette, None, &gettext(locale, "Reset"), false)
+                        if ui
+                            .add_enabled_ui(*ms != 0, |ui| {
+                                theme::soft_button(
+                                    ui,
+                                    palette,
+                                    None,
+                                    &gettext(locale, "Reset"),
+                                    false,
+                                )
+                            })
+                            .inner
                             .clicked()
-                            && *ms != 0
                         {
                             wanted = Some(0);
                         }
+                        ui.add_space(6.0);
                         if ui
                             .add_enabled_ui(*ms < limit, |ui| {
                                 theme::soft_button(ui, palette, None, "+", false)
@@ -608,10 +780,12 @@ fn page(app: &mut App, ui: &mut egui::Ui, palette: &theme::Palette, category: Ca
                         {
                             wanted = Some(ms + TRACK_OFFSET_STEP_MS);
                         }
-                        theme::text(
-                            ui,
+                        let (readout, _) = ui.allocate_exact_size(vec2(58.0, 28.0), Sense::hover());
+                        ui.painter().text(
+                            readout.center(),
+                            egui::Align2::CENTER_CENTER,
                             offset_label(*ms),
-                            theme::medium(13.0),
+                            theme::semibold(13.5),
                             if *ms == 0 {
                                 palette.secondary
                             } else {
@@ -643,6 +817,7 @@ fn page(app: &mut App, ui: &mut egui::Ui, palette: &theme::Palette, category: Ca
                 ),
                 &mut s.lyrics_seek_fade_compensation,
             );
+            subheading(ui, palette, &gettext(locale, "Window"));
             changed |= toggle(
                 ui,
                 palette,
@@ -653,15 +828,18 @@ fn page(app: &mut App, ui: &mut egui::Ui, palette: &theme::Palette, category: Ca
                 ),
                 &mut s.lyrics_windowed_fullscreen,
             );
-            ui.add_space(12.0);
             if let Some((key, ms)) = song_offset.take() {
                 app.actions.push(Action::SetLyricsTrackOffset { key, ms });
             }
-            if theme::pill_button(ui, palette, &gettext(locale, "All settings…"), false).clicked()
-            {
-                ui.ctx()
-                    .data_mut(|data| data.insert_temp(id().with("open"), false));
-                app.actions.push(Action::Open(crate::model::Page::Settings));
+            if !searching(ui) {
+                ui.add_space(14.0);
+                if theme::pill_button(ui, palette, &gettext(locale, "All settings…"), false)
+                    .clicked()
+                {
+                    ui.ctx()
+                        .data_mut(|data| data.insert_temp(id().with("open"), false));
+                    app.actions.push(Action::Open(crate::model::Page::Settings));
+                }
             }
         }
     }
@@ -682,18 +860,77 @@ fn offset_label(ms: i32) -> String {
     }
 }
 
-/// A group's name inside a category, Spicy's Lyrics View and Now Playing
-/// Sidebar.
+/// A group's name inside a category, as Spicy's Text, Style and Lines.
+/// Left out while searching, when the rows from every category mix.
 fn subheading(ui: &mut egui::Ui, palette: &theme::Palette, title: &str) {
+    if searching(ui) {
+        return;
+    }
+    ui.add_space(14.0);
+    theme::text(ui, title, theme::semibold(13.0), palette.secondary);
     ui.add_space(8.0);
-    theme::text(ui, title, theme::semibold(14.0), palette.secondary);
-    ui.add_space(6.0);
 }
 
-fn heading(ui: &mut egui::Ui, palette: &theme::Palette, title: &str) {
-    ui.add_space(4.0);
-    theme::text(ui, title, theme::bold(22.0), palette.text);
-    ui.add_space(10.0);
+/// The lowercase search query, or empty when not searching.
+fn query(ui: &egui::Ui) -> String {
+    ui.ctx()
+        .data(|data| data.get_temp::<String>(query_id()).unwrap_or_default())
+}
+
+fn searching(ui: &egui::Ui) -> bool {
+    !query(ui).is_empty()
+}
+
+/// Whether a row matches the search, counting it when it does; every
+/// row matches while nothing is searched.
+fn shown(ui: &egui::Ui, title: &str, detail: &str) -> bool {
+    let query = query(ui);
+    if query.is_empty() {
+        return true;
+    }
+    let hit = title.to_lowercase().contains(&query) || detail.to_lowercase().contains(&query);
+    if hit {
+        ui.ctx().data_mut(|data| {
+            let hits = data.get_temp_mut_or_default::<u32>(id().with("hits"));
+            *hits += 1;
+        });
+    }
+    hit
+}
+
+/// A setting's card.
+fn card(ui: &mut egui::Ui, palette: &theme::Palette, add: impl FnOnce(&mut egui::Ui)) {
+    let (fill, stroke) = if palette.dark {
+        (Color32::from_white_alpha(9), Color32::from_white_alpha(14))
+    } else {
+        (Color32::from_black_alpha(5), Color32::from_black_alpha(12))
+    };
+    Frame::new()
+        .fill(fill)
+        .stroke(egui::Stroke::new(1.0, stroke))
+        .corner_radius(14)
+        .inner_margin(Margin::symmetric(18, 14))
+        .show(ui, |ui| {
+            ui.set_width(ui.available_width());
+            add(ui);
+        });
+    ui.add_space(8.0);
+}
+
+/// A setting's name and what it does.
+fn label(ui: &mut egui::Ui, palette: &theme::Palette, title: &str, detail: &str) {
+    ui.vertical(|ui| {
+        ui.spacing_mut().item_spacing.y = 3.0;
+        theme::text(ui, title, theme::medium(14.5), palette.text);
+        ui.add(
+            egui::Label::new(
+                egui::RichText::new(detail)
+                    .font(theme::regular(12.5))
+                    .color(palette.secondary),
+            )
+            .wrap(),
+        );
+    });
 }
 
 /// A setting: its name and what it does on the left, `control` on the right.
@@ -704,41 +941,21 @@ fn row(
     detail: &str,
     control: impl FnOnce(&mut egui::Ui),
 ) {
-    Frame::new()
-        .fill(
-            palette
-                .surface
-                .gamma_multiply(if palette.dark { 0.8 } else { 1.0 }),
-        )
-        .corner_radius(12)
-        .inner_margin(Margin::symmetric(14, 10))
-        .show(ui, |ui| {
-            ui.set_width(ui.available_width());
-            egui::Sides::new().shrink_left().spacing(12.0).show(
-                ui,
-                |ui| {
-                    ui.vertical(|ui| {
-                        ui.spacing_mut().item_spacing.y = 2.0;
-                        theme::text(ui, title, theme::medium(14.0), palette.text);
-                        ui.add(
-                            egui::Label::new(
-                                egui::RichText::new(detail)
-                                    .font(theme::regular(12.0))
-                                    .color(palette.secondary),
-                            )
-                            .wrap(),
-                        );
-                    });
-                },
-                |ui| {
-                    ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                        ui.spacing_mut().item_spacing.x = 6.0;
-                        control(ui);
-                    });
-                },
-            );
-        });
-    ui.add_space(6.0);
+    if !shown(ui, title, detail) {
+        return;
+    }
+    card(ui, palette, |ui| {
+        egui::Sides::new().shrink_left().spacing(20.0).show(
+            ui,
+            |ui| label(ui, palette, title, detail),
+            |ui| {
+                ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                    ui.spacing_mut().item_spacing.x = 6.0;
+                    control(ui);
+                });
+            },
+        );
+    });
 }
 
 fn toggle(
@@ -755,19 +972,64 @@ fn toggle(
     changed
 }
 
-fn percent(ui: &mut egui::Ui, value: &mut u32, range: std::ops::RangeInclusive<u32>) -> bool {
-    let mut shown = (*value).clamp(*range.start(), *range.end());
-    let moved = ui
-        .add(
-            egui::Slider::new(&mut shown, range)
-                .step_by(5.0)
-                .suffix("%"),
-        )
-        .changed();
-    if moved {
-        *value = shown;
+/// A setting with a slider under its name, the whole card wide, and its
+/// value beside the slider, as Spicy's Lyrics Size.
+#[allow(clippy::too_many_arguments)]
+fn slider<T: egui::emath::Numeric>(
+    ui: &mut egui::Ui,
+    palette: &theme::Palette,
+    title: &str,
+    detail: &str,
+    value: &mut T,
+    range: std::ops::RangeInclusive<T>,
+    step: f64,
+    suffix: &str,
+) -> bool {
+    if !shown(ui, title, detail) {
+        return false;
     }
-    moved
+    let mut changed = false;
+    card(ui, palette, |ui| {
+        label(ui, palette, title, detail);
+        ui.add_space(10.0);
+        ui.horizontal(|ui| {
+            let readout = 72.0;
+            ui.spacing_mut().slider_width = (ui.available_width() - readout).max(80.0);
+            changed = ui
+                .add(
+                    egui::Slider::new(value, range)
+                        .step_by(step)
+                        .show_value(false),
+                )
+                .changed();
+            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                theme::text(
+                    ui,
+                    format!("{}{suffix}", value.to_f64()),
+                    theme::semibold(13.5),
+                    palette.text,
+                );
+            });
+        });
+    });
+    changed
+}
+
+/// A choice of a few named options, as a drop-down: Spicy's selects,
+/// which stay one width however long the labels are.
+fn choice(ui: &mut egui::Ui, id: &str, labels: &[String], chosen: usize) -> Option<usize> {
+    let mut picked = None;
+    egui::ComboBox::from_id_salt(id)
+        .selected_text(labels.get(chosen).cloned().unwrap_or_default())
+        .width(190.0)
+        .show_ui(ui, |ui| {
+            for (i, label) in labels.iter().enumerate() {
+                if ui.selectable_label(i == chosen, label).clicked() && i != chosen {
+                    picked = Some(i);
+                }
+            }
+        });
+    picked
 }
 
 #[cfg(test)]

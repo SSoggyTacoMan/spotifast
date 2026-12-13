@@ -322,48 +322,6 @@ fn now_playing_block(
             app.actions.push(Action::SettingsChanged);
         }
     }
-    // Hovering the cover offers play or pause over it, as Spotify's does;
-    // the overlay's own click toggles, the cover's still opens Now Playing.
-    if song.is_some() {
-        let hovered = cover_response.hovered() || ui.rect_contains_pointer(cover_rect.expand(4.0));
-        let shown = ui.ctx().animate_bool_with_time(
-            egui::Id::unique("now-playing-cover-play"),
-            hovered,
-            0.2,
-        );
-        if shown > 0.01 {
-            ui.painter().rect_filled(
-                cover_rect,
-                6.0,
-                Color32::from_black_alpha((100.0 * shown) as u8),
-            );
-            let size = cover_rect.width() * 0.6;
-            let cell = Rect::from_center_size(cover_rect.center(), vec2(size, size));
-            let mut over = ui.new_child(
-                UiBuilder::new()
-                    .max_rect(cell)
-                    .layout(Layout::centered_and_justified(egui::Direction::LeftToRight)),
-            );
-            over.multiply_opacity(shown);
-            let (icon, tip) = if now.playing {
-                (Icon::Pause, gettext(app.locale, "Pause"))
-            } else {
-                (Icon::Play, gettext(app.locale, "Play"))
-            };
-            if theme::icon_button(
-                &mut over,
-                icon,
-                size * 0.72,
-                Color32::WHITE,
-                Color32::WHITE,
-                &tip,
-            )
-            .clicked()
-            {
-                app.actions.push(Action::TogglePlay);
-            }
-        }
-    }
     let heart_width = if now.is_episode { 0.0 } else { 42.0 };
     let text_left = cover_rect.right() + 12.0;
     let text_width = (region.right() - text_left - heart_width).max(40.0);
@@ -518,6 +476,24 @@ pub(crate) fn save_button(
         )
     };
     let response = theme::icon_button(ui, icon, size, color, hover, &tooltip);
+    if saved && ui.opacity() > 0.0 {
+        // Spotify's saved mark: a filled green disc with a dark check, green
+        // whatever colour the cover lends the interface.
+        let green = if response.hovered() {
+            Color32::from_rgb(0x3b, 0xe4, 0x77)
+        } else {
+            Color32::from_rgb(0x1e, 0xd7, 0x60)
+        };
+        let center = response.rect.center();
+        ui.painter().circle_filled(center, size * 0.43, green);
+        theme::paint_icon(
+            ui,
+            Icon::Check,
+            Rect::from_center_size(center, vec2(size * 0.55, size * 0.55)),
+            size * 0.55,
+            Color32::BLACK,
+        );
+    }
     let popup_id = egui::Id::unique(popup);
     let query_id = popup_id.with("query");
     let checks_id = popup_id.with("checks");
@@ -553,6 +529,10 @@ pub(crate) fn save_button(
                         .data(|data| data.get_temp::<PlaylistChecks>(checks_id))
                         .filter(|checks| checks.uri == item.uri())
                         .unwrap_or_else(|| PlaylistChecks::new(app, item));
+                    // Playlists whose rows are not loaded are asked about
+                    // once, and ticked as their answers come in.
+                    app.look_up_playlist_holds(&checks.unread(), item);
+                    checks.refresh(app, item);
                     let before = app.actions.len();
                     let field = super::widgets::playlist_picker(
                         ui,
@@ -1089,13 +1069,15 @@ fn stream_badge(app: &App, ui: &mut egui::Ui, now: Option<&NowPlaying>, transpor
         return;
     };
     let palette = app.palette;
-    let colour = if stream.lossless() {
+    let full = if stream.lossless() {
         palette.accent
     } else {
         palette.secondary
     };
-    let font = theme::semibold(12.0);
-    let galley = ui.painter().layout_no_wrap(stream.label(), font, colour);
+    // Quiet until asked: faint small text, with its outline and full colour
+    // only under the pointer, so it does not compete with the controls.
+    let font = theme::medium(11.0);
+    let galley = ui.painter().layout_no_wrap(stream.label(), font, full);
     let padding = vec2(6.0, 2.0);
     let size = galley.size() + padding * 2.0;
     let left = ui.min_rect().left() - ui.spacing().item_spacing.x - size.x;
@@ -1103,14 +1085,22 @@ fn stream_badge(app: &App, ui: &mut egui::Ui, now: Option<&NowPlaying>, transpor
         return;
     }
     let (rect, response) = ui.allocate_exact_size(size, Sense::hover());
-    let painter = ui.painter();
-    painter.rect_stroke(
-        rect,
-        4.0,
-        egui::Stroke::new(1.0, colour),
-        egui::StrokeKind::Inside,
+    let lit = ui.ctx().animate_bool_with_time(
+        egui::Id::unique("player-bar-stream-badge"),
+        response.hovered(),
+        0.15,
     );
-    painter.galley(rect.min + padding, galley, colour);
+    let colour = full.gamma_multiply(0.45 + 0.55 * lit);
+    let painter = ui.painter();
+    if lit > 0.0 {
+        painter.rect_stroke(
+            rect,
+            4.0,
+            egui::Stroke::new(1.0, full.gamma_multiply(lit)),
+            egui::StrokeKind::Inside,
+        );
+    }
+    painter.galley_with_override_text_color(rect.min + padding, galley, colour);
     response.on_hover_text(stream_detail(
         app.locale,
         stream,

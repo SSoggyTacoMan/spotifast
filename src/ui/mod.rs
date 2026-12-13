@@ -103,6 +103,9 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
     if app.lyrics_fullscreen.is_some() {
         lyrics::fullscreen(app, ui);
     } else {
+        // Spotify's layout: the top bar spans the window, and the sidebar,
+        // the page and the right panels all start under it.
+        top_bar(app, ui);
         if app.settings.sidebar_visible {
             sidebar::show(app, ui);
         }
@@ -130,6 +133,19 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
     toasts(app, ctx, theme::PLAYER_BAR_HEIGHT + 16.0);
     caption_buttons(ui, &app.palette, app.locale);
     fastframe_titlebar::resize(ui);
+}
+
+/// The top bar across the whole window, above the sidebar, the page and the
+/// right panels, on the window's own colour.
+fn top_bar(app: &mut App, ui: &mut egui::Ui) {
+    egui::Panel::top("topbar")
+        .resizable(false)
+        .show_separator_line(false)
+        .frame(Frame::new().fill(app.palette.window))
+        .show(ui, |ui| {
+            ui.spacing_mut().item_spacing = vec2(8.0, 6.0);
+            topbar::show(app, ui);
+        });
 }
 
 /// The right panels' ids, with whether each is open.
@@ -475,11 +491,9 @@ fn central(app: &mut App, ui: &mut egui::Ui) {
             // colour, which shows as a pale band over a cover's tint; the
             // page casts a shadow under the header instead.
             ui.spacing_mut().scroll.fade.strength = 0.0;
-            topbar::show(app, ui);
-            // Spotify's layout: the top bar on the window's own colour, the
-            // page a rounded card under it, apart from the sidebar, the
-            // panel beside it and the player bar.
-            let card = page_card(app, rect, ui.cursor().top());
+            // Spotify's layout: the page a rounded card under the top bar,
+            // apart from the sidebar, the panel beside it and the player bar.
+            let card = page_card(app, rect, ui.cursor().top() + CARD_GAP);
             if card.height() < 40.0 || card.width() < 40.0 {
                 return;
             }
@@ -825,15 +839,12 @@ fn controls_reservation(
     if footprint.right <= 0.0 {
         return space;
     }
-    if queue {
-        space.queue_top = footprint.height;
-    } else if now_playing {
-        space.now_playing_top = footprint.height;
-    } else {
-        let reserve = footprint.reserve(topbar_width, TOPBAR_MIN_CONTENT);
-        space.topbar_width = reserve.inline_width;
-        space.topbar_top = reserve.push_down;
-    }
+    // The top bar spans the window over the side panels, so the buttons
+    // are always beside its controls.
+    let _ = (queue, now_playing);
+    let reserve = footprint.reserve(topbar_width, TOPBAR_MIN_CONTENT);
+    space.topbar_width = reserve.inline_width;
+    space.topbar_top = reserve.push_down;
     space
 }
 
@@ -988,10 +999,11 @@ mod window_chrome_tests {
             ]
         };
         let [width, height] = [BUTTONS.right, BUTTONS.height];
-        assert_eq!(values(BUTTONS, false, false), [width, 0.0, 0.0, 0.0]);
-        assert_eq!(values(BUTTONS, true, false), [0.0, 0.0, height, 0.0]);
-        assert_eq!(values(BUTTONS, false, true), [0.0, 0.0, 0.0, height]);
-        assert_eq!(values(BUTTONS, true, true), [0.0, 0.0, height, 0.0]);
+        // The top bar spans the window, over any open side panel.
+        let _ = height;
+        for (queue, now_playing) in [(false, false), (true, false), (false, true), (true, true)] {
+            assert_eq!(values(BUTTONS, queue, now_playing), [width, 0.0, 0.0, 0.0]);
+        }
         // No buttons on the right: full screen, the native frame, macOS's
         // traffic lights, or a GNOME layout with them all on the left.
         let none = Footprint {

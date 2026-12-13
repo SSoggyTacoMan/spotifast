@@ -450,6 +450,13 @@ fn stream_frames(
             }
             // A pause does not make the rest of the loop race to catch up.
             due += waited_from.elapsed();
+            // Nor does a stall: in the background the system throttles this
+            // thread's sleeps, and a deadline left far behind would play the
+            // frames it missed at full speed once the window is back.
+            let now = Instant::now();
+            if now.saturating_duration_since(due) > period * 2 {
+                due = now;
+            }
             if let Some(delay) = due.checked_duration_since(Instant::now()) {
                 std::thread::sleep(delay);
             }

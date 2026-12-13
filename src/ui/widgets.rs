@@ -1100,6 +1100,9 @@ pub(crate) struct PlaylistChecks {
     /// out of one, and adding to one first looks for it there.
     unread: std::collections::BTreeSet<String>,
     chosen: std::collections::BTreeSet<String>,
+    /// Playlists the reader has checked or unchecked themselves, so a
+    /// late probe answer never overrules an explicit choice.
+    touched: std::collections::BTreeSet<String>,
 }
 
 /// The mark at the end of a checklist row.
@@ -1117,9 +1120,9 @@ impl PlaylistChecks {
         let mut holding = std::collections::BTreeSet::new();
         let mut unread = std::collections::BTreeSet::new();
         for (id, _) in app.editable_playlists() {
-            match app.local_playlist_duplicates(&id, std::slice::from_ref(item)) {
-                Some(found) if found.is_empty() => {}
-                Some(_) => {
+            match app.playlist_holds(&id, item) {
+                Some(false) => {}
+                Some(true) => {
                     holding.insert(id);
                 }
                 None => {
@@ -1133,6 +1136,34 @@ impl PlaylistChecks {
             chosen: holding.clone(),
             holding,
             unread,
+            touched: std::collections::BTreeSet::new(),
+        }
+    }
+
+    /// The playlists not known yet to hold the song or not.
+    pub(crate) fn unread(&self) -> Vec<String> {
+        self.unread.iter().cloned().collect()
+    }
+
+    /// Takes in answers that came while the menu was open: a playlist found
+    /// to hold the song is ticked, unless the reader already chose for it.
+    pub(crate) fn refresh(&mut self, app: &App, item: &PlayableItem) {
+        let known: Vec<(String, bool)> = self
+            .unread
+            .iter()
+            .filter_map(|id| {
+                app.playlist_holds(id, item)
+                    .map(|holds| (id.clone(), holds))
+            })
+            .collect();
+        for (id, holds) in known {
+            self.unread.remove(&id);
+            if holds {
+                self.holding.insert(id.clone());
+                if !self.touched.contains(&id) {
+                    self.chosen.insert(id);
+                }
+            }
         }
     }
 
@@ -1147,6 +1178,7 @@ impl PlaylistChecks {
     }
 
     fn toggle(&mut self, id: &str) {
+        self.touched.insert(id.to_string());
         if !self.chosen.remove(id) {
             self.chosen.insert(id.to_string());
         }
