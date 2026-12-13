@@ -752,6 +752,10 @@ pub fn show(
             if let Some(first) = lines[i].words.first() {
                 let at = seek_target(first.start, offset_ms, seek_early);
                 app.actions.push(Action::Seek(at));
+                // The words go there now and glide, rather than running on
+                // until the player's seek lands and snapping.
+                stage.clock.hold(lyric_time(at, offset_ms), now_s);
+                stage.policy.tapped();
                 stage.manager.return_to_active();
             }
             break;

@@ -36,12 +36,22 @@ pub struct Policy {
     initialized: bool,
     last_time: f64,
     last_target: Option<usize>,
+    /// A tapped line: the next jump is the reader's own and glides there.
+    tapped: bool,
 }
 
 impl Policy {
+    /// The reader tapped a line: glide to it rather than snap, as the jump
+    /// comes from where they are looking.
+    pub fn tapped(&mut self) {
+        self.tapped = true;
+    }
+
     pub fn decide(&mut self, lines: &[TLine], time: f64, lead: f64) -> (Option<usize>, Motion) {
         let replay = self.initialized && time <= 100.0 && self.last_time > 1_000.0;
-        let seek = self.initialized && (time - self.last_time).abs() > 1_000.0;
+        let seek = self.initialized
+            && !std::mem::take(&mut self.tapped)
+            && (time - self.last_time).abs() > 1_000.0;
         let jumped = !self.initialized || replay || seek;
         let at = time + lead.max(0.0);
         let target = select_target(lines, at).or_else(|| {
