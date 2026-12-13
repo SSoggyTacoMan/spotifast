@@ -5931,10 +5931,14 @@ mod tests {
             timed(&ctx, &mut app, time, Vec::new());
         }
         assert!(app.immersive());
-        timed(&ctx, &mut app, 45.8, pointer_click(far, Primary));
+        // Move first, as the first trip out did, so the click lands with the
+        // pointer already there.
+        timed(&ctx, &mut app, 45.8, vec![egui::Event::PointerMoved(far)]);
+        timed(&ctx, &mut app, 45.9, pointer_click(far, Primary));
+        assert!(!app.immersive());
         assert!(app.milkdrop_behind_lyrics(), "on as it was");
         assert!(app.settings.lyrics_milkdrop);
-        timed(&ctx, &mut app, 45.9, Vec::new());
+        timed(&ctx, &mut app, 46.0, Vec::new());
 
         // Esc leaves full screen as ever, and the backdrop as it was.
         timed(&ctx, &mut app, 49.8, vec![egui::Event::PointerMoved(cover)]);
