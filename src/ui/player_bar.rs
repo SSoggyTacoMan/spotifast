@@ -1065,13 +1065,15 @@ fn stream_badge(app: &App, ui: &mut egui::Ui, now: Option<&NowPlaying>, transpor
         return;
     };
     let palette = app.palette;
-    let colour = if stream.lossless() {
+    let full = if stream.lossless() {
         palette.accent
     } else {
         palette.secondary
     };
-    let font = theme::semibold(12.0);
-    let galley = ui.painter().layout_no_wrap(stream.label(), font, colour);
+    // Quiet until asked: faint small text, with its outline and full colour
+    // only under the pointer, so it does not compete with the controls.
+    let font = theme::medium(11.0);
+    let galley = ui.painter().layout_no_wrap(stream.label(), font, full);
     let padding = vec2(6.0, 2.0);
     let size = galley.size() + padding * 2.0;
     let left = ui.min_rect().left() - ui.spacing().item_spacing.x - size.x;
@@ -1079,14 +1081,22 @@ fn stream_badge(app: &App, ui: &mut egui::Ui, now: Option<&NowPlaying>, transpor
         return;
     }
     let (rect, response) = ui.allocate_exact_size(size, Sense::hover());
-    let painter = ui.painter();
-    painter.rect_stroke(
-        rect,
-        4.0,
-        egui::Stroke::new(1.0, colour),
-        egui::StrokeKind::Inside,
+    let lit = ui.ctx().animate_bool_with_time(
+        egui::Id::unique("player-bar-stream-badge"),
+        response.hovered(),
+        0.15,
     );
-    painter.galley(rect.min + padding, galley, colour);
+    let colour = full.gamma_multiply(0.45 + 0.55 * lit);
+    let painter = ui.painter();
+    if lit > 0.0 {
+        painter.rect_stroke(
+            rect,
+            4.0,
+            egui::Stroke::new(1.0, full.gamma_multiply(lit)),
+            egui::StrokeKind::Inside,
+        );
+    }
+    painter.galley_with_override_text_color(rect.min + padding, galley, colour);
     response.on_hover_text(stream_detail(
         app.locale,
         stream,
