@@ -19,7 +19,7 @@ here; compare looks with `ref/mobile`, not with upstream. The upstream 0.17.3
 sync is a merge commit (`b17871e`); do not rebase or rewrite published history.
 
 `LYRICS-PROMPT-V2.md` beside this repository is the current lyrics spec and
-acceptance checklist; `LYRICS-FIX-PROMPT.md` is superseded.
+acceptance checklist.
 
 The interface has three lyrics views:
 - The player-bar cover opens the Now Playing panel, with the lyrics card
