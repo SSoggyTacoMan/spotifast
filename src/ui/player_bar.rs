@@ -529,6 +529,10 @@ pub(crate) fn save_button(
                         .data(|data| data.get_temp::<PlaylistChecks>(checks_id))
                         .filter(|checks| checks.uri == item.uri())
                         .unwrap_or_else(|| PlaylistChecks::new(app, item));
+                    // Playlists whose rows are not loaded are asked about
+                    // once, and ticked as their answers come in.
+                    app.look_up_playlist_holds(&checks.unread(), item);
+                    checks.refresh(app, item);
                     let before = app.actions.len();
                     let field = super::widgets::playlist_picker(
                         ui,
