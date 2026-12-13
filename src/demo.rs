@@ -5890,7 +5890,13 @@ mod tests {
         step(&ctx, &mut app, pointer_click(cover, Primary));
         assert!(app.settings.lyrics_milkdrop, "the chosen backdrop");
         assert!(app.milkdrop_behind_lyrics(), "MilkDrop comes on");
+        // A single click waits out the double-click window before it opens
+        // MilkDrop, so a double tap can still play or pause.
         step(&ctx, &mut app, Vec::new());
+        assert!(!app.immersive(), "not before the double-click window ends");
+        for _ in 0..3 {
+            step(&ctx, &mut app, Vec::new());
+        }
         let (text, cursor) = step(&ctx, &mut app, Vec::new());
         assert!(app.immersive());
         assert!(text.is_empty(), "nothing but the picture: {text:?}");
@@ -5920,20 +5926,22 @@ mod tests {
         timed(&ctx, &mut app, 45.0, vec![egui::Event::PointerMoved(cover)]);
         timed(&ctx, &mut app, 45.1, Vec::new());
         timed(&ctx, &mut app, 45.2, pointer_click(cover, Primary));
-        timed(&ctx, &mut app, 45.3, Vec::new());
-        timed(&ctx, &mut app, 45.4, Vec::new());
+        for time in [45.3, 45.4, 45.5, 45.6, 45.7] {
+            timed(&ctx, &mut app, time, Vec::new());
+        }
         assert!(app.immersive());
-        timed(&ctx, &mut app, 45.5, pointer_click(far, Primary));
+        timed(&ctx, &mut app, 45.8, pointer_click(far, Primary));
         assert!(app.milkdrop_behind_lyrics(), "on as it was");
         assert!(app.settings.lyrics_milkdrop);
-        timed(&ctx, &mut app, 45.6, Vec::new());
+        timed(&ctx, &mut app, 45.9, Vec::new());
 
         // Esc leaves full screen as ever, and the backdrop as it was.
         timed(&ctx, &mut app, 49.8, vec![egui::Event::PointerMoved(cover)]);
         timed(&ctx, &mut app, 49.9, Vec::new());
         timed(&ctx, &mut app, 50.0, pointer_click(cover, Primary));
-        timed(&ctx, &mut app, 50.1, Vec::new());
-        timed(&ctx, &mut app, 50.2, Vec::new());
+        for time in [50.1, 50.2, 50.3, 50.4, 50.5] {
+            timed(&ctx, &mut app, time, Vec::new());
+        }
         assert!(app.immersive());
         let esc = egui::Event::Key {
             key: egui::Key::Escape,
@@ -5942,11 +5950,11 @@ mod tests {
             repeat: false,
             modifiers: egui::Modifiers::NONE,
         };
-        timed(&ctx, &mut app, 50.3, vec![esc]);
+        timed(&ctx, &mut app, 50.6, vec![esc]);
         assert!(app.lyrics_fullscreen.is_none());
         assert!(!app.immersive());
         app.actions.push(Action::SetLyricsFullscreen(true));
-        timed(&ctx, &mut app, 50.4, Vec::new());
+        timed(&ctx, &mut app, 50.7, Vec::new());
         assert!(app.milkdrop_behind_lyrics(), "the chosen backdrop");
         assert!(app.settings.lyrics_milkdrop);
         app.lyrics = Loadable::Loaded(Some(std::sync::Arc::new(sample_lyrics())));
@@ -5955,8 +5963,9 @@ mod tests {
         timed(&ctx, &mut app, 54.8, vec![egui::Event::PointerMoved(cover)]);
         timed(&ctx, &mut app, 54.9, Vec::new());
         timed(&ctx, &mut app, 55.0, pointer_click(cover, Primary));
-        timed(&ctx, &mut app, 55.1, Vec::new());
-        timed(&ctx, &mut app, 55.2, Vec::new());
+        for time in [55.1, 55.2, 55.3, 55.4, 55.5] {
+            timed(&ctx, &mut app, time, Vec::new());
+        }
         assert!(app.immersive());
         let key = |key| egui::Event::Key {
             key,
@@ -5965,7 +5974,7 @@ mod tests {
             repeat: false,
             modifiers: egui::Modifiers::NONE,
         };
-        timed(&ctx, &mut app, 55.3, vec![key(egui::Key::N)]);
+        timed(&ctx, &mut app, 55.6, vec![key(egui::Key::N)]);
         assert!(app.immersive(), "N changes the preset and nothing else");
         app.backend.shutdown();
     }
