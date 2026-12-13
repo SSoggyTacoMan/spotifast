@@ -110,7 +110,6 @@ fn quick_access_tiles(app: &App) -> Vec<Tile> {
         song: None,
     };
     let mut tiles: Vec<Tile> = Vec::new();
-    let mut seen = std::collections::HashSet::new();
     for play in app.home.recently_played.get().into_iter().flatten() {
         if tiles.len() == TILES {
             break;
@@ -171,8 +170,10 @@ fn quick_access_tiles(app: &App) -> Vec<Tile> {
                     song: Some(track.clone()),
                 }),
         };
+        // At most TILES tiles, so a linear duplicate check beats cloning
+        // every tile's page into a set.
         if let Some(tile) = tile
-            && seen.insert(tile.page.clone())
+            && !tiles.iter().any(|t| t.page == tile.page)
         {
             tiles.push(tile);
         }
@@ -182,7 +183,7 @@ fn quick_access_tiles(app: &App) -> Vec<Tile> {
         if tiles.len() == TILES {
             break;
         }
-        if seen.insert(tile.page.clone()) {
+        if !tiles.iter().any(|t| t.page == tile.page) {
             tiles.push(tile);
         }
     }
@@ -880,6 +881,7 @@ fn track_list(
                 picked_songs: &[],
                 picked_positions: &[],
                 position: None,
+                occurrence: None,
             },
         );
     }
@@ -959,6 +961,7 @@ fn top_tracks(app: &mut App, ui: &mut egui::Ui) {
                 picked_songs: &[],
                 picked_positions: &[],
                 position: None,
+                occurrence: None,
             },
         );
     }

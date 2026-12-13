@@ -48,7 +48,16 @@ pub struct Look {
 
 struct Stage {
     key: u64,
+    /// What `key` was hashed from: the lyrics themselves (held so its address
+    /// cannot be reused while the stage lives), the track, and the options.
+    /// While all three match, the key is reused instead of hashing every
+    /// line again.
+    key_src: Option<Arc<Lyrics>>,
+    key_uri: String,
+    key_opts: u64,
     layout_key: u64,
+    /// Scratch for the joined line text `layout` builds per relayout.
+    layout_scratch: String,
     timeline: Timeline,
     layouts: Vec<LineLayout>,
     /// Bloom's per-line sweep geometry, kept with the layout so it is not
@@ -84,21 +93,11 @@ const PRESSED_SCALE: f32 = 0.96;
 /// How quickly the dip follows the button, in seconds.
 const PRESS_EASE_S: f32 = 0.08;
 
-fn lyrics_key(lyrics: &Lyrics, uri: &str, options: &BuildOptions, config: &Config) -> u64 {
+/// The part of the key that comes from the view's options and the style
+/// config, hashed on its own so the stage can tell an options change apart
+/// from a lyrics change without hashing every line again.
+fn options_key(options: &BuildOptions, config: &Config) -> u64 {
     let mut hasher = std::collections::hash_map::DefaultHasher::new();
-    uri.hash(&mut hasher);
-    lyrics.synced.hash(&mut hasher);
-    for line in &lyrics.lines {
-        line.at_ms.hash(&mut hasher);
-        line.end_ms.hash(&mut hasher);
-        line.text.hash(&mut hasher);
-        line.syllables.len().hash(&mut hasher);
-        line.background.len().hash(&mut hasher);
-        line.translated.hash(&mut hasher);
-        if let Some(first) = line.syllables.first() {
-            first.at_ms.hash(&mut hasher);
-        }
-    }
     (
         options.bloom,
         options.minimal,
@@ -114,6 +113,25 @@ fn lyrics_key(lyrics: &Lyrics, uri: &str, options: &BuildOptions, config: &Confi
         config.glow,
     )
         .hash(&mut hasher);
+    hasher.finish()
+}
+
+fn lyrics_key(lyrics: &Lyrics, uri: &str, options: &BuildOptions, config: &Config) -> u64 {
+    let mut hasher = std::collections::hash_map::DefaultHasher::new();
+    uri.hash(&mut hasher);
+    lyrics.synced.hash(&mut hasher);
+    for line in &lyrics.lines {
+        line.at_ms.hash(&mut hasher);
+        line.end_ms.hash(&mut hasher);
+        line.text.hash(&mut hasher);
+        line.syllables.len().hash(&mut hasher);
+        line.background.len().hash(&mut hasher);
+        line.translated.hash(&mut hasher);
+        if let Some(first) = line.syllables.first() {
+            first.at_ms.hash(&mut hasher);
+        }
+    }
+    options_key(options, config).hash(&mut hasher);
     hasher.finish()
 }
 
@@ -243,12 +261,17 @@ pub fn show(
     ui: &mut egui::Ui,
     rect: Rect,
     id: &str,
-    lyrics: &Lyrics,
+    lyrics: &Arc<Lyrics>,
     look: Look,
 ) -> Shown {
-    let Some(now) = app.now_playing() else {
+    // Borrow this frame's now-playing from the cache; only fall back to an
+    // owned one when the cache is empty.
+    let mut now_owned = None;
+    let Some(now) = app.frame_now_or_owned(&mut now_owned) else {
         return Shown { footer: None };
     };
+    // Read once: `now` must not be borrowed past the seek action below.
+    let playing = now.playing;
     let settings = &app.settings;
     let low = settings.lyrics_low_performance;
     let bloom_style = settings.lyrics_style == crate::settings::LyricsStyle::Bloom;
@@ -279,7 +302,7 @@ pub fn show(
     let reduced_motion = app.motion.reduced();
     let lead = f64::from(settings.lyrics_early_scroll_ms);
     let wide_duet = settings.lyrics_duet_padding;
-    let offset_ms = settings.lyrics_offset_ms + app.lyrics_track_offset_ms(&now);
+    let offset_ms = settings.lyrics_offset_ms + app.lyrics_track_offset_ms(now);
     let reported = lyric_time(now.position_ms, offset_ms);
     let frame_s = ui.input(|i| i.time);
 
@@ -291,11 +314,31 @@ pub fn show(
         .clone()
     });
     let mut guard = shared.lock().expect("lyrics stage");
-    let key = lyrics_key(lyrics, &now.uri, &options, &config);
+    // Hash every line only when the words, the track or the options changed;
+    // the stage holds the lyrics it keyed, so a matching pointer means the
+    // same words (a freed one's address could be reused, a held one cannot).
+    let key_opts = options_key(&options, &config);
+    let key = match guard.as_ref() {
+        Some(stage)
+            if stage.key_opts == key_opts
+                && stage.key_uri == now.uri
+                && stage
+                    .key_src
+                    .as_ref()
+                    .is_some_and(|src| Arc::ptr_eq(src, lyrics)) =>
+        {
+            stage.key
+        }
+        _ => lyrics_key(lyrics, &now.uri, &options, &config),
+    };
     if guard.as_ref().is_none_or(|s| s.key != key) {
         *guard = Some(Stage {
             key,
+            key_src: Some(Arc::clone(lyrics)),
+            key_uri: now.uri.clone(),
+            key_opts,
             layout_key: 0,
+            layout_scratch: String::new(),
             timeline: Timeline::build(lyrics, options),
             layouts: Vec::new(),
             sweeps: Vec::new(),
@@ -321,7 +364,7 @@ pub fn show(
         });
     }
     let stage = guard.as_mut().expect("a stage");
-    let time = stage.clock.frame(reported, frame_s, now.playing).max(0.0);
+    let time = stage.clock.frame(reported, frame_s, playing).max(0.0);
     let kind = stage.timeline.kind;
     let width = rect.width();
     let height = rect.height();
@@ -341,8 +384,33 @@ pub fn show(
         bloom: bloom_style,
         wide_duet,
     };
-    let fill = ctx.fonts(|f| f.font_atlas_fill_ratio());
-    let atlas_size = ctx.fonts(|f| f.font_image_resolution());
+    // One fonts lock per frame: the atlas's fill and size, and the shape of
+    // its definitions. A font reload rebuilds the atlas even when its options
+    // did not change (the app installs system fallbacks as it meets new
+    // scripts); hashing the definitions' shape catches that.
+    let (fill, atlas_size, definitions_hash) = ctx.fonts(|fonts| {
+        let mut hasher = std::collections::hash_map::DefaultHasher::new();
+        let definitions = fonts.definitions();
+        for name in definitions.font_data.keys() {
+            name.hash(&mut hasher);
+        }
+        for (family, names) in &definitions.families {
+            family.hash(&mut hasher);
+            names.hash(&mut hasher);
+        }
+        let options = fonts.options();
+        (
+            options.max_texture_side,
+            options.font_hinting,
+            options.subpixel_binning,
+        )
+            .hash(&mut hasher);
+        (
+            fonts.font_atlas_fill_ratio(),
+            fonts.font_image_resolution(),
+            hasher.finish(),
+        )
+    });
     // A rebuild (new fonts, a zoom change, or passing 80% full) starts a
     // fresh, smaller atlas. Growth also changes the ratio, but re-laying out
     // on those rare frames is cheap and far safer than keeping a galley whose
@@ -362,26 +430,7 @@ pub fn show(
         )
             .hash(&mut hasher);
         (bloom_style, wide_duet).hash(&mut hasher);
-        // A font reload rebuilds the atlas even when its options did not
-        // change: the app installs system fallbacks as it meets new scripts.
-        // Hashing the definitions' shape is cheap and catches that.
-        ctx.fonts(|fonts| {
-            let definitions = fonts.definitions();
-            for name in definitions.font_data.keys() {
-                name.hash(&mut hasher);
-            }
-            for (family, names) in &definitions.families {
-                family.hash(&mut hasher);
-                names.hash(&mut hasher);
-            }
-            let options = fonts.options();
-            (
-                options.max_texture_side,
-                options.font_hinting,
-                options.subpixel_binning,
-            )
-                .hash(&mut hasher);
-        });
+        definitions_hash.hash(&mut hasher);
         hasher.finish()
     };
     // Laid out once per geometry, font or atlas change. egui rebuilds its
@@ -390,7 +439,13 @@ pub fn show(
     let first_layout = stage.layout_key == 0;
     let relaid = needs_layout(stage.layout_key, layout_key, atlas_reset);
     if relaid {
-        stage.layouts = layout::layout(ui.painter(), &stage.timeline.lines, kind, &metrics);
+        stage.layouts = layout::layout(
+            ui.painter(),
+            &stage.timeline.lines,
+            kind,
+            &metrics,
+            &mut stage.layout_scratch,
+        );
         stage.sweeps = if bloom_style {
             stage
                 .layouts
@@ -436,7 +491,9 @@ pub fn show(
     let (target, motion) = stage.policy.decide(lines, time, lead);
     let sweeps = &stage.sweeps;
     let hide_blur = stage.manager.hide_blur;
-    stage.anims = stage.animator.animate(
+    let mut anims_buf = std::mem::take(&mut stage.anims);
+    stage.animator.animate_into(
+        &mut anims_buf,
         lines,
         kind,
         time,
@@ -444,9 +501,10 @@ pub fn show(
         now_s,
         hide_blur,
         target,
-        &|i| sweeps.get(i).cloned().flatten(),
+        &|i| sweeps.get(i).and_then(Option::as_ref),
         reduced_motion,
     );
+    stage.anims = anims_buf;
     // The view's own fade, as when full screen crossfades the words with Up
     // Next: the glyphs go through a paint callback that egui's opacity does
     // not reach, so it scales every line here instead.
@@ -563,7 +621,7 @@ pub fn show(
         -(settled[i] + half)
     });
     let content = layouts.last().map_or(0.0, |l| l.y + l.height) + accumulated + stage.footer;
-    let last_end = lines.iter().map(|l| l.end).fold(f64::MIN, f64::max);
+    let last_end = stage.timeline.last_end;
     if kind != Kind::Static
         && let Some(aimed) = target_y
         && stage.footer > 0.0
@@ -1108,8 +1166,17 @@ pub fn show(
         let below = top >= rect.bottom();
         if above || below {
             let size = 38.0;
+            // At the edge the line lies on, as Spicy's scroll-to-active does:
+            // the top when it is above, the foot when it is below. On the
+            // left side, which the view-switch pill and the controls leave
+            // free in every lyrics view.
+            let edge = if above {
+                rect.top() + size / 2.0 + 16.0
+            } else {
+                rect.bottom() - size / 2.0 - 16.0
+            };
             let at = Rect::from_center_size(
-                pos2(rect.center().x, rect.bottom() - size / 2.0 - 16.0),
+                pos2(rect.left() + size / 2.0 + 16.0, edge),
                 vec2(size, size),
             );
             let button = ui.interact(
@@ -1141,6 +1208,7 @@ pub fn show(
             );
             if button
                 .on_hover_cursor(egui::CursorIcon::PointingHand)
+                .on_hover_text(crate::i18n::gettext(app.locale, "Back to the current line"))
                 .clicked()
             {
                 stage.manager.return_to_active();
@@ -1157,7 +1225,7 @@ pub fn show(
         stage.still_since = now_s;
     }
     stage.last_time = time;
-    if now.playing {
+    if playing {
         if low {
             // Low-performance mode has no blur or glow to carry, so half the
             // display rate is enough; this helper asks for the real 33 ms.
@@ -1394,6 +1462,46 @@ mod tests {
     }
 
     #[test]
+    fn the_options_key_covers_the_view_options_and_style() {
+        let options = key_options();
+        let config = key_config();
+        let base = options_key(&options, &config);
+        assert_eq!(base, options_key(&options, &config));
+        for changed in [
+            options_key(
+                &BuildOptions {
+                    bloom: !options.bloom,
+                    ..options
+                },
+                &config,
+            ),
+            options_key(
+                &BuildOptions {
+                    notes: !options.notes,
+                    ..options
+                },
+                &config,
+            ),
+            options_key(
+                &options,
+                &Config {
+                    glow: !config.glow,
+                    ..config
+                },
+            ),
+            options_key(
+                &options,
+                &Config {
+                    background_pop: !config.background_pop,
+                    ..config
+                },
+            ),
+        ] {
+            assert_ne!(base, changed);
+        }
+    }
+
+    #[test]
     fn a_blurred_line_draws_only_its_shadow() {
         match shadow_only(0.8, 0.3) {
             (Fill::Solid(alpha), None) => assert_eq!(alpha, 0.8),
@@ -1448,7 +1556,7 @@ mod tests {
             scale: 1.0,
             active: false,
             state,
-            words: Vec::new(),
+            words: std::sync::Arc::new(Vec::new()),
             line_gradient: 0.0,
             line_glow: 0.0,
             lit,

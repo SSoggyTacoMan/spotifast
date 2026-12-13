@@ -123,11 +123,12 @@ impl Spline {
         let first = self.xs[0];
         let last = *self.xs.last().expect("a spline has knots");
         let t = t.clamp(first, last);
-        let mut i = 1;
-        while i < self.xs.len() - 1 && self.xs[i] < t {
-            i += 1;
-        }
-        let s = i - 1;
+        // xs is sorted: the segment holding t is a partition point away.
+        let s = self
+            .xs
+            .partition_point(|&x| x < t)
+            .saturating_sub(1)
+            .min(self.xs.len().saturating_sub(2));
         let dx = self.xs[s + 1] - self.xs[s];
         if dx == 0.0 {
             return self.ys[s];

@@ -817,9 +817,12 @@ fn paint_grid_art_mask(app: &App, ui: &egui::Ui, rect: Rect) {
 
 fn has_expanded_art(app: &App) -> bool {
     app.settings.art_expanded
-        && app
-            .now_playing()
-            .is_some_and(|now| now.art_url.is_some() || now.art_small.is_some())
+        && match app.frame_now() {
+            Some(now) => now.art_url.is_some() || now.art_small.is_some(),
+            None => app
+                .now_playing()
+                .is_some_and(|now| now.art_url.is_some() || now.art_small.is_some()),
+        }
 }
 
 fn expanded_art_side(ui: &egui::Ui) -> f32 {
@@ -830,7 +833,8 @@ fn expanded_art_side(ui: &egui::Ui) -> f32 {
 }
 
 fn paint_expanded_art(app: &mut App, ui: &mut egui::Ui, rect: Rect) {
-    let Some(now) = app.now_playing() else {
+    let mut now_owned = None;
+    let Some(now) = app.frame_now_or_owned(&mut now_owned) else {
         return;
     };
     let Some(url) = now.art_url.clone().or_else(|| now.art_small.clone()) else {
@@ -1496,7 +1500,7 @@ fn contents(app: &mut App, ui: &mut egui::Ui, grid_art: Option<Rect>) {
         .iter()
         .take_while(|entry| pins.iter().any(|key| key == entry.ordering_key()))
         .count();
-    let playing_context = app.playing_context_uri();
+    let playing_context = app.playing_context_uri().map(std::borrow::Cow::into_owned);
     let context_playing = app.believed_playing();
     let current_page = app.page().clone();
 
@@ -1922,7 +1926,7 @@ fn library_grid(
     }
     let palette = app.palette;
     let pins = app.settings.library_pins();
-    let playing_context = app.playing_context_uri();
+    let playing_context = app.playing_context_uri().map(std::borrow::Cow::into_owned);
     let context_playing = app.believed_playing();
     let current_page = app.page().clone();
     let layout = grid_layout(ui.available_width());

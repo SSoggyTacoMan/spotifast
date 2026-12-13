@@ -415,18 +415,19 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
 
             // The badges sit at the right end but grow with their text, so
             // measure them here, before the search field takes its share.
-            let remote_now = app
-                .now_playing()
-                .filter(|now| !now.local && !app.targets_own_soloist());
+            let mut now_owned = None;
+            let remote_now = match app.frame_now_or_owned(&mut now_owned) {
+                Some(now) if !now.local && !app.targets_own_soloist() => Some(now),
+                _ => None,
+            };
             let device_icon = remote_now
-                .as_ref()
                 .and_then(|now| now.device_kind.as_deref())
                 .map_or(Icon::Speaker, crate::ui::devices::device_icon);
             let device_galley = remote_now.map(|now| {
-                let label = match now.device_name {
+                let label = match &now.device_name {
                     Some(device) => {
                         // Translators: {device} is the name of the device playing the music.
-                        gettext(locale, "Playing on {device}").replace("{device}", &device)
+                        gettext(locale, "Playing on {device}").replace("{device}", device)
                     }
                     None => gettext(locale, "Playing on another device").into_owned(),
                 };

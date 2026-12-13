@@ -460,7 +460,10 @@ fn cover_play(
     );
     play.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, &label));
     let current = match row {
-        Suggestion::Track(_) => app.now_playing().is_some_and(|now| now.uri == uri),
+        Suggestion::Track(_) => match app.frame_now() {
+            Some(now) => now.uri == uri,
+            None => app.now_playing().is_some_and(|now| now.uri == uri),
+        },
         _ => app.playing_context_uri().as_deref() == Some(uri),
     };
     if row_hovered || play.has_focus() {

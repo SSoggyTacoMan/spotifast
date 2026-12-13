@@ -915,6 +915,42 @@ impl Settings {
         self.lyrics_defaults = LYRICS_DEFAULTS;
     }
 
+    /// Resets every lyrics look and behaviour setting to the Spicy Lyrics
+    /// defaults, as the lyrics settings window's reset button does. The
+    /// panel's width, the per-song offsets and the API key stay.
+    pub fn reset_lyrics_to_defaults(&mut self) {
+        let fresh = Self::default();
+        self.lyrics_font_size = fresh.lyrics_font_size;
+        self.lyrics_line_spacing = fresh.lyrics_line_spacing;
+        self.lyrics_glow = fresh.lyrics_glow;
+        self.lyrics_distance_blur = fresh.lyrics_distance_blur;
+        self.lyrics_canvas = fresh.lyrics_canvas;
+        self.lyrics_background = fresh.lyrics_background;
+        self.lyrics_background_blur = fresh.lyrics_background_blur;
+        self.lyrics_offset_ms = fresh.lyrics_offset_ms;
+        self.lyrics_windowed_fullscreen = fresh.lyrics_windowed_fullscreen;
+        self.lyrics_milkdrop = fresh.lyrics_milkdrop;
+        self.lyrics_style = fresh.lyrics_style;
+        self.lyrics_minimal_mode = fresh.lyrics_minimal_mode;
+        self.lyrics_low_performance = fresh.lyrics_low_performance;
+        self.lyrics_syllable_merge = fresh.lyrics_syllable_merge;
+        self.lyrics_syllable_pace = fresh.lyrics_syllable_pace;
+        self.lyrics_original_word_motion = fresh.lyrics_original_word_motion;
+        self.lyrics_seek_fade_compensation = fresh.lyrics_seek_fade_compensation;
+        self.lyrics_refined_credits = fresh.lyrics_refined_credits;
+        self.lyrics_credits_follow_last_line = fresh.lyrics_credits_follow_last_line;
+        self.lyrics_keep_overlapping_lines = fresh.lyrics_keep_overlapping_lines;
+        self.lyrics_duet_padding = fresh.lyrics_duet_padding;
+        self.lyrics_show_translations = fresh.lyrics_show_translations;
+        self.lyrics_show_credits = fresh.lyrics_show_credits;
+        self.lyrics_background_pop = fresh.lyrics_background_pop;
+        self.lyrics_smooth_scroll = fresh.lyrics_smooth_scroll;
+        self.lyrics_early_scroll_ms = fresh.lyrics_early_scroll_ms;
+        self.now_playing_background = fresh.now_playing_background;
+        self.cover_ambience = fresh.cover_ambience;
+        self.lyrics_defaults = LYRICS_DEFAULTS;
+    }
+
     /// The local files folder, when one is set.
     pub fn local_files_folder(&self) -> Option<std::path::PathBuf> {
         self.local_files_folder
@@ -1540,6 +1576,25 @@ mod tests {
         chosen.lyrics_milkdrop = true;
         chosen.adopt_lyrics_defaults();
         assert!(chosen.lyrics_milkdrop, "a later choice stays");
+    }
+
+    /// The settings window's reset puts every lyrics look and behaviour back
+    /// to Spicy's defaults, and keeps the panel width and the API key.
+    #[test]
+    fn resetting_lyrics_restores_the_spicy_defaults() {
+        let mut settings: Settings = serde_json::from_str(
+            r#"{"lyrics_defaults": 3, "lyrics_style": "bloom", "lyrics_glow": false, "lyrics_font_size": 150, "lyrics_width": 420.0, "spicy_lyrics_key": "key"}"#,
+        )
+        .unwrap();
+        settings.reset_lyrics_to_defaults();
+        let fresh = Settings::default();
+        assert_eq!(settings.lyrics_style, fresh.lyrics_style);
+        assert_eq!(settings.lyrics_glow, fresh.lyrics_glow);
+        assert_eq!(settings.lyrics_font_size, fresh.lyrics_font_size);
+        assert_eq!(settings.lyrics_syllable_merge, fresh.lyrics_syllable_merge);
+        assert_eq!(settings.lyrics_defaults, super::LYRICS_DEFAULTS);
+        assert_eq!(settings.lyrics_width, 420.0, "the panel width stays");
+        assert_eq!(settings.spicy_lyrics_key, "key", "the API key stays");
     }
 
     /// The old join-words switch becomes the matching merge mode, and files

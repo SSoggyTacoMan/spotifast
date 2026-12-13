@@ -213,19 +213,6 @@ impl Flame {
     pub fn glow(&self, i: usize) -> f32 {
         self.glow.get(i).copied().unwrap_or(0.0)
     }
-    pub fn slice(&self, from: usize, count: usize) -> Flame {
-        if self.rest.is_some() {
-            return self.clone();
-        }
-        let cut = |v: &Vec<f32>| v[from.min(v.len())..(from + count).min(v.len())].to_vec();
-        Flame {
-            rest: None,
-            scale: cut(&self.scale),
-            x: cut(&self.x),
-            y: cut(&self.y),
-            glow: cut(&self.glow),
-        }
-    }
 }
 
 pub fn flame(elapsed: f64, duration: f64, count: usize, widths_em: &[f32]) -> Flame {

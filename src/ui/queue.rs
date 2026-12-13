@@ -1,5 +1,6 @@
 //! The playback queue, as a page or as a side panel.
 
+use std::collections::HashMap;
 use std::sync::Arc;
 
 use egui::{Align, Layout, Rect, UiBuilder};
@@ -374,16 +375,26 @@ fn contents(app: &mut App, ui: &mut egui::Ui, compact: bool) {
             return;
         }
     };
-    let now = app.now_playing();
+    let mut now_owned = None;
+    let now = app.frame_now_or_owned(&mut now_owned);
     // Prefer the player's current track because the Web API can lag after a
-    // skip.
-    let current: Option<PlayableItem> = match &now {
-        Some(now) => app
-            .queue
-            .get()
-            .and_then(|queue| queue.currently_playing.clone())
-            .filter(|item| item.uri() == now.uri)
-            .or_else(|| app.now_playing_item()),
+    // skip. The queued item is cloned only when it is the one shown.
+    let current: Option<PlayableItem> = match now {
+        Some(now) => {
+            let queued_is_now = app.queue.get().is_some_and(|queue| {
+                queue
+                    .currently_playing
+                    .as_ref()
+                    .is_some_and(|item| item.uri() == now.uri)
+            });
+            if queued_is_now {
+                app.queue
+                    .get()
+                    .and_then(|queue| queue.currently_playing.clone())
+            } else {
+                app.now_playing_item()
+            }
+        }
         None => app
             .queue
             .get()
@@ -443,6 +454,7 @@ fn contents(app: &mut App, ui: &mut egui::Ui, compact: bool) {
                 picked_songs: &[],
                 picked_positions: &[],
                 position: None,
+                occurrence: None,
             },
         );
         // With Playing next still empty, Spotify's drop line sits under the
@@ -500,6 +512,13 @@ fn contents(app: &mut App, ui: &mut egui::Ui, compact: bool) {
         theme::ROW_HEIGHT
     };
     let queue_len = app.queue.get().map(|queue| queue.queue.len()).unwrap_or(0);
+    // One pass for every row's glide key; built once per frame for both
+    // sections below.
+    let counts = app
+        .queue
+        .get()
+        .map(|queue| glide_counts(&queue.queue))
+        .unwrap_or_default();
     // The user's own songs get their own section on top; the playing
     // context's rows follow under the usual heading. One numbering runs
     // through both, because that is the order things play.
@@ -569,12 +588,12 @@ fn contents(app: &mut App, ui: &mut egui::Ui, compact: bool) {
             let placed = app
                 .queue
                 .get()
-                .and_then(|queue| glide_key(&queue.queue, index))
-                .map(|key| glide.row(&key, index, row_height + gap));
+                .and_then(|queue| queue.queue.get(index))
+                .map(|item| glide.row_at(item.uri(), counts[index], index, row_height + gap));
             // Placed before drawing, so the row's click targets follow the
             // glide as well as its paint.
             Glide::place(ui, placed.as_ref(), |ui| {
-                queue_row(app, ui, index, compact, shift);
+                queue_row(app, ui, index, compact, shift, counts[index]);
             });
             ui.allocate_space(egui::vec2(width, gap));
         });
@@ -626,16 +645,19 @@ fn contents(app: &mut App, ui: &mut egui::Ui, compact: bool) {
     // row on it belongs to Next up, which plays from the context and is never
     // rewritten. The player bar's Queue button still takes the drop.
     if queue_len > queued_len {
-        theme::text(
-            ui,
-            gettext(
+        // Spotify's heading names the context the songs come from.
+        let heading = match app.playing_from() {
+            Some(from) => {
+                gettext(app.locale, "Next from {context}").replace("{context}", &from.name)
+            }
+            None => gettext(
                 app.locale,
                 // Translators: Upcoming songs from the current playlist or album, after manually queued songs.
                 "Next up",
-            ),
-            theme::semibold(14.0),
-            palette.text,
-        );
+            )
+            .into_owned(),
+        };
+        theme::text(ui, heading, theme::semibold(14.0), palette.text);
         ui.add_space(4.0);
         let mut glide = Glide::begin(
             ui,
@@ -646,10 +668,19 @@ fn contents(app: &mut App, ui: &mut egui::Ui, compact: bool) {
             let placed = app
                 .queue
                 .get()
-                .and_then(|queue| glide_key(&queue.queue, queued_len + index))
-                .map(|key| glide.row(&key, index, row_height));
+                .and_then(|queue| queue.queue.get(queued_len + index))
+                .map(|item| {
+                    glide.row_at(item.uri(), counts[queued_len + index], index, row_height)
+                });
             Glide::place(ui, placed.as_ref(), |ui| {
-                queue_row(app, ui, queued_len + index, compact, 0.0);
+                queue_row(
+                    app,
+                    ui,
+                    queued_len + index,
+                    compact,
+                    0.0,
+                    counts[queued_len + index],
+                );
             });
         });
         glide.end(ui);
@@ -757,6 +788,7 @@ fn recents_contents(app: &mut App, ui: &mut egui::Ui) {
                 picked_songs: &[],
                 picked_positions: &[],
                 position: None,
+                occurrence: None,
             },
         );
     });
@@ -789,23 +821,41 @@ fn recents_contents(app: &mut App, ui: &mut egui::Ui) {
     }
 }
 
-/// One row of the queue, numbered and indexed by its place in the whole
-/// queue, whichever section it sits in. `shift` parts rows around the slot
-/// a dragged row would land in, in the "Playing next" section only.
 /// The glide key of the queued song at `index`: its URI and which copy of it
 /// this is, counted from the top of the queue. The rows are virtualized, so
 /// counting only the rows drawn would renumber a song queued twice whenever
 /// its first copy scrolled out of view.
+#[cfg(test)]
 fn glide_key(queue: &[PlayableItem], index: usize) -> Option<String> {
-    let uri = queue.get(index)?.uri();
-    let copy = queue[..index]
-        .iter()
-        .filter(|item| item.uri() == uri)
-        .count();
-    Some(format!("{uri}@{copy}"))
+    let item = queue.get(index)?;
+    Some(format!("{}@{}", item.uri(), glide_counts(queue)[index]))
 }
 
-fn queue_row(app: &mut App, ui: &mut egui::Ui, index: usize, compact: bool, shift: f32) {
+/// For each row, how many times its song appears above it, in one pass over
+/// the queue. Every visible row builds its glide key from this; counting
+/// with a scan per row would be quadratic in the queue's length.
+fn glide_counts(queue: &[PlayableItem]) -> Vec<usize> {
+    let mut seen: HashMap<&str, usize> = HashMap::new();
+    let mut counts = Vec::with_capacity(queue.len());
+    for item in queue {
+        let count = seen.entry(item.uri()).or_insert(0);
+        counts.push(*count);
+        *count += 1;
+    }
+    counts
+}
+
+/// One row of the queue, numbered and indexed by its place in the whole
+/// queue, whichever section it sits in. `shift` parts rows around the slot
+/// a dragged row would land in, in the "Playing next" section only.
+fn queue_row(
+    app: &mut App,
+    ui: &mut egui::Ui,
+    index: usize,
+    compact: bool,
+    shift: f32,
+    occurrence: usize,
+) {
     let Some(item) = app
         .queue
         .get()
@@ -835,6 +885,7 @@ fn queue_row(app: &mut App, ui: &mut egui::Ui, index: usize, compact: bool, shif
             picked_songs: &[],
             picked_positions: &[],
             position: None,
+            occurrence: Some(occurrence),
         },
     );
 }

@@ -128,6 +128,20 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
                     category = choice;
                 }
             }
+            // Under the categories: back to Spicy Lyrics' defaults in one tap.
+            list.add_space(12.0);
+            if theme::soft_button(
+                &mut list,
+                &palette,
+                Some(Icon::Refresh),
+                &gettext(locale, "Reset to Spicy Lyrics defaults"),
+                false,
+            )
+            .clicked()
+            {
+                app.settings.reset_lyrics_to_defaults();
+                app.actions.push(Action::SettingsChanged);
+            }
             // The close button, at the body's top right.
             let close = egui::Rect::from_min_size(
                 egui::pos2(body.right() - 46.0, body.top() + 12.0),
@@ -264,7 +278,7 @@ fn page(app: &mut App, ui: &mut egui::Ui, palette: &theme::Palette, category: Ca
                 &gettext(locale, "Lyrics size"),
                 &gettext(locale, "Relative size of lyrics text."),
                 |ui| {
-                    changed |= percent(ui, palette, &mut s.lyrics_font_size, 60..=200);
+                    changed |= percent(ui, &mut s.lyrics_font_size, 60..=200);
                 },
             );
             row(
@@ -273,7 +287,7 @@ fn page(app: &mut App, ui: &mut egui::Ui, palette: &theme::Palette, category: Ca
                 &gettext(locale, "Line spacing"),
                 &gettext(locale, "Gap between lines as a percentage of the default."),
                 |ui| {
-                    changed |= percent(ui, palette, &mut s.lyrics_line_spacing, 50..=200);
+                    changed |= percent(ui, &mut s.lyrics_line_spacing, 50..=200);
                 },
             );
             changed |= toggle(
@@ -741,13 +755,7 @@ fn toggle(
     changed
 }
 
-fn percent(
-    ui: &mut egui::Ui,
-    palette: &theme::Palette,
-    value: &mut u32,
-    range: std::ops::RangeInclusive<u32>,
-) -> bool {
-    let _ = palette;
+fn percent(ui: &mut egui::Ui, value: &mut u32, range: std::ops::RangeInclusive<u32>) -> bool {
     let mut shown = (*value).clamp(*range.start(), *range.end());
     let moved = ui
         .add(

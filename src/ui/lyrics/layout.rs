@@ -146,6 +146,26 @@ fn measure(painter: &egui::Painter, text: &str, font: &egui::FontId) -> Arc<Gall
     galley
 }
 
+/// Widths of the probe strings, per face: how wide a space is, how wide a
+/// digit is. A pass uses a handful of faces, so each is measured once
+/// instead of once per line.
+fn probes(
+    cache: &mut Vec<(egui::FontId, [f32; 3])>,
+    painter: &egui::Painter,
+    face: &egui::FontId,
+) -> [f32; 3] {
+    if let Some((_, widths)) = cache.iter().find(|(f, _)| f == face) {
+        return *widths;
+    }
+    let widths = [
+        measure(painter, "a a", face).size().x,
+        measure(painter, "aa", face).size().x,
+        measure(painter, "0", face).size().x,
+    ];
+    cache.push((face.clone(), widths));
+    widths
+}
+
 fn is_cjk(c: char) -> bool {
     matches!(c as u32,
         0x1100..=0x11FF | 0x2E80..=0x2FDF | 0x3000..=0x303F | 0x3040..=0x30FF | 0x3100..=0x31FF
@@ -329,11 +349,18 @@ pub fn layout(
     lines: &[TLine],
     kind: Kind,
     metrics: &Metrics,
+    scratch: &mut String,
 ) -> Vec<LineLayout> {
     let mut layouts: Vec<LineLayout> = Vec::with_capacity(lines.len());
     let mut y = 0.0;
     let spacing = metrics.line_gap();
     let has_duet = lines.iter().any(|l| l.opposite);
+    let mut probe_cache: Vec<(egui::FontId, [f32; 3])> = Vec::new();
+    // The interlude dots share one galley, measured once for the pass.
+    let dot = lines
+        .iter()
+        .any(|l| l.is_interlude())
+        .then(|| measure(painter, "•", &fonts(metrics.font * 1.3).bold));
     for (index, line) in lines.iter().enumerate() {
         let background = line.role == Role::Background;
         let size = if background {
@@ -350,18 +377,17 @@ pub fn layout(
             &faces.bold
         };
         if line.is_interlude() {
-            let dot_font = fonts(metrics.font * 1.3).bold;
             let width = metrics.width;
             let gap = if metrics.bloom {
                 (width * 0.0176).clamp(0.0067 * 16.0, 0.32 * 16.0)
             } else {
                 (width * 0.017).clamp(0.005 * 16.0, 0.18 * 16.0)
             };
-            let dot = measure(painter, "•", &dot_font);
+            let dot = dot.as_ref().expect("an interlude was measured above");
             let dot_w = dot.size().x;
             let words = (0..3)
                 .map(|i| WordLayout {
-                    galley: dot.clone(),
+                    galley: Arc::clone(dot),
                     offset: vec2(i as f32 * (dot_w + gap), 0.0),
                     word: i,
                     letter: None,
@@ -373,7 +399,7 @@ pub fn layout(
             let next = lines[index + 1..]
                 .iter()
                 .find(|l| l.start > line.start && l.role == Role::Lead);
-            let next_rtl = next.is_some_and(|l| crate::bidi::is_rtl(&joined(l)));
+            let next_rtl = next.is_some_and(|l| crate::bidi::is_rtl(joined_into(l, scratch)));
             let next_opposite = next.is_some_and(|l| l.opposite);
             let (left, slot) = metrics.slot(has_duet, next_rtl, next_opposite);
             layouts.push(LineLayout {
@@ -395,8 +421,7 @@ pub fn layout(
             });
             continue;
         }
-        let text = joined(line);
-        let rtl = crate::bidi::is_rtl(&text);
+        let rtl = crate::bidi::is_rtl(joined_into(line, scratch));
         let (left, slot) = metrics.slot(has_duet, rtl, line.opposite);
         let line_kind = if line.line_timed && kind == Kind::Syllable {
             Kind::Line
@@ -409,10 +434,11 @@ pub fn layout(
             slot
         };
         let text_mode = line_kind != Kind::Syllable;
+        let probe = probes(&mut probe_cache, painter, face);
         let gap = if text_mode {
-            measure(painter, "a a", face).size().x - measure(painter, "aa", face).size().x
+            probe[0] - probe[1]
         } else {
-            measure(painter, "0", face).size().x * 0.32
+            probe[2] * 0.32
         };
         let trailing = if !text_mode && !line.opposite && !rtl {
             gap
@@ -596,15 +622,17 @@ pub fn layout(
     layouts
 }
 
-fn joined(line: &TLine) -> String {
-    let mut text = String::new();
+/// The line's words joined as one string, written into `out` instead of
+/// allocating a fresh one per line.
+fn joined_into<'a>(line: &TLine, out: &'a mut String) -> &'a str {
+    out.clear();
     for word in &line.words {
-        if !text.is_empty() && !word.glued {
-            text.push(' ');
+        if !out.is_empty() && !word.glued {
+            out.push(' ');
         }
-        text.push_str(&word.text);
+        out.push_str(&word.text);
     }
-    text
+    out
 }
 
 /// What Bloom needs for one fill edge along a line.

@@ -65,9 +65,28 @@ impl Glide {
     /// apart, before it is drawn. A song queued twice is told apart by
     /// which time it is.
     pub(crate) fn row(&mut self, uri: &str, slot: usize, height: f32) -> Row {
-        let seen = self.seen.entry(uri.to_owned()).or_default();
-        let id = format!("{uri}#{seen}");
-        *seen += 1;
+        // A uri already seen this frame only needs its count bumped: the
+        // lookup borrows the key, so no string is built for it.
+        let seen = match self.seen.get_mut(uri) {
+            Some(seen) => {
+                let n = *seen;
+                *seen += 1;
+                n
+            }
+            None => {
+                self.seen.insert(uri.to_owned(), 1);
+                0
+            }
+        };
+        self.row_at(uri, seen, slot, height)
+    }
+
+    /// [`Glide::row`] for a list that already knows which copy of the song
+    /// each row is (`occurrence`, counted from the top), as the queue does:
+    /// no per-frame counting map, and the caller passes the uri straight
+    /// through without building a key string first.
+    pub(crate) fn row_at(&mut self, uri: &str, occurrence: usize, slot: usize, height: f32) -> Row {
+        let id = format!("{uri}#{occurrence}");
         let mut place = next_place(self.before.get(&id).copied(), slot, height, self.now);
         if self.reduced {
             // Settled where it is: no glide to resume if reduced motion is

@@ -322,6 +322,48 @@ fn now_playing_block(
             app.actions.push(Action::SettingsChanged);
         }
     }
+    // Hovering the cover offers play or pause over it, as Spotify's does;
+    // the overlay's own click toggles, the cover's still opens Now Playing.
+    if song.is_some() {
+        let hovered = cover_response.hovered() || ui.rect_contains_pointer(cover_rect.expand(4.0));
+        let shown = ui.ctx().animate_bool_with_time(
+            egui::Id::unique("now-playing-cover-play"),
+            hovered,
+            0.2,
+        );
+        if shown > 0.01 {
+            ui.painter().rect_filled(
+                cover_rect,
+                6.0,
+                Color32::from_black_alpha((100.0 * shown) as u8),
+            );
+            let size = cover_rect.width() * 0.6;
+            let cell = Rect::from_center_size(cover_rect.center(), vec2(size, size));
+            let mut over = ui.new_child(
+                UiBuilder::new()
+                    .max_rect(cell)
+                    .layout(Layout::centered_and_justified(egui::Direction::LeftToRight)),
+            );
+            over.multiply_opacity(shown);
+            let (icon, tip) = if now.playing {
+                (Icon::Pause, gettext(app.locale, "Pause"))
+            } else {
+                (Icon::Play, gettext(app.locale, "Play"))
+            };
+            if theme::icon_button(
+                &mut over,
+                icon,
+                size * 0.72,
+                Color32::WHITE,
+                Color32::WHITE,
+                &tip,
+            )
+            .clicked()
+            {
+                app.actions.push(Action::TogglePlay);
+            }
+        }
+    }
     let heart_width = if now.is_episode { 0.0 } else { 42.0 };
     let text_left = cover_rect.right() + 12.0;
     let text_width = (region.right() - text_left - heart_width).max(40.0);
@@ -403,7 +445,7 @@ fn now_playing_block(
             ui.ctx(),
             DragTrack {
                 title: item.name().to_string(),
-                image: app.item_image(item, 64),
+                image: app.item_image(item, 64).map(std::borrow::Cow::into_owned),
                 items: vec![item.clone()],
                 from: None,
                 source_playlist: None,
@@ -812,6 +854,38 @@ fn transport(app: &mut App, ui: &mut egui::Ui, now: Option<&NowPlaying>, region:
             }
         }
         SliderEvent::None => {}
+    }
+    // A time bubble at the pointer while the bar is hovered or dragged, as
+    // Spotify's own player bar shows.
+    let held = app.seek_preview.is_some();
+    if (held || ui.rect_contains_pointer(slider_rect.expand(4.0))) && duration > 0 {
+        let pointer = ui.ctx().pointer_latest_pos();
+        let hover = pointer.map_or(fraction, |p| {
+            ((p.x - slider_rect.left()) / slider_rect.width().max(1.0)).clamp(0.0, 1.0)
+        });
+        let value = if held {
+            app.seek_preview.unwrap_or(fraction)
+        } else {
+            hover
+        };
+        let text = util::format_duration_ms((value * duration as f32) as u32);
+        let painter = ui.painter();
+        let galley = painter.layout_no_wrap(text, theme::regular(11.5), palette.text);
+        let size = galley.size() + vec2(10.0, 5.0);
+        let x = (slider_rect.left() + slider_rect.width() * hover).clamp(
+            slider_rect.left() + size.x / 2.0,
+            slider_rect.right() - size.x / 2.0,
+        );
+        let bubble = Rect::from_center_size(pos2(x, slider_rect.top() - 7.0 - size.y / 2.0), size);
+        painter.rect_filled(bubble, 3.0, palette.surface_hover);
+        painter.galley(
+            pos2(
+                bubble.center().x - galley.size().x / 2.0,
+                bubble.center().y - galley.size().y / 2.0,
+            ),
+            galley,
+            palette.text,
+        );
     }
     ui.painter().text(
         pos2(slider_left + slider_width + 8.0, row_cy),

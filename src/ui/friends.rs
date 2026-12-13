@@ -183,10 +183,14 @@ fn row(
 ) -> Option<Action> {
     let mut action = None;
     // Whether this song is the one here, and if so whether it plays.
-    let playing_here = app
-        .now_playing()
-        .filter(|now| now.uri == friend.track_uri)
-        .map(|now| now.playing);
+    let playing_here = match app.frame_now() {
+        Some(now) if now.uri == friend.track_uri => Some(now.playing),
+        Some(_) => None,
+        None => app
+            .now_playing()
+            .filter(|now| now.uri == friend.track_uri)
+            .map(|now| now.playing),
+    };
     ui.horizontal_top(|ui| {
         let (rect, response) = ui.allocate_exact_size(Vec2::splat(AVATAR), Sense::click());
         if ui.is_rect_visible(rect) {

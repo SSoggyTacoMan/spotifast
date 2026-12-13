@@ -186,7 +186,8 @@ fn now_playing_strip_shown(app: &App) -> bool {
         && !app.show_now_playing_panel
         && !app.show_queue_panel
         && !app.show_friends_panel
-        && app.now_playing().is_some()
+        // The frame cache first: the common case, without cloning NowPlaying.
+        && (app.frame_now().is_some() || app.now_playing().is_some())
 }
 
 /// Whether a panel or the folded strip sits right of the page, bringing its
@@ -398,8 +399,9 @@ where
 }
 
 fn page_tint(app: &mut App) -> Option<Color32> {
-    let page = app.page().clone();
-    let image = match &page {
+    // Borrowed: every read below shares the app, nothing mutates it here.
+    let page = app.page();
+    let image = match page {
         Page::Playlist(id) => app
             .playlist_pages
             .get(id)
