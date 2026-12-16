@@ -597,8 +597,12 @@ position left on an unplugged display.
 
 ## macOS menu bar and Dock menu
 
-Click Spotifast's menu-bar icon to open its menu. From there you can show or
-hide the window, control playback, or quit Spotifast. The menu opens from
+Click Spotifast's menu-bar icon to open its menu. It names the playing
+song, its artists and album, and whether it plays here or on another device.
+From there you can play, pause, skip, turn shuffle and repeat, save the song
+to Liked Songs, open Now Playing, Lyrics, full screen lyrics, the queue or
+Liked Songs, show or hide the window, open Settings, check for updates, or
+quit Spotifast. The tray menu on Windows and Linux has the same items. The menu opens from
 either a primary or secondary click, as other macOS menu-bar items do.
 It stays available with the main window open, with the Winamp mini player,
 and after closing the window to the menu bar.
