@@ -137,6 +137,54 @@ pub fn is_narration_segment(
     dj_context && item_type.is_some_and(|value| value.trim() == "unknown")
 }
 
+/// What one playback snapshot says about Spotify DJ: whether the player is
+/// in a DJ session, and whether the DJ is speaking right now. Speaking
+/// implies a session.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct DjState {
+    /// The context is a DJ X session ([`is_dj_context`]).
+    pub session: bool,
+    /// The current item is a narration segment ([`is_narration_segment`]).
+    pub speaking: bool,
+}
+
+/// One snapshot's signals, as a Connect cluster or the Web API gives them.
+/// Any may be missing; missing signals count as absent.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct Signals<'a> {
+    pub context_uri: &'a str,
+    pub context_url: &'a str,
+    pub context_metadata: Option<&'a HashMap<String, String>>,
+    pub provider: Option<&'a str>,
+    pub disallow_seeking_reasons: &'a [String],
+    pub is_narration_metadata: Option<&'a str>,
+    pub item_type: Option<&'a str>,
+}
+
+impl DjState {
+    /// Reads `signals`. A narration segment outside any session signal still
+    /// counts as a session: a voice clip is only ever played by the DJ.
+    pub fn of(signals: &Signals<'_>) -> Self {
+        let empty = HashMap::new();
+        let session = is_dj_context(
+            signals.context_uri,
+            signals.context_url,
+            signals.context_metadata.unwrap_or(&empty),
+        );
+        let speaking = is_narration_segment(
+            session,
+            signals.provider,
+            signals.disallow_seeking_reasons,
+            signals.is_narration_metadata,
+            signals.item_type,
+        );
+        Self {
+            session: session || speaking,
+            speaking,
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -408,5 +456,72 @@ mod tests {
             "",
             &metadata(&[("lexicon_set_type", " your_dj ")])
         ));
+    }
+
+    #[test]
+    fn a_snapshot_reads_session_and_speech_together() {
+        let none = Signals::default();
+        assert_eq!(DjState::of(&none), DjState::default());
+
+        let song = Signals {
+            context_uri: DJ_CONTEXT_URI,
+            provider: Some("context"),
+            ..Signals::default()
+        };
+        assert_eq!(
+            DjState::of(&song),
+            DjState {
+                session: true,
+                speaking: false
+            }
+        );
+
+        let reasons = vec!["narration".to_owned()];
+        let voice = Signals {
+            disallow_seeking_reasons: &reasons,
+            ..song
+        };
+        assert_eq!(
+            DjState::of(&voice),
+            DjState {
+                session: true,
+                speaking: true
+            }
+        );
+
+        // A narration provider alone is a voice clip, so a DJ session.
+        let clip = Signals {
+            provider: Some("narration"),
+            ..Signals::default()
+        };
+        assert_eq!(
+            DjState::of(&clip),
+            DjState {
+                session: true,
+                speaking: true
+            }
+        );
+
+        // An unknown item is speech only inside a DJ session.
+        let unknown = Signals {
+            item_type: Some("unknown"),
+            ..Signals::default()
+        };
+        assert_eq!(DjState::of(&unknown), DjState::default());
+        let unknown_in_dj = Signals {
+            item_type: Some("unknown"),
+            ..song
+        };
+        assert!(DjState::of(&unknown_in_dj).speaking);
+
+        // A playlist named DJ, or one URI off, is not the DJ.
+        let mut metadata = HashMap::new();
+        metadata.insert("context_description".to_owned(), "DJ".to_owned());
+        let lookalike = Signals {
+            context_uri: "spotify:playlist:37i9dQZF1EYkqdzj48dyYp",
+            context_metadata: Some(&metadata),
+            ..Signals::default()
+        };
+        assert_eq!(DjState::of(&lookalike), DjState::default());
     }
 }

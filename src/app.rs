@@ -139,6 +139,18 @@ pub struct RemoteSnapshot {
 
 /// Keep the chosen volume until a poll sent after its write completes can
 /// replace it. A cached snapshot or an in-flight poll cannot confirm a write.
+/// The DJ state Connect pushed for `stored`'s device, if that is the
+/// device shown playing (`shown`, when the Web API names one).
+fn dj_for_device(
+    stored: Option<&(String, crate::dj::DjState)>,
+    shown: Option<&str>,
+) -> crate::dj::DjState {
+    match stored {
+        Some((device, dj)) if shown.is_none_or(|shown| shown == device) => *dj,
+        _ => crate::dj::DjState::default(),
+    }
+}
+
 struct PendingRemoteVolume {
     percent: u8,
     device_id: Option<String>,
@@ -918,6 +930,10 @@ pub struct App {
     pending_remote_position: Option<(u32, Instant)>,
     pending_remote_volume: Option<PendingRemoteVolume>,
     settled_remote_volume: Option<SettledRemoteVolume>,
+    /// Spotify DJ on a device playing elsewhere, as Connect last pushed it,
+    /// with that device's id: the Web API cannot tell a DJ voice clip from
+    /// a gap between songs. None once Connect says DJ is over.
+    remote_dj: Option<(String, crate::dj::DjState)>,
     soloist_volume_preview: Option<Instant>,
     remote_volume_request: u64,
     /// A volume Spotify pushed for the remote device. A poll already on
@@ -1666,6 +1682,7 @@ impl App {
             pending_remote_position: None,
             pending_remote_volume: None,
             settled_remote_volume: None,
+            remote_dj: None,
             soloist_volume_preview: None,
             remote_volume_request: 0,
             pushed_remote_volume: None,
@@ -3383,6 +3400,10 @@ impl App {
                 }
                 Event::RemoteVolume { device_id, volume } => {
                     self.handle_remote_volume(&device_id, volume);
+                }
+                Event::RemoteDj { device_id, dj } => {
+                    self.remote_dj =
+                        (dj != crate::dj::DjState::default()).then_some((device_id, dj));
                 }
                 Event::Api(response) => self.handle_api(*response),
                 Event::Accent { url, palette } => {
@@ -10823,6 +10844,19 @@ impl App {
     /// volume set here and not yet confirmed still wins. A Web API device
     /// without an id (a restricted one, such as Sonos) is taken to be the
     /// pushed one, since the push names the device that plays.
+    /// Spotify DJ on the device the Web API shows playing elsewhere, as
+    /// Connect last pushed it: nothing for another device, or once DJ is
+    /// over. Phase A of DJ support (ROADMAP 8.2) reads this, with the Web
+    /// API's own context, to tell a DJ voice clip from a gap between songs.
+    pub fn remote_dj(&self) -> crate::dj::DjState {
+        let shown = self
+            .remote
+            .as_ref()
+            .and_then(|remote| remote.state.device.as_ref())
+            .and_then(|device| device.id.as_deref());
+        dj_for_device(self.remote_dj.as_ref(), shown)
+    }
+
     fn handle_remote_volume(&mut self, device_id: &str, volume: u16) {
         let Some(device) = self
             .remote
@@ -17199,6 +17233,25 @@ mod sleep_timer_tests {
 #[cfg(test)]
 mod tests {
     use std::sync::Arc;
+
+    /// The DJ state Connect pushed counts for the device the Web API shows
+    /// playing, or while it names none yet, and never for another one.
+    #[test]
+    fn connect_dj_state_counts_only_for_the_device_it_came_from() {
+        use crate::dj::DjState;
+        let speaking = DjState {
+            session: true,
+            speaking: true,
+        };
+        let stored = ("phone".to_owned(), speaking);
+        assert_eq!(dj_for_device(Some(&stored), Some("phone")), speaking);
+        assert_eq!(dj_for_device(Some(&stored), None), speaking);
+        assert_eq!(
+            dj_for_device(Some(&stored), Some("sonos")),
+            DjState::default()
+        );
+        assert_eq!(dj_for_device(None, Some("phone")), DjState::default());
+    }
 
     use super::*;
     use crate::api::models::{
