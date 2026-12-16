@@ -17,6 +17,31 @@ where
     Ok(items.into_iter().flatten().collect())
 }
 
+/// Entries Spotify mixes into a queue or a playback snapshot beside tracks
+/// and episodes, such as DJ narration or ads, read as nothing instead of
+/// failing the whole response.
+fn playable_or_none<'de, D>(deserializer: D) -> Result<Option<PlayableItem>, D::Error>
+where
+    D: Deserializer<'de>,
+{
+    let value = Option::<serde_json::Value>::deserialize(deserializer)?;
+    Ok(value.and_then(|value| serde_json::from_value(value).ok()))
+}
+
+/// A list of tracks and episodes, without nulls and without the entries
+/// [`playable_or_none`] reads as nothing.
+fn playable_items<'de, D>(deserializer: D) -> Result<Vec<PlayableItem>, D::Error>
+where
+    D: Deserializer<'de>,
+{
+    let values = Option::<Vec<serde_json::Value>>::deserialize(deserializer)?;
+    Ok(values
+        .unwrap_or_default()
+        .into_iter()
+        .filter_map(|value| serde_json::from_value(value).ok())
+        .collect())
+}
+
 fn null_default<'de, D, T>(deserializer: D) -> Result<T, D::Error>
 where
     D: Deserializer<'de>,
@@ -780,7 +805,7 @@ pub struct PlaybackState {
     pub progress_ms: Option<u32>,
     #[serde(default)]
     pub is_playing: bool,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "playable_or_none")]
     pub item: Option<PlayableItem>,
     #[serde(default)]
     pub currently_playing_type: Option<String>,
@@ -788,9 +813,9 @@ pub struct PlaybackState {
 
 #[derive(Clone, Debug, Default, Deserialize, PartialEq)]
 pub struct Queue {
-    #[serde(default)]
+    #[serde(default, deserialize_with = "playable_or_none")]
     pub currently_playing: Option<PlayableItem>,
-    #[serde(default, deserialize_with = "skip_nulls")]
+    #[serde(default, deserialize_with = "playable_items")]
     pub queue: Vec<PlayableItem>,
 }
 
@@ -1316,6 +1341,38 @@ mod tests {
         );
         let uris: Vec<&str> = queue.queue.iter().map(PlayableItem::uri).collect();
         assert_eq!(uris, vec!["spotify:track:next1", "spotify:track:next2"]);
+    }
+
+    /// DJ narration and ads in a queue or a playback snapshot are left out,
+    /// and the songs around them still arrive.
+    #[test]
+    fn narration_and_ads_do_not_fail_the_queue_or_the_snapshot() {
+        let queue: Queue = serde_json::from_str(
+            r#"{
+                "currently_playing": {"type": "narration", "uri": "spotify:narration:x"},
+                "queue": [
+                    {"type": "ad", "uri": "spotify:ad:y"},
+                    {"type": "track", "uri": "spotify:track:next", "name": "Next"},
+                    {"type": "unknown"}
+                ]
+            }"#,
+        )
+        .unwrap();
+        assert_eq!(queue.currently_playing, None);
+        let uris: Vec<&str> = queue.queue.iter().map(PlayableItem::uri).collect();
+        assert_eq!(uris, vec!["spotify:track:next"]);
+
+        let state: PlaybackState = serde_json::from_str(
+            r#"{
+                "context": {"uri": "spotify:playlist:37i9dQZF1EYkqdzj48dyYq"},
+                "item": {"type": "narration", "uri": "spotify:narration:x"},
+                "is_playing": true,
+                "currently_playing_type": "unknown"
+            }"#,
+        )
+        .unwrap();
+        assert_eq!(state.item, None);
+        assert!(state.is_playing);
     }
 
     /// A non-DJ playlist context with no item and an unknown playing type is
