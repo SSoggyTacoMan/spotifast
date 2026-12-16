@@ -1585,16 +1585,20 @@ fn fullscreen_page(app: &mut App, ui: &mut egui::Ui, rect: Rect) {
     // Below 1000 points the two halves are too narrow; compact is the only
     // layout that fits.
     let compact = app.fullscreen_compact || w < 1000.0;
-    let (chrome, awake) = idle_chrome(ui);
+    let (chrome, awake, rise) = idle_chrome(ui);
+    // Where the player is this frame, for the next frame's Full state.
+    let mut media = Rect::NOTHING;
     if app.fullscreen_nowbar_hidden && !compact {
         words_only_page(app, ui, page, words, queue);
+        remember_media(ui, media);
         view_switch(app, ui, page, false, chrome);
         view_controls(app, ui, page, true, PillAt::Center, chrome);
         hide_idle_pointer(ui, page, awake);
         return;
     }
     if compact {
-        compact_page(app, ui, page, words, queue, chrome);
+        media = compact_page(app, ui, page, words, queue, chrome);
+        remember_media(ui, media);
         // After the page, so the words' click area cannot take the switch.
         view_switch(app, ui, page, false, chrome);
         view_controls(app, ui, page, true, PillAt::Center, chrome);
@@ -1688,7 +1692,8 @@ fn fullscreen_page(app: &mut App, ui: &mut egui::Ui, rect: Rect) {
         );
         let mut dock_ui = ui.new_child(UiBuilder::new().max_rect(dock_rect));
         dock_ui.multiply_opacity(stage);
-        dock(app, &mut dock_ui, dock_rect, swapped, chrome, true);
+        dock(app, &mut dock_ui, dock_rect, swapped, chrome, Some(rise));
+        media = media.union(dock_rect);
     }
     // The pill lines up with the player: the dock over a Canvas, the cover
     // without one.
@@ -1724,8 +1729,10 @@ fn fullscreen_page(app: &mut App, ui: &mut egui::Ui, rect: Rect) {
             Rect::from_min_size(pos2(art.left(), art.bottom() + 24.0), vec2(bar, DOCK_HEAD));
         let mut title_ui = still.new_child(UiBuilder::new().max_rect(title));
         // The title alone: the controls live on the cover.
-        dock(app, &mut title_ui, title, false, 0.0, false);
+        dock(app, &mut title_ui, title, false, 0.0, None);
+        media = media.union(art).union(title);
     }
+    remember_media(ui, media);
     // The words' half: the lyrics, or the queue in their place, crossfaded.
     let (to_queue, from_lyrics) = view_swap(ui, queue);
     if to_queue > 0.0 {
@@ -1846,7 +1853,7 @@ fn compact_page(
     words: bool,
     queue: bool,
     chrome: f32,
-) {
+) -> Rect {
     let (w, h) = (page.width(), page.height());
     let inset = (w * 0.06).clamp(24.0, 120.0);
     let bar = (h * 0.16).clamp(72.0, 180.0);
@@ -1904,17 +1911,36 @@ fn compact_page(
             Err(why) => missing(app, &mut note, why),
         }
     }
+    // The player: the cover, the song and its controls.
+    art.union(text).union(dock_rect)
 }
 
 /// How long full screen's controls stay after the pointer stops, Spicy's
 /// `Fullscreen.ts`.
 const IDLE_S: f64 = 0.75;
 
-/// Spicy's idle fade in full screen: the pill, the player's controls and the
-/// lyrics and Up Next switch come in while the pointer moves and fade out
-/// [`IDLE_S`] after it stops, wherever it rests; a held button or slider
-/// keeps them. Returns how far they show, 0..1, and whether they are wanted.
-fn idle_chrome(ui: &egui::Ui) -> (f32, bool) {
+/// Full screen's controls dimmed while the pointer is over the words rather
+/// than the player, Spicy's `Dim` state.
+const CHROME_DIM: f32 = 0.65;
+
+fn media_id() -> egui::Id {
+    egui::Id::unique("fullscreen-media")
+}
+
+/// Where full screen's player (the cover, the song and its controls) was
+/// drawn this frame, for the next frame's [`idle_chrome`].
+fn remember_media(ui: &egui::Ui, media: Rect) {
+    ui.ctx()
+        .data_mut(|data| data.insert_temp(media_id(), media));
+}
+
+/// Spicy's full screen states (ROADMAP 6.2): Hidden, Dim while the pointer
+/// moves over the page, Full over the player or while a button or slider is
+/// held. The pill, the player's controls and the lyrics and Up Next switch
+/// come in as the pointer moves and go [`IDLE_S`] after it stops, unless it
+/// rests on the player. Returns their opacity, whether they are wanted,
+/// and how far they have come in, 0..1, apart from the dimming.
+fn idle_chrome(ui: &egui::Ui) -> (f32, bool, f32) {
     let ctx = ui.ctx();
     let id = egui::Id::unique("fullscreen-idle-chrome");
     let (now, moved, held, gone) = ui.input(|input| {
@@ -1949,8 +1975,16 @@ fn idle_chrome(ui: &egui::Ui) -> (f32, bool) {
         }
     };
     let idle = now - last;
-    let awake = held || idle < IDLE_S;
-    if awake && !held {
+    let media = ctx
+        .data(|data| data.get_temp::<Rect>(media_id()))
+        .unwrap_or(Rect::NOTHING);
+    let over_media = !gone
+        && ui
+            .input(|input| input.pointer.hover_pos())
+            .is_some_and(|at| media.contains(at));
+    let full = held || over_media;
+    let awake = full || idle < IDLE_S;
+    if awake && !full {
         ctx.request_repaint_after(std::time::Duration::from_secs_f64((IDLE_S - idle).max(0.0)));
     }
     // In quickly, out a little slower, as Spicy's controls spring.
@@ -1959,7 +1993,14 @@ fn idle_chrome(ui: &egui::Ui) -> (f32, bool) {
         if awake { 1.0 } else { 0.0 },
         if awake { 0.18 } else { 0.32 },
     );
-    (shown, awake)
+    let level = ctx.animate_value_with_time(id.with("level"), chrome_level(full), 0.2);
+    (shown * level, awake, shown)
+}
+
+/// How strongly the awake controls show: whole over the player or while
+/// held, dimmed otherwise.
+fn chrome_level(full: bool) -> f32 {
+    if full { 1.0 } else { CHROME_DIM }
 }
 
 /// Hides the pointer over full screen once the controls have gone, as video
@@ -2521,14 +2562,15 @@ const DOCK_HEIGHT: f32 = DOCK_HEAD + DOCK_CONTROLS;
 /// the controls' place while they are away and rises again when they come
 /// back, as Spicy's dock does over a Canvas. `right` aligns the title to the
 /// right, for the swapped side.
-fn dock(app: &mut App, ui: &mut egui::Ui, rect: Rect, right: bool, chrome: f32, lift: bool) {
+fn dock(app: &mut App, ui: &mut egui::Ui, rect: Rect, right: bool, chrome: f32, lift: Option<f32>) {
     let mut now_owned = None;
     let Some(now) = app.frame_now_or_owned(&mut now_owned) else {
         return;
     };
-    let drop = if lift {
-        // Eased, so the title glides rather than tracking the fade.
-        let t = 1.0 - chrome;
+    let drop = if let Some(awake) = lift {
+        // Eased, so the title glides rather than tracking the fade; it
+        // follows the controls coming and going, not their dimming.
+        let t = 1.0 - awake;
         (t * t * (3.0 - 2.0 * t)) * (DOCK_CONTROLS - 18.0)
     } else {
         0.0
@@ -3959,6 +4001,12 @@ fn cover_opens_immersive(app: &mut App, response: &egui::Response, art: bool, ca
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn full_screen_dims_its_controls_away_from_the_player() {
+        assert_eq!(chrome_level(true), 1.0);
+        assert_eq!(chrome_level(false), CHROME_DIM);
+    }
 
     /// The Lyrics page's view pill, as Spicy's page: hidden at rest, 0.7
     /// over the words, whole over the pill or while held.
