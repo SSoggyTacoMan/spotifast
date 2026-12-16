@@ -307,6 +307,17 @@ fn view_control(ui: &mut egui::Ui, icon: Icon, size: f32, tooltip: &str) -> egui
 
 /// The words in Spicy Lyrics' frosted card, filling the rest of the Now Playing
 /// panel.
+/// How far under the card's header its words start: Spicy's compact card's
+/// `padding-top: 24px` (`NPVLyrics.css`, CardMode).
+const CARD_TOP: f32 = 24.0;
+
+/// The compact lyrics card's side padding and lyric size for a body `w`
+/// points wide, before the Lyrics size setting: Spicy's
+/// `clamp(0.75rem, 6cqw, 1.75rem)` and `clamp(1.85rem, 6cqw, 2.8rem)`.
+fn card_metrics(w: f32) -> (f32, f32) {
+    ((w * 0.06).clamp(12.0, 28.0), (w * 0.06).clamp(29.6, 44.8))
+}
+
 fn lyrics_card(app: &mut App, ui: &mut egui::Ui, rest: f32) {
     let locale = app.locale;
     let width = ui.available_width();
@@ -361,19 +372,18 @@ fn lyrics_card(app: &mut App, ui: &mut egui::Ui, rest: f32) {
         app.actions.push(Action::ToggleLyricsPanel);
     }
     let body = Rect::from_min_max(pos2(card.left(), header.bottom()), card.max);
-    // The expanded card: clamp(1rem, 8cqw, 2.25rem) sides and lyrics of
-    // clamp(2.2rem, 7.5cqw, 3.6rem), the line 26.7% down.
-    let w = body.width();
-    let side = (w * 0.08).clamp(16.0, 36.0);
-    let size = (w * 0.075).clamp(35.2, 57.6) * app.settings.lyrics_font_size as f32 / 100.0;
+    let (side, size) = card_metrics(body.width());
     let look = stage::Look {
-        font: size,
+        font: size * app.settings.lyrics_font_size as f32 / 100.0,
         pad_left: side,
         pad_right: side,
-        anchor: stage::Anchor::Top(body.height() * 0.267),
-        // A deep fade under the header, so the line above the sung one
-        // dissolves instead of being cut off by it.
-        mask: (6.0, 56.0),
+        // Spicy's compact card starts its words 24 px under the header; the
+        // 26.7% drop is its expanded card's, so a song that opens on the
+        // interlude dots no longer leaves a quarter of the card empty
+        // (ROADMAP 7.4).
+        anchor: stage::Anchor::Top(CARD_TOP),
+        // `mask-image` 8 px -> 28 px at top and bottom.
+        mask: (8.0, 28.0),
         minimal: false,
         wheel: false,
     };
@@ -4099,6 +4109,24 @@ fn cover_opens_immersive(app: &mut App, response: &egui::Response, art: bool, ca
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The Now Playing card takes Spicy's compact sizes: 6% of its width
+    /// for the sides (12 to 28) and the words (29.6 to 44.8).
+    #[test]
+    fn the_lyrics_card_uses_spicys_compact_sizes() {
+        let near = |w: f32, side: f32, size: f32| {
+            let (s, f) = card_metrics(w);
+            assert!(
+                (s - side).abs() < 1e-3 && (f - size).abs() < 1e-3,
+                "{w}: {s}, {f}"
+            );
+        };
+        near(360.0, 21.6, 29.6);
+        near(150.0, 12.0, 29.6);
+        near(600.0, 28.0, 36.0);
+        near(1000.0, 28.0, 44.8);
+        assert_eq!(CARD_TOP, 24.0);
+    }
 
     /// The Now Playing panel's corners step in as Spotify's do: the panel,
     /// then its cards and the cover, then row thumbnails (roadmap 7.20).
