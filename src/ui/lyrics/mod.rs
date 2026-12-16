@@ -341,11 +341,14 @@ fn lyrics_card(app: &mut App, ui: &mut egui::Ui, rest: f32) {
             .layout(Layout::right_to_left(Align::Center)),
     );
     buttons.spacing_mut().item_spacing.x = 4.0;
-    let fullscreen = view_control(
+    // Spicy's card opens its lyrics page here (`NPVCardExpand`, OpenPage):
+    // the Lyrics view, with Now Playing beside it. Full screen stays on `F`
+    // and the view's own controls.
+    let open_view = view_control(
         &mut buttons,
-        Icon::Expand,
+        Icon::PanelRightOpen,
         38.0,
-        &gettext(locale, "Full screen lyrics"),
+        &gettext(locale, "Lyrics view"),
     );
     let settings = view_control(
         &mut buttons,
@@ -354,8 +357,8 @@ fn lyrics_card(app: &mut App, ui: &mut egui::Ui, rest: f32) {
         &gettext(locale, "Lyrics settings"),
     );
     lyrics_settings_popup(app, &settings);
-    if fullscreen.clicked() {
-        app.actions.push(Action::SetLyricsFullscreen(true));
+    if open_view.clicked() {
+        app.actions.push(Action::ToggleLyricsPanel);
     }
     let body = Rect::from_min_max(pos2(card.left(), header.bottom()), card.max);
     // The expanded card: clamp(1rem, 8cqw, 2.25rem) sides and lyrics of

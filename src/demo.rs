@@ -9953,7 +9953,8 @@ mod tests {
     }
 
     /// The Now Playing panel's title links its album, as Spicy's NowBar
-    /// does (ROADMAP 7.2), and its artist line links the artist.
+    /// does (ROADMAP 7.2), its artist line links the artist, and its lyrics
+    /// card opens the Lyrics view.
     #[cfg(feature = "demo")]
     #[test]
     fn the_now_playing_title_and_artist_open_their_pages() {
@@ -10001,6 +10002,26 @@ mod tests {
             "the artist opens its page: {:?}",
             app.page()
         );
+        // The lyrics card's first button opens the Lyrics view, as Spicy's
+        // card opens its page, in place of full screen (ROADMAP 7.3).
+        let tree = accessible_frame(&ctx, &mut app, vec![]);
+        let open = tree
+            .nodes
+            .iter()
+            .find(|(_, node)| {
+                node.label() == Some("Lyrics view")
+                    && node.role() == Role::Button
+                    && node.bounds().is_some_and(|r| r.x0 > 800.0)
+            })
+            .expect("the lyrics card offers the Lyrics view")
+            .0;
+        accessible_frame(
+            &ctx,
+            &mut app,
+            vec![accessible_action(open, AccessibleAction::Click, None)],
+        );
+        assert!(app.show_lyrics_panel, "the Lyrics view opens");
+        assert!(app.lyrics_fullscreen.is_none(), "not full screen");
         app.backend.shutdown();
     }
 
