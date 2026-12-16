@@ -2433,6 +2433,17 @@ fn up_next_page(app: &mut App, ui: &mut egui::Ui, page: Rect) {
 }
 
 /// A borderless round button in the full-screen pill, lit while hovered.
+/// A view control held down eases to 95% over 140 ms on Spicy's ease-out,
+/// and back as it is let go (`GroupedViewControls.css`).
+const PILL_PRESSED: f32 = 0.95;
+const PILL_PRESS_S: f32 = 0.14;
+const PILL_PRESS_EASE: motion::Bezier = motion::Bezier(0.23, 1.0, 0.32, 1.0);
+
+/// A view control's scale, `held` 0..1 of the way into its press.
+fn pill_scale(held: f32) -> f32 {
+    1.0 - (1.0 - PILL_PRESSED) * PILL_PRESS_EASE.ease(held)
+}
+
 fn pill_control(ui: &mut egui::Ui, icon: Icon, tooltip: &str, on: bool) -> egui::Response {
     let (rect, response) = ui.allocate_exact_size(vec2(PILL_BUTTON, PILL_BUTTON), Sense::click());
     response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, tooltip));
@@ -2442,7 +2453,13 @@ fn pill_control(ui: &mut egui::Ui, icon: Icon, tooltip: &str, on: bool) -> egui:
     let pressed = ui
         .ctx()
         .animate_bool_with_time(response.id.with("on"), on, 0.2);
-    let radius = PILL_BUTTON / 2.0;
+    // Reduced motion keeps the control still, as Spicy's does.
+    let down = response.is_pointer_button_down_on() && !crate::motion::reduced(ui.ctx());
+    let held = ui
+        .ctx()
+        .animate_bool_with_time(response.id.with("press"), down, PILL_PRESS_S);
+    let scale = pill_scale(held);
+    let radius = PILL_BUTTON / 2.0 * scale;
     if lit > 0.0 && pressed < 1.0 {
         ui.painter().circle_filled(
             rect.center(),
@@ -2458,12 +2475,7 @@ fn pill_control(ui: &mut egui::Ui, icon: Icon, tooltip: &str, on: bool) -> egui:
         );
     }
     let color = Color32::WHITE.lerp_to_gamma(Color32::BLACK, pressed);
-    let press = if response.is_pointer_button_down_on() {
-        0.9
-    } else {
-        1.0
-    };
-    theme::paint_icon(ui, icon, rect, 16.0 * press, color);
+    theme::paint_icon(ui, icon, rect, 16.0 * scale, color);
     response
         .on_hover_text(tooltip)
         .on_hover_cursor(egui::CursorIcon::PointingHand)
@@ -3952,6 +3964,22 @@ fn cover_opens_immersive(app: &mut App, response: &egui::Response, art: bool, ca
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_held_view_control_eases_to_95_percent() {
+        assert_eq!(pill_scale(0.0), 1.0);
+        assert!((pill_scale(1.0) - PILL_PRESSED).abs() < 1e-4);
+        assert!(
+            pill_scale(0.3) < 0.962,
+            "Spicy's ease-out front-loads the press"
+        );
+        let mut last = 1.0;
+        for step in 1..=10 {
+            let scale = pill_scale(step as f32 / 10.0);
+            assert!(scale <= last, "it only shrinks as the press goes in");
+            last = scale;
+        }
+    }
 
     fn syllable(
         transliterated: Option<&str>,
