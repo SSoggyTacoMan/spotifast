@@ -114,7 +114,22 @@ jobs:
           fi
           echo "$bin" >> "$GITHUB_PATH"
       - name: Template and catalogues are current
+        id: check
         run: .github/scripts/update-translations.sh --check
+      # Few contributors have gettext 0.24, so a stale template comes back
+      # refreshed: download the artifact over assets/i18n and commit it.
+      - name: Refresh the template and catalogues
+        id: refresh
+        if: ${{ failure() && steps.check.conclusion == 'failure' }}
+        run: |
+          .github/scripts/update-translations.sh
+          git status --short -- assets/i18n
+      - uses: actions/upload-artifact@v7
+        if: ${{ failure() && steps.refresh.conclusion == 'success' }}
+        with:
+          name: refreshed-translations
+          path: assets/i18n/
+          if-no-files-found: error
 
   quality:
     name: quality

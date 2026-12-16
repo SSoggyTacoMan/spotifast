@@ -268,7 +268,8 @@ Pass a runtime and branch to use an existing installation, for example
 
 Translation changes also need `.github/scripts/update-translations.sh --check`,
 using GNU gettext tools with Rust support (0.24 or later); CI's `translations`
-job runs it. Run the script without `--check` when
+job runs it, and when it fails its `refreshed-translations` artifact holds the
+updated `assets/i18n` files to commit. Run the script without `--check` when
 translatable source strings change, and review any fuzzy or missing entries in
 the updated PO files. Normal Cargo builds compile the catalogs without gettext
 tools. See [Translating Spotifast](docs/_reference/translating.md) for language
