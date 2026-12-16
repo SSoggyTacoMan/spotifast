@@ -1951,7 +1951,8 @@ fn compact_page(
         pos2(page.right() - inset, art.bottom()),
     );
     let size = (bar * 0.3).clamp(24.0, 48.0);
-    song_text(app, ui, text, size, size * 0.6, Align::Min, true);
+    let picked = song_text(app, ui, text, size, size * 0.6, Align::Min, true);
+    app.actions.extend(picked);
     // Clear of the lyrics and Up Next switch in the corner.
     let dock_w = (w - inset * 2.0 - 140.0).clamp(280.0, 620.0);
     let dock_rect = Rect::from_min_max(
@@ -3369,7 +3370,7 @@ fn cover_gestures(
 }
 
 /// The song's name (weight 900 on desktop; the heaviest here) at 0.95 and
-/// the artists at 0.7.
+/// the artists at 0.7. Returns the page a click on either picked.
 fn song_text(
     app: &App,
     ui: &mut egui::Ui,
@@ -3378,11 +3379,9 @@ fn song_text(
     artists: f32,
     align: Align,
     centred: bool,
-) {
+) -> Option<Action> {
     let mut now_owned = None;
-    let Some(now) = app.frame_now_or_owned(&mut now_owned) else {
-        return;
-    };
+    let now = app.frame_now_or_owned(&mut now_owned)?;
     let layout = if centred {
         Layout::top_down(align)
             .with_main_align(Align::Center)
@@ -3402,15 +3401,14 @@ fn song_text(
         reduced,
     };
     let key = text.scope_id().with("song-text-swap");
-    let picked = song_swap(&mut text, key, now, reduced, |ui, song, by, live| {
+    song_swap(&mut text, key, now, reduced, |ui, song, by, live| {
         if centred {
             ui.vertical(|ui| song_lines(ui, now, song, by, live, &style))
                 .inner
         } else {
             song_lines(ui, now, song, by, live, &style)
         }
-    });
-    app.actions.extend(picked);
+    })
 }
 
 /// How a song's title and artist lines are set.
