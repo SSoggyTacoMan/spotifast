@@ -137,8 +137,24 @@ pub struct RemoteSnapshot {
     pub received_at: Instant,
 }
 
-/// Keep the chosen volume until a poll sent after its write completes can
-/// replace it. A cached snapshot or an in-flight poll cannot confirm a write.
+/// What a Web API playback snapshot says about Spotify DJ: its context
+/// URI and item type, and no item at all inside a DJ session, which is how
+/// the Web API shows a voice clip.
+fn web_api_dj(state: &PlaybackState) -> crate::dj::DjState {
+    let mut dj = crate::dj::DjState::of(&crate::dj::Signals {
+        context_uri: state
+            .context
+            .as_ref()
+            .map_or("", |context| context.uri.as_str()),
+        item_type: state.currently_playing_type.as_deref(),
+        ..crate::dj::Signals::default()
+    });
+    if dj.session && state.item.is_none() {
+        dj.speaking = true;
+    }
+    dj
+}
+
 /// The DJ state Connect pushed for `stored`'s device, if that is the
 /// device shown playing (`shown`, when the Web API names one).
 fn dj_for_device(
@@ -151,6 +167,8 @@ fn dj_for_device(
     }
 }
 
+/// Keep the chosen volume until a poll sent after its write completes can
+/// replace it. A cached snapshot or an in-flight poll cannot confirm a write.
 struct PendingRemoteVolume {
     percent: u8,
     device_id: Option<String>,
@@ -921,6 +939,10 @@ pub struct App {
     menu_picks: Vec<crate::mac_menu::MenuCommand>,
     /// Playback snapshot for the current frame, built once per redraw.
     frame_now: Option<NowPlaying>,
+    /// The last song a DJ session played on another device: the Web API
+    /// sends no item while the DJ speaks, and the player keeps showing it
+    /// instead of going blank. None outside a DJ session.
+    dj_last_song: Option<NowPlaying>,
     pub sign_in_url: Option<String>,
     /// The verified personal Web API application, when acceleration is ready.
     pub web_app: Option<String>,
@@ -1676,6 +1698,7 @@ impl App {
             #[cfg(test)]
             menu_picks: Vec::new(),
             frame_now: None,
+            dj_last_song: None,
             sign_in_url: None,
             web_app: None,
             shared_grant: false,
@@ -2207,7 +2230,12 @@ impl App {
             let is_local = device
                 .and_then(|device| device.id.as_deref())
                 .is_some_and(|id| Some(id) == self.local_device_id.as_deref());
-            !is_local && (remote.state.is_playing || remote.state.item.is_some())
+            // A paused DJ voice clip comes with no item, and still holds
+            // the session to resume.
+            !is_local
+                && (remote.state.is_playing
+                    || remote.state.item.is_some()
+                    || web_api_dj(&remote.state).session)
         })
     }
 
@@ -2651,6 +2679,108 @@ impl App {
             .requested_track_preview()
             .or_else(|| self.now_playing_live())
             .or_else(|| self.resume_preview());
+        self.keep_dj_last_song();
+    }
+
+    /// Keeps the song a remote DJ session shows through its voice clips,
+    /// and lets it go when the session ends.
+    fn keep_dj_last_song(&mut self) {
+        let dj = self.dj();
+        if !dj.session {
+            self.dj_last_song = None;
+            return;
+        }
+        if dj.speaking {
+            return;
+        }
+        if let Some(now) = self
+            .frame_now
+            .as_ref()
+            .filter(|now| !now.local && now.uri != crate::dj::DJ_CONTEXT_URI && !now.uri.is_empty())
+        {
+            self.dj_last_song = Some(now.clone());
+        }
+    }
+
+    /// Spotify DJ on the device playing elsewhere, from the Web API and
+    /// Connect together: a DJ context, an `unknown` item, or no item at all
+    /// inside a DJ session (the Web API's view of a voice clip), or what
+    /// Connect last pushed. Nothing while this computer plays: Phase A of
+    /// DJ support (ROADMAP 8.2) handles DJ on other devices only.
+    pub fn dj(&self) -> crate::dj::DjState {
+        if self.local.is_active() {
+            return crate::dj::DjState::default();
+        }
+        let pushed = self.remote_dj();
+        let Some(remote) = self.remote_fresh().filter(|remote| {
+            remote
+                .state
+                .device
+                .as_ref()
+                .and_then(|device| device.id.as_deref())
+                .is_none_or(|id| Some(id) != self.local_device_id.as_deref())
+        }) else {
+            return pushed;
+        };
+        let polled = web_api_dj(&remote.state);
+        crate::dj::DjState {
+            session: polled.session || pushed.session,
+            speaking: polled.speaking || pushed.speaking,
+        }
+    }
+
+    /// What a remote DJ session shows while the Web API sends no item: the
+    /// last song it played, its clock held where it stopped, or a "DJ speaking"
+    /// card when it has played none yet. None outside a DJ session.
+    fn dj_hold(
+        &self,
+        remote: &RemoteSnapshot,
+        playing: bool,
+        volume_percent: u8,
+    ) -> Option<NowPlaying> {
+        if !self.dj().session {
+            return None;
+        }
+        let device = remote.state.device.as_ref();
+        let mut now = self.dj_last_song.clone().unwrap_or_else(|| NowPlaying {
+            local: false,
+            device_name: None,
+            device_kind: None,
+            uri: crate::dj::DJ_CONTEXT_URI.to_owned(),
+            id: None,
+            title: gettext(self.locale, "DJ speaking").into_owned(),
+            artists: Vec::new(),
+            subtitle: String::new(),
+            album_name: String::new(),
+            album_id: None,
+            show_id: None,
+            art_url: None,
+            art_small: None,
+            duration_ms: 0,
+            position_ms: 0,
+            playing,
+            loading: false,
+            shuffle: self.shuffle_wanted,
+            repeat: RepeatMode::from_api(&remote.state.repeat_state),
+            volume_percent,
+            can_control: true,
+            can_set_volume: true,
+            is_episode: false,
+            resuming: false,
+        });
+        // The song's clock does not run while the DJ speaks over it.
+        now.local = false;
+        now.device_name = device.map(|device| device.name.clone());
+        now.device_kind = device.map(|device| device.kind.clone());
+        now.playing = playing;
+        now.loading = false;
+        now.repeat = RepeatMode::from_api(&remote.state.repeat_state);
+        now.volume_percent = volume_percent;
+        now.can_control = device.is_none_or(|device| !device.is_restricted || self.local_ready);
+        now.can_set_volume = device.is_none_or(|device| {
+            (!device.is_restricted || self.local_ready) && device.supports_volume != Some(false)
+        });
+        Some(now)
     }
 
     /// Keep the player bar on the same requested song as the playlist marker
@@ -2763,11 +2893,19 @@ impl App {
         {
             return None;
         }
-        let item = remote.state.item.as_ref()?;
         let device = remote.state.device.as_ref();
         let playing = match self.optimistic_playing {
             Some((playing, at)) if at.elapsed() < PLAYBACK_HOLD => playing,
             _ => remote.state.is_playing,
+        };
+        let Some(item) = remote.state.item.as_ref() else {
+            let volume = match &self.pending_remote_volume {
+                Some(pending) if pending.may_be_on(device) => pending.percent,
+                _ => device
+                    .and_then(|device| device.volume_percent)
+                    .unwrap_or(50),
+            };
+            return self.dj_hold(remote, playing, volume);
         };
         let position = match self.pending_remote_position {
             Some((position, at)) if at.elapsed() < OPTIMISTIC_HOLD => position,
@@ -17251,6 +17389,63 @@ mod tests {
             DjState::default()
         );
         assert_eq!(dj_for_device(None, Some("phone")), DjState::default());
+    }
+
+    /// While the DJ speaks on another device, the Web API sends a DJ context
+    /// with no item: the player keeps a "DJ speaking" card, or the DJ's last
+    /// song once it has played one, instead of going blank.
+    #[test]
+    fn a_remote_dj_voice_clip_holds_the_player() {
+        use crate::dj::{DJ_CONTEXT_URI, DjState};
+        // #given the DJ speaking on a phone before it has played a song
+        let mut app = headless_app();
+        app.remote = Some(RemoteSnapshot {
+            state: PlaybackState {
+                context: Some(crate::api::models::Context {
+                    uri: DJ_CONTEXT_URI.into(),
+                    ..Default::default()
+                }),
+                is_playing: true,
+                ..Default::default()
+            },
+            received_at: Instant::now(),
+        });
+
+        // #then the session counts as speaking and the card holds the bar
+        assert_eq!(
+            app.dj(),
+            DjState {
+                session: true,
+                speaking: true,
+            }
+        );
+        assert!(app.remote_elsewhere().is_some());
+        let held = app.now_playing_live().expect("a DJ card");
+        assert_eq!(held.title, "DJ speaking");
+        assert_eq!(held.uri, DJ_CONTEXT_URI);
+
+        // #when the DJ has played a song before this clip
+        let mut song = held.clone();
+        song.uri = "spotify:track:song".into();
+        song.title = "Song".into();
+        song.position_ms = 42_000;
+        app.dj_last_song = Some(song);
+
+        // #then that song stays, its clock held where the clip began
+        let held = app.now_playing_live().expect("the last song");
+        assert_eq!(held.uri, "spotify:track:song");
+        assert_eq!(held.position_ms, 42_000);
+
+        // #when the phone leaves the DJ
+        app.remote.as_mut().expect("a snapshot").state.context =
+            Some(crate::api::models::Context {
+                uri: "spotify:playlist:other".into(),
+                ..Default::default()
+            });
+
+        // #then nothing is held
+        assert_eq!(app.dj(), DjState::default());
+        assert!(app.now_playing_live().is_none());
     }
 
     use super::*;

@@ -61,9 +61,17 @@ enum Missing {
     None,
     Instrumental,
     Episode,
+    /// Spotify DJ is speaking: its voice clips have no lyrics.
+    Dj,
 }
 
 fn shown_lyrics(app: &App) -> Result<Arc<Lyrics>, Missing> {
+    // Before anything else: while the DJ speaks the player holds the last
+    // song, whose lyrics are still loaded, and they must not show over the
+    // voice (ROADMAP 8.4). A DJ-set song shows its lyrics as any song does.
+    if app.dj().speaking {
+        return Err(Missing::Dj);
+    }
     // The frame cache first: the common case, without cloning NowPlaying.
     let mut slot = None;
     let now = app.frame_now_or_owned(&mut slot);
@@ -165,6 +173,13 @@ fn missing(app: &mut App, ui: &mut egui::Ui, why: Missing) {
             Icon::Music,
             &gettext(locale, "Instrumental"),
             &gettext(locale, "No timed lyrics for this track."),
+        ),
+        Missing::Dj => widgets::empty_state(
+            ui,
+            &palette,
+            Icon::Mic,
+            &gettext(locale, "DJ speaking"),
+            &gettext(locale, "Lyrics aren't available with the DJ"),
         ),
         Missing::Episode => widgets::empty_state(
             ui,
@@ -1579,7 +1594,9 @@ fn fullscreen_page(app: &mut App, ui: &mut egui::Ui, rect: Rect) {
     let top = theme::titlebar_inset(ui.ctx());
     let page = Rect::from_min_max(pos2(rect.left(), rect.top() + top), rect.max);
     let (w, h) = (page.width(), page.height());
-    let words = matches!(&app.lyrics, Loadable::Loaded(Some(lyrics)) if !lyrics.instrumental && !lyrics.lines.is_empty());
+    // No words while the DJ speaks over the last song (`shown_lyrics`).
+    let words = !app.dj().speaking
+        && matches!(&app.lyrics, Loadable::Loaded(Some(lyrics)) if !lyrics.instrumental && !lyrics.lines.is_empty());
     let queue = app.show_queue_panel;
     // Below 1000 points the two halves are too narrow; compact is the only
     // layout that fits.
