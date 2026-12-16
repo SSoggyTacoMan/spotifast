@@ -278,10 +278,10 @@ impl Row {
     /// Keeps this frame's hovered control for the next.
     pub(crate) fn end(self, ctx: &egui::Context) {
         ctx.data_mut(|data| match self.now_hovered {
-            Some(key) => data.insert_temp(self.id, key),
-            None => {
-                data.remove::<Id>(self.id);
+            Some(key) => {
+                data.insert_temp(self.id, key);
             }
+            None => data.remove::<Id>(self.id),
         });
     }
 }
@@ -394,7 +394,7 @@ mod tests {
     /// hovered, all show in full.
     #[test]
     fn hovering_one_control_dims_its_siblings_to_half() {
-        let (play, next) = (Id::new("play"), Id::new("next"));
+        let (play, next) = (Id::unique("play"), Id::unique("next"));
         assert_eq!(sibling_opacity(None, play), 1.0);
         assert_eq!(sibling_opacity(Some(play), play), 1.0);
         assert_eq!(sibling_opacity(Some(play), next), 0.5);
