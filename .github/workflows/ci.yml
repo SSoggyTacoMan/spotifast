@@ -39,6 +39,9 @@ jobs:
       - name: Policy check regressions
         if: ${{ !cancelled() }}
         run: python3 .github/scripts/test-policy-checks.py
+      - name: Translation updater regressions
+        if: ${{ !cancelled() }}
+        run: python3 .github/scripts/test-update-translations.py
       # Pull requests only: the maintainer's own commits on main are not
       # checked. The label is read when the job runs, so after adding
       # setting-approved, re-run this job.
@@ -81,6 +84,37 @@ jobs:
           --event "${{ github.event_name }}"
           --pr "${{ github.event.pull_request.number }}"
           --before "${{ github.event.before }}" --after "${{ github.sha }}"
+
+  # The template must match what xgettext extracts from the sources listed in
+  # assets/i18n/POTFILES, and every catalogue must pass msgfmt's checks.
+  # xgettext reads Rust from GNU gettext 0.24 on, newer than Ubuntu's, so the
+  # job takes gettext from the runner's Homebrew. Normal builds need none.
+  translations:
+    name: translations
+    needs: scope
+    if: needs.scope.outputs.code == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - name: GNU gettext with Rust support
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: "1"
+          HOMEBREW_NO_INSTALL_CLEANUP: "1"
+        run: |
+          eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"
+          brew install gettext
+          bin="$(brew --prefix gettext)/bin"
+          version=$("$bin/xgettext" --version | head -n1 | grep -oE '[0-9]+(\.[0-9]+)+$')
+          echo "xgettext $version"
+          if [ "$(printf '0.24\n%s\n' "$version" | sort -V | head -n1)" != 0.24 ]; then
+            echo "::error::xgettext $version cannot read Rust; 0.24 or later is needed"
+            exit 1
+          fi
+          echo "$bin" >> "$GITHUB_PATH"
+      - name: Template and catalogues are current
+        run: .github/scripts/update-translations.sh --check
 
   quality:
     name: quality

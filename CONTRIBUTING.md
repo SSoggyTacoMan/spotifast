@@ -227,6 +227,8 @@ Run the same checks CI runs before submitting:
 python3 .github/scripts/check-dependency-sources.py
 python3 .github/scripts/check-review-evidence.py
 python3 .github/scripts/check-new-settings.py --base origin/main
+python3 .github/scripts/test-policy-checks.py
+python3 .github/scripts/test-update-translations.py
 python3 packaging/test-launchers.py
 cargo fmt --all --check
 cargo clippy --locked --all-targets -- -D warnings
@@ -265,7 +267,8 @@ Pass a runtime and branch to use an existing installation, for example
 `packaging/flatpak/test-state.sh org.kde.Platform 6.9`.
 
 Translation changes also need `.github/scripts/update-translations.sh --check`,
-using GNU gettext tools with Rust support. Run the script without `--check` when
+using GNU gettext tools with Rust support (0.24 or later); CI's `translations`
+job runs it. Run the script without `--check` when
 translatable source strings change, and review any fuzzy or missing entries in
 the updated PO files. Normal Cargo builds compile the catalogs without gettext
 tools. See [Translating Spotifast](docs/_reference/translating.md) for language
