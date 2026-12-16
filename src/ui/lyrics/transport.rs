@@ -1,15 +1,18 @@
-//! Motion for the transport buttons: a held button shrinks, and letting go
-//! plays a short bounce back to size (Spicy Lyrics' `pressAnimation`), and a
-//! skip nudges its arrows the way they point and brings them home, so a
-//! click reads as having been taken before the song changes. Taps during a
-//! nudge queue at most one more. Reduced motion turns both off. The nudge
-//! comes from BitChord's `PlayerSkipMotion.kt`.
+//! Motion for the transport buttons, after Spicy Lyrics: a held button
+//! shrinks, and letting go plays a short bounce back to size (desktop's
+//! `pressAnimation`); play and pause morph into each other, each half of
+//! the triangle becoming a bar, and a skip moves its triangles on
+//! (Mobile's `PlayPauseGlyph` and `SkipGlyph`, drawn by [`super::glyph`]).
+//! Taps during a skip queue at most one more. Reduced motion turns all of
+//! it off, and the buttons show their plain glyphs.
 
 use std::time::Duration;
 
 use egui::emath::TSTransform;
-use egui::{Id, Response, Ui, vec2};
+use egui::layers::ShapeIdx;
+use egui::{Color32, Id, LayerId, Rect, Response, Shape, Ui};
 
+use super::glyph;
 use super::motion::Bezier;
 
 /// How small a held button gets: Spicy's `--ShrinkScale`.
@@ -32,10 +35,26 @@ const BOUNCE: [(f32, f32); 7] = [
     (0.438, -0.01),
     (0.528, 0.0),
 ];
-/// How long one skip nudge takes, out and home.
-const NUDGE_S: f64 = 0.6;
-/// How far, in points, a nudge carries the arrows.
-const NUDGE: f32 = 3.0;
+/// Compose's `FastOutSlowInEasing`, which the morph and the skip use.
+const FAST_OUT_SLOW_IN: Bezier = Bezier(0.4, 0.0, 0.2, 1.0);
+/// How long play takes to become pause, or back.
+const MORPH_S: f32 = 0.26;
+/// How long one skip's triangles take to move on.
+const SKIP_S: f64 = 0.42;
+
+/// Draws a glyph between rest states into the icon's box, with its tint.
+type Redraw = Box<dyn FnOnce(Rect, Color32) -> Vec<Shape>>;
+
+/// What a transport button's glyph does besides the press.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) enum Glyph {
+    /// Nothing more.
+    Plain,
+    /// Moves its triangles on when clicked; `forward` for Next.
+    Skip { forward: bool },
+    /// Morphs between play and pause; `playing` shows pause.
+    PlayPause { playing: bool },
+}
 
 /// One button's motion between frames.
 #[derive(Clone, Copy, Default)]
@@ -46,8 +65,10 @@ struct State {
     released_at: Option<f64>,
     /// The size drawn last frame.
     scale: f32,
-    nudge_since: Option<f64>,
+    skip_since: Option<f64>,
     queued: bool,
+    /// How far from play to pause, unwarped, and when it last moved.
+    morph: Option<(f32, f64)>,
 }
 
 /// The size `held` seconds into a hold that began at `from`.
@@ -73,29 +94,33 @@ pub(crate) fn bounce(since: f32) -> f32 {
     1.0
 }
 
-/// How far along its run a nudge is at `t`, 0 to 1 of [`NUDGE_S`]: out
-/// quickly, home slowly, at rest at both ends.
-pub(crate) fn nudge(t: f32) -> f32 {
-    let t = t.clamp(0.0, 1.0);
-    let eased = 1.0 - (1.0 - t).powi(2);
-    (std::f32::consts::PI * eased).sin().max(0.0)
+/// The morph's unwarped progress `elapsed` seconds on from `from` toward
+/// `target` (0 play, 1 pause). Turning back part way starts from where it
+/// is, rather than from the other end.
+pub(crate) fn morph_toward(from: f32, target: f32, elapsed: f32) -> f32 {
+    let step = elapsed.max(0.0) / MORPH_S;
+    if target > from {
+        (from + step).min(target)
+    } else {
+        (from - step).max(target)
+    }
 }
 
-/// Draws a transport button with `draw` and moves what it drew: dipped
-/// while held, and for a skip (`direction` −1 back, +1 forward) nudged after
-/// a click. Returns `draw`'s response.
+/// Draws a transport button with `draw` and moves what it drew: shrunk
+/// while held and bouncing back after, and its glyph as `glyph` says.
+/// Returns `draw`'s response.
 pub(crate) fn animated(
     ui: &mut Ui,
     key: Id,
     reduced: bool,
-    direction: Option<f32>,
+    glyph: Glyph,
     draw: impl FnOnce(&mut Ui) -> Response,
 ) -> Response {
     let layer = ui.layer_id();
     let start = ui.ctx().graphics(|graphics| {
         graphics
             .get(layer)
-            .map_or(egui::layers::ShapeIdx(0), egui::layers::PaintList::next_idx)
+            .map_or(ShapeIdx(0), egui::layers::PaintList::next_idx)
     });
     let response = draw(ui);
     if reduced {
@@ -127,25 +152,61 @@ pub(crate) fn animated(
     }
     let scale = state.scale;
 
-    if direction.is_some() && response.clicked() {
-        if state.nudge_since.is_some() {
-            state.queued = true;
-        } else {
-            state.nudge_since = Some(now);
+    // Between rest states the glyph is drawn here, in place of the icon.
+    let mut redraw: Option<Redraw> = None;
+    match glyph {
+        Glyph::Plain => {}
+        Glyph::Skip { forward } => {
+            if response.clicked() {
+                if state.skip_since.is_some() {
+                    state.queued = true;
+                } else {
+                    state.skip_since = Some(now);
+                }
+            }
+            if let Some(since) = state.skip_since {
+                let t = (now - since) / SKIP_S;
+                if t >= 1.0 {
+                    state.skip_since = state.queued.then_some(now);
+                    state.queued = false;
+                } else {
+                    let progress = FAST_OUT_SLOW_IN.ease(t as f32);
+                    redraw = Some(Box::new(move |square, tint| {
+                        glyph::skip_shapes(square, progress, forward, tint)
+                    }));
+                }
+            }
+        }
+        Glyph::PlayPause { playing } => {
+            let target = if playing { 1.0 } else { 0.0 };
+            // First seen: at rest on what it shows.
+            let (from, at) = state.morph.unwrap_or((target, now));
+            let progress = morph_toward(from, target, (now - at) as f32);
+            state.morph = Some((progress, now));
+            if progress != target {
+                let pause = FAST_OUT_SLOW_IN.ease(progress);
+                redraw = Some(Box::new(move |icon, tint| {
+                    // The icon drawn is the target's; the morph's box is
+                    // the grid square before the play glyph's optical shift.
+                    let size = icon.width();
+                    let shift =
+                        crate::theme::play_glyph_offset(crate::theme::Icon::PlayFilled, size);
+                    let square = if playing {
+                        icon
+                    } else {
+                        icon.translate(-shift)
+                    };
+                    glyph::play_pause_shapes(square.translate(shift * (1.0 - pause)), pause, tint)
+                }));
+            }
         }
     }
-    let mut shift = 0.0;
-    if let Some(since) = state.nudge_since {
-        let t = ((now - since) / NUDGE_S) as f32;
-        if t >= 1.0 {
-            state.nudge_since = state.queued.then_some(now);
-            state.queued = false;
-        } else {
-            shift = direction.unwrap_or(0.0) * NUDGE * nudge(t);
-        }
-    }
-    let moving = held || state.released_at.is_some() || state.nudge_since.is_some();
+
+    let moving = held || state.released_at.is_some() || redraw.is_some();
     ui.data_mut(|data| data.insert_temp(key, state));
+    if let Some(shapes) = redraw {
+        redraw_icon(ui.ctx(), layer, start, shapes);
+    }
     if !moving {
         return response;
     }
@@ -153,7 +214,7 @@ pub(crate) fn animated(
     ui.ctx()
         .request_repaint_after(Duration::from_secs_f32(1.0 / 60.0));
     let centre = response.rect.center();
-    let transform = TSTransform::from_translation(centre.to_vec2() + vec2(shift, 0.0))
+    let transform = TSTransform::from_translation(centre.to_vec2())
         * TSTransform::from_scaling(scale)
         * TSTransform::from_translation(-centre.to_vec2());
     ui.ctx().graphics_mut(|graphics| {
@@ -164,21 +225,45 @@ pub(crate) fn animated(
     response
 }
 
+/// Swaps the icon a button painted, its last textured shape since
+/// `start`, for `shapes` drawn in the icon's box with its tint. Nothing
+/// changes while the icon's picture is still loading.
+fn redraw_icon(ctx: &egui::Context, layer: LayerId, start: ShapeIdx, shapes: Redraw) {
+    ctx.graphics_mut(|graphics| {
+        let list = graphics.entry(layer);
+        let found = list
+            .all_entries()
+            .enumerate()
+            .skip(start.0)
+            .filter_map(|(index, clipped)| match &clipped.shape {
+                Shape::Rect(rect)
+                    if rect.brush.as_ref().is_some_and(|brush| {
+                        brush.fill_texture_id != egui::TextureId::default()
+                    }) =>
+                {
+                    Some((index, clipped.clip_rect, rect.rect, rect.fill))
+                }
+                Shape::Mesh(mesh) if mesh.texture_id != egui::TextureId::default() => mesh
+                    .vertices
+                    .first()
+                    .map(|vertex| (index, clipped.clip_rect, mesh.calc_bounds(), vertex.color)),
+                _ => None,
+            })
+            .last();
+        let Some((index, clip, icon, tint)) = found else {
+            return;
+        };
+        if icon.width() <= 0.0 {
+            return;
+        }
+        list.reset_shape(ShapeIdx(index));
+        list.extend(clip, shapes(icon, tint));
+    });
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn a_nudge_goes_out_and_comes_home() {
-        assert_eq!(nudge(0.0), 0.0);
-        assert!(nudge(1.0).abs() < 1e-6);
-        let peak = (0..=100)
-            .map(|i| i as f32 / 100.0)
-            .max_by(|a, b| nudge(*a).total_cmp(&nudge(*b)))
-            .unwrap();
-        assert!(peak < 0.5, "out quicker than home: peak at {peak}");
-        assert!((0..=100).all(|i| (0.0..=1.0).contains(&nudge(i as f32 / 100.0))));
-    }
 
     /// Spicy's press: 0.9 after 175 ms of holding, eased at both ends.
     #[test]
@@ -213,5 +298,25 @@ mod tests {
         let peak = samples.iter().copied().fold(0.0_f32, f32::max);
         assert!((peak - 1.032).abs() < 1e-3, "overshoots once to {peak}");
         assert!(samples.iter().all(|size| (0.8999..=1.0321).contains(size)));
+    }
+
+    /// The morph runs 260 ms either way, and turning back part way starts
+    /// from where it is.
+    #[test]
+    fn the_morph_takes_260_ms_and_turns_back_from_where_it_is() {
+        assert_eq!(morph_toward(0.0, 1.0, 0.0), 0.0);
+        assert!((morph_toward(0.0, 1.0, 0.13) - 0.5).abs() < 1e-5);
+        assert_eq!(morph_toward(0.0, 1.0, MORPH_S), 1.0);
+        assert_eq!(
+            morph_toward(0.0, 1.0, 5.0),
+            1.0,
+            "a long gap lands on the end"
+        );
+        assert!((morph_toward(0.5, 0.0, 0.065) - 0.25).abs() < 1e-5);
+        assert_eq!(morph_toward(1.0, 1.0, 0.1), 1.0, "at rest it stays");
+        assert_eq!(morph_toward(0.3, 1.0, -1.0), 0.3, "time never runs back");
+        // The eased curve ends where it starts and stops.
+        assert_eq!(FAST_OUT_SLOW_IN.ease(0.0), 0.0);
+        assert_eq!(FAST_OUT_SLOW_IN.ease(1.0), 1.0);
     }
 }

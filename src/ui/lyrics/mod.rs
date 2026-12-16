@@ -21,6 +21,7 @@ mod bloom;
 mod canvas_cover;
 mod clock;
 pub(crate) mod glide;
+mod glyph;
 mod gpu;
 #[cfg(any(debug_assertions, feature = "demo"))]
 mod hud;
@@ -2743,7 +2744,7 @@ fn dock_controls(app: &mut App, ui: &mut egui::Ui, rect: Rect) {
         &mut button(ui, at(0.5 - slot), skip),
         egui::Id::unique("dock-previous"),
         reduced,
-        Some(-1.0),
+        transport::Glyph::Skip { forward: false },
         |ui| {
             theme::icon_button(
                 ui,
@@ -2769,7 +2770,7 @@ fn dock_controls(app: &mut App, ui: &mut egui::Ui, rect: Rect) {
         &mut button(ui, at(0.5), play),
         egui::Id::unique("dock-play"),
         reduced,
-        None,
+        transport::Glyph::PlayPause { playing },
         |ui| theme::icon_button(ui, icon, play, white, white, &tip),
     )
     .clicked()
@@ -2780,7 +2781,7 @@ fn dock_controls(app: &mut App, ui: &mut egui::Ui, rect: Rect) {
         &mut button(ui, at(0.5 + slot), skip),
         egui::Id::unique("dock-next"),
         reduced,
-        Some(1.0),
+        transport::Glyph::Skip { forward: true },
         |ui| {
             theme::icon_button(
                 ui,
