@@ -6477,10 +6477,10 @@ impl App {
                 MenuCommand::VolumeDown => (Action::VolumeBy(-5), false),
                 MenuCommand::ToggleMute => (Action::ToggleMute, false),
                 MenuCommand::CheckForUpdates => (Action::CheckForUpdates, false),
-                MenuCommand::OpenRepo => (
-                    Action::OpenUrl("https://github.com/crmne/spotifast".into()),
-                    false,
-                ),
+                // This fork's repository, as About's Source code opens.
+                MenuCommand::OpenRepo => {
+                    (Action::OpenUrl(env!("CARGO_PKG_REPOSITORY").into()), false)
+                }
                 MenuCommand::Home => (Action::Open(Page::Home), true),
                 MenuCommand::Search => (Action::FocusSearch, true),
                 MenuCommand::LikedSongs => (Action::Open(Page::LikedSongs), true),
@@ -27953,6 +27953,26 @@ mod tests {
         assert!(app.menu_picks.is_empty(), "the tick read it");
         assert_eq!(answer, Headless::Show);
         assert!(matches!(app.page(), Page::Settings));
+    }
+
+    /// Help > Spotifast on GitHub opens this fork's repository, the page
+    /// About's Source code opens too (both read Cargo's `repository`), and
+    /// never upstream's.
+    #[test]
+    fn the_help_menu_opens_the_fork_repository() {
+        use crate::mac_menu::MenuCommand;
+        const FORK: &str = "https://github.com/SSoggyTacoMan/spotifast";
+        assert_eq!(env!("CARGO_PKG_REPOSITORY"), FORK);
+        let mut app = headless_app();
+        let ctx = egui::Context::default();
+        app.actions.clear();
+        app.menu_picks = vec![MenuCommand::OpenRepo];
+        app.handle_app_menu(&ctx);
+        assert!(
+            matches!(app.actions.as_slice(), [Action::OpenUrl(url)] if url == FORK),
+            "{:?}",
+            app.actions
+        );
     }
 
     /// Quit wins over everything, a switch between the main window and the

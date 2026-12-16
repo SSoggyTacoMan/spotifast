@@ -4591,6 +4591,63 @@ mod tests {
         app.backend.shutdown();
     }
 
+    /// The magnifier in the global search submits what was typed, the way
+    /// Enter does: the Search page opens for the query and the list under
+    /// the field closes. A blank query leaves it a plain icon.
+    #[test]
+    fn the_global_search_magnifier_submits_the_query() {
+        use egui::accesskit::{Action as AccessibleAction, Role};
+        let (ctx, mut app) = accessible_app("global-search-magnifier");
+        app.open(Page::Home);
+        app.search.query.clear();
+        accessible_frame(&ctx, &mut app, vec![]);
+        let magnifier = |tree: &egui::accesskit::TreeUpdate| {
+            let field = tree
+                .nodes
+                .iter()
+                .find(|(_, node)| {
+                    node.label() == Some("What do you want to play?")
+                        && node.role() == Role::TextInput
+                })
+                .and_then(|(_, node)| node.bounds())
+                .expect("the global search field");
+            tree.nodes
+                .iter()
+                .find(|(_, node)| {
+                    node.label() == Some("Search")
+                        && node.role() == Role::Button
+                        && node.bounds().is_some_and(|bounds| {
+                            bounds.x1 <= field.x0 + 1.0
+                                && bounds.y0 < field.y1
+                                && bounds.y1 > field.y0
+                        })
+                })
+                .map(|(id, _)| *id)
+        };
+        let tree = accessible_frame(&ctx, &mut app, vec![]);
+        assert!(magnifier(&tree).is_none(), "a blank query submits nothing");
+
+        let id = egui::Id::unique("global-search");
+        ctx.memory_mut(|memory| memory.request_focus(id));
+        accessible_frame(&ctx, &mut app, vec![]);
+        accessible_frame(&ctx, &mut app, vec![egui::Event::Text("Rework".into())]);
+        let tree = accessible_frame(&ctx, &mut app, vec![]);
+        assert_eq!(app.search.query, "Rework");
+        assert!(matches!(app.page(), Page::Home));
+        assert!(crate::ui::search_dropdown::DropdownState::load(&ctx).open);
+        let button = magnifier(&tree).expect("the magnifier is a Search button");
+        accessible_frame(
+            &ctx,
+            &mut app,
+            vec![accessible_action(button, AccessibleAction::Click, None)],
+        );
+        accessible_frame(&ctx, &mut app, vec![]);
+        assert!(matches!(app.page(), Page::Search));
+        assert_eq!(app.search.committed, "Rework");
+        assert!(!crate::ui::search_dropdown::DropdownState::load(&ctx).open);
+        app.backend.shutdown();
+    }
+
     /// Clicking the field drops recent searches under it, and a row opens
     /// the Search page for that query. Cmd+F does the same without leaving
     /// the page.

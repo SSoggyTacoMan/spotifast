@@ -983,8 +983,10 @@ fn native_options(
             let viewport = viewport
                 // macOS: no title bar strip above the app. The content runs to
                 // the top edge and the traffic lights float over it, the way
-                // every other music player on the platform looks; the interface
-                // leaves room for them with `theme::titlebar_inset`.
+                // every other music player on the platform looks. The shell
+                // centres them in the top bar's row each frame
+                // (`ui::traffic_light_row`); pages drawn edge to edge leave
+                // AppKit's strip free with `theme::titlebar_inset`.
                 .with_fullsize_content_view(true)
                 .with_titlebar_shown(false)
                 .with_title_shown(false)
@@ -1441,6 +1443,13 @@ impl Shell {
             }
         }
         app.background_frame(ctx);
+        // AppKit puts the traffic lights back in its own layout passes
+        // (resizing, zooming, leaving full screen), so they are aligned
+        // every frame; it does nothing once they are in place, and off
+        // macOS.
+        if let Some(row) = spotifast::ui::traffic_light_row(app, ctx) {
+            fastframe_titlebar::align_traffic_lights(frame, ctx, row);
+        }
         #[cfg(windows)]
         self.thumbbar
             .sync(app.thumb_state(ctx.system_theme() != Some(egui::Theme::Light)));
