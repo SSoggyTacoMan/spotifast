@@ -61,9 +61,17 @@ enum Missing {
     None,
     Instrumental,
     Episode,
+    /// Spotify DJ is speaking: its voice clips have no lyrics.
+    Dj,
 }
 
 fn shown_lyrics(app: &App) -> Result<Arc<Lyrics>, Missing> {
+    // Before anything else: while the DJ speaks the player holds the last
+    // song, whose lyrics are still loaded, and they must not show over the
+    // voice (ROADMAP 8.4). A DJ-set song shows its lyrics as any song does.
+    if app.dj().speaking {
+        return Err(Missing::Dj);
+    }
     // The frame cache first: the common case, without cloning NowPlaying.
     let mut slot = None;
     let now = app.frame_now_or_owned(&mut slot);
@@ -165,6 +173,13 @@ fn missing(app: &mut App, ui: &mut egui::Ui, why: Missing) {
             Icon::Music,
             &gettext(locale, "Instrumental"),
             &gettext(locale, "No timed lyrics for this track."),
+        ),
+        Missing::Dj => widgets::empty_state(
+            ui,
+            &palette,
+            Icon::Mic,
+            &gettext(locale, "DJ speaking"),
+            &gettext(locale, "Lyrics aren't available with the DJ"),
         ),
         Missing::Episode => widgets::empty_state(
             ui,
@@ -857,17 +872,21 @@ fn panel_header(app: &mut App, ui: &mut egui::Ui, palette: &theme::Palette, card
                     &gettext(locale, "More"),
                 );
                 let context = app.editable_context_playlist();
+                // No lyrics to resync while the DJ speaks (`shown_lyrics`).
+                let speaking = app.dj().speaking;
                 fastframe_ui::Menu::new().show(&more, |menu| {
                     widgets::item_menu(menu, app, &item, context.as_ref(), None);
                     widgets::menu_separator(menu, palette);
                     // Spicy's resync: fetch the lyrics again, for when the
                     // timing looks off.
-                    if widgets::menu_item(
-                        menu,
-                        palette,
-                        Some(Icon::Refresh),
-                        &gettext(locale, "Resync lyrics"),
-                    ) {
+                    if !speaking
+                        && widgets::menu_item(
+                            menu,
+                            palette,
+                            Some(Icon::Refresh),
+                            &gettext(locale, "Resync lyrics"),
+                        )
+                    {
                         app.actions.push(Action::RetryLyrics);
                     }
                     widgets::menu_separator(menu, palette);
@@ -954,6 +973,10 @@ fn sleep_timer_menu(app: &mut App, ui: &mut fastframe_ui::MenuUi<'_>, palette: &
 /// How long the rest of the queue plays, Queue Time's sum of what is left of
 /// the playing song and every song after it.
 fn queue_time_left(app: &App, now: &crate::app::NowPlaying) -> Option<u64> {
+    // The held song does not play down while the DJ speaks over it.
+    if app.dj().speaking {
+        return None;
+    }
     let queue = app.queue.get()?;
     let rest = u64::from(now.duration_ms.saturating_sub(now.position_ms));
     let after: u64 = queue
@@ -980,8 +1003,12 @@ struct PeekEntry {
     image: Option<String>,
 }
 
-/// The song queued next, if any.
+/// The song queued next, if any. None while the DJ speaks: what it plays
+/// next is its own choice, and the queue it reports then is stale.
 fn next_up_entry(app: &App) -> Option<PeekEntry> {
+    if app.dj().speaking {
+        return None;
+    }
     let queue = app.queue.get()?;
     // The first future entry, even a queued copy of the playing song: that
     // copy is what plays next, and starting it removes only that occurrence.
@@ -1029,6 +1056,12 @@ fn next_up_peek(app: &mut App, ui: &mut egui::Ui, body: Rect, inset: f32) {
     };
     let next = next_up_entry(app);
     let key = next_up_key();
+    if app.dj().speaking {
+        // Speech drops the card at once, rather than fading out a song the
+        // DJ may not play.
+        ui.ctx().data_mut(|d| d.insert_temp(key, None::<PeekEntry>));
+        return;
+    }
     // Held while the card fades out, so an emptying queue does not blink it.
     let mut held: Option<PeekEntry> = ui.ctx().data(|d| d.get_temp(key));
     if let Some(next) = &next {
@@ -1347,12 +1380,16 @@ fn artist_card(
         return;
     };
     let uri = format!("spotify:artist:{id}");
+    // While the DJ speaks the card keeps what it has and asks for nothing,
+    // as Spicy Lyrics does over a voice clip.
+    let speaking = app.dj().speaking;
     let picture = app
         .known_artist(&id)
         .or_else(|| app.artist_pages.get(&id).and_then(|page| page.artist.get()))
         .and_then(|artist| crate::api::models::pick_image(&artist.images, 640))
         .map(str::to_owned);
-    if picture.is_none()
+    if !speaking
+        && picture.is_none()
         && app
             .artist_pages
             .get(&id)
@@ -1361,7 +1398,7 @@ fn artist_card(
         app.actions.push(Action::RequestArtist(id.clone()));
     }
     let listeners = app.play_counts.get(&uri).copied();
-    if listeners.is_none() {
+    if !speaking && listeners.is_none() {
         app.actions.push(Action::RequestPlayCounts(uri.clone()));
     }
     let width = ui.available_width();
@@ -1687,7 +1724,9 @@ fn fullscreen_page(app: &mut App, ui: &mut egui::Ui, rect: Rect) {
     let top = theme::titlebar_inset(ui.ctx());
     let page = Rect::from_min_max(pos2(rect.left(), rect.top() + top), rect.max);
     let (w, h) = (page.width(), page.height());
-    let words = matches!(&app.lyrics, Loadable::Loaded(Some(lyrics)) if !lyrics.instrumental && !lyrics.lines.is_empty());
+    // No words while the DJ speaks over the last song (`shown_lyrics`).
+    let words = !app.dj().speaking
+        && matches!(&app.lyrics, Loadable::Loaded(Some(lyrics)) if !lyrics.instrumental && !lyrics.lines.is_empty());
     let queue = app.show_queue_panel;
     // Below 1000 points the two halves are too narrow; compact is the only
     // layout that fits.
@@ -2421,7 +2460,11 @@ fn up_next_page(app: &mut App, ui: &mut egui::Ui, page: Rect) {
         }
         theme::text(
             &mut ui,
-            gettext(locale, "Nothing queued"),
+            if app.dj().session {
+                gettext(locale, "The DJ picks what plays next")
+            } else {
+                gettext(locale, "Nothing queued")
+            },
             theme::medium(17.0),
             Color32::from_white_alpha(170),
         );
@@ -3710,7 +3753,10 @@ fn background_image(app: &mut App) -> Option<String> {
         }
     };
     let cover = now.art_url.clone().or(now.art_small.clone());
-    if app.settings.lyrics_background != crate::settings::LyricsBackground::Artist {
+    // The cover stands in for the artist while the DJ speaks.
+    if app.settings.lyrics_background != crate::settings::LyricsBackground::Artist
+        || app.dj().speaking
+    {
         return cover;
     }
     let id = now.artists.first().and_then(|artist| artist.id.clone())?;

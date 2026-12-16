@@ -137,6 +137,36 @@ pub struct RemoteSnapshot {
     pub received_at: Instant,
 }
 
+/// What a Web API playback snapshot says about Spotify DJ: its context
+/// URI and item type, and no item at all inside a DJ session, which is how
+/// the Web API shows a voice clip.
+fn web_api_dj(state: &PlaybackState) -> crate::dj::DjState {
+    let mut dj = crate::dj::DjState::of(&crate::dj::Signals {
+        context_uri: state
+            .context
+            .as_ref()
+            .map_or("", |context| context.uri.as_str()),
+        item_type: state.currently_playing_type.as_deref(),
+        ..crate::dj::Signals::default()
+    });
+    if dj.session && state.item.is_none() {
+        dj.speaking = true;
+    }
+    dj
+}
+
+/// The DJ state Connect pushed for `stored`'s device, if that is the
+/// device shown playing (`shown`, when the Web API names one).
+fn dj_for_device(
+    stored: Option<&(String, crate::dj::DjState)>,
+    shown: Option<&str>,
+) -> crate::dj::DjState {
+    match stored {
+        Some((device, dj)) if shown.is_none_or(|shown| shown == device) => *dj,
+        _ => crate::dj::DjState::default(),
+    }
+}
+
 /// Keep the chosen volume until a poll sent after its write completes can
 /// replace it. A cached snapshot or an in-flight poll cannot confirm a write.
 struct PendingRemoteVolume {
@@ -503,7 +533,9 @@ pub struct App {
     #[cfg(test)]
     autostart_sent: Vec<crate::backend::AutostartRequest>,
     /// Whether the tray menu last offered Pause rather than Play.
-    tray_playing: bool,
+    /// The tray menu's changing items as last set, so only changes reach it.
+    tray_menu: Vec<TrayEntry>,
+    tray_tooltip: String,
     /// The system's power and session state.
     power: crate::power::Power,
     /// Whether the system's word on reaching the internet goes to the
@@ -909,6 +941,10 @@ pub struct App {
     menu_picks: Vec<crate::mac_menu::MenuCommand>,
     /// Playback snapshot for the current frame, built once per redraw.
     frame_now: Option<NowPlaying>,
+    /// The last song a DJ session played on another device: the Web API
+    /// sends no item while the DJ speaks, and the player keeps showing it
+    /// instead of going blank. None outside a DJ session.
+    dj_last_song: Option<NowPlaying>,
     pub sign_in_url: Option<String>,
     /// The verified personal Web API application, when acceleration is ready.
     pub web_app: Option<String>,
@@ -918,6 +954,10 @@ pub struct App {
     pending_remote_position: Option<(u32, Instant)>,
     pending_remote_volume: Option<PendingRemoteVolume>,
     settled_remote_volume: Option<SettledRemoteVolume>,
+    /// Spotify DJ on a device playing elsewhere, as Connect last pushed it,
+    /// with that device's id: the Web API cannot tell a DJ voice clip from
+    /// a gap between songs. None once Connect says DJ is over.
+    remote_dj: Option<(String, crate::dj::DjState)>,
     soloist_volume_preview: Option<Instant>,
     remote_volume_request: u64,
     /// A volume Spotify pushed for the remote device. A poll already on
@@ -1116,6 +1156,132 @@ const TRAY_PLAY_PAUSE: &str = "play-pause";
 const TRAY_NEXT: &str = "next";
 const TRAY_PREVIOUS: &str = "previous";
 const TRAY_QUIT: &str = "quit";
+const TRAY_TITLE: &str = "now-title";
+const TRAY_ARTIST: &str = "now-artist";
+const TRAY_STATUS: &str = "now-status";
+const TRAY_SHUFFLE: &str = "shuffle";
+const TRAY_REPEAT: &str = "repeat";
+const TRAY_SAVE: &str = "save";
+const TRAY_NOW_PLAYING: &str = "view-now-playing";
+const TRAY_LYRICS: &str = "view-lyrics";
+const TRAY_FULLSCREEN: &str = "view-fullscreen";
+const TRAY_QUEUE: &str = "view-queue";
+const TRAY_LIKED: &str = "liked-songs";
+const TRAY_SETTINGS: &str = "settings";
+const TRAY_UPDATES: &str = "check-for-updates";
+
+/// One tray menu item as it should read now.
+#[derive(Clone, Debug, PartialEq)]
+struct TrayEntry {
+    id: &'static str,
+    label: String,
+    enabled: bool,
+    visible: bool,
+}
+
+/// How long the tray's song line may run before it is cut short.
+const TRAY_LINE_CHARS: usize = 36;
+
+/// `text` cut to `max` characters with an ellipsis, so a long title does
+/// not widen the menu.
+fn tray_line(text: &str, max: usize) -> String {
+    if text.chars().count() <= max {
+        return text.to_owned();
+    }
+    let mut cut: String = text.chars().take(max.saturating_sub(1)).collect();
+    cut.truncate(cut.trim_end().len());
+    cut.push('\u{2026}');
+    cut
+}
+
+/// The tray menu's changing items for what is playing (ROADMAP 7.1, Tier
+/// 1): the song, its artists and album, whether and where it plays, and the
+/// playback items, which can be chosen only while it can be controlled.
+fn tray_entries(now: Option<&NowPlaying>, saved: Option<bool>) -> Vec<TrayEntry> {
+    let entry = |id, label: String, enabled, visible| TrayEntry {
+        id,
+        label,
+        enabled,
+        visible,
+    };
+    let shown = now.is_some();
+    let control = now.is_some_and(|now| now.can_control);
+    let title = now.map_or_else(String::new, |now| tray_line(&now.title, TRAY_LINE_CHARS));
+    let artist = now.map_or_else(String::new, |now| {
+        let line = if now.is_episode {
+            format!("Episode \u{b7} {}", now.subtitle)
+        } else if now.album_name.is_empty() || now.album_name == now.subtitle {
+            now.subtitle.clone()
+        } else {
+            format!("{} \u{b7} {}", now.subtitle, now.album_name)
+        };
+        tray_line(&line, TRAY_LINE_CHARS + 8)
+    });
+    let status = now.map_or_else(String::new, |now| {
+        let state = if now.playing { "Playing" } else { "Paused" };
+        match now.device_name.as_deref().filter(|_| !now.local) {
+            Some(device) => format!("{state} on {}", tray_line(device, 24)),
+            None => state.to_owned(),
+        }
+    });
+    let playing = now.is_some_and(|now| now.playing);
+    let shuffle = now.is_some_and(|now| now.shuffle);
+    let repeat = match now.map(|now| now.repeat) {
+        Some(RepeatMode::Context) => "Repeat: All",
+        Some(RepeatMode::Track) => "Repeat: One",
+        _ => "Repeat: Off",
+    };
+    let saveable = now.is_some_and(|now| !now.is_episode) && saved.is_some();
+    vec![
+        entry(TRAY_TITLE, title, false, shown),
+        entry(TRAY_ARTIST, artist, false, shown),
+        entry(TRAY_STATUS, status, false, shown),
+        entry(
+            TRAY_PLAY_PAUSE,
+            play_pause_label(playing).to_owned(),
+            control,
+            true,
+        ),
+        entry(TRAY_PREVIOUS, "Previous".to_owned(), control, true),
+        entry(TRAY_NEXT, "Next".to_owned(), control, true),
+        entry(
+            TRAY_SHUFFLE,
+            if shuffle {
+                "Shuffle: On"
+            } else {
+                "Shuffle: Off"
+            }
+            .to_owned(),
+            control,
+            shown,
+        ),
+        entry(TRAY_REPEAT, repeat.to_owned(), control, shown),
+        entry(
+            TRAY_SAVE,
+            if saved == Some(true) {
+                "Remove from Liked Songs"
+            } else {
+                "Save to Liked Songs"
+            }
+            .to_owned(),
+            true,
+            saveable,
+        ),
+    ]
+}
+
+/// The tray's tooltip: the app, then the song and its artists.
+fn tray_tooltip(now: Option<&NowPlaying>) -> String {
+    match now {
+        Some(now) if !now.title.is_empty() => format!(
+            "Spotifast\n{} \u{b7} {}{}",
+            tray_line(&now.title, TRAY_LINE_CHARS),
+            tray_line(&now.subtitle, TRAY_LINE_CHARS),
+            if now.playing { "" } else { " (Paused)" }
+        ),
+        _ => "Spotifast".to_owned(),
+    }
+}
 
 /// What the shell around `eframe::run_native` does with the app between
 /// windows.
@@ -1262,13 +1428,36 @@ fn tray_config() -> fastframe_tray::Config {
         icon: util::app_icon_rgba,
         template_icon: Some(util::tray_template_rgba),
         themed_icon: true,
+        // The song lines and the song's own items stay hidden until
+        // something plays; `sync_tray` fills them in.
         menu: vec![
+            MenuItem::action(TRAY_TITLE, "")
+                .enabled(false)
+                .visible(false),
+            MenuItem::action(TRAY_ARTIST, "")
+                .enabled(false)
+                .visible(false),
+            MenuItem::action(TRAY_STATUS, "")
+                .enabled(false)
+                .visible(false),
+            MenuItem::Separator,
+            MenuItem::action(TRAY_PLAY_PAUSE, play_pause_label(false)).enabled(false),
+            MenuItem::action(TRAY_PREVIOUS, "Previous").enabled(false),
+            MenuItem::action(TRAY_NEXT, "Next").enabled(false),
+            MenuItem::action(TRAY_SHUFFLE, "Shuffle: Off").visible(false),
+            MenuItem::action(TRAY_REPEAT, "Repeat: Off").visible(false),
+            MenuItem::action(TRAY_SAVE, "Save to Liked Songs").visible(false),
+            MenuItem::Separator,
+            MenuItem::action(TRAY_NOW_PLAYING, "Now Playing"),
+            MenuItem::action(TRAY_LYRICS, "Lyrics"),
+            MenuItem::action(TRAY_FULLSCREEN, "Full screen lyrics"),
+            MenuItem::action(TRAY_QUEUE, "Queue"),
+            MenuItem::action(TRAY_LIKED, "Liked Songs"),
+            MenuItem::Separator,
             MenuItem::action(TRAY_SHOW, "Show or hide Spotifast"),
             MenuItem::action(TRAY_MAIN_WINDOW, "Open main window"),
-            MenuItem::Separator,
-            MenuItem::action(TRAY_PLAY_PAUSE, play_pause_label(false)),
-            MenuItem::action(TRAY_NEXT, "Next"),
-            MenuItem::action(TRAY_PREVIOUS, "Previous"),
+            MenuItem::action(TRAY_SETTINGS, "Settings\u{2026}"),
+            MenuItem::action(TRAY_UPDATES, "Check for Updates\u{2026}"),
             MenuItem::Separator,
             MenuItem::action(TRAY_QUIT, "Quit"),
         ],
@@ -1433,7 +1622,8 @@ impl App {
             autostart_live: options.autostart,
             #[cfg(test)]
             autostart_sent: Vec::new(),
-            tray_playing: false,
+            tray_menu: Vec::new(),
+            tray_tooltip: String::new(),
             power,
             follows_reachability: cfg!(target_os = "macos"),
             reachable: true,
@@ -1660,12 +1850,14 @@ impl App {
             #[cfg(test)]
             menu_picks: Vec::new(),
             frame_now: None,
+            dj_last_song: None,
             sign_in_url: None,
             web_app: None,
             shared_grant: false,
             pending_remote_position: None,
             pending_remote_volume: None,
             settled_remote_volume: None,
+            remote_dj: None,
             soloist_volume_preview: None,
             remote_volume_request: 0,
             pushed_remote_volume: None,
@@ -2190,7 +2382,12 @@ impl App {
             let is_local = device
                 .and_then(|device| device.id.as_deref())
                 .is_some_and(|id| Some(id) == self.local_device_id.as_deref());
-            !is_local && (remote.state.is_playing || remote.state.item.is_some())
+            // A paused DJ voice clip comes with no item, and still holds
+            // the session to resume.
+            !is_local
+                && (remote.state.is_playing
+                    || remote.state.item.is_some()
+                    || web_api_dj(&remote.state).session)
         })
     }
 
@@ -2634,6 +2831,108 @@ impl App {
             .requested_track_preview()
             .or_else(|| self.now_playing_live())
             .or_else(|| self.resume_preview());
+        self.keep_dj_last_song();
+    }
+
+    /// Keeps the song a remote DJ session shows through its voice clips,
+    /// and lets it go when the session ends.
+    fn keep_dj_last_song(&mut self) {
+        let dj = self.dj();
+        if !dj.session {
+            self.dj_last_song = None;
+            return;
+        }
+        if dj.speaking {
+            return;
+        }
+        if let Some(now) = self
+            .frame_now
+            .as_ref()
+            .filter(|now| !now.local && now.uri != crate::dj::DJ_CONTEXT_URI && !now.uri.is_empty())
+        {
+            self.dj_last_song = Some(now.clone());
+        }
+    }
+
+    /// Spotify DJ on the device playing elsewhere, from the Web API and
+    /// Connect together: a DJ context, an `unknown` item, or no item at all
+    /// inside a DJ session (the Web API's view of a voice clip), or what
+    /// Connect last pushed. Nothing while this computer plays: Phase A of
+    /// DJ support (ROADMAP 8.2) handles DJ on other devices only.
+    pub fn dj(&self) -> crate::dj::DjState {
+        if self.local.is_active() {
+            return crate::dj::DjState::default();
+        }
+        let pushed = self.remote_dj();
+        let Some(remote) = self.remote_fresh().filter(|remote| {
+            remote
+                .state
+                .device
+                .as_ref()
+                .and_then(|device| device.id.as_deref())
+                .is_none_or(|id| Some(id) != self.local_device_id.as_deref())
+        }) else {
+            return pushed;
+        };
+        let polled = web_api_dj(&remote.state);
+        crate::dj::DjState {
+            session: polled.session || pushed.session,
+            speaking: polled.speaking || pushed.speaking,
+        }
+    }
+
+    /// What a remote DJ session shows while the Web API sends no item: the
+    /// last song it played, its clock held where it stopped, or a "DJ speaking"
+    /// card when it has played none yet. None outside a DJ session.
+    fn dj_hold(
+        &self,
+        remote: &RemoteSnapshot,
+        playing: bool,
+        volume_percent: u8,
+    ) -> Option<NowPlaying> {
+        if !self.dj().session {
+            return None;
+        }
+        let device = remote.state.device.as_ref();
+        let mut now = self.dj_last_song.clone().unwrap_or_else(|| NowPlaying {
+            local: false,
+            device_name: None,
+            device_kind: None,
+            uri: crate::dj::DJ_CONTEXT_URI.to_owned(),
+            id: None,
+            title: gettext(self.locale, "DJ speaking").into_owned(),
+            artists: Vec::new(),
+            subtitle: String::new(),
+            album_name: String::new(),
+            album_id: None,
+            show_id: None,
+            art_url: None,
+            art_small: None,
+            duration_ms: 0,
+            position_ms: 0,
+            playing,
+            loading: false,
+            shuffle: self.shuffle_wanted,
+            repeat: RepeatMode::from_api(&remote.state.repeat_state),
+            volume_percent,
+            can_control: true,
+            can_set_volume: true,
+            is_episode: false,
+            resuming: false,
+        });
+        // The song's clock does not run while the DJ speaks over it.
+        now.local = false;
+        now.device_name = device.map(|device| device.name.clone());
+        now.device_kind = device.map(|device| device.kind.clone());
+        now.playing = playing;
+        now.loading = false;
+        now.repeat = RepeatMode::from_api(&remote.state.repeat_state);
+        now.volume_percent = volume_percent;
+        now.can_control = device.is_none_or(|device| !device.is_restricted || self.local_ready);
+        now.can_set_volume = device.is_none_or(|device| {
+            (!device.is_restricted || self.local_ready) && device.supports_volume != Some(false)
+        });
+        Some(now)
     }
 
     /// Keep the player bar on the same requested song as the playlist marker
@@ -2746,11 +3045,19 @@ impl App {
         {
             return None;
         }
-        let item = remote.state.item.as_ref()?;
         let device = remote.state.device.as_ref();
         let playing = match self.optimistic_playing {
             Some((playing, at)) if at.elapsed() < PLAYBACK_HOLD => playing,
             _ => remote.state.is_playing,
+        };
+        let Some(item) = remote.state.item.as_ref() else {
+            let volume = match &self.pending_remote_volume {
+                Some(pending) if pending.may_be_on(device) => pending.percent,
+                _ => device
+                    .and_then(|device| device.volume_percent)
+                    .unwrap_or(50),
+            };
+            return self.dj_hold(remote, playing, volume);
         };
         let position = match self.pending_remote_position {
             Some((position, at)) if at.elapsed() < OPTIMISTIC_HOLD => position,
@@ -3417,6 +3724,10 @@ impl App {
                 }
                 Event::RemoteVolume { device_id, volume } => {
                     self.handle_remote_volume(&device_id, volume);
+                }
+                Event::RemoteDj { device_id, dj } => {
+                    self.remote_dj =
+                        (dj != crate::dj::DjState::default()).then_some((device_id, dj));
                 }
                 Event::Api(response) => self.handle_api(*response),
                 Event::Accent { url, palette } => {
@@ -4563,6 +4874,14 @@ impl App {
     /// whose name has not loaded is still named by kind so it can open.
     pub fn playing_from(&self) -> Option<PlayingFrom> {
         let context = self.playing_context_uri()?;
+        // DJ plays from a playlist that lists nothing: name the DJ, and
+        // link nowhere rather than to an empty page.
+        if crate::dj::is_dj_context_uri(&context) {
+            return Some(PlayingFrom {
+                name: gettext(self.locale, "DJ").into_owned(),
+                page: None,
+            });
+        }
         if context.ends_with(":collection") {
             return Some(PlayingFrom {
                 name: gettext(self.locale, "Liked Songs").into_owned(),
@@ -6297,10 +6616,62 @@ impl App {
                 Event::Menu(TRAY_PLAY_PAUSE) => Action::TogglePlay,
                 Event::Menu(TRAY_NEXT) => Action::Next,
                 Event::Menu(TRAY_PREVIOUS) => Action::Previous,
+                Event::Menu(TRAY_SHUFFLE) => Action::ToggleShuffle,
+                Event::Menu(TRAY_REPEAT) => Action::CycleRepeat,
+                Event::Menu(TRAY_SAVE) => match self.now_playing() {
+                    Some(now) => Action::ToggleSaved(now.uri),
+                    None => continue,
+                },
+                Event::Menu(TRAY_UPDATES) => Action::CheckForUpdates,
                 Event::Menu(TRAY_QUIT) => Action::Quit,
+                // These go somewhere in the window, so it opens first.
+                Event::Menu(
+                    id @ (TRAY_NOW_PLAYING | TRAY_LYRICS | TRAY_FULLSCREEN | TRAY_QUEUE
+                    | TRAY_LIKED | TRAY_SETTINGS),
+                ) => {
+                    self.actions.push(Action::ShowWindow);
+                    match id {
+                        TRAY_NOW_PLAYING => Action::OpenNowPlayingPanel,
+                        TRAY_LYRICS => Action::ToggleLyricsPanel,
+                        TRAY_FULLSCREEN => Action::SetLyricsFullscreen(true),
+                        TRAY_QUEUE => Action::ToggleQueuePanel,
+                        TRAY_LIKED => Action::Open(Page::LikedSongs),
+                        _ => Action::Open(Page::Settings),
+                    }
+                }
                 Event::Menu(_) | _ => continue,
             };
             self.actions.push(action);
+        }
+    }
+
+    /// Brings the tray menu's song lines and playback items up to date,
+    /// touching only the items that changed.
+    fn sync_tray(&mut self) {
+        if self.tray.is_none() {
+            return;
+        }
+        let now = self.now_playing();
+        let saved = now.as_ref().and_then(|now| self.is_saved(&now.uri));
+        let entries = tray_entries(now.as_ref(), saved);
+        let tooltip = tray_tooltip(now.as_ref());
+        let Some(tray) = &mut self.tray else { return };
+        for (at, entry) in entries.iter().enumerate() {
+            let before = self.tray_menu.get(at);
+            if before.is_none_or(|before| before.label != entry.label) {
+                tray.set_label(entry.id, entry.label.clone());
+            }
+            if before.is_none_or(|before| before.enabled != entry.enabled) {
+                tray.set_enabled(entry.id, entry.enabled);
+            }
+            if before.is_none_or(|before| before.visible != entry.visible) {
+                tray.set_visible(entry.id, entry.visible);
+            }
+        }
+        self.tray_menu = entries;
+        if self.tray_tooltip != tooltip {
+            tray.set_tooltip(tooltip.clone());
+            self.tray_tooltip = tooltip;
         }
     }
 
@@ -6625,19 +6996,13 @@ impl App {
         if let Some(controls) = &mut self.media_controls {
             controls.update(state);
         }
-        let playing = self.frame_now_playing();
-        if let Some(tray) = &mut self.tray
-            && self.tray_playing != playing
-        {
-            self.tray_playing = playing;
-            tray.set_label(TRAY_PLAY_PAUSE, play_pause_label(playing));
-        }
+        self.sync_tray();
         if let Some(tray) = &mut self.tray {
             // Changes the item only when the setting did.
             tray.set_icon_colour(tray_icon_colour(self.settings.tray_icon));
         }
         #[cfg(target_os = "macos")]
-        crate::mac_menu::set_playing(playing);
+        crate::mac_menu::set_playing(self.frame_now_playing());
         if let Some(slot) = &self.control_now_playing {
             let snapshot = self.control_snapshot();
             *slot.lock().unwrap_or_else(|p| p.into_inner()) = snapshot;
@@ -10857,6 +11222,19 @@ impl App {
     /// volume set here and not yet confirmed still wins. A Web API device
     /// without an id (a restricted one, such as Sonos) is taken to be the
     /// pushed one, since the push names the device that plays.
+    /// Spotify DJ on the device the Web API shows playing elsewhere, as
+    /// Connect last pushed it: nothing for another device, or once DJ is
+    /// over. Phase A of DJ support (ROADMAP 8.2) reads this, with the Web
+    /// API's own context, to tell a DJ voice clip from a gap between songs.
+    pub fn remote_dj(&self) -> crate::dj::DjState {
+        let shown = self
+            .remote
+            .as_ref()
+            .and_then(|remote| remote.state.device.as_ref())
+            .and_then(|device| device.id.as_deref());
+        dj_for_device(self.remote_dj.as_ref(), shown)
+    }
+
     fn handle_remote_volume(&mut self, device_id: &str, volume: u16) {
         let Some(device) = self
             .remote
@@ -17233,6 +17611,85 @@ mod sleep_timer_tests {
 #[cfg(test)]
 mod tests {
     use std::sync::Arc;
+
+    /// The DJ state Connect pushed counts for the device the Web API shows
+    /// playing, or while it names none yet, and never for another one.
+    #[test]
+    fn connect_dj_state_counts_only_for_the_device_it_came_from() {
+        use crate::dj::DjState;
+        let speaking = DjState {
+            session: true,
+            speaking: true,
+        };
+        let stored = ("phone".to_owned(), speaking);
+        assert_eq!(dj_for_device(Some(&stored), Some("phone")), speaking);
+        assert_eq!(dj_for_device(Some(&stored), None), speaking);
+        assert_eq!(
+            dj_for_device(Some(&stored), Some("sonos")),
+            DjState::default()
+        );
+        assert_eq!(dj_for_device(None, Some("phone")), DjState::default());
+    }
+
+    /// While the DJ speaks on another device, the Web API sends a DJ context
+    /// with no item: the player keeps a "DJ speaking" card, or the DJ's last
+    /// song once it has played one, instead of going blank.
+    #[test]
+    fn a_remote_dj_voice_clip_holds_the_player() {
+        use crate::dj::{DJ_CONTEXT_URI, DjState};
+        // #given the DJ speaking on a phone before it has played a song
+        let mut app = headless_app();
+        app.remote = Some(RemoteSnapshot {
+            state: PlaybackState {
+                context: Some(crate::api::models::Context {
+                    uri: DJ_CONTEXT_URI.into(),
+                    ..Default::default()
+                }),
+                is_playing: true,
+                ..Default::default()
+            },
+            received_at: Instant::now(),
+        });
+
+        // #then the session counts as speaking and the card holds the bar
+        assert_eq!(
+            app.dj(),
+            DjState {
+                session: true,
+                speaking: true,
+            }
+        );
+        assert!(app.remote_elsewhere().is_some());
+        let held = app.now_playing_live().expect("a DJ card");
+        assert_eq!(held.title, "DJ speaking");
+        assert_eq!(held.uri, DJ_CONTEXT_URI);
+        // and the queue says it plays from the DJ, linking to no empty page
+        let from = app.playing_from().expect("the DJ context");
+        assert_eq!((from.name.as_str(), from.page), ("DJ", None));
+
+        // #when the DJ has played a song before this clip
+        let mut song = held.clone();
+        song.uri = "spotify:track:song".into();
+        song.title = "Song".into();
+        song.position_ms = 42_000;
+        app.dj_last_song = Some(song);
+
+        // #then that song stays, its clock held where the clip began
+        let held = app.now_playing_live().expect("the last song");
+        assert_eq!(held.uri, "spotify:track:song");
+        assert_eq!(held.position_ms, 42_000);
+
+        // #when the phone leaves the DJ
+        app.remote.as_mut().expect("a snapshot").state.context =
+            Some(crate::api::models::Context {
+                uri: "spotify:playlist:other".into(),
+                ..Default::default()
+            });
+
+        // #then nothing is held
+        assert_eq!(app.dj(), DjState::default());
+        assert!(app.now_playing_live().is_none());
+    }
 
     use super::*;
     use crate::api::models::{
@@ -30876,6 +31333,104 @@ mod tests {
                 .commands
                 .contains(&egui::ViewportCommand::Fullscreen(true))
         );
+    }
+
+    fn tray_song(title: &str, playing: bool) -> NowPlaying {
+        NowPlaying {
+            local: true,
+            device_name: None,
+            device_kind: None,
+            uri: "spotify:track:a".into(),
+            id: Some("a".into()),
+            title: title.into(),
+            artists: Vec::new(),
+            subtitle: "Bonobo".into(),
+            album_name: "Migration".into(),
+            album_id: None,
+            show_id: None,
+            art_url: None,
+            art_small: None,
+            duration_ms: 200_000,
+            position_ms: 0,
+            playing,
+            loading: false,
+            shuffle: true,
+            repeat: RepeatMode::Track,
+            volume_percent: 100,
+            can_control: true,
+            can_set_volume: true,
+            is_episode: false,
+            resuming: false,
+        }
+    }
+
+    /// The tray menu names the song, its artists and album and where it
+    /// plays, and its playback items follow the song's state.
+    #[test]
+    fn the_tray_menu_follows_the_song() {
+        let label = |entries: &[TrayEntry], id: &str| {
+            entries
+                .iter()
+                .find(|entry| entry.id == id)
+                .map(|entry| (entry.label.clone(), entry.enabled, entry.visible))
+                .unwrap()
+        };
+        let idle = tray_entries(None, None);
+        assert!(!label(&idle, TRAY_TITLE).2, "no song lines");
+        assert_eq!(label(&idle, TRAY_PLAY_PAUSE), ("Play".into(), false, true));
+        assert!(!label(&idle, TRAY_SAVE).2);
+
+        let mut song = tray_song("Rosewood", true);
+        let entries = tray_entries(Some(&song), Some(false));
+        assert_eq!(
+            label(&entries, TRAY_TITLE),
+            ("Rosewood".into(), false, true)
+        );
+        assert_eq!(label(&entries, TRAY_ARTIST).0, "Bonobo \u{b7} Migration");
+        assert_eq!(label(&entries, TRAY_STATUS).0, "Playing");
+        assert_eq!(
+            label(&entries, TRAY_PLAY_PAUSE),
+            ("Pause".into(), true, true)
+        );
+        assert_eq!(label(&entries, TRAY_SHUFFLE).0, "Shuffle: On");
+        assert_eq!(label(&entries, TRAY_REPEAT).0, "Repeat: One");
+        assert_eq!(
+            label(&entries, TRAY_SAVE),
+            ("Save to Liked Songs".into(), true, true)
+        );
+
+        song.playing = false;
+        song.local = false;
+        song.device_name = Some("Kitchen".into());
+        song.can_control = false;
+        let entries = tray_entries(Some(&song), Some(true));
+        assert_eq!(label(&entries, TRAY_STATUS).0, "Paused on Kitchen");
+        assert!(!label(&entries, TRAY_NEXT).1, "not controllable");
+        assert_eq!(label(&entries, TRAY_SAVE).0, "Remove from Liked Songs");
+
+        song.is_episode = true;
+        let entries = tray_entries(Some(&song), Some(true));
+        assert_eq!(label(&entries, TRAY_ARTIST).0, "Episode \u{b7} Bonobo");
+        assert!(!label(&entries, TRAY_SAVE).2, "episodes are not saved");
+    }
+
+    #[test]
+    fn long_tray_lines_are_cut_with_an_ellipsis() {
+        assert_eq!(tray_line("Short", 36), "Short");
+        let long = "A title that goes on for far too long to fit";
+        let cut = tray_line(long, 20);
+        assert_eq!(cut.chars().count(), 20);
+        assert!(cut.ends_with('\u{2026}'));
+        assert_eq!(
+            tray_line("\u{1f3b5}\u{1f3b5}\u{1f3b5}", 2),
+            "\u{1f3b5}\u{2026}"
+        );
+        let song = tray_song("Rosewood", false);
+        assert_eq!(
+            tray_tooltip(Some(&song)),
+            "Spotifast\nRosewood \u{b7} Bonobo (Paused)"
+        );
+        assert_eq!(tray_tooltip(None), "Spotifast");
     }
 
     fn headless_app() -> App {
