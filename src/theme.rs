@@ -1292,6 +1292,9 @@ pub(crate) mod tests {
                 "heart-filled",
                 include_str!("../assets/icons/heart-filled.svg"),
             ),
+            ("shuffle", include_str!("../assets/icons/shuffle.svg")),
+            ("repeat", include_str!("../assets/icons/repeat.svg")),
+            ("repeat-1", include_str!("../assets/icons/repeat-1.svg")),
         ];
         for (name, svg) in filled {
             assert!(svg.starts_with("<svg"), "{name}");
