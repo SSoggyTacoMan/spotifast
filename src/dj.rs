@@ -202,7 +202,7 @@ mod tests {
 
     #[test]
     fn user_playlist_named_dj_is_not_a_dj_context() {
-        let metadata = metadata(&[
+        let entries = metadata(&[
             ("context_description", "DJ"),
             ("name", "DJ Mix"),
             ("title", "DJ"),
@@ -210,7 +210,7 @@ mod tests {
         assert!(!is_dj_context(
             "spotify:playlist:user:djmix123",
             "",
-            &metadata
+            &entries
         ));
         // context_description "DJ" alone is never sufficient.
         assert!(!is_dj_context(
