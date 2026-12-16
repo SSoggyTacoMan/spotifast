@@ -311,14 +311,18 @@ fn lyrics_card(app: &mut App, ui: &mut egui::Ui, rest: f32) {
     let locale = app.locale;
     let width = ui.available_width();
 
-    // The card: rgba(255,255,255,0.07), radius 8, the header's 38-point
-    // controls, the words `rest` points tall.
+    // The card: rgba(255,255,255,0.07) with the panel's continuous corners
+    // one level in, the header's 38-point controls, the words `rest` points
+    // tall.
     let card_top = ui.cursor().top();
     let rest = rest.max(120.0);
     let card = Rect::from_min_size(pos2(ui.max_rect().left(), card_top), vec2(width, rest));
     ui.advance_cursor_after_rect(card);
-    ui.painter()
-        .rect_filled(card, CornerRadius::same(8), Color32::from_white_alpha(18));
+    ui.painter().add(super::shape::filled(
+        card,
+        super::INNER_CARD_RADIUS,
+        Color32::from_white_alpha(18),
+    ));
     let header = Rect::from_min_size(card.min + vec2(16.0, 8.0), vec2(card.width() - 32.0, 38.0));
     let mut title = ui.new_child(
         UiBuilder::new()
@@ -495,13 +499,17 @@ pub fn now_playing_side_panel(app: &mut App, ui: &mut egui::Ui, open: bool) {
             left: 16 + PANEL_GAP as i8,
             right: 16 + PANEL_GAP as i8,
             top: 12 + PANEL_GAP as i8,
-            bottom: 12 + PANEL_GAP as i8,
+            // The column scrolls to the card's own edge, so what scrolls
+            // under it ends in the card's rounded corners, not in a straight
+            // cut above them; the column keeps the margin as its last space.
+            bottom: PANEL_GAP as i8,
         }))
         .show_collapsible(ui, &mut shown, |ui| {
             theme::apply_local(ui, &palette);
             let outer = ui
                 .max_rect()
-                .expand2(vec2(16.0, 12.0) + vec2(PANEL_GAP, PANEL_GAP));
+                .expand2(vec2(16.0, 0.0) + vec2(PANEL_GAP, PANEL_GAP));
+            let outer = Rect::from_min_max(outer.min - vec2(0.0, 12.0), outer.max);
             // Spotify's seam: a black gap all round, the panel a rounded card.
             let back = super::side_card(outer);
             let now = app.now_playing();
@@ -591,7 +599,7 @@ pub fn now_playing_side_panel(app: &mut App, ui: &mut egui::Ui, open: bool) {
                     next_up_card(app, ui, &now, &palette, locale);
                     ui.add_space(12.0);
                     artist_card(app, ui, &now, &palette, locale);
-                    ui.add_space(8.0);
+                    ui.add_space(8.0 + PANEL_BOTTOM_MARGIN);
                 });
             round_corners(
                 &ui.painter().with_clip_rect(outer),
@@ -699,10 +707,57 @@ fn song_block(
 
 /// The black gap between the page and the Now Playing panel.
 const PANEL_GAP: f32 = super::CARD_GAP;
+/// The room under the panel's column once it has scrolled to its end.
+const PANEL_BOTTOM_MARGIN: f32 = 12.0;
 
 /// Rounds `rect`'s corners by painting the black around them.
 fn round_corners(painter: &egui::Painter, rect: Rect, around: Color32) {
     super::round_card_corners(painter, rect, around);
+}
+
+/// A fade from `top` at `rect`'s top to nothing at its bottom, with its top
+/// corners rounded by `radius` like the artwork under it, so no square of
+/// the fade shows outside the artwork's corners.
+fn top_fade(painter: &egui::Painter, rect: Rect, radius: f32, top: Color32) {
+    painter.add(egui::Shape::mesh(top_fade_mesh(rect, radius, top)));
+}
+
+/// [`top_fade`]'s mesh: a fan over the outline, each point coloured by its
+/// height, which a triangle carries exactly since the fade is linear.
+fn top_fade_mesh(rect: Rect, radius: f32, top: Color32) -> egui::Mesh {
+    const STEPS: usize = 8;
+    let radius = radius.clamp(0.0, rect.width().min(rect.height()) / 2.0);
+    let colour = |y: f32| {
+        let t = ((y - rect.top()) / rect.height().max(1.0)).clamp(0.0, 1.0);
+        top.gamma_multiply(1.0 - t)
+    };
+    let arc = |centre: egui::Pos2, from: f32| {
+        (0..=STEPS).map(move |step| {
+            let angle = from + step as f32 / STEPS as f32 * std::f32::consts::FRAC_PI_2;
+            centre + radius * vec2(angle.cos(), angle.sin())
+        })
+    };
+    let mut outline: Vec<egui::Pos2> = Vec::with_capacity(2 * STEPS + 4);
+    outline.push(rect.left_bottom());
+    outline.extend(arc(
+        pos2(rect.left() + radius, rect.top() + radius),
+        std::f32::consts::PI,
+    ));
+    outline.extend(arc(
+        pos2(rect.right() - radius, rect.top() + radius),
+        -std::f32::consts::FRAC_PI_2,
+    ));
+    outline.push(rect.right_bottom());
+    let mut mesh = egui::Mesh::default();
+    mesh.colored_vertex(rect.center(), colour(rect.center().y));
+    for point in &outline {
+        mesh.colored_vertex(*point, colour(point.y));
+    }
+    let count = outline.len() as u32;
+    for index in 0..count {
+        mesh.add_triangle(0, 1 + index, 1 + (index + 1) % count);
+    }
+    mesh
 }
 
 /// A vertical fade over `rect`, `top` at its top to `bottom_alpha` of it at
@@ -1068,7 +1123,11 @@ fn panel_card<R>(ui: &mut egui::Ui, add: impl FnOnce(&mut egui::Ui) -> R) -> R {
     });
     ui.painter().set(
         fill,
-        super::shape::filled(shown.response.rect, 8.0, Color32::from_white_alpha(18)),
+        super::shape::filled(
+            shown.response.rect,
+            super::INNER_CARD_RADIUS,
+            Color32::from_white_alpha(18),
+        ),
     );
     shown.inner
 }
@@ -1162,7 +1221,7 @@ fn next_up_card(
                 if response.hovered() {
                     ui.painter().rect_filled(
                         rect.expand2(vec2(6.0, 0.0)),
-                        6,
+                        super::THUMB_RADIUS,
                         Color32::from_white_alpha(14),
                     );
                 }
@@ -1172,15 +1231,18 @@ fn next_up_card(
                     palette,
                     app.item_image(&item, 64).as_deref(),
                     art,
-                    4.0,
+                    super::THUMB_RADIUS,
                     Icon::Music,
                     Some(app.backend.art()),
                 );
                 // A play glyph over the cover while the row is hovered, as
                 // the queue's rows show.
                 if response.hovered() {
-                    ui.painter()
-                        .rect_filled(art, 4.0, Color32::from_black_alpha(100));
+                    ui.painter().rect_filled(
+                        art,
+                        super::THUMB_RADIUS,
+                        Color32::from_black_alpha(100),
+                    );
                     theme::paint_icon(
                         ui,
                         Icon::Play,
@@ -1282,24 +1344,34 @@ fn artist_card(
         vec2(width, (width * 0.75).min(300.0) + 64.0),
         Sense::click(),
     );
-    let painter = ui.painter();
-    painter.rect_filled(rect, 8, Color32::from_white_alpha(18));
+    let radius = super::INNER_CARD_RADIUS;
+    ui.painter().add(super::shape::filled(
+        rect,
+        radius,
+        Color32::from_white_alpha(18),
+    ));
     let art = Rect::from_min_size(rect.min, vec2(width, rect.height() - 64.0));
+    // The picture is the card's top: rounded where the card is, square where
+    // it meets the words, so no notch of the card shows at its foot.
+    let mut picture_ui = ui.new_child(UiBuilder::new().max_rect(art));
+    picture_ui.set_clip_rect(art.intersect(ui.clip_rect()));
     widgets::paint_cover(
-        ui,
+        &picture_ui,
         palette,
         picture.as_deref(),
-        art,
-        8.0,
+        art.with_max_y(art.bottom() + radius),
+        radius,
         Icon::User,
         Some(app.backend.art()),
     );
-    // The heading sits over the picture, as Spotify's does.
-    gradient(
+    let painter = ui.painter();
+    // The heading sits over the picture, as Spotify's does, in a fade cut to
+    // the picture's corners.
+    top_fade(
         painter,
         Rect::from_min_size(art.min, vec2(art.width(), 64.0)),
+        radius,
         Color32::from_black_alpha(140),
-        0.0,
     );
     painter.text(
         art.min + vec2(14.0, 14.0),
@@ -1396,7 +1468,7 @@ fn now_playing_cover(
         "now-playing-panel",
         art_url,
         draw,
-        8.0,
+        super::INNER_CARD_RADIUS,
     );
     if swipe != 0.0 {
         ui.set_clip_rect(clip);
@@ -1409,8 +1481,11 @@ fn now_playing_cover(
         ui.ctx()
             .animate_bool_with_time(ui.scope_id().with("now-playing-cover-play"), hovered, 0.2);
     if shown > 0.01 {
-        ui.painter()
-            .rect_filled(art, 8.0, Color32::from_black_alpha((100.0 * shown) as u8));
+        ui.painter().rect_filled(
+            art,
+            super::INNER_CARD_RADIUS,
+            Color32::from_black_alpha((100.0 * shown) as u8),
+        );
         let size = art.width() * 0.3;
         let cell = Rect::from_center_size(art.center(), vec2(size, size));
         let mut over = ui.new_child(
@@ -3919,6 +3994,81 @@ fn cover_opens_immersive(app: &mut App, response: &egui::Response, art: bool, ca
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The Now Playing panel's corners step in as Spotify's do: the panel,
+    /// then its cards and the cover, then row thumbnails (roadmap 7.20).
+    #[test]
+    fn panel_corners_step_in_from_the_panel_to_its_rows() {
+        const {
+            assert!(super::super::THUMB_RADIUS < super::super::INNER_CARD_RADIUS);
+            assert!(super::super::INNER_CARD_RADIUS <= super::super::CARD_RADIUS);
+        }
+        assert_eq!(super::super::INNER_CARD_RADIUS, 8.0);
+        assert_eq!(super::super::THUMB_RADIUS, 4.0);
+    }
+
+    /// The artist heading's fade stops at the picture's rounded corners:
+    /// nothing of it reaches the square corner outside them, it is full at
+    /// the top and gone at the bottom, and its bottom stays square where the
+    /// picture meets the words.
+    #[test]
+    fn the_heading_fade_keeps_inside_the_pictures_corners() {
+        let rect = Rect::from_min_size(pos2(10.0, 20.0), vec2(300.0, 64.0));
+        let top = Color32::from_black_alpha(140);
+        let mesh = top_fade_mesh(rect, 8.0, top);
+        assert!(!mesh.vertices.is_empty());
+        for vertex in &mesh.vertices {
+            assert!(rect.expand(0.01).contains(vertex.pos), "{:?}", vertex.pos);
+            // Within a top corner's square, a point is inside the arc.
+            for centre in [
+                pos2(rect.left() + 8.0, rect.top() + 8.0),
+                pos2(rect.right() - 8.0, rect.top() + 8.0),
+            ] {
+                let in_corner = (vertex.pos.x - centre.x).abs() <= 8.0
+                    && vertex.pos.y < centre.y
+                    && ((vertex.pos.x < centre.x) == (centre.x < rect.center().x));
+                if in_corner {
+                    assert!(vertex.pos.distance(centre) <= 8.0 + 0.01);
+                }
+            }
+        }
+        assert!(
+            !mesh
+                .vertices
+                .iter()
+                .any(|vertex| vertex.pos == rect.left_top() || vertex.pos == rect.right_top())
+        );
+        assert!(
+            mesh.vertices
+                .iter()
+                .any(|vertex| vertex.pos == rect.left_bottom())
+        );
+        assert!(
+            mesh.vertices
+                .iter()
+                .any(|vertex| vertex.pos == rect.right_bottom())
+        );
+        let at_top = mesh
+            .vertices
+            .iter()
+            .find(|vertex| (vertex.pos.y - rect.top()).abs() < 0.01)
+            .expect("a point on the top edge");
+        assert!(
+            at_top.color.a().abs_diff(top.a()) <= 1,
+            "{:?}",
+            at_top.color
+        );
+        for vertex in mesh.vertices.iter().filter(|v| v.pos.y == rect.bottom()) {
+            assert_eq!(vertex.color.a(), 0);
+        }
+        // Every triangle points at a vertex there is.
+        assert_eq!(mesh.indices.len() % 3, 0);
+        assert!(
+            mesh.indices
+                .iter()
+                .all(|&index| (index as usize) < mesh.vertices.len())
+        );
+    }
 
     fn syllable(
         transliterated: Option<&str>,
