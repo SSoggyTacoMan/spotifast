@@ -1211,4 +1211,148 @@ mod tests {
         assert_eq!(results.artists.as_ref().unwrap().items.len(), 3);
         assert_eq!(results.next_offset("artist"), None);
     }
+
+    /// A DJ narration turn arrives with the canonical DJ context URI and no
+    /// playable item, while the player still reports playing track progress.
+    #[test]
+    fn dj_playback_state_with_null_item_keeps_context_and_progress() {
+        let json = r#"{
+            "context": {"uri": "spotify:playlist:37i9dQZF1EYkqdzj48dyYq", "type": "playlist"},
+            "item": null,
+            "is_playing": true,
+            "progress_ms": 120000,
+            "currently_playing_type": "track"
+        }"#;
+        let state: PlaybackState = serde_json::from_str(json).unwrap();
+
+        let context = state.context.as_ref().unwrap();
+        assert_eq!(context.uri, "spotify:playlist:37i9dQZF1EYkqdzj48dyYq");
+        assert_eq!(context.kind, "playlist");
+        assert!(crate::dj::is_dj_context_uri(&context.uri));
+        assert!(state.item.is_none());
+        assert!(state.is_playing);
+        assert_eq!(state.progress_ms, Some(120_000));
+        assert_eq!(state.currently_playing_type.as_deref(), Some("track"));
+    }
+
+    /// An ordinary song inside a DJ session still carries the DJ context and
+    /// parses as a track item.
+    #[test]
+    fn dj_playback_state_with_track_item_parses_track_and_context() {
+        let json = r#"{
+            "context": {"uri": "spotify:playlist:37i9dQZF1EYkqdzj48dyYq", "type": "playlist"},
+            "item": {
+                "type": "track",
+                "id": "track1",
+                "uri": "spotify:track:track1",
+                "name": "DJ Set Song",
+                "artists": [
+                    {"id": "a1", "name": "Artist One", "uri": "spotify:artist:a1"},
+                    {"id": "a2", "name": "Artist Two", "uri": "spotify:artist:a2"}
+                ]
+            },
+            "is_playing": true,
+            "progress_ms": 5000,
+            "currently_playing_type": "track"
+        }"#;
+        let state: PlaybackState = serde_json::from_str(json).unwrap();
+
+        let context = state.context.as_ref().unwrap();
+        assert!(crate::dj::is_dj_context_uri(&context.uri));
+        match state.item.as_ref().unwrap() {
+            PlayableItem::Track(track) => {
+                assert_eq!(track.uri, "spotify:track:track1");
+                assert_eq!(track.name, "DJ Set Song");
+                assert_eq!(track.artists.len(), 2);
+                assert_eq!(track.artists[0].name, "Artist One");
+                assert_eq!(track.artists[1].name, "Artist Two");
+            }
+            other => panic!("expected a track, got {other:?}"),
+        }
+    }
+
+    /// An idle DJ player can return no current item and an empty queue, and a
+    /// queue response may contain null slots that are skipped.
+    #[test]
+    fn queue_tolerates_null_currently_playing_and_empty_queue() {
+        let json = r#"{"currently_playing": null, "queue": []}"#;
+        let queue: Queue = serde_json::from_str(json).unwrap();
+
+        assert!(queue.currently_playing.is_none());
+        assert!(queue.queue.is_empty());
+    }
+
+    #[test]
+    fn queue_skips_null_entries_and_keeps_playable_items() {
+        let json = r#"{
+            "currently_playing": {
+                "type": "track",
+                "uri": "spotify:track:now",
+                "name": "Now Playing",
+                "artists": [{"id": "a1", "name": "Artist"}]
+            },
+            "queue": [
+                null,
+                {
+                    "type": "track",
+                    "uri": "spotify:track:next1",
+                    "name": "Next One",
+                    "artists": [{"id": "a2", "name": "Another"}]
+                },
+                null,
+                {
+                    "type": "track",
+                    "uri": "spotify:track:next2",
+                    "name": "Next Two",
+                    "artists": [{"id": "a3", "name": "Third"}]
+                }
+            ]
+        }"#;
+        let queue: Queue = serde_json::from_str(json).unwrap();
+
+        assert_eq!(
+            queue.currently_playing.as_ref().map(PlayableItem::uri),
+            Some("spotify:track:now")
+        );
+        let uris: Vec<&str> = queue.queue.iter().map(PlayableItem::uri).collect();
+        assert_eq!(uris, vec!["spotify:track:next1", "spotify:track:next2"]);
+    }
+
+    /// A non-DJ playlist context with no item and an unknown playing type is
+    /// not mistaken for a DJ session.
+    #[test]
+    fn non_dj_playback_state_with_unknown_type_is_not_dj() {
+        let json = r#"{
+            "context": {"uri": "spotify:playlist:notdj123", "type": "playlist"},
+            "item": null,
+            "is_playing": false,
+            "progress_ms": null,
+            "currently_playing_type": "unknown"
+        }"#;
+        let state: PlaybackState = serde_json::from_str(json).unwrap();
+
+        let context = state.context.as_ref().unwrap();
+        assert_eq!(context.uri, "spotify:playlist:notdj123");
+        assert!(!crate::dj::is_dj_context_uri(&context.uri));
+        assert!(state.item.is_none());
+        assert_eq!(state.currently_playing_type.as_deref(), Some("unknown"));
+    }
+
+    /// Missing optional item fields degrade to none and defaults instead of
+    /// failing the playback response.
+    #[test]
+    fn playback_state_without_item_field_and_playlist_item_fall_back() {
+        let json = r#"{"is_playing": false}"#;
+        let state: PlaybackState = serde_json::from_str(json).unwrap();
+        assert!(state.item.is_none());
+        assert!(state.context.is_none());
+        assert!(!state.is_playing);
+
+        let json = r#"{"item": null, "track": {"type": "track", "uri": "spotify:track:classic", "name": "Classic"}}"#;
+        let item: PlaylistItem = serde_json::from_str(json).unwrap();
+        assert_eq!(
+            item.playable().map(PlayableItem::uri),
+            Some("spotify:track:classic")
+        );
+    }
 }
