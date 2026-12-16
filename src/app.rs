@@ -6984,8 +6984,7 @@ impl App {
                 })
             });
             if let Some(mut playlists) = playlists {
-                playlists
-                    .retain(|playlist| playlist.uri != crate::made_for_you::UNSUPPORTED_DJ_URI);
+                playlists.retain(|playlist| playlist.uri != crate::dj::DJ_CONTEXT_URI);
                 home.made_for_you = Loadable::Loaded(playlists);
                 home.made_for_you_personalized = personalized;
             }

@@ -5497,7 +5497,6 @@ fn observe_playlists(api: &ApiGateway, response: &ApiResponse) {
 
 const SHARED_MADE_FOR_YOU_TERMS: [&str; 4] =
     ["Discover Weekly", "Release Radar", "Daily Mix", "daylist"];
-const UNSUPPORTED_DJ_URI: &str = "spotify:playlist:37i9dQZF1EYkqdzj48dyYq";
 
 /// Search is an approximation, used only when Spotify's personalized Home
 /// section cannot be read.
@@ -5694,7 +5693,7 @@ fn shared_made_for_you_match(playlist: &Playlist, term: &str) -> bool {
                 !number.is_empty() && number.bytes().all(|c| c.is_ascii_digit())
             }));
     matches_name
-        && playlist.uri != UNSUPPORTED_DJ_URI
+        && playlist.uri != crate::dj::DJ_CONTEXT_URI
         && playlist.owner.id.as_deref() == Some("spotify")
 }
 
@@ -10520,7 +10519,7 @@ mod tests {
         playlist.owner.id = None;
         assert!(!shared_made_for_you_match(&playlist, "Daily Mix"));
         playlist.owner.id = Some("spotify".into());
-        playlist.uri = UNSUPPORTED_DJ_URI.into();
+        playlist.uri = crate::dj::DJ_CONTEXT_URI.into();
         assert!(!shared_made_for_you_match(&playlist, "Daily Mix"));
     }
 
