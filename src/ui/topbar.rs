@@ -41,14 +41,32 @@ const SEARCH_MIN: f32 = 80.0;
 const RIGHT_CONTROLS_WIDTH: f32 =
     super::widgets::PAGE_PADDING + AVATAR_SIZE + 4.0 + 3.0 * ICON_BUTTON_SIZE + 3.0 * ITEM_SPACING;
 
-/// What precedes the field until the bar has drawn once: the page padding,
-/// the back, forward and Home buttons and the gaps after them.
-const LEAD_GUESS: f32 =
-    super::widgets::PAGE_PADDING + 2.0 * 32.0 + HOME_SIZE + 4.0 * ITEM_SPACING + 8.0;
+/// What precedes the field until the bar has drawn once: the page padding
+/// (on macOS the traffic lights' usual width, [`bar_lead`]), the back,
+/// forward and Home buttons and the gaps after them.
+const LEAD_GUESS: f32 = if cfg!(target_os = "macos") {
+    fastframe_titlebar::TRAFFIC_LIGHTS_WIDTH
+} else {
+    super::widgets::PAGE_PADDING
+} + 2.0 * 32.0
+    + HOME_SIZE
+    + 4.0 * ITEM_SPACING
+    + 8.0;
 /// The round Home button left of the search field, as tall as the field.
 const HOME_SIZE: f32 = 34.0;
 /// A badge collapsed to its icon: a square as tall as its 12.5 pt label.
 const BADGE_CHIP: f32 = 15.0 + BADGE_PADDING_Y;
+
+/// The room before the bar's first control: the page padding, or, where
+/// the macOS traffic lights share the row, their measured width, which
+/// already ends in a margin.
+fn bar_lead(traffic_lights: f32) -> f32 {
+    if traffic_lights > 0.0 {
+        traffic_lights
+    } else {
+        super::widgets::PAGE_PADDING
+    }
+}
 
 fn lead_id() -> egui::Id {
     egui::Id::unique("topbar-lead")
@@ -344,10 +362,18 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
     window_controls.topbar_top = window_controls
         .topbar_top
         .max(super::linux_left_controls_inset(ui.ctx()));
-    // Where the titlebar used to be: the bar grows upwards into that space and
-    // its empty parts drag the window.
-    let inset = theme::titlebar_inset(ui.ctx());
-    let content_height = theme::top_bar_height() + inset;
+    // One row, as in Spotify: on macOS the traffic lights are centred in
+    // the bar itself (`super::traffic_light_row`), so it does not grow by
+    // AppKit's 28-point strip, and its controls start right of the lights.
+    let content_height = theme::top_bar_height();
+    // Linux's left-hand buttons push the bar down instead (above), so only
+    // the traffic lights share its row.
+    let traffic_lights = if cfg!(target_os = "macos") {
+        fastframe_titlebar::footprint(ui.ctx(), content_height).left
+    } else {
+        0.0
+    };
+    let lead_padding = bar_lead(traffic_lights);
     if fastframe_titlebar::enabled() {
         fastframe_titlebar::drag(
             ui,
@@ -369,7 +395,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
         vec2(width, content_height - top_padding),
         Layout::left_to_right(Align::Center),
         |ui| {
-            ui.add_space(super::widgets::PAGE_PADDING);
+            ui.add_space(lead_padding);
             ui.spacing_mut().item_spacing.x = ITEM_SPACING;
             if !app.settings.sidebar_visible {
                 if nav_button(
@@ -879,6 +905,26 @@ mod topbar_fit_tests {
         // The 1080 px window of the report that started this.
         assert!(topbar_fit(952.0, RIGHT_CONTROLS_WIDTH, DEVICE + UPDATE, CHIP * 2.0).labels);
         assert!(!topbar_fit(NARROWEST_BAR, RIGHT_CONTROLS_WIDTH, DEVICE, CHIP).labels);
+    }
+
+    /// Where the macOS traffic lights share the bar's row, its first
+    /// control starts after their measured width (which ends in its own
+    /// margin), not after the page padding under them; elsewhere the bar
+    /// keeps the page padding (roadmap 7.19).
+    #[test]
+    fn the_bar_starts_after_the_traffic_lights_when_they_share_its_row() {
+        assert_eq!(bar_lead(0.0), super::super::widgets::PAGE_PADDING);
+        assert_eq!(bar_lead(84.0), 84.0);
+        assert_eq!(bar_lead(92.0), 92.0);
+        assert!(
+            LEAD_GUESS
+                >= bar_lead(if cfg!(target_os = "macos") {
+                    fastframe_titlebar::TRAFFIC_LIGHTS_WIDTH
+                } else {
+                    0.0
+                }) + 2.0 * 32.0
+                    + HOME_SIZE
+        );
     }
 
     /// At the least width the panels leave it, the bar still holds the
