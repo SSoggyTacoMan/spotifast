@@ -227,6 +227,7 @@ Run the same checks CI runs before submitting:
 python3 .github/scripts/check-dependency-sources.py
 python3 .github/scripts/check-review-evidence.py
 python3 .github/scripts/check-new-settings.py --base origin/main
+python3 .github/scripts/check-potfiles.py
 python3 .github/scripts/test-policy-checks.py
 python3 .github/scripts/test-update-translations.py
 python3 packaging/test-launchers.py

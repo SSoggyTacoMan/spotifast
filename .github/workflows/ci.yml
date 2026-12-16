@@ -42,6 +42,9 @@ jobs:
       - name: Translation updater regressions
         if: ${{ !cancelled() }}
         run: python3 .github/scripts/test-update-translations.py
+      - name: Every file with messages is in POTFILES
+        if: ${{ !cancelled() }}
+        run: python3 .github/scripts/check-potfiles.py
       # Pull requests only: the maintainer's own commits on main are not
       # checked. The label is read when the job runs, so after adding
       # setting-approved, re-run this job.
