@@ -17,6 +17,12 @@ pub(super) const SETTLE_S: f64 = 1.4;
 pub(super) const SETTLE_FROM: f32 = 1.035;
 const SETTLE: Bezier = Bezier(0.23, 1.0, 0.32, 1.0);
 
+/// Whether `elapsed` seconds have run `span`, allowing for the rounding in
+/// a clock reading's subtraction (2.9 - 2.0 is just under 0.9).
+fn ran(elapsed: f64, span: f64) -> bool {
+    elapsed + 1e-6 >= span
+}
+
 /// How far a layer `elapsed` seconds into its fade shows, 0..=1.
 pub(super) fn fade(elapsed: f64) -> f32 {
     FADE.ease((elapsed / FADE_S).clamp(0.0, 1.0) as f32)
@@ -97,7 +103,7 @@ impl Still {
             .incoming
             .as_ref()
             .and_then(|incoming| incoming.since)
-            .is_some_and(|since| now - since >= SETTLE_S)
+            .is_some_and(|since| ran(now - since, SETTLE_S))
         {
             self.shown = self.incoming.take().map(|incoming| incoming.url);
         }
@@ -122,7 +128,7 @@ impl Kind {
         }
         let (from, since) = self.from?;
         let shown = fade(now - since);
-        if now - since >= FADE_S || from == kind {
+        if ran(now - since, FADE_S) || from == kind {
             self.from = None;
             return None;
         }
