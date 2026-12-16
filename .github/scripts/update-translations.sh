@@ -23,7 +23,7 @@ python3 - <<'PY'
 from pathlib import Path
 
 for path in sorted(Path("assets/i18n").glob("*.po")):
-    lines = path.read_text().splitlines(keepends=True)
+    lines = path.read_text(encoding="utf-8").splitlines(keepends=True)
     kept = []
     removed = []
     for index, line in enumerate(lines):
@@ -36,6 +36,6 @@ for path in sorted(Path("assets/i18n").glob("*.po")):
                 continue
         kept.append(line)
     if removed:
-        path.write_text("".join(kept))
+        path.write_text("".join(kept), encoding="utf-8")
         print(f"{path}: removed stray flag line(s) {removed}")
 PY
