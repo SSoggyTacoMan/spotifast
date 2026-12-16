@@ -342,6 +342,37 @@ pub enum EngineEvent {
         device_id: String,
         volume: u16,
     },
+    /// What Spotify's Connect cluster says about Spotify DJ on the device
+    /// playing elsewhere, sent when it changes: the Web API cannot tell a
+    /// DJ voice clip from a gap between songs.
+    RemoteDj {
+        device_id: String,
+        dj: crate::dj::DjState,
+    },
+}
+
+/// The DJ signals in a cluster's player state: the context's URI, URL and
+/// metadata, and the current track's provider, metadata and seeking
+/// restrictions (the state's own and the track's).
+fn cluster_dj(cluster: &Cluster) -> crate::dj::DjState {
+    let state = &cluster.player_state;
+    let track = &state.track;
+    let reasons: Vec<String> = state
+        .restrictions
+        .disallow_seeking_reasons
+        .iter()
+        .chain(track.restrictions.disallow_seeking_reasons.iter())
+        .cloned()
+        .collect();
+    crate::dj::DjState::of(&crate::dj::Signals {
+        context_uri: &state.context_uri,
+        context_url: &state.context_url,
+        context_metadata: Some(&state.context_metadata),
+        provider: (!track.provider.is_empty()).then_some(track.provider.as_str()),
+        disallow_seeking_reasons: &reasons,
+        is_narration_metadata: track.metadata.get("is_narration").map(String::as_str),
+        item_type: None,
+    })
 }
 
 /// The parts of a Connect cluster push that the interface shows for
@@ -359,6 +390,7 @@ struct ClusterView {
     repeat_context: bool,
     repeat_track: bool,
     volume: Option<u32>,
+    dj: crate::dj::DjState,
 }
 
 impl ClusterView {
@@ -376,6 +408,7 @@ impl ClusterView {
                 .device
                 .get(&cluster.active_device_id)
                 .map(|device| device.volume),
+            dj: cluster_dj(cluster),
         }
     }
 
@@ -475,6 +508,15 @@ async fn watch_cluster(
                     volume,
                 },
                 _ => EngineEvent::RemoteChanged,
+            });
+        }
+        // After the poll it may ask for, so the interface holds both when it
+        // next draws. Sent for whichever device plays: the app keeps it for
+        // the remote device it shows, and drops it when another one plays.
+        if view.dj != shown.dj {
+            notify(EngineEvent::RemoteDj {
+                device_id: view.active_device.clone(),
+                dj: view.dj,
             });
         }
         shown = view;
@@ -3154,6 +3196,74 @@ mod tests {
         assert_eq!(told.first(), Some(&"changed"), "the first push is news");
         assert!(told.len() <= 2, "one push tells one thing: {told:?}");
         told.get(1).copied()
+    }
+
+    /// A Connect push from a phone playing Spotify DJ says so, and says
+    /// when the DJ starts speaking (a narration provider or seeking
+    /// restriction) and stops; a push that changes nothing about DJ says
+    /// nothing about it.
+    #[test]
+    fn spotify_dj_elsewhere_is_told_when_it_changes() {
+        use futures_util::FutureExt as _;
+        let dj = |provider: &str, narration: bool| {
+            let mut cluster = cluster("phone", "spotify:track:a", true, 30_000);
+            let state = cluster.player_state.mut_or_insert_default();
+            state.context_uri = crate::dj::DJ_CONTEXT_URI.into();
+            let track = state.track.mut_or_insert_default();
+            track.provider = provider.into();
+            if narration {
+                track
+                    .restrictions
+                    .mut_or_insert_default()
+                    .disallow_seeking_reasons
+                    .push("narration".into());
+            }
+            cluster
+        };
+        let pushes = [
+            cluster("phone", "spotify:track:a", true, 30_000),
+            dj("context", false),
+            dj("context", false),
+            dj("narration", true),
+            dj("context", false),
+            cluster("phone", "spotify:track:a", true, 30_000),
+        ];
+        let told = Arc::new(Mutex::new(Vec::new()));
+        let notify: Notify = {
+            let told = told.clone();
+            Arc::new(move |event| {
+                if let EngineEvent::RemoteDj { device_id, dj } = event {
+                    told.lock().unwrap().push((device_id, dj));
+                }
+            })
+        };
+        let updates = pushes.into_iter().map(|cluster| {
+            let mut update = ClusterUpdate::new();
+            update.cluster = Some(cluster).into();
+            Ok::<_, librespot_core::Error>(update)
+        });
+        watch_cluster(
+            Box::pin(futures_util::stream::iter(updates)),
+            "this".into(),
+            notify,
+        )
+        .now_or_never()
+        .expect("every push is there to read");
+        let session = crate::dj::DjState {
+            session: true,
+            speaking: false,
+        };
+        let speaking = crate::dj::DjState {
+            session: true,
+            speaking: true,
+        };
+        let told = told.lock().unwrap();
+        let states: Vec<_> = told.iter().map(|(_, dj)| *dj).collect();
+        assert_eq!(
+            states,
+            [session, speaking, session, crate::dj::DjState::default()]
+        );
+        assert!(told.iter().all(|(device, _)| device == "phone"));
     }
 
     /// #1288: a seek on the phone is news. The song playing on, a stall

@@ -1,6 +1,8 @@
 import importlib.util
 from pathlib import Path
+import shutil
 import sys
+import tempfile
 import unittest
 
 sys.dont_write_bytecode = True
@@ -18,6 +20,7 @@ evidence = load("check-review-evidence")
 settings = load("check-new-settings")
 media = load("check-review-media")
 ci_scope = load("ci-scope")
+potfiles = load("check-potfiles")
 
 LOCK = """
 version = 4
@@ -275,6 +278,49 @@ class CiScopeTest(unittest.TestCase):
 
     def test_an_unreadable_change_runs_everything(self):
         self.assertEqual(ci_scope.scope("pull_request", None, set()), (True, ci_scope.EVERYTHING))
+
+
+
+class PotfilesTest(unittest.TestCase):
+    def tree(self, potfiles, sources):
+        root = Path(tempfile.mkdtemp(prefix="potfiles-"))
+        self.addCleanup(shutil.rmtree, root)
+        (root / "assets/i18n").mkdir(parents=True)
+        (root / "assets/i18n/POTFILES").write_text(potfiles, encoding="utf-8")
+        for name, text in sources.items():
+            (root / name).parent.mkdir(parents=True, exist_ok=True)
+            (root / name).write_text(text, encoding="utf-8")
+        return root
+
+    def test_every_file_with_messages_listed_passes(self):
+        root = self.tree(
+            "# sources\nsrc/ui/a.rs\nsrc/ui/quiet.rs\n\n",
+            {
+                "src/ui/a.rs": 'gettext(locale, "Song");\npgettext(locale, "menu", "Open");\n',
+                "src/ui/quiet.rs": "fn draw() {}\n",
+                "src/model.rs": "fn no_messages() {}\n",
+                "src/demo.rs": 'gettext(locale, "Song");\n',
+            },
+        )
+        self.assertEqual(potfiles.problems(root), [])
+
+    def test_an_unlisted_file_with_messages_fails(self):
+        for call in ('gettext(locale, "Song")', 'ngettext(locale, "a", "b", n)', 'pgettext(l, "c", "d")'):
+            root = self.tree("src/ui/a.rs\n", {"src/ui/a.rs": "", "src/ui/search_dropdown.rs": call})
+            self.assertEqual([path for path, _ in potfiles.problems(root)], ["src/ui/search_dropdown.rs"], call)
+
+    def test_a_listed_file_that_is_gone_fails(self):
+        root = self.tree("src/ui/gone.rs\n", {})
+        found = potfiles.problems(root)
+        self.assertEqual([path for path, _ in found], ["src/ui/gone.rs"])
+        self.assertIn("does not exist", found[0][1])
+
+    def test_a_lookalike_name_is_not_a_call(self):
+        root = self.tree("", {"src/ui/a.rs": "fn not_gettext_helper() {}\nmy_gettext_x(1);\n"})
+        self.assertEqual(potfiles.problems(root), [])
+
+    def test_the_repository_lists_every_file_with_messages(self):
+        self.assertEqual(potfiles.problems(Path(__file__).resolve().parents[2]), [])
 
 
 if __name__ == "__main__":
