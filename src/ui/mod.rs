@@ -218,8 +218,17 @@ pub(crate) fn right_side_taken(app: &App) -> bool {
 /// The black between Spotify's cards: the sidebar, the page and the panel
 /// beside it each sit on the window's colour with this much around them.
 pub(crate) const CARD_GAP: f32 = 8.0;
-/// The cards' corner radius.
+/// The cards' corner radius: the sidebar, the page, the player bar and the
+/// side panels. Continuous corners ([`shape`]) read a little tighter than a
+/// circle of the same radius, so 10 here sits where Spotify's 8 px arcs do.
 pub(crate) const CARD_RADIUS: f32 = 10.0;
+/// Corners one level in, as Spotify layers its Now Playing panel: a card
+/// inside a side panel (lyrics, Next up, the artist), drawn with the same
+/// continuous corners as the panel, and artwork shown at the panel's width.
+pub(crate) const INNER_CARD_RADIUS: f32 = 8.0;
+/// The innermost corners: a small cover in a row, and the row's hover,
+/// Spotify's 4 px.
+pub(crate) const THUMB_RADIUS: f32 = 4.0;
 
 /// The page's card: under the top bar, a gap from the sidebar and the
 /// player bar, and from the window's edge unless a panel sits beside it.
