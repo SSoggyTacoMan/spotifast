@@ -4018,8 +4018,11 @@ fn search_field_inner(
     // box stops short of the text, which starts 34 points in.
     let submit = (submits && !text.trim().is_empty()).then(|| {
         let hit = Rect::from_center_size(icon_rect.center(), Vec2::splat(28.0));
+        // Not a Tab stop: Enter in the field already submits, and Tab from
+        // Home has to land in the field. Pointer and assistive clicks still
+        // reach it.
         let response = ui
-            .interact(hit, id.with("submit"), Sense::click())
+            .interact(hit, id.with("submit"), Sense::CLICK)
             .on_hover_cursor(egui::CursorIcon::PointingHand);
         let label = gettext(locale, "Search");
         response.widget_info(|| {
