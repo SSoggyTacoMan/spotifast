@@ -1560,13 +1560,14 @@ pub fn lyrics_page(app: &mut App, ui: &mut egui::Ui) {
                     app.actions.push(Action::RefreshQueue);
                 }
             }
+            let shown = page_pill_shown(ui, body);
             view_controls(
                 app,
                 ui,
                 body,
                 false,
                 PillAt::Right(body.right() - 20.0),
-                1.0,
+                shown,
             );
             round_corners(&ui.painter().with_clip_rect(rect), card, app.palette.window);
         });
@@ -2028,7 +2029,9 @@ fn view_controls(
     at: PillAt,
     shown: f32,
 ) {
-    if shown <= 0.01 {
+    // Full screen's idle pill goes; the Lyrics page's stays as hit targets
+    // while unseen, so moving onto a button brings it back.
+    if fullscreen && shown <= 0.01 {
         return;
     }
     let mut faded = ui.new_child(UiBuilder::new().max_rect(page));
@@ -2083,8 +2086,8 @@ fn view_controls(
         count * PILL_BUTTON + (count - 1.0) * 4.0 + 10.0,
         PILL_BUTTON + 10.0,
     );
-    // It drops in a little as it fades in.
-    let top = page.top() + if fullscreen { 16.0 } else { 12.0 } - (1.0 - shown) * 6.0;
+    // Spicy fades the pill's opacity only, with no drop.
+    let top = page.top() + if fullscreen { 16.0 } else { 12.0 };
     let left = match at {
         PillAt::Center => page.center().x - size.x / 2.0,
         PillAt::Left(x) => x,
@@ -2098,8 +2101,11 @@ fn view_controls(
             .layout(Layout::left_to_right(Align::Center)),
     );
     row.spacing_mut().item_spacing.x = 4.0;
+    let mut focused = false;
     for (icon, tip, action, on) in buttons {
-        if pill_control(&mut row, icon, &tip, on).clicked() {
+        let response = pill_control(&mut row, icon, &tip, on);
+        focused |= response.has_focus();
+        if response.clicked() {
             app.actions.push(action);
         }
     }
@@ -2110,6 +2116,8 @@ fn view_controls(
         false,
     );
     lyrics_settings_popup(app, &settings);
+    focused |=
+        settings.has_focus() || egui::Popup::is_id_open(row.ctx(), settings.id.with("quick"));
     if fullscreen {
         if pill_control(
             &mut row,
@@ -2122,19 +2130,51 @@ fn view_controls(
             app.actions.push(Action::SetLyricsFullscreen(false));
         }
     } else {
-        if pill_control(
+        let expand = pill_control(
             &mut row,
             Icon::Expand,
             &gettext(locale, "Full screen lyrics"),
             false,
-        )
-        .clicked()
-        {
+        );
+        if expand.clicked() {
             app.actions.push(Action::SetLyricsFullscreen(true));
         }
-        if pill_control(&mut row, Icon::X, &gettext(locale, "Close"), false).clicked() {
+        let close = pill_control(&mut row, Icon::X, &gettext(locale, "Close"), false);
+        if close.clicked() {
             app.actions.push(Action::ToggleLyricsPanel);
         }
+        // Its own buttons with focus, or its menu open, keep it whole.
+        let held = focused || expand.has_focus() || close.has_focus();
+        row.ctx()
+            .data_mut(|data| data.insert_temp(page_pill_id(), (pill, held)));
+    }
+}
+
+fn page_pill_id() -> egui::Id {
+    egui::Id::unique("lyrics-page-pill")
+}
+
+/// How much of the Lyrics page's view pill shows, as Spicy's page does
+/// (ROADMAP 6.2): none at rest, 0.7 while the pointer is over the words,
+/// whole over the pill, while one of its buttons has focus or its menu is
+/// open. Opacity only, over 0.3 s. Reads where the pill was last frame.
+fn page_pill_shown(ui: &egui::Ui, body: Rect) -> f32 {
+    let (pill, held) = ui
+        .ctx()
+        .data(|data| data.get_temp::<(Rect, bool)>(page_pill_id()))
+        .unwrap_or((Rect::NOTHING, false));
+    let target = page_pill_target(ui.ctx().pointer_hover_pos(), body, pill, held);
+    ui.ctx()
+        .animate_value_with_time(page_pill_id().with("shown"), target, 0.3)
+}
+
+fn page_pill_target(pointer: Option<egui::Pos2>, body: Rect, pill: Rect, held: bool) -> f32 {
+    if held || pointer.is_some_and(|at| pill.contains(at)) {
+        1.0
+    } else if pointer.is_some_and(|at| body.contains(at)) {
+        0.7
+    } else {
+        0.0
     }
 }
 
@@ -3919,6 +3959,33 @@ fn cover_opens_immersive(app: &mut App, response: &egui::Response, art: bool, ca
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The Lyrics page's view pill, as Spicy's page: hidden at rest, 0.7
+    /// over the words, whole over the pill or while held.
+    #[test]
+    fn the_page_pill_hides_at_rest_and_shows_on_hover() {
+        let body = Rect::from_min_size(pos2(0.0, 0.0), vec2(600.0, 800.0));
+        let pill = Rect::from_min_size(pos2(400.0, 12.0), vec2(160.0, 44.0));
+        assert_eq!(page_pill_target(None, body, pill, false), 0.0);
+        assert_eq!(
+            page_pill_target(Some(pos2(900.0, 300.0)), body, pill, false),
+            0.0,
+            "outside the words"
+        );
+        assert_eq!(
+            page_pill_target(Some(pos2(200.0, 300.0)), body, pill, false),
+            0.7
+        );
+        assert_eq!(
+            page_pill_target(Some(pos2(450.0, 30.0)), body, pill, false),
+            1.0
+        );
+        assert_eq!(
+            page_pill_target(None, body, pill, true),
+            1.0,
+            "focus or menu"
+        );
+    }
 
     fn syllable(
         transliterated: Option<&str>,
