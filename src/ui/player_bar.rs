@@ -322,18 +322,24 @@ fn now_playing_block(
             app.actions.push(Action::SettingsChanged);
         }
     }
-    let heart_width = if now.is_episode { 0.0 } else { 42.0 };
+    // The "DJ speaking" card stands in for a song the DJ has not played
+    // yet: nothing to save.
+    let saveable = !now.is_episode && now.uri != crate::dj::DJ_CONTEXT_URI;
+    let dj_status = dj_status(app, now);
+    let heart_width = if saveable { 42.0 } else { 0.0 };
     let text_left = cover_rect.right() + 12.0;
     let text_width = (region.right() - text_left - heart_width).max(40.0);
     let displayed_text_width: f32 = {
         let title =
             ui.painter()
                 .layout_no_wrap(now.title.clone(), theme::medium(14.0), palette.text);
-        let subtitle = ui.painter().layout_no_wrap(
-            now.subtitle.clone(),
-            theme::regular(12.0),
-            palette.secondary,
-        );
+        let line = match &dj_status {
+            Some(status) => format!("{} · {status}", now.subtitle),
+            None => now.subtitle.clone(),
+        };
+        let subtitle = ui
+            .painter()
+            .layout_no_wrap(line, theme::regular(12.0), palette.secondary);
         title.size().x.max(subtitle.size().x).min(text_width)
     };
     let info_rect = Rect::from_min_size(pos2(text_left, cy - 18.0), vec2(text_width, 36.0));
@@ -392,6 +398,20 @@ fn now_playing_block(
                 responses.push(response);
             }
         }
+        if let Some(status) = &dj_status {
+            ui.spacing_mut().item_spacing.x = 0.0;
+            let lead = if now.artists.is_empty() && now.subtitle.is_empty() {
+                ""
+            } else {
+                " · "
+            };
+            theme::text(
+                ui,
+                format!("{lead}{status}"),
+                theme::regular(12.0),
+                palette.secondary,
+            );
+        }
     });
     arrival.end(&text_ui);
     if responses
@@ -422,7 +442,7 @@ fn now_playing_block(
         }
     }
 
-    if now.is_episode {
+    if !saveable {
         text_left + displayed_text_width
     } else {
         // Sit the button just past the actual text, not at the region's far
@@ -444,6 +464,21 @@ fn now_playing_block(
         );
         heart_rect.right()
     }
+}
+
+/// What the bar says beside the artists in a remote DJ session: "DJ" over
+/// its songs, "DJ speaking" over the song it holds through a voice clip.
+/// None for the "DJ speaking" card, whose title already says so.
+fn dj_status(app: &App, now: &NowPlaying) -> Option<String> {
+    let dj = app.dj();
+    if !dj.session || now.uri == crate::dj::DJ_CONTEXT_URI {
+        return None;
+    }
+    Some(if dj.speaking {
+        gettext(app.locale, "DJ speaking").into_owned()
+    } else {
+        gettext(app.locale, "DJ").into_owned()
+    })
 }
 
 /// Spotify's plus: a song not yet liked shows a plus that likes it at once;

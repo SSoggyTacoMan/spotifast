@@ -1119,6 +1119,11 @@ pub enum Event {
         device_id: String,
         volume: u16,
     },
+    /// Spotify DJ's state on the device playing elsewhere, from Connect.
+    RemoteDj {
+        device_id: String,
+        dj: crate::dj::DjState,
+    },
     Api(Box<ApiResponse>),
     /// The colours drawn from a cover, the accent first, for the
     /// visualizer: none when it has none to give, so nothing asks again, or
@@ -3719,6 +3724,10 @@ impl Worker {
                 }
                 EngineEvent::RemoteVolume { device_id, volume } => {
                     let _ = events.send(Event::RemoteVolume { device_id, volume });
+                    waker.wake();
+                }
+                EngineEvent::RemoteDj { device_id, dj } => {
+                    let _ = events.send(Event::RemoteDj { device_id, dj });
                     waker.wake();
                 }
             }
