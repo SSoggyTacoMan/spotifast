@@ -6,7 +6,7 @@ msgstr ""
 "Project-Id-Version: Spotifast\n"
 "Report-Msgid-Bugs-To: https://github.com/crmne/spotifast/issues/new?"
 "template=translation.yml\n"
-"POT-Creation-Date: 2026-12-16 21:24+0000\n"
+"POT-Creation-Date: 2026-12-16 21:33+0000\n"
 "PO-Revision-Date: 2026-10-15 12:00+0900\n"
 "Last-Translator: Spotifast contributors\n"
 "Language-Team: Korean\n"
@@ -30,6 +30,7 @@ msgstr "{name} 재생"
 
 #: src/ui/sidebar.rs:309 src/app.rs:4560 src/app.rs:28982
 #: src/ui/collection.rs:3284 src/ui/collection.rs:3513
+#: src/ui/search_dropdown.rs:322 src/ui/search_dropdown.rs:323
 msgid "Playlist"
 msgstr "플레이리스트"
 
@@ -135,7 +136,7 @@ msgstr "내 라이브러리에서 검색"
 #: src/ui/sidebar.rs:1472 src/ui/widgets.rs:1752 src/app.rs:4595
 #: src/ui/artist.rs:267 src/ui/artist.rs:461 src/ui/home.rs:785
 #: src/ui/library.rs:102 src/ui/search.rs:176 src/ui/search.rs:507
-#: src/ui/winamp/playlist.rs:751
+#: src/ui/winamp/playlist.rs:751 src/ui/search_dropdown.rs:309
 msgid "Artist"
 msgstr "아티스트"
 
@@ -162,6 +163,7 @@ msgstr "최근 재생순으로 정렬"
 #: src/ui/lyrics/mod.rs:2765 src/ui/lyrics/mod.rs:2951 src/ui/widgets.rs:1794
 #: src/ui/artist.rs:543 src/ui/collection.rs:374 src/ui/new_releases.rs:117
 #: src/ui/prerelease.rs:365 src/ui/search.rs:425 src/ui/show.rs:383
+#: src/ui/search_dropdown.rs:455
 msgid "Play"
 msgstr "재생"
 
@@ -235,7 +237,7 @@ msgid "Add to playlist"
 msgstr "플레이리스트에 추가"
 
 #: src/ui/player_bar.rs:475 src/ui/lyrics/mod.rs:2706 src/ui/lyrics/mod.rs:2938
-#: src/ui/widgets.rs:1033 src/ui/widgets.rs:1564
+#: src/ui/widgets.rs:1033 src/ui/widgets.rs:1564 src/ui/search_dropdown.rs:573
 msgid "Save to Liked Songs"
 msgstr "좋아요 표시한 곡에 저장"
 
@@ -640,7 +642,7 @@ msgid "System full screen"
 msgstr "시스템 전체 화면"
 
 #: src/ui/lyrics/mod.rs:2703 src/ui/lyrics/mod.rs:2935 src/ui/widgets.rs:1030
-#: src/ui/widgets.rs:1561
+#: src/ui/widgets.rs:1561 src/ui/search_dropdown.rs:574
 msgid "Remove from Liked Songs"
 msgstr "좋아요 표시한 곡에서 삭제"
 
@@ -1108,22 +1110,23 @@ msgstr "아티스트 및 곡 제목"
 msgid "Shuffle play"
 msgstr "셔플 재생"
 
-#: src/ui/widgets.rs:1826
+#: src/ui/widgets.rs:1826 src/ui/search_dropdown.rs:576
 msgctxt "artist"
 msgid "Unfollow"
 msgstr "언팔로우"
 
-#: src/ui/widgets.rs:1827 src/ui/artist.rs:559
+#: src/ui/widgets.rs:1827 src/ui/artist.rs:559 src/ui/search_dropdown.rs:575
 msgctxt "artist"
 msgid "Follow"
 msgstr "팔로우"
 
 #: src/ui/widgets.rs:1828 src/ui/collection.rs:3334 src/ui/collection.rs:3357
-#: src/ui/show.rs:242
+#: src/ui/show.rs:242 src/ui/search_dropdown.rs:578
 msgid "Remove from Your Library"
 msgstr "내 라이브러리에서 삭제"
 
 #: src/ui/widgets.rs:1829 src/ui/collection.rs:3333
+#: src/ui/search_dropdown.rs:577
 msgid "Add to Your Library"
 msgstr "내 라이브러리에 추가"
 
@@ -1372,7 +1375,7 @@ msgid "Radio"
 msgstr "라디오"
 
 #: src/app.rs:4576 src/api/models.rs:299 src/ui/artist.rs:378
-#: src/ui/prerelease.rs:78
+#: src/ui/prerelease.rs:78 src/ui/search_dropdown.rs:315
 msgid "Album"
 msgstr "앨범"
 
@@ -4414,7 +4417,7 @@ msgstr "Spotify 검색"
 msgid "Find songs, artists, albums, playlists, and podcasts."
 msgstr "곡, 아티스트, 앨범, 플레이리스트, 팟캐스트를 찾아보세요."
 
-#: src/ui/search.rs:129
+#: src/ui/search.rs:129 src/ui/search_dropdown.rs:251
 msgid "Recent searches"
 msgstr "최근 검색 기록"
 
@@ -4940,6 +4943,14 @@ msgstr ""
 "데, 이 PC 또는 가상 머신에서는 제공되지 않습니다. 그래픽 드라이버를 설치하거"
 "나 가상 머신의 GPU 가속을 켜세요. 자세한 내용을 보려면 {url}을(를) 여시겠습니"
 "까?"
+
+#: src/ui/search_dropdown.rs:303
+msgid "Song"
+msgstr "곡"
+
+#: src/ui/winamp/milkdrop.rs:87 src/ui/winamp/wmp.rs:291
+msgid "Full screen with lyrics"
+msgstr "가사와 함께 전체 화면"
 
 #~ msgid "Timing and window"
 #~ msgstr "타이밍 및 창"

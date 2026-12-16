@@ -6,7 +6,7 @@ msgstr ""
 "Project-Id-Version: Spotifast\n"
 "Report-Msgid-Bugs-To: https://github.com/crmne/spotifast/issues/new?"
 "template=translation.yml\n"
-"POT-Creation-Date: 2026-12-16 21:24+0000\n"
+"POT-Creation-Date: 2026-12-16 21:33+0000\n"
 "PO-Revision-Date: 2026-09-09 13:30+0000\n"
 "Last-Translator: Spotifast contributors\n"
 "Language-Team: Swedish\n"
@@ -30,6 +30,7 @@ msgstr "Spela {name}"
 
 #: src/ui/sidebar.rs:309 src/app.rs:4560 src/app.rs:28982
 #: src/ui/collection.rs:3284 src/ui/collection.rs:3513
+#: src/ui/search_dropdown.rs:322 src/ui/search_dropdown.rs:323
 msgid "Playlist"
 msgstr "Spellista"
 
@@ -135,7 +136,7 @@ msgstr "Sök i ditt bibliotek"
 #: src/ui/sidebar.rs:1472 src/ui/widgets.rs:1752 src/app.rs:4595
 #: src/ui/artist.rs:267 src/ui/artist.rs:461 src/ui/home.rs:785
 #: src/ui/library.rs:102 src/ui/search.rs:176 src/ui/search.rs:507
-#: src/ui/winamp/playlist.rs:751
+#: src/ui/winamp/playlist.rs:751 src/ui/search_dropdown.rs:309
 msgid "Artist"
 msgstr "Artist"
 
@@ -162,6 +163,7 @@ msgstr "Sortera efter nyligen spelade"
 #: src/ui/lyrics/mod.rs:2765 src/ui/lyrics/mod.rs:2951 src/ui/widgets.rs:1794
 #: src/ui/artist.rs:543 src/ui/collection.rs:374 src/ui/new_releases.rs:117
 #: src/ui/prerelease.rs:365 src/ui/search.rs:425 src/ui/show.rs:383
+#: src/ui/search_dropdown.rs:455
 msgid "Play"
 msgstr "Spela"
 
@@ -239,7 +241,7 @@ msgid "Add to playlist"
 msgstr "Lägg till i spellista"
 
 #: src/ui/player_bar.rs:475 src/ui/lyrics/mod.rs:2706 src/ui/lyrics/mod.rs:2938
-#: src/ui/widgets.rs:1033 src/ui/widgets.rs:1564
+#: src/ui/widgets.rs:1033 src/ui/widgets.rs:1564 src/ui/search_dropdown.rs:573
 msgid "Save to Liked Songs"
 msgstr "Spara i Gillade låtar"
 
@@ -646,7 +648,7 @@ msgid "System full screen"
 msgstr "Systemets helskärm"
 
 #: src/ui/lyrics/mod.rs:2703 src/ui/lyrics/mod.rs:2935 src/ui/widgets.rs:1030
-#: src/ui/widgets.rs:1561
+#: src/ui/widgets.rs:1561 src/ui/search_dropdown.rs:574
 msgid "Remove from Liked Songs"
 msgstr "Ta bort från Gillade låtar"
 
@@ -1117,22 +1119,23 @@ msgstr "Artist och låttitel"
 msgid "Shuffle play"
 msgstr "Spela blandat"
 
-#: src/ui/widgets.rs:1826
+#: src/ui/widgets.rs:1826 src/ui/search_dropdown.rs:576
 msgctxt "artist"
 msgid "Unfollow"
 msgstr "Sluta följa"
 
-#: src/ui/widgets.rs:1827 src/ui/artist.rs:559
+#: src/ui/widgets.rs:1827 src/ui/artist.rs:559 src/ui/search_dropdown.rs:575
 msgctxt "artist"
 msgid "Follow"
 msgstr "Följ"
 
 #: src/ui/widgets.rs:1828 src/ui/collection.rs:3334 src/ui/collection.rs:3357
-#: src/ui/show.rs:242
+#: src/ui/show.rs:242 src/ui/search_dropdown.rs:578
 msgid "Remove from Your Library"
 msgstr "Ta bort från Ditt bibliotek"
 
 #: src/ui/widgets.rs:1829 src/ui/collection.rs:3333
+#: src/ui/search_dropdown.rs:577
 msgid "Add to Your Library"
 msgstr "Lägg till i Ditt bibliotek"
 
@@ -1383,7 +1386,7 @@ msgid "Radio"
 msgstr "Radio"
 
 #: src/app.rs:4576 src/api/models.rs:299 src/ui/artist.rs:378
-#: src/ui/prerelease.rs:78
+#: src/ui/prerelease.rs:78 src/ui/search_dropdown.rs:315
 msgid "Album"
 msgstr "Album"
 
@@ -4456,7 +4459,7 @@ msgstr "Sök på Spotify"
 msgid "Find songs, artists, albums, playlists, and podcasts."
 msgstr "Hitta låtar, artister, album, spellistor och poddar."
 
-#: src/ui/search.rs:129
+#: src/ui/search.rs:129 src/ui/search_dropdown.rs:251
 msgid "Recent searches"
 msgstr "Senaste sökningar"
 
@@ -4993,6 +4996,14 @@ msgstr ""
 "här datorn eller virtuella maskinen har ingen. Installera grafikdrivrutinen "
 "eller slå på GPU-acceleration för den virtuella maskinen. Öppna {url} för "
 "att läsa mer?"
+
+#: src/ui/search_dropdown.rs:303
+msgid "Song"
+msgstr "Låt"
+
+#: src/ui/winamp/milkdrop.rs:87 src/ui/winamp/wmp.rs:291
+msgid "Full screen with lyrics"
+msgstr "Helskärm med låttext"
 
 #~ msgid "Timing and window"
 #~ msgstr "Timing och fönster"
