@@ -6,7 +6,7 @@ msgstr ""
 "Project-Id-Version: Spotifast\n"
 "Report-Msgid-Bugs-To: https://github.com/crmne/spotifast/issues/new?"
 "template=translation.yml\n"
-"POT-Creation-Date: 2026-12-16 22:50+0000\n"
+"POT-Creation-Date: 2026-12-16 22:46+0000\n"
 "PO-Revision-Date: 2026-09-09 13:30+0000\n"
 "Last-Translator: Spotifast contributors\n"
 "Language-Team: Dutch\n"
@@ -28,14 +28,14 @@ msgstr "{name} pauzeren"
 msgid "Play {name}"
 msgstr "{name} afspelen"
 
-#: src/ui/sidebar.rs:309 src/app.rs:4574 src/app.rs:29167
+#: src/ui/sidebar.rs:309 src/app.rs:4727 src/app.rs:29261
 #: src/ui/collection.rs:3284 src/ui/collection.rs:3513
 #: src/ui/search_dropdown.rs:322 src/ui/search_dropdown.rs:323
 msgid "Playlist"
 msgstr "Playlist"
 
 #: src/ui/sidebar.rs:319 src/ui/sidebar.rs:623 src/ui/friends.rs:323
-#: src/ui/widgets.rs:1323 src/app.rs:4548 src/app.rs:29172
+#: src/ui/widgets.rs:1323 src/app.rs:4701 src/app.rs:29266
 #: src/ui/collection.rs:3506 src/ui/home.rs:93 src/ui/keys.rs:368
 #: src/ui/winamp/playlist.rs:658
 msgid "Liked Songs"
@@ -104,7 +104,7 @@ msgstr "Bibliotheek doorzoeken"
 msgid "Library"
 msgstr "Bibliotheek"
 
-#: src/ui/sidebar.rs:1329 src/app.rs:10378 src/model.rs:811
+#: src/ui/sidebar.rs:1329 src/app.rs:10531 src/model.rs:811
 #: src/ui/search.rs:681
 msgid "Playlists"
 msgstr "Playlists"
@@ -133,7 +133,7 @@ msgstr "Door jou"
 msgid "Search in Your Library"
 msgstr "Zoeken in je bibliotheek"
 
-#: src/ui/sidebar.rs:1472 src/ui/widgets.rs:1752 src/app.rs:4609
+#: src/ui/sidebar.rs:1472 src/ui/widgets.rs:1752 src/app.rs:4762
 #: src/ui/artist.rs:267 src/ui/artist.rs:461 src/ui/home.rs:785
 #: src/ui/library.rs:102 src/ui/search.rs:176 src/ui/search.rs:507
 #: src/ui/winamp/playlist.rs:751 src/ui/search_dropdown.rs:309
@@ -146,7 +146,7 @@ msgstr "Artiest"
 msgid "Podcast • {publisher}"
 msgstr "Podcast • {publisher}"
 
-#: src/ui/sidebar.rs:1564 src/app.rs:11739
+#: src/ui/sidebar.rs:1564 src/app.rs:11905
 msgid "Nothing here yet."
 msgstr "Hier staat nog niets."
 
@@ -158,9 +158,9 @@ msgstr "Geen resultaten."
 msgid "Sort by recently played"
 msgstr "Sorteren op onlangs afgespeeld"
 
-#: src/ui/sidebar.rs:2225 src/ui/player_bar.rs:721 src/ui/lyrics/mod.rs:1289
-#: src/ui/lyrics/mod.rs:1500 src/ui/lyrics/mod.rs:2490
-#: src/ui/lyrics/mod.rs:2840 src/ui/lyrics/mod.rs:3026 src/ui/widgets.rs:1794
+#: src/ui/sidebar.rs:2225 src/ui/player_bar.rs:756 src/ui/lyrics/mod.rs:1322
+#: src/ui/lyrics/mod.rs:1537 src/ui/lyrics/mod.rs:2533
+#: src/ui/lyrics/mod.rs:2883 src/ui/lyrics/mod.rs:3069 src/ui/widgets.rs:1794
 #: src/ui/artist.rs:543 src/ui/collection.rs:374 src/ui/new_releases.rs:117
 #: src/ui/prerelease.rs:365 src/ui/search.rs:425 src/ui/show.rs:383
 #: src/ui/search_dropdown.rs:455
@@ -223,156 +223,164 @@ msgstr "{name}, map, uitgevouwen"
 msgid "Home"
 msgstr "Home"
 
-#: src/ui/player_bar.rs:253 src/ui/lyrics/mod.rs:102 src/ui/lyrics/mod.rs:563
+#: src/ui/player_bar.rs:253 src/ui/lyrics/mod.rs:110 src/ui/lyrics/mod.rs:578
 msgid "Nothing playing"
 msgstr "Er wordt niets afgespeeld"
 
-#: src/ui/player_bar.rs:259 src/ui/lyrics/mod.rs:564 src/app.rs:12157
+#: src/ui/player_bar.rs:259 src/ui/lyrics/mod.rs:579 src/app.rs:12323
 msgid "Pick a song, album, or playlist"
 msgstr "Kies een nummer, album of playlist"
 
 #: src/ui/player_bar.rs:292 src/ui/player_bar.rs:294 src/ui/queue.rs:429
-#: src/ui/lyrics/mod.rs:788
+#: src/ui/lyrics/mod.rs:803
 msgid "Now playing"
 msgstr "Wordt afgespeeld"
 
-#: src/ui/player_bar.rs:468 src/ui/widgets.rs:1068
+#: src/ui/player_bar.rs:478 src/ui/lyrics/mod.rs:181 src/app.rs:2751
+msgid "DJ speaking"
+msgstr "DJ is aan het woord"
+
+#: src/ui/player_bar.rs:480 src/app.rs:4695
+msgid "DJ"
+msgstr "DJ"
+
+#: src/ui/player_bar.rs:503 src/ui/widgets.rs:1068
 msgid "Add to playlist"
 msgstr "Toevoegen aan playlist"
 
-#: src/ui/player_bar.rs:475 src/ui/lyrics/mod.rs:2781 src/ui/lyrics/mod.rs:3013
+#: src/ui/player_bar.rs:510 src/ui/lyrics/mod.rs:2824 src/ui/lyrics/mod.rs:3056
 #: src/ui/widgets.rs:1033 src/ui/widgets.rs:1564 src/ui/search_dropdown.rs:573
 msgid "Save to Liked Songs"
 msgstr "Opslaan in Gelikete nummers"
 
-#: src/ui/player_bar.rs:550 src/ui/dialogs.rs:36
+#: src/ui/player_bar.rs:585 src/ui/dialogs.rs:36
 msgid "Done"
 msgstr "Klaar"
 
-#: src/ui/player_bar.rs:649 src/ui/player_bar.rs:656 src/ui/lyrics/mod.rs:2810
-#: src/ui/lyrics/mod.rs:3045 src/ui/collection.rs:428
+#: src/ui/player_bar.rs:684 src/ui/player_bar.rs:691 src/ui/lyrics/mod.rs:2853
+#: src/ui/lyrics/mod.rs:3088 src/ui/collection.rs:428
 #: src/ui/new_releases.rs:146
 msgid "Shuffle"
 msgstr "Willekeurige volgorde"
 
-#: src/ui/player_bar.rs:681 src/ui/lyrics/mod.rs:2829 src/ui/lyrics/mod.rs:3052
+#: src/ui/player_bar.rs:716 src/ui/lyrics/mod.rs:2872 src/ui/lyrics/mod.rs:3095
 msgid "Previous"
 msgstr "Vorige"
 
-#: src/ui/player_bar.rs:698 src/ui/widgets.rs:3493 src/ui/widgets.rs:3564
-#: src/ui/widgets.rs:3591 src/app.rs:16744 src/ui/collection.rs:1261
+#: src/ui/player_bar.rs:733 src/ui/widgets.rs:3493 src/ui/widgets.rs:3564
+#: src/ui/widgets.rs:3591 src/app.rs:16839 src/ui/collection.rs:1261
 msgid "Loading…"
 msgstr "Laden…"
 
-#: src/ui/player_bar.rs:719 src/ui/lyrics/mod.rs:1498 src/ui/lyrics/mod.rs:2838
-#: src/ui/lyrics/mod.rs:3024 src/ui/friends.rs:227 src/ui/collection.rs:372
+#: src/ui/player_bar.rs:754 src/ui/lyrics/mod.rs:1535 src/ui/lyrics/mod.rs:2881
+#: src/ui/lyrics/mod.rs:3067 src/ui/friends.rs:227 src/ui/collection.rs:372
 msgid "Pause"
 msgstr "Pauzeren"
 
-#: src/ui/player_bar.rs:743 src/ui/lyrics/mod.rs:2866 src/ui/lyrics/mod.rs:3060
+#: src/ui/player_bar.rs:778 src/ui/lyrics/mod.rs:2909 src/ui/lyrics/mod.rs:3103
 msgid "Next"
 msgstr "Volgende"
 
-#: src/ui/player_bar.rs:752 src/ui/lyrics/mod.rs:2875 src/ui/lyrics/mod.rs:3036
+#: src/ui/player_bar.rs:787 src/ui/lyrics/mod.rs:2918 src/ui/lyrics/mod.rs:3079
 msgid "Repeat"
 msgstr "Herhalen"
 
-#: src/ui/player_bar.rs:756 src/ui/lyrics/mod.rs:2876 src/ui/lyrics/mod.rs:3037
+#: src/ui/player_bar.rs:791 src/ui/lyrics/mod.rs:2919 src/ui/lyrics/mod.rs:3080
 msgid "Repeat one"
 msgstr "Eén nummer herhalen"
 
-#: src/ui/player_bar.rs:761 src/ui/lyrics/mod.rs:2877 src/ui/lyrics/mod.rs:3038
+#: src/ui/player_bar.rs:796 src/ui/lyrics/mod.rs:2920 src/ui/lyrics/mod.rs:3081
 msgid "Repeat off"
 msgstr "Herhalen uit"
 
-#: src/ui/player_bar.rs:823 src/ui/lyrics/mod.rs:2720 src/ui/lyrics/mod.rs:3124
+#: src/ui/player_bar.rs:858 src/ui/lyrics/mod.rs:2763 src/ui/lyrics/mod.rs:3167
 msgid "Playback position (%)"
 msgstr "Afspeelpositie (%)"
 
-#: src/ui/player_bar.rs:909 src/ui/lyrics/mod.rs:2192
+#: src/ui/player_bar.rs:944 src/ui/lyrics/mod.rs:2231
 msgid "Leave full screen (Esc)"
 msgstr "Volledig scherm verlaten (Esc)"
 
-#: src/ui/player_bar.rs:911 src/ui/lyrics/mod.rs:348 src/ui/lyrics/mod.rs:814
-#: src/ui/lyrics/mod.rs:2203 src/ui/keys.rs:303
+#: src/ui/player_bar.rs:946 src/ui/lyrics/mod.rs:363 src/ui/lyrics/mod.rs:829
+#: src/ui/lyrics/mod.rs:2242 src/ui/keys.rs:303
 msgid "Full screen lyrics"
 msgstr "Songtekst op volledig scherm"
 
-#: src/ui/player_bar.rs:922 src/ui/lyrics/mod.rs:2930 src/ui/lyrics/mod.rs:3160
+#: src/ui/player_bar.rs:957 src/ui/lyrics/mod.rs:2973
 msgid "Volume (%)"
 msgstr "Volume (%)"
 
-#: src/ui/player_bar.rs:952
+#: src/ui/player_bar.rs:987
 msgid "Unmute"
 msgstr "Geluid aan"
 
-#: src/ui/player_bar.rs:954 src/ui/lyrics/mod.rs:2917
+#: src/ui/player_bar.rs:989 src/ui/lyrics/mod.rs:2960
 msgid "Mute"
 msgstr "Dempen"
 
-#: src/ui/player_bar.rs:970
+#: src/ui/player_bar.rs:1005
 msgid "This device's volume can't be changed from Spotifast"
 msgstr "Het volume van dit apparaat kan niet vanuit Spotifast worden gewijzigd"
 
-#: src/ui/player_bar.rs:990 src/ui/devices.rs:400
+#: src/ui/player_bar.rs:1025 src/ui/devices.rs:400
 msgid "Connect to a device"
 msgstr "Verbinden met een apparaat"
 
-#: src/ui/player_bar.rs:1012 src/ui/queue.rs:25 src/ui/queue.rs:88
+#: src/ui/player_bar.rs:1047 src/ui/queue.rs:25 src/ui/queue.rs:88
 #: src/ui/queue.rs:238
 msgid "Queue"
 msgstr "Wachtrij"
 
-#: src/ui/player_bar.rs:1038 src/ui/lyrics/mod.rs:334 src/ui/lyrics/mod.rs:2278
+#: src/ui/player_bar.rs:1073 src/ui/lyrics/mod.rs:349 src/ui/lyrics/mod.rs:2317
 #: src/ui/settings.rs:186 src/ui/settings.rs:1717
 msgid "Lyrics"
 msgstr "Songtekst"
 
-#: src/ui/player_bar.rs:1058 src/ui/friends.rs:64
+#: src/ui/player_bar.rs:1093 src/ui/friends.rs:64
 msgid "Listening activity"
 msgstr "Luisteractiviteit"
 
-#: src/ui/player_bar.rs:1118
+#: src/ui/player_bar.rs:1153
 msgid "Format"
 msgstr "Formaat"
 
-#: src/ui/player_bar.rs:1120
+#: src/ui/player_bar.rs:1155
 msgid "lossless"
 msgstr "verliesvrij"
 
-#: src/ui/player_bar.rs:1126
+#: src/ui/player_bar.rs:1161
 msgid "Bit depth"
 msgstr "Bitdiepte"
 
-#: src/ui/player_bar.rs:1130
+#: src/ui/player_bar.rs:1165
 msgid "Sample rate"
 msgstr "Samplefrequentie"
 
-#: src/ui/player_bar.rs:1136
+#: src/ui/player_bar.rs:1171
 msgid "Bitrate"
 msgstr "Bitrate"
 
-#: src/ui/player_bar.rs:1143
+#: src/ui/player_bar.rs:1178
 msgid "Quality tier"
 msgstr "Kwaliteitsniveau"
 
-#: src/ui/player_bar.rs:1150
+#: src/ui/player_bar.rs:1185
 msgid "Decoded as"
 msgstr "Gedecodeerd als"
 
-#: src/ui/player_bar.rs:1155
+#: src/ui/player_bar.rs:1190
 msgid "Output"
 msgstr "Uitvoer"
 
-#: src/ui/player_bar.rs:1158 src/ui/settings.rs:1520 src/settings.rs:282
+#: src/ui/player_bar.rs:1193 src/ui/settings.rs:1520 src/settings.rs:282
 msgid "Off"
 msgstr "Uit"
 
-#: src/ui/player_bar.rs:1160
+#: src/ui/player_bar.rs:1195
 msgid "On"
 msgstr "Aan"
 
-#: src/ui/player_bar.rs:1165
+#: src/ui/player_bar.rs:1200
 msgid "Normalization"
 msgstr "Normalisatie"
 
@@ -380,7 +388,7 @@ msgstr "Normalisatie"
 msgid "Recent"
 msgstr "Recent"
 
-#: src/ui/queue.rs:101 src/ui/queue.rs:251 src/ui/lyrics/mod.rs:2210
+#: src/ui/queue.rs:101 src/ui/queue.rs:251 src/ui/lyrics/mod.rs:2249
 #: src/ui/lyrics/settings_window.rs:215 src/ui/friends.rs:76 src/ui/mod.rs:971
 #: src/window.rs:35
 msgid "Close"
@@ -398,51 +406,59 @@ msgstr "Wachtrij wissen"
 msgid "Playing from"
 msgstr "Afspelen uit"
 
-#: src/ui/queue.rs:504 src/ui/lyrics/mod.rs:2388
+#: src/ui/queue.rs:504 src/ui/lyrics/mod.rs:2428
+msgid "The DJ picks what plays next"
+msgstr "De DJ kiest wat er hierna speelt"
+
+#: src/ui/queue.rs:505
+msgid "Songs you queue still play first."
+msgstr "Nummers in je wachtrij spelen nog steeds eerst."
+
+#: src/ui/queue.rs:509 src/ui/lyrics/mod.rs:2430
 msgid "Nothing queued"
 msgstr "Geen nummers in de wachtrij"
 
-#: src/ui/queue.rs:505
+#: src/ui/queue.rs:510
 msgid "Queued songs appear here."
 msgstr "Nummers in de wachtrij verschijnen hier."
 
 #. Translators: Songs added manually, before the current playlist or album continues.
-#: src/ui/queue.rs:535
+#: src/ui/queue.rs:542
 msgid "Playing next"
 msgstr "Hierna"
 
-#: src/ui/queue.rs:651 src/ui/lyrics/mod.rs:2348
+#: src/ui/queue.rs:658 src/ui/lyrics/mod.rs:2387
 #, rust-format
 msgid "Next from {context}"
 msgstr "Hierna uit {context}"
 
 #. Translators: Upcoming songs from the current playlist or album, after manually queued songs.
-#: src/ui/queue.rs:656 src/ui/lyrics/mod.rs:1177
+#: src/ui/queue.rs:663 src/ui/lyrics/mod.rs:1210
 msgid "Next up"
 msgstr "Daarna"
 
-#: src/ui/queue.rs:719 src/ui/queue.rs:752 src/ui/widgets.rs:3625
+#: src/ui/queue.rs:726 src/ui/queue.rs:759 src/ui/widgets.rs:3625
 #: src/ui/collection.rs:2327 src/ui/prerelease.rs:283
 msgid "Retry"
 msgstr "Opnieuw proberen"
 
-#: src/ui/queue.rs:734
+#: src/ui/queue.rs:741
 msgid "No recent plays"
 msgstr "Geen recente afspeelbeurten"
 
-#: src/ui/queue.rs:735
+#: src/ui/queue.rs:742
 msgid "Played songs appear here."
 msgstr "Afgespeelde nummers verschijnen hier."
 
-#: src/ui/queue.rs:814 src/ui/artist.rs:226
+#: src/ui/queue.rs:821 src/ui/artist.rs:226
 msgid "Load more"
 msgstr "Meer laden"
 
-#: src/ui/lyrics/mod.rs:103
+#: src/ui/lyrics/mod.rs:111
 msgid "Play a song to see its lyrics."
 msgstr "Speel een nummer af om de songtekst te zien."
 
-#: src/ui/lyrics/mod.rs:110 src/ui/artist.rs:324 src/ui/artist.rs:352
+#: src/ui/lyrics/mod.rs:118 src/ui/artist.rs:324 src/ui/artist.rs:352
 #: src/ui/collection.rs:777 src/ui/collection.rs:2851 src/ui/collection.rs:2987
 #: src/ui/collection.rs:3013 src/ui/collection.rs:3084
 #: src/ui/collection.rs:3201 src/ui/collection.rs:3227
@@ -451,7 +467,7 @@ msgstr "Speel een nummer af om de songtekst te zien."
 msgid "You're offline"
 msgstr "Je bent offline"
 
-#: src/ui/lyrics/mod.rs:113 src/ui/artist.rs:327 src/ui/artist.rs:355
+#: src/ui/lyrics/mod.rs:121 src/ui/artist.rs:327 src/ui/artist.rs:355
 #: src/ui/collection.rs:780 src/ui/collection.rs:2854 src/ui/collection.rs:2990
 #: src/ui/collection.rs:3016 src/ui/collection.rs:3087
 #: src/ui/collection.rs:3204 src/ui/collection.rs:3230
@@ -463,217 +479,221 @@ msgstr ""
 "hersteld."
 
 #. Translators: Keep {error} unchanged. It is the original failure detail.
-#: src/ui/lyrics/mod.rs:120
+#: src/ui/lyrics/mod.rs:128
 #, rust-format
 msgid "Couldn't fetch the lyrics: {error}"
 msgstr "Kan de songtekst niet ophalen: {error}"
 
-#: src/ui/lyrics/mod.rs:127 src/ui/settings.rs:481 src/ui/settings.rs:782
+#: src/ui/lyrics/mod.rs:135 src/ui/settings.rs:481 src/ui/settings.rs:782
 #: src/ui/soloist.rs:481 src/ui/soloist.rs:712 src/ui/soloist.rs:722
 #: src/ui/soloist.rs:766 src/ui/soloist.rs:774 src/ui/soloist.rs:1046
 msgid "Try again"
 msgstr "Opnieuw proberen"
 
-#: src/ui/lyrics/mod.rs:134 src/ui/widgets.rs:1745
+#: src/ui/lyrics/mod.rs:142 src/ui/widgets.rs:1745
 msgid "Copy details"
 msgstr "Gegevens kopiëren"
 
-#: src/ui/lyrics/mod.rs:147
+#: src/ui/lyrics/mod.rs:155
 msgid "No lyrics"
 msgstr "Geen songtekst"
 
-#: src/ui/lyrics/mod.rs:148
+#: src/ui/lyrics/mod.rs:156
 msgid "No lyrics found for this track."
 msgstr "Geen songtekst gevonden voor dit nummer."
 
-#: src/ui/lyrics/mod.rs:155 src/ui/widgets.rs:1775 src/ui/widgets.rs:1887
+#: src/ui/lyrics/mod.rs:163 src/ui/widgets.rs:1775 src/ui/widgets.rs:1887
 #: src/ui/prerelease.rs:271
 msgid "Open in Spotify"
 msgstr "Openen in Spotify"
 
-#: src/ui/lyrics/mod.rs:166
+#: src/ui/lyrics/mod.rs:174
 msgid "Instrumental"
 msgstr "Instrumentaal"
 
-#: src/ui/lyrics/mod.rs:167
+#: src/ui/lyrics/mod.rs:175
 msgid "No timed lyrics for this track."
 msgstr "Geen gesynchroniseerde songtekst voor dit nummer."
 
-#: src/ui/lyrics/mod.rs:173
+#: src/ui/lyrics/mod.rs:182
+msgid "Lyrics aren't available with the DJ"
+msgstr "Songteksten zijn niet beschikbaar met de DJ"
+
+#: src/ui/lyrics/mod.rs:188
 msgid "Podcast episodes don't have lyrics"
 msgstr "Podcastafleveringen hebben geen songtekst"
 
-#: src/ui/lyrics/mod.rs:176
+#: src/ui/lyrics/mod.rs:191
 msgid "Lyrics are only available for songs, not podcast episodes."
 msgstr ""
 "Songtekst is alleen beschikbaar voor nummers, niet voor podcastafleveringen."
 
-#: src/ui/lyrics/mod.rs:354 src/ui/lyrics/mod.rs:2184
+#: src/ui/lyrics/mod.rs:369 src/ui/lyrics/mod.rs:2223
 msgid "Lyrics settings"
 msgstr "Songtekstinstellingen"
 
-#: src/ui/lyrics/mod.rs:414 src/ui/lyrics/settings_window.rs:421
+#: src/ui/lyrics/mod.rs:429 src/ui/lyrics/settings_window.rs:421
 #: src/ui/settings.rs:1727
 msgid "Lyrics size"
 msgstr "Songtekstgrootte"
 
-#: src/ui/lyrics/mod.rs:427 src/ui/lyrics/settings_window.rs:431
+#: src/ui/lyrics/mod.rs:442 src/ui/lyrics/settings_window.rs:431
 #: src/ui/settings.rs:1859
 msgid "Line spacing"
 msgstr "Regelafstand"
 
-#: src/ui/lyrics/mod.rs:441
+#: src/ui/lyrics/mod.rs:456
 msgid "Show credits"
 msgstr "Credits tonen"
 
-#: src/ui/lyrics/mod.rs:457 src/ui/lyrics/settings_window.rs:846
+#: src/ui/lyrics/mod.rs:472 src/ui/lyrics/settings_window.rs:836
 msgid "All settings…"
 msgstr "Alle instellingen…"
 
-#: src/ui/lyrics/mod.rs:645
+#: src/ui/lyrics/mod.rs:660
 msgid "Show Now Playing view"
 msgstr "Weergave Wordt afgespeeld tonen"
 
-#: src/ui/lyrics/mod.rs:700
+#: src/ui/lyrics/mod.rs:715
 msgid "Double-click to play or pause"
 msgstr "Dubbelklik om af te spelen of te pauzeren"
 
-#: src/ui/lyrics/mod.rs:798
+#: src/ui/lyrics/mod.rs:813
 msgid "Hide Now Playing view"
 msgstr "Weergave Wordt afgespeeld verbergen"
 
-#: src/ui/lyrics/mod.rs:812
+#: src/ui/lyrics/mod.rs:827
 msgid "Expand Now Playing view"
 msgstr "Weergave Wordt afgespeeld uitvouwen"
 
-#: src/ui/lyrics/mod.rs:832 src/ui/artist.rs:573 src/ui/collection.rs:477
+#: src/ui/lyrics/mod.rs:847 src/ui/artist.rs:573 src/ui/collection.rs:477
 #: src/ui/show.rs:260 src/ui/show.rs:461
 msgid "More"
 msgstr "Meer"
 
-#: src/ui/lyrics/mod.rs:844
+#: src/ui/lyrics/mod.rs:862
 msgid "Resync lyrics"
 msgstr "Songtekst opnieuw synchroniseren"
 
-#: src/ui/lyrics/mod.rs:873
+#: src/ui/lyrics/mod.rs:892
 #, rust-format
 msgid "Sleep timer: {minutes} min left"
 msgstr "Slaaptimer: nog {minutes} min"
 
-#: src/ui/lyrics/mod.rs:880
+#: src/ui/lyrics/mod.rs:899
 msgid "Sleep timer: end of this song"
 msgstr "Slaaptimer: einde van dit nummer"
 
-#: src/ui/lyrics/mod.rs:881
+#: src/ui/lyrics/mod.rs:900
 #, rust-format
 msgid "Sleep timer: {songs} songs left"
 msgstr "Slaaptimer: nog {songs} nummers"
 
-#: src/ui/lyrics/mod.rs:883
+#: src/ui/lyrics/mod.rs:902
 msgid "Sleep timer"
 msgstr "Slaaptimer"
 
-#: src/ui/lyrics/mod.rs:889
+#: src/ui/lyrics/mod.rs:908
 #, rust-format
 msgid "{minutes} minutes"
 msgstr "{minutes} minuten"
 
-#: src/ui/lyrics/mod.rs:900
+#: src/ui/lyrics/mod.rs:919
 msgid "End of this song"
 msgstr "Einde van dit nummer"
 
-#: src/ui/lyrics/mod.rs:908
+#: src/ui/lyrics/mod.rs:927
 msgid "After 3 songs"
 msgstr "Na 3 nummers"
 
-#: src/ui/lyrics/mod.rs:917
+#: src/ui/lyrics/mod.rs:936
 msgid "Turn off timer"
 msgstr "Timer uitzetten"
 
-#: src/ui/lyrics/mod.rs:1092 src/ui/lyrics/mod.rs:2279
-#: src/ui/lyrics/mod.rs:2349
+#: src/ui/lyrics/mod.rs:1125 src/ui/lyrics/mod.rs:2318
+#: src/ui/lyrics/mod.rs:2388
 msgid "Up next"
 msgstr "Hierna"
 
-#: src/ui/lyrics/mod.rs:1185
+#: src/ui/lyrics/mod.rs:1218
 msgid "Open queue"
 msgstr "Wachtrij openen"
 
-#: src/ui/lyrics/mod.rs:1195 src/ui/lyrics/mod.rs:2360
+#: src/ui/lyrics/mod.rs:1228 src/ui/lyrics/mod.rs:2399
 #, rust-format
 msgid "{time} left in the queue"
 msgstr "Nog {time} in de wachtrij"
 
-#: src/ui/lyrics/mod.rs:1379
+#: src/ui/lyrics/mod.rs:1416
 msgid "About the artist"
 msgstr "Over de artiest"
 
 #. Translators: {count} is the number of people who listened
 #. to an artist in the last 28 days, as Spotify counts them.
-#: src/ui/lyrics/mod.rs:1409 src/ui/artist.rs:486
+#: src/ui/lyrics/mod.rs:1446 src/ui/artist.rs:486
 #, rust-format
 msgid "{count} monthly listener"
 msgid_plural "{count} monthly listeners"
 msgstr[0] "{count} maandelijkse luisteraar"
 msgstr[1] "{count} maandelijkse luisteraars"
 
-#: src/ui/lyrics/mod.rs:1424 src/ui/widgets.rs:1682 src/ui/widgets.rs:1689
+#: src/ui/lyrics/mod.rs:1461 src/ui/widgets.rs:1682 src/ui/widgets.rs:1689
 msgid "Go to artist"
 msgstr "Ga naar artiest"
 
-#: src/ui/lyrics/mod.rs:1517 src/ui/lyrics/mod.rs:3203
+#: src/ui/lyrics/mod.rs:1554 src/ui/lyrics/mod.rs:3237
 msgid "Drag sideways to skip, double-click to play or pause"
 msgstr ""
 "Sleep zijwaarts om over te slaan, dubbelklik om af te spelen of te pauzeren"
 
-#: src/ui/lyrics/mod.rs:2121
+#: src/ui/lyrics/mod.rs:2160
 msgid "Disable compact mode"
 msgstr "Compacte modus uitschakelen"
 
-#: src/ui/lyrics/mod.rs:2123
+#: src/ui/lyrics/mod.rs:2162
 msgid "Compact mode"
 msgstr "Compacte modus"
 
-#: src/ui/lyrics/mod.rs:2131
+#: src/ui/lyrics/mod.rs:2170
 msgid "NowBar"
 msgstr "NowBar"
 
-#: src/ui/lyrics/mod.rs:2139
+#: src/ui/lyrics/mod.rs:2178
 msgid "Swap NowBar side"
 msgstr "Kant van NowBar wisselen"
 
-#: src/ui/lyrics/mod.rs:2148
+#: src/ui/lyrics/mod.rs:2187
 msgid "Leave system full screen"
 msgstr "Systeemvolledig scherm verlaten"
 
-#: src/ui/lyrics/mod.rs:2150
+#: src/ui/lyrics/mod.rs:2189
 msgid "System full screen"
 msgstr "Systeemvolledig scherm"
 
-#: src/ui/lyrics/mod.rs:2778 src/ui/lyrics/mod.rs:3010 src/ui/widgets.rs:1030
+#: src/ui/lyrics/mod.rs:2821 src/ui/lyrics/mod.rs:3053 src/ui/widgets.rs:1030
 #: src/ui/widgets.rs:1561 src/ui/search_dropdown.rs:574
 msgid "Remove from Liked Songs"
 msgstr "Verwijderen uit Gelikete nummers"
 
-#: src/ui/lyrics/mod.rs:3292
+#: src/ui/lyrics/mod.rs:3326
 msgid "Album cover: drag sideways to skip, double-click to play or pause"
 msgstr ""
 "Albumhoes: sleep zijwaarts om over te slaan, dubbelklik om af te spelen of "
 "te pauzeren"
 
-#: src/ui/lyrics/mod.rs:3777
+#: src/ui/lyrics/mod.rs:3814
 msgid "Source unknown"
 msgstr "Bron onbekend"
 
-#: src/ui/lyrics/mod.rs:3784
+#: src/ui/lyrics/mod.rs:3821
 msgid "Uploaded by"
 msgstr "Geüpload door"
 
-#: src/ui/lyrics/mod.rs:3787
+#: src/ui/lyrics/mod.rs:3824
 msgid "Made by"
 msgstr "Gemaakt door"
 
-#: src/ui/lyrics/mod.rs:3823
+#: src/ui/lyrics/mod.rs:3860
 #, rust-format
 msgid "Written by {names}"
 msgstr "Geschreven door {names}"
@@ -1013,18 +1033,6 @@ msgstr ""
 "Het programmavenster vullen in plaats van het systeemvolledig scherm te "
 "gebruiken."
 
-#: src/ui/lyrics/settings_window.rs:834
-msgid "Show the queue when a song has no lyrics"
-msgstr "Wachtrij tonen als een nummer geen songtekst heeft"
-
-#: src/ui/lyrics/settings_window.rs:837
-msgid ""
-"In full screen, open Up Next in place of the lyrics. It closes again on the "
-"next song with lyrics."
-msgstr ""
-"Opent in volledig scherm de wachtrij in plaats van de songtekst. Bij het "
-"volgende nummer met songtekst sluit hij weer."
-
 #: src/ui/lyrics/stage.rs:1215
 msgid "Back to the current line"
 msgstr "Terug naar de huidige regel"
@@ -1194,7 +1202,7 @@ msgid_plural "{name} + {count} more"
 msgstr[0] "{name} + {count} ander"
 msgstr[1] "{name} + {count} andere"
 
-#: src/ui/widgets.rs:3602 src/app.rs:17016 src/app.rs:17030
+#: src/ui/widgets.rs:3602 src/app.rs:17111 src/app.rs:17125
 msgid "Network connection error. Check your connection."
 msgstr "Netwerkverbindingsfout. Controleer je verbinding."
 
@@ -1214,7 +1222,7 @@ msgstr "Plakken"
 msgid "Select all"
 msgstr "Alles selecteren"
 
-#: src/ui/widgets.rs:4027 src/app.rs:10413 src/app.rs:10462 src/ui/keys.rs:347
+#: src/ui/widgets.rs:4027 src/app.rs:10566 src/app.rs:10615 src/ui/keys.rs:347
 msgid "Search"
 msgstr "Zoeken"
 
@@ -1261,73 +1269,73 @@ msgstr ""
 "verbinding."
 
 #. Translators: shown on the Copy button for a moment after it copied.
-#: src/ui/widgets.rs:4414 src/app.rs:14528
+#: src/ui/widgets.rs:4414 src/app.rs:14624
 msgid "Copied"
 msgstr "Gekopieerd"
 
-#: src/app.rs:1362
+#: src/app.rs:1387
 msgid "Restoring proxy settings"
 msgstr "Proxyinstellingen worden hersteld"
 
-#: src/app.rs:1983
+#: src/app.rs:2009
 msgid "Couldn't change how Spotifast starts with your computer."
 msgstr "Kan niet wijzigen hoe Spotifast met je computer start."
 
-#: src/app.rs:2308 src/ui/soloist.rs:894
+#: src/app.rs:2339 src/ui/soloist.rs:894
 msgid "Starting Soloist…"
 msgstr "Soloist starten…"
 
-#: src/app.rs:2309
+#: src/app.rs:2340
 msgid "Downloading Soloist from Spotify…"
 msgstr "Soloist downloaden van Spotify…"
 
-#: src/app.rs:2310 src/ui/soloist.rs:660 src/ui/soloist.rs:893
+#: src/app.rs:2341 src/ui/soloist.rs:660 src/ui/soloist.rs:893
 msgid "Verifying Soloist…"
 msgstr "Soloist verifiëren…"
 
-#: src/app.rs:2312 src/ui/settings.rs:478 src/ui/settings.rs:768
+#: src/app.rs:2343 src/ui/settings.rs:478 src/ui/settings.rs:768
 #: src/ui/login.rs:273
 msgid "Connecting to Spotify…"
 msgstr "Verbinden met Spotify…"
 
 #. Translators: {size} includes its unit, such as 12.5 MB.
-#: src/app.rs:3285
+#: src/app.rs:3426
 #, rust-format
 msgid "Cleared {size} of audio"
 msgstr "{size} aan audio gewist"
 
 #. Translators: Files in the audio cache that Spotifast did not put there, such as .DS_Store. They were not deleted.
-#: src/app.rs:3295
+#: src/app.rs:3436
 #, rust-format
 msgid "{count} unrecognized file was left in place."
 msgid_plural "{count} unrecognized files were left in place."
 msgstr[0] "{count} onbekend bestand is blijven staan."
 msgstr[1] "{count} onbekende bestanden zijn blijven staan."
 
-#: src/app.rs:3308
+#: src/app.rs:3449
 msgid "Playback is reconnecting. Try again once it is ready."
 msgstr ""
 "Het afspelen maakt opnieuw verbinding. Probeer het opnieuw zodra het klaar "
 "is."
 
-#: src/app.rs:3313
+#: src/app.rs:3454
 msgid "The audio cache folder is a symbolic link."
 msgstr "De audiocachemap is een symbolische koppeling."
 
 #. Translators: {error} describes a filesystem or playback error.
-#: src/app.rs:3320
+#: src/app.rs:3461
 #, rust-format
 msgid "Couldn't clear audio cache: {error}"
 msgstr "Audiocache kon niet worden gewist: {error}"
 
 #. Translators: {name} is the name of a speaker or other playback device.
-#: src/app.rs:3384
+#: src/app.rs:3525
 #, rust-format
 msgid "{name} is ready"
 msgstr "{name} is klaar"
 
 #. Translators: {error} is a sentence saying why the proxy password could not be stored.
-#: src/app.rs:3435
+#: src/app.rs:3580
 #, rust-format
 msgid ""
 "{error} The original settings file is kept intact; changed preferences are "
@@ -1337,22 +1345,22 @@ msgstr ""
 "gewijzigde voorkeuren worden nog niet opgeslagen."
 
 #. Translators: {version} is a version number such as 1.4.0.
-#: src/app.rs:3621
+#: src/app.rs:3766
 #, rust-format
 msgid "Spotifast {version} is available"
 msgstr "Spotifast {version} is beschikbaar"
 
-#: src/app.rs:3632
+#: src/app.rs:3777
 msgid "Spotifast is up to date"
 msgstr "Spotifast is up-to-date"
 
 #. Translators: {error} is an error message.
-#: src/app.rs:3640
+#: src/app.rs:3785
 #, rust-format
 msgid "Couldn't check for updates: {error}"
 msgstr "Kan niet controleren op updates: {error}"
 
-#: src/app.rs:3714
+#: src/app.rs:3859
 msgid ""
 "Soloist could not download its renewal. It will retry tomorrow; the current "
 "build is still installed."
@@ -1360,7 +1368,7 @@ msgstr ""
 "Soloist kon de nieuwe versie niet downloaden. Morgen volgt een nieuwe "
 "poging; de huidige versie blijft geïnstalleerd."
 
-#: src/app.rs:3715
+#: src/app.rs:3860
 msgid ""
 "Spotify's new Soloist build kept crashing on this computer, so Spotifast "
 "went back to the previous one."
@@ -1368,7 +1376,7 @@ msgstr ""
 "De nieuwe build van Soloist van Spotify bleef op deze computer crashen, dus "
 "Spotifast is teruggegaan naar de vorige."
 
-#: src/app.rs:3726
+#: src/app.rs:3871
 msgid ""
 "Soloist will use this key until Spotifast quits, but can't save it: no "
 "Secret portal backend answered. Enable one, such as GNOME Keyring or "
@@ -1378,7 +1386,7 @@ msgstr ""
 "opslaan: er antwoordde geen backend voor het Secret-portaal. Schakel er een "
 "in, zoals GNOME Keyring of KWallet, om de sleutel te bewaren."
 
-#: src/app.rs:3728
+#: src/app.rs:3873
 msgid ""
 "Soloist will use this key until Spotifast quits, but can't save it: the "
 "system credential store is unavailable. Unlock or enable it to keep the key."
@@ -1387,43 +1395,43 @@ msgstr ""
 "opslaan: de opslag voor inloggegevens van het systeem is niet beschikbaar. "
 "Ontgrendel of activeer die om de sleutel te bewaren."
 
-#: src/app.rs:4011
+#: src/app.rs:4156
 #, rust-format
 msgid "Spotify connection: {error}"
 msgstr "Spotify-verbinding: {error}"
 
-#: src/app.rs:4013
+#: src/app.rs:4158
 #, rust-format
 msgid "Local playback: {error}"
 msgstr "Lokaal afspelen: {error}"
 
-#: src/app.rs:4021
+#: src/app.rs:4166
 msgid "Opening your browser to connect Spotify"
 msgstr "Je browser wordt geopend om Spotify te verbinden"
 
-#: src/app.rs:4023
+#: src/app.rs:4168
 msgid "Opening your browser to set up local playback"
 msgstr "Je browser wordt geopend om lokaal afspelen in te stellen"
 
-#: src/app.rs:4436
+#: src/app.rs:4581
 msgid "Spotify audio disconnected. Reconnecting local playback"
 msgstr "Spotify-audio verbroken. Lokaal afspelen maakt opnieuw verbinding"
 
-#: src/app.rs:4556 src/app/radio.rs:191 src/ui/radio.rs:35 src/ui/radio.rs:77
+#: src/app.rs:4709 src/app/radio.rs:191 src/ui/radio.rs:35 src/ui/radio.rs:77
 msgid "Radio"
 msgstr "Radio"
 
-#: src/app.rs:4590 src/api/models.rs:299 src/ui/artist.rs:378
+#: src/app.rs:4743 src/api/models.rs:324 src/ui/artist.rs:378
 #: src/ui/prerelease.rs:78 src/ui/search_dropdown.rs:315
 msgid "Album"
 msgstr "Album"
 
-#: src/app.rs:4628 src/ui/show.rs:189
+#: src/app.rs:4781 src/ui/show.rs:189
 msgid "Podcast"
 msgstr "Podcast"
 
 #. Translators: {count} is the number of visualizer presets added.
-#: src/app.rs:5358
+#: src/app.rs:5511
 #, rust-format
 msgid "Added {count} MilkDrop preset"
 msgid_plural "Added {count} MilkDrop presets"
@@ -1431,37 +1439,37 @@ msgstr[0] "{count} MilkDrop-preset toegevoegd"
 msgstr[1] "{count} MilkDrop-presets toegevoegd"
 
 #. Translators: {error} is an error message.
-#: src/app.rs:5379
+#: src/app.rs:5532
 #, rust-format
 msgid "Couldn't fetch presets: {error}"
 msgstr "Kan presets niet ophalen: {error}"
 
-#: src/app.rs:5473
+#: src/app.rs:5626
 msgid "Downloading MilkDrop preset packs"
 msgstr "MilkDrop-presetpakketten worden gedownload"
 
 #. Translators: {folder} is a folder path and {error} is an error message.
-#: src/app.rs:5676
+#: src/app.rs:5829
 #, rust-format
 msgid "Couldn't open {folder}: {error}"
 msgstr "Kan {folder} niet openen: {error}"
 
 #. Translators: {skin} is the name of a Winamp skin.
-#: src/app.rs:5968
+#: src/app.rs:6121
 #, rust-format
 msgid "Added {skin} skin"
 msgstr "Skin {skin} toegevoegd"
 
-#: src/app.rs:6072
+#: src/app.rs:6225
 msgid "Proxy applied. Restarting local playback."
 msgstr "Proxy toegepast. Lokaal afspelen wordt opnieuw gestart."
 
-#: src/app.rs:6074
+#: src/app.rs:6227
 msgid "Proxy settings applied"
 msgstr "Proxyinstellingen toegepast"
 
 #. Translators: {error} is an error message.
-#: src/app.rs:6081
+#: src/app.rs:6234
 #, rust-format
 msgid ""
 "Proxy could not be applied: {error}. Previous connection settings are still "
@@ -1470,202 +1478,202 @@ msgstr ""
 "Proxy kan niet worden toegepast: {error}. De vorige verbindingsinstellingen "
 "blijven in gebruik."
 
-#: src/app.rs:7812
+#: src/app.rs:7965
 msgid ""
 "Spotify hasn't confirmed your playlist changes yet. Try refreshing again."
 msgstr ""
 "Spotify heeft je playlistwijzigingen nog niet bevestigd. Probeer opnieuw te "
 "vernieuwen."
 
-#: src/app.rs:8314
+#: src/app.rs:8467
 msgid "Queue cleared"
 msgstr "Wachtrij gewist"
 
 #. Translators: Keep {date} unchanged. It is a date in YYYY-MM-DD form.
-#: src/app.rs:8344 src/app.rs:29157
+#: src/app.rs:8497 src/app.rs:29251
 #, rust-format
 msgid "Queue {date}"
 msgstr "Wachtrij {date}"
 
-#: src/app.rs:9010 src/ui/login.rs:185
+#: src/app.rs:9163 src/ui/login.rs:185
 msgid "Your Spotify sign-in expired. Please sign in again."
 msgstr "Je Spotify-aanmelding is verlopen. Log opnieuw in."
 
 #. Translators: {error} is an error message.
-#: src/app.rs:9017
+#: src/app.rs:9170
 #, rust-format
 msgid "Couldn't load your profile: {error}"
 msgstr "Kan je profiel niet laden: {error}"
 
 #. Translators: {error} is an error message.
-#: src/app.rs:9081
+#: src/app.rs:9234
 #, rust-format
 msgid "Couldn't list devices: {error}"
 msgstr "Kan apparaten niet ophalen: {error}"
 
 #. Translators: {error} is an error message.
-#: src/app.rs:9574
+#: src/app.rs:9727
 #, rust-format
 msgid "Couldn't load more playlists: {error}"
 msgstr "Kan niet meer playlists laden: {error}"
 
 #. Translators: {name} is a playlist name.
-#: src/app.rs:9822
+#: src/app.rs:9975
 #, rust-format
 msgid "Created {name}"
 msgstr "{name} gemaakt"
 
 #. Translators: {error} is an error message.
-#: src/app.rs:9848
+#: src/app.rs:10001
 #, rust-format
 msgid "Couldn't create the playlist: {error}"
 msgstr "Kan de playlist niet maken: {error}"
 
-#: src/app.rs:9902
+#: src/app.rs:10055
 msgid "Playlist cover updated"
 msgstr "Playlistcover bijgewerkt"
 
-#: src/app.rs:9911
+#: src/app.rs:10064
 msgid "Playlist updated"
 msgstr "Playlist bijgewerkt"
 
 #. Translators: {error} is an error message.
-#: src/app.rs:9921 src/app.rs:10087
+#: src/app.rs:10074 src/app.rs:10240
 #, rust-format
 msgid "Couldn't update the playlist: {error}"
 msgstr "Kan de playlist niet bijwerken: {error}"
 
 #. Translators: {error} is an error message.
-#: src/app.rs:10043
+#: src/app.rs:10196
 #, rust-format
 msgid "Playlist change failed: {error}"
 msgstr "Playlistwijziging mislukt: {error}"
 
-#: src/app.rs:10071
+#: src/app.rs:10224
 msgid "Added to Your Library"
 msgstr "Toegevoegd aan Jouw bibliotheek"
 
-#: src/app.rs:10073 src/app.rs:10282
+#: src/app.rs:10226 src/app.rs:10435
 msgid "Removed from Your Library"
 msgstr "Verwijderd uit Jouw bibliotheek"
 
-#: src/app.rs:10275
+#: src/app.rs:10428
 msgid "Added to Liked Songs"
 msgstr "Toegevoegd aan Gelikete nummers"
 
-#: src/app.rs:10277
+#: src/app.rs:10430
 msgid "Removed from Liked Songs"
 msgstr "Verwijderd uit Gelikete nummers"
 
-#: src/app.rs:10279
+#: src/app.rs:10432
 msgid "Following artist"
 msgstr "Je volgt de artiest"
 
-#: src/app.rs:10280
+#: src/app.rs:10433
 msgid "Unfollowed artist"
 msgstr "Je volgt de artiest niet meer"
 
-#: src/app.rs:10281
+#: src/app.rs:10434
 msgid "Saved to Your Library"
 msgstr "Opgeslagen in Jouw bibliotheek"
 
 #. Translators: {error} is an error message.
-#: src/app.rs:10296
+#: src/app.rs:10449
 #, rust-format
 msgid "Couldn't update your library: {error}"
 msgstr "Kan je bibliotheek niet bijwerken: {error}"
 
 #. Translators: {query} is the words someone searched for.
-#: src/app.rs:10348
+#: src/app.rs:10501
 #, rust-format
 msgid "Nothing on Spotify matches “{query}”"
 msgstr "Niets op Spotify komt overeen met ‘{query}’"
 
 #. Translators: {query} is the words someone searched for; {error} is an error message.
-#: src/app.rs:10356
+#: src/app.rs:10509
 #, rust-format
 msgid "Couldn't search for “{query}”: {error}"
 msgstr "Kan niet zoeken naar ‘{query}’: {error}"
 
 #. Translators: {error} is an error message.
-#: src/app.rs:10699
+#: src/app.rs:10852
 #, rust-format
 msgid "Cannot open this song: {error}"
 msgstr "Kan dit nummer niet openen: {error}"
 
-#: src/app.rs:10713
+#: src/app.rs:10866
 msgid "This episode's podcast is not on Spotify"
 msgstr "De podcast van deze aflevering staat niet op Spotify"
 
 #. Translators: {error} is an error message.
-#: src/app.rs:10718
+#: src/app.rs:10871
 #, rust-format
 msgid "Cannot open this episode: {error}"
 msgstr "Kan deze aflevering niet openen: {error}"
 
 #. Translators: {error} is an error message.
-#: src/app.rs:10791
+#: src/app.rs:10944
 #, rust-format
 msgid "Couldn't switch device: {error}"
 msgstr "Kan niet van apparaat wisselen: {error}"
 
 #. Translators: {error} is an error message.
-#: src/app.rs:10802 src/app.rs:10826
+#: src/app.rs:10955 src/app.rs:10979
 #, rust-format
 msgid "Couldn't add to queue: {error}"
 msgstr "Kan niet toevoegen aan wachtrij: {error}"
 
-#: src/app.rs:10997
+#: src/app.rs:11163
 msgid "This song's album is not on Spotify"
 msgstr "Het album van dit nummer staat niet op Spotify"
 
-#: src/app.rs:11014
+#: src/app.rs:11180
 msgid "Spotifast cannot open this kind of Spotify link"
 msgstr "Spotifast kan dit soort Spotify-link niet openen"
 
-#: src/app.rs:11263
+#: src/app.rs:11429
 msgid "Nothing is playing. Pick something first"
 msgstr "Er wordt niets afgespeeld. Kies eerst iets"
 
-#: src/app.rs:11704
+#: src/app.rs:11870
 msgid "Choose a device, or enable playback on this computer"
 msgstr "Kies een apparaat of schakel afspelen op deze computer in"
 
-#: src/app.rs:11736 src/ui/collection.rs:1259
+#: src/app.rs:11902 src/ui/collection.rs:1259
 msgid "You're offline. Reconnect to load more songs."
 msgstr "Je bent offline. Maak opnieuw verbinding om meer nummers te laden."
 
-#: src/app.rs:12140 src/app.rs:12145
+#: src/app.rs:12306 src/app.rs:12311
 msgid "Pick something to play"
 msgstr "Kies iets om af te spelen"
 
 #. Translators: {name} is an album name.
-#: src/app.rs:12610
+#: src/app.rs:12776
 #, rust-format
 msgid "Loading {name} to queue…"
 msgstr "{name} wordt aan de wachtrij toegevoegd…"
 
-#: src/app.rs:12629
+#: src/app.rs:12795
 msgid "Playback device changed. Add the album to queue again"
 msgstr "Afspeelapparaat gewijzigd. Voeg het album opnieuw toe aan de wachtrij"
 
-#: src/app.rs:12638 src/app.rs:12656 src/app.rs:12665
+#: src/app.rs:12804 src/app.rs:12822 src/app.rs:12831
 msgid "Couldn't load the album's songs in order. Try again"
 msgstr ""
 "Kan de nummers van het album niet op volgorde laden. Probeer het opnieuw"
 
 #. Translators: {name} is an album name and {error} is an error message.
-#: src/app.rs:12645
+#: src/app.rs:12811
 #, rust-format
 msgid "Couldn't add {name} to queue: {error}"
 msgstr "Kan {name} niet aan de wachtrij toevoegen: {error}"
 
-#: src/app.rs:12703
+#: src/app.rs:12869
 msgid "This album has no playable songs to queue"
 msgstr "Dit album heeft geen afspeelbare nummers voor de wachtrij"
 
 #. Translators: {count} is a number of songs and {name} is an album name.
-#: src/app.rs:12712
+#: src/app.rs:12878
 #, rust-format
 msgid "{count} song from {name} added to queue"
 msgid_plural "{count} songs from {name} added to queue"
@@ -1673,7 +1681,7 @@ msgstr[0] "{count} nummer van {name} toegevoegd aan wachtrij"
 msgstr[1] "{count} nummers van {name} toegevoegd aan wachtrij"
 
 #. Translators: {count} is a number of songs.
-#: src/app.rs:12760
+#: src/app.rs:12926
 #, rust-format
 msgid "{count} song added to queue"
 msgid_plural "{count} songs added to queue"
@@ -1681,41 +1689,41 @@ msgstr[0] "{count} nummer toegevoegd aan wachtrij"
 msgstr[1] "{count} nummers toegevoegd aan wachtrij"
 
 #. Translators: {name} is a song, episode, album, or playlist name.
-#: src/app.rs:12800
+#: src/app.rs:12966
 #, rust-format
 msgid "{name} added to queue"
 msgstr "{name} toegevoegd aan wachtrij"
 
-#: src/app.rs:13445
+#: src/app.rs:13611
 msgid "The clipboard has no Spotify song links"
 msgstr "Het klembord bevat geen links naar Spotify-nummers"
 
 #. Translators: {count} is the number of pasted links that failed.
-#: src/app.rs:13526
+#: src/app.rs:13692
 #, rust-format
 msgid "{count} pasted link could not be added"
 msgid_plural "{count} pasted links could not be added"
 msgstr[0] "{count} geplakte link kan niet worden toegevoegd"
 msgstr[1] "{count} geplakte links kunnen niet worden toegevoegd"
 
-#: src/app.rs:14460
+#: src/app.rs:14556
 msgid "Spotify doesn't let apps remove a playlist description, so it was kept"
 msgstr ""
 "Spotify laat apps geen playlistbeschrijving verwijderen, dus die is behouden"
 
-#: src/app.rs:14522 src/app.rs:14541
+#: src/app.rs:14618 src/app.rs:14637
 msgid "Link copied"
 msgstr "Link gekopieerd"
 
 #. Translators: {count} is a number of song links, always more than one.
-#: src/app.rs:14545
+#: src/app.rs:14641
 #, rust-format
 msgid "{count} link copied"
 msgid_plural "{count} links copied"
 msgstr[0] "{count} link gekopieerd"
 msgstr[1] "{count} links gekopieerd"
 
-#: src/app.rs:14913
+#: src/app.rs:15010
 msgid ""
 "Spotify doesn't let apps reorder your playlists, so this order is saved on "
 "this computer"
@@ -1723,88 +1731,88 @@ msgstr ""
 "Spotify laat apps je playlists niet herschikken, dus deze volgorde wordt op "
 "deze computer opgeslagen"
 
-#: src/app.rs:15089
+#: src/app.rs:15186
 msgid "Restarting local playback"
 msgstr "Lokaal afspelen wordt opnieuw gestart"
 
-#: src/app.rs:15125
+#: src/app.rs:15222
 msgid "Local playback needs Spotify Premium"
 msgstr "Lokaal afspelen vereist Spotify Premium"
 
-#: src/app.rs:15184
+#: src/app.rs:15281
 msgid "Play history cleared"
 msgstr "Afspeelgeschiedenis gewist"
 
 #. Translators: {size} is a size in megabytes, such as 12.5.
-#: src/app.rs:15203
+#: src/app.rs:15300
 #, rust-format
 msgid "Cleared {size} MB of artwork"
 msgstr "{size} MB aan covers gewist"
 
 #. Translators: {error} is an error message.
-#: src/app.rs:15209
+#: src/app.rs:15306
 #, rust-format
 msgid "Couldn't clear artwork: {error}"
 msgstr "Kan covers niet wissen: {error}"
 
 #. Translators: {name} is the name of a visualizer preset pack.
-#: src/app.rs:15511
+#: src/app.rs:15608
 #, rust-format
 msgid "Downloading {name} presets"
 msgstr "Presets van {name} worden gedownload"
 
-#: src/app.rs:15597
+#: src/app.rs:15694
 msgid "The update is installed. Restart your computer to finish it."
 msgstr ""
 "De update is geïnstalleerd. Start je computer opnieuw op om hem af te ronden."
 
-#: src/app.rs:16897
+#: src/app.rs:16992
 msgid "Couldn't start playback"
 msgstr "Kan afspelen niet starten"
 
-#: src/app.rs:16898
+#: src/app.rs:16993
 msgid "Couldn't pause"
 msgstr "Kan niet pauzeren"
 
-#: src/app.rs:16899
+#: src/app.rs:16994
 msgid "Couldn't skip"
 msgstr "Kan niet overslaan"
 
-#: src/app.rs:16900
+#: src/app.rs:16995
 msgid "Couldn't go back"
 msgstr "Kan niet teruggaan"
 
-#: src/app.rs:16901
+#: src/app.rs:16996
 msgid "Couldn't seek"
 msgstr "Kan niet spoelen"
 
-#: src/app.rs:16902
+#: src/app.rs:16997
 msgid "Couldn't change the volume"
 msgstr "Kan het volume niet wijzigen"
 
-#: src/app.rs:16903
+#: src/app.rs:16998
 msgid "Couldn't change shuffle"
 msgstr "Kan willekeurige volgorde niet wijzigen"
 
-#: src/app.rs:16904
+#: src/app.rs:16999
 msgid "Couldn't change repeat"
 msgstr "Kan herhalen niet wijzigen"
 
-#: src/app.rs:16953
+#: src/app.rs:17048
 msgid ""
 "Spotify is rate limiting requests or having an outage; try again in a moment."
 msgstr ""
 "Spotify beperkt de aanvragen of heeft een storing. Probeer het zo opnieuw."
 
-#: src/app.rs:16956
+#: src/app.rs:17051
 msgid "Choose a device from the devices menu first."
 msgstr "Kies eerst een apparaat in het apparatenmenu."
 
-#: src/app.rs:17000 src/ui/mod.rs:643
+#: src/app.rs:17095 src/ui/mod.rs:643
 msgid "Spotify won't let this computer play this song right now."
 msgstr "Spotify laat deze computer dit nummer nu niet afspelen."
 
-#: src/app.rs:17007
+#: src/app.rs:17102
 msgid ""
 "No audio output device was found. Connect or enable one, then press play "
 "again."
@@ -1812,20 +1820,20 @@ msgstr ""
 "Er is geen audio-uitvoerapparaat gevonden. Sluit er een aan of schakel er "
 "een in en druk dan opnieuw op Afspelen."
 
-#: src/app.rs:17021
+#: src/app.rs:17116
 msgid ""
 "Spotify doesn't make this playlist's songs available to third-party apps."
 msgstr ""
 "Spotify stelt de nummers van deze playlist niet beschikbaar voor apps van "
 "derden."
 
-#: src/app.rs:17232
+#: src/app.rs:17327
 msgid "Spotify sign-in expired. Sign in again, then retry the cover upload."
 msgstr ""
 "Spotify-aanmelding verlopen. Log opnieuw in en probeer de cover dan opnieuw "
 "te uploaden."
 
-#: src/app.rs:17237
+#: src/app.rs:17332
 msgid ""
 "Spotify refused this cover. Check that you own the playlist, then sign in "
 "again to grant image upload permission. If you use your own Client ID, "
@@ -1836,20 +1844,20 @@ msgstr ""
 "Gebruik je je eigen Client ID, autoriseer die dan ook opnieuw in "
 "Instellingen."
 
-#: src/app.rs:17241
+#: src/app.rs:17336
 msgid "Spotify rejected the image size. Choose a smaller image."
 msgstr ""
 "Spotify heeft de afbeeldingsgrootte geweigerd. Kies een kleinere afbeelding."
 
 #. Translators: {error} is an error message.
-#: src/app.rs:17244
+#: src/app.rs:17339
 #, rust-format
 msgid "Couldn't upload the cover: {error}. Try again."
 msgstr "Kan de cover niet uploaden: {error}. Probeer het opnieuw."
 
 #. Translators: Keep {track} unchanged. It is the name of the song,
 #. playlist, album, or artist the radio is based on, not translated.
-#: src/app.rs:29177 src/app/radio.rs:38
+#: src/app.rs:29271 src/app/radio.rs:38
 #, rust-format
 msgid "{track} Radio"
 msgstr "Radio op basis van {track}"
@@ -3394,15 +3402,15 @@ msgstr ""
 "De huidige build van Soloist van Spotify blijft op deze computer crashen. "
 "Gebruik de ingebouwde speler tot Spotify een nieuwe publiceert."
 
-#: src/api/models.rs:296
+#: src/api/models.rs:321
 msgid "Single"
 msgstr "Single"
 
-#: src/api/models.rs:297
+#: src/api/models.rs:322
 msgid "Compilation"
 msgstr "Compilatie"
 
-#: src/api/models.rs:298 src/model.rs:967
+#: src/api/models.rs:323 src/model.rs:967
 msgid "Appears On"
 msgstr "Komt voor op"
 
@@ -5596,3 +5604,15 @@ msgstr "Volledig scherm met songtekst"
 
 #~ msgid "Reduce lyrics motion"
 #~ msgstr "Songtekstbeweging verminderen"
+
+#: src/ui/lyrics/settings_window.rs:834
+msgid "Show the queue when a song has no lyrics"
+msgstr "Wachtrij tonen als een nummer geen songtekst heeft"
+
+#: src/ui/lyrics/settings_window.rs:837
+msgid ""
+"In full screen, open Up Next in place of the lyrics. It closes again on the "
+"next song with lyrics."
+msgstr ""
+"Opent in volledig scherm de wachtrij in plaats van de songtekst. Bij het "
+"volgende nummer met songtekst sluit hij weer."
