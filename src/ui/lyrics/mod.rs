@@ -1927,6 +1927,22 @@ fn media_id() -> egui::Id {
     egui::Id::unique("fullscreen-media")
 }
 
+fn chrome_rects_id() -> egui::Id {
+    egui::Id::unique("fullscreen-chrome-rects")
+}
+
+/// Notes a full-screen control (the pill, the lyrics and Up Next switch)
+/// drawn this frame, so a pointer resting on it next frame holds the
+/// controls up (ROADMAP 7.5: never hide what the mouse is on).
+fn remember_chrome(ui: &egui::Ui, rect: Rect) {
+    ui.ctx().data_mut(|data| {
+        let rects = data.get_temp_mut_or_default::<Vec<Rect>>(chrome_rects_id());
+        if rects.len() < 8 {
+            rects.push(rect);
+        }
+    });
+}
+
 /// Where full screen's player (the cover, the song and its controls) was
 /// drawn this frame, for the next frame's [`idle_chrome`].
 fn remember_media(ui: &egui::Ui, media: Rect) {
@@ -1978,11 +1994,17 @@ fn idle_chrome(ui: &egui::Ui) -> (f32, bool, f32) {
     let media = ctx
         .data(|data| data.get_temp::<Rect>(media_id()))
         .unwrap_or(Rect::NOTHING);
-    let over_media = !gone
-        && ui
-            .input(|input| input.pointer.hover_pos())
-            .is_some_and(|at| media.contains(at));
-    let full = held || over_media;
+    // Last frame's controls; this frame's note themselves as they draw.
+    let controls = ctx.data_mut(|data| {
+        std::mem::take(data.get_temp_mut_or_default::<Vec<Rect>>(chrome_rects_id()))
+    });
+    let pointer = ui
+        .input(|input| input.pointer.hover_pos())
+        .filter(|_| !gone);
+    let over_media = pointer.is_some_and(|at| media.contains(at));
+    let over_control = pointer.is_some_and(|at| controls.iter().any(|rect| rect.contains(at)));
+    // A menu open from the pill, such as the lyrics settings, holds too.
+    let full = held || over_media || over_control || egui::Popup::is_any_open(ctx);
     let awake = full || idle < IDLE_S;
     if awake && !full {
         ctx.request_repaint_after(std::time::Duration::from_secs_f64((IDLE_S - idle).max(0.0)));
@@ -2135,6 +2157,9 @@ fn view_controls(
         PillAt::Right(x) => x - size.x,
     };
     let pill = Rect::from_min_size(pos2(left, top), size);
+    if fullscreen {
+        remember_chrome(ui, pill);
+    }
     frosted_pill(ui, pill);
     let mut row = ui.new_child(
         UiBuilder::new()
@@ -2236,6 +2261,11 @@ fn view_switch(app: &mut App, ui: &mut egui::Ui, page: Rect, left: bool, shown: 
     } else {
         Rect::from_min_size(pos2(page.right() - 24.0 - size.x, bottom - size.y), size)
     };
+    // Hidden, it holds nothing: a pointer resting where it was must not
+    // bring the controls back.
+    if shown > 0.01 {
+        remember_chrome(ui, pill);
+    }
     if let Some(queue) = switch_pill(app, ui, pill, app.show_queue_panel, "view-switch")
         && queue != app.show_queue_panel
     {
