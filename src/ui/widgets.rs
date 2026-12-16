@@ -3963,6 +3963,38 @@ pub fn search_field(
     hint: &str,
     width: f32,
 ) -> egui::Response {
+    search_field_inner(ui, palette, locale, id, text, hint, width, false).0
+}
+
+/// [`search_field`] for a field that submits its query, like the top bar's.
+/// While the query is not blank the leading magnifier is a **Search**
+/// button; the second value says it was clicked this frame, so the caller
+/// can submit the query the same way Enter does.
+pub fn search_field_with_submit(
+    ui: &mut Ui,
+    palette: &Palette,
+    locale: Locale,
+    id: egui::Id,
+    text: &mut String,
+    hint: &str,
+    width: f32,
+) -> (egui::Response, bool) {
+    search_field_inner(ui, palette, locale, id, text, hint, width, true)
+}
+
+/// The body both share: [`search_field`]'s arguments and whether the
+/// magnifier submits, one more than clippy's limit.
+#[allow(clippy::too_many_arguments)]
+fn search_field_inner(
+    ui: &mut Ui,
+    palette: &Palette,
+    locale: Locale,
+    id: egui::Id,
+    text: &mut String,
+    hint: &str,
+    width: f32,
+    submits: bool,
+) -> (egui::Response, bool) {
     let height = 34.0;
     let (rect, _) = ui.allocate_exact_size(vec2(width, height), Sense::hover());
     let has_focus = ui.memory(|memory| memory.has_focus(id));
@@ -3982,9 +4014,25 @@ pub fn search_field(
     }
     let icon_rect =
         Rect::from_center_size(pos2(rect.left() + 18.0, rect.center().y), Vec2::splat(16.0));
-    Icon::Search
-        .image(palette.secondary, 16.0)
-        .paint_at(ui, icon_rect);
+    // The magnifier submits only a query there is to search for. Its hit
+    // box stops short of the text, which starts 34 points in.
+    let submit = (submits && !text.trim().is_empty()).then(|| {
+        let hit = Rect::from_center_size(icon_rect.center(), Vec2::splat(28.0));
+        let response = ui
+            .interact(hit, id.with("submit"), Sense::click())
+            .on_hover_cursor(egui::CursorIcon::PointingHand);
+        let label = gettext(locale, "Search");
+        response.widget_info(|| {
+            egui::WidgetInfo::labeled(egui::Role::Button, ui.is_enabled(), &*label)
+        });
+        response
+    });
+    let icon_color = if submit.as_ref().is_some_and(egui::Response::hovered) {
+        palette.text
+    } else {
+        palette.secondary
+    };
+    Icon::Search.image(icon_color, 16.0).paint_at(ui, icon_rect);
     let field_rect = Rect::from_min_max(
         pos2(rect.left() + 34.0, rect.top() + 1.0),
         pos2(rect.right() - 30.0, rect.bottom() - 1.0),
@@ -4051,7 +4099,8 @@ pub fn search_field(
             ui.memory_mut(|memory| memory.request_focus(id));
         }
     }
-    response
+    let submitted = submit.is_some_and(|submit| submit.clicked());
+    (response, submitted)
 }
 
 /// A toggle drawn as a switch: fastframe-ui's, in the look's switch style.
@@ -4845,6 +4894,89 @@ mod tests {
             (field - clear).abs() < 0.6,
             "the clear button must sit on the search pill's midline: got {clear}, expected {field}"
         );
+    }
+
+    /// A submitting field's magnifier is a **Search** button while there
+    /// is a query, and a click on it reports the submission. A blank query
+    /// and a filter field keep the plain icon.
+    #[test]
+    fn the_magnifier_submits_a_query_only_in_a_submitting_field() {
+        use egui::accesskit::Role;
+        fn run(
+            ctx: &egui::Context,
+            text: &mut String,
+            submits: bool,
+            events: Vec<egui::Event>,
+        ) -> (egui::accesskit::TreeUpdate, Rect, bool) {
+            let mut field = Rect::NOTHING;
+            let mut submitted = false;
+            let mut output = ctx.run_ui(
+                egui::RawInput {
+                    screen_rect: Some(Rect::from_min_size(egui::Pos2::ZERO, vec2(600.0, 400.0))),
+                    events,
+                    ..Default::default()
+                },
+                |ui| {
+                    let left = ui.cursor().left();
+                    let palette = Palette::dark();
+                    let id = egui::Id::unique("magnifier");
+                    let response = if submits {
+                        let (response, clicked) = search_field_with_submit(
+                            ui,
+                            &palette,
+                            Locale::English,
+                            id,
+                            text,
+                            "Filter",
+                            300.0,
+                        );
+                        submitted = clicked;
+                        response
+                    } else {
+                        search_field(ui, &palette, Locale::English, id, text, "Filter", 300.0)
+                    };
+                    field = Rect::from_x_y_ranges(left..=left + 300.0, response.rect.y_range());
+                },
+            );
+            output.textures_delta.clear();
+            let tree = output
+                .platform_output
+                .accesskit_update
+                .expect("screen-reader tree");
+            (tree, field, submitted)
+        }
+        let has_button = |tree: &egui::accesskit::TreeUpdate| {
+            tree.nodes
+                .iter()
+                .any(|(_, node)| node.label() == Some("Search") && node.role() == Role::Button)
+        };
+        let ctx = egui::Context::default();
+        ctx.enable_accesskit();
+        theme::install(&ctx);
+
+        let mut blank = "   ".to_string();
+        let (tree, _, _) = run(&ctx, &mut blank, true, vec![]);
+        assert!(!has_button(&tree), "a blank query has nothing to submit");
+        let mut query = "michael".to_string();
+        let (tree, _, _) = run(&ctx, &mut query, false, vec![]);
+        assert!(!has_button(&tree), "a filter field has no submit button");
+
+        let (tree, field, submitted) = run(&ctx, &mut query, true, vec![]);
+        assert!(has_button(&tree));
+        assert!(!submitted);
+        let pos = pos2(field.left() + 18.0, field.center().y);
+        let press = |pressed| egui::Event::PointerButton {
+            pos,
+            button: egui::PointerButton::Primary,
+            pressed,
+            modifiers: egui::Modifiers::NONE,
+        };
+        run(&ctx, &mut query, true, vec![egui::Event::PointerMoved(pos)]);
+        let (_, _, pressed) = run(&ctx, &mut query, true, vec![press(true)]);
+        let (_, _, released) = run(&ctx, &mut query, true, vec![press(false)]);
+        assert!(!pressed, "a click lands when the button comes up");
+        assert!(released, "clicking the magnifier submits the query");
+        assert_eq!(query, "michael", "submitting leaves the query as typed");
     }
 
     fn test_app() -> App {
