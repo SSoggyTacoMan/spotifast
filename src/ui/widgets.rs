@@ -597,6 +597,25 @@ pub fn fading_line(ui: &mut Ui, text: &str, font: egui::FontId, color: Color32) 
     response.on_hover_text(text)
 }
 
+/// A [`marquee_line`] or [`fading_line`] made a link to `text`'s page:
+/// clickable and focusable, underlined on hover with a pointing hand, and
+/// read out as a link.
+pub fn as_link(ui: &Ui, response: egui::Response, text: &str, color: Color32) -> egui::Response {
+    let response = response.interact(Sense::click());
+    let enabled = ui.is_enabled();
+    response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Link, enabled, text));
+    crate::theme::focus_ring(ui, &response);
+    if response.hovered() || response.has_focus() {
+        let rect = response.rect;
+        ui.painter().with_clip_rect(ui.clip_rect()).hline(
+            rect.x_range(),
+            rect.bottom() - 1.0,
+            egui::Stroke::new(1.0, color),
+        );
+    }
+    response.on_hover_cursor(egui::CursorIcon::PointingHand)
+}
+
 /// One pass of a [`marquee_line`]'s scroll, in seconds. Each pass holds
 /// still for its first and last tenth, slides linearly in between, and
 /// every other pass runs backwards, as Spicy Lyrics' header marquee does.

@@ -1529,18 +1529,24 @@ fn song_row(
 ) {
     let song = app.now_playing_item();
     let reduced = app.motion.reduced();
-    egui::Sides::new().shrink_left().spacing(8.0).show(
+    let style = SongStyle {
+        title: theme::bold(20.0),
+        title_color: palette.text,
+        by: theme::regular(14.0),
+        by_color: palette.secondary,
+        reduced,
+    };
+    let (picked, ()) = egui::Sides::new().shrink_left().spacing(8.0).show(
         ui,
         |ui| {
             let key = ui.scope_id().with("song-row-swap");
-            song_swap(ui, key, now, reduced, |ui, title, subtitle| {
+            song_swap(ui, key, now, reduced, |ui, title, subtitle, live| {
                 ui.vertical(|ui| {
                     ui.spacing_mut().item_spacing.y = 2.0;
-                    // A long title scrolls across, as Spicy's does.
-                    widgets::marquee_line(ui, title, theme::bold(20.0), palette.text, reduced);
-                    widgets::fading_line(ui, subtitle, theme::regular(14.0), palette.secondary);
-                });
-            });
+                    song_lines(ui, now, title, subtitle, live, &style)
+                })
+                .inner
+            })
         },
         |ui| {
             if now.is_episode {
@@ -1558,6 +1564,7 @@ fn song_row(
             );
         },
     );
+    app.actions.extend(picked);
     // The album under the artist, as a link to its page.
     if !now.album_name.is_empty() {
         ui.add_space(2.0);
@@ -3374,30 +3381,125 @@ fn song_text(
     text.spacing_mut().item_spacing.y = 2.0;
     // A long title scrolls across instead of running out, as Spicy's does.
     let reduced = app.motion.reduced();
-    let lines = |ui: &mut egui::Ui, song: &str, by: &str| {
-        widgets::marquee_line(
-            ui,
-            song,
-            theme::lyrics_face(700, title),
-            Color32::from_white_alpha(242),
-            reduced,
-        );
-        widgets::fading_line(
-            ui,
-            by,
-            theme::regular(artists),
-            Color32::from_white_alpha(179),
-        );
+    let style = SongStyle {
+        title: theme::lyrics_face(700, title),
+        title_color: Color32::from_white_alpha(242),
+        by: theme::regular(artists),
+        by_color: Color32::from_white_alpha(179),
+        reduced,
     };
     let key = text.scope_id().with("song-text-swap");
-    let reduced = app.motion.reduced();
-    song_swap(&mut text, key, now, reduced, |ui, song, by| {
+    let picked = song_swap(&mut text, key, now, reduced, |ui, song, by, live| {
         if centred {
-            ui.vertical(|ui| lines(ui, song, by));
+            ui.vertical(|ui| song_lines(ui, now, song, by, live, &style))
+                .inner
         } else {
-            lines(ui, song, by);
+            song_lines(ui, now, song, by, live, &style)
         }
     });
+    app.actions.extend(picked);
+}
+
+/// How a song's title and artist lines are set.
+struct SongStyle {
+    title: egui::FontId,
+    title_color: Color32,
+    by: egui::FontId,
+    by_color: Color32,
+    reduced: bool,
+}
+
+/// The page a click on the song's title opens: its album, or an episode's
+/// show, as Spicy's NowBar links its SongName (ROADMAP 7.2).
+fn title_page(now: &crate::app::NowPlaying) -> Option<crate::model::Page> {
+    use crate::model::Page;
+    if now.is_episode {
+        now.show_id.clone().map(Page::Show)
+    } else {
+        now.album_id.clone().map(Page::Album)
+    }
+}
+
+/// The page a click on a faded artist line opens, when the artists do not
+/// fit as links of their own: the first artist Spotify knows, or an
+/// episode's show.
+fn by_page(now: &crate::app::NowPlaying) -> Option<crate::model::Page> {
+    use crate::model::Page;
+    if now.is_episode || now.artists.is_empty() {
+        return now.show_id.clone().map(Page::Show);
+    }
+    now.artists
+        .iter()
+        .find_map(|artist| artist.id.clone())
+        .map(Page::Artist)
+}
+
+/// The song's title and artists. On the `live` pair the title links its
+/// album and each artist their page, as Spicy's NowBar does; the pair
+/// leaving in a song swap is plain text, drawn once more on its way out.
+/// Returns the page a click picked.
+fn song_lines(
+    ui: &mut egui::Ui,
+    now: &crate::app::NowPlaying,
+    title: &str,
+    by: &str,
+    live: bool,
+    style: &SongStyle,
+) -> Option<Action> {
+    let mut picked = None;
+    // A long title scrolls across, as Spicy's does.
+    let response = widgets::marquee_line(
+        ui,
+        title,
+        style.title.clone(),
+        style.title_color,
+        style.reduced,
+    );
+    if live
+        && let Some(page) = title_page(now)
+        && widgets::as_link(ui, response, title, style.title_color).clicked()
+    {
+        picked = Some(Action::Open(page));
+    }
+    let size = crate::bidi::layout_line(ui.painter(), by, style.by.clone(), style.by_color).size();
+    let width = size.x;
+    let separate = live
+        && !now.is_episode
+        && now.artists.len() > 1
+        && !crate::bidi::is_rtl(by)
+        && width + 1.0 <= ui.available_width();
+    if separate {
+        // Each artist a link of its own, for as long as they fit.
+        let height = size.y;
+        ui.allocate_ui_with_layout(
+            vec2(width + 1.0, height),
+            Layout::left_to_right(Align::Center),
+            |ui| {
+                ui.spacing_mut().item_spacing.x = 0.0;
+                for (index, artist) in now.artists.iter().enumerate() {
+                    if index > 0 {
+                        theme::text(ui, ", ", style.by.clone(), style.by_color);
+                    }
+                    let Some(id) = &artist.id else {
+                        theme::text(ui, &artist.name, style.by.clone(), style.by_color);
+                        continue;
+                    };
+                    if theme::link(ui, &artist.name, style.by.clone(), style.by_color).clicked() {
+                        picked = Some(Action::Open(crate::model::Page::Artist(id.clone())));
+                    }
+                }
+            },
+        );
+        return picked;
+    }
+    let response = widgets::fading_line(ui, by, style.by.clone(), style.by_color);
+    if live
+        && let Some(page) = by_page(now)
+        && widgets::as_link(ui, response, by, style.by_color).clicked()
+    {
+        picked = Some(Action::Open(page));
+    }
+    picked
 }
 
 /// How long a song's title and artist take to hand over to the next song's.
@@ -3496,8 +3598,8 @@ fn song_swap(
     key: egui::Id,
     now: &crate::app::NowPlaying,
     reduced: bool,
-    draw: impl Fn(&mut egui::Ui, &str, &str),
-) {
+    mut draw: impl FnMut(&mut egui::Ui, &str, &str, bool) -> Option<Action>,
+) -> Option<Action> {
     let time = ui.input(|i| i.time);
     let mut swap: SongSwap = ui.data(|data| data.get_temp(key)).unwrap_or_default();
     if swap.uri != now.uri {
@@ -3521,15 +3623,14 @@ fn song_swap(
     let leaving = swap.leaving.clone();
     ui.data_mut(|data| data.insert_temp(key, swap));
     let Some((old_title, old_subtitle)) = leaving else {
-        draw(ui, &now.title, &now.subtitle);
-        return;
+        return draw(ui, &now.title, &now.subtitle, true);
     };
     ui.ctx().request_repaint();
     let eased = 1.0 - (1.0 - progress).powi(3);
     let rise = |y: f32| egui::emath::TSTransform::from_translation(vec2(0.0, y));
     let arrived = ui.with_visual_transform(rise((1.0 - eased) * SONG_SWAP_RISE), |ui| {
         ui.multiply_opacity(eased);
-        draw(ui, &now.title, &now.subtitle);
+        draw(ui, &now.title, &now.subtitle, true)
     });
     let mut out = ui.new_child(
         UiBuilder::new()
@@ -3538,8 +3639,9 @@ fn song_swap(
     );
     out.multiply_opacity(1.0 - eased);
     out.with_visual_transform(rise(-eased * SONG_SWAP_RISE), |ui| {
-        draw(ui, &old_title, &old_subtitle);
+        draw(ui, &old_title, &old_subtitle, false);
     });
+    arrived.inner
 }
 
 fn background(app: &mut App, ui: &mut egui::Ui, rect: Rect) {

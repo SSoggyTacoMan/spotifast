@@ -9952,6 +9952,58 @@ mod tests {
         (ctx, app, size)
     }
 
+    /// The Now Playing panel's title links its album, as Spicy's NowBar
+    /// does (ROADMAP 7.2), and its artist line links the artist.
+    #[cfg(feature = "demo")]
+    #[test]
+    fn the_now_playing_title_and_artist_open_their_pages() {
+        use egui::accesskit::{Action as AccessibleAction, Role};
+        let (ctx, mut app, _) = lyrics_panel_app("lyrics-panel-song-links");
+        let highest = |tree: &egui::accesskit::TreeUpdate, label: &str| {
+            tree.nodes
+                .iter()
+                // The panel is the window's right 360 points.
+                .filter(|(_, node)| {
+                    node.label() == Some(label)
+                        && node.role() == Role::Link
+                        && node.bounds().is_some_and(|r| r.x0 > 800.0)
+                })
+                .min_by(|(_, a), (_, b)| {
+                    let top =
+                        |node: &egui::accesskit::Node| node.bounds().map_or(f64::MAX, |r| r.y0);
+                    top(a).total_cmp(&top(b))
+                })
+                .map(|(id, _)| *id)
+        };
+        let tree = accessible_frame(&ctx, &mut app, vec![]);
+        let title = highest(&tree, "Rosewood").expect("the panel links the title");
+        accessible_frame(
+            &ctx,
+            &mut app,
+            vec![accessible_action(title, AccessibleAction::Click, None)],
+        );
+        accessible_frame(&ctx, &mut app, vec![]);
+        assert!(
+            matches!(app.page(), Page::Album(_)),
+            "the title opens its album: {:?}",
+            app.page()
+        );
+        let tree = accessible_frame(&ctx, &mut app, vec![]);
+        let artist = highest(&tree, "Bonobo").expect("the panel links the artist");
+        accessible_frame(
+            &ctx,
+            &mut app,
+            vec![accessible_action(artist, AccessibleAction::Click, None)],
+        );
+        accessible_frame(&ctx, &mut app, vec![]);
+        assert!(
+            matches!(app.page(), Page::Artist(_)),
+            "the artist opens its page: {:?}",
+            app.page()
+        );
+        app.backend.shutdown();
+    }
+
     /// The Now Playing panel shows the cover, the song, and Spicy Lyrics'
     /// frosted lyrics card underneath, with the line being sung in the upper
     /// part of the card and no Next up list.
