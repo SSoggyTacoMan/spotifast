@@ -91,7 +91,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
                 ui.max_rect().min,
                 vec2(
                     ui.max_rect().width(),
-                    theme::top_bar_height() + theme::titlebar_inset(ui.ctx()),
+                    header_drag_height(ui.ctx(), app.lyrics_fullscreen.is_none()),
                 ),
             ),
         );
@@ -802,6 +802,72 @@ fn header_shadow(ui: &egui::Ui, page: Rect, scrolled: f32, dark: bool) {
     );
 }
 
+/// What the top of the main window shows, for where the macOS traffic
+/// lights sit.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum WindowTop {
+    /// The skinned mini player has the window: its skin has no lights.
+    MiniPlayer,
+    /// A page that draws edge to edge (full screen lyrics, MilkDrop): the
+    /// lights stay in AppKit's own 28-point strip, which the page leaves
+    /// free with [`theme::titlebar_inset`].
+    Edge,
+    /// The top bar, or the login and setup pages' header of the same
+    /// height: the lights share the bar's centre line, as in Spotify.
+    Header,
+}
+
+/// AppKit's own title bar strip, in AppKit points.
+const NATIVE_TITLEBAR: f32 = 28.0;
+
+/// The height, in egui points, of the row the traffic lights centre in, or
+/// `None` where they are left alone. The bar scales with egui's zoom; the
+/// native strip does not, so it is divided by `zoom`.
+fn traffic_light_row_for(top: WindowTop, zoom: f32) -> Option<f32> {
+    match top {
+        WindowTop::MiniPlayer => None,
+        WindowTop::Edge => Some(NATIVE_TITLEBAR / zoom),
+        WindowTop::Header => Some(theme::top_bar_height()),
+    }
+}
+
+/// Where this frame wants the macOS traffic lights: the height of the row
+/// they centre in, for `fastframe_titlebar::align_traffic_lights`, which
+/// does nothing off macOS and in full screen. `None` leaves them alone.
+pub fn traffic_light_row(app: &App, ctx: &egui::Context) -> Option<f32> {
+    #[cfg(feature = "milkdrop")]
+    let immersive = app.immersive();
+    #[cfg(not(feature = "milkdrop"))]
+    let immersive = false;
+    let top = window_top(
+        app.settings.winamp_window,
+        immersive || app.lyrics_fullscreen.is_some(),
+    );
+    traffic_light_row_for(top, ctx.zoom_factor())
+}
+
+/// The mini player wins; otherwise a page drawn edge to edge, then the bar.
+fn window_top(mini_player: bool, edge_to_edge: bool) -> WindowTop {
+    if mini_player {
+        WindowTop::MiniPlayer
+    } else if edge_to_edge {
+        WindowTop::Edge
+    } else {
+        WindowTop::Header
+    }
+}
+
+/// The macOS header's height above the page: the top bar alone, since the
+/// traffic lights sit in its row ([`traffic_light_row`]); the bar under
+/// AppKit's strip where a page leaves the lights in that strip.
+fn header_drag_height(ctx: &egui::Context, lights_in_bar: bool) -> f32 {
+    if lights_in_bar {
+        theme::top_bar_height()
+    } else {
+        theme::top_bar_height() + theme::titlebar_inset(ctx)
+    }
+}
+
 /// Without a native title bar, the top of every panel drags the window, not
 /// only the page's top bar.
 const fn titlebar_spans_window(on_macos: bool, custom_titlebar: bool) -> bool {
@@ -979,6 +1045,42 @@ mod window_chrome_tests {
         right: 3.0 * 36.0 + 5.0,
         height: theme::CUSTOM_TOP_BAR_HEIGHT,
     };
+
+    /// The traffic lights share the top bar's row, so the macOS header is
+    /// one bar tall rather than the bar under AppKit's strip (roadmap 7.19).
+    /// Pages drawn edge to edge keep them in the native strip, whatever the
+    /// zoom, and the mini player's skin is left alone.
+    #[test]
+    fn the_traffic_lights_centre_in_the_top_bar_row() {
+        assert_eq!(
+            traffic_light_row_for(WindowTop::Header, 1.0),
+            Some(theme::top_bar_height())
+        );
+        assert_eq!(
+            traffic_light_row_for(WindowTop::Header, 1.5),
+            Some(theme::top_bar_height()),
+            "the bar scales with zoom, so its height in points does not change"
+        );
+        assert_eq!(traffic_light_row_for(WindowTop::Edge, 1.0), Some(28.0));
+        assert_eq!(traffic_light_row_for(WindowTop::Edge, 2.0), Some(14.0));
+        assert_eq!(traffic_light_row_for(WindowTop::MiniPlayer, 1.0), None);
+
+        let ctx = egui::Context::default();
+        assert_eq!(header_drag_height(&ctx, true), theme::top_bar_height());
+        assert_eq!(
+            header_drag_height(&ctx, false),
+            theme::top_bar_height() + theme::titlebar_inset(&ctx)
+        );
+    }
+
+    /// Which top the main window shows decides the lights' row.
+    #[test]
+    fn full_screen_pages_and_the_mini_player_keep_their_own_top() {
+        assert_eq!(window_top(false, false), WindowTop::Header);
+        assert_eq!(window_top(false, true), WindowTop::Edge);
+        assert_eq!(window_top(true, false), WindowTop::MiniPlayer);
+        assert_eq!(window_top(true, true), WindowTop::MiniPlayer);
+    }
 
     #[test]
     fn the_side_panels_drag_a_window_without_a_native_title_bar() {
