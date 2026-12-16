@@ -103,7 +103,7 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
       - name: GNU gettext with Rust support
         env:
           HOMEBREW_NO_AUTO_UPDATE: "1"

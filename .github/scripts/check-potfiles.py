@@ -6,7 +6,7 @@ in every language, while the translation check still passes. This lists every
 file under src/ that calls gettext, ngettext or pgettext and fails on any that
 POTFILES leaves out, and on a POTFILES entry that does not exist.
 
-Usage: check-potfiles.py [--root <repository>]
+Usage: check-potfiles.py (checks the repository it lives in)
 """
 
 import argparse
@@ -45,10 +45,9 @@ def problems(root):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--root", default=Path(__file__).resolve().parents[2], type=Path)
-    args = parser.parse_args()
-    found = problems(args.root)
+    argparse.ArgumentParser(description=__doc__.splitlines()[0]).parse_args()
+    # Always the repository this script lives in: no path comes from outside.
+    found = problems(Path(__file__).resolve().parents[2])
     for _path, message in found:
         print(f"::error::{message}")
     if found:
