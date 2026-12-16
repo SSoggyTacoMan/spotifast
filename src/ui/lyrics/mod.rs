@@ -3076,6 +3076,15 @@ fn cover_controls(app: &mut App, ui: &mut egui::Ui, art: Rect) {
             Sense::click_and_drag(),
         );
         let volume = app.volume_preview.unwrap_or(volume_percent as f32 / 100.0);
+        // Named like the dock's slider, so a screen reader finds the volume
+        // in every full screen layout.
+        response.widget_info(|| {
+            egui::WidgetInfo::slider(
+                true,
+                f64::from(volume) * 100.0,
+                gettext(locale, "Volume (%)"),
+            )
+        });
         let at = |pos: egui::Pos2| ((track.bottom() - pos.y) / track.height()).clamp(0.0, 1.0);
         if (response.dragged() || response.clicked())
             && let Some(pos) = response.interact_pointer_pos()
