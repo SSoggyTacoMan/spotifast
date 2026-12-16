@@ -3574,7 +3574,7 @@ fn background_layer(
 /// artwork is in, as Spicy Lyrics Mobile's Refined Background does.
 fn still_pictures(
     app: &App,
-    ui: &egui::Ui,
+    ui: &mut egui::Ui,
     rect: Rect,
     shown: Rect,
     kind: crate::settings::LyricsBackground,
@@ -3592,7 +3592,7 @@ fn still_pictures(
         still.want(url, now);
     }
     let art = Some(app.backend.art());
-    let picture = |url: &str, zoom: f32, opacity: f32| {
+    let picture = |ui: &mut egui::Ui, url: &str, zoom: f32, opacity: f32| {
         let at = Rect::from_center_size(shown.center(), shown.size() * zoom);
         let mut image_ui = ui.new_child(UiBuilder::new().max_rect(at));
         image_ui.set_clip_rect(rect.intersect(ui.clip_rect()));
@@ -3600,12 +3600,12 @@ fn still_pictures(
         widgets::paint_cover_if_ready(&image_ui, url, at, art)
     };
     if let Some(url) = &still.shown {
-        picture(url, 1.0, 1.0);
+        picture(ui, url, 1.0, 1.0);
     }
     if let (Some(incoming), Some((opacity, zoom))) =
         (still.incoming.clone(), still.incoming_look(now))
     {
-        if picture(&incoming.url, zoom, opacity) {
+        if picture(ui, &incoming.url, zoom, opacity) {
             still.painted(now);
         }
         still.settle(now);
