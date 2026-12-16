@@ -503,7 +503,9 @@ pub struct App {
     #[cfg(test)]
     autostart_sent: Vec<crate::backend::AutostartRequest>,
     /// Whether the tray menu last offered Pause rather than Play.
-    tray_playing: bool,
+    /// The tray menu's changing items as last set, so only changes reach it.
+    tray_menu: Vec<TrayEntry>,
+    tray_tooltip: String,
     /// The system's power and session state.
     power: crate::power::Power,
     /// Whether the system's word on reaching the internet goes to the
@@ -1116,6 +1118,132 @@ const TRAY_PLAY_PAUSE: &str = "play-pause";
 const TRAY_NEXT: &str = "next";
 const TRAY_PREVIOUS: &str = "previous";
 const TRAY_QUIT: &str = "quit";
+const TRAY_TITLE: &str = "now-title";
+const TRAY_ARTIST: &str = "now-artist";
+const TRAY_STATUS: &str = "now-status";
+const TRAY_SHUFFLE: &str = "shuffle";
+const TRAY_REPEAT: &str = "repeat";
+const TRAY_SAVE: &str = "save";
+const TRAY_NOW_PLAYING: &str = "view-now-playing";
+const TRAY_LYRICS: &str = "view-lyrics";
+const TRAY_FULLSCREEN: &str = "view-fullscreen";
+const TRAY_QUEUE: &str = "view-queue";
+const TRAY_LIKED: &str = "liked-songs";
+const TRAY_SETTINGS: &str = "settings";
+const TRAY_UPDATES: &str = "check-for-updates";
+
+/// One tray menu item as it should read now.
+#[derive(Clone, Debug, PartialEq)]
+struct TrayEntry {
+    id: &'static str,
+    label: String,
+    enabled: bool,
+    visible: bool,
+}
+
+/// How long the tray's song line may run before it is cut short.
+const TRAY_LINE_CHARS: usize = 36;
+
+/// `text` cut to `max` characters with an ellipsis, so a long title does
+/// not widen the menu.
+fn tray_line(text: &str, max: usize) -> String {
+    if text.chars().count() <= max {
+        return text.to_owned();
+    }
+    let mut cut: String = text.chars().take(max.saturating_sub(1)).collect();
+    cut.truncate(cut.trim_end().len());
+    cut.push('\u{2026}');
+    cut
+}
+
+/// The tray menu's changing items for what is playing (ROADMAP 7.1, Tier
+/// 1): the song, its artists and album, whether and where it plays, and the
+/// playback items, which can be chosen only while it can be controlled.
+fn tray_entries(now: Option<&NowPlaying>, saved: Option<bool>) -> Vec<TrayEntry> {
+    let entry = |id, label: String, enabled, visible| TrayEntry {
+        id,
+        label,
+        enabled,
+        visible,
+    };
+    let shown = now.is_some();
+    let control = now.is_some_and(|now| now.can_control);
+    let title = now.map_or_else(String::new, |now| tray_line(&now.title, TRAY_LINE_CHARS));
+    let artist = now.map_or_else(String::new, |now| {
+        let line = if now.is_episode {
+            format!("Episode \u{b7} {}", now.subtitle)
+        } else if now.album_name.is_empty() || now.album_name == now.subtitle {
+            now.subtitle.clone()
+        } else {
+            format!("{} \u{b7} {}", now.subtitle, now.album_name)
+        };
+        tray_line(&line, TRAY_LINE_CHARS + 8)
+    });
+    let status = now.map_or_else(String::new, |now| {
+        let state = if now.playing { "Playing" } else { "Paused" };
+        match now.device_name.as_deref().filter(|_| !now.local) {
+            Some(device) => format!("{state} on {}", tray_line(device, 24)),
+            None => state.to_owned(),
+        }
+    });
+    let playing = now.is_some_and(|now| now.playing);
+    let shuffle = now.is_some_and(|now| now.shuffle);
+    let repeat = match now.map(|now| now.repeat) {
+        Some(RepeatMode::Context) => "Repeat: All",
+        Some(RepeatMode::Track) => "Repeat: One",
+        _ => "Repeat: Off",
+    };
+    let saveable = now.is_some_and(|now| !now.is_episode) && saved.is_some();
+    vec![
+        entry(TRAY_TITLE, title, false, shown),
+        entry(TRAY_ARTIST, artist, false, shown),
+        entry(TRAY_STATUS, status, false, shown),
+        entry(
+            TRAY_PLAY_PAUSE,
+            play_pause_label(playing).to_owned(),
+            control,
+            true,
+        ),
+        entry(TRAY_PREVIOUS, "Previous".to_owned(), control, true),
+        entry(TRAY_NEXT, "Next".to_owned(), control, true),
+        entry(
+            TRAY_SHUFFLE,
+            if shuffle {
+                "Shuffle: On"
+            } else {
+                "Shuffle: Off"
+            }
+            .to_owned(),
+            control,
+            shown,
+        ),
+        entry(TRAY_REPEAT, repeat.to_owned(), control, shown),
+        entry(
+            TRAY_SAVE,
+            if saved == Some(true) {
+                "Remove from Liked Songs"
+            } else {
+                "Save to Liked Songs"
+            }
+            .to_owned(),
+            true,
+            saveable,
+        ),
+    ]
+}
+
+/// The tray's tooltip: the app, then the song and its artists.
+fn tray_tooltip(now: Option<&NowPlaying>) -> String {
+    match now {
+        Some(now) if !now.title.is_empty() => format!(
+            "Spotifast\n{} \u{b7} {}{}",
+            tray_line(&now.title, TRAY_LINE_CHARS),
+            tray_line(&now.subtitle, TRAY_LINE_CHARS),
+            if now.playing { "" } else { " (Paused)" }
+        ),
+        _ => "Spotifast".to_owned(),
+    }
+}
 
 /// What the shell around `eframe::run_native` does with the app between
 /// windows.
@@ -1262,13 +1390,36 @@ fn tray_config() -> fastframe_tray::Config {
         icon: util::app_icon_rgba,
         template_icon: Some(util::tray_template_rgba),
         themed_icon: true,
+        // The song lines and the song's own items stay hidden until
+        // something plays; `sync_tray` fills them in.
         menu: vec![
+            MenuItem::action(TRAY_TITLE, "")
+                .enabled(false)
+                .visible(false),
+            MenuItem::action(TRAY_ARTIST, "")
+                .enabled(false)
+                .visible(false),
+            MenuItem::action(TRAY_STATUS, "")
+                .enabled(false)
+                .visible(false),
+            MenuItem::Separator,
+            MenuItem::action(TRAY_PLAY_PAUSE, play_pause_label(false)).enabled(false),
+            MenuItem::action(TRAY_PREVIOUS, "Previous").enabled(false),
+            MenuItem::action(TRAY_NEXT, "Next").enabled(false),
+            MenuItem::action(TRAY_SHUFFLE, "Shuffle: Off").visible(false),
+            MenuItem::action(TRAY_REPEAT, "Repeat: Off").visible(false),
+            MenuItem::action(TRAY_SAVE, "Save to Liked Songs").visible(false),
+            MenuItem::Separator,
+            MenuItem::action(TRAY_NOW_PLAYING, "Now Playing"),
+            MenuItem::action(TRAY_LYRICS, "Lyrics"),
+            MenuItem::action(TRAY_FULLSCREEN, "Full screen lyrics"),
+            MenuItem::action(TRAY_QUEUE, "Queue"),
+            MenuItem::action(TRAY_LIKED, "Liked Songs"),
+            MenuItem::Separator,
             MenuItem::action(TRAY_SHOW, "Show or hide Spotifast"),
             MenuItem::action(TRAY_MAIN_WINDOW, "Open main window"),
-            MenuItem::Separator,
-            MenuItem::action(TRAY_PLAY_PAUSE, play_pause_label(false)),
-            MenuItem::action(TRAY_NEXT, "Next"),
-            MenuItem::action(TRAY_PREVIOUS, "Previous"),
+            MenuItem::action(TRAY_SETTINGS, "Settings\u{2026}"),
+            MenuItem::action(TRAY_UPDATES, "Check for Updates\u{2026}"),
             MenuItem::Separator,
             MenuItem::action(TRAY_QUIT, "Quit"),
         ],
@@ -1433,7 +1584,8 @@ impl App {
             autostart_live: options.autostart,
             #[cfg(test)]
             autostart_sent: Vec::new(),
-            tray_playing: false,
+            tray_menu: Vec::new(),
+            tray_tooltip: String::new(),
             power,
             follows_reachability: cfg!(target_os = "macos"),
             reachable: true,
@@ -6263,10 +6415,62 @@ impl App {
                 Event::Menu(TRAY_PLAY_PAUSE) => Action::TogglePlay,
                 Event::Menu(TRAY_NEXT) => Action::Next,
                 Event::Menu(TRAY_PREVIOUS) => Action::Previous,
+                Event::Menu(TRAY_SHUFFLE) => Action::ToggleShuffle,
+                Event::Menu(TRAY_REPEAT) => Action::CycleRepeat,
+                Event::Menu(TRAY_SAVE) => match self.now_playing() {
+                    Some(now) => Action::ToggleSaved(now.uri),
+                    None => continue,
+                },
+                Event::Menu(TRAY_UPDATES) => Action::CheckForUpdates,
                 Event::Menu(TRAY_QUIT) => Action::Quit,
+                // These go somewhere in the window, so it opens first.
+                Event::Menu(
+                    id @ (TRAY_NOW_PLAYING | TRAY_LYRICS | TRAY_FULLSCREEN | TRAY_QUEUE
+                    | TRAY_LIKED | TRAY_SETTINGS),
+                ) => {
+                    self.actions.push(Action::ShowWindow);
+                    match id {
+                        TRAY_NOW_PLAYING => Action::OpenNowPlayingPanel,
+                        TRAY_LYRICS => Action::ToggleLyricsPanel,
+                        TRAY_FULLSCREEN => Action::SetLyricsFullscreen(true),
+                        TRAY_QUEUE => Action::ToggleQueuePanel,
+                        TRAY_LIKED => Action::Open(Page::LikedSongs),
+                        _ => Action::Open(Page::Settings),
+                    }
+                }
                 Event::Menu(_) | _ => continue,
             };
             self.actions.push(action);
+        }
+    }
+
+    /// Brings the tray menu's song lines and playback items up to date,
+    /// touching only the items that changed.
+    fn sync_tray(&mut self) {
+        if self.tray.is_none() {
+            return;
+        }
+        let now = self.now_playing();
+        let saved = now.as_ref().and_then(|now| self.is_saved(&now.uri));
+        let entries = tray_entries(now.as_ref(), saved);
+        let tooltip = tray_tooltip(now.as_ref());
+        let Some(tray) = &mut self.tray else { return };
+        for (at, entry) in entries.iter().enumerate() {
+            let before = self.tray_menu.get(at);
+            if before.is_none_or(|before| before.label != entry.label) {
+                tray.set_label(entry.id, entry.label.clone());
+            }
+            if before.is_none_or(|before| before.enabled != entry.enabled) {
+                tray.set_enabled(entry.id, entry.enabled);
+            }
+            if before.is_none_or(|before| before.visible != entry.visible) {
+                tray.set_visible(entry.id, entry.visible);
+            }
+        }
+        self.tray_menu = entries;
+        if self.tray_tooltip != tooltip {
+            tray.set_tooltip(tooltip.clone());
+            self.tray_tooltip = tooltip;
         }
     }
 
@@ -6591,19 +6795,13 @@ impl App {
         if let Some(controls) = &mut self.media_controls {
             controls.update(state);
         }
-        let playing = self.frame_now_playing();
-        if let Some(tray) = &mut self.tray
-            && self.tray_playing != playing
-        {
-            self.tray_playing = playing;
-            tray.set_label(TRAY_PLAY_PAUSE, play_pause_label(playing));
-        }
+        self.sync_tray();
         if let Some(tray) = &mut self.tray {
             // Changes the item only when the setting did.
             tray.set_icon_colour(tray_icon_colour(self.settings.tray_icon));
         }
         #[cfg(target_os = "macos")]
-        crate::mac_menu::set_playing(playing);
+        crate::mac_menu::set_playing(self.frame_now_playing());
         if let Some(slot) = &self.control_now_playing {
             let snapshot = self.control_snapshot();
             *slot.lock().unwrap_or_else(|p| p.into_inner()) = snapshot;
@@ -30766,6 +30964,104 @@ mod tests {
                 .commands
                 .contains(&egui::ViewportCommand::Fullscreen(true))
         );
+    }
+
+    fn tray_song(title: &str, playing: bool) -> NowPlaying {
+        NowPlaying {
+            local: true,
+            device_name: None,
+            device_kind: None,
+            uri: "spotify:track:a".into(),
+            id: Some("a".into()),
+            title: title.into(),
+            artists: Vec::new(),
+            subtitle: "Bonobo".into(),
+            album_name: "Migration".into(),
+            album_id: None,
+            show_id: None,
+            art_url: None,
+            art_small: None,
+            duration_ms: 200_000,
+            position_ms: 0,
+            playing,
+            loading: false,
+            shuffle: true,
+            repeat: RepeatMode::Track,
+            volume_percent: 100,
+            can_control: true,
+            can_set_volume: true,
+            is_episode: false,
+            resuming: false,
+        }
+    }
+
+    /// The tray menu names the song, its artists and album and where it
+    /// plays, and its playback items follow the song's state.
+    #[test]
+    fn the_tray_menu_follows_the_song() {
+        let label = |entries: &[TrayEntry], id: &str| {
+            entries
+                .iter()
+                .find(|entry| entry.id == id)
+                .map(|entry| (entry.label.clone(), entry.enabled, entry.visible))
+                .unwrap()
+        };
+        let idle = tray_entries(None, None);
+        assert!(!label(&idle, TRAY_TITLE).2, "no song lines");
+        assert_eq!(label(&idle, TRAY_PLAY_PAUSE), ("Play".into(), false, true));
+        assert!(!label(&idle, TRAY_SAVE).2);
+
+        let mut song = tray_song("Rosewood", true);
+        let entries = tray_entries(Some(&song), Some(false));
+        assert_eq!(
+            label(&entries, TRAY_TITLE),
+            ("Rosewood".into(), false, true)
+        );
+        assert_eq!(label(&entries, TRAY_ARTIST).0, "Bonobo \u{b7} Migration");
+        assert_eq!(label(&entries, TRAY_STATUS).0, "Playing");
+        assert_eq!(
+            label(&entries, TRAY_PLAY_PAUSE),
+            ("Pause".into(), true, true)
+        );
+        assert_eq!(label(&entries, TRAY_SHUFFLE).0, "Shuffle: On");
+        assert_eq!(label(&entries, TRAY_REPEAT).0, "Repeat: One");
+        assert_eq!(
+            label(&entries, TRAY_SAVE),
+            ("Save to Liked Songs".into(), true, true)
+        );
+
+        song.playing = false;
+        song.local = false;
+        song.device_name = Some("Kitchen".into());
+        song.can_control = false;
+        let entries = tray_entries(Some(&song), Some(true));
+        assert_eq!(label(&entries, TRAY_STATUS).0, "Paused on Kitchen");
+        assert!(!label(&entries, TRAY_NEXT).1, "not controllable");
+        assert_eq!(label(&entries, TRAY_SAVE).0, "Remove from Liked Songs");
+
+        song.is_episode = true;
+        let entries = tray_entries(Some(&song), Some(true));
+        assert_eq!(label(&entries, TRAY_ARTIST).0, "Episode \u{b7} Bonobo");
+        assert!(!label(&entries, TRAY_SAVE).2, "episodes are not saved");
+    }
+
+    #[test]
+    fn long_tray_lines_are_cut_with_an_ellipsis() {
+        assert_eq!(tray_line("Short", 36), "Short");
+        let long = "A title that goes on for far too long to fit";
+        let cut = tray_line(long, 20);
+        assert_eq!(cut.chars().count(), 20);
+        assert!(cut.ends_with('\u{2026}'));
+        assert_eq!(
+            tray_line("\u{1f3b5}\u{1f3b5}\u{1f3b5}", 2),
+            "\u{1f3b5}\u{2026}"
+        );
+        let song = tray_song("Rosewood", false);
+        assert_eq!(
+            tray_tooltip(Some(&song)),
+            "Spotifast\nRosewood \u{b7} Bonobo (Paused)"
+        );
+        assert_eq!(tray_tooltip(None), "Spotifast");
     }
 
     fn headless_app() -> App {
