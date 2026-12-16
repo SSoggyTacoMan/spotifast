@@ -363,8 +363,9 @@ fn parse_page(body: serde_json::Value) -> Result<ShelfPage, ApiError> {
             let Some(uri) = data.get("uri").and_then(|value| value.as_str()) else {
                 continue;
             };
-            // Spotify DJ is a special context that librespot cannot play as a playlist.
-            if uri == crate::dj::DJ_CONTEXT_URI {
+            // Spotify DJ is a special context that librespot cannot play as a
+            // playlist, in every market's variant.
+            if crate::dj::is_dj_context_uri(uri) {
                 continue;
             }
             let Some(id) = uri
@@ -485,14 +486,16 @@ mod tests {
         assert!(result.playlists.is_empty());
     }
 
-    /// Excludes the DJ context by URI while retaining ordinary DJ-named lists.
+    /// Excludes the DJ context by URI, in every market's variant, while
+    /// retaining ordinary DJ-named lists.
     #[test]
     fn unsupported_dj_context_is_omitted_without_hiding_dj_named_playlists() {
         let result = parse_page(shelf(json!([
             {"content":{"data":{"__typename":"Playlist","uri":crate::dj::DJ_CONTEXT_URI,"name":"DJ"}}},
+            {"content":{"data":{"__typename":"Playlist","uri":crate::dj::DJ_CONTEXT_URIS[1],"name":"DJ"}}},
             {"content":{"data":{"__typename":"Playlist","uri":"spotify:playlist:1234567890123456789012","name":"DJ Mix"}}}
         ]))).unwrap();
-        assert_eq!(result.count, 2);
+        assert_eq!(result.count, 3);
         assert_eq!(result.playlists.len(), 1);
         assert_eq!(result.playlists[0].name, "DJ Mix");
     }
