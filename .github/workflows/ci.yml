@@ -85,10 +85,13 @@ jobs:
           --pr "${{ github.event.pull_request.number }}"
           --before "${{ github.event.before }}" --after "${{ github.sha }}"
 
-  # The template must match what xgettext extracts from the sources listed in
-  # assets/i18n/POTFILES, and every catalogue must pass msgfmt's checks.
-  # xgettext reads Rust from GNU gettext 0.24 on, newer than Ubuntu's, so the
-  # job takes gettext from the runner's Homebrew. Normal builds need none.
+  # The template must hold every message xgettext extracts from the sources
+  # in assets/i18n/POTFILES, every catalogue must be merged with it, and each
+  # must pass msgfmt's checks. The job runs the updater and fails on any
+  # change but moved `#:` source references, which shift with every edit and
+  # change no message. xgettext reads Rust from GNU gettext 0.24 on, newer
+  # than Ubuntu's, so the job takes gettext from the runner's Homebrew.
+  # Normal builds need none.
   translations:
     name: translations
     needs: scope
@@ -115,17 +118,19 @@ jobs:
           echo "$bin" >> "$GITHUB_PATH"
       - name: Template and catalogues are current
         id: check
-        run: .github/scripts/update-translations.sh --check
-      # Few contributors have gettext 0.24, so a stale template comes back
-      # refreshed: download the artifact over assets/i18n and commit it.
-      - name: Refresh the template and catalogues
-        id: refresh
-        if: ${{ failure() && steps.check.conclusion == 'failure' }}
         run: |
           .github/scripts/update-translations.sh
-          git status --short -- assets/i18n
+          changed=$(git diff -U0 -- assets/i18n | grep -E '^[-+]' |
+            grep -vE '^(\+\+\+|---) ' | grep -vE '^[-+](#: |"POT-Creation-Date: )' || true)
+          if [ -n "$changed" ]; then
+            echo "$changed"
+            echo "::error::Messages changed without refreshing assets/i18n. Download the refreshed-translations artifact over assets/i18n, or run .github/scripts/update-translations.sh, and commit the result."
+            exit 1
+          fi
+      # Few contributors have gettext 0.24, so the refreshed files come back
+      # as an artifact to download over assets/i18n and commit.
       - uses: actions/upload-artifact@v7
-        if: ${{ failure() && steps.refresh.conclusion == 'success' }}
+        if: ${{ failure() && steps.check.conclusion == 'failure' }}
         with:
           name: refreshed-translations
           path: assets/i18n/

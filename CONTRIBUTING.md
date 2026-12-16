@@ -267,9 +267,11 @@ Pass a runtime and branch to use an existing installation, for example
 `packaging/flatpak/test-state.sh org.kde.Platform 6.9`.
 
 Translation changes also need `.github/scripts/update-translations.sh --check`,
-using GNU gettext tools with Rust support (0.24 or later); CI's `translations`
-job runs it, and when it fails its `refreshed-translations` artifact holds the
-updated `assets/i18n` files to commit. Run the script without `--check` when
+using GNU gettext tools with Rust support (0.24 or later). CI's `translations`
+job runs the updater and fails when a message changed without refreshing
+`assets/i18n` (moved `#:` line references alone pass); its
+`refreshed-translations` artifact then holds the updated files to commit.
+Run the script without `--check` when
 translatable source strings change, and review any fuzzy or missing entries in
 the updated PO files. Normal Cargo builds compile the catalogs without gettext
 tools. See [Translating Spotifast](docs/_reference/translating.md) for language
