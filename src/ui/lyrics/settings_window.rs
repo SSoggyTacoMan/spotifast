@@ -71,10 +71,10 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
         row
     });
     ctx.data_mut(|data| match dragged_row {
-        Some(row) => data.insert_temp(kept_row_id(), row),
-        None => {
-            data.remove::<egui::Id>(kept_row_id());
+        Some(row) => {
+            data.insert_temp(kept_row_id(), row);
         }
+        None => data.remove::<egui::Id>(kept_row_id()),
     });
     let peek =
         ctx.animate_bool_with_time(id().with("peek-fade"), held || dragged_row.is_some(), 0.15);
