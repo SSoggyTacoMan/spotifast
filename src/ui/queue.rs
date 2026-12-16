@@ -497,13 +497,20 @@ fn contents(app: &mut App, ui: &mut egui::Ui, compact: bool) {
                 position: 0,
             });
         }
-        widgets::empty_state(
-            ui,
-            &palette,
-            Icon::ListVideo,
-            &gettext(app.locale, "Nothing queued"),
-            &gettext(app.locale, "Queued songs appear here."),
-        );
+        // The DJ picks each song as it goes, so its queue is often empty
+        // and that is not a gap to fill.
+        let (title, body) = if app.dj().session {
+            (
+                gettext(app.locale, "The DJ picks what plays next"),
+                gettext(app.locale, "Songs you queue still play first."),
+            )
+        } else {
+            (
+                gettext(app.locale, "Nothing queued"),
+                gettext(app.locale, "Queued songs appear here."),
+            )
+        };
+        widgets::empty_state(ui, &palette, Icon::ListVideo, &title, &body);
         return;
     }
     let row_height = if compact {

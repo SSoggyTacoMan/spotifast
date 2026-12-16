@@ -4688,6 +4688,14 @@ impl App {
     /// whose name has not loaded is still named by kind so it can open.
     pub fn playing_from(&self) -> Option<PlayingFrom> {
         let context = self.playing_context_uri()?;
+        // DJ plays from a playlist that lists nothing: name the DJ, and
+        // link nowhere rather than to an empty page.
+        if crate::dj::is_dj_context_uri(&context) {
+            return Some(PlayingFrom {
+                name: gettext(self.locale, "DJ").into_owned(),
+                page: None,
+            });
+        }
         if context.ends_with(":collection") {
             return Some(PlayingFrom {
                 name: gettext(self.locale, "Liked Songs").into_owned(),
@@ -17423,6 +17431,9 @@ mod tests {
         let held = app.now_playing_live().expect("a DJ card");
         assert_eq!(held.title, "DJ speaking");
         assert_eq!(held.uri, DJ_CONTEXT_URI);
+        // and the queue says it plays from the DJ, linking to no empty page
+        let from = app.playing_from().expect("the DJ context");
+        assert_eq!((from.name.as_str(), from.page), ("DJ", None));
 
         // #when the DJ has played a song before this clip
         let mut song = held.clone();
