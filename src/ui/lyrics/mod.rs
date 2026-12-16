@@ -2727,36 +2727,47 @@ fn dock_controls(app: &mut App, ui: &mut egui::Ui, rect: Rect) {
     let slot = 0.115;
     let small = 20.0 * scale;
     let skip = 26.0 * scale;
-    if theme::icon_button(
-        &mut button(ui, at(0.5 - 2.0 * slot), small),
-        Icon::Shuffle,
-        small,
-        lit(shuffle),
-        white,
-        &gettext(locale, "Shuffle"),
-    )
-    .clicked()
+    let reduced = app.motion.reduced();
+    let mut row = transport::Row::begin(ui.ctx(), egui::Id::unique("dock-transport"));
+    if row
+        .control(
+            &mut button(ui, at(0.5 - 2.0 * slot), small),
+            egui::Id::unique("dock-shuffle"),
+            reduced,
+            transport::Glyph::Plain,
+            |ui| {
+                theme::icon_button(
+                    ui,
+                    Icon::Shuffle,
+                    small,
+                    lit(shuffle),
+                    white,
+                    &gettext(locale, "Shuffle"),
+                )
+            },
+        )
+        .clicked()
     {
         app.actions.push(Action::ToggleShuffle);
     }
-    let reduced = app.motion.reduced();
-    if transport::animated(
-        &mut button(ui, at(0.5 - slot), skip),
-        egui::Id::unique("dock-previous"),
-        reduced,
-        transport::Glyph::Skip { forward: false },
-        |ui| {
-            theme::icon_button(
-                ui,
-                Icon::SkipBackFilled,
-                skip,
-                white,
-                white,
-                &gettext(locale, "Previous"),
-            )
-        },
-    )
-    .clicked()
+    if row
+        .control(
+            &mut button(ui, at(0.5 - slot), skip),
+            egui::Id::unique("dock-previous"),
+            reduced,
+            transport::Glyph::Skip { forward: false },
+            |ui| {
+                theme::icon_button(
+                    ui,
+                    Icon::SkipBackFilled,
+                    skip,
+                    white,
+                    white,
+                    &gettext(locale, "Previous"),
+                )
+            },
+        )
+        .clicked()
     {
         app.actions.push(Action::Previous);
     }
@@ -2766,34 +2777,36 @@ fn dock_controls(app: &mut App, ui: &mut egui::Ui, rect: Rect) {
         (Icon::PlayFilled, gettext(locale, "Play"))
     };
     let play = 36.0 * scale;
-    if transport::animated(
-        &mut button(ui, at(0.5), play),
-        egui::Id::unique("dock-play"),
-        reduced,
-        transport::Glyph::PlayPause { playing },
-        |ui| theme::icon_button(ui, icon, play, white, white, &tip),
-    )
-    .clicked()
+    if row
+        .control(
+            &mut button(ui, at(0.5), play),
+            egui::Id::unique("dock-play"),
+            reduced,
+            transport::Glyph::PlayPause { playing },
+            |ui| theme::icon_button(ui, icon, play, white, white, &tip),
+        )
+        .clicked()
     {
         app.actions.push(Action::TogglePlay);
     }
-    if transport::animated(
-        &mut button(ui, at(0.5 + slot), skip),
-        egui::Id::unique("dock-next"),
-        reduced,
-        transport::Glyph::Skip { forward: true },
-        |ui| {
-            theme::icon_button(
-                ui,
-                Icon::SkipForwardFilled,
-                skip,
-                white,
-                white,
-                &gettext(locale, "Next"),
-            )
-        },
-    )
-    .clicked()
+    if row
+        .control(
+            &mut button(ui, at(0.5 + slot), skip),
+            egui::Id::unique("dock-next"),
+            reduced,
+            transport::Glyph::Skip { forward: true },
+            |ui| {
+                theme::icon_button(
+                    ui,
+                    Icon::SkipForwardFilled,
+                    skip,
+                    white,
+                    white,
+                    &gettext(locale, "Next"),
+                )
+            },
+        )
+        .clicked()
     {
         app.actions.push(Action::Next);
     }
@@ -2802,18 +2815,19 @@ fn dock_controls(app: &mut App, ui: &mut egui::Ui, rect: Rect) {
         crate::player::RepeatMode::Context => (Icon::Repeat, true, gettext(locale, "Repeat one")),
         crate::player::RepeatMode::Track => (Icon::Repeat1, true, gettext(locale, "Repeat off")),
     };
-    if theme::icon_button(
-        &mut button(ui, at(0.5 + 2.0 * slot), small),
-        icon,
-        small,
-        lit(on),
-        white,
-        &tip,
-    )
-    .clicked()
+    if row
+        .control(
+            &mut button(ui, at(0.5 + 2.0 * slot), small),
+            egui::Id::unique("dock-repeat"),
+            reduced,
+            transport::Glyph::Plain,
+            |ui| theme::icon_button(ui, icon, small, lit(on), white, &tip),
+        )
+        .clicked()
     {
         app.actions.push(Action::CycleRepeat);
     }
+    row.end(ui.ctx());
     // The volume: its icon, then a bar to the end of the row.
     let volume_left = rect.left() + w * (0.5 + 2.6 * slot);
     let volume = Rect::from_min_max(
@@ -2994,7 +3008,15 @@ fn cover_controls(app: &mut App, ui: &mut egui::Ui, art: Rect) {
             Action::CycleRepeat,
         ),
     ];
+    let reduced = app.motion.reduced();
+    let mut row = transport::Row::begin(over.ctx(), egui::Id::unique("cover-transport"));
     for (index, (icon, scale, colour, tip, action)) in buttons.into_iter().enumerate() {
+        let motion = match action {
+            Action::Previous => transport::Glyph::Skip { forward: false },
+            Action::Next => transport::Glyph::Skip { forward: true },
+            Action::TogglePlay => transport::Glyph::PlayPause { playing },
+            _ => transport::Glyph::Plain,
+        };
         let centre = pos2(left + slot * (index as f32 + 0.5), row_y);
         let glyph = size * scale;
         let mut cell = over.new_child(
@@ -3005,10 +3027,20 @@ fn cover_controls(app: &mut App, ui: &mut egui::Ui, art: Rect) {
                 ))
                 .layout(Layout::centered_and_justified(egui::Direction::LeftToRight)),
         );
-        if theme::icon_button(&mut cell, icon, glyph, colour, white, &tip).clicked() {
+        if row
+            .control(
+                &mut cell,
+                egui::Id::unique(("cover-transport", index)),
+                reduced,
+                motion,
+                |ui| theme::icon_button(ui, icon, glyph, colour, white, &tip),
+            )
+            .clicked()
+        {
             app.actions.push(action);
         }
     }
+    row.end(over.ctx());
     // The seek bar along the foot, its times at either end.
     {
         use super::widgets::SliderEvent;

@@ -41,6 +41,10 @@ const FAST_OUT_SLOW_IN: Bezier = Bezier(0.4, 0.0, 0.2, 1.0);
 const MORPH_S: f32 = 0.26;
 /// How long one skip's triangles take to move on.
 const SKIP_S: f64 = 0.42;
+/// How far the other playback controls fade while one is hovered, and how
+/// fast: Spicy's `.PlaybackControl` sibling dim.
+const SIBLING_DIM: f32 = 0.5;
+const SIBLING_DIM_S: f32 = 0.175;
 
 /// Draws a glyph between rest states into the icon's box, with its tint.
 type Redraw = Box<dyn FnOnce(Rect, Color32) -> Vec<Shape>>;
@@ -225,6 +229,72 @@ pub(crate) fn animated(
     response
 }
 
+/// A row of playback controls, as Spicy Lyrics draws them: while one is
+/// hovered the others fade to half, so the one under the pointer stands
+/// out. Hover is read from the frame before, so the row needs no layout
+/// pass of its own.
+pub(crate) struct Row {
+    id: Id,
+    hovered: Option<Id>,
+    now_hovered: Option<Id>,
+}
+
+impl Row {
+    pub(crate) fn begin(ctx: &egui::Context, id: Id) -> Self {
+        Self {
+            id,
+            hovered: ctx.data(|data| data.get_temp::<Id>(id)),
+            now_hovered: None,
+        }
+    }
+
+    /// One control of the row: [`animated`], faded while a sibling is
+    /// hovered. Reduced motion snaps the fade.
+    pub(crate) fn control(
+        &mut self,
+        ui: &mut Ui,
+        key: Id,
+        reduced: bool,
+        glyph: Glyph,
+        draw: impl FnOnce(&mut Ui) -> Response,
+    ) -> Response {
+        let target = sibling_opacity(self.hovered, key);
+        let shown = if reduced {
+            target
+        } else {
+            ui.ctx()
+                .animate_value_with_time(key.with("sibling-dim"), target, SIBLING_DIM_S)
+        };
+        let opacity = ui.opacity();
+        ui.set_opacity(opacity * shown);
+        let response = animated(ui, key, reduced, glyph, draw);
+        ui.set_opacity(opacity);
+        if response.hovered() {
+            self.now_hovered = Some(key);
+        }
+        response
+    }
+
+    /// Keeps this frame's hovered control for the next.
+    pub(crate) fn end(self, ctx: &egui::Context) {
+        ctx.data_mut(|data| match self.now_hovered {
+            Some(key) => data.insert_temp(self.id, key),
+            None => {
+                data.remove::<Id>(self.id);
+            }
+        });
+    }
+}
+
+/// A control's opacity while `hovered` is the row's hovered control.
+fn sibling_opacity(hovered: Option<Id>, key: Id) -> f32 {
+    if hovered.is_some_and(|hovered| hovered != key) {
+        SIBLING_DIM
+    } else {
+        1.0
+    }
+}
+
 /// Swaps the icon a button painted, its last textured shape since
 /// `start`, for `shapes` drawn in the icon's box with its tint. Nothing
 /// changes while the icon's picture is still loading.
@@ -318,5 +388,15 @@ mod tests {
         // The eased curve ends where it starts and stops.
         assert_eq!(FAST_OUT_SLOW_IN.ease(0.0), 0.0);
         assert_eq!(FAST_OUT_SLOW_IN.ease(1.0), 1.0);
+    }
+
+    /// Only the others fade while one control is hovered; with none
+    /// hovered, all show in full.
+    #[test]
+    fn hovering_one_control_dims_its_siblings_to_half() {
+        let (play, next) = (Id::new("play"), Id::new("next"));
+        assert_eq!(sibling_opacity(None, play), 1.0);
+        assert_eq!(sibling_opacity(Some(play), play), 1.0);
+        assert_eq!(sibling_opacity(Some(play), next), 0.5);
     }
 }
