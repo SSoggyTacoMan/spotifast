@@ -6,7 +6,7 @@ msgstr ""
 "Project-Id-Version: Spotifast\n"
 "Report-Msgid-Bugs-To: https://github.com/crmne/spotifast/issues/new?"
 "template=translation.yml\n"
-"POT-Creation-Date: 2026-12-13 23:12+0100\n"
+"POT-Creation-Date: 2026-12-16 10:29+0100\n"
 "PO-Revision-Date: 2026-10-06 18:00+0300\n"
 "Last-Translator: Spotifast contributors\n"
 "Language-Team: Ukrainian\n"
@@ -30,13 +30,13 @@ msgid "Play {name}"
 msgstr "Відтворити {name}"
 
 #: src/ui/sidebar.rs:309 src/app.rs:4560 src/app.rs:28983
-#: src/ui/collection.rs:3285 src/ui/collection.rs:3514
+#: src/ui/collection.rs:3284 src/ui/collection.rs:3513
 msgid "Playlist"
 msgstr "Плейліст"
 
 #: src/ui/sidebar.rs:319 src/ui/sidebar.rs:623 src/ui/friends.rs:323
 #: src/ui/widgets.rs:1323 src/app.rs:4534 src/app.rs:28988
-#: src/ui/collection.rs:3507 src/ui/home.rs:93 src/ui/keys.rs:368
+#: src/ui/collection.rs:3506 src/ui/home.rs:93 src/ui/keys.rs:368
 #: src/ui/winamp/playlist.rs:658
 msgid "Liked Songs"
 msgstr "Пісні, що сподобалися"
@@ -186,7 +186,7 @@ msgstr[2] "Плейліст • {count} пісень"
 #. Translators: Keep {count} exactly as written. It becomes a number of songs.
 #. Translators: Keep {count} exactly as written. It becomes the number of selected songs.
 #. Translators: {count} is a number of songs.
-#: src/i18n.rs:201 src/ui/widgets.rs:990 src/ui/collection.rs:3609
+#: src/i18n.rs:201 src/ui/widgets.rs:990 src/ui/collection.rs:3608
 #, rust-format
 msgid "{count} song"
 msgid_plural "{count} songs"
@@ -263,7 +263,7 @@ msgid "Previous"
 msgstr "Попередній"
 
 #: src/ui/player_bar.rs:698 src/ui/widgets.rs:3493 src/ui/widgets.rs:3564
-#: src/ui/widgets.rs:3591 src/app.rs:16660 src/ui/collection.rs:1262
+#: src/ui/widgets.rs:3591 src/app.rs:16660 src/ui/collection.rs:1261
 msgid "Loading…"
 msgstr "Завантаження…"
 
@@ -425,7 +425,7 @@ msgid "Next up"
 msgstr "Далі"
 
 #: src/ui/queue.rs:719 src/ui/queue.rs:752 src/ui/widgets.rs:3625
-#: src/ui/collection.rs:2328 src/ui/prerelease.rs:283
+#: src/ui/collection.rs:2327 src/ui/prerelease.rs:283
 msgid "Retry"
 msgstr "Повторити спробу"
 
@@ -446,19 +446,19 @@ msgid "Play a song to see its lyrics."
 msgstr "Увімкніть пісню, щоб побачити її текст."
 
 #: src/ui/lyrics/mod.rs:110 src/ui/artist.rs:324 src/ui/artist.rs:352
-#: src/ui/collection.rs:777 src/ui/collection.rs:2852 src/ui/collection.rs:2988
-#: src/ui/collection.rs:3014 src/ui/collection.rs:3085
-#: src/ui/collection.rs:3202 src/ui/collection.rs:3228
-#: src/ui/collection.rs:3487 src/ui/home.rs:25 src/ui/library.rs:260
+#: src/ui/collection.rs:777 src/ui/collection.rs:2851 src/ui/collection.rs:2987
+#: src/ui/collection.rs:3013 src/ui/collection.rs:3084
+#: src/ui/collection.rs:3201 src/ui/collection.rs:3227
+#: src/ui/collection.rs:3486 src/ui/home.rs:25 src/ui/library.rs:260
 #: src/ui/search.rs:108 src/ui/show.rs:66 src/ui/show.rs:112 src/ui/show.rs:142
 msgid "You're offline"
 msgstr "Немає підключення до мережі"
 
 #: src/ui/lyrics/mod.rs:113 src/ui/artist.rs:327 src/ui/artist.rs:355
-#: src/ui/collection.rs:780 src/ui/collection.rs:2855 src/ui/collection.rs:2991
-#: src/ui/collection.rs:3017 src/ui/collection.rs:3088
-#: src/ui/collection.rs:3205 src/ui/collection.rs:3231
-#: src/ui/collection.rs:3490 src/ui/home.rs:34 src/ui/library.rs:263
+#: src/ui/collection.rs:780 src/ui/collection.rs:2854 src/ui/collection.rs:2990
+#: src/ui/collection.rs:3016 src/ui/collection.rs:3087
+#: src/ui/collection.rs:3204 src/ui/collection.rs:3230
+#: src/ui/collection.rs:3489 src/ui/home.rs:34 src/ui/library.rs:263
 #: src/ui/show.rs:69 src/ui/show.rs:115 src/ui/show.rs:145
 msgid "Spotifast will reconnect automatically when your connection returns."
 msgstr "Spotifast автоматично підключиться, коли з’єднання відновиться."
@@ -1137,12 +1137,12 @@ msgctxt "artist"
 msgid "Follow"
 msgstr "Підписатися"
 
-#: src/ui/widgets.rs:1828 src/ui/collection.rs:3335 src/ui/collection.rs:3358
+#: src/ui/widgets.rs:1828 src/ui/collection.rs:3334 src/ui/collection.rs:3357
 #: src/ui/show.rs:242
 msgid "Remove from Your Library"
 msgstr "Видалити з бібліотеки"
 
-#: src/ui/widgets.rs:1829 src/ui/collection.rs:3334
+#: src/ui/widgets.rs:1829 src/ui/collection.rs:3333
 msgid "Add to Your Library"
 msgstr "Додати до бібліотеки"
 
@@ -1618,7 +1618,7 @@ msgstr "Нічого не відтворюється. Спершу вибері�
 msgid "Choose a device, or enable playback on this computer"
 msgstr "Виберіть пристрій або увімкніть відтворення на цьому комп’ютері"
 
-#: src/app.rs:11723 src/ui/collection.rs:1260
+#: src/app.rs:11723 src/ui/collection.rs:1259
 msgid "You're offline. Reconnect to load more songs."
 msgstr "Ви не в мережі. Підключіться, щоб завантажити більше треків."
 
@@ -2842,7 +2842,7 @@ msgstr ""
 msgid "Checking…"
 msgstr "Перевірка…"
 
-#: src/ui/settings.rs:2923 src/ui/collection.rs:1254 src/ui/collection.rs:1286
+#: src/ui/settings.rs:2923 src/ui/collection.rs:1253 src/ui/collection.rs:1285
 msgid "Unavailable"
 msgstr "Недоступно"
 
@@ -3645,36 +3645,61 @@ msgstr "Оновлення…"
 msgid "Refresh"
 msgstr "Оновити"
 
-#: src/ui/collection.rs:986
+#: src/ui/collection.rs:822
+msgctxt "column heading"
+msgid "TITLE"
+msgstr "НАЗВА"
+
+#: src/ui/collection.rs:823
+msgctxt "column heading"
+msgid "ALBUM"
+msgstr "АЛЬБОМ"
+
+#: src/ui/collection.rs:824
+msgctxt "column heading"
+msgid "ADDED BY"
+msgstr "ХТО ДОДАВ"
+
+#: src/ui/collection.rs:825
+msgctxt "column heading"
+msgid "DATE ADDED"
+msgstr "ДАТА ДОДАВАННЯ"
+
+#: src/ui/collection.rs:826
+msgctxt "column heading"
+msgid "PLAYS"
+msgstr "ПРОСЛУХОВУВАННЯ"
+
+#: src/ui/collection.rs:985
 msgid "Sort by duration"
 msgstr "Сортувати за тривалістю"
 
-#: src/ui/collection.rs:2021
+#: src/ui/collection.rs:2020
 msgid "Nothing here yet"
 msgstr "Тут поки нічого немає"
 
-#: src/ui/collection.rs:2022
+#: src/ui/collection.rs:2021
 msgid "Added songs appear here."
 msgstr "Тут з’являться додані пісні."
 
-#: src/ui/collection.rs:2734 src/ui/home.rs:899
+#: src/ui/collection.rs:2733 src/ui/home.rs:899
 msgid "Your top songs"
 msgstr "Ваші топ-пісні"
 
-#: src/ui/collection.rs:3281
+#: src/ui/collection.rs:3280
 msgid "Collaborative Playlist"
 msgstr "Спільний плейліст"
 
-#: src/ui/collection.rs:3283
+#: src/ui/collection.rs:3282
 msgid "Public Playlist"
 msgstr "Публічний плейліст"
 
-#: src/ui/collection.rs:3357
+#: src/ui/collection.rs:3356
 msgid "Save to Your Library"
 msgstr "Зберегти в бібліотеці"
 
 #. Translators: {count} is the number of people who saved a playlist.
-#: src/ui/collection.rs:3621
+#: src/ui/collection.rs:3620
 #, rust-format
 msgid "{count} save"
 msgid_plural "{count} saves"
@@ -3684,7 +3709,7 @@ msgstr[2] "{count} збережень"
 
 #. Translators: {count} is a number of songs and {duration} their total
 #. length, such as "2 hr 13 min".
-#: src/ui/collection.rs:3634
+#: src/ui/collection.rs:3633
 #, rust-format
 msgid "{count} song, {duration}"
 msgid_plural "{count} songs, {duration}"
@@ -3693,19 +3718,19 @@ msgstr[1] "{count} пісні, {duration}"
 msgstr[2] "{count} пісень, {duration}"
 
 #. Translators: {name} is the name of someone who added songs to the playlist.
-#: src/ui/collection.rs:3704
+#: src/ui/collection.rs:3703
 #, rust-format
 msgid "with {name}"
 msgstr "з {name}"
 
 #. Translators: {first} and {second} are names of people who added songs.
-#: src/ui/collection.rs:3708
+#: src/ui/collection.rs:3707
 #, rust-format
 msgid "with {first} and {second}"
 msgstr "з {first} і {second}"
 
 #. Translators: {count} is how many other people added songs to the playlist.
-#: src/ui/collection.rs:3715
+#: src/ui/collection.rs:3714
 #, rust-format
 msgid "and {count} other"
 msgid_plural "and {count} others"
@@ -5048,26 +5073,6 @@ msgstr ""
 
 #~ msgid "Original order, reversed"
 #~ msgstr "Зворотний початковий порядок"
-
-#~ msgctxt "column heading"
-#~ msgid "TITLE"
-#~ msgstr "НАЗВА"
-
-#~ msgctxt "column heading"
-#~ msgid "ALBUM"
-#~ msgstr "АЛЬБОМ"
-
-#~ msgctxt "column heading"
-#~ msgid "ADDED BY"
-#~ msgstr "ХТО ДОДАВ"
-
-#~ msgctxt "column heading"
-#~ msgid "DATE ADDED"
-#~ msgstr "ДАТА ДОДАВАННЯ"
-
-#~ msgctxt "column heading"
-#~ msgid "PLAYS"
-#~ msgstr "ПРОСЛУХОВУВАННЯ"
 
 #~ msgid "Hide sidebar (Ctrl+B)"
 #~ msgstr "Сховати бічну панель (Ctrl+B)"

@@ -6,7 +6,7 @@ msgstr ""
 "Project-Id-Version: Spotifast\n"
 "Report-Msgid-Bugs-To: https://github.com/crmne/spotifast/issues/new?"
 "template=translation.yml\n"
-"POT-Creation-Date: 2026-12-13 23:12+0100\n"
+"POT-Creation-Date: 2026-12-16 10:29+0100\n"
 "PO-Revision-Date: 2026-10-15 12:00+0900\n"
 "Last-Translator: Spotifast contributors\n"
 "Language-Team: Korean\n"
@@ -29,13 +29,13 @@ msgid "Play {name}"
 msgstr "{name} 재생"
 
 #: src/ui/sidebar.rs:309 src/app.rs:4560 src/app.rs:28983
-#: src/ui/collection.rs:3285 src/ui/collection.rs:3514
+#: src/ui/collection.rs:3284 src/ui/collection.rs:3513
 msgid "Playlist"
 msgstr "플레이리스트"
 
 #: src/ui/sidebar.rs:319 src/ui/sidebar.rs:623 src/ui/friends.rs:323
 #: src/ui/widgets.rs:1323 src/app.rs:4534 src/app.rs:28988
-#: src/ui/collection.rs:3507 src/ui/home.rs:93 src/ui/keys.rs:368
+#: src/ui/collection.rs:3506 src/ui/home.rs:93 src/ui/keys.rs:368
 #: src/ui/winamp/playlist.rs:658
 msgid "Liked Songs"
 msgstr "좋아요 표시한 곡"
@@ -183,7 +183,7 @@ msgstr[0] "플레이리스트 • {count}곡"
 #. Translators: Keep {count} exactly as written. It becomes a number of songs.
 #. Translators: Keep {count} exactly as written. It becomes the number of selected songs.
 #. Translators: {count} is a number of songs.
-#: src/i18n.rs:201 src/ui/widgets.rs:990 src/ui/collection.rs:3609
+#: src/i18n.rs:201 src/ui/widgets.rs:990 src/ui/collection.rs:3608
 #, rust-format
 msgid "{count} song"
 msgid_plural "{count} songs"
@@ -254,7 +254,7 @@ msgid "Previous"
 msgstr "이전"
 
 #: src/ui/player_bar.rs:698 src/ui/widgets.rs:3493 src/ui/widgets.rs:3564
-#: src/ui/widgets.rs:3591 src/app.rs:16660 src/ui/collection.rs:1262
+#: src/ui/widgets.rs:3591 src/app.rs:16660 src/ui/collection.rs:1261
 msgid "Loading…"
 msgstr "불러오는 중…"
 
@@ -416,7 +416,7 @@ msgid "Next up"
 msgstr "다음 재생"
 
 #: src/ui/queue.rs:719 src/ui/queue.rs:752 src/ui/widgets.rs:3625
-#: src/ui/collection.rs:2328 src/ui/prerelease.rs:283
+#: src/ui/collection.rs:2327 src/ui/prerelease.rs:283
 msgid "Retry"
 msgstr "다시 시도"
 
@@ -437,19 +437,19 @@ msgid "Play a song to see its lyrics."
 msgstr "가사를 보려면 곡을 재생하세요."
 
 #: src/ui/lyrics/mod.rs:110 src/ui/artist.rs:324 src/ui/artist.rs:352
-#: src/ui/collection.rs:777 src/ui/collection.rs:2852 src/ui/collection.rs:2988
-#: src/ui/collection.rs:3014 src/ui/collection.rs:3085
-#: src/ui/collection.rs:3202 src/ui/collection.rs:3228
-#: src/ui/collection.rs:3487 src/ui/home.rs:25 src/ui/library.rs:260
+#: src/ui/collection.rs:777 src/ui/collection.rs:2851 src/ui/collection.rs:2987
+#: src/ui/collection.rs:3013 src/ui/collection.rs:3084
+#: src/ui/collection.rs:3201 src/ui/collection.rs:3227
+#: src/ui/collection.rs:3486 src/ui/home.rs:25 src/ui/library.rs:260
 #: src/ui/search.rs:108 src/ui/show.rs:66 src/ui/show.rs:112 src/ui/show.rs:142
 msgid "You're offline"
 msgstr "오프라인 상태입니다"
 
 #: src/ui/lyrics/mod.rs:113 src/ui/artist.rs:327 src/ui/artist.rs:355
-#: src/ui/collection.rs:780 src/ui/collection.rs:2855 src/ui/collection.rs:2991
-#: src/ui/collection.rs:3017 src/ui/collection.rs:3088
-#: src/ui/collection.rs:3205 src/ui/collection.rs:3231
-#: src/ui/collection.rs:3490 src/ui/home.rs:34 src/ui/library.rs:263
+#: src/ui/collection.rs:780 src/ui/collection.rs:2854 src/ui/collection.rs:2990
+#: src/ui/collection.rs:3016 src/ui/collection.rs:3087
+#: src/ui/collection.rs:3204 src/ui/collection.rs:3230
+#: src/ui/collection.rs:3489 src/ui/home.rs:34 src/ui/library.rs:263
 #: src/ui/show.rs:69 src/ui/show.rs:115 src/ui/show.rs:145
 msgid "Spotifast will reconnect automatically when your connection returns."
 msgstr "연결이 복구되면 Spotifast가 자동으로 다시 연결합니다."
@@ -1118,12 +1118,12 @@ msgctxt "artist"
 msgid "Follow"
 msgstr "팔로우"
 
-#: src/ui/widgets.rs:1828 src/ui/collection.rs:3335 src/ui/collection.rs:3358
+#: src/ui/widgets.rs:1828 src/ui/collection.rs:3334 src/ui/collection.rs:3357
 #: src/ui/show.rs:242
 msgid "Remove from Your Library"
 msgstr "내 라이브러리에서 삭제"
 
-#: src/ui/widgets.rs:1829 src/ui/collection.rs:3334
+#: src/ui/widgets.rs:1829 src/ui/collection.rs:3333
 msgid "Add to Your Library"
 msgstr "내 라이브러리에 추가"
 
@@ -1591,7 +1591,7 @@ msgstr "재생 중인 항목이 없습니다. 먼저 재생할 항목을 선택�
 msgid "Choose a device, or enable playback on this computer"
 msgstr "기기를 선택하거나 이 컴퓨터에서 재생을 활성화하세요"
 
-#: src/app.rs:11723 src/ui/collection.rs:1260
+#: src/app.rs:11723 src/ui/collection.rs:1259
 msgid "You're offline. Reconnect to load more songs."
 msgstr "오프라인 상태입니다. 곡을 더 불러오려면 다시 연결하세요."
 
@@ -2772,7 +2772,7 @@ msgstr "로그인 정보는 가능한 경우 시스템 자격 증명 저장소�
 msgid "Checking…"
 msgstr "확인 중…"
 
-#: src/ui/settings.rs:2923 src/ui/collection.rs:1254 src/ui/collection.rs:1286
+#: src/ui/settings.rs:2923 src/ui/collection.rs:1253 src/ui/collection.rs:1285
 msgid "Unavailable"
 msgstr "사용할 수 없음"
 
@@ -3562,36 +3562,61 @@ msgstr "새로고침하는 중…"
 msgid "Refresh"
 msgstr "새로고침"
 
-#: src/ui/collection.rs:986
+#: src/ui/collection.rs:822
+msgctxt "column heading"
+msgid "TITLE"
+msgstr "제목"
+
+#: src/ui/collection.rs:823
+msgctxt "column heading"
+msgid "ALBUM"
+msgstr "앨범"
+
+#: src/ui/collection.rs:824
+msgctxt "column heading"
+msgid "ADDED BY"
+msgstr "추가한 사람"
+
+#: src/ui/collection.rs:825
+msgctxt "column heading"
+msgid "DATE ADDED"
+msgstr "추가한 날짜"
+
+#: src/ui/collection.rs:826
+msgctxt "column heading"
+msgid "PLAYS"
+msgstr "재생 횟수"
+
+#: src/ui/collection.rs:985
 msgid "Sort by duration"
 msgstr "재생 시간으로 정렬"
 
-#: src/ui/collection.rs:2021
+#: src/ui/collection.rs:2020
 msgid "Nothing here yet"
 msgstr "아직 아무것도 없습니다"
 
-#: src/ui/collection.rs:2022
+#: src/ui/collection.rs:2021
 msgid "Added songs appear here."
 msgstr "추가한 곡이 여기에 표시됩니다."
 
-#: src/ui/collection.rs:2734 src/ui/home.rs:899
+#: src/ui/collection.rs:2733 src/ui/home.rs:899
 msgid "Your top songs"
 msgstr "내 인기 곡"
 
-#: src/ui/collection.rs:3281
+#: src/ui/collection.rs:3280
 msgid "Collaborative Playlist"
 msgstr "공동 작업 플레이리스트"
 
-#: src/ui/collection.rs:3283
+#: src/ui/collection.rs:3282
 msgid "Public Playlist"
 msgstr "공개 플레이리스트"
 
-#: src/ui/collection.rs:3357
+#: src/ui/collection.rs:3356
 msgid "Save to Your Library"
 msgstr "내 라이브러리에 저장"
 
 #. Translators: {count} is the number of people who saved a playlist.
-#: src/ui/collection.rs:3621
+#: src/ui/collection.rs:3620
 #, rust-format
 msgid "{count} save"
 msgid_plural "{count} saves"
@@ -3599,26 +3624,26 @@ msgstr[0] "저장 {count}회"
 
 #. Translators: {count} is a number of songs and {duration} their total
 #. length, such as "2 hr 13 min".
-#: src/ui/collection.rs:3634
+#: src/ui/collection.rs:3633
 #, rust-format
 msgid "{count} song, {duration}"
 msgid_plural "{count} songs, {duration}"
 msgstr[0] "{count}곡, {duration}"
 
 #. Translators: {name} is the name of someone who added songs to the playlist.
-#: src/ui/collection.rs:3704
+#: src/ui/collection.rs:3703
 #, rust-format
 msgid "with {name}"
 msgstr "{name} 참여"
 
 #. Translators: {first} and {second} are names of people who added songs.
-#: src/ui/collection.rs:3708
+#: src/ui/collection.rs:3707
 #, rust-format
 msgid "with {first} and {second}"
 msgstr "{first}, {second} 참여"
 
 #. Translators: {count} is how many other people added songs to the playlist.
-#: src/ui/collection.rs:3715
+#: src/ui/collection.rs:3714
 #, rust-format
 msgid "and {count} other"
 msgid_plural "and {count} others"
@@ -4927,26 +4952,6 @@ msgstr ""
 
 #~ msgid "Original order, reversed"
 #~ msgstr "원래 순서의 역순"
-
-#~ msgctxt "column heading"
-#~ msgid "TITLE"
-#~ msgstr "제목"
-
-#~ msgctxt "column heading"
-#~ msgid "ALBUM"
-#~ msgstr "앨범"
-
-#~ msgctxt "column heading"
-#~ msgid "ADDED BY"
-#~ msgstr "추가한 사람"
-
-#~ msgctxt "column heading"
-#~ msgid "DATE ADDED"
-#~ msgstr "추가한 날짜"
-
-#~ msgctxt "column heading"
-#~ msgid "PLAYS"
-#~ msgstr "재생 횟수"
 
 #~ msgid "Hide sidebar (Ctrl+B)"
 #~ msgstr "사이드바 숨기기 (Ctrl+B)"
