@@ -274,6 +274,8 @@ pub fn show(
     let playing = now.playing;
     let settings = &app.settings;
     let low = settings.lyrics_low_performance;
+    let hover_highlight = settings.lyrics_hover_highlight;
+    let scroll_to_active = settings.lyrics_scroll_to_active;
     let bloom_style = settings.lyrics_style == crate::settings::LyricsStyle::Bloom;
     let minimal = look.minimal && settings.lyrics_minimal_mode;
     let config = Config {
@@ -799,19 +801,21 @@ pub fn show(
         }
     };
     // Spotify's hover: a soft box behind the line under the pointer, gliding
-    // from line to line and fading out as the pointer leaves.
-    let hovered_line = (response.hovered() && !response.dragged() && kind != Kind::Static)
-        .then(|| response.hover_pos())
-        .flatten()
-        .and_then(|pointer| {
-            (0..n).find(|&i| {
-                let top = line_top(i);
-                !layouts[i].interlude
-                    && anims.get(i).is_some_and(|a| a.presence >= 0.5)
-                    && pointer.y >= top
-                    && pointer.y <= top + layouts[i].height
-            })
-        });
+    // from line to line and fading out as the pointer leaves. Highlight on
+    // hover off leaves the lines plain; a click still plays from one.
+    let hovered_line =
+        (hover_highlight && response.hovered() && !response.dragged() && kind != Kind::Static)
+            .then(|| response.hover_pos())
+            .flatten()
+            .and_then(|pointer| {
+                (0..n).find(|&i| {
+                    let top = line_top(i);
+                    !layouts[i].interlude
+                        && anims.get(i).is_some_and(|a| a.presence >= 0.5)
+                        && pointer.y >= top
+                        && pointer.y <= top + layouts[i].height
+                })
+            });
     {
         let pad = (metrics.font * 0.3).clamp(8.0, 18.0);
         let box_id = ui.scope_id().with(("lyrics-hover-box", id));
@@ -1160,8 +1164,10 @@ pub fn show(
     }
     batch.paint(ui.painter(), rect);
 
-    // Back to the song, when the hand has left it out of sight.
-    if stage.manager.hide_blur
+    // Back to the song, when the hand has left it out of sight, unless the
+    // listener turned the button off.
+    if scroll_to_active
+        && stage.manager.hide_blur
         && kind != Kind::Static
         && let Some(i) = target
     {

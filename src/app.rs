@@ -3010,6 +3010,40 @@ impl App {
         Some(ArtUrl::Owned(now.art_small.or(now.art_url)?))
     }
 
+    /// The year of the release `now` is on, from its album, for Spicy
+    /// Lyrics' release year: the playing item another device reports, the
+    /// song's details, or its album's page. None for an episode or before
+    /// any of them has a date.
+    pub fn release_year(&self, now: &NowPlaying) -> Option<String> {
+        if now.is_episode {
+            return None;
+        }
+        let year = |album: &crate::api::models::Album| {
+            album
+                .year()
+                .filter(|year| year.parse::<u16>().is_ok_and(|year| year > 0))
+                .map(str::to_owned)
+        };
+        let remote = self
+            .remote
+            .as_ref()
+            .and_then(|remote| match &remote.state.item {
+                Some(PlayableItem::Track(track)) if track.uri == now.uri => track.album.as_ref(),
+                _ => None,
+            });
+        let cached = now
+            .id
+            .as_deref()
+            .and_then(|id| self.track_cache.get(id))
+            .and_then(|track| track.album.as_ref());
+        let page = now
+            .album_id
+            .as_deref()
+            .and_then(|id| self.album_pages.get(id))
+            .and_then(|page| page.album.get());
+        [remote, cached, page].into_iter().flatten().find_map(year)
+    }
+
     /// The colour to tint the interface with, from the playing art.
     pub fn now_playing_tint(&self) -> Option<Color32> {
         if !self.settings.accent_from_art {
@@ -29011,6 +29045,82 @@ mod tests {
     /// The queue names where the playing song comes from and opens it.
     /// A radio has no page; a context whose name has not loaded is still
     /// named by kind so it can open.
+    /// The release year comes from the playing item another device reports,
+    /// else the song's details; an episode or a date of zeros has none.
+    #[test]
+    fn the_release_year_comes_from_the_songs_album() {
+        use crate::api::models::{Album, Track};
+        let album = |date: &str| Album {
+            release_date: Some(date.into()),
+            ..Default::default()
+        };
+        let mut app = headless_app();
+        let now = |uri: &str| NowPlaying {
+            local: true,
+            device_name: None,
+            device_kind: None,
+            uri: uri.into(),
+            id: crate::util::uri_id(uri).map(str::to_owned),
+            title: String::new(),
+            artists: Vec::new(),
+            subtitle: String::new(),
+            album_name: String::new(),
+            album_id: None,
+            show_id: None,
+            art_url: None,
+            art_small: None,
+            duration_ms: 0,
+            position_ms: 0,
+            playing: false,
+            loading: false,
+            shuffle: false,
+            repeat: RepeatMode::Off,
+            volume_percent: 100,
+            can_control: true,
+            can_set_volume: true,
+            is_episode: false,
+            resuming: false,
+        };
+        app.remote = Some(RemoteSnapshot {
+            state: PlaybackState {
+                item: Some(PlayableItem::Track(Track {
+                    uri: "spotify:track:remote".into(),
+                    album: Some(album("2014-03-31")),
+                    ..Default::default()
+                })),
+                ..Default::default()
+            },
+            received_at: Instant::now(),
+        });
+        assert_eq!(
+            app.release_year(&now("spotify:track:remote")).as_deref(),
+            Some("2014")
+        );
+        app.track_cache.insert(
+            "cached".into(),
+            Track {
+                uri: "spotify:track:cached".into(),
+                album: Some(album("1999")),
+                ..Default::default()
+            },
+        );
+        assert_eq!(
+            app.release_year(&now("spotify:track:cached")).as_deref(),
+            Some("1999")
+        );
+        app.track_cache.insert(
+            "undated".into(),
+            Track {
+                album: Some(album("0000")),
+                ..Default::default()
+            },
+        );
+        assert_eq!(app.release_year(&now("spotify:track:undated")), None);
+        let mut episode = now("spotify:track:cached");
+        episode.is_episode = true;
+        assert_eq!(app.release_year(&episode), None);
+    }
+
     #[test]
     fn playing_from_names_the_context_and_its_page() {
         let mut app = headless_app();

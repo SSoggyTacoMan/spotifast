@@ -253,6 +253,43 @@ impl LyricsBackground {
     }
 }
 
+/// Where Now Playing and the lyrics views show the year the playing song
+/// came out, Spicy Lyrics' Release Year: not at all, before the artists, or
+/// after them.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ReleaseYear {
+    #[default]
+    Off,
+    BeforeArtists,
+    AfterArtists,
+}
+
+impl ReleaseYear {
+    pub const ALL: [Self; 3] = [Self::Off, Self::BeforeArtists, Self::AfterArtists];
+
+    pub fn label(self, locale: crate::i18n::Locale) -> std::borrow::Cow<'static, str> {
+        use crate::i18n::pgettext;
+        match self {
+            Self::Off => pgettext(locale, "release year", "Off"),
+            Self::BeforeArtists => pgettext(locale, "release year", "Before the artists"),
+            Self::AfterArtists => pgettext(locale, "release year", "After the artists"),
+        }
+    }
+
+    /// `artists` with `year` before or after it, set off by a dot as
+    /// Spicy's is; `artists` alone when off, without a year, or when there
+    /// are no artists to set it beside.
+    pub fn beside(self, artists: &str, year: Option<&str>) -> String {
+        match (self, year) {
+            (_, None) | (Self::Off, _) => artists.to_owned(),
+            (_, Some(_)) if artists.is_empty() => artists.to_owned(),
+            (Self::BeforeArtists, Some(year)) => format!("{year} \u{b7} {artists}"),
+            (Self::AfterArtists, Some(year)) => format!("{artists} \u{b7} {year}"),
+        }
+    }
+}
+
 /// The lyrics defaults a settings file has taken.
 const LYRICS_DEFAULTS: u8 = 3;
 
@@ -656,6 +693,25 @@ pub struct Settings {
     /// Early Scroll: pick the line this many milliseconds ahead (0 is off).
     #[serde(default)]
     pub lyrics_early_scroll_ms: u32,
+    /// Light up the line under the pointer, which a click plays from.
+    #[serde(default = "default_true")]
+    pub lyrics_hover_highlight: bool,
+    /// Offer a button back to the sung line after scrolling away from it.
+    #[serde(default = "default_true")]
+    pub lyrics_scroll_to_active: bool,
+    /// Where the playing song's release year shows beside its artists.
+    #[serde(default)]
+    pub lyrics_release_year: ReleaseYear,
+    /// Say so when a song has no lyrics; off leaves the view empty. Errors
+    /// show either way.
+    #[serde(default = "default_true")]
+    pub lyrics_no_lyrics_notice: bool,
+    /// The lyrics card in the Now Playing panel.
+    #[serde(default = "default_true")]
+    pub now_playing_lyrics_card: bool,
+    /// Leave the Now Playing panel's lyrics card out for a song with none.
+    #[serde(default)]
+    pub now_playing_hide_empty_card: bool,
     /// Which set of lyrics defaults the file last took. Files from before
     /// the Spicy Lyrics Mobile renderer get its defaults once.
     #[serde(default)]
@@ -826,6 +882,12 @@ impl Default for Settings {
             lyrics_background_pop: false,
             lyrics_smooth_scroll: false,
             lyrics_early_scroll_ms: 0,
+            lyrics_hover_highlight: true,
+            lyrics_scroll_to_active: true,
+            lyrics_release_year: ReleaseYear::Off,
+            lyrics_no_lyrics_notice: true,
+            now_playing_lyrics_card: true,
+            now_playing_hide_empty_card: false,
             lyrics_defaults: LYRICS_DEFAULTS,
             spicy_lyrics_key: String::new(),
             milkdrop_size: crate::milkdrop::DEFAULT_SIZE,
@@ -946,6 +1008,12 @@ impl Settings {
         self.lyrics_background_pop = fresh.lyrics_background_pop;
         self.lyrics_smooth_scroll = fresh.lyrics_smooth_scroll;
         self.lyrics_early_scroll_ms = fresh.lyrics_early_scroll_ms;
+        self.lyrics_hover_highlight = fresh.lyrics_hover_highlight;
+        self.lyrics_scroll_to_active = fresh.lyrics_scroll_to_active;
+        self.lyrics_release_year = fresh.lyrics_release_year;
+        self.lyrics_no_lyrics_notice = fresh.lyrics_no_lyrics_notice;
+        self.now_playing_lyrics_card = fresh.now_playing_lyrics_card;
+        self.now_playing_hide_empty_card = fresh.now_playing_hide_empty_card;
         self.now_playing_background = fresh.now_playing_background;
         self.cover_ambience = fresh.cover_ambience;
         self.lyrics_defaults = LYRICS_DEFAULTS;
@@ -1595,6 +1663,54 @@ mod tests {
         assert_eq!(settings.lyrics_defaults, super::LYRICS_DEFAULTS);
         assert_eq!(settings.lyrics_width, 420.0, "the panel width stays");
         assert_eq!(settings.spicy_lyrics_key, "key", "the API key stays");
+    }
+
+    /// A file from before the quick lyrics switches keeps today's
+    /// behaviour: hover highlight, the back-to-line button, the no-lyrics
+    /// notice and the Now Playing card on, no release year, and the card
+    /// shown even for a song without lyrics. Reset brings a changed file
+    /// back to the same.
+    #[test]
+    fn the_quick_lyrics_switches_default_to_todays_behaviour() {
+        use super::ReleaseYear;
+        let older: Settings = serde_json::from_str(r#"{"lyrics_defaults": 3}"#).unwrap();
+        assert!(older.lyrics_hover_highlight);
+        assert!(older.lyrics_scroll_to_active);
+        assert!(older.lyrics_no_lyrics_notice);
+        assert!(older.now_playing_lyrics_card);
+        assert!(!older.now_playing_hide_empty_card);
+        assert_eq!(older.lyrics_release_year, ReleaseYear::Off);
+        let mut changed: Settings = serde_json::from_str(
+            r#"{"lyrics_defaults": 3, "lyrics_hover_highlight": false, "lyrics_scroll_to_active": false, "lyrics_release_year": "after_artists", "lyrics_no_lyrics_notice": false, "now_playing_lyrics_card": false, "now_playing_hide_empty_card": true}"#,
+        )
+        .unwrap();
+        assert_eq!(changed.lyrics_release_year, ReleaseYear::AfterArtists);
+        let saved: Settings = serde_json::from_str(&changed.encode().unwrap()).unwrap();
+        assert!(!saved.now_playing_lyrics_card, "a choice survives saving");
+        changed.reset_lyrics_to_defaults();
+        assert!(changed.lyrics_hover_highlight && changed.lyrics_scroll_to_active);
+        assert!(changed.lyrics_no_lyrics_notice && changed.now_playing_lyrics_card);
+        assert!(!changed.now_playing_hide_empty_card);
+        assert_eq!(changed.lyrics_release_year, ReleaseYear::Off);
+    }
+
+    /// The year goes on the chosen side of the artists, set off by a dot,
+    /// and is left out when off, unknown, or with no artists beside it.
+    #[test]
+    fn the_release_year_sits_beside_the_artists() {
+        use super::ReleaseYear;
+        let year = Some("2014");
+        assert_eq!(ReleaseYear::Off.beside("Bonobo", year), "Bonobo");
+        assert_eq!(
+            ReleaseYear::BeforeArtists.beside("Bonobo", year),
+            "2014 \u{b7} Bonobo"
+        );
+        assert_eq!(
+            ReleaseYear::AfterArtists.beside("Bonobo", year),
+            "Bonobo \u{b7} 2014"
+        );
+        assert_eq!(ReleaseYear::AfterArtists.beside("Bonobo", None), "Bonobo");
+        assert_eq!(ReleaseYear::BeforeArtists.beside("", year), "");
     }
 
     /// The old join-words switch becomes the matching merge mode, and files

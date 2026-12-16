@@ -9950,6 +9950,65 @@ mod tests {
         app.backend.shutdown();
     }
 
+    /// The Now Playing card follows its switch, and Hide when there are no
+    /// lyrics leaves it out only for a song with none, never while lyrics
+    /// load. Turning the No lyrics notice off quiets the Lyrics view.
+    #[cfg(feature = "demo")]
+    #[test]
+    fn the_lyrics_card_and_no_lyrics_notice_follow_their_switches() {
+        let (ctx, mut app, size) = lyrics_panel_app("lyrics-card-switches");
+        let settle = |app: &mut App| {
+            let mut drawn = Vec::new();
+            for _ in 0..30 {
+                drawn = view_frame_sized(&ctx, app, Vec::new(), App::frame_ui, size);
+            }
+            drawn
+        };
+        let card = |drawn: &[(String, egui::Rect)]| {
+            drawn.iter().any(|(t, r)| t == "Lyrics" && r.left() > 700.0)
+        };
+        let song = |drawn: &[(String, egui::Rect)]| {
+            drawn
+                .iter()
+                .any(|(t, r)| t == "Rosewood" && r.left() > 700.0)
+        };
+        let drawn = settle(&mut app);
+        assert!(card(&drawn), "the card shows by default: {drawn:?}");
+
+        app.settings.now_playing_lyrics_card = false;
+        let drawn = settle(&mut app);
+        assert!(!card(&drawn), "switched off, no card: {drawn:?}");
+        assert!(song(&drawn), "the song still shows: {drawn:?}");
+
+        app.settings.now_playing_lyrics_card = true;
+        app.settings.now_playing_hide_empty_card = true;
+        let drawn = settle(&mut app);
+        assert!(card(&drawn), "a song with lyrics keeps it: {drawn:?}");
+        app.lyrics = Loadable::Loading;
+        let drawn = settle(&mut app);
+        assert!(card(&drawn), "kept while lyrics load: {drawn:?}");
+        app.lyrics = Loadable::Loaded(None);
+        let drawn = settle(&mut app);
+        assert!(!card(&drawn), "left out for a song with none: {drawn:?}");
+        assert!(song(&drawn), "the song still shows: {drawn:?}");
+
+        app.settings.now_playing_hide_empty_card = false;
+        app.show_lyrics_panel = true;
+        let notice = "No lyrics found for this track.";
+        let drawn = settle(&mut app);
+        assert!(
+            drawn.iter().any(|(t, _)| t == notice),
+            "the Lyrics view says so: {drawn:?}"
+        );
+        app.settings.lyrics_no_lyrics_notice = false;
+        let drawn = settle(&mut app);
+        assert!(
+            !drawn.iter().any(|(t, _)| t == notice),
+            "and goes quiet when asked: {drawn:?}"
+        );
+        app.backend.shutdown();
+    }
+
     #[cfg(feature = "demo")]
     #[test]
     fn the_lyrics_hover_box_glides_and_fades_only_on_timed_lyrics() {
