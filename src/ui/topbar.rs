@@ -245,8 +245,9 @@ fn home_button(ui: &mut egui::Ui, palette: &Palette, active: bool, label: &str) 
 /// Focusing the field or typing in it opens the list; Escape, focus leaving
 /// the field, a press outside both, or choosing a row closes it. Up and Down pick a row and
 /// Enter chooses it; with no row picked, Enter opens the Search page for
-/// what was typed. The Search page shows its own results live, so the list
-/// stays away there.
+/// what was typed. Clicking the magnifier (`submitted`) always opens the
+/// Search page for what was typed. The Search page shows its own results
+/// live, so the list stays away there.
 fn dropdown(
     app: &mut App,
     ui: &mut egui::Ui,
@@ -254,6 +255,7 @@ fn dropdown(
     response: &egui::Response,
     field: egui::Rect,
     typed: bool,
+    submitted: bool,
 ) {
     use super::search_dropdown::{self, DropdownState};
     let ctx = ui.ctx().clone();
@@ -302,7 +304,11 @@ fn dropdown(
         }
     }
     let mut chosen = None;
-    if response.lost_focus() && enter {
+    if submitted {
+        // The magnifier searches for the query itself, whatever row is
+        // picked in the list.
+        chosen = Some(Action::Search(app.search.query.clone()));
+    } else if response.lost_focus() && enter {
         // Enter on a picked row chooses it; otherwise it opens the full
         // Search page for the query, which a link answers with its page.
         chosen = Some(
@@ -550,7 +556,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
                 .and_then(|state| state.cursor.char_range())
                 .is_some_and(|range| !range.is_empty());
             let field_left = ui.cursor().left();
-            let response = super::widgets::search_field(
+            let (response, submitted) = super::widgets::search_field_with_submit(
                 ui,
                 &palette,
                 app.locale,
@@ -573,7 +579,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
                 field_left..=field_left + search_width,
                 response.rect.y_range(),
             );
-            dropdown(app, ui, id, &response, field, typed);
+            dropdown(app, ui, id, &response, field, typed, submitted);
 
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                 ui.add_space(window_controls.topbar_width);
