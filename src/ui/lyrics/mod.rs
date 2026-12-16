@@ -3999,8 +3999,10 @@ mod tests {
     /// then its cards and the cover, then row thumbnails (roadmap 7.20).
     #[test]
     fn panel_corners_step_in_from_the_panel_to_its_rows() {
-        assert!(super::super::THUMB_RADIUS < super::super::INNER_CARD_RADIUS);
-        assert!(super::super::INNER_CARD_RADIUS <= super::super::CARD_RADIUS);
+        const {
+            assert!(super::super::THUMB_RADIUS < super::super::INNER_CARD_RADIUS);
+            assert!(super::super::INNER_CARD_RADIUS <= super::super::CARD_RADIUS);
+        }
         assert_eq!(super::super::INNER_CARD_RADIUS, 8.0);
         assert_eq!(super::super::THUMB_RADIUS, 4.0);
     }
