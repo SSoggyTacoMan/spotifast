@@ -7,5 +7,35 @@ cd "$(dirname "$0")/../.."
 crate=$(cargo metadata --format-version 1 --locked |
     grep -o '"manifest_path":"[^"]*fastframe-i18n/Cargo.toml"' | head -n1 |
     sed 's/^"manifest_path":"//; s/Cargo.toml"$//')
-exec bash "$crate/scripts/update-translations.sh" --package Spotifast --domain spotifast \
+bash "$crate/scripts/update-translations.sh" --package Spotifast --domain spotifast \
     --bugs 'https://github.com/crmne/spotifast/issues/new?template=translation.yml' --keyword gettext "$@"
+
+# msgmerge can leave a rust-format flag line un-commented right before an
+# obsolete entry. polib treats that line as the start of a new message, so the
+# localization test sees one extra empty message in every catalogue. Strip
+# those orphan flags after an update; --check changes nothing.
+for arg in "$@"; do
+    if [[ "$arg" == "--check" ]]; then
+        exit 0
+    fi
+done
+python3 - <<'PY'
+from pathlib import Path
+
+for path in sorted(Path("assets/i18n").glob("*.po")):
+    lines = path.read_text().splitlines(keepends=True)
+    kept = []
+    removed = []
+    for index, line in enumerate(lines):
+        if line.startswith("#,"):
+            next_index = index + 1
+            while next_index < len(lines) and not lines[next_index].strip():
+                next_index += 1
+            if next_index < len(lines) and lines[next_index].startswith("#~"):
+                removed.append(index + 1)
+                continue
+        kept.append(line)
+    if removed:
+        path.write_text("".join(kept))
+        print(f"{path}: removed stray flag line(s) {removed}")
+PY
