@@ -121,6 +121,23 @@ pub(super) fn paint_cover_with_thumbnail(
     }
 }
 
+/// Paints `url`'s artwork into `rect`, square-cornered, only once a copy is
+/// on hand, and nothing otherwise, so a caller can wait for it instead of
+/// showing the placeholder. Returns whether it painted.
+pub(crate) fn paint_cover_if_ready(
+    ui: &Ui,
+    url: &str,
+    rect: Rect,
+    art: Option<&crate::images::ArtLoader>,
+) -> bool {
+    let cover = CoverAt {
+        url,
+        rect,
+        corner: CornerRadius::ZERO,
+    };
+    paint_cover_url(ui, cover, art, false) || paint_nearest_copy(ui, cover, art)
+}
+
 /// A cover to paint: its artwork, where it goes, and its corners.
 #[derive(Clone, Copy)]
 struct CoverAt<'a> {

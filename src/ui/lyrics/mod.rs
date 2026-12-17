@@ -27,6 +27,7 @@ mod gpu;
 mod hud;
 mod layout;
 mod motion;
+mod refined;
 mod scroll;
 mod settings_window;
 mod stage;
@@ -3260,6 +3261,15 @@ fn cover_controls(app: &mut App, ui: &mut egui::Ui, art: Rect) {
             Sense::click_and_drag(),
         );
         let volume = app.volume_preview.unwrap_or(volume_percent as f32 / 100.0);
+        // Named like the dock's slider, so a screen reader finds the volume
+        // in every full screen layout.
+        response.widget_info(|| {
+            egui::WidgetInfo::slider(
+                true,
+                f64::from(volume) * 100.0,
+                gettext(locale, "Volume (%)"),
+            )
+        });
         let at = |pos: egui::Pos2| ((track.bottom() - pos.y) / track.height()).clamp(0.0, 1.0);
         if (response.dragged() || response.clicked())
             && let Some(pos) = response.interact_pointer_pos()
@@ -3753,11 +3763,41 @@ fn background(app: &mut App, ui: &mut egui::Ui, rect: Rect) {
 
 /// The lyrics views' background in the chosen style: Kawarp, a still image,
 /// the cover's colours, or the window's own colour. `filter` is Kawarp's
-/// saturation and brightness.
+/// saturation and brightness. A change of style crossfades over 900 ms, as
+/// Spicy Lyrics Mobile's Refined Background does (`refined.rs`).
 fn styled_background(app: &mut App, ui: &mut egui::Ui, rect: Rect, filter: (f32, f32)) {
+    let kind = app.settings.lyrics_background;
+    let now = ui.input(|input| input.time);
+    let id = egui::Id::unique("lyrics-background-kind");
+    let mut follow: refined::Kind = ui.ctx().data(|data| data.get_temp(id)).unwrap_or_default();
+    let fading = follow.follow(kind, now).filter(|_| !app.motion.reduced());
+    ui.ctx().data_mut(|data| data.insert_temp(id, follow));
+    let Some((from, shown)) = fading else {
+        background_layer(app, ui, rect, filter, kind, 1.0);
+        return;
+    };
+    let (under, over, shown) = refined::layers(from, kind, shown);
+    background_layer(app, ui, rect, filter, under, 1.0);
+    background_layer(app, ui, rect, filter, over, shown);
+    ui.ctx().request_repaint();
+}
+
+/// One background style over `rect`, at `opacity` (Kawarp, drawn on the
+/// graphics card, always at full strength).
+fn background_layer(
+    app: &mut App,
+    ui: &mut egui::Ui,
+    rect: Rect,
+    filter: (f32, f32),
+    kind: crate::settings::LyricsBackground,
+    opacity: f32,
+) {
     use crate::settings::LyricsBackground;
+    let mut layer = ui.new_child(UiBuilder::new().max_rect(rect));
+    layer.multiply_opacity(opacity);
+    let ui = &mut layer;
     let painter = ui.painter().with_clip_rect(rect.intersect(ui.clip_rect()));
-    match app.settings.lyrics_background {
+    match kind {
         LyricsBackground::Dynamic => {
             backdrop::paint(app, ui, rect, filter);
         }
@@ -3795,35 +3835,68 @@ fn styled_background(app: &mut App, ui: &mut egui::Ui, rect: Rect, filter: (f32,
         }
         LyricsBackground::Artist | LyricsBackground::Cover => {
             painter.rect_filled(rect, 0, Color32::BLACK);
-            let url = background_image(app);
-            if let Some(url) = url {
-                let blur = app.settings.lyrics_background_blur as f32;
-                // Spicy's still background: the image cropped to cover the
-                // page, scaled up a touch, dimmed so the words read.
-                let shown = rect.expand(rect.width().max(rect.height()) * 0.06 + blur);
-                let mut image_ui = ui.new_child(UiBuilder::new().max_rect(shown));
-                image_ui.set_clip_rect(rect.intersect(ui.clip_rect()));
-                widgets::paint_cover(
-                    &image_ui,
-                    &app.palette,
-                    Some(url.as_str()),
-                    shown,
-                    0.0,
-                    Icon::Music,
-                    Some(app.backend.art()),
+            let url = background_image(app, kind);
+            let blur = app.settings.lyrics_background_blur as f32;
+            // Spicy's still background: the image cropped to cover the
+            // page, scaled up a touch, dimmed so the words read.
+            let shown = rect.expand(rect.width().max(rect.height()) * 0.06 + blur);
+            still_pictures(app, ui, rect, shown, kind, url.as_deref());
+            if blur > 0.0 {
+                // A soft veil stands in for the blur on a still image.
+                painter.rect_filled(
+                    rect,
+                    0,
+                    Color32::from_black_alpha((blur * 4.0).min(110.0) as u8),
                 );
-                if blur > 0.0 {
-                    // A soft veil stands in for the blur on a still image.
-                    painter.rect_filled(
-                        rect,
-                        0,
-                        Color32::from_black_alpha((blur * 4.0).min(110.0) as u8),
-                    );
-                }
             }
             painter.rect_filled(rect, 0, Color32::from_black_alpha(115));
         }
     }
+}
+
+/// The still background's pictures over `shown`, clipped to `rect`: a new
+/// one fades in over the last and settles from a slight zoom once its
+/// artwork is in, as Spicy Lyrics Mobile's Refined Background does.
+fn still_pictures(
+    app: &App,
+    ui: &mut egui::Ui,
+    rect: Rect,
+    shown: Rect,
+    kind: crate::settings::LyricsBackground,
+    url: Option<&str>,
+) {
+    let now = ui.input(|input| input.time);
+    let id = egui::Id::unique(("lyrics-background-still", format!("{kind:?}")));
+    let mut still: refined::Still = ui.ctx().data(|data| data.get_temp(id)).unwrap_or_default();
+    if app.motion.reduced() {
+        still = refined::Still {
+            shown: url.map(str::to_owned).or(still.shown),
+            incoming: None,
+        };
+    } else {
+        still.want(url, now);
+    }
+    let art = Some(app.backend.art());
+    let picture = |ui: &mut egui::Ui, url: &str, zoom: f32, opacity: f32| {
+        let at = Rect::from_center_size(shown.center(), shown.size() * zoom);
+        let mut image_ui = ui.new_child(UiBuilder::new().max_rect(at));
+        image_ui.set_clip_rect(rect.intersect(ui.clip_rect()));
+        image_ui.multiply_opacity(opacity);
+        widgets::paint_cover_if_ready(&image_ui, url, at, art)
+    };
+    if let Some(url) = &still.shown {
+        picture(ui, url, 1.0, 1.0);
+    }
+    if let (Some(incoming), Some((opacity, zoom))) =
+        (still.incoming.clone(), still.incoming_look(now))
+    {
+        if picture(ui, &incoming.url, zoom, opacity) {
+            still.painted(now);
+        }
+        still.settle(now);
+        ui.ctx().request_repaint();
+    }
+    ui.ctx().data_mut(|data| data.insert_temp(id, still));
 }
 
 /// `target`, reached over about a second and a half from the colour shown
@@ -3844,7 +3917,7 @@ fn eased_colour(ctx: &egui::Context, key: &str, target: Color32) -> Color32 {
 
 /// The still background's picture: the artist's photo for Artist image,
 /// else the cover.
-fn background_image(app: &mut App) -> Option<String> {
+fn background_image(app: &mut App, kind: crate::settings::LyricsBackground) -> Option<String> {
     // The frame cache first: the common case, without cloning NowPlaying.
     // `now`'s borrow ends at the `id` line, before any action is pushed.
     let fallback;
@@ -3857,9 +3930,7 @@ fn background_image(app: &mut App) -> Option<String> {
     };
     let cover = now.art_url.clone().or(now.art_small.clone());
     // The cover stands in for the artist while the DJ speaks.
-    if app.settings.lyrics_background != crate::settings::LyricsBackground::Artist
-        || app.dj().speaking
-    {
+    if kind != crate::settings::LyricsBackground::Artist || app.dj().speaking {
         return cover;
     }
     let id = now.artists.first().and_then(|artist| artist.id.clone())?;
