@@ -36,6 +36,12 @@ const CACHE_LIFETIME: Duration = Duration::from_secs(30 * 24 * 60 * 60);
 /// A cached "Spotify has none" is good for this long: it may be wrong, and
 /// costs a look at LRCLIB every time.
 const NONE_LIFETIME: Duration = Duration::from_secs(7 * 24 * 60 * 60);
+/// The version of what a cached answer records. An answer saved by an older
+/// version is asked for again, once, so it gains what that version did not
+/// keep; until the new answer arrives it still covers an outage. Files
+/// without a version are version 0, which kept neither the source of every
+/// answer nor its writers.
+const CACHE_VERSION: u32 = 1;
 /// A candidate this far from the playing track's length is another
 /// recording, however well the names match.
 const MAX_DRIFT_SECS: f64 = 30.0;
@@ -411,25 +417,41 @@ fn older_than(path: &Path, age: Duration) -> bool {
         .is_none_or(|elapsed| elapsed > age)
 }
 
-/// Discards Spicy Lyrics answers past the API's 30-day storage cap. Other
-/// lyric caches keep their own outage behaviour.
-pub fn purge_expired_spicy(cache_dir: &Path) {
+/// Discards what the lyrics cache can no longer use: Spicy Lyrics answers
+/// past the API's 30-day storage cap, and any source's "none found" past
+/// its week, which neither answers a lookup nor covers an outage. Other
+/// sources' found lyrics keep their own outage behaviour.
+pub fn purge_expired(cache_dir: &Path) {
     let Ok(entries) = std::fs::read_dir(cache_dir) else {
         return;
     };
     for entry in entries.flatten() {
         let path = entry.path();
-        let is_spicy = path
-            .file_name()
-            .and_then(|name| name.to_str())
-            .is_some_and(|name| name.starts_with("spicy-"));
-        if !is_spicy || !entry.file_type().is_ok_and(|kind| kind.is_file()) {
+        if !entry.file_type().is_ok_and(|kind| kind.is_file()) {
             continue;
         }
-        if older_than(&path, CACHE_LIFETIME) {
+        let Some(name) = path.file_name().and_then(|name| name.to_str()) else {
+            continue;
+        };
+        if !name.ends_with(".json") {
+            continue;
+        }
+        let expired = if name.starts_with("spicy-") {
+            older_than(&path, CACHE_LIFETIME)
+        } else {
+            older_than(&path, NONE_LIFETIME) && is_cached_miss(&path)
+        };
+        if expired {
             let _ = std::fs::remove_file(&path);
         }
     }
+}
+
+/// Whether the file at `path` records that a source had no lyrics. A miss
+/// is a few bytes, so only small files are read.
+fn is_cached_miss(path: &Path) -> bool {
+    std::fs::metadata(path).is_ok_and(|metadata| metadata.len() <= 256)
+        && read_cache_contents(path).is_some_and(|cached| cached.found.is_none())
 }
 
 /// Remember an answer at `path`, `None` included.
@@ -440,7 +462,7 @@ pub fn store(path: &Path, found: &Option<Lyrics>) {
 /// A previously found transcription still helps during an outage. An old
 /// negative answer must never turn a failed request into "no lyrics".
 pub fn previously_found(path: &Path) -> Option<Lyrics> {
-    read_cache_contents(path).flatten()
+    read_cache_contents(path).and_then(|cached| cached.found)
 }
 
 /// Fetches lyrics for `query`, using the disk cache when available.
@@ -1030,6 +1052,9 @@ fn leading_stamp(text: &str) -> Option<(u32, usize)> {
 
 #[derive(Serialize, Deserialize)]
 struct Cached {
+    /// [`CACHE_VERSION`] when it was saved; 0 for files from before it.
+    #[serde(default)]
+    version: u32,
     found: Option<Lyrics>,
 }
 
@@ -1049,14 +1074,14 @@ fn read_cache(path: &PathBuf) -> Option<Option<Lyrics>> {
     if modified.elapsed().unwrap_or(CACHE_LIFETIME) >= CACHE_LIFETIME {
         return None;
     }
-    read_cache_contents(path)
+    let cached = read_cache_contents(path)?;
+    (cached.version >= CACHE_VERSION).then_some(cached.found)
 }
 
-fn read_cache_contents(path: &Path) -> Option<Option<Lyrics>> {
+/// The answer saved at `path`, whatever its age or version.
+fn read_cache_contents(path: &Path) -> Option<Cached> {
     let text = std::fs::read_to_string(path).ok()?;
-    serde_json::from_str::<Cached>(&text)
-        .ok()
-        .map(|cached| cached.found)
+    serde_json::from_str::<Cached>(&text).ok()
 }
 
 fn write_cache(path: &Path, found: &Option<Lyrics>) {
@@ -1064,6 +1089,7 @@ fn write_cache(path: &Path, found: &Option<Lyrics>) {
         let _ = std::fs::create_dir_all(parent);
     }
     if let Ok(text) = serde_json::to_string(&Cached {
+        version: CACHE_VERSION,
         found: found.clone(),
     }) {
         let _ = std::fs::write(path, text);
@@ -1244,19 +1270,23 @@ mod tests {
     }
 
     #[test]
-    fn expired_spicy_answers_are_deleted_without_touching_other_lyrics() {
+    fn expired_spicy_answers_and_old_misses_are_deleted_without_touching_other_lyrics() {
         let root =
             std::env::temp_dir().join(format!("spotifast-lyrics-purge-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&root);
         let stale = std::time::SystemTime::now() - CACHE_LIFETIME - Duration::from_secs(60);
+        let week_old = std::time::SystemTime::now() - NONE_LIFETIME - Duration::from_secs(60);
+        let line = from_text("[00:01.00] A test line");
         let mut paths = Vec::new();
-        for (name, age) in [
-            ("spicy-old.json", Some(stale)),
-            ("spicy-fresh.json", None),
-            ("lrclib-old.json", Some(stale)),
+        for (name, found, age) in [
+            ("spicy-old.json", line.clone(), Some(stale)),
+            ("spicy-fresh.json", line.clone(), None),
+            ("lrclib-old.json", line.clone(), Some(stale)),
+            ("netease-old-miss.json", None, Some(week_old)),
+            ("amll-new-miss.json", None, None),
         ] {
             let path = root.join(name);
-            store(&path, &from_text("[00:01.00] A test line"));
+            store(&path, &found);
             if let Some(age) = age {
                 std::fs::File::options()
                     .write(true)
@@ -1268,13 +1298,54 @@ mod tests {
             paths.push(path);
         }
 
-        purge_expired_spicy(&root);
+        purge_expired(&root);
 
         assert!(!paths[0].exists(), "the stale Spicy answer is discarded");
         assert!(paths[1].exists(), "a fresh Spicy answer is kept");
         assert!(
             paths[2].exists(),
-            "another source's cache keeps its own outage behaviour"
+            "another source's lyrics keep their own outage behaviour"
+        );
+        assert!(!paths[3].exists(), "a miss past its week is of no use");
+        assert!(paths[4].exists(), "a recent miss still saves a lookup");
+        std::fs::remove_dir_all(root).unwrap();
+    }
+
+    /// An answer saved before the cache recorded every source and writer is
+    /// asked for again, but still covers an outage until then.
+    #[test]
+    fn answers_from_an_older_cache_version_are_fetched_again_but_cover_an_outage() {
+        let root =
+            std::env::temp_dir().join(format!("spotifast-lyrics-version-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        std::fs::create_dir_all(&root).unwrap();
+        let line = from_text("[00:01.00] A test line").unwrap();
+        let old = root.join("old.json");
+        let unversioned = serde_json::json!({ "found": serde_json::to_value(&line).unwrap() });
+        std::fs::write(&old, unversioned.to_string()).unwrap();
+        assert!(
+            cached(&old).is_none(),
+            "a version 0 answer is fetched again"
+        );
+        assert_eq!(
+            previously_found(&old).unwrap().lines[0].text,
+            "A test line",
+            "but it still helps during an outage"
+        );
+        let old_miss = root.join("old-miss.json");
+        std::fs::write(&old_miss, r#"{"found":null}"#).unwrap();
+        assert!(cached(&old_miss).is_none());
+
+        let current = root.join("current.json");
+        store(&current, &Some(line));
+        assert_eq!(
+            cached(&current).unwrap().unwrap().lines[0].text,
+            "A test line"
+        );
+        let text = std::fs::read_to_string(&current).unwrap();
+        assert!(
+            text.contains(&format!("\"version\":{CACHE_VERSION}")),
+            "{text}"
         );
         std::fs::remove_dir_all(root).unwrap();
     }
