@@ -6,7 +6,7 @@ msgstr ""
 "Project-Id-Version: Spotifast\n"
 "Report-Msgid-Bugs-To: https://github.com/crmne/spotifast/issues/new?"
 "template=translation.yml\n"
-"POT-Creation-Date: 2026-12-17 15:52+0000\n"
+"POT-Creation-Date: 2026-12-17 16:48+0000\n"
 "PO-Revision-Date: 2026-09-09 13:30+0000\n"
 "Last-Translator: Spotifast contributors\n"
 "Language-Team: Dutch\n"
@@ -681,22 +681,22 @@ msgstr ""
 "Albumhoes: sleep zijwaarts om over te slaan, dubbelklik om af te spelen of "
 "te pauzeren"
 
-#: src/ui/lyrics/mod.rs:3985
-msgid "Source unknown"
-msgstr "Bron onbekend"
-
-#: src/ui/lyrics/mod.rs:3992
-msgid "Uploaded by"
-msgstr "Geüpload door"
-
-#: src/ui/lyrics/mod.rs:3995
-msgid "Made by"
-msgstr "Gemaakt door"
-
-#: src/ui/lyrics/mod.rs:4031
+#: src/ui/lyrics/mod.rs:4010
 #, rust-format
 msgid "Written by {names}"
 msgstr "Geschreven door {names}"
+
+#: src/ui/lyrics/mod.rs:4022
+msgid "Source unknown"
+msgstr "Bron onbekend"
+
+#: src/ui/lyrics/mod.rs:4036
+msgid "Made by"
+msgstr "Gemaakt door"
+
+#: src/ui/lyrics/mod.rs:4037
+msgid "Uploaded by"
+msgstr "Geüpload door"
 
 #: src/ui/lyrics/settings_window.rs:36 src/ui/lyrics/settings_window.rs:175
 msgid "Look"
@@ -1103,6 +1103,10 @@ msgstr ""
 #: src/ui/lyrics/stage.rs:1300
 msgid "Back to the current line"
 msgstr "Terug naar de huidige regel"
+
+#: src/lyrics/spicy.rs:38
+msgid "Lyrics from your files"
+msgstr "Songtekst uit je bestanden"
 
 #: src/lyrics/spicy.rs:41 src/lyrics/spicy.rs:44
 #, rust-format
@@ -5157,10 +5161,6 @@ msgstr "Nummer"
 #: src/ui/winamp/milkdrop.rs:87 src/ui/winamp/wmp.rs:291
 msgid "Full screen with lyrics"
 msgstr "Volledig scherm met songtekst"
-
-#: src/lyrics/spicy.rs:38
-msgid "Lyrics from your files"
-msgstr "Songtekst uit je bestanden"
 
 #~ msgid "Timing and window"
 #~ msgstr "Timing en venster"

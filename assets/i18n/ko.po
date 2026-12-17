@@ -6,7 +6,7 @@ msgstr ""
 "Project-Id-Version: Spotifast\n"
 "Report-Msgid-Bugs-To: https://github.com/crmne/spotifast/issues/new?"
 "template=translation.yml\n"
-"POT-Creation-Date: 2026-12-17 15:52+0000\n"
+"POT-Creation-Date: 2026-12-17 16:48+0000\n"
 "PO-Revision-Date: 2026-10-15 12:00+0900\n"
 "Last-Translator: Spotifast contributors\n"
 "Language-Team: Korean\n"
@@ -671,22 +671,22 @@ msgid "Album cover: drag sideways to skip, double-click to play or pause"
 msgstr ""
 "앨범 커버: 옆으로 드래그하여 건너뛰기, 두 번 클릭하여 재생 또는 일시정지"
 
-#: src/ui/lyrics/mod.rs:3985
-msgid "Source unknown"
-msgstr "출처 알 수 없음"
-
-#: src/ui/lyrics/mod.rs:3992
-msgid "Uploaded by"
-msgstr "업로드:"
-
-#: src/ui/lyrics/mod.rs:3995
-msgid "Made by"
-msgstr "제작:"
-
-#: src/ui/lyrics/mod.rs:4031
+#: src/ui/lyrics/mod.rs:4010
 #, rust-format
 msgid "Written by {names}"
 msgstr "작사: {names}"
+
+#: src/ui/lyrics/mod.rs:4022
+msgid "Source unknown"
+msgstr "출처 알 수 없음"
+
+#: src/ui/lyrics/mod.rs:4036
+msgid "Made by"
+msgstr "제작:"
+
+#: src/ui/lyrics/mod.rs:4037
+msgid "Uploaded by"
+msgstr "업로드:"
 
 #: src/ui/lyrics/settings_window.rs:36 src/ui/lyrics/settings_window.rs:175
 msgid "Look"
@@ -1082,6 +1082,10 @@ msgstr ""
 #: src/ui/lyrics/stage.rs:1300
 msgid "Back to the current line"
 msgstr "현재 줄로 돌아가기"
+
+#: src/lyrics/spicy.rs:38
+msgid "Lyrics from your files"
+msgstr "가사 제공: 내 파일"
 
 #: src/lyrics/spicy.rs:41 src/lyrics/spicy.rs:44
 #, rust-format
@@ -5050,10 +5054,6 @@ msgstr "곡"
 #: src/ui/winamp/milkdrop.rs:87 src/ui/winamp/wmp.rs:291
 msgid "Full screen with lyrics"
 msgstr "가사와 함께 전체 화면"
-
-#: src/lyrics/spicy.rs:38
-msgid "Lyrics from your files"
-msgstr "가사 제공: 내 파일"
 
 #~ msgid "Timing and window"
 #~ msgstr "타이밍 및 창"

@@ -6,7 +6,7 @@ msgstr ""
 "Project-Id-Version: Spotifast\n"
 "Report-Msgid-Bugs-To: https://github.com/crmne/spotifast/issues/new?"
 "template=translation.yml\n"
-"POT-Creation-Date: 2026-12-17 15:52+0000\n"
+"POT-Creation-Date: 2026-12-17 16:48+0000\n"
 "PO-Revision-Date: 2026-09-09 13:30+0000\n"
 "Last-Translator: Spotifast contributors\n"
 "Language-Team: Swedish\n"
@@ -678,22 +678,22 @@ msgstr ""
 "Albumomslag: dra åt sidan för att hoppa över, dubbelklicka för att spela upp "
 "eller pausa"
 
-#: src/ui/lyrics/mod.rs:3985
-msgid "Source unknown"
-msgstr "Okänd källa"
-
-#: src/ui/lyrics/mod.rs:3992
-msgid "Uploaded by"
-msgstr "Uppladdad av"
-
-#: src/ui/lyrics/mod.rs:3995
-msgid "Made by"
-msgstr "Skapad av"
-
-#: src/ui/lyrics/mod.rs:4031
+#: src/ui/lyrics/mod.rs:4010
 #, rust-format
 msgid "Written by {names}"
 msgstr "Skriven av {names}"
+
+#: src/ui/lyrics/mod.rs:4022
+msgid "Source unknown"
+msgstr "Okänd källa"
+
+#: src/ui/lyrics/mod.rs:4036
+msgid "Made by"
+msgstr "Skapad av"
+
+#: src/ui/lyrics/mod.rs:4037
+msgid "Uploaded by"
+msgstr "Uppladdad av"
 
 #: src/ui/lyrics/settings_window.rs:36 src/ui/lyrics/settings_window.rs:175
 msgid "Look"
@@ -1092,6 +1092,10 @@ msgstr ""
 #: src/ui/lyrics/stage.rs:1300
 msgid "Back to the current line"
 msgstr "Tillbaka till aktuella raden"
+
+#: src/lyrics/spicy.rs:38
+msgid "Lyrics from your files"
+msgstr "Låttext från dina filer"
 
 #: src/lyrics/spicy.rs:41 src/lyrics/spicy.rs:44
 #, rust-format
@@ -5104,10 +5108,6 @@ msgstr "Låt"
 #: src/ui/winamp/milkdrop.rs:87 src/ui/winamp/wmp.rs:291
 msgid "Full screen with lyrics"
 msgstr "Helskärm med låttext"
-
-#: src/lyrics/spicy.rs:38
-msgid "Lyrics from your files"
-msgstr "Låttext från dina filer"
 
 #~ msgid "Timing and window"
 #~ msgstr "Timing och fönster"
