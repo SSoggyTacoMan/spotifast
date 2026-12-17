@@ -10053,10 +10053,11 @@ mod tests {
                     return None;
                 };
                 // The card is also translucent white, but it is taller
-                // than a lyric row. The box stays inside the lyrics clip.
+                // than a lyric row. The box stays inside the lyrics clip,
+                // and is at most Spicy's tenth of white.
                 let alpha = shape.fill.a();
                 (alpha > 0
-                    && alpha <= 18
+                    && alpha <= 26
                     && shape.fill == egui::Color32::from_white_alpha(alpha)
                     && shape.rect.height() < 100.0
                     && clipped.clip_rect.contains(first)
@@ -10092,7 +10093,9 @@ mod tests {
 
         step(&mut app, vec![egui::Event::PointerGone]);
         let (fading, faded_alpha) = step(&mut app, vec![]).2.expect("the box fades in place");
-        assert_eq!(fading, landed);
+        // In place, shrinking back toward Spicy's 90% as it goes.
+        assert!((fading.center() - landed.center()).length() < 0.01);
+        assert!(fading.width() <= landed.width() + 0.01);
         assert!(faded_alpha < full_alpha);
         for _ in 0..15 {
             step(&mut app, vec![]);
