@@ -282,7 +282,11 @@ song whose audio does not arrive is skipped as before.
   when a song starts, even when no view on screen is showing it. Linux MPRIS
   carries the Spotify artwork URL for the desktop to resolve and asks for
   nothing extra.
-- Lyrics, in the cache directory, for a month.
+- Lyrics, in the cache directory, for a month. That a source had none is
+  kept for a week, and removed at the next start after that. Lyrics saved
+  by an older version that did not record their source and writers are
+  asked for again once; until the new answer arrives they still cover an
+  outage.
 - Liked Songs metadata, scoped to the verified account, in the cache directory.
   This behavior is available since 0.8.0.
   Cached pages less than 15 minutes old need no repeat request. Older cached
