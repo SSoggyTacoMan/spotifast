@@ -18141,18 +18141,6 @@ mod tests {
             commands.extend(draw(&ctx, &mut app, 1000.0));
         }
         let least = crate::ui::topbar::least_width(&ctx);
-        let sidebar = panel(&ctx, "sidebar");
-        let queue = panel(&ctx, "queue-panel");
-        assert!(
-            sidebar + queue + least <= 1000.5,
-            "the page keeps {} of the {least} points its bar needs",
-            1000.0 - sidebar - queue
-        );
-        assert!(
-            sidebar >= crate::ui::SIDEBAR_MIN_WIDTH && queue >= crate::theme::SIDE_PANEL_MIN_WIDTH
-        );
-        assert_eq!(app.settings.sidebar_width, 400.0);
-        assert_eq!(app.settings.queue_width, 500.0);
         let min =
             (crate::ui::SIDEBAR_MIN_WIDTH + crate::theme::SIDE_PANEL_MIN_WIDTH + least).round();
         assert!(
@@ -18162,6 +18150,26 @@ mod tests {
             )),
             "the window's minimum makes room for the Queue: {commands:?}"
         );
+
+        // Where the bar's lead is wide enough (the macOS traffic lights share
+        // its row) that minimum is above 1000 points, and the system holds the
+        // window there; elsewhere the window stays at 1000.
+        let width = min.max(1000.0);
+        for _ in 0..3 {
+            draw(&ctx, &mut app, width);
+        }
+        let sidebar = panel(&ctx, "sidebar");
+        let queue = panel(&ctx, "queue-panel");
+        assert!(
+            sidebar + queue + least <= width + 0.5,
+            "the page keeps {} of the {least} points its bar needs",
+            width - sidebar - queue
+        );
+        assert!(
+            sidebar >= crate::ui::SIDEBAR_MIN_WIDTH && queue >= crate::theme::SIDE_PANEL_MIN_WIDTH
+        );
+        assert_eq!(app.settings.sidebar_width, 400.0);
+        assert_eq!(app.settings.queue_width, 500.0);
 
         for _ in 0..2 {
             draw(&ctx, &mut app, 1800.0);
