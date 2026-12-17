@@ -1,6 +1,6 @@
 //! The now-playing bar along the bottom of the window.
 
-use super::lyrics::transport::animated;
+use super::lyrics::transport::{Glyph, animated};
 use egui::emath::GuiRounding as _;
 use egui::{Align, Color32, Frame, Layout, Margin, Rect, Sense, UiBuilder, Vec2, pos2, vec2};
 
@@ -702,7 +702,7 @@ fn transport(app: &mut App, ui: &mut egui::Ui, now: Option<&NowPlaying>, region:
         ui,
         egui::Id::unique("bar-previous"),
         reduced,
-        Some(-1.0),
+        Glyph::Skip { forward: false },
         |ui| {
             theme::icon_button_in_cell(
                 ui,
@@ -740,23 +740,29 @@ fn transport(app: &mut App, ui: &mut egui::Ui, now: Option<&NowPlaying>, region:
         };
         let hover = palette.text_hover();
         let id = transport_id(ui, "play");
-        if animated(ui, egui::Id::unique("bar-play"), reduced, None, |ui| {
-            theme::circle_button_in_cell(
-                ui,
-                id,
-                disc,
-                icon,
-                36.0,
-                palette.text,
-                hover,
-                palette.window,
-                &if playing {
-                    gettext(app.locale, "Pause")
-                } else {
-                    gettext(app.locale, "Play")
-                },
-            )
-        })
+        if animated(
+            ui,
+            egui::Id::unique("bar-play"),
+            reduced,
+            Glyph::PlayPause { playing },
+            |ui| {
+                theme::circle_button_in_cell(
+                    ui,
+                    id,
+                    disc,
+                    icon,
+                    36.0,
+                    palette.text,
+                    hover,
+                    palette.window,
+                    &if playing {
+                        gettext(app.locale, "Pause")
+                    } else {
+                        gettext(app.locale, "Play")
+                    },
+                )
+            },
+        )
         .clicked()
         {
             app.actions.push(Action::TogglePlay);
@@ -765,19 +771,25 @@ fn transport(app: &mut App, ui: &mut egui::Ui, now: Option<&NowPlaying>, region:
 
     let id = transport_id(ui, "next");
     let cell = slot(widths[3]);
-    if animated(ui, egui::Id::unique("bar-next"), reduced, Some(1.0), |ui| {
-        theme::icon_button_in_cell(
-            ui,
-            id,
-            cell,
-            Icon::SkipForwardFilled,
-            18.0,
-            dim,
-            palette.text,
-            hidden,
-            &gettext(app.locale, "Next"),
-        )
-    })
+    if animated(
+        ui,
+        egui::Id::unique("bar-next"),
+        reduced,
+        Glyph::Skip { forward: true },
+        |ui| {
+            theme::icon_button_in_cell(
+                ui,
+                id,
+                cell,
+                Icon::SkipForwardFilled,
+                18.0,
+                dim,
+                palette.text,
+                hidden,
+                &gettext(app.locale, "Next"),
+            )
+        },
+    )
     .clicked()
     {
         app.actions.push(Action::Next);

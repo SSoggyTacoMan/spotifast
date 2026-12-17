@@ -11,8 +11,8 @@ them in that file also includes them in existing binary package payloads.
 
 | Project | Reference revision | Adapted parts | License |
 | --- | --- | --- | --- |
-| [Spicy Lyrics Mobile](https://github.com/spicylyrics/mobile), TX24 and contributors | `f005aaa33a51d1fedfab8af15fce9f929dc41407` | Timeline preparation, layout, Spring and Bloom animation, scrolling, held letters, background vocals, interlude dots and renderer settings | AGPL-3.0 |
-| [Spicy Lyrics](https://github.com/Spikerko/spicy-lyrics), Spikerko and contributors | `1c02f47cd64ed8c34bb76dd8ff00755db9d1d66f` | Now Playing lyrics card, fullscreen arrangement, background filters and related interaction defaults | AGPL-3.0 |
+| [Spicy Lyrics Mobile](https://github.com/spicylyrics/mobile), TX24 and contributors | `f005aaa33a51d1fedfab8af15fce9f929dc41407` | Timeline preparation, layout, Spring and Bloom animation, scrolling, held letters, background vocals, interlude dots, renderer settings, and the play/pause morph and skip glyph motion | AGPL-3.0 |
+| [Spicy Lyrics](https://github.com/Spikerko/spicy-lyrics), Spikerko and contributors | `1c02f47cd64ed8c34bb76dd8ff00755db9d1d66f` | Now Playing lyrics card, fullscreen arrangement, background filters, the play, pause, skip, shuffle, repeat and heart glyph shapes, and related interaction defaults | AGPL-3.0 |
 | [@kawarp/core](https://github.com/better-lyrics/kawarp) 1.2.2, Copyright (c) 2026 Better Lyrics | Via Mobile's fused shader and blur implementation | Artwork preparation and the animated background, adapted to GLSL/OpenGL | MIT |
 | [cubic-spline](https://github.com/morganherlocker/cubic-spline), Copyright (c) 2014 Morgan Herlocker | Via Mobile's spline implementation | Natural cubic interpolation used by word and letter animation | MIT |
 | [spr](https://github.com/Fraktality/spr), Copyright (c) 2023 Fractality | Via Mobile's spring implementation | Damped spring simulation | MIT |
