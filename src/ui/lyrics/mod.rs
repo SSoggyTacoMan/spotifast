@@ -347,6 +347,17 @@ fn card_shown(app: &App) -> bool {
             ))
 }
 
+/// How far under the card's header its words start: Spicy's compact card's
+/// `padding-top: 24px` (`NPVLyrics.css`, CardMode).
+const CARD_TOP: f32 = 24.0;
+
+/// The compact lyrics card's side padding and lyric size for a body `w`
+/// points wide, before the Lyrics size setting: Spicy's
+/// `clamp(0.75rem, 6cqw, 1.75rem)` and `clamp(1.85rem, 6cqw, 2.8rem)`.
+fn card_metrics(w: f32) -> (f32, f32) {
+    ((w * 0.06).clamp(12.0, 28.0), (w * 0.06).clamp(29.6, 44.8))
+}
+
 /// The words in Spicy Lyrics' frosted card, filling the rest of the Now Playing
 /// panel.
 fn lyrics_card(app: &mut App, ui: &mut egui::Ui, rest: f32) {
@@ -383,11 +394,14 @@ fn lyrics_card(app: &mut App, ui: &mut egui::Ui, rest: f32) {
             .layout(Layout::right_to_left(Align::Center)),
     );
     buttons.spacing_mut().item_spacing.x = 4.0;
-    let fullscreen = view_control(
+    // Spicy's card opens its lyrics page here (`NPVCardExpand`, OpenPage):
+    // the Lyrics view, with Now Playing beside it. Full screen stays on `F`
+    // and the view's own controls.
+    let open_view = view_control(
         &mut buttons,
-        Icon::Expand,
+        Icon::PanelRightOpen,
         38.0,
-        &gettext(locale, "Full screen lyrics"),
+        &gettext(locale, "Lyrics view"),
     );
     let settings = view_control(
         &mut buttons,
@@ -396,23 +410,22 @@ fn lyrics_card(app: &mut App, ui: &mut egui::Ui, rest: f32) {
         &gettext(locale, "Lyrics settings"),
     );
     lyrics_settings_popup(app, &settings);
-    if fullscreen.clicked() {
-        app.actions.push(Action::SetLyricsFullscreen(true));
+    if open_view.clicked() {
+        app.actions.push(Action::ToggleLyricsPanel);
     }
     let body = Rect::from_min_max(pos2(card.left(), header.bottom()), card.max);
-    // The expanded card: clamp(1rem, 8cqw, 2.25rem) sides and lyrics of
-    // clamp(2.2rem, 7.5cqw, 3.6rem), the line 26.7% down.
-    let w = body.width();
-    let side = (w * 0.08).clamp(16.0, 36.0);
-    let size = (w * 0.075).clamp(35.2, 57.6) * app.settings.lyrics_font_size as f32 / 100.0;
+    let (side, size) = card_metrics(body.width());
     let look = stage::Look {
-        font: size,
+        font: size * app.settings.lyrics_font_size as f32 / 100.0,
         pad_left: side,
         pad_right: side,
-        anchor: stage::Anchor::Top(body.height() * 0.267),
-        // A deep fade under the header, so the line above the sung one
-        // dissolves instead of being cut off by it.
-        mask: (6.0, 56.0),
+        // Spicy's compact card starts its words 24 px under the header; the
+        // 26.7% drop is its expanded card's, so a song that opens on the
+        // interlude dots no longer leaves a quarter of the card empty
+        // (ROADMAP 7.4).
+        anchor: stage::Anchor::Top(CARD_TOP),
+        // `mask-image` 8 px -> 28 px at top and bottom.
+        mask: (8.0, 28.0),
         minimal: false,
         wheel: false,
     };
@@ -1593,8 +1606,15 @@ fn song_row(
 ) {
     let song = app.now_playing_item();
     let reduced = app.motion.reduced();
+    let style = SongStyle {
+        title: theme::bold(20.0),
+        title_color: palette.text,
+        by: theme::regular(14.0),
+        by_color: palette.secondary,
+        reduced,
+    };
     let artists_line = byline(app, now);
-    egui::Sides::new().shrink_left().spacing(8.0).show(
+    let (picked, ()) = egui::Sides::new().shrink_left().spacing(8.0).show(
         ui,
         |ui| {
             let key = ui.scope_id().with("song-row-swap");
@@ -1604,15 +1624,14 @@ fn song_row(
                 now,
                 &artists_line,
                 reduced,
-                |ui, title, subtitle| {
+                |ui, title, subtitle, live| {
                     ui.vertical(|ui| {
                         ui.spacing_mut().item_spacing.y = 2.0;
-                        // A long title scrolls across, as Spicy's does.
-                        widgets::marquee_line(ui, title, theme::bold(20.0), palette.text, reduced);
-                        widgets::fading_line(ui, subtitle, theme::regular(14.0), palette.secondary);
-                    });
+                        song_lines(ui, now, title, subtitle, live, &style)
+                    })
+                    .inner
                 },
-            );
+            )
         },
         |ui| {
             if now.is_episode {
@@ -1630,6 +1649,7 @@ fn song_row(
             );
         },
     );
+    app.actions.extend(picked);
     // The album under the artist, as a link to its page.
     if !now.album_name.is_empty() {
         ui.add_space(2.0);
@@ -2015,7 +2035,8 @@ fn compact_page(
         pos2(page.right() - inset, art.bottom()),
     );
     let size = (bar * 0.3).clamp(24.0, 48.0);
-    song_text(app, ui, text, size, size * 0.6, Align::Min, true);
+    let picked = song_text(app, ui, text, size, size * 0.6, Align::Min, true);
+    app.actions.extend(picked);
     // Clear of the lyrics and Up Next switch in the corner.
     let dock_w = (w - inset * 2.0 - 140.0).clamp(280.0, 620.0);
     let dock_rect = Rect::from_min_max(
@@ -3595,7 +3616,7 @@ fn cover_gestures(
 }
 
 /// The song's name (weight 900 on desktop; the heaviest here) at 0.95 and
-/// the artists at 0.7.
+/// the artists at 0.7. Returns the page a click on either picked.
 fn song_text(
     app: &App,
     ui: &mut egui::Ui,
@@ -3604,11 +3625,9 @@ fn song_text(
     artists: f32,
     align: Align,
     centred: bool,
-) {
+) -> Option<Action> {
     let mut now_owned = None;
-    let Some(now) = app.frame_now_or_owned(&mut now_owned) else {
-        return;
-    };
+    let now = app.frame_now_or_owned(&mut now_owned)?;
     let layout = if centred {
         Layout::top_down(align)
             .with_main_align(Align::Center)
@@ -3620,23 +3639,14 @@ fn song_text(
     text.spacing_mut().item_spacing.y = 2.0;
     // A long title scrolls across instead of running out, as Spicy's does.
     let reduced = app.motion.reduced();
-    let lines = |ui: &mut egui::Ui, song: &str, by: &str| {
-        widgets::marquee_line(
-            ui,
-            song,
-            theme::lyrics_face(700, title),
-            Color32::from_white_alpha(242),
-            reduced,
-        );
-        widgets::fading_line(
-            ui,
-            by,
-            theme::regular(artists),
-            Color32::from_white_alpha(179),
-        );
+    let style = SongStyle {
+        title: theme::lyrics_face(700, title),
+        title_color: Color32::from_white_alpha(242),
+        by: theme::regular(artists),
+        by_color: Color32::from_white_alpha(179),
+        reduced,
     };
     let key = text.scope_id().with("song-text-swap");
-    let reduced = app.motion.reduced();
     let artists_line = byline(app, now);
     song_swap(
         &mut text,
@@ -3644,14 +3654,120 @@ fn song_text(
         now,
         &artists_line,
         reduced,
-        |ui, song, by| {
+        |ui, song, by, live| {
             if centred {
-                ui.vertical(|ui| lines(ui, song, by));
+                ui.vertical(|ui| song_lines(ui, now, song, by, live, &style))
+                    .inner
             } else {
-                lines(ui, song, by);
+                song_lines(ui, now, song, by, live, &style)
             }
         },
+    )
+}
+
+/// How a song's title and artist lines are set.
+struct SongStyle {
+    title: egui::FontId,
+    title_color: Color32,
+    by: egui::FontId,
+    by_color: Color32,
+    reduced: bool,
+}
+
+/// The page a click on the song's title opens: its album, or an episode's
+/// show, as Spicy's NowBar links its SongName (ROADMAP 7.2).
+fn title_page(now: &crate::app::NowPlaying) -> Option<crate::model::Page> {
+    use crate::model::Page;
+    if now.is_episode {
+        now.show_id.clone().map(Page::Show)
+    } else {
+        now.album_id.clone().map(Page::Album)
+    }
+}
+
+/// The page a click on a faded artist line opens, when the artists do not
+/// fit as links of their own: the first artist Spotify knows, or an
+/// episode's show.
+fn by_page(now: &crate::app::NowPlaying) -> Option<crate::model::Page> {
+    use crate::model::Page;
+    if now.is_episode || now.artists.is_empty() {
+        return now.show_id.clone().map(Page::Show);
+    }
+    now.artists
+        .iter()
+        .find_map(|artist| artist.id.clone())
+        .map(Page::Artist)
+}
+
+/// The song's title and artists. On the `live` pair the title links its
+/// album and each artist their page, as Spicy's NowBar does; the pair
+/// leaving in a song swap is plain text, drawn once more on its way out.
+/// Returns the page a click picked.
+fn song_lines(
+    ui: &mut egui::Ui,
+    now: &crate::app::NowPlaying,
+    title: &str,
+    by: &str,
+    live: bool,
+    style: &SongStyle,
+) -> Option<Action> {
+    let mut picked = None;
+    // A long title scrolls across, as Spicy's does.
+    let response = widgets::marquee_line(
+        ui,
+        title,
+        style.title.clone(),
+        style.title_color,
+        style.reduced,
     );
+    if live
+        && let Some(page) = title_page(now)
+        && widgets::as_link(ui, response, title, style.title_color).clicked()
+    {
+        picked = Some(Action::Open(page));
+    }
+    let size = crate::bidi::layout_line(ui.painter(), by, style.by.clone(), style.by_color).size();
+    let width = size.x;
+    // With the release year beside them, the line is no longer just the
+    // artists, so it stays one link.
+    let separate = live
+        && by == now.subtitle
+        && !now.is_episode
+        && now.artists.len() > 1
+        && !crate::bidi::is_rtl(by)
+        && width + 1.0 <= ui.available_width();
+    if separate {
+        // Each artist a link of its own, for as long as they fit.
+        let height = size.y;
+        ui.allocate_ui_with_layout(
+            vec2(width + 1.0, height),
+            Layout::left_to_right(Align::Center),
+            |ui| {
+                ui.spacing_mut().item_spacing.x = 0.0;
+                for (index, artist) in now.artists.iter().enumerate() {
+                    if index > 0 {
+                        theme::text(ui, ", ", style.by.clone(), style.by_color);
+                    }
+                    let Some(id) = &artist.id else {
+                        theme::text(ui, &artist.name, style.by.clone(), style.by_color);
+                        continue;
+                    };
+                    if theme::link(ui, &artist.name, style.by.clone(), style.by_color).clicked() {
+                        picked = Some(Action::Open(crate::model::Page::Artist(id.clone())));
+                    }
+                }
+            },
+        );
+        return picked;
+    }
+    let response = widgets::fading_line(ui, by, style.by.clone(), style.by_color);
+    if live
+        && let Some(page) = by_page(now)
+        && widgets::as_link(ui, response, by, style.by_color).clicked()
+    {
+        picked = Some(Action::Open(page));
+    }
+    picked
 }
 
 /// The line under a song's title in the lyrics views: its artists, with
@@ -3761,8 +3877,8 @@ fn song_swap(
     now: &crate::app::NowPlaying,
     subtitle: &str,
     reduced: bool,
-    draw: impl Fn(&mut egui::Ui, &str, &str),
-) {
+    mut draw: impl FnMut(&mut egui::Ui, &str, &str, bool) -> Option<Action>,
+) -> Option<Action> {
     let time = ui.input(|i| i.time);
     let mut swap: SongSwap = ui.data(|data| data.get_temp(key)).unwrap_or_default();
     if swap.uri != now.uri {
@@ -3786,15 +3902,14 @@ fn song_swap(
     let leaving = swap.leaving.clone();
     ui.data_mut(|data| data.insert_temp(key, swap));
     let Some((old_title, old_subtitle)) = leaving else {
-        draw(ui, &now.title, subtitle);
-        return;
+        return draw(ui, &now.title, subtitle, true);
     };
     ui.ctx().request_repaint();
     let eased = 1.0 - (1.0 - progress).powi(3);
     let rise = |y: f32| egui::emath::TSTransform::from_translation(vec2(0.0, y));
     let arrived = ui.with_visual_transform(rise((1.0 - eased) * SONG_SWAP_RISE), |ui| {
         ui.multiply_opacity(eased);
-        draw(ui, &now.title, subtitle);
+        draw(ui, &now.title, subtitle, true)
     });
     let mut out = ui.new_child(
         UiBuilder::new()
@@ -3803,8 +3918,9 @@ fn song_swap(
     );
     out.multiply_opacity(1.0 - eased);
     out.with_visual_transform(rise(-eased * SONG_SWAP_RISE), |ui| {
-        draw(ui, &old_title, &old_subtitle);
+        draw(ui, &old_title, &old_subtitle, false);
     });
+    arrived.inner
 }
 
 fn background(app: &mut App, ui: &mut egui::Ui, rect: Rect) {
@@ -4355,6 +4471,24 @@ fn cover_opens_immersive(app: &mut App, response: &egui::Response, art: bool, ca
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The Now Playing card takes Spicy's compact sizes: 6% of its width
+    /// for the sides (12 to 28) and the words (29.6 to 44.8).
+    #[test]
+    fn the_lyrics_card_uses_spicys_compact_sizes() {
+        let near = |w: f32, side: f32, size: f32| {
+            let (s, f) = card_metrics(w);
+            assert!(
+                (s - side).abs() < 1e-3 && (f - size).abs() < 1e-3,
+                "{w}: {s}, {f}"
+            );
+        };
+        near(360.0, 21.6, 29.6);
+        near(150.0, 12.0, 29.6);
+        near(600.0, 28.0, 36.0);
+        near(1000.0, 28.0, 44.8);
+        assert_eq!(CARD_TOP, 24.0);
+    }
 
     /// Spicy's community credits: the maker then the uploader, and an
     /// uploader alone credited as the maker. Only https profiles open.
