@@ -9,7 +9,7 @@ msgstr ""
 "Project-Id-Version: Spotifast\n"
 "Report-Msgid-Bugs-To: https://github.com/crmne/spotifast/issues/new?"
 "template=translation.yml\n"
-"POT-Creation-Date: 2026-12-17 15:52+0000\n"
+"POT-Creation-Date: 2026-12-17 16:48+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -682,21 +682,21 @@ msgstr ""
 msgid "Album cover: drag sideways to skip, double-click to play or pause"
 msgstr ""
 
-#: src/ui/lyrics/mod.rs:4043
+#: src/ui/lyrics/mod.rs:4068
+#, rust-format
+msgid "Written by {names}"
+msgstr ""
+
+#: src/ui/lyrics/mod.rs:4080
 msgid "Source unknown"
 msgstr ""
 
-#: src/ui/lyrics/mod.rs:4050
-msgid "Uploaded by"
-msgstr ""
-
-#: src/ui/lyrics/mod.rs:4053
+#: src/ui/lyrics/mod.rs:4094
 msgid "Made by"
 msgstr ""
 
-#: src/ui/lyrics/mod.rs:4089
-#, rust-format
-msgid "Written by {names}"
+#: src/ui/lyrics/mod.rs:4095
+msgid "Uploaded by"
 msgstr ""
 
 #: src/ui/lyrics/settings_window.rs:36 src/ui/lyrics/settings_window.rs:163
@@ -1027,6 +1027,10 @@ msgstr ""
 
 #: src/ui/lyrics/stage.rs:1294
 msgid "Back to the current line"
+msgstr ""
+
+#: src/lyrics/spicy.rs:38
+msgid "Lyrics from your files"
 msgstr ""
 
 #: src/lyrics/spicy.rs:41 src/lyrics/spicy.rs:44
@@ -4820,8 +4824,4 @@ msgstr ""
 
 #: src/ui/winamp/milkdrop.rs:87 src/ui/winamp/wmp.rs:291
 msgid "Full screen with lyrics"
-msgstr ""
-
-#: src/lyrics/spicy.rs:38
-msgid "Lyrics from your files"
 msgstr ""

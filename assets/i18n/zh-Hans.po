@@ -6,7 +6,7 @@ msgstr ""
 "Project-Id-Version: Spotifast\n"
 "Report-Msgid-Bugs-To: https://github.com/crmne/spotifast/issues/new?"
 "template=translation.yml\n"
-"POT-Creation-Date: 2026-12-17 15:52+0000\n"
+"POT-Creation-Date: 2026-12-17 16:48+0000\n"
 "PO-Revision-Date: 2026-09-09 13:30+0000\n"
 "Last-Translator: Spotifast contributors\n"
 "Language-Team: Simplified Chinese\n"
@@ -674,22 +674,22 @@ msgstr "从已点赞的歌曲中移除"
 msgid "Album cover: drag sideways to skip, double-click to play or pause"
 msgstr "专辑封面：左右滑动切歌，双击播放或暂停"
 
-#: src/ui/lyrics/mod.rs:4043
-msgid "Source unknown"
-msgstr "来源未知"
-
-#: src/ui/lyrics/mod.rs:4050
-msgid "Uploaded by"
-msgstr "上传者"
-
-#: src/ui/lyrics/mod.rs:4053
-msgid "Made by"
-msgstr "制作者"
-
-#: src/ui/lyrics/mod.rs:4089
+#: src/ui/lyrics/mod.rs:4068
 #, rust-format
 msgid "Written by {names}"
 msgstr "作词：{names}"
+
+#: src/ui/lyrics/mod.rs:4080
+msgid "Source unknown"
+msgstr "来源未知"
+
+#: src/ui/lyrics/mod.rs:4094
+msgid "Made by"
+msgstr "制作者"
+
+#: src/ui/lyrics/mod.rs:4095
+msgid "Uploaded by"
+msgstr "上传者"
 
 #: src/ui/lyrics/settings_window.rs:36 src/ui/lyrics/settings_window.rs:163
 msgid "Look"
@@ -1023,6 +1023,10 @@ msgstr "全屏时，以播放队列代替歌词。遇到下一首有歌词的歌
 #: src/ui/lyrics/stage.rs:1294
 msgid "Back to the current line"
 msgstr "返回当前行"
+
+#: src/lyrics/spicy.rs:38
+msgid "Lyrics from your files"
+msgstr "来自你的文件的歌词"
 
 #: src/lyrics/spicy.rs:41 src/lyrics/spicy.rs:44
 #, rust-format
@@ -4873,10 +4877,6 @@ msgstr "歌曲"
 #: src/ui/winamp/milkdrop.rs:87 src/ui/winamp/wmp.rs:291
 msgid "Full screen with lyrics"
 msgstr "带歌词全屏"
-
-#: src/lyrics/spicy.rs:38
-msgid "Lyrics from your files"
-msgstr "来自你的文件的歌词"
 
 #~ msgid "Timing and window"
 #~ msgstr "时间与窗口"

@@ -6,7 +6,7 @@ msgstr ""
 "Project-Id-Version: Spotifast\n"
 "Report-Msgid-Bugs-To: https://github.com/crmne/spotifast/issues/new?"
 "template=translation.yml\n"
-"POT-Creation-Date: 2026-12-17 15:52+0000\n"
+"POT-Creation-Date: 2026-12-17 16:48+0000\n"
 "PO-Revision-Date: 2026-09-23 20:00+0000\n"
 "Last-Translator: Spotifast contributors\n"
 "Language-Team: Russian\n"
@@ -689,22 +689,22 @@ msgstr ""
 "Обложка альбома: потяните в сторону, чтобы пропустить, дважды щёлкните, "
 "чтобы воспроизвести или приостановить"
 
-#: src/ui/lyrics/mod.rs:4043
-msgid "Source unknown"
-msgstr "Источник неизвестен"
-
-#: src/ui/lyrics/mod.rs:4050
-msgid "Uploaded by"
-msgstr "Загружено"
-
-#: src/ui/lyrics/mod.rs:4053
-msgid "Made by"
-msgstr "Создано"
-
-#: src/ui/lyrics/mod.rs:4089
+#: src/ui/lyrics/mod.rs:4068
 #, rust-format
 msgid "Written by {names}"
 msgstr "Авторы: {names}"
+
+#: src/ui/lyrics/mod.rs:4080
+msgid "Source unknown"
+msgstr "Источник неизвестен"
+
+#: src/ui/lyrics/mod.rs:4094
+msgid "Made by"
+msgstr "Создано"
+
+#: src/ui/lyrics/mod.rs:4095
+msgid "Uploaded by"
+msgstr "Загружено"
 
 #: src/ui/lyrics/settings_window.rs:36 src/ui/lyrics/settings_window.rs:163
 msgid "Look"
@@ -1050,6 +1050,10 @@ msgstr ""
 #: src/ui/lyrics/stage.rs:1294
 msgid "Back to the current line"
 msgstr "Вернуться к текущей строке"
+
+#: src/lyrics/spicy.rs:38
+msgid "Lyrics from your files"
+msgstr "Текст из ваших файлов"
 
 #: src/lyrics/spicy.rs:41 src/lyrics/spicy.rs:44
 #, rust-format
@@ -5094,10 +5098,6 @@ msgstr "Трек"
 #: src/ui/winamp/milkdrop.rs:87 src/ui/winamp/wmp.rs:291
 msgid "Full screen with lyrics"
 msgstr "Весь экран с текстом песни"
-
-#: src/lyrics/spicy.rs:38
-msgid "Lyrics from your files"
-msgstr "Текст из ваших файлов"
 
 #~ msgid "Timing and window"
 #~ msgstr "Синхронизация и окно"
