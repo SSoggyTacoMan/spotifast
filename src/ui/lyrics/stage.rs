@@ -216,6 +216,31 @@ fn inactive_alpha(config: &Config, anim: &LineAnim, background: bool, dim: f32) 
     (alpha * anim.opacity).clamp(0.0, 1.0)
 }
 
+/// How long the hover box and a hovered line's unblur take to fade, as
+/// Spicy's `opacity .25s ease`.
+const HOVER_FADE_S: f32 = 0.25;
+/// How long the hover box takes to grow in, as Spicy's `scale .4s`.
+const HOVER_GROW_S: f32 = 0.4;
+
+/// A hovered line's alpha: an inactive line comes up to the lit one,
+/// unblurred, as Spicy's `.line.NotSung:hover` and `.line.Sung:hover`
+/// lift theirs to full opacity. `hover` is how far the hover has come in.
+fn hovered_alpha(alpha: f32, lit: f32, hover: f32) -> f32 {
+    alpha + (lit - alpha).max(0.0) * hover.clamp(0.0, 1.0)
+}
+
+/// Spicy's hover box (`Mixed.css`, `.line::before`): a white tint at a
+/// tenth, 16 px corners on Spicy's 56 px lyric, growing from 90% to 105%
+/// as it comes in. Returns the box, its corner radius and its white alpha
+/// for the fade `lit` and the grow `grow`, both 0..1.
+fn hover_box(rest: Rect, lit: f32, grow: f32, font: f32) -> (Rect, u8, u8) {
+    let scale = 0.9 + 0.15 * grow.clamp(0.0, 1.0);
+    let shown = Rect::from_center_size(rest.center(), rest.size() * scale);
+    let radius = (16.0 * font / 56.0).max(6.0).min(shown.height() / 2.0);
+    let alpha = (255.0 * 0.1 * lit.clamp(0.0, 1.0)).round() as u8;
+    (shown, radius.round() as u8, alpha)
+}
+
 /// An inactive run's fill and shadow for a blur in points: crisp when it
 /// would barely blur, else only the shadow, as the reference draws it.
 fn shadow_only(alpha: f32, blur: f32) -> (Fill, Option<(f32, f32)>) {
@@ -812,12 +837,56 @@ pub fn show(
                     && pointer.y <= top + layouts[i].height
             })
         });
+    // The line under the pointer, and the one it just left, fading their
+    // blur away and back (Spicy's `.line:hover`).
+    let hover_lines = {
+        let lines_id = ui.scope_id().with(("lyrics-hover-lines", id));
+        let (mut now, mut before) = ctx
+            .data(|d| d.get_temp::<(Option<usize>, Option<usize>)>(lines_id))
+            .unwrap_or_default();
+        if hovered_line != now {
+            before = now.or(before);
+            now = hovered_line;
+        }
+        let fade_s = if reduced_motion { 0.0 } else { HOVER_FADE_S };
+        let lit = |line: Option<usize>| {
+            line.map(|i| {
+                let v =
+                    ctx.animate_bool_with_time(lines_id.with(i), hovered_line == Some(i), fade_s);
+                (i, v)
+            })
+        };
+        let lines = [lit(now), lit(before.filter(|&b| Some(b) != now))];
+        if lines[1].is_some_and(|(_, v)| v <= 0.0) {
+            before = None;
+        }
+        ctx.data_mut(|d| d.insert_temp(lines_id, (now, before)));
+        lines
+    };
+    let hover_of = |i: usize| {
+        hover_lines
+            .iter()
+            .flatten()
+            .filter(|(line, _)| *line == i)
+            .map(|(_, v)| *v)
+            .fold(0.0_f32, f32::max)
+    };
     {
         let pad = (metrics.font * 0.3).clamp(8.0, 18.0);
         let box_id = ui.scope_id().with(("lyrics-hover-box", id));
         // Less motion: the box shows and hides at once and lands where it goes.
-        let fade_s = if reduced_motion { 0.0 } else { 0.18 };
+        let fade_s = if reduced_motion { 0.0 } else { HOVER_FADE_S };
         let lit = ctx.animate_bool_with_time(box_id, hovered_line.is_some(), fade_s);
+        let grow = if reduced_motion {
+            1.0
+        } else {
+            ctx.animate_bool_with_time_and_easing(
+                box_id.with("grow"),
+                hovered_line.is_some(),
+                HOVER_GROW_S,
+                egui::emath::easing::cubic_out,
+            )
+        };
         let goal = hovered_line.map(|i| {
             let x = rect.left() + layouts[i].start_x();
             Rect::from_min_size(
@@ -851,13 +920,10 @@ pub fn show(
         if lit > 0.01
             && let Some(shown) = ctx.data(|d| d.get_temp::<Rect>(remembered))
         {
+            let (shown, radius, alpha) = hover_box(shown, lit, grow, metrics.font);
             ui.painter()
                 .with_clip_rect(ui.clip_rect().intersect(rect))
-                .rect_filled(
-                    shown,
-                    (pad * 0.9) as u8,
-                    egui::Color32::from_white_alpha((18.0 * lit) as u8),
-                );
+                .rect_filled(shown, radius, egui::Color32::from_white_alpha(alpha));
         }
     }
 
@@ -945,7 +1011,8 @@ pub fn show(
         } else {
             TSTransform::IDENTITY
         };
-        let blur = anim.blur * css;
+        let hover = hover_of(i);
+        let blur = anim.blur * css * (1.0 - hover);
         if line_mode {
             let bright = config.bright() * anim.opacity;
             let dim = config.line_dim() * anim.opacity;
@@ -982,7 +1049,11 @@ pub fn show(
                     };
                     batch.glyphs(&piece.galley, origin, line_transform, fill, glow);
                 } else {
-                    let alpha = inactive_alpha(&config, anim, l.background, config.line_dim());
+                    let alpha = hovered_alpha(
+                        inactive_alpha(&config, anim, l.background, config.line_dim()),
+                        bright,
+                        hover,
+                    );
                     let blur = if anim.active { 0.0 } else { blur };
                     let (fill, shadow) = shadow_only(alpha, blur);
                     batch.glyphs(&piece.galley, origin, line_transform, fill, shadow);
@@ -991,7 +1062,11 @@ pub fn show(
             let alpha = if active {
                 bright
             } else {
-                inactive_alpha(&config, anim, l.background, config.line_dim())
+                hovered_alpha(
+                    inactive_alpha(&config, anim, l.background, config.line_dim()),
+                    bright,
+                    hover,
+                )
             };
             paint_notes(
                 &mut batch,
@@ -1010,7 +1085,11 @@ pub fn show(
         } else {
             (config.dim(), config.bright())
         };
-        let inactive = inactive_alpha(&config, anim, l.background, config.dim());
+        let inactive = hovered_alpha(
+            inactive_alpha(&config, anim, l.background, config.dim()),
+            lit_alpha * anim.opacity,
+            hover,
+        );
         let em = l.font;
         let fade = if config.bloom {
             bloom::FADE_EM * em
@@ -1340,6 +1419,29 @@ fn paint_notes(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Spicy's hover: a tenth of white, 16 px corners on its 56 px lyric,
+    /// 90% at rest and 105% once in; a hovered line comes up to the lit
+    /// alpha and never goes below where it was.
+    #[test]
+    fn the_hover_box_and_line_follow_spicy() {
+        let rest = Rect::from_min_size(pos2(0.0, 0.0), vec2(200.0, 60.0));
+        let (shown, radius, alpha) = hover_box(rest, 1.0, 1.0, 56.0);
+        assert!((shown.width() - 210.0).abs() < 0.01);
+        assert_eq!(shown.center(), rest.center());
+        assert_eq!((radius, alpha), (16, 26));
+        let (shown, _, alpha) = hover_box(rest, 0.0, 0.0, 56.0);
+        assert!((shown.height() - 54.0).abs() < 0.01);
+        assert_eq!(alpha, 0);
+        // A short box keeps its corners within half its height.
+        let thin = Rect::from_min_size(pos2(0.0, 0.0), vec2(80.0, 8.0));
+        assert!(hover_box(thin, 1.0, 1.0, 120.0).1 <= 4);
+
+        assert_eq!(hovered_alpha(0.3, 0.9, 0.0), 0.3);
+        assert!((hovered_alpha(0.3, 0.9, 1.0) - 0.9).abs() < 1e-6);
+        assert!((hovered_alpha(0.3, 0.9, 0.5) - 0.6).abs() < 1e-6);
+        assert_eq!(hovered_alpha(0.95, 0.9, 1.0), 0.95);
+    }
 
     #[test]
     fn an_offset_moves_the_words_and_keeps_its_sign_before_the_start() {

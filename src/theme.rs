@@ -817,8 +817,10 @@ impl fastframe_ui::ButtonStyle for Unpainted {
 
 /// Horizontal offset that optically centers play triangles.
 ///
-/// Lucide includes a 1/24-width shift; a measured 3% shift centers the icon at
-/// Spotifast's sizes. Use this everywhere instead of per-call adjustments.
+/// Lucide's play includes a 1/24-width shift, and `play-filled.svg` boxes
+/// its triangle the same unit right of the middle; a measured 3% shift
+/// centers either at Spotifast's sizes. Use this everywhere instead of
+/// per-call adjustments.
 pub fn play_glyph_offset(icon: Icon, icon_size: f32) -> Vec2 {
     if matches!(icon, Icon::PlayFilled | Icon::Play) {
         Vec2::new(icon_size * (0.03 - 1.0 / 24.0), 0.0)
@@ -1261,6 +1263,58 @@ pub fn subtle(ui: &mut egui::Ui, palette: &Palette, label: &str) -> Response {
 #[cfg(test)]
 pub(crate) mod tests {
     use super::*;
+
+    /// The transport and heart glyphs are pure fills on the shared 24-unit
+    /// grid (roadmap 7.16): stroking a filled path fattens every edge and
+    /// corner, which made the old set read as thick blobs. The outline
+    /// heart is the filled heart's shape, so liking a song does not resize
+    /// it.
+    #[test]
+    fn filled_transport_glyphs_have_no_stroke() {
+        let filled = [
+            (
+                "play-filled",
+                include_str!("../assets/icons/play-filled.svg"),
+            ),
+            (
+                "pause-filled",
+                include_str!("../assets/icons/pause-filled.svg"),
+            ),
+            (
+                "skip-back-filled",
+                include_str!("../assets/icons/skip-back-filled.svg"),
+            ),
+            (
+                "skip-forward-filled",
+                include_str!("../assets/icons/skip-forward-filled.svg"),
+            ),
+            (
+                "heart-filled",
+                include_str!("../assets/icons/heart-filled.svg"),
+            ),
+            ("shuffle", include_str!("../assets/icons/shuffle.svg")),
+            ("repeat", include_str!("../assets/icons/repeat.svg")),
+            ("repeat-1", include_str!("../assets/icons/repeat-1.svg")),
+        ];
+        for (name, svg) in filled {
+            assert!(svg.starts_with("<svg"), "{name}");
+            assert!(svg.contains(r#"viewBox="0 0 24 24""#), "{name}");
+            assert!(svg.contains(r##"fill="#ffffff""##), "{name}");
+            assert!(
+                !svg.contains("stroke=") && !svg.contains("stroke-width="),
+                "{name} is stroked"
+            );
+        }
+        let heart = include_str!("../assets/icons/heart.svg");
+        let filled_heart = include_str!("../assets/icons/heart-filled.svg");
+        let path = |svg: &str| {
+            let start = svg.find(" d=\"").expect("a path") + 4;
+            let end = start + svg[start..].find('"').expect("its end");
+            svg[start..end].to_owned()
+        };
+        assert_eq!(path(heart), path(filled_heart));
+        assert!(heart.contains(r#"fill="none""#));
+    }
 
     /// The play disc's hover follows the palette's text (#1426): the
     /// built-in dark theme's is white as it always was, a custom theme's
