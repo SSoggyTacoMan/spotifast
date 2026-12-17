@@ -3961,9 +3961,10 @@ fn attribution(
     refined: bool,
     follow_last_line: bool,
 ) {
-    let Some(attribution) = &lyrics.attribution else {
-        return;
-    };
+    // Every answer is credited: a source, or "Source unknown", even when
+    // the provider sent no attribution, and the writers whenever known.
+    let unknown = crate::lyrics::Attribution::default();
+    let attribution = lyrics.attribution.as_ref().unwrap_or(&unknown);
     // A song that ends on a duet line sung from the right has its credits
     // there too, stepped in by the same amount as the line.
     let indent = if follow_last_line
@@ -4019,8 +4020,39 @@ fn attribution(
     ui.add_space(14.0);
 }
 
-/// The provider, the people and the writers, shared by the card and the
-/// refined row. `fade` dims the whole block while the song is still playing.
+/// Who lyrics credit, in Spicy's order: the maker, then the uploader; an
+/// uploader alone is credited as the maker, as Spicy's
+/// `ApplyIsByCommunity.tsx` does.
+fn credited_people(
+    attribution: &crate::lyrics::Attribution,
+) -> Vec<(Credited, &crate::lyrics::Credit)> {
+    match (&attribution.maker, &attribution.uploader) {
+        (Some(maker), Some(uploader)) => {
+            vec![(Credited::Maker, maker), (Credited::Uploader, uploader)]
+        }
+        (Some(maker), _) => vec![(Credited::Maker, maker)],
+        (None, Some(uploader)) => vec![(Credited::Maker, uploader)],
+        (None, None) => Vec::new(),
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Credited {
+    Maker,
+    Uploader,
+}
+
+/// A profile link worth following: only `https` ones open.
+fn profile_link(credit: &crate::lyrics::Credit) -> Option<&str> {
+    credit
+        .url
+        .as_deref()
+        .filter(|url| url.starts_with("https://"))
+}
+
+/// The writers, the provider and the people, shared by the card and the
+/// refined row, writers first as in Spicy. `fade` dims the whole block
+/// while the song is still playing.
 fn attribution_text(
     ui: &mut egui::Ui,
     attribution: &crate::lyrics::Attribution,
@@ -4030,30 +4062,37 @@ fn attribution_text(
     fade: f32,
     card: bool,
 ) {
-    theme::text(
-        ui,
-        crate::lyrics::attribution_title(attribution, locale),
-        theme::semibold(if card { 12.0 } else { 11.0 }),
-        palette.text.gamma_multiply(0.9 * fade),
-    );
-    if attribution.source.is_empty() {
-        ui.add_space(3.0);
+    if !lyrics.song_writers.is_empty() {
         theme::text(
             ui,
-            gettext(locale, "Source unknown"),
+            gettext(locale, "Written by {names}")
+                .replace("{names}", &lyrics.song_writers.join(", ")),
             theme::regular(11.0),
             palette.dim.gamma_multiply(fade),
         );
+        ui.add_space(5.0);
     }
-    for (verb, credit) in [
-        (
-            gettext(locale, "Uploaded by"),
-            attribution.uploader.as_ref(),
-        ),
-        (gettext(locale, "Made by"), attribution.maker.as_ref()),
-    ] {
-        let Some(credit) = credit else {
-            continue;
+    // An answer with no attribution at all; a Spicy Lyrics answer without
+    // its source still names Spicy Lyrics, which its terms require.
+    if lyrics.attribution.is_none() {
+        theme::text(
+            ui,
+            gettext(locale, "Source unknown"),
+            theme::semibold(if card { 12.0 } else { 11.0 }),
+            palette.text.gamma_multiply(0.9 * fade),
+        );
+    } else {
+        theme::text(
+            ui,
+            crate::lyrics::attribution_title(attribution, locale),
+            theme::semibold(if card { 12.0 } else { 11.0 }),
+            palette.text.gamma_multiply(0.9 * fade),
+        );
+    }
+    for (role, credit) in credited_people(attribution) {
+        let verb = match role {
+            Credited::Maker => gettext(locale, "Made by"),
+            Credited::Uploader => gettext(locale, "Uploaded by"),
         };
         ui.add_space(4.0);
         ui.horizontal_wrapped(|ui| {
@@ -4064,33 +4103,26 @@ fn attribution_text(
                 theme::regular(11.0),
                 palette.dim.gamma_multiply(fade),
             );
+            let link = profile_link(credit);
+            let colour = if link.is_some() {
+                palette.accent
+            } else {
+                palette.text
+            };
             let label = egui::RichText::new(&credit.name)
                 .font(theme::semibold(11.0))
-                .color(palette.accent.gamma_multiply(fade));
-            let response = ui.add(egui::Label::new(label).sense(Sense::click()));
-            if response.hovered() {
-                ui.ctx().set_cursor_icon(if credit.url.is_some() {
-                    egui::CursorIcon::PointingHand
-                } else {
-                    egui::CursorIcon::Default
-                });
-            }
-            if response.clicked()
-                && let Some(url) = &credit.url
-            {
+                .color(colour.gamma_multiply(fade));
+            let Some(url) = link else {
+                ui.add(egui::Label::new(label).selectable(false));
+                return;
+            };
+            let response = ui
+                .add(egui::Label::new(label).sense(Sense::click()))
+                .on_hover_cursor(egui::CursorIcon::PointingHand);
+            if response.clicked() {
                 ui.ctx().open_url(egui::OpenUrl::new_tab(url));
             }
         });
-    }
-    if !lyrics.song_writers.is_empty() {
-        ui.add_space(5.0);
-        theme::text(
-            ui,
-            gettext(locale, "Written by {names}")
-                .replace("{names}", &lyrics.song_writers.join(", ")),
-            theme::regular(11.0),
-            palette.dim.gamma_multiply(fade),
-        );
     }
 }
 
@@ -4286,6 +4318,53 @@ mod tests {
         near(600.0, 28.0, 36.0);
         near(1000.0, 28.0, 44.8);
         assert_eq!(CARD_TOP, 24.0);
+    }
+
+    /// Spicy's community credits: the maker then the uploader, and an
+    /// uploader alone credited as the maker. Only https profiles open.
+    #[test]
+    fn community_credits_follow_spicys_rule() {
+        use crate::lyrics::{Attribution, Credit};
+        let person = |name: &str, url: Option<&str>| Credit {
+            name: name.into(),
+            url: url.map(str::to_owned),
+        };
+        let roles = |attribution: &Attribution| {
+            credited_people(attribution)
+                .into_iter()
+                .map(|(role, credit)| (role, credit.name.clone()))
+                .collect::<Vec<_>>()
+        };
+        let both = Attribution {
+            source: "spicy_lyrics".into(),
+            maker: Some(person("maker", None)),
+            uploader: Some(person("uploader", None)),
+        };
+        assert_eq!(
+            roles(&both),
+            [
+                (Credited::Maker, "maker".to_owned()),
+                (Credited::Uploader, "uploader".to_owned())
+            ]
+        );
+        let uploader_only = Attribution {
+            maker: None,
+            ..both.clone()
+        };
+        assert_eq!(
+            roles(&uploader_only),
+            [(Credited::Maker, "uploader".to_owned())]
+        );
+        assert!(roles(&Attribution::default()).is_empty());
+        assert_eq!(
+            profile_link(&person("a", Some("https://spicylyrics.org/u/a"))),
+            Some("https://spicylyrics.org/u/a")
+        );
+        assert_eq!(profile_link(&person("a", Some("http://example.com"))), None);
+        assert_eq!(
+            profile_link(&person("a", Some("javascript:alert(1)"))),
+            None
+        );
     }
 
     #[test]

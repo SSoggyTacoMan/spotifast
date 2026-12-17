@@ -1024,12 +1024,12 @@ msgstr "全屏时，以播放队列代替歌词。遇到下一首有歌词的歌
 msgid "Back to the current line"
 msgstr "返回当前行"
 
-#: src/lyrics/spicy.rs:38 src/lyrics/spicy.rs:41
+#: src/lyrics/spicy.rs:41 src/lyrics/spicy.rs:44
 #, rust-format
 msgid "Lyrics from {provider}"
 msgstr "歌词来自 {provider}"
 
-#: src/lyrics/spicy.rs:43
+#: src/lyrics/spicy.rs:46
 #, rust-format
 msgid "Lyrics from {provider} via {source}"
 msgstr "歌词来自 {provider}，经由 {source}"
@@ -4873,6 +4873,10 @@ msgstr "歌曲"
 #: src/ui/winamp/milkdrop.rs:87 src/ui/winamp/wmp.rs:291
 msgid "Full screen with lyrics"
 msgstr "带歌词全屏"
+
+#: src/lyrics/spicy.rs:38
+msgid "Lyrics from your files"
+msgstr "来自你的文件的歌词"
 
 #~ msgid "Timing and window"
 #~ msgstr "时间与窗口"

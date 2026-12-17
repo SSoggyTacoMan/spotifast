@@ -34,6 +34,9 @@ const DOCS_KEY_ENV: &str = "SPICY_LYRICS_SECRET_KEY";
 /// The heading shown above the credits at the end of the lyrics.
 pub fn attribution_title(attribution: &Attribution, locale: crate::i18n::Locale) -> String {
     use crate::i18n::gettext;
+    if attribution.source == crate::lyrics::LOCAL_SOURCE {
+        return gettext(locale, "Lyrics from your files").into_owned();
+    }
     if let Some(provider) = remote_provider(&attribution.source) {
         return gettext(locale, "Lyrics from {provider}").replace("{provider}", provider);
     }
@@ -54,6 +57,8 @@ fn remote_provider(source: &str) -> Option<&'static str> {
         "unison" => Some("Unison"),
         "lrc_red" => Some("lrc.red"),
         "netease" => Some("NetEase"),
+        crate::lyrics::LRCLIB_SOURCE => Some("LRCLIB"),
+        crate::lyrics::SPOTIFY_SOURCE => Some("Spotify"),
         _ => None,
     }
 }
@@ -966,5 +971,23 @@ mod tests {
             attribution_title(&apple, crate::i18n::Locale::English),
             "Lyrics from Spicy Lyrics via Apple Music"
         );
+    }
+
+    /// Answers that come without Spicy Lyrics name their own source, never
+    /// "via Spicy Lyrics".
+    #[test]
+    fn direct_sources_are_named_on_their_own() {
+        let title = |source: &str| {
+            attribution_title(
+                &Attribution {
+                    source: source.into(),
+                    ..Attribution::default()
+                },
+                crate::i18n::Locale::English,
+            )
+        };
+        assert_eq!(title(crate::lyrics::LRCLIB_SOURCE), "Lyrics from LRCLIB");
+        assert_eq!(title(crate::lyrics::SPOTIFY_SOURCE), "Lyrics from Spotify");
+        assert_eq!(title(crate::lyrics::LOCAL_SOURCE), "Lyrics from your files");
     }
 }
