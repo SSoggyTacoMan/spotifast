@@ -306,7 +306,7 @@ msgstr "Vollbild verlassen (Esc)"
 msgid "Full screen lyrics"
 msgstr "Songtext im Vollbild"
 
-#: src/ui/player_bar.rs:957 src/ui/lyrics/mod.rs:2973
+#: src/ui/player_bar.rs:957 src/ui/lyrics/mod.rs:2973 src/ui/lyrics/mod.rs:3203
 msgid "Volume (%)"
 msgstr "Lautstärke (%)"
 
@@ -545,7 +545,7 @@ msgstr "Zeilenabstand"
 msgid "Show credits"
 msgstr "Mitwirkende anzeigen"
 
-#: src/ui/lyrics/mod.rs:472 src/ui/lyrics/settings_window.rs:836
+#: src/ui/lyrics/mod.rs:472 src/ui/lyrics/settings_window.rs:846
 msgid "All settings…"
 msgstr "Alle Einstellungen…"
 
@@ -640,7 +640,7 @@ msgstr[1] "{count} monatliche Hörer"
 msgid "Go to artist"
 msgstr "Zum Künstler"
 
-#: src/ui/lyrics/mod.rs:1554 src/ui/lyrics/mod.rs:3237
+#: src/ui/lyrics/mod.rs:1554 src/ui/lyrics/mod.rs:3246
 msgid "Drag sideways to skip, double-click to play or pause"
 msgstr ""
 "Seitlich ziehen zum Überspringen, Doppelklick zum Abspielen oder Pausieren"
@@ -674,7 +674,7 @@ msgstr "System-Vollbild"
 msgid "Remove from Liked Songs"
 msgstr "Aus Lieblingssongs entfernen"
 
-#: src/ui/lyrics/mod.rs:3326
+#: src/ui/lyrics/mod.rs:3335
 msgid "Album cover: drag sideways to skip, double-click to play or pause"
 msgstr ""
 "Albumcover: Seitlich ziehen zum Überspringen, Doppelklick zum Abspielen oder "
@@ -5104,6 +5104,18 @@ msgstr "Song"
 #: src/ui/winamp/milkdrop.rs:87 src/ui/winamp/wmp.rs:291
 msgid "Full screen with lyrics"
 msgstr "Vollbild mit Songtext"
+
+#: src/ui/lyrics/settings_window.rs:834
+msgid "Show the queue when a song has no lyrics"
+msgstr "Warteschlange zeigen, wenn ein Song keinen Songtext hat"
+
+#: src/ui/lyrics/settings_window.rs:837
+msgid ""
+"In full screen, open Up Next in place of the lyrics. It closes again on the "
+"next song with lyrics."
+msgstr ""
+"Öffnet im Vollbild die Warteschlange anstelle des Songtexts. Beim nächsten "
+"Song mit Songtext schließt sie sich wieder."
 
 #~ msgid "Timing and window"
 #~ msgstr "Timing und Fenster"

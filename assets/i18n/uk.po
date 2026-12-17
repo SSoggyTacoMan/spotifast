@@ -311,7 +311,7 @@ msgstr "Вийти з повноекранного режиму (Esc)"
 msgid "Full screen lyrics"
 msgstr "Текст пісні на весь екран"
 
-#: src/ui/player_bar.rs:957 src/ui/lyrics/mod.rs:2973
+#: src/ui/player_bar.rs:957 src/ui/lyrics/mod.rs:2973 src/ui/lyrics/mod.rs:3203
 msgid "Volume (%)"
 msgstr "Гучність (%)"
 
@@ -548,7 +548,7 @@ msgstr "Міжрядковий інтервал"
 msgid "Show credits"
 msgstr "Показувати авторів"
 
-#: src/ui/lyrics/mod.rs:472 src/ui/lyrics/settings_window.rs:836
+#: src/ui/lyrics/mod.rs:472 src/ui/lyrics/settings_window.rs:846
 msgid "All settings…"
 msgstr "Усі налаштування…"
 
@@ -644,7 +644,7 @@ msgstr[2] "{count} слухачів на місяць"
 msgid "Go to artist"
 msgstr "Перейти до виконавця"
 
-#: src/ui/lyrics/mod.rs:1554 src/ui/lyrics/mod.rs:3237
+#: src/ui/lyrics/mod.rs:1554 src/ui/lyrics/mod.rs:3246
 msgid "Drag sideways to skip, double-click to play or pause"
 msgstr ""
 "Проведіть убік, щоб пропустити, двічі клацніть, щоб відтворити або "
@@ -679,7 +679,7 @@ msgstr "Системний повноекранний режим"
 msgid "Remove from Liked Songs"
 msgstr "Видалити з «Пісні, що сподобалися»"
 
-#: src/ui/lyrics/mod.rs:3326
+#: src/ui/lyrics/mod.rs:3335
 msgid "Album cover: drag sideways to skip, double-click to play or pause"
 msgstr ""
 "Обкладинка альбому: проведіть убік, щоб пропустити, двічі клацніть, щоб "
@@ -5096,6 +5096,18 @@ msgstr "Пісня"
 #: src/ui/winamp/milkdrop.rs:87 src/ui/winamp/wmp.rs:291
 msgid "Full screen with lyrics"
 msgstr "На весь екран з текстом пісні"
+
+#: src/ui/lyrics/settings_window.rs:834
+msgid "Show the queue when a song has no lyrics"
+msgstr "Показувати чергу, якщо пісня не має тексту"
+
+#: src/ui/lyrics/settings_window.rs:837
+msgid ""
+"In full screen, open Up Next in place of the lyrics. It closes again on the "
+"next song with lyrics."
+msgstr ""
+"У повноекранному режимі відкриває чергу замість тексту. Вона знову "
+"закривається на наступній пісні з текстом."
 
 #~ msgid "Timing and window"
 #~ msgstr "Синхронізація та вікно"

@@ -311,7 +311,7 @@ msgstr "Выйти из полноэкранного режима (Esc)"
 msgid "Full screen lyrics"
 msgstr "Текст песни на весь экран"
 
-#: src/ui/player_bar.rs:957 src/ui/lyrics/mod.rs:2973
+#: src/ui/player_bar.rs:957 src/ui/lyrics/mod.rs:2973 src/ui/lyrics/mod.rs:3203
 msgid "Volume (%)"
 msgstr "Громкость (%)"
 
@@ -548,7 +548,7 @@ msgstr "Межстрочный интервал"
 msgid "Show credits"
 msgstr "Показывать авторов"
 
-#: src/ui/lyrics/mod.rs:472 src/ui/lyrics/settings_window.rs:836
+#: src/ui/lyrics/mod.rs:472 src/ui/lyrics/settings_window.rs:846
 msgid "All settings…"
 msgstr "Все настройки…"
 
@@ -644,7 +644,7 @@ msgstr[2] "{count} слушателей в месяц"
 msgid "Go to artist"
 msgstr "Перейти к исполнителю"
 
-#: src/ui/lyrics/mod.rs:1554 src/ui/lyrics/mod.rs:3237
+#: src/ui/lyrics/mod.rs:1554 src/ui/lyrics/mod.rs:3246
 msgid "Drag sideways to skip, double-click to play or pause"
 msgstr ""
 "Потяните в сторону, чтобы пропустить, дважды щёлкните, чтобы воспроизвести "
@@ -679,7 +679,7 @@ msgstr "Системный полноэкранный режим"
 msgid "Remove from Liked Songs"
 msgstr "Удалить из Любимых треков"
 
-#: src/ui/lyrics/mod.rs:3326
+#: src/ui/lyrics/mod.rs:3335
 msgid "Album cover: drag sideways to skip, double-click to play or pause"
 msgstr ""
 "Обложка альбома: потяните в сторону, чтобы пропустить, дважды щёлкните, "
@@ -5086,6 +5086,18 @@ msgstr "Трек"
 #: src/ui/winamp/milkdrop.rs:87 src/ui/winamp/wmp.rs:291
 msgid "Full screen with lyrics"
 msgstr "Весь экран с текстом песни"
+
+#: src/ui/lyrics/settings_window.rs:834
+msgid "Show the queue when a song has no lyrics"
+msgstr "Показывать очередь, если у трека нет текста"
+
+#: src/ui/lyrics/settings_window.rs:837
+msgid ""
+"In full screen, open Up Next in place of the lyrics. It closes again on the "
+"next song with lyrics."
+msgstr ""
+"В полноэкранном режиме открывает очередь вместо текста. Она снова "
+"закрывается на следующем треке с текстом."
 
 #~ msgid "Timing and window"
 #~ msgstr "Синхронизация и окно"

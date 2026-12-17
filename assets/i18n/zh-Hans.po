@@ -302,7 +302,7 @@ msgstr "退出全屏 (Esc)"
 msgid "Full screen lyrics"
 msgstr "全屏歌词"
 
-#: src/ui/player_bar.rs:957 src/ui/lyrics/mod.rs:2973
+#: src/ui/player_bar.rs:957 src/ui/lyrics/mod.rs:2973 src/ui/lyrics/mod.rs:3203
 msgid "Volume (%)"
 msgstr "音量 (%)"
 
@@ -539,7 +539,7 @@ msgstr "行距"
 msgid "Show credits"
 msgstr "显示制作人员"
 
-#: src/ui/lyrics/mod.rs:472 src/ui/lyrics/settings_window.rs:836
+#: src/ui/lyrics/mod.rs:472 src/ui/lyrics/settings_window.rs:846
 msgid "All settings…"
 msgstr "所有设置…"
 
@@ -633,7 +633,7 @@ msgstr[0] "{count} 位每月听众"
 msgid "Go to artist"
 msgstr "前往艺人"
 
-#: src/ui/lyrics/mod.rs:1554 src/ui/lyrics/mod.rs:3237
+#: src/ui/lyrics/mod.rs:1554 src/ui/lyrics/mod.rs:3246
 msgid "Drag sideways to skip, double-click to play or pause"
 msgstr "左右滑动切歌，双击播放或暂停"
 
@@ -666,7 +666,7 @@ msgstr "系统全屏"
 msgid "Remove from Liked Songs"
 msgstr "从已点赞的歌曲中移除"
 
-#: src/ui/lyrics/mod.rs:3326
+#: src/ui/lyrics/mod.rs:3335
 msgid "Album cover: drag sideways to skip, double-click to play or pause"
 msgstr "专辑封面：左右滑动切歌，双击播放或暂停"
 
@@ -4867,6 +4867,16 @@ msgstr "歌曲"
 #: src/ui/winamp/milkdrop.rs:87 src/ui/winamp/wmp.rs:291
 msgid "Full screen with lyrics"
 msgstr "带歌词全屏"
+
+#: src/ui/lyrics/settings_window.rs:834
+msgid "Show the queue when a song has no lyrics"
+msgstr "歌曲没有歌词时显示播放队列"
+
+#: src/ui/lyrics/settings_window.rs:837
+msgid ""
+"In full screen, open Up Next in place of the lyrics. It closes again on the "
+"next song with lyrics."
+msgstr "全屏时，以播放队列代替歌词。遇到下一首有歌词的歌曲时会再次关闭。"
 
 #~ msgid "Timing and window"
 #~ msgstr "时间与窗口"

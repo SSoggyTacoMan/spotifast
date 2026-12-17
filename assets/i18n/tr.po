@@ -306,7 +306,7 @@ msgstr "Tam ekrandan çık (Esc)"
 msgid "Full screen lyrics"
 msgstr "Tam ekran şarkı sözleri"
 
-#: src/ui/player_bar.rs:957 src/ui/lyrics/mod.rs:2973
+#: src/ui/player_bar.rs:957 src/ui/lyrics/mod.rs:2973 src/ui/lyrics/mod.rs:3203
 msgid "Volume (%)"
 msgstr "Ses düzeyi (%)"
 
@@ -545,7 +545,7 @@ msgstr "Satır aralığı"
 msgid "Show credits"
 msgstr "Emeği geçenleri göster"
 
-#: src/ui/lyrics/mod.rs:472 src/ui/lyrics/settings_window.rs:836
+#: src/ui/lyrics/mod.rs:472 src/ui/lyrics/settings_window.rs:846
 msgid "All settings…"
 msgstr "Tüm ayarlar…"
 
@@ -640,7 +640,7 @@ msgstr[1] "{count} aylık dinleyici"
 msgid "Go to artist"
 msgstr "Sanatçıya git"
 
-#: src/ui/lyrics/mod.rs:1554 src/ui/lyrics/mod.rs:3237
+#: src/ui/lyrics/mod.rs:1554 src/ui/lyrics/mod.rs:3246
 msgid "Drag sideways to skip, double-click to play or pause"
 msgstr ""
 "Atlamak için yanlara sürükle, oynatmak veya duraklatmak için çift tıkla"
@@ -674,7 +674,7 @@ msgstr "Sistem tam ekranı"
 msgid "Remove from Liked Songs"
 msgstr "Beğenilenler'den kaldır"
 
-#: src/ui/lyrics/mod.rs:3326
+#: src/ui/lyrics/mod.rs:3335
 msgid "Album cover: drag sideways to skip, double-click to play or pause"
 msgstr ""
 "Albüm kapağı: atlamak için yanlara sürükle, oynatmak veya duraklatmak için "
@@ -5060,6 +5060,18 @@ msgstr "Şarkı"
 #: src/ui/winamp/milkdrop.rs:87 src/ui/winamp/wmp.rs:291
 msgid "Full screen with lyrics"
 msgstr "Şarkı sözleriyle tam ekran"
+
+#: src/ui/lyrics/settings_window.rs:834
+msgid "Show the queue when a song has no lyrics"
+msgstr "Şarkı sözü olmayan şarkılarda sırayı göster"
+
+#: src/ui/lyrics/settings_window.rs:837
+msgid ""
+"In full screen, open Up Next in place of the lyrics. It closes again on the "
+"next song with lyrics."
+msgstr ""
+"Tam ekranda şarkı sözlerinin yerine sırayı açar. Sözü olan bir sonraki "
+"şarkıda yeniden kapanır."
 
 #~ msgid "Timing and window"
 #~ msgstr "Zamanlama ve pencere"

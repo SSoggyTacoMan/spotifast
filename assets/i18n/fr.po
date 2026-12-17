@@ -306,7 +306,7 @@ msgstr "Quitter le plein écran (Esc)"
 msgid "Full screen lyrics"
 msgstr "Paroles en plein écran"
 
-#: src/ui/player_bar.rs:957 src/ui/lyrics/mod.rs:2973
+#: src/ui/player_bar.rs:957 src/ui/lyrics/mod.rs:2973 src/ui/lyrics/mod.rs:3203
 msgid "Volume (%)"
 msgstr "Volume (%)"
 
@@ -547,7 +547,7 @@ msgstr "Interligne"
 msgid "Show credits"
 msgstr "Afficher les crédits"
 
-#: src/ui/lyrics/mod.rs:472 src/ui/lyrics/settings_window.rs:836
+#: src/ui/lyrics/mod.rs:472 src/ui/lyrics/settings_window.rs:846
 msgid "All settings…"
 msgstr "Tous les paramètres…"
 
@@ -642,7 +642,7 @@ msgstr[1] "{count} auditeurs mensuels"
 msgid "Go to artist"
 msgstr "Accéder à l’artiste"
 
-#: src/ui/lyrics/mod.rs:1554 src/ui/lyrics/mod.rs:3237
+#: src/ui/lyrics/mod.rs:1554 src/ui/lyrics/mod.rs:3246
 msgid "Drag sideways to skip, double-click to play or pause"
 msgstr ""
 "Glissez latéralement pour passer ; double-cliquez pour lire ou mettre en "
@@ -677,7 +677,7 @@ msgstr "Plein écran du système"
 msgid "Remove from Liked Songs"
 msgstr "Retirer des Titres likés"
 
-#: src/ui/lyrics/mod.rs:3326
+#: src/ui/lyrics/mod.rs:3335
 msgid "Album cover: drag sideways to skip, double-click to play or pause"
 msgstr ""
 "Pochette de l’album : glissez latéralement pour passer ; double-cliquez pour "
@@ -5126,6 +5126,18 @@ msgstr "Titre"
 #: src/ui/winamp/milkdrop.rs:87 src/ui/winamp/wmp.rs:291
 msgid "Full screen with lyrics"
 msgstr "Plein écran avec paroles"
+
+#: src/ui/lyrics/settings_window.rs:834
+msgid "Show the queue when a song has no lyrics"
+msgstr "Afficher la file d’attente quand un titre n’a pas de paroles"
+
+#: src/ui/lyrics/settings_window.rs:837
+msgid ""
+"In full screen, open Up Next in place of the lyrics. It closes again on the "
+"next song with lyrics."
+msgstr ""
+"En plein écran, ouvre la file d’attente à la place des paroles. Elle se "
+"referme au prochain titre avec paroles."
 
 #~ msgid "Timing and window"
 #~ msgstr "Synchronisation et fenêtre"

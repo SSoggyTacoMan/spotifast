@@ -306,7 +306,7 @@ msgstr "Esci da schermo intero (Esc)"
 msgid "Full screen lyrics"
 msgstr "Testo a schermo intero"
 
-#: src/ui/player_bar.rs:957 src/ui/lyrics/mod.rs:2973
+#: src/ui/player_bar.rs:957 src/ui/lyrics/mod.rs:2973 src/ui/lyrics/mod.rs:3203
 msgid "Volume (%)"
 msgstr "Volume (%)"
 
@@ -546,7 +546,7 @@ msgstr "Interlinea"
 msgid "Show credits"
 msgstr "Mostra i crediti"
 
-#: src/ui/lyrics/mod.rs:472 src/ui/lyrics/settings_window.rs:836
+#: src/ui/lyrics/mod.rs:472 src/ui/lyrics/settings_window.rs:846
 msgid "All settings…"
 msgstr "Tutte le impostazioni…"
 
@@ -641,7 +641,7 @@ msgstr[1] "{count} ascoltatori mensili"
 msgid "Go to artist"
 msgstr "Vai all’artista"
 
-#: src/ui/lyrics/mod.rs:1554 src/ui/lyrics/mod.rs:3237
+#: src/ui/lyrics/mod.rs:1554 src/ui/lyrics/mod.rs:3246
 msgid "Drag sideways to skip, double-click to play or pause"
 msgstr ""
 "Trascina di lato per saltare, doppio clic per riprodurre o mettere in pausa"
@@ -675,7 +675,7 @@ msgstr "Schermo intero di sistema"
 msgid "Remove from Liked Songs"
 msgstr "Rimuovi dai Brani che ti piacciono"
 
-#: src/ui/lyrics/mod.rs:3326
+#: src/ui/lyrics/mod.rs:3335
 msgid "Album cover: drag sideways to skip, double-click to play or pause"
 msgstr ""
 "Copertina dell’album: trascina di lato per saltare, doppio clic per "
@@ -5085,6 +5085,18 @@ msgstr "Brano"
 #: src/ui/winamp/milkdrop.rs:87 src/ui/winamp/wmp.rs:291
 msgid "Full screen with lyrics"
 msgstr "Schermo intero con testo"
+
+#: src/ui/lyrics/settings_window.rs:834
+msgid "Show the queue when a song has no lyrics"
+msgstr "Mostra la coda quando un brano non ha testo"
+
+#: src/ui/lyrics/settings_window.rs:837
+msgid ""
+"In full screen, open Up Next in place of the lyrics. It closes again on the "
+"next song with lyrics."
+msgstr ""
+"A schermo intero, apre la coda al posto del testo. Si richiude al brano "
+"successivo con testo."
 
 #~ msgid "Timing and window"
 #~ msgstr "Sincronizzazione e finestra"

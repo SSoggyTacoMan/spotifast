@@ -306,7 +306,7 @@ msgstr "Lämna helskärm (Esc)"
 msgid "Full screen lyrics"
 msgstr "Låttext i helskärm"
 
-#: src/ui/player_bar.rs:957 src/ui/lyrics/mod.rs:2973
+#: src/ui/player_bar.rs:957 src/ui/lyrics/mod.rs:2973 src/ui/lyrics/mod.rs:3203
 msgid "Volume (%)"
 msgstr "Volym (%)"
 
@@ -543,7 +543,7 @@ msgstr "Radavstånd"
 msgid "Show credits"
 msgstr "Visa medverkande"
 
-#: src/ui/lyrics/mod.rs:472 src/ui/lyrics/settings_window.rs:836
+#: src/ui/lyrics/mod.rs:472 src/ui/lyrics/settings_window.rs:846
 msgid "All settings…"
 msgstr "Alla inställningar…"
 
@@ -638,7 +638,7 @@ msgstr[1] "{count} lyssnare per månad"
 msgid "Go to artist"
 msgstr "Gå till artist"
 
-#: src/ui/lyrics/mod.rs:1554 src/ui/lyrics/mod.rs:3237
+#: src/ui/lyrics/mod.rs:1554 src/ui/lyrics/mod.rs:3246
 msgid "Drag sideways to skip, double-click to play or pause"
 msgstr ""
 "Dra åt sidan för att hoppa över, dubbelklicka för att spela upp eller pausa"
@@ -672,7 +672,7 @@ msgstr "Systemets helskärm"
 msgid "Remove from Liked Songs"
 msgstr "Ta bort från Gillade låtar"
 
-#: src/ui/lyrics/mod.rs:3326
+#: src/ui/lyrics/mod.rs:3335
 msgid "Album cover: drag sideways to skip, double-click to play or pause"
 msgstr ""
 "Albumomslag: dra åt sidan för att hoppa över, dubbelklicka för att spela upp "
@@ -5028,6 +5028,18 @@ msgstr "Låt"
 #: src/ui/winamp/milkdrop.rs:87 src/ui/winamp/wmp.rs:291
 msgid "Full screen with lyrics"
 msgstr "Helskärm med låttext"
+
+#: src/ui/lyrics/settings_window.rs:834
+msgid "Show the queue when a song has no lyrics"
+msgstr "Visa kön när en låt saknar låttext"
+
+#: src/ui/lyrics/settings_window.rs:837
+msgid ""
+"In full screen, open Up Next in place of the lyrics. It closes again on the "
+"next song with lyrics."
+msgstr ""
+"I helskärm öppnas kön i stället för låttexten. Den stängs igen vid nästa låt "
+"med låttext."
 
 #~ msgid "Timing and window"
 #~ msgstr "Timing och fönster"

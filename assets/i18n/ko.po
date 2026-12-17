@@ -302,7 +302,7 @@ msgstr "전체 화면 종료 (Esc)"
 msgid "Full screen lyrics"
 msgstr "전체 화면 가사"
 
-#: src/ui/player_bar.rs:957 src/ui/lyrics/mod.rs:2973
+#: src/ui/player_bar.rs:957 src/ui/lyrics/mod.rs:2973 src/ui/lyrics/mod.rs:3203
 msgid "Volume (%)"
 msgstr "볼륨 (%)"
 
@@ -539,7 +539,7 @@ msgstr "줄 간격"
 msgid "Show credits"
 msgstr "크레딧 표시"
 
-#: src/ui/lyrics/mod.rs:472 src/ui/lyrics/settings_window.rs:836
+#: src/ui/lyrics/mod.rs:472 src/ui/lyrics/settings_window.rs:846
 msgid "All settings…"
 msgstr "모든 설정…"
 
@@ -633,7 +633,7 @@ msgstr[0] "월별 청취자 {count}명"
 msgid "Go to artist"
 msgstr "아티스트로 이동"
 
-#: src/ui/lyrics/mod.rs:1554 src/ui/lyrics/mod.rs:3237
+#: src/ui/lyrics/mod.rs:1554 src/ui/lyrics/mod.rs:3246
 msgid "Drag sideways to skip, double-click to play or pause"
 msgstr "옆으로 드래그하여 건너뛰기, 두 번 클릭하여 재생 또는 일시정지"
 
@@ -666,7 +666,7 @@ msgstr "시스템 전체 화면"
 msgid "Remove from Liked Songs"
 msgstr "좋아요 표시한 곡에서 삭제"
 
-#: src/ui/lyrics/mod.rs:3326
+#: src/ui/lyrics/mod.rs:3335
 msgid "Album cover: drag sideways to skip, double-click to play or pause"
 msgstr ""
 "앨범 커버: 옆으로 드래그하여 건너뛰기, 두 번 클릭하여 재생 또는 일시정지"
@@ -4975,6 +4975,18 @@ msgstr "곡"
 #: src/ui/winamp/milkdrop.rs:87 src/ui/winamp/wmp.rs:291
 msgid "Full screen with lyrics"
 msgstr "가사와 함께 전체 화면"
+
+#: src/ui/lyrics/settings_window.rs:834
+msgid "Show the queue when a song has no lyrics"
+msgstr "가사가 없는 곡에서는 재생목록 표시"
+
+#: src/ui/lyrics/settings_window.rs:837
+msgid ""
+"In full screen, open Up Next in place of the lyrics. It closes again on the "
+"next song with lyrics."
+msgstr ""
+"전체 화면에서 가사 대신 재생목록을 엽니다. 가사가 있는 다음 곡에서 다시 닫힙"
+"니다."
 
 #~ msgid "Timing and window"
 #~ msgstr "타이밍 및 창"

@@ -306,7 +306,7 @@ msgstr "Sair da tela cheia (Esc)"
 msgid "Full screen lyrics"
 msgstr "Letra em tela cheia"
 
-#: src/ui/player_bar.rs:957 src/ui/lyrics/mod.rs:2973
+#: src/ui/player_bar.rs:957 src/ui/lyrics/mod.rs:2973 src/ui/lyrics/mod.rs:3203
 msgid "Volume (%)"
 msgstr "Volume (%)"
 
@@ -546,7 +546,7 @@ msgstr "Espaçamento entre linhas"
 msgid "Show credits"
 msgstr "Mostrar créditos"
 
-#: src/ui/lyrics/mod.rs:472 src/ui/lyrics/settings_window.rs:836
+#: src/ui/lyrics/mod.rs:472 src/ui/lyrics/settings_window.rs:846
 msgid "All settings…"
 msgstr "Todas as configurações…"
 
@@ -641,7 +641,7 @@ msgstr[1] "{count} ouvintes mensais"
 msgid "Go to artist"
 msgstr "Ir para o artista"
 
-#: src/ui/lyrics/mod.rs:1554 src/ui/lyrics/mod.rs:3237
+#: src/ui/lyrics/mod.rs:1554 src/ui/lyrics/mod.rs:3246
 msgid "Drag sideways to skip, double-click to play or pause"
 msgstr ""
 "Arraste para o lado para avançar, clique duas vezes para tocar ou pausar"
@@ -675,7 +675,7 @@ msgstr "Tela cheia do sistema"
 msgid "Remove from Liked Songs"
 msgstr "Remover das Músicas Curtidas"
 
-#: src/ui/lyrics/mod.rs:3326
+#: src/ui/lyrics/mod.rs:3335
 msgid "Album cover: drag sideways to skip, double-click to play or pause"
 msgstr ""
 "Capa do álbum: arraste para o lado para avançar, clique duas vezes para "
@@ -5066,6 +5066,18 @@ msgstr "Música"
 #: src/ui/winamp/milkdrop.rs:87 src/ui/winamp/wmp.rs:291
 msgid "Full screen with lyrics"
 msgstr "Tela cheia com letra"
+
+#: src/ui/lyrics/settings_window.rs:834
+msgid "Show the queue when a song has no lyrics"
+msgstr "Mostrar a fila quando uma música não tiver letra"
+
+#: src/ui/lyrics/settings_window.rs:837
+msgid ""
+"In full screen, open Up Next in place of the lyrics. It closes again on the "
+"next song with lyrics."
+msgstr ""
+"Em tela cheia, abre a fila no lugar da letra. Ela fecha de novo na próxima "
+"música com letra."
 
 #~ msgid "Timing and window"
 #~ msgstr "Sincronização e janela"
