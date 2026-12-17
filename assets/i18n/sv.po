@@ -6,7 +6,7 @@ msgstr ""
 "Project-Id-Version: Spotifast\n"
 "Report-Msgid-Bugs-To: https://github.com/crmne/spotifast/issues/new?"
 "template=translation.yml\n"
-"POT-Creation-Date: 2026-12-17 17:36+0000\n"
+"POT-Creation-Date: 2026-12-17 18:33+0000\n"
 "PO-Revision-Date: 2026-09-09 13:30+0000\n"
 "Last-Translator: Spotifast contributors\n"
 "Language-Team: Swedish\n"
@@ -28,14 +28,14 @@ msgstr "Pausa {name}"
 msgid "Play {name}"
 msgstr "Spela {name}"
 
-#: src/ui/sidebar.rs:309 src/app.rs:4927 src/app.rs:29664
+#: src/ui/sidebar.rs:309 src/app.rs:4927 src/app.rs:29672
 #: src/ui/collection.rs:3284 src/ui/collection.rs:3513
 #: src/ui/search_dropdown.rs:322 src/ui/search_dropdown.rs:323
 msgid "Playlist"
 msgstr "Spellista"
 
 #: src/ui/sidebar.rs:319 src/ui/sidebar.rs:623 src/ui/friends.rs:323
-#: src/ui/widgets.rs:1359 src/app.rs:4901 src/app.rs:29669
+#: src/ui/widgets.rs:1359 src/app.rs:4901 src/app.rs:29677
 #: src/ui/collection.rs:3506 src/ui/home.rs:93 src/ui/keys.rs:368
 #: src/ui/winamp/playlist.rs:658
 msgid "Liked Songs"
@@ -1449,8 +1449,8 @@ msgid ""
 "system credential store is unavailable. Unlock or enable it to keep the key."
 msgstr ""
 "Soloist använder den här nyckeln tills du avslutar Spotifast, men kan inte "
-"spara den: systemets lagring för inloggningsuppgifter är inte tillgänglig. "
-"Lås upp eller aktivera den för att behålla nyckeln."
+"spara den: systemets lösenordslager är inte tillgängligt. Lås upp eller "
+"aktivera det för att behålla nyckeln."
 
 #: src/app.rs:4356
 #, rust-format
@@ -1515,7 +1515,7 @@ msgstr "Kunde inte öppna {folder}: {error}"
 #: src/app.rs:6321
 #, rust-format
 msgid "Added {skin} skin"
-msgstr "Skin {skin} tillagd"
+msgstr "Skinnet {skin} har lagts till"
 
 #: src/app.rs:6425
 msgid "Proxy applied. Restarting local playback."
@@ -1547,7 +1547,7 @@ msgid "Queue cleared"
 msgstr "Kön rensad"
 
 #. Translators: Keep {date} unchanged. It is a date in YYYY-MM-DD form.
-#: src/app.rs:8743 src/app.rs:29654
+#: src/app.rs:8743 src/app.rs:29662
 #, rust-format
 msgid "Queue {date}"
 msgstr "Kö {date}"
@@ -1910,7 +1910,7 @@ msgstr "Kunde inte ladda upp omslaget: {error}. Försök igen."
 
 #. Translators: Keep {track} unchanged. It is the name of the song,
 #. playlist, album, or artist the radio is based on, not translated.
-#: src/app.rs:29674 src/app/radio.rs:38
+#: src/app.rs:29682 src/app/radio.rs:38
 #, rust-format
 msgid "{track} Radio"
 msgstr "{track}-radio"
@@ -2324,7 +2324,7 @@ msgstr "Visualisering i spelarfältet"
 
 #: src/ui/settings.rs:1259
 msgid "Click player bar to change visualizer"
-msgstr "Klicka på uppspelningsfältet för att byta visualisering"
+msgstr "Klicka på spelarfältet för att byta visualisering"
 
 #: src/ui/settings.rs:1268
 msgid "Light mode theme"
@@ -2407,8 +2407,7 @@ msgstr ""
 
 #: src/ui/settings.rs:1364
 msgid "Allow clicks on empty player bar space to cycle the visualizer."
-msgstr ""
-"Tillåt klick på tomma ytor i uppspelningsfältet för att växla visualisering."
+msgstr "Tillåt klick på tomma ytor i spelarfältet för att växla visualisering."
 
 #: src/ui/settings.rs:1367 src/ui/settings.rs:2633
 msgid "Frame rate"
@@ -2611,7 +2610,7 @@ msgid ""
 "Use a Winamp or Windows Media Player skin. Press Cmd+Shift+M to return. Drop "
 "a skin on either window to add it."
 msgstr ""
-"Använd ett Winamp- eller Windows Media Player-skinn. Tryck Cmd+Skift+M för "
+"Använd ett Winamp- eller Windows Media Player-skinn. Tryck Cmd+Shift+M för "
 "att gå tillbaka. Släpp ett skinn på något av fönstren för att lägga till det."
 
 #: src/ui/settings.rs:2290 src/ui/settings.rs:2409
@@ -2623,7 +2622,7 @@ msgid ""
 "Windows Media Player .wmz skins. Find more in the Internet Archive's "
 "collection."
 msgstr ""
-"Windows Media Player-skal i .wmz-format. Hitta fler i Internet Archives "
+"Windows Media Player-skinn i .wmz-format. Hitta fler i Internet Archives "
 "samling."
 
 #: src/ui/settings.rs:2308
@@ -2656,11 +2655,11 @@ msgstr ""
 
 #: src/ui/settings.rs:2331
 msgid "Skins folder"
-msgstr "Mapp för skal"
+msgstr "Mapp för skinn"
 
 #: src/ui/settings.rs:2334
 msgid "Winamp and Windows Media Player skins are both kept here."
-msgstr "Både Winamp- och Windows Media Player-skal sparas här."
+msgstr "Både Winamp- och Windows Media Player-skinn sparas här."
 
 #: src/ui/settings.rs:2338 src/ui/winamp/mod.rs:1080
 msgid "Visualisation"
@@ -2697,7 +2696,7 @@ msgstr "Skin Museum"
 
 #: src/ui/settings.rs:2470
 msgid "Windows Media Player Skins Collection"
-msgstr "Windows Media Player-skalsamling"
+msgstr "Windows Media Player-skinnsamling"
 
 #: src/ui/settings.rs:2493
 #, rust-format
@@ -2936,7 +2935,7 @@ msgid ""
 "Downloads new releases in the background and installs them the next time "
 "Spotifast starts."
 msgstr ""
-"Laddar ner nya versioner i bakgrunden och installerar dem nästa gång "
+"Laddar ned nya versioner i bakgrunden och installerar dem nästa gång "
 "Spotifast startar."
 
 #: src/ui/settings.rs:3023 src/ui/show.rs:42
@@ -4766,7 +4765,7 @@ msgid ""
 "Installed from a DEB package. Download the new one, then install it with "
 "this command:"
 msgstr ""
-"Installerad från ett DEB-paket. Ladda ner det nya och installera det sedan "
+"Installerad från ett DEB-paket. Ladda ned det nya och installera det sedan "
 "med det här kommandot:"
 
 #. Translators: a command to copy follows.
@@ -4781,7 +4780,7 @@ msgid ""
 "Installed from a Flatpak bundle. Download the new one, then install it with "
 "this command:"
 msgstr ""
-"Installerad från ett Flatpak-paket. Ladda ner det nya och installera det "
+"Installerad från ett Flatpak-paket. Ladda ned det nya och installera det "
 "sedan med det här kommandot:"
 
 #: src/ui/winamp/equalizer.rs:59
@@ -4810,7 +4809,7 @@ msgstr "Rulla upp fönstret"
 
 #: src/ui/winamp/mod.rs:899
 msgid "Choose a skin"
-msgstr "Välj en skin"
+msgstr "Välj ett skinn"
 
 #: src/ui/winamp/mod.rs:905
 msgid "Big window"

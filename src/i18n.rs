@@ -378,13 +378,13 @@ mod tests {
     #[test]
     fn zero_one_and_many_songs_have_complete_localized_labels() {
         for (count, english, german) in [
-            (0, "Playlist • 0 songs", "Playlist • 0 Titel"),
-            (1, "Playlist • 1 song", "Playlist • 1 Titel"),
-            (2, "Playlist • 2 songs", "Playlist • 2 Titel"),
+            (0, "Playlist • 0 songs", "Playlist • 0 Songs"),
+            (1, "Playlist • 1 song", "Playlist • 1 Song"),
+            (2, "Playlist • 2 songs", "Playlist • 2 Songs"),
             (
                 100_000,
                 "Playlist • 100000 songs",
-                "Playlist • 100000 Titel",
+                "Playlist • 100000 Songs",
             ),
         ] {
             assert_eq!(Locale::English.liked_song_count(count), english);

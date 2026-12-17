@@ -6,7 +6,7 @@ msgstr ""
 "Project-Id-Version: Spotifast\n"
 "Report-Msgid-Bugs-To: https://github.com/crmne/spotifast/issues/new?"
 "template=translation.yml\n"
-"POT-Creation-Date: 2026-12-17 17:36+0000\n"
+"POT-Creation-Date: 2026-12-17 18:33+0000\n"
 "PO-Revision-Date: 2026-09-09 13:30+0000\n"
 "Last-Translator: Spotifast contributors\n"
 "Language-Team: Dutch\n"
@@ -28,14 +28,14 @@ msgstr "{name} pauzeren"
 msgid "Play {name}"
 msgstr "{name} afspelen"
 
-#: src/ui/sidebar.rs:309 src/app.rs:4927 src/app.rs:29664
+#: src/ui/sidebar.rs:309 src/app.rs:4927 src/app.rs:29672
 #: src/ui/collection.rs:3284 src/ui/collection.rs:3513
 #: src/ui/search_dropdown.rs:322 src/ui/search_dropdown.rs:323
 msgid "Playlist"
 msgstr "Playlist"
 
 #: src/ui/sidebar.rs:319 src/ui/sidebar.rs:623 src/ui/friends.rs:323
-#: src/ui/widgets.rs:1359 src/app.rs:4901 src/app.rs:29669
+#: src/ui/widgets.rs:1359 src/app.rs:4901 src/app.rs:29677
 #: src/ui/collection.rs:3506 src/ui/home.rs:93 src/ui/keys.rs:368
 #: src/ui/winamp/playlist.rs:658
 msgid "Liked Songs"
@@ -198,8 +198,8 @@ msgstr[1] "{count} nummers"
 #, rust-format
 msgid "{count} playlist"
 msgid_plural "{count} playlists"
-msgstr[0] "{count} afspeellijst"
-msgstr[1] "{count} afspeellijsten"
+msgstr[0] "{count} playlist"
+msgstr[1] "{count} playlists"
 
 #. Translators: Keep {count} exactly as written. It becomes the number of playlists a folder holds.
 #: src/i18n.rs:223
@@ -1561,7 +1561,7 @@ msgid "Queue cleared"
 msgstr "Wachtrij gewist"
 
 #. Translators: Keep {date} unchanged. It is a date in YYYY-MM-DD form.
-#: src/app.rs:8743 src/app.rs:29654
+#: src/app.rs:8743 src/app.rs:29662
 #, rust-format
 msgid "Queue {date}"
 msgstr "Wachtrij {date}"
@@ -1658,13 +1658,13 @@ msgstr "Kan je bibliotheek niet bijwerken: {error}"
 #: src/app.rs:10747
 #, rust-format
 msgid "Nothing on Spotify matches “{query}”"
-msgstr "Niets op Spotify komt overeen met ‘{query}’"
+msgstr "Niets op Spotify komt overeen met “{query}”"
 
 #. Translators: {query} is the words someone searched for; {error} is an error message.
 #: src/app.rs:10755
 #, rust-format
 msgid "Couldn't search for “{query}”: {error}"
-msgstr "Kan niet zoeken naar ‘{query}’: {error}"
+msgstr "Kan niet zoeken naar “{query}”: {error}"
 
 #. Translators: {error} is an error message.
 #: src/app.rs:11098
@@ -1928,7 +1928,7 @@ msgstr "Kan de cover niet uploaden: {error}. Probeer het opnieuw."
 
 #. Translators: Keep {track} unchanged. It is the name of the song,
 #. playlist, album, or artist the radio is based on, not translated.
-#: src/app.rs:29674 src/app/radio.rs:38
+#: src/app.rs:29682 src/app/radio.rs:38
 #, rust-format
 msgid "{track} Radio"
 msgstr "Radio op basis van {track}"
@@ -1946,7 +1946,7 @@ msgstr "Voorinstelling opslaan"
 #: src/ui/settings.rs:118
 #, rust-format
 msgid "Delete “{name}”"
-msgstr "‘{name}’ verwijderen"
+msgstr "“{name}” verwijderen"
 
 #: src/ui/settings.rs:445
 msgid ""
@@ -2347,7 +2347,7 @@ msgstr "Visualisatie in de spelerbalk"
 
 #: src/ui/settings.rs:1259
 msgid "Click player bar to change visualizer"
-msgstr "Klik op de afspeelbalk om de visualisatie te wijzigen"
+msgstr "Klik op de spelerbalk om de visualisatie te wijzigen"
 
 #: src/ui/settings.rs:1268
 msgid "Light mode theme"
@@ -2438,7 +2438,7 @@ msgstr ""
 #: src/ui/settings.rs:1364
 msgid "Allow clicks on empty player bar space to cycle the visualizer."
 msgstr ""
-"Sta toe dat klikken op lege ruimte in de afspeelbalk de visualisatie wisselt."
+"Sta toe dat klikken op lege ruimte in de spelerbalk de visualisatie wisselt."
 
 #: src/ui/settings.rs:1367 src/ui/settings.rs:2633
 msgid "Frame rate"
@@ -3056,16 +3056,16 @@ msgid ""
 "Starting in the menu bar needs Keep music playing when the window closes. "
 "Until then, the window opens."
 msgstr ""
-"Starten in de menubalk vereist ‘Muziek blijven afspelen als het venster "
-"sluit’. Tot die tijd opent het venster."
+"Starten in de menubalk vereist “Muziek blijven afspelen als het venster "
+"sluit”. Tot die tijd opent het venster."
 
 #: src/ui/settings.rs:3199
 msgid ""
 "Starting in the tray needs Keep music playing when the window closes. Until "
 "then, the window opens."
 msgstr ""
-"Starten in het systeemvak vereist ‘Muziek blijven afspelen als het venster "
-"sluit’. Tot die tijd opent het venster."
+"Starten in het systeemvak vereist “Muziek blijven afspelen als het venster "
+"sluit”. Tot die tijd opent het venster."
 
 #: src/ui/settings.rs:3205
 msgid "Open Spotifast when you log in, with its window or in the menu bar."
@@ -4512,7 +4512,7 @@ msgstr "Vooraf opslaan op Spotify"
 
 #: src/ui/prerelease.rs:290
 msgid "Track list preview"
-msgstr "Voorbeeld van de tracklijst"
+msgstr "Voorbeeld van de nummerlijst"
 
 #: src/ui/prerelease.rs:304
 msgctxt "column"
@@ -4602,8 +4602,7 @@ msgstr "Controleer de spelling of probeer minder woorden."
 #: src/ui/search.rs:111
 msgid "Connect to the internet to search songs, artists, and playlists."
 msgstr ""
-"Maak verbinding met internet om nummers, artiesten en afspeellijsten te "
-"zoeken."
+"Maak verbinding met internet om nummers, artiesten en playlists te zoeken."
 
 #: src/ui/search.rs:121 src/ui/winamp/playlist.rs:652
 msgid "Search Spotify"

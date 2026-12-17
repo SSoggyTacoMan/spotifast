@@ -6,7 +6,7 @@ msgstr ""
 "Project-Id-Version: Spotifast\n"
 "Report-Msgid-Bugs-To: https://github.com/crmne/spotifast/issues/new?"
 "template=translation.yml\n"
-"POT-Creation-Date: 2026-12-17 17:36+0000\n"
+"POT-Creation-Date: 2026-12-17 18:33+0000\n"
 "PO-Revision-Date: 2026-09-09 13:30+0000\n"
 "Last-Translator: Spotifast contributors\n"
 "Language-Team: Spanish\n"
@@ -28,14 +28,14 @@ msgstr "Pausar {name}"
 msgid "Play {name}"
 msgstr "Reproducir {name}"
 
-#: src/ui/sidebar.rs:309 src/app.rs:4927 src/app.rs:29664
+#: src/ui/sidebar.rs:309 src/app.rs:4927 src/app.rs:29672
 #: src/ui/collection.rs:3284 src/ui/collection.rs:3513
 #: src/ui/search_dropdown.rs:322 src/ui/search_dropdown.rs:323
 msgid "Playlist"
 msgstr "Playlist"
 
 #: src/ui/sidebar.rs:319 src/ui/sidebar.rs:623 src/ui/friends.rs:323
-#: src/ui/widgets.rs:1359 src/app.rs:4901 src/app.rs:29669
+#: src/ui/widgets.rs:1359 src/app.rs:4901 src/app.rs:29677
 #: src/ui/collection.rs:3506 src/ui/home.rs:93 src/ui/keys.rs:368
 #: src/ui/winamp/playlist.rs:658
 msgid "Liked Songs"
@@ -198,8 +198,8 @@ msgstr[1] "{count} canciones"
 #, rust-format
 msgid "{count} playlist"
 msgid_plural "{count} playlists"
-msgstr[0] "{count} lista de reproducción"
-msgstr[1] "{count} listas de reproducción"
+msgstr[0] "{count} playlist"
+msgstr[1] "{count} playlists"
 
 #. Translators: Keep {count} exactly as written. It becomes the number of playlists a folder holds.
 #: src/i18n.rs:223
@@ -1355,7 +1355,7 @@ msgstr "Restaurando los ajustes del proxy"
 
 #: src/app.rs:2175
 msgid "Couldn't change how Spotifast starts with your computer."
-msgstr "No se pudo cambiar cómo se inicia Spotifast con el ordenador."
+msgstr "No se pudo cambiar cómo se inicia Spotifast con la computadora."
 
 #: src/app.rs:2505 src/ui/soloist.rs:894
 msgid "Starting Soloist…"
@@ -1448,8 +1448,8 @@ msgid ""
 "Spotify's new Soloist build kept crashing on this computer, so Spotifast "
 "went back to the previous one."
 msgstr ""
-"La nueva compilación de Soloist de Spotify se cerraba una y otra vez en este "
-"ordenador, así que Spotifast ha vuelto a la anterior."
+"La nueva compilación de Soloist de Spotify se cerraba una y otra vez en esta "
+"computadora, así que Spotifast ha vuelto a la anterior."
 
 #: src/app.rs:4071
 msgid ""
@@ -1564,7 +1564,7 @@ msgid "Queue cleared"
 msgstr "Cola vaciada"
 
 #. Translators: Keep {date} unchanged. It is a date in YYYY-MM-DD form.
-#: src/app.rs:8743 src/app.rs:29654
+#: src/app.rs:8743 src/app.rs:29662
 #, rust-format
 msgid "Queue {date}"
 msgstr "Cola {date}"
@@ -1823,13 +1823,13 @@ msgstr "Historial de reproducción borrado"
 #: src/app.rs:15621
 #, rust-format
 msgid "Cleared {size} MB of artwork"
-msgstr "Se liberaron {size} MB de carátulas"
+msgstr "Se liberaron {size} MB de portadas"
 
 #. Translators: {error} is an error message.
 #: src/app.rs:15627
 #, rust-format
 msgid "Couldn't clear artwork: {error}"
-msgstr "No se pudieron borrar las carátulas: {error}"
+msgstr "No se pudieron borrar las portadas: {error}"
 
 #. Translators: {name} is the name of a visualizer preset pack.
 #: src/app.rs:15929
@@ -1840,7 +1840,7 @@ msgstr "Descargando los presets de {name}"
 #: src/app.rs:16015
 msgid "The update is installed. Restart your computer to finish it."
 msgstr ""
-"La actualización está instalada. Reinicia el ordenador para terminarla."
+"La actualización está instalada. Reinicia la computadora para terminarla."
 
 #: src/app.rs:17315
 msgid "Couldn't start playback"
@@ -1933,7 +1933,7 @@ msgstr "No se pudo subir la portada: {error}. Vuelve a intentarlo."
 
 #. Translators: Keep {track} unchanged. It is the name of the song,
 #. playlist, album, or artist the radio is based on, not translated.
-#: src/app.rs:29674 src/app/radio.rs:38
+#: src/app.rs:29682 src/app/radio.rs:38
 #, rust-format
 msgid "{track} Radio"
 msgstr "Radio de {track}"
@@ -1957,8 +1957,8 @@ msgstr "Eliminar “{name}”"
 msgid ""
 "Play the local files your playlists list from a folder on this computer."
 msgstr ""
-"Reproduce los archivos locales de tus playlists desde una carpeta de este "
-"ordenador."
+"Reproduce los archivos locales de tus playlists desde una carpeta de esta "
+"computadora."
 
 #. Translators: {count} is a number of songs, {folder} a folder on this computer.
 #: src/ui/settings.rs:454
@@ -2165,7 +2165,7 @@ msgstr "Mostrar en el Dock"
 
 #: src/ui/settings.rs:809
 msgid "Start with your computer"
-msgstr "Iniciar con el ordenador"
+msgstr "Iniciar con la computadora"
 
 #. Translators: {status} is a playback state such as Ready or Not set up.
 #: src/ui/settings.rs:823
@@ -2326,7 +2326,7 @@ msgstr "Abrir la carpeta de temas"
 
 #: src/ui/settings.rs:1252
 msgid "Colour from album art"
-msgstr "Color de la carátula"
+msgstr "Color de la portada"
 
 #: src/ui/settings.rs:1253
 msgid "Compact library sidebar"
@@ -2360,7 +2360,7 @@ msgstr "Tema del modo claro"
 msgid ""
 "Used while your computer is in light mode. Only light themes are listed."
 msgstr ""
-"Se usa mientras tu ordenador está en modo claro. Solo se muestran temas "
+"Se usa mientras tu computadora está en modo claro. Solo se muestran temas "
 "claros."
 
 #: src/ui/settings.rs:1275
@@ -2370,7 +2370,7 @@ msgstr "Tema del modo oscuro"
 #: src/ui/settings.rs:1278
 msgid "Used while your computer is in dark mode. Only dark themes are listed."
 msgstr ""
-"Se usa mientras tu ordenador está en modo oscuro. Solo se muestran temas "
+"Se usa mientras tu computadora está en modo oscuro. Solo se muestran temas "
 "oscuros."
 
 #: src/ui/settings.rs:1295
@@ -2395,16 +2395,16 @@ msgstr ""
 #: src/ui/settings.rs:1314
 msgid "Use the current cover's colour on pages and the player bar."
 msgstr ""
-"Usa el color de la carátula actual en las páginas y en la barra del "
-"reproductor."
+"Usa el color de la portada actual en las páginas y en la barra de "
+"reproducción."
 
 #: src/ui/settings.rs:1319
 msgid "Show names without covers in the sidebar."
-msgstr "Muestra los nombres sin carátulas en la barra lateral."
+msgstr "Muestra los nombres sin portadas en la barra lateral."
 
 #: src/ui/settings.rs:1323
 msgid "Show each track on one line without a cover."
-msgstr "Muestra cada canción en una línea, sin carátula."
+msgstr "Muestra cada canción en una línea, sin portada."
 
 #: src/ui/settings.rs:1326
 msgid "Interface zoom"
@@ -2551,7 +2551,7 @@ msgid ""
 "fullscreen. The track ID is sent to Spicy Lyrics' Canvas service."
 msgstr ""
 "Reproducir el Canvas de la canción detrás de la letra, en la columna Sonando "
-"ahora y en pantalla completa. El ID de la pista se envía al servicio de "
+"ahora y en pantalla completa. El ID de la canción se envía al servicio de "
 "Canvas de Spicy Lyrics."
 
 #: src/ui/settings.rs:2112
@@ -2572,8 +2572,8 @@ msgid ""
 "is not found, Spotifast automatically falls back to Spotify and LRCLIB."
 msgstr ""
 "Ofrece letras sincronizadas por palabra con una sincronización detallada. Si "
-"no hay clave o no se encuentra una pista, Spotifast recurre automáticamente "
-"a Spotify y LRCLIB."
+"no hay clave o no se encuentra una canción, Spotifast recurre "
+"automáticamente a Spotify y LRCLIB."
 
 #: src/ui/settings.rs:2159
 msgid "Proxy"
@@ -2703,7 +2703,7 @@ msgstr "Carpeta de skins"
 
 #: src/ui/settings.rs:2334
 msgid "Winamp and Windows Media Player skins are both kept here."
-msgstr "Aquí se guardan los skins de Winamp y de Windows Media Player."
+msgstr "Aquí se guardan las skins de Winamp y de Windows Media Player."
 
 #: src/ui/settings.rs:2338 src/ui/winamp/mod.rs:1080
 msgid "Visualisation"
@@ -2883,8 +2883,8 @@ msgid ""
 "A ten-band equalizer for playback on this computer. It does not affect other "
 "devices."
 msgstr ""
-"Un ecualizador de diez bandas para la reproducción en este equipo. No afecta "
-"a otros dispositivos."
+"Un ecualizador de diez bandas para la reproducción en esta computadora. No "
+"afecta a otros dispositivos."
 
 #. Translators: a search keyword for the equalizer's preamplifier slider.
 #: src/ui/settings.rs:2781
@@ -2908,7 +2908,7 @@ msgstr "Almacenamiento"
 
 #: src/ui/settings.rs:2885
 msgid "Artwork cache"
-msgstr "Caché de carátulas"
+msgstr "Caché de portadas"
 
 #. Translators: {folder} is the path of a cache folder.
 #: src/ui/settings.rs:2887 src/ui/settings.rs:2893
@@ -2939,7 +2939,7 @@ msgstr ""
 
 #: src/ui/settings.rs:2921 src/ui/settings.rs:3029
 msgid "Checking…"
-msgstr "Buscando…"
+msgstr "Comprobando…"
 
 #: src/ui/settings.rs:2923 src/ui/collection.rs:1253 src/ui/collection.rs:1285
 msgid "Unavailable"
@@ -2947,7 +2947,7 @@ msgstr "No disponible"
 
 #: src/ui/settings.rs:2933
 msgid "Clear artwork"
-msgstr "Borrar carátulas"
+msgstr "Borrar portadas"
 
 #: src/ui/settings.rs:2943
 msgid "Clearing…"
@@ -3475,8 +3475,9 @@ msgid ""
 "Spotify's current Soloist build keeps crashing on this computer. Use the "
 "built-in player until Spotify publishes a new one."
 msgstr ""
-"La compilación actual de Soloist de Spotify se cierra una y otra vez en este "
-"ordenador. Usa el reproductor integrado hasta que Spotify publique una nueva."
+"La compilación actual de Soloist de Spotify se cierra una y otra vez en esta "
+"computadora. Usa el reproductor integrado hasta que Spotify publique una "
+"nueva."
 
 #: src/api/models.rs:321
 msgid "Single"
@@ -3883,7 +3884,7 @@ msgstr "Salida de audio"
 
 #: src/ui/devices.rs:366
 msgid "Couldn't list this computer's audio outputs."
-msgstr "No se pudieron listar las salidas de audio de este ordenador."
+msgstr "No se pudieron listar las salidas de audio de esta computadora."
 
 #: src/ui/devices.rs:370
 msgid "Finding audio outputs…"
@@ -3896,7 +3897,7 @@ msgstr ""
 
 #: src/ui/devices.rs:537
 msgid "This computer"
-msgstr "Este equipo"
+msgstr "Esta computadora"
 
 #: src/ui/devices.rs:580
 msgid "Listening on this device"

@@ -6,7 +6,7 @@ msgstr ""
 "Project-Id-Version: Spotifast\n"
 "Report-Msgid-Bugs-To: https://github.com/crmne/spotifast/issues/new?"
 "template=translation.yml\n"
-"POT-Creation-Date: 2026-12-17 17:36+0000\n"
+"POT-Creation-Date: 2026-12-17 18:33+0000\n"
 "PO-Revision-Date: 2026-09-09 13:30+0000\n"
 "Last-Translator: Spotifast contributors\n"
 "Language-Team: Traditional Chinese\n"
@@ -28,14 +28,14 @@ msgstr "暫停 {name}"
 msgid "Play {name}"
 msgstr "播放 {name}"
 
-#: src/ui/sidebar.rs:309 src/app.rs:4927 src/app.rs:29664
+#: src/ui/sidebar.rs:309 src/app.rs:4927 src/app.rs:29672
 #: src/ui/collection.rs:3284 src/ui/collection.rs:3513
 #: src/ui/search_dropdown.rs:322 src/ui/search_dropdown.rs:323
 msgid "Playlist"
 msgstr "播放清單"
 
 #: src/ui/sidebar.rs:319 src/ui/sidebar.rs:623 src/ui/friends.rs:323
-#: src/ui/widgets.rs:1359 src/app.rs:4901 src/app.rs:29669
+#: src/ui/widgets.rs:1359 src/app.rs:4901 src/app.rs:29677
 #: src/ui/collection.rs:3506 src/ui/home.rs:93 src/ui/keys.rs:368
 #: src/ui/winamp/playlist.rs:658
 msgid "Liked Songs"
@@ -68,7 +68,7 @@ msgstr "Spotify 自訂順序"
 
 #: src/ui/sidebar.rs:672
 msgid "Open Your Library"
-msgstr "打開你的音樂庫"
+msgstr "開啟你的音樂庫"
 
 #: src/ui/sidebar.rs:680 src/ui/sidebar.rs:1277
 msgid "Create a playlist"
@@ -614,7 +614,7 @@ msgstr "接下來播放"
 
 #: src/ui/lyrics/mod.rs:1258
 msgid "Open queue"
-msgstr "打開待播清單"
+msgstr "開啟待播清單"
 
 #: src/ui/lyrics/mod.rs:1268 src/ui/lyrics/mod.rs:2569
 #, rust-format
@@ -1091,7 +1091,7 @@ msgstr "歌詞來自 {provider}，經由 {source}"
 
 #: src/ui/friends.rs:114
 msgid "Connect Spotify to see listening activity."
-msgstr "連接 Spotify 以查看聆聽動態。"
+msgstr "連接 Spotify 以查看收聽動態。"
 
 #: src/ui/friends.rs:144
 msgid "No listening activity"
@@ -1421,8 +1421,8 @@ msgid ""
 "Soloist will use this key until Spotifast quits, but can't save it: the "
 "system credential store is unavailable. Unlock or enable it to keep the key."
 msgstr ""
-"在結束 Spotifast 之前，Soloist 會使用此金鑰，但無法儲存它：系統憑證儲存區無法"
-"使用。請解鎖或啟用它以保留金鑰。"
+"在結束 Spotifast 之前，Soloist 會使用此金鑰，但無法儲存它：系統的認證存放區無"
+"法使用。請解鎖或啟用它以保留金鑰。"
 
 #: src/app.rs:4356
 #, rust-format
@@ -1514,7 +1514,7 @@ msgid "Queue cleared"
 msgstr "已清除待播清單"
 
 #. Translators: Keep {date} unchanged. It is a date in YYYY-MM-DD form.
-#: src/app.rs:8743 src/app.rs:29654
+#: src/app.rs:8743 src/app.rs:29662
 #, rust-format
 msgid "Queue {date}"
 msgstr "待播清單 {date}"
@@ -1863,7 +1863,7 @@ msgstr "無法上傳封面：{error}。請再試一次。"
 
 #. Translators: Keep {track} unchanged. It is the name of the song,
 #. playlist, album, or artist the radio is based on, not translated.
-#: src/app.rs:29674 src/app/radio.rs:38
+#: src/app.rs:29682 src/app/radio.rs:38
 #, rust-format
 msgid "{track} Radio"
 msgstr "{track} 電台"
@@ -2133,7 +2133,7 @@ msgstr "Spotifast 會隱藏到系統匣。可從系統匣選單或按 Ctrl+Q 結
 #: src/ui/settings.rs:856
 msgid ""
 "Spotifast hides to the menu bar. Quit from its menu-bar icon or with Cmd+Q."
-msgstr "Spotifast 會隱藏到選單列。可從選單列圖像或按 Cmd+Q 結束。"
+msgstr "Spotifast 會隱藏到選單列。可從選單列圖示或按 Cmd+Q 結束。"
 
 #: src/ui/settings.rs:862
 msgid "Output buffer"
@@ -2155,7 +2155,7 @@ msgstr "已套用播放設定"
 
 #: src/ui/settings.rs:876 src/ui/settings.rs:1123
 msgid "MacBook notch widget"
-msgstr "MacBook瀏海小工具"
+msgstr "MacBook 瀏海小工具"
 
 #: src/ui/settings.rs:879
 msgid "Show interactive Now Playing widget when hovering over the notch."
@@ -2170,7 +2170,7 @@ msgid ""
 "When off, Spotifast lives in the menu bar and leaves Cmd+Tab. Open it from "
 "its menu-bar icon."
 msgstr ""
-"關閉後，Spotifast 只會留在選單列，也不會出現在 Cmd+Tab 中。請從選單列圖像打開"
+"關閉後，Spotifast 只會留在選單列，也不會出現在 Cmd+Tab 中。請從選單列圖示開啟"
 "它。"
 
 #: src/ui/settings.rs:894
@@ -2266,7 +2266,7 @@ msgstr "播放列視覺效果"
 
 #: src/ui/settings.rs:1259
 msgid "Click player bar to change visualizer"
-msgstr "點擊播放列切換視覺化效果"
+msgstr "點擊播放列切換視覺效果"
 
 #: src/ui/settings.rs:1268
 msgid "Light mode theme"
@@ -2346,7 +2346,7 @@ msgstr "歌曲在本機播放時，在播放列控制項後方顯示它的律動
 
 #: src/ui/settings.rs:1364
 msgid "Allow clicks on empty player bar space to cycle the visualizer."
-msgstr "允許點擊播放列的空白區域來切換視覺化效果。"
+msgstr "允許點擊播放列的空白區域來切換視覺效果。"
 
 #: src/ui/settings.rs:1367 src/ui/settings.rs:2633
 msgid "Frame rate"
@@ -2357,8 +2357,8 @@ msgid ""
 "How often the player bar and mini player visualizers draw. Lower rates use "
 "fewer resources. MilkDrop has its own."
 msgstr ""
-"播放列和迷你播放器視覺化效果的繪製頻率。影格速率越低，使用的資源越少。"
-"MilkDrop 有獨立的設定。"
+"播放列和迷你播放器視覺效果的繪製頻率。影格速率越低，使用的資源越少。MilkDrop "
+"有獨立的設定。"
 
 #: src/ui/settings.rs:1521
 msgid "Spectrum"
@@ -2964,7 +2964,7 @@ msgstr "用 Spotify Soloist 聆聽"
 msgid ""
 "Spotify's own player, running on this computer. Spotifast sets it up and "
 "keeps it updated."
-msgstr "Spotify 官方播放器，在這部電腦上執行。Spotifast 負責設定和更新。"
+msgstr "Spotify 官方播放器，在這台電腦上執行。Spotifast 負責設定和更新。"
 
 #: src/ui/soloist.rs:326
 msgid "Get your personal key from Spotify."
@@ -3037,7 +3037,7 @@ msgstr "正在下載 Soloist"
 
 #: src/ui/soloist.rs:494 src/ui/soloist.rs:789
 msgid "Directly from Spotify, to this computer."
-msgstr "直接從 Spotify 下載到這部電腦。"
+msgstr "直接從 Spotify 下載到這台電腦。"
 
 #. Translators: {received} and {total} are numbers of megabytes.
 #. Translators: {received} and {total} are sizes in megabytes, such as 12.5.
@@ -3079,7 +3079,7 @@ msgid ""
 "Phones and the web player may not list it until it has been chosen once. "
 "Start with the desktop app, on this computer."
 msgstr ""
-"手機和網頁播放器可能要在選擇過一次後才會顯示它。請先從這部電腦上的桌面應用程"
+"手機和網頁播放器可能要在選擇過一次後才會顯示它。請先從這台電腦上的桌面應用程"
 "式開始。"
 
 #: src/ui/soloist.rs:625
@@ -3115,7 +3115,7 @@ msgstr "可以開始聆聽了"
 
 #: src/ui/soloist.rs:683
 msgid "Soloist will play your music on this computer."
-msgstr "Soloist 將在這部電腦上播放你的音樂。"
+msgstr "Soloist 將在這台電腦上播放你的音樂。"
 
 #: src/ui/soloist.rs:686
 msgid "Start listening"
@@ -3163,7 +3163,7 @@ msgstr "Soloist 需要重新連線"
 
 #: src/ui/soloist.rs:801
 msgid "Spotify signed it out on this computer. Choose it once more in Spotify."
-msgstr "Spotify 已在這部電腦上將其登出。請在 Spotify 中再選擇一次。"
+msgstr "Spotify 已在這台電腦上將其登出。請在 Spotify 中再選擇一次。"
 
 #: src/ui/soloist.rs:807
 msgid "Spotify hasn't listed Soloist yet"
@@ -3176,7 +3176,7 @@ msgstr "Soloist 正在執行。在 Spotify 應用程式中用它播放一首歌�
 
 #: src/ui/soloist.rs:840
 msgid "Spotify's own player, running on this computer. Requires Premium."
-msgstr "Spotify 官方播放器，在這部電腦上執行。需要 Premium。"
+msgstr "Spotify 官方播放器，在這台電腦上執行。需要 Premium。"
 
 #: src/ui/soloist.rs:847
 msgid "Status"
@@ -3201,7 +3201,7 @@ msgstr "Spotify 存取權限"
 
 #: src/ui/soloist.rs:872
 msgid "Made for you, listening activity and Spotify lyrics."
-msgstr "專為你打造、聆聽動態和 Spotify 歌詞。"
+msgstr "專為你打造、收聽動態和 Spotify 歌詞。"
 
 #: src/ui/soloist.rs:877
 msgid "Turn off Soloist"
@@ -3213,7 +3213,7 @@ msgstr "返回內建播放器。你的金鑰仍會保留。"
 
 #: src/ui/soloist.rs:891
 msgid "Ready on this computer."
-msgstr "已在這部電腦上就緒。"
+msgstr "已在這台電腦上就緒。"
 
 #: src/ui/soloist.rs:896
 msgid "Downloading Soloist…"
@@ -3281,7 +3281,7 @@ msgstr "Spotifast 無法下載 Soloist。請檢查連線後再試一次。"
 msgid ""
 "Soloist stopped while starting. Check your key and this computer's audio "
 "service."
-msgstr "Soloist 在啟動時停止。請檢查金鑰和這部電腦的音訊服務。"
+msgstr "Soloist 在啟動時停止。請檢查金鑰和這台電腦的音訊服務。"
 
 #: src/soloist/mod.rs:98
 msgid "Soloist took too long to start."
@@ -3302,14 +3302,14 @@ msgstr "Soloist 失去了音訊輸出。"
 #: src/soloist/mod.rs:104
 msgid ""
 "This Soloist build has expired, and Spotify hasn't published a new one yet."
-msgstr "此 Soloist 版本已過期，Spotify 尚未發佈新版本。"
+msgstr "此 Soloist 版本已過期，Spotify 尚未發布新版本。"
 
 #: src/soloist/mod.rs:108
 msgid ""
 "Spotify's current Soloist build keeps crashing on this computer. Use the "
 "built-in player until Spotify publishes a new one."
 msgstr ""
-"Spotify 目前的 Soloist 版本在這台電腦上反覆當機。在 Spotify 發佈新版本之前，"
+"Spotify 目前的 Soloist 版本在這台電腦上反覆當機。在 Spotify 發布新版本之前，"
 "請使用內建播放器。"
 
 #: src/api/models.rs:321
@@ -3348,15 +3348,15 @@ msgstr "過去一年"
 
 #: src/model.rs:664
 msgid "Calculated from your listening over approximately the last 4 weeks."
-msgstr "根據你大約最近 4 週的收聽記錄計算。"
+msgstr "根據你大約最近 4 週的收聽紀錄計算。"
 
 #: src/model.rs:668
 msgid "Calculated from your listening over approximately the last 6 months."
-msgstr "根據你大約最近 6 個月的收聽記錄計算。"
+msgstr "根據你大約最近 6 個月的收聽紀錄計算。"
 
 #: src/model.rs:672
 msgid "Calculated from several years of listening history."
-msgstr "根據你多年的收聽記錄計算。"
+msgstr "根據你多年的收聽紀錄計算。"
 
 #: src/model.rs:807 src/model.rs:963
 msgctxt "filter"
@@ -3712,7 +3712,7 @@ msgstr "找不到裝置。請在其他裝置上開啟 Spotify，然後重新整�
 
 #: src/ui/devices.rs:537
 msgid "This computer"
-msgstr "這部電腦"
+msgstr "這台電腦"
 
 #: src/ui/devices.rs:580
 msgid "Listening on this device"
@@ -3984,7 +3984,7 @@ msgstr "顯示歌詞"
 
 #: src/ui/keys.rs:307
 msgid "MilkDrop backdrop: next or previous preset"
-msgstr "MilkDrop 背景：下一個或上一個預設"
+msgstr "MilkDrop 背景：下一個或上一個預設集"
 
 #: src/ui/keys.rs:309
 msgid "Lyrics: leave full screen"

@@ -56,6 +56,41 @@ are kept as provided, as are lyric lines and failure details. Generated queue
 playlist names translate the surrounding words while retaining the song title
 or the date in `YYYY-MM-DD` form.
 
+## Glossary
+
+Keep these names as they are in every language: Spotifast, Spotify, Spotify Premium,
+Spicy Lyrics, Canvas, DJ, Soloist, librespot, LRCLIB, Musixmatch, Apple Music, NowBar,
+Kawarp, Spring, Bloom, MilkDrop, Winamp and Windows Media Player. Follow the official
+Spotify client's wording for Spotify's own features where it has one, even when it looks
+surprising (Spotify's Korean client calls the play queue 재생목록). Address the reader the
+way the rest of the catalogue does, and keep to that register in every message.
+
+The catalogues use these words for the terms that recur most. Use the same word for the
+same meaning, so a setting, its tooltip and its menu item read alike.
+
+| Language | Lyrics | Queue | Up next | Now playing | Playlist | Liked Songs | Settings | Reset |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Spanish | Letra | Cola | A continuación | Sonando ahora | Playlist | Canciones favoritas | Ajustes | Restablecer |
+| German | Songtext | Warteschlange | Als Nächstes | Aktuelle Wiedergabe | Playlist | Lieblingssongs | Einstellungen | Zurücksetzen |
+| Dutch | Songtekst | Wachtrij | Hierna | Wordt afgespeeld | Playlist | Gelikete nummers | Instellingen | Herstellen |
+| Portuguese (Brazil) | Letra | Fila | A seguir | Tocando agora | Playlist | Músicas Curtidas | Configurações | Redefinir |
+| Portuguese (Portugal) | Letra | Fila | A seguir | A reproduzir | Playlist | Músicas de que gostas | Definições | Repor |
+| French | Paroles | File d’attente | À suivre | En cours de lecture | Playlist | Titres likés | Paramètres | Réinitialiser |
+| Swedish | Låttext | Kö | Härnäst | Spelas nu | Spellista | Gillade låtar | Inställningar | Återställ |
+| Polish | Tekst | Kolejka | Następne | Teraz odtwarzane | Playlista | Polubione utwory | Ustawienia | Resetuj |
+| Russian | Текст песни | Очередь | Далее | Сейчас играет | Плейлист | Любимые треки | Настройки | Сбросить |
+| Italian | Testo | Coda | A seguire | In riproduzione | Playlist | Brani che ti piacciono | Impostazioni | Ripristina |
+| Japanese | 歌詞 | 再生待ちリスト | 次に再生 | 再生中 | プレイリスト | お気に入りの曲 | 設定 | リセット |
+| Korean | 가사 | 재생목록 | 다음 곡 | 지금 재생 중 | 플레이리스트 | 좋아요 표시한 곡 | 설정 | 초기화 |
+| Chinese (Simplified) | 歌词 | 播放队列 | 接下来播放 | 正在播放 | 歌单 | 已点赞的歌曲 | 设置 | 重置 |
+| Chinese (Traditional) | 歌詞 | 待播清單 | 接下來播放 | 正在播放 | 播放清單 | 已按讚的歌曲 | 設定 | 重設 |
+| Turkish | Şarkı Sözleri | Sıra | Sıradaki | Şu an çalıyor | Çalma listesi | Beğenilenler | Ayarlar | Sıfırla |
+| Ukrainian | Текст пісні | Черга | Далі | Відтворюється | Плейліст | Пісні, що сподобалися | Налаштування | Скинути |
+
+"Next up", the column beside the Lyrics view, and "Playing next", the queue's heading, are
+separate messages from "Up next"; several catalogues give them different words on purpose,
+so the queue never shows two identical headings.
+
 ## Edit and preview
 
 The repository's `assets/i18n/spotifast.pot` is the English source template.

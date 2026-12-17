@@ -6,7 +6,7 @@ msgstr ""
 "Project-Id-Version: Spotifast\n"
 "Report-Msgid-Bugs-To: https://github.com/crmne/spotifast/issues/new?"
 "template=translation.yml\n"
-"POT-Creation-Date: 2026-12-17 17:36+0000\n"
+"POT-Creation-Date: 2026-12-17 18:33+0000\n"
 "PO-Revision-Date: 2026-09-09 13:30+0000\n"
 "Last-Translator: Spotifast contributors\n"
 "Language-Team: Polish\n"
@@ -29,14 +29,14 @@ msgstr "Wstrzymaj {name}"
 msgid "Play {name}"
 msgstr "Odtwórz {name}"
 
-#: src/ui/sidebar.rs:309 src/app.rs:4927 src/app.rs:29664
+#: src/ui/sidebar.rs:309 src/app.rs:4927 src/app.rs:29672
 #: src/ui/collection.rs:3284 src/ui/collection.rs:3513
 #: src/ui/search_dropdown.rs:322 src/ui/search_dropdown.rs:323
 msgid "Playlist"
 msgstr "Playlista"
 
 #: src/ui/sidebar.rs:319 src/ui/sidebar.rs:623 src/ui/friends.rs:323
-#: src/ui/widgets.rs:1359 src/app.rs:4901 src/app.rs:29669
+#: src/ui/widgets.rs:1359 src/app.rs:4901 src/app.rs:29677
 #: src/ui/collection.rs:3506 src/ui/home.rs:93 src/ui/keys.rs:368
 #: src/ui/winamp/playlist.rs:658
 msgid "Liked Songs"
@@ -1467,8 +1467,8 @@ msgid ""
 "system credential store is unavailable. Unlock or enable it to keep the key."
 msgstr ""
 "Soloist będzie używać tego klucza do zamknięcia Spotifast, ale nie może go "
-"zapisać: systemowy magazyn danych logowania jest niedostępny. Odblokuj go "
-"lub włącz, aby zachować klucz."
+"zapisać: systemowy magazyn poświadczeń jest niedostępny. Odblokuj go lub "
+"włącz, aby zachować klucz."
 
 #: src/app.rs:4356
 #, rust-format
@@ -1565,7 +1565,7 @@ msgid "Queue cleared"
 msgstr "Kolejka wyczyszczona"
 
 #. Translators: Keep {date} unchanged. It is a date in YYYY-MM-DD form.
-#: src/app.rs:8743 src/app.rs:29654
+#: src/app.rs:8743 src/app.rs:29662
 #, rust-format
 msgid "Queue {date}"
 msgstr "Kolejka {date}"
@@ -1931,7 +1931,7 @@ msgstr "Nie udało się przesłać okładki: {error}. Spróbuj ponownie."
 
 #. Translators: Keep {track} unchanged. It is the name of the song,
 #. playlist, album, or artist the radio is based on, not translated.
-#: src/app.rs:29674 src/app/radio.rs:38
+#: src/app.rs:29682 src/app/radio.rs:38
 #, rust-format
 msgid "{track} Radio"
 msgstr "Radio utworu {track}"
@@ -2193,7 +2193,7 @@ msgstr "Utrzymuje głośne i ciche utwory na podobnym poziomie."
 
 #: src/ui/settings.rs:840
 msgid "Keep playing similar songs when your music ends."
-msgstr "Odtwarzaj podobne utwory, gdy skończy się Twoja muzyka."
+msgstr "Odtwarza podobne utwory, gdy skończy się Twoja muzyka."
 
 #: src/ui/settings.rs:844
 msgid "Play tracks without silence between them."
@@ -2348,7 +2348,7 @@ msgstr "Wizualizacja na pasku odtwarzacza"
 
 #: src/ui/settings.rs:1259
 msgid "Click player bar to change visualizer"
-msgstr "Kliknij pasek odtwarzania, aby zmienić wizualizację"
+msgstr "Kliknij pasek odtwarzacza, aby zmienić wizualizację"
 
 #: src/ui/settings.rs:1268
 msgid "Light mode theme"
@@ -2441,7 +2441,7 @@ msgstr ""
 msgid "Allow clicks on empty player bar space to cycle the visualizer."
 msgstr ""
 "Zezwalaj na przełączanie wizualizacji kliknięciem pustego miejsca na pasku "
-"odtwarzania."
+"odtwarzacza."
 
 #: src/ui/settings.rs:1367 src/ui/settings.rs:2633
 msgid "Frame rate"
@@ -4633,7 +4633,7 @@ msgstr "Album • {artists}"
 #. Translators: Precedes the song's artist names, which follow as links.
 #: src/ui/search.rs:384
 msgid "Song • "
-msgstr "Utwór •"
+msgstr "Utwór • "
 
 #: src/ui/show.rs:57
 msgid "All episodes"

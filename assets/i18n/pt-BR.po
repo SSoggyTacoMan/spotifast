@@ -6,7 +6,7 @@ msgstr ""
 "Project-Id-Version: Spotifast\n"
 "Report-Msgid-Bugs-To: https://github.com/crmne/spotifast/issues/new?"
 "template=translation.yml\n"
-"POT-Creation-Date: 2026-12-17 17:36+0000\n"
+"POT-Creation-Date: 2026-12-17 18:33+0000\n"
 "PO-Revision-Date: 2026-09-23 20:00+0000\n"
 "Last-Translator: Spotifast contributors\n"
 "Language-Team: Brazilian Portuguese\n"
@@ -28,14 +28,14 @@ msgstr "Pausar {name}"
 msgid "Play {name}"
 msgstr "Reproduzir {name}"
 
-#: src/ui/sidebar.rs:309 src/app.rs:4927 src/app.rs:29664
+#: src/ui/sidebar.rs:309 src/app.rs:4927 src/app.rs:29672
 #: src/ui/collection.rs:3284 src/ui/collection.rs:3513
 #: src/ui/search_dropdown.rs:322 src/ui/search_dropdown.rs:323
 msgid "Playlist"
 msgstr "Playlist"
 
 #: src/ui/sidebar.rs:319 src/ui/sidebar.rs:623 src/ui/friends.rs:323
-#: src/ui/widgets.rs:1359 src/app.rs:4901 src/app.rs:29669
+#: src/ui/widgets.rs:1359 src/app.rs:4901 src/app.rs:29677
 #: src/ui/collection.rs:3506 src/ui/home.rs:93 src/ui/keys.rs:368
 #: src/ui/winamp/playlist.rs:658
 msgid "Liked Songs"
@@ -338,7 +338,7 @@ msgstr "Letra"
 
 #: src/ui/player_bar.rs:1105 src/ui/friends.rs:64
 msgid "Listening activity"
-msgstr "Atividade de audição"
+msgstr "Atividade de escuta"
 
 #: src/ui/player_bar.rs:1165
 msgid "Format"
@@ -1123,7 +1123,7 @@ msgstr "Conecte o Spotify para ver a atividade de escuta."
 
 #: src/ui/friends.rs:144
 msgid "No listening activity"
-msgstr "Nenhuma atividade de audição"
+msgstr "Nenhuma atividade de escuta"
 
 #: src/ui/friends.rs:147
 msgid "What the people you follow play on Spotify shows here."
@@ -1132,7 +1132,7 @@ msgstr "O que as pessoas que você segue ouvem no Spotify aparece aqui."
 #: src/ui/friends.rs:229
 #, rust-format
 msgid "Play {song}"
-msgstr "Tocar {song}"
+msgstr "Reproduzir {song}"
 
 #: src/ui/friends.rs:258
 msgid "Listening now"
@@ -1558,7 +1558,7 @@ msgid "Queue cleared"
 msgstr "Fila limpa"
 
 #. Translators: Keep {date} unchanged. It is a date in YYYY-MM-DD form.
-#: src/app.rs:8743 src/app.rs:29654
+#: src/app.rs:8743 src/app.rs:29662
 #, rust-format
 msgid "Queue {date}"
 msgstr "Fila {date}"
@@ -1922,7 +1922,7 @@ msgstr "Não foi possível enviar a capa: {error}. Tente novamente."
 
 #. Translators: Keep {track} unchanged. It is the name of the song,
 #. playlist, album, or artist the radio is based on, not translated.
-#: src/app.rs:29674 src/app/radio.rs:38
+#: src/app.rs:29682 src/app/radio.rs:38
 #, rust-format
 msgid "{track} Radio"
 msgstr "Rádio de {track}"
@@ -2338,7 +2338,7 @@ msgstr "Visualizador na barra do player"
 
 #: src/ui/settings.rs:1259
 msgid "Click player bar to change visualizer"
-msgstr "Clique na barra de reprodução para mudar o visualizador"
+msgstr "Clique na barra do player para mudar o visualizador"
 
 #: src/ui/settings.rs:1268
 msgid "Light mode theme"
@@ -2428,7 +2428,7 @@ msgstr ""
 #: src/ui/settings.rs:1364
 msgid "Allow clicks on empty player bar space to cycle the visualizer."
 msgstr ""
-"Permitir que cliques no espaço vazio da barra de reprodução alternem o "
+"Permitir que cliques no espaço vazio da barra do player alternem o "
 "visualizador."
 
 #: src/ui/settings.rs:1367 src/ui/settings.rs:2633
@@ -3932,11 +3932,11 @@ msgstr "Cancelar"
 
 #: src/ui/dialogs.rs:124
 msgid "Songs already in this playlist"
-msgstr "Músicas já estão nesta playlist"
+msgstr "Músicas que já estão nesta playlist"
 
 #: src/ui/dialogs.rs:126
 msgid "Song already in this playlist"
-msgstr "Música já está nesta playlist"
+msgstr "A música já está nesta playlist"
 
 #: src/ui/dialogs.rs:143
 msgid "Add anyway"

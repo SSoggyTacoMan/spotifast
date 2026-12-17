@@ -6,7 +6,7 @@ msgstr ""
 "Project-Id-Version: Spotifast\n"
 "Report-Msgid-Bugs-To: https://github.com/crmne/spotifast/issues/new?"
 "template=translation.yml\n"
-"POT-Creation-Date: 2026-12-17 17:36+0000\n"
+"POT-Creation-Date: 2026-12-17 18:33+0000\n"
 "PO-Revision-Date: 2026-09-09 13:30+0000\n"
 "Last-Translator: Spotifast contributors\n"
 "Language-Team: Italian\n"
@@ -28,14 +28,14 @@ msgstr "Metti in pausa {name}"
 msgid "Play {name}"
 msgstr "Riproduci {name}"
 
-#: src/ui/sidebar.rs:309 src/app.rs:4927 src/app.rs:29664
+#: src/ui/sidebar.rs:309 src/app.rs:4927 src/app.rs:29672
 #: src/ui/collection.rs:3284 src/ui/collection.rs:3513
 #: src/ui/search_dropdown.rs:322 src/ui/search_dropdown.rs:323
 msgid "Playlist"
 msgstr "Playlist"
 
 #: src/ui/sidebar.rs:319 src/ui/sidebar.rs:623 src/ui/friends.rs:323
-#: src/ui/widgets.rs:1359 src/app.rs:4901 src/app.rs:29669
+#: src/ui/widgets.rs:1359 src/app.rs:4901 src/app.rs:29677
 #: src/ui/collection.rs:3506 src/ui/home.rs:93 src/ui/keys.rs:368
 #: src/ui/winamp/playlist.rs:658
 msgid "Liked Songs"
@@ -1461,7 +1461,7 @@ msgid ""
 "system credential store is unavailable. Unlock or enable it to keep the key."
 msgstr ""
 "Soloist userà questa chiave finché non chiudi Spotifast, ma non può "
-"salvarla: l'archivio delle credenziali di sistema non è disponibile. "
+"salvarla: l’archivio delle credenziali di sistema non è disponibile. "
 "Sbloccalo o attivalo per conservare la chiave."
 
 #: src/app.rs:4356
@@ -1559,7 +1559,7 @@ msgid "Queue cleared"
 msgstr "Coda svuotata"
 
 #. Translators: Keep {date} unchanged. It is a date in YYYY-MM-DD form.
-#: src/app.rs:8743 src/app.rs:29654
+#: src/app.rs:8743 src/app.rs:29662
 #, rust-format
 msgid "Queue {date}"
 msgstr "Coda {date}"
@@ -1834,7 +1834,7 @@ msgstr "Download dei preset {name}"
 
 #: src/app.rs:16015
 msgid "The update is installed. Restart your computer to finish it."
-msgstr "L'aggiornamento è installato. Riavvia il computer per completarlo."
+msgstr "L’aggiornamento è installato. Riavvia il computer per completarlo."
 
 #: src/app.rs:17315
 msgid "Couldn't start playback"
@@ -1872,7 +1872,7 @@ msgstr "Impossibile cambiare la ripetizione"
 msgid ""
 "Spotify is rate limiting requests or having an outage; try again in a moment."
 msgstr ""
-"Spotify sta limitando le richieste o ha un'interruzione. Riprova tra un "
+"Spotify sta limitando le richieste o ha un’interruzione. Riprova tra un "
 "momento."
 
 #: src/app.rs:17374
@@ -1929,7 +1929,7 @@ msgstr "Impossibile caricare la copertina: {error}. Riprova."
 
 #. Translators: Keep {track} unchanged. It is the name of the song,
 #. playlist, album, or artist the radio is based on, not translated.
-#: src/app.rs:29674 src/app/radio.rs:38
+#: src/app.rs:29682 src/app/radio.rs:38
 #, rust-format
 msgid "{track} Radio"
 msgstr "Radio di {track}"
@@ -2343,7 +2343,7 @@ msgstr "Barra del titolo personalizzata"
 
 #: src/ui/settings.rs:1258
 msgid "Player bar visualizer"
-msgstr "Visualizzatore nella barra del lettore"
+msgstr "Visualizzatore nella barra di riproduzione"
 
 #: src/ui/settings.rs:1259
 msgid "Click player bar to change visualizer"
@@ -2392,7 +2392,8 @@ msgstr ""
 #: src/ui/settings.rs:1314
 msgid "Use the current cover's colour on pages and the player bar."
 msgstr ""
-"Usa il colore della copertina attuale nelle pagine e nella barra del player."
+"Usa il colore della copertina attuale nelle pagine e nella barra di "
+"riproduzione."
 
 #: src/ui/settings.rs:1319
 msgid "Show names without covers in the sidebar."
@@ -2434,7 +2435,7 @@ msgstr ""
 msgid ""
 "Show the song moving behind the player bar's controls while it plays here."
 msgstr ""
-"Mostra il brano in movimento dietro i controlli della barra del lettore "
+"Mostra il brano in movimento dietro i controlli della barra di riproduzione "
 "mentre suona qui."
 
 #: src/ui/settings.rs:1364
@@ -2452,8 +2453,8 @@ msgid ""
 "How often the player bar and mini player visualizers draw. Lower rates use "
 "fewer resources. MilkDrop has its own."
 msgstr ""
-"Quanto spesso disegnano i visualizzatori della barra del lettore e del mini "
-"player. Valori più bassi consumano meno risorse. MilkDrop ha la sua."
+"Quanto spesso disegnano i visualizzatori della barra di riproduzione e del "
+"mini player. Valori più bassi consumano meno risorse. MilkDrop ha la sua."
 
 #: src/ui/settings.rs:1521
 msgid "Spectrum"
@@ -2665,7 +2666,7 @@ msgstr ""
 
 #: src/ui/settings.rs:2308
 msgid "Pick another skin each time the mini player opens."
-msgstr "Sceglie un'altra skin ogni volta che si apre il mini player."
+msgstr "Sceglie un’altra skin ogni volta che si apre il mini player."
 
 #: src/ui/settings.rs:2311 src/ui/winamp/mod.rs:861
 msgid "Size"
@@ -3347,7 +3348,7 @@ msgstr "Soloist si riavvia per applicare una modifica."
 msgid ""
 "Keep songs at a similar loudness. Off plays each one as it was mastered."
 msgstr ""
-"Mantiene i brani a un volume simile. Disattivato riproduce ciascuno com'è "
+"Mantiene i brani a un volume simile. Disattivato riproduce ciascuno com’è "
 "stato masterizzato."
 
 #: src/ui/soloist.rs:869
@@ -4635,7 +4636,7 @@ msgstr "Album • {artists}"
 #. Translators: Precedes the song's artist names, which follow as links.
 #: src/ui/search.rs:384
 msgid "Song • "
-msgstr "Brano •"
+msgstr "Brano • "
 
 #: src/ui/show.rs:57
 msgid "All episodes"

@@ -6,7 +6,7 @@ msgstr ""
 "Project-Id-Version: Spotifast\n"
 "Report-Msgid-Bugs-To: https://github.com/crmne/spotifast/issues/new?"
 "template=translation.yml\n"
-"POT-Creation-Date: 2026-12-17 17:36+0000\n"
+"POT-Creation-Date: 2026-12-17 18:33+0000\n"
 "PO-Revision-Date: 2026-09-09 13:30+0000\n"
 "Last-Translator: Spotifast contributors\n"
 "Language-Team: French\n"
@@ -28,14 +28,14 @@ msgstr "Mettre en pause {name}"
 msgid "Play {name}"
 msgstr "Lire {name}"
 
-#: src/ui/sidebar.rs:309 src/app.rs:4927 src/app.rs:29664
+#: src/ui/sidebar.rs:309 src/app.rs:4927 src/app.rs:29672
 #: src/ui/collection.rs:3284 src/ui/collection.rs:3513
 #: src/ui/search_dropdown.rs:322 src/ui/search_dropdown.rs:323
 msgid "Playlist"
 msgstr "Playlist"
 
 #: src/ui/sidebar.rs:319 src/ui/sidebar.rs:623 src/ui/friends.rs:323
-#: src/ui/widgets.rs:1359 src/app.rs:4901 src/app.rs:29669
+#: src/ui/widgets.rs:1359 src/app.rs:4901 src/app.rs:29677
 #: src/ui/collection.rs:3506 src/ui/home.rs:93 src/ui/keys.rs:368
 #: src/ui/winamp/playlist.rs:658
 msgid "Liked Songs"
@@ -338,7 +338,7 @@ msgstr "Paroles"
 
 #: src/ui/player_bar.rs:1105 src/ui/friends.rs:64
 msgid "Listening activity"
-msgstr "Activité d'écoute"
+msgstr "Activité d’écoute"
 
 #: src/ui/player_bar.rs:1165
 msgid "Format"
@@ -354,7 +354,7 @@ msgstr "Profondeur de bits"
 
 #: src/ui/player_bar.rs:1177
 msgid "Sample rate"
-msgstr "Fréquence d'échantillonnage"
+msgstr "Fréquence d’échantillonnage"
 
 #: src/ui/player_bar.rs:1183
 msgid "Bitrate"
@@ -412,7 +412,8 @@ msgstr "Le DJ choisit la suite"
 
 #: src/ui/queue.rs:505
 msgid "Songs you queue still play first."
-msgstr "Les titres que vous mettez en attente passent d’abord."
+msgstr ""
+"Les titres que vous ajoutez à la file d’attente passent toujours en premier."
 
 #: src/ui/queue.rs:509 src/ui/lyrics/mod.rs:2600
 msgid "Nothing queued"
@@ -583,16 +584,16 @@ msgstr "Resynchroniser les paroles"
 #: src/ui/lyrics/mod.rs:932
 #, rust-format
 msgid "Sleep timer: {minutes} min left"
-msgstr "Minuteur de veille : {minutes} min restantes"
+msgstr "Minuteur de veille : {minutes} min restantes"
 
 #: src/ui/lyrics/mod.rs:939
 msgid "Sleep timer: end of this song"
-msgstr "Minuteur de veille : fin de ce titre"
+msgstr "Minuteur de veille : fin de ce titre"
 
 #: src/ui/lyrics/mod.rs:940
 #, rust-format
 msgid "Sleep timer: {songs} songs left"
-msgstr "Minuteur de veille : {songs} titres restants"
+msgstr "Minuteur de veille : {songs} titres restants"
 
 #: src/ui/lyrics/mod.rs:942
 msgid "Sleep timer"
@@ -770,7 +771,7 @@ msgstr "Style"
 
 #: src/ui/lyrics/settings_window.rs:465
 msgid "Spring bounces each word; Bloom glows them in."
-msgstr "Spring fait rebondir chaque mot ; Bloom les fait briller."
+msgstr "Spring fait rebondir chaque mot ; Bloom les fait briller."
 
 #: src/ui/lyrics/settings_window.rs:491 src/ui/settings.rs:1784
 msgid "Glow"
@@ -1134,12 +1135,12 @@ msgstr "Connectez Spotify pour voir les écoutes de vos amis."
 
 #: src/ui/friends.rs:144
 msgid "No listening activity"
-msgstr "Aucune activité d'écoute"
+msgstr "Aucune activité d’écoute"
 
 #: src/ui/friends.rs:147
 msgid "What the people you follow play on Spotify shows here."
 msgstr ""
-"Ce qu'écoutent sur Spotify les personnes que vous suivez s'affiche ici."
+"Ce qu’écoutent sur Spotify les personnes que vous suivez s’affiche ici."
 
 #: src/ui/friends.rs:229
 #, rust-format
@@ -1148,7 +1149,7 @@ msgstr "Lire {song}"
 
 #: src/ui/friends.rs:258
 msgid "Listening now"
-msgstr "En train d'écouter"
+msgstr "En train d’écouter"
 
 #: src/ui/widgets.rs:1040 src/ui/widgets.rs:1558
 msgid "Play next"
@@ -1406,7 +1407,7 @@ msgstr "Le dossier du cache audio est un lien symbolique."
 #: src/app.rs:3661
 #, rust-format
 msgid "Couldn't clear audio cache: {error}"
-msgstr "Impossible de vider le cache audio : {error}"
+msgstr "Impossible de vider le cache audio : {error}"
 
 #. Translators: {name} is the name of a speaker or other playback device.
 #: src/app.rs:3725
@@ -1445,7 +1446,7 @@ msgid ""
 "Soloist could not download its renewal. It will retry tomorrow; the current "
 "build is still installed."
 msgstr ""
-"Soloist n'a pas pu télécharger la nouvelle version. Il réessaiera demain ; "
+"Soloist n’a pas pu télécharger la nouvelle version. Il réessaiera demain ; "
 "la version actuelle reste installée."
 
 #: src/app.rs:4060
@@ -1462,8 +1463,8 @@ msgid ""
 "Secret portal backend answered. Enable one, such as GNOME Keyring or "
 "KWallet, to keep the key."
 msgstr ""
-"Soloist utilisera cette clé jusqu'à la fermeture de Spotifast, mais ne peut "
-"pas l'enregistrer : aucun backend du portail Secret n'a répondu. Activez-en "
+"Soloist utilisera cette clé jusqu’à la fermeture de Spotifast, mais ne peut "
+"pas l’enregistrer : aucun backend du portail Secret n’a répondu. Activez-en "
 "un, comme GNOME Keyring ou KWallet, pour conserver la clé."
 
 #: src/app.rs:4073
@@ -1471,14 +1472,14 @@ msgid ""
 "Soloist will use this key until Spotifast quits, but can't save it: the "
 "system credential store is unavailable. Unlock or enable it to keep the key."
 msgstr ""
-"Soloist utilisera cette clé jusqu'à la fermeture de Spotifast, mais ne peut "
-"pas l'enregistrer : le trousseau d'identifiants du système est indisponible. "
+"Soloist utilisera cette clé jusqu’à la fermeture de Spotifast, mais ne peut "
+"pas l’enregistrer : le trousseau d’identifiants du système est indisponible. "
 "Déverrouillez-le ou activez-le pour conserver la clé."
 
 #: src/app.rs:4356
 #, rust-format
 msgid "Spotify connection: {error}"
-msgstr "Connexion à Spotify : {error}"
+msgstr "Connexion à Spotify : {error}"
 
 #: src/app.rs:4358
 #, rust-format
@@ -1538,7 +1539,7 @@ msgstr "Impossible d’ouvrir {folder} : {error}"
 #: src/app.rs:6321
 #, rust-format
 msgid "Added {skin} skin"
-msgstr "Skin {skin} ajoutée"
+msgstr "Skin {skin} ajouté"
 
 #: src/app.rs:6425
 msgid "Proxy applied. Restarting local playback."
@@ -1570,7 +1571,7 @@ msgid "Queue cleared"
 msgstr "File d’attente vidée"
 
 #. Translators: Keep {date} unchanged. It is a date in YYYY-MM-DD form.
-#: src/app.rs:8743 src/app.rs:29654
+#: src/app.rs:8743 src/app.rs:29662
 #, rust-format
 msgid "Queue {date}"
 msgstr "File d’attente {date}"
@@ -1667,13 +1668,13 @@ msgstr "Impossible de mettre à jour votre bibliothèque : {error}"
 #: src/app.rs:10747
 #, rust-format
 msgid "Nothing on Spotify matches “{query}”"
-msgstr "Rien sur Spotify ne correspond à « {query} »"
+msgstr "Rien sur Spotify ne correspond à « {query} »"
 
 #. Translators: {query} is the words someone searched for; {error} is an error message.
 #: src/app.rs:10755
 #, rust-format
 msgid "Couldn't search for “{query}”: {error}"
-msgstr "Impossible de rechercher « {query} » : {error}"
+msgstr "Impossible de rechercher « {query} » : {error}"
 
 #. Translators: {error} is an error message.
 #: src/app.rs:11098
@@ -1939,7 +1940,7 @@ msgstr "Impossible d’envoyer la couverture : {error}. Réessayez."
 
 #. Translators: Keep {track} unchanged. It is the name of the song,
 #. playlist, album, or artist the radio is based on, not translated.
-#: src/app.rs:29674 src/app/radio.rs:38
+#: src/app.rs:29682 src/app/radio.rs:38
 #, rust-format
 msgid "{track} Radio"
 msgstr "Radio de {track}"
@@ -1957,7 +1958,7 @@ msgstr "Enregistrer le préréglage"
 #: src/ui/settings.rs:118
 #, rust-format
 msgid "Delete “{name}”"
-msgstr "Supprimer « {name} »"
+msgstr "Supprimer « {name} »"
 
 #: src/ui/settings.rs:445
 msgid ""
@@ -2660,7 +2661,7 @@ msgid ""
 "skin on either window to add it."
 msgstr ""
 "Utilisez un skin Winamp ou Windows Media Player. Appuyez sur Ctrl+M pour "
-"revenir. Déposez un skin sur l'une des fenêtres pour l'ajouter."
+"revenir. Déposez un skin sur l’une des fenêtres pour l’ajouter."
 
 #: src/ui/settings.rs:2279
 msgid ""
@@ -2668,12 +2669,12 @@ msgid ""
 "a skin on either window to add it."
 msgstr ""
 "Utilisez un skin Winamp ou Windows Media Player. Appuyez sur Cmd+Maj+M pour "
-"revenir. Déposez un skin sur l'une des fenêtres pour l'ajouter."
+"revenir. Déposez un skin sur l’une des fenêtres pour l’ajouter."
 
 #: src/ui/settings.rs:2290 src/ui/settings.rs:2409
 msgid "Classic .wsz skins. Find more at the Winamp Skin Museum."
 msgstr ""
-"Skins classiques .wsz. Vous en trouverez d'autres au Winamp Skin Museum."
+"Skins classiques .wsz. Vous en trouverez d’autres au Winamp Skin Museum."
 
 #: src/ui/settings.rs:2301 src/ui/settings.rs:2462
 msgid ""
@@ -2693,8 +2694,7 @@ msgstr "Taille"
 
 #: src/ui/settings.rs:2312
 msgid "Whole-number scaling keeps skin pixels sharp."
-msgstr ""
-"Une mise à l’échelle par nombre entier garde les pixels de la skin nets."
+msgstr "Une mise à l’échelle par nombre entier garde les pixels du skin nets."
 
 #: src/ui/settings.rs:2317
 msgid "Keep the mini player above everything else."
@@ -2763,7 +2763,7 @@ msgstr "Collection de skins Windows Media Player"
 msgid "Installed skins are in {folder}. None of this kind yet."
 msgstr ""
 "Les skins installés se trouvent dans {folder}. Aucun de ce type pour "
-"l'instant."
+"l’instant."
 
 #: src/ui/settings.rs:2582
 msgid "MilkDrop window"
@@ -3083,16 +3083,16 @@ msgid ""
 "Starting in the menu bar needs Keep music playing when the window closes. "
 "Until then, the window opens."
 msgstr ""
-"Démarrer dans la barre des menus nécessite « Continuer la lecture à la "
-"fermeture de la fenêtre ». D’ici là, la fenêtre s’ouvre."
+"Démarrer dans la barre des menus nécessite « Continuer la lecture à la "
+"fermeture de la fenêtre ». D’ici là, la fenêtre s’ouvre."
 
 #: src/ui/settings.rs:3199
 msgid ""
 "Starting in the tray needs Keep music playing when the window closes. Until "
 "then, the window opens."
 msgstr ""
-"Démarrer dans la zone de notification nécessite « Continuer la lecture à la "
-"fermeture de la fenêtre ». D’ici là, la fenêtre s’ouvre."
+"Démarrer dans la zone de notification nécessite « Continuer la lecture à la "
+"fermeture de la fenêtre ». D’ici là, la fenêtre s’ouvre."
 
 #: src/ui/settings.rs:3205
 msgid "Open Spotifast when you log in, with its window or in the menu bar."
@@ -3237,7 +3237,7 @@ msgstr "Lancez un titre. Soloist n’apparaît souvent que pendant la lecture."
 
 #: src/ui/soloist.rs:579
 msgid "Open its list of devices and choose:"
-msgstr "Ouvrez sa liste d’appareils et choisissez :"
+msgstr "Ouvrez sa liste d’appareils et choisissez :"
 
 #: src/ui/soloist.rs:584 src/ui/soloist.rs:900 src/ui/topbar.rs:788
 msgid "Waiting for Spotify…"
@@ -3377,8 +3377,8 @@ msgstr "Soloist redémarre pour appliquer une modification."
 msgid ""
 "Keep songs at a similar loudness. Off plays each one as it was mastered."
 msgstr ""
-"Garde les morceaux à un volume similaire. Désactivé, chacun est lu tel qu'il "
-"a été masterisé."
+"Garde les titres à un volume similaire. Désactivé, chacun est lu tel qu’il a "
+"été masterisé."
 
 #: src/ui/soloist.rs:869
 msgid "Spotify access"
@@ -3386,7 +3386,7 @@ msgstr "Accès à Spotify"
 
 #: src/ui/soloist.rs:872
 msgid "Made for you, listening activity and Spotify lyrics."
-msgstr "Conçu pour vous, activité des amis et paroles Spotify."
+msgstr "Conçu pour vous, activité d’écoute et paroles Spotify."
 
 #: src/ui/soloist.rs:877
 msgid "Turn off Soloist"
@@ -3442,7 +3442,7 @@ msgid ""
 "Spotify has not published Soloist for this platform. The built-in player "
 "remains available."
 msgstr ""
-"Spotify n'a pas publié Soloist pour cette plateforme. Le lecteur intégré "
+"Spotify n’a pas publié Soloist pour cette plateforme. Le lecteur intégré "
 "reste disponible."
 
 #: src/soloist/mod.rs:83
@@ -4206,7 +4206,7 @@ msgstr "Afficher les paroles"
 
 #: src/ui/keys.rs:307
 msgid "MilkDrop backdrop: next or previous preset"
-msgstr "Arrière-plan MilkDrop : preset suivant ou précédent"
+msgstr "Arrière-plan MilkDrop : preset suivant ou précédent"
 
 #: src/ui/keys.rs:309
 msgid "Lyrics: leave full screen"
@@ -4214,15 +4214,15 @@ msgstr "Paroles : quitter le plein écran"
 
 #: src/ui/keys.rs:312
 msgid "Song list: extend or shrink the selection"
-msgstr "Liste des titres : étendre ou réduire la sélection"
+msgstr "Liste de titres : étendre ou réduire la sélection"
 
 #: src/ui/keys.rs:316
 msgid "Song list: add the selected songs to the queue"
-msgstr "Liste de titres : ajouter les titres sélectionnés à la file d’attente"
+msgstr "Liste de titres : ajouter les titres sélectionnés à la file d’attente"
 
 #: src/ui/keys.rs:320
 msgid "Song list: play the selected songs next"
-msgstr "Liste de titres : lire ensuite les titres sélectionnés"
+msgstr "Liste de titres : lire ensuite les titres sélectionnés"
 
 #: src/ui/keys.rs:325
 msgid "Song list: select all"
@@ -4234,7 +4234,7 @@ msgstr "Liste de titres : copier les liens des titres sélectionnés"
 
 #: src/ui/keys.rs:333
 msgid "Playlist: cut the selected songs"
-msgstr "Playlist : couper les titres sélectionnés"
+msgstr "Playlist : couper les titres sélectionnés"
 
 #: src/ui/keys.rs:337
 msgid "Playlist: add the pasted song links"
@@ -4357,7 +4357,7 @@ msgstr "Les épisodes enregistrés s’affichent ici."
 msgid "The latest releases from artists you follow, newest first."
 msgstr ""
 "Les dernières sorties des artistes que vous suivez, les plus récentes "
-"d'abord."
+"d’abord."
 
 #: src/ui/new_releases.rs:59
 msgid "No new releases"
@@ -4423,7 +4423,7 @@ msgid ""
 "If Spotify says “Invalid redirect URI”, add {uri} to your registration "
 "exactly, save, and sign in again."
 msgstr ""
-"Si Spotify affiche « Invalid redirect URI », ajoutez {uri} tel quel à votre "
+"Si Spotify affiche « Invalid redirect URI », ajoutez {uri} tel quel à votre "
 "inscription, enregistrez, puis reconnectez-vous."
 
 #: src/ui/login.rs:310
@@ -4470,16 +4470,16 @@ msgstr "Ouvrez le tableau de bord développeur de Spotify."
 msgid ""
 "Click Create app, Spotify's name for this registration. Any name will do."
 msgstr ""
-"Cliquez sur « Create app », le nom que Spotify donne à cette inscription. "
+"Cliquez sur « Create app », le nom que Spotify donne à cette inscription. "
 "N’importe quel nom convient."
 
 #: src/ui/login.rs:503
 msgid "Under Redirect URIs, add exactly:"
-msgstr "Sous « Redirect URIs », ajoutez exactement :"
+msgstr "Sous « Redirect URIs », ajoutez exactement :"
 
 #: src/ui/login.rs:512
 msgid "Tick Web API, accept the terms, and save."
-msgstr "Cochez « Web API », acceptez les conditions et enregistrez."
+msgstr "Cochez « Web API », acceptez les conditions et enregistrez."
 
 #: src/ui/login.rs:519
 msgid "Paste the Client ID into the field and sign in."
@@ -4502,7 +4502,7 @@ msgstr ""
 #. the banner it sits in appeared.
 #: src/ui/mod.rs:624 src/ui/mod.rs:656
 msgid "Why?"
-msgstr "Pourquoi ?"
+msgstr "Pourquoi ?"
 
 #: src/ui/mod.rs:647
 msgid ""
@@ -4676,7 +4676,7 @@ msgstr "Album • {artists}"
 #. Translators: Precedes the song's artist names, which follow as links.
 #: src/ui/search.rs:384
 msgid "Song • "
-msgstr "Titre •"
+msgstr "Titre • "
 
 #: src/ui/show.rs:57
 msgid "All episodes"
@@ -4841,7 +4841,7 @@ msgstr "Télécharger la mise à jour"
 #: src/ui/update.rs:254
 #, rust-format
 msgid "Installed with {manager}. Update it with this command:"
-msgstr "Installé avec {manager}. Mettez-le à jour avec cette commande :"
+msgstr "Installé avec {manager}. Mettez-le à jour avec cette commande :"
 
 #. Translators: {manager} is a package manager such as Nix.
 #: src/ui/update.rs:260
@@ -4854,13 +4854,13 @@ msgstr ""
 #. Translators: the AUR is the Arch User Repository. A command to copy follows.
 #: src/ui/update.rs:273
 msgid "Installed from the AUR. Update it with this command:"
-msgstr "Installé depuis l’AUR. Mettez-le à jour avec cette commande :"
+msgstr "Installé depuis l’AUR. Mettez-le à jour avec cette commande :"
 
 #. Translators: COPR is Fedora's community package service. A command to copy follows.
 #: src/ui/update.rs:290
 msgid "Installed from the Fedora COPR. Update it with this command:"
 msgstr ""
-"Installé depuis le COPR de Fedora. Mettez-le à jour avec cette commande :"
+"Installé depuis le COPR de Fedora. Mettez-le à jour avec cette commande :"
 
 #. Translators: a command to copy follows.
 #: src/ui/update.rs:296
@@ -4869,13 +4869,13 @@ msgid ""
 "this command:"
 msgstr ""
 "Installé depuis un paquet DEB. Téléchargez le nouveau, puis installez-le "
-"avec cette commande :"
+"avec cette commande :"
 
 #. Translators: a command to copy follows.
 #: src/ui/update.rs:301
 msgid "Installed from an RPM package. Install the new one with this command:"
 msgstr ""
-"Installé depuis un paquet RPM. Installez le nouveau avec cette commande :"
+"Installé depuis un paquet RPM. Installez le nouveau avec cette commande :"
 
 #. Translators: a command to copy follows.
 #: src/ui/update.rs:306
@@ -4884,7 +4884,7 @@ msgid ""
 "this command:"
 msgstr ""
 "Installé depuis un paquet Flatpak. Téléchargez le nouveau, puis installez-le "
-"avec cette commande :"
+"avec cette commande :"
 
 #: src/ui/winamp/equalizer.rs:59
 msgid "Roll the equalizer up"
@@ -4912,7 +4912,7 @@ msgstr "Enrouler la fenêtre"
 
 #: src/ui/winamp/mod.rs:899
 msgid "Choose a skin"
-msgstr "Choisir une skin"
+msgstr "Choisir un skin"
 
 #: src/ui/winamp/mod.rs:905
 msgid "Big window"
@@ -5201,7 +5201,7 @@ msgstr ""
 "Spotifast a besoin d’un pilote graphique avec OpenGL 2.0 ou plus récent, et "
 "ce PC ou cette machine virtuelle n’en fournit pas. Installez le pilote "
 "graphique ou activez l’accélération GPU de la machine virtuelle. Ouvrir "
-"{url} pour en savoir plus ?"
+"{url} pour en savoir plus ?"
 
 #: src/ui/search_dropdown.rs:303
 msgid "Song"
