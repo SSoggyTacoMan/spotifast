@@ -133,7 +133,7 @@ msgstr "由你建立"
 msgid "Search in Your Library"
 msgstr "在音樂庫中搜尋"
 
-#: src/ui/sidebar.rs:1472 src/ui/widgets.rs:1769 src/app.rs:4962
+#: src/ui/sidebar.rs:1472 src/ui/widgets.rs:1788 src/app.rs:4962
 #: src/ui/artist.rs:267 src/ui/artist.rs:461 src/ui/home.rs:785
 #: src/ui/library.rs:102 src/ui/search.rs:176 src/ui/search.rs:507
 #: src/ui/winamp/playlist.rs:751 src/ui/search_dropdown.rs:309
@@ -185,7 +185,7 @@ msgstr[0] "播放清單 • {count} 首歌曲"
 #. Translators: Keep {count} exactly as written. It becomes a number of songs.
 #. Translators: Keep {count} exactly as written. It becomes the number of selected songs.
 #. Translators: {count} is a number of songs.
-#: src/i18n.rs:201 src/ui/widgets.rs:1007 src/ui/collection.rs:3608
+#: src/i18n.rs:201 src/ui/widgets.rs:1026 src/ui/collection.rs:3608
 #, rust-format
 msgid "{count} song"
 msgid_plural "{count} songs"
@@ -219,16 +219,16 @@ msgstr "{name}，資料夾，已展開"
 msgid "Home"
 msgstr "首頁"
 
-#: src/ui/player_bar.rs:253 src/ui/lyrics/mod.rs:112 src/ui/lyrics/mod.rs:605
+#: src/ui/player_bar.rs:253 src/ui/lyrics/mod.rs:112 src/ui/lyrics/mod.rs:618
 msgid "Nothing playing"
 msgstr "未在播放"
 
-#: src/ui/player_bar.rs:259 src/ui/lyrics/mod.rs:606 src/app.rs:12569
+#: src/ui/player_bar.rs:259 src/ui/lyrics/mod.rs:619 src/app.rs:12569
 msgid "Pick a song, album, or playlist"
 msgstr "選擇歌曲、專輯或播放清單"
 
 #: src/ui/player_bar.rs:292 src/ui/player_bar.rs:294 src/ui/queue.rs:429
-#: src/ui/lyrics/mod.rs:830
+#: src/ui/lyrics/mod.rs:843
 msgid "Now playing"
 msgstr "正在播放"
 
@@ -240,7 +240,7 @@ msgstr "DJ 正在說話"
 msgid "DJ"
 msgstr "DJ"
 
-#: src/ui/player_bar.rs:503 src/ui/widgets.rs:1085
+#: src/ui/player_bar.rs:503 src/ui/widgets.rs:1104
 msgid "Add to playlist"
 msgstr "加入播放清單"
 
@@ -263,8 +263,8 @@ msgstr "隨機播放"
 msgid "Previous"
 msgstr "上一首"
 
-#: src/ui/player_bar.rs:733 src/ui/widgets.rs:3510 src/ui/widgets.rs:3581
-#: src/ui/widgets.rs:3608 src/app.rs:17162 src/ui/collection.rs:1261
+#: src/ui/player_bar.rs:733 src/ui/widgets.rs:3529 src/ui/widgets.rs:3600
+#: src/ui/widgets.rs:3627 src/app.rs:17162 src/ui/collection.rs:1261
 msgid "Loading…"
 msgstr "載入中…"
 
@@ -429,11 +429,11 @@ msgid "Next from {context}"
 msgstr "接下來播放：{context}"
 
 #. Translators: Upcoming songs from the current playlist or album, after manually queued songs.
-#: src/ui/queue.rs:663 src/ui/lyrics/mod.rs:1237
+#: src/ui/queue.rs:663 src/ui/lyrics/mod.rs:1250
 msgid "Next up"
 msgstr "後續曲目"
 
-#: src/ui/queue.rs:726 src/ui/queue.rs:759 src/ui/widgets.rs:3642
+#: src/ui/queue.rs:726 src/ui/queue.rs:759 src/ui/widgets.rs:3661
 #: src/ui/collection.rs:2327 src/ui/prerelease.rs:283
 msgid "Retry"
 msgstr "重試"
@@ -484,7 +484,7 @@ msgstr "無法取得歌詞：{error}"
 msgid "Try again"
 msgstr "再試一次"
 
-#: src/ui/lyrics/mod.rs:144 src/ui/widgets.rs:1762
+#: src/ui/lyrics/mod.rs:144 src/ui/widgets.rs:1781
 msgid "Copy details"
 msgstr "複製詳細資料"
 
@@ -496,7 +496,7 @@ msgstr "暫無歌詞"
 msgid "No lyrics found for this track."
 msgstr "未找到這首歌的歌詞。"
 
-#: src/ui/lyrics/mod.rs:165 src/ui/widgets.rs:1792 src/ui/widgets.rs:1904
+#: src/ui/lyrics/mod.rs:165 src/ui/widgets.rs:1811 src/ui/widgets.rs:1923
 #: src/ui/prerelease.rs:271
 msgid "Open in Spotify"
 msgstr "在 Spotify 中開啟"
@@ -525,81 +525,81 @@ msgstr "歌詞僅適用於歌曲，不適用於 Podcast 單集。"
 msgid "Lyrics settings"
 msgstr "歌詞設定"
 
-#: src/ui/lyrics/mod.rs:456 src/ui/lyrics/settings_window.rs:443
+#: src/ui/lyrics/mod.rs:469 src/ui/lyrics/settings_window.rs:443
 #: src/ui/settings.rs:1727
 msgid "Lyrics size"
 msgstr "歌詞大小"
 
-#: src/ui/lyrics/mod.rs:469 src/ui/lyrics/settings_window.rs:453
+#: src/ui/lyrics/mod.rs:482 src/ui/lyrics/settings_window.rs:453
 #: src/ui/settings.rs:1859
 msgid "Line spacing"
 msgstr "行距"
 
-#: src/ui/lyrics/mod.rs:483
+#: src/ui/lyrics/mod.rs:496
 msgid "Show credits"
 msgstr "顯示製作人員"
 
-#: src/ui/lyrics/mod.rs:499 src/ui/lyrics/settings_window.rs:939
+#: src/ui/lyrics/mod.rs:512 src/ui/lyrics/settings_window.rs:939
 msgid "All settings…"
 msgstr "所有設定…"
 
-#: src/ui/lyrics/mod.rs:687
+#: src/ui/lyrics/mod.rs:700
 msgid "Show Now Playing view"
 msgstr "顯示「正在播放」檢視"
 
-#: src/ui/lyrics/mod.rs:742
+#: src/ui/lyrics/mod.rs:755
 msgid "Double-click to play or pause"
 msgstr "按兩下以播放或暫停"
 
-#: src/ui/lyrics/mod.rs:840
+#: src/ui/lyrics/mod.rs:853
 msgid "Hide Now Playing view"
 msgstr "隱藏「正在播放」檢視"
 
-#: src/ui/lyrics/mod.rs:854
+#: src/ui/lyrics/mod.rs:867
 msgid "Expand Now Playing view"
 msgstr "展開「正在播放」檢視"
 
-#: src/ui/lyrics/mod.rs:874 src/ui/artist.rs:573 src/ui/collection.rs:477
+#: src/ui/lyrics/mod.rs:887 src/ui/artist.rs:573 src/ui/collection.rs:477
 #: src/ui/show.rs:260 src/ui/show.rs:461
 msgid "More"
 msgstr "更多"
 
-#: src/ui/lyrics/mod.rs:889
+#: src/ui/lyrics/mod.rs:902
 msgid "Resync lyrics"
 msgstr "重新同步歌詞"
 
-#: src/ui/lyrics/mod.rs:919
+#: src/ui/lyrics/mod.rs:932
 #, rust-format
 msgid "Sleep timer: {minutes} min left"
 msgstr "睡眠計時器：剩餘 {minutes} 分鐘"
 
-#: src/ui/lyrics/mod.rs:926
+#: src/ui/lyrics/mod.rs:939
 msgid "Sleep timer: end of this song"
 msgstr "睡眠計時器：本首歌結束時"
 
-#: src/ui/lyrics/mod.rs:927
+#: src/ui/lyrics/mod.rs:940
 #, rust-format
 msgid "Sleep timer: {songs} songs left"
 msgstr "睡眠計時器：剩餘 {songs} 首"
 
-#: src/ui/lyrics/mod.rs:929
+#: src/ui/lyrics/mod.rs:942
 msgid "Sleep timer"
 msgstr "睡眠計時器"
 
-#: src/ui/lyrics/mod.rs:935
+#: src/ui/lyrics/mod.rs:948
 #, rust-format
 msgid "{minutes} minutes"
 msgstr "{minutes} 分鐘"
 
-#: src/ui/lyrics/mod.rs:946
+#: src/ui/lyrics/mod.rs:959
 msgid "End of this song"
 msgstr "本首歌結束時"
 
-#: src/ui/lyrics/mod.rs:954
+#: src/ui/lyrics/mod.rs:967
 msgid "After 3 songs"
 msgstr "3 首歌後"
 
-#: src/ui/lyrics/mod.rs:963
+#: src/ui/lyrics/mod.rs:976
 msgid "Turn off timer"
 msgstr "關閉計時器"
 
@@ -617,19 +617,19 @@ msgstr "開啟待播清單"
 msgid "{time} left in the queue"
 msgstr "待播清單剩餘 {time}"
 
-#: src/ui/lyrics/mod.rs:1443
+#: src/ui/lyrics/mod.rs:1456
 msgid "About the artist"
 msgstr "關於藝人"
 
 #. Translators: {count} is the number of people who listened
 #. to an artist in the last 28 days, as Spotify counts them.
-#: src/ui/lyrics/mod.rs:1473 src/ui/artist.rs:486
+#: src/ui/lyrics/mod.rs:1486 src/ui/artist.rs:486
 #, rust-format
 msgid "{count} monthly listener"
 msgid_plural "{count} monthly listeners"
 msgstr[0] "{count} 位每月聽眾"
 
-#: src/ui/lyrics/mod.rs:1488 src/ui/widgets.rs:1699 src/ui/widgets.rs:1706
+#: src/ui/lyrics/mod.rs:1501 src/ui/widgets.rs:1718 src/ui/widgets.rs:1725
 msgid "Go to artist"
 msgstr "前往藝人"
 
@@ -872,7 +872,7 @@ msgstr "保留重疊的行"
 msgid "Keep a line lit while the next one starts over it."
 msgstr "下一行在其上開始時，保持目前的行亮起。"
 
-#: src/ui/lyrics/settings_window.rs:622
+#: src/ui/lyrics/mod.rs:404 src/ui/lyrics/settings_window.rs:622
 msgid "Lyrics view"
 msgstr "歌詞檢視"
 
@@ -1110,204 +1110,204 @@ msgstr "播放 {song}"
 msgid "Listening now"
 msgstr "正在收聽"
 
-#: src/ui/widgets.rs:1021 src/ui/widgets.rs:1539
+#: src/ui/widgets.rs:1040 src/ui/widgets.rs:1558
 msgid "Play next"
 msgstr "接著播放"
 
-#: src/ui/widgets.rs:1032 src/ui/widgets.rs:1550 src/ui/widgets.rs:1833
+#: src/ui/widgets.rs:1051 src/ui/widgets.rs:1569 src/ui/widgets.rs:1852
 msgid "Add to queue"
 msgstr "加入待播清單"
 
-#: src/ui/widgets.rs:1066 src/ui/widgets.rs:1642 src/ui/keys.rs:322
+#: src/ui/widgets.rs:1085 src/ui/widgets.rs:1661 src/ui/keys.rs:322
 msgid "Remove from this playlist"
 msgstr "從這個播放清單中移除"
 
-#: src/ui/widgets.rs:1296
+#: src/ui/widgets.rs:1315
 msgid "Filter playlists"
 msgstr "篩選播放清單"
 
-#: src/ui/widgets.rs:1307 src/ui/dialogs.rs:360
+#: src/ui/widgets.rs:1326 src/ui/dialogs.rs:360
 msgid "New playlist"
 msgstr "新增播放清單"
 
-#: src/ui/widgets.rs:1357
+#: src/ui/widgets.rs:1376
 msgid "No editable playlists"
 msgstr "沒有可編輯的播放清單"
 
-#: src/ui/widgets.rs:1359
+#: src/ui/widgets.rs:1378
 msgid "No matching playlists"
 msgstr "沒有相符的播放清單"
 
-#: src/ui/widgets.rs:1566
+#: src/ui/widgets.rs:1585
 msgid "Remove from queue"
 msgstr "從待播清單中移除"
 
-#: src/ui/widgets.rs:1591
+#: src/ui/widgets.rs:1610
 msgid "Save episode"
 msgstr "儲存單集"
 
-#: src/ui/widgets.rs:1616
+#: src/ui/widgets.rs:1635
 msgid "Move up"
 msgstr "上移"
 
-#: src/ui/widgets.rs:1629
+#: src/ui/widgets.rs:1648
 msgid "Move down"
 msgstr "下移"
 
-#: src/ui/widgets.rs:1663
+#: src/ui/widgets.rs:1682
 msgid "Show in this playlist"
 msgstr "在這個播放清單中顯示"
 
-#: src/ui/widgets.rs:1665
+#: src/ui/widgets.rs:1684
 msgid "Hide in this playlist"
 msgstr "在這個播放清單中隱藏"
 
-#: src/ui/widgets.rs:1682
+#: src/ui/widgets.rs:1701
 msgid "Go to song radio"
 msgstr "前往歌曲電台"
 
-#: src/ui/widgets.rs:1724
+#: src/ui/widgets.rs:1743
 msgid "Go to album"
 msgstr "前往專輯"
 
-#: src/ui/widgets.rs:1737
+#: src/ui/widgets.rs:1756
 msgid "Go to podcast"
 msgstr "前往 Podcast"
 
-#: src/ui/widgets.rs:1749 src/ui/widgets.rs:1896 src/ui/prerelease.rs:267
+#: src/ui/widgets.rs:1768 src/ui/widgets.rs:1915 src/ui/prerelease.rs:267
 msgid "Copy link"
 msgstr "複製連結"
 
-#: src/ui/widgets.rs:1766
+#: src/ui/widgets.rs:1785
 msgid "Song title"
 msgstr "歌曲名稱"
 
-#: src/ui/widgets.rs:1778
+#: src/ui/widgets.rs:1797
 msgid "Artist and song title"
 msgstr "藝人和歌曲名稱"
 
-#: src/ui/widgets.rs:1823
+#: src/ui/widgets.rs:1842
 msgid "Shuffle play"
 msgstr "隨機播放"
 
-#: src/ui/widgets.rs:1843 src/ui/search_dropdown.rs:576
+#: src/ui/widgets.rs:1862 src/ui/search_dropdown.rs:576
 msgctxt "artist"
 msgid "Unfollow"
 msgstr "取消追蹤"
 
-#: src/ui/widgets.rs:1844 src/ui/artist.rs:559 src/ui/search_dropdown.rs:575
+#: src/ui/widgets.rs:1863 src/ui/artist.rs:559 src/ui/search_dropdown.rs:575
 msgctxt "artist"
 msgid "Follow"
 msgstr "追蹤"
 
-#: src/ui/widgets.rs:1845 src/ui/collection.rs:3334 src/ui/collection.rs:3357
+#: src/ui/widgets.rs:1864 src/ui/collection.rs:3334 src/ui/collection.rs:3357
 #: src/ui/show.rs:242 src/ui/search_dropdown.rs:578
 msgid "Remove from Your Library"
 msgstr "從你的音樂庫中移除"
 
-#: src/ui/widgets.rs:1846 src/ui/collection.rs:3333
+#: src/ui/widgets.rs:1865 src/ui/collection.rs:3333
 #: src/ui/search_dropdown.rs:577
 msgid "Add to Your Library"
 msgstr "加入你的音樂庫"
 
-#: src/ui/widgets.rs:1856 src/ui/dialogs.rs:459
+#: src/ui/widgets.rs:1875 src/ui/dialogs.rs:459
 msgid "Edit details"
 msgstr "編輯詳細資料"
 
-#: src/ui/widgets.rs:1870 src/ui/dialogs.rs:98
+#: src/ui/widgets.rs:1889 src/ui/dialogs.rs:98
 msgid "Delete"
 msgstr "刪除"
 
-#: src/ui/widgets.rs:1881
+#: src/ui/widgets.rs:1900
 msgid "Go to playlist radio"
 msgstr "前往播放清單電台"
 
-#: src/ui/widgets.rs:1882
+#: src/ui/widgets.rs:1901
 msgid "Go to album radio"
 msgstr "前往專輯電台"
 
-#: src/ui/widgets.rs:1883
+#: src/ui/widgets.rs:1902
 msgid "Go to artist radio"
 msgstr "前往藝人電台"
 
 #. Translators: {title} is a song or episode name, {subtitle} its artists or podcast.
-#: src/ui/widgets.rs:2361
+#: src/ui/widgets.rs:2380
 #, rust-format
 msgid "Play {title}, {subtitle}"
 msgstr "播放 {title}，{subtitle}"
 
 #. Translators: The label beside the pointer while songs are dragged. {name} is the first song's name and {count} how many more songs are dragged with it.
-#: src/ui/widgets.rs:3142
+#: src/ui/widgets.rs:3161
 #, rust-format
 msgid "{name} + {count} more"
 msgid_plural "{name} + {count} more"
 msgstr[0] "{name} 及其他 {count} 項"
 
-#: src/ui/widgets.rs:3619 src/app.rs:17434 src/app.rs:17448
+#: src/ui/widgets.rs:3638 src/app.rs:17434 src/app.rs:17448
 msgid "Network connection error. Check your connection."
 msgstr "網路連線錯誤。請檢查連線。"
 
-#: src/ui/widgets.rs:3929
+#: src/ui/widgets.rs:3948
 msgid "Cut"
 msgstr "剪下"
 
-#: src/ui/widgets.rs:3934 src/ui/widgets.rs:4429
+#: src/ui/widgets.rs:3953 src/ui/widgets.rs:4448
 msgid "Copy"
 msgstr "複製"
 
-#: src/ui/widgets.rs:3939
+#: src/ui/widgets.rs:3958
 msgid "Paste"
 msgstr "貼上"
 
-#: src/ui/widgets.rs:3956
+#: src/ui/widgets.rs:3975
 msgid "Select all"
 msgstr "全選"
 
-#: src/ui/widgets.rs:4044 src/app.rs:10812 src/app.rs:10861 src/ui/keys.rs:347
+#: src/ui/widgets.rs:4063 src/app.rs:10812 src/app.rs:10861 src/ui/keys.rs:347
 msgid "Search"
 msgstr "搜尋"
 
-#: src/ui/widgets.rs:4114
+#: src/ui/widgets.rs:4133
 msgid "Clear"
 msgstr "清除"
 
 #. Translators: {name} is replaced by the author's name, shown as a link.
-#: src/ui/widgets.rs:4144
+#: src/ui/widgets.rs:4163
 #, rust-format
 msgid "Built with love by {name}"
 msgstr "由 {name} 用心打造"
 
-#: src/ui/widgets.rs:4280
+#: src/ui/widgets.rs:4299
 msgid "Host"
 msgstr "主機"
 
-#: src/ui/widgets.rs:4297
+#: src/ui/widgets.rs:4316
 msgid "Port"
 msgstr "連接埠"
 
-#: src/ui/widgets.rs:4315
+#: src/ui/widgets.rs:4334
 msgid "Username"
 msgstr "使用者名稱"
 
-#: src/ui/widgets.rs:4326
+#: src/ui/widgets.rs:4345
 msgid "Password"
 msgstr "密碼"
 
-#: src/ui/widgets.rs:4344
+#: src/ui/widgets.rs:4363
 msgid ""
 "Proxy login applies to Web requests. Local playback uses this proxy only "
 "without a login."
 msgstr ""
 "Proxy 登入資訊僅套用於 Web 要求。本機播放只會在不需登入時使用這個 Proxy。"
 
-#: src/ui/widgets.rs:4348
+#: src/ui/widgets.rs:4367
 msgid ""
 "Spotify hostnames are resolved by the proxy. Local playback connects "
 "directly."
 msgstr "Spotify 主機名稱由 Proxy 解析。本機播放會直接連線。"
 
 #. Translators: shown on the Copy button for a moment after it copied.
-#: src/ui/widgets.rs:4431 src/app.rs:14946
+#: src/ui/widgets.rs:4450 src/app.rs:14946
 msgid "Copied"
 msgstr "已複製"
 
