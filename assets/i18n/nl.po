@@ -198,8 +198,8 @@ msgstr[1] "{count} nummers"
 #, rust-format
 msgid "{count} playlist"
 msgid_plural "{count} playlists"
-msgstr[0] "{count} afspeellijst"
-msgstr[1] "{count} afspeellijsten"
+msgstr[0] "{count} playlist"
+msgstr[1] "{count} playlists"
 
 #. Translators: Keep {count} exactly as written. It becomes the number of playlists a folder holds.
 #: src/i18n.rs:223
@@ -1658,13 +1658,13 @@ msgstr "Kan je bibliotheek niet bijwerken: {error}"
 #: src/app.rs:10747
 #, rust-format
 msgid "Nothing on Spotify matches “{query}”"
-msgstr "Niets op Spotify komt overeen met ‘{query}’"
+msgstr "Niets op Spotify komt overeen met “{query}”"
 
 #. Translators: {query} is the words someone searched for; {error} is an error message.
 #: src/app.rs:10755
 #, rust-format
 msgid "Couldn't search for “{query}”: {error}"
-msgstr "Kan niet zoeken naar ‘{query}’: {error}"
+msgstr "Kan niet zoeken naar “{query}”: {error}"
 
 #. Translators: {error} is an error message.
 #: src/app.rs:11098
@@ -1946,7 +1946,7 @@ msgstr "Voorinstelling opslaan"
 #: src/ui/settings.rs:118
 #, rust-format
 msgid "Delete “{name}”"
-msgstr "‘{name}’ verwijderen"
+msgstr "“{name}” verwijderen"
 
 #: src/ui/settings.rs:445
 msgid ""
@@ -2347,7 +2347,7 @@ msgstr "Visualisatie in de spelerbalk"
 
 #: src/ui/settings.rs:1259
 msgid "Click player bar to change visualizer"
-msgstr "Klik op de afspeelbalk om de visualisatie te wijzigen"
+msgstr "Klik op de spelerbalk om de visualisatie te wijzigen"
 
 #: src/ui/settings.rs:1268
 msgid "Light mode theme"
@@ -2437,8 +2437,7 @@ msgstr ""
 
 #: src/ui/settings.rs:1364
 msgid "Allow clicks on empty player bar space to cycle the visualizer."
-msgstr ""
-"Sta toe dat klikken op lege ruimte in de afspeelbalk de visualisatie wisselt."
+msgstr "Sta toe dat klikken op lege ruimte in de spelerbalk de visualisatie wisselt."
 
 #: src/ui/settings.rs:1367 src/ui/settings.rs:2633
 msgid "Frame rate"
@@ -3055,17 +3054,13 @@ msgstr "Sta Spotifast toe in Systeeminstellingen, Algemeen, Inlogonderdelen."
 msgid ""
 "Starting in the menu bar needs Keep music playing when the window closes. "
 "Until then, the window opens."
-msgstr ""
-"Starten in de menubalk vereist ‘Muziek blijven afspelen als het venster "
-"sluit’. Tot die tijd opent het venster."
+msgstr "Starten in de menubalk vereist “Muziek blijven afspelen als het venster sluit”. Tot die tijd opent het venster."
 
 #: src/ui/settings.rs:3199
 msgid ""
 "Starting in the tray needs Keep music playing when the window closes. Until "
 "then, the window opens."
-msgstr ""
-"Starten in het systeemvak vereist ‘Muziek blijven afspelen als het venster "
-"sluit’. Tot die tijd opent het venster."
+msgstr "Starten in het systeemvak vereist “Muziek blijven afspelen als het venster sluit”. Tot die tijd opent het venster."
 
 #: src/ui/settings.rs:3205
 msgid "Open Spotifast when you log in, with its window or in the menu bar."
@@ -4512,7 +4507,7 @@ msgstr "Vooraf opslaan op Spotify"
 
 #: src/ui/prerelease.rs:290
 msgid "Track list preview"
-msgstr "Voorbeeld van de tracklijst"
+msgstr "Voorbeeld van de nummerlijst"
 
 #: src/ui/prerelease.rs:304
 msgctxt "column"
@@ -4601,9 +4596,7 @@ msgstr "Controleer de spelling of probeer minder woorden."
 
 #: src/ui/search.rs:111
 msgid "Connect to the internet to search songs, artists, and playlists."
-msgstr ""
-"Maak verbinding met internet om nummers, artiesten en afspeellijsten te "
-"zoeken."
+msgstr "Maak verbinding met internet om nummers, artiesten en playlists te zoeken."
 
 #: src/ui/search.rs:121 src/ui/winamp/playlist.rs:652
 msgid "Search Spotify"

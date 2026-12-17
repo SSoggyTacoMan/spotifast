@@ -52,7 +52,7 @@ msgstr "最近再生した順"
 
 #: src/ui/sidebar.rs:365 src/ui/dialogs.rs:367 src/ui/dialogs.rs:524
 msgid "Name"
-msgstr "名前順"
+msgstr "名前"
 
 #: src/ui/sidebar.rs:368
 msgid "Recently added"
@@ -571,16 +571,16 @@ msgstr "歌詞を再同期"
 #: src/ui/lyrics/mod.rs:919
 #, rust-format
 msgid "Sleep timer: {minutes} min left"
-msgstr "スリープタイマー: 残り {minutes} 分"
+msgstr "スリープタイマー：残り {minutes} 分"
 
 #: src/ui/lyrics/mod.rs:926
 msgid "Sleep timer: end of this song"
-msgstr "スリープタイマー: この曲の終わりまで"
+msgstr "スリープタイマー：この曲の終わりまで"
 
 #: src/ui/lyrics/mod.rs:927
 #, rust-format
 msgid "Sleep timer: {songs} songs left"
-msgstr "スリープタイマー: 残り {songs} 曲"
+msgstr "スリープタイマー：残り {songs} 曲"
 
 #: src/ui/lyrics/mod.rs:929
 msgid "Sleep timer"
@@ -674,7 +674,7 @@ msgstr ""
 #: src/ui/lyrics/mod.rs:4010
 #, rust-format
 msgid "Written by {names}"
-msgstr "作詞: {names}"
+msgstr "作詞：{names}"
 
 #: src/ui/lyrics/mod.rs:4022
 msgid "Source unknown"
@@ -682,11 +682,11 @@ msgstr "ソース不明"
 
 #: src/ui/lyrics/mod.rs:4036
 msgid "Made by"
-msgstr "作成:"
+msgstr "作成："
 
 #: src/ui/lyrics/mod.rs:4037
 msgid "Uploaded by"
-msgstr "アップロード:"
+msgstr "アップロード："
 
 #: src/ui/lyrics/settings_window.rs:36 src/ui/lyrics/settings_window.rs:175
 msgid "Look"
@@ -938,7 +938,7 @@ msgstr "ジャケットのアンビエンス"
 
 #: src/ui/lyrics/settings_window.rs:710
 msgid "The cover's colour glowing in from the left of the player bar."
-msgstr "ジャケットの色がプレーヤーバーの左から差し込みます。"
+msgstr "ジャケットの色がプレイヤーバーの左から差し込みます。"
 
 #: src/ui/lyrics/settings_window.rs:714
 msgid "Performance"
@@ -1095,12 +1095,12 @@ msgstr "あなたのファイルの歌詞"
 #: src/lyrics/spicy.rs:41 src/lyrics/spicy.rs:44
 #, rust-format
 msgid "Lyrics from {provider}"
-msgstr "歌詞提供: {provider}"
+msgstr "歌詞提供：{provider}"
 
 #: src/lyrics/spicy.rs:46
 #, rust-format
 msgid "Lyrics from {provider} via {source}"
-msgstr "歌詞提供: {provider}（{source} 経由）"
+msgstr "歌詞提供：{provider}（{source} 経由）"
 
 #: src/ui/friends.rs:114
 msgid "Connect Spotify to see listening activity."
@@ -1332,7 +1332,7 @@ msgstr "プロキシ設定を復元中"
 
 #: src/app.rs:2175
 msgid "Couldn't change how Spotifast starts with your computer."
-msgstr "コンピュータの起動時のSpotifastの開き方を変更できませんでした。"
+msgstr "コンピューターの起動時のSpotifastの開き方を変更できませんでした。"
 
 #: src/app.rs:2505 src/ui/soloist.rs:894
 msgid "Starting Soloist…"
@@ -1370,13 +1370,13 @@ msgstr "再生を再接続しています。準備ができたらもう一度お
 
 #: src/app.rs:3654
 msgid "The audio cache folder is a symbolic link."
-msgstr "オーディオキャッシュのフォルダーはシンボリックリンクです。"
+msgstr "オーディオキャッシュのフォルダはシンボリックリンクです。"
 
 #. Translators: {error} describes a filesystem or playback error.
 #: src/app.rs:3661
 #, rust-format
 msgid "Couldn't clear audio cache: {error}"
-msgstr "オーディオキャッシュを削除できませんでした: {error}"
+msgstr "オーディオキャッシュを削除できませんでした：{error}"
 
 #. Translators: {name} is the name of a speaker or other playback device.
 #: src/app.rs:3725
@@ -1422,9 +1422,7 @@ msgstr ""
 msgid ""
 "Spotify's new Soloist build kept crashing on this computer, so Spotifast "
 "went back to the previous one."
-msgstr ""
-"SpotifyのSoloistの新しいビルドがこのコンピュータでクラッシュし続けたため、"
-"Spotifastは以前のビルドに戻しました。"
+msgstr "SpotifyのSoloistの新しいビルドがこのコンピューターでクラッシュし続けたため、Spotifastは以前のビルドに戻しました。"
 
 #: src/app.rs:4071
 msgid ""
@@ -1457,7 +1455,7 @@ msgstr "ローカル再生：{error}"
 
 #: src/app.rs:4366
 msgid "Opening your browser to connect Spotify"
-msgstr "Spotifyに接続するためにブラウザーを開いています"
+msgstr "Spotifyに接続するためにブラウザを開いています"
 
 #: src/app.rs:4368
 msgid "Opening your browser to set up local playback"
@@ -1810,9 +1808,7 @@ msgstr "{name}のプリセットをダウンロード中"
 
 #: src/app.rs:16015
 msgid "The update is installed. Restart your computer to finish it."
-msgstr ""
-"アップデートはインストールされました。完了するにはコンピュータを再起動してく"
-"ださい。"
+msgstr "アップデートはインストールされました。完了するにはコンピューターを再起動してください。"
 
 #: src/app.rs:17315
 msgid "Couldn't start playback"
@@ -1927,9 +1923,7 @@ msgstr "「{name}」を削除"
 #: src/ui/settings.rs:445
 msgid ""
 "Play the local files your playlists list from a folder on this computer."
-msgstr ""
-"プレイリストにあるローカルファイルを、このコンピューターのフォルダーから再生"
-"します。"
+msgstr "プレイリストにあるローカルファイルを、このコンピューターのフォルダから再生します。"
 
 #. Translators: {count} is a number of songs, {folder} a folder on this computer.
 #: src/ui/settings.rs:454
@@ -2134,7 +2128,7 @@ msgstr "Dockに表示"
 
 #: src/ui/settings.rs:809
 msgid "Start with your computer"
-msgstr "コンピュータの起動時に開く"
+msgstr "コンピューターの起動時に開く"
 
 #. Translators: {status} is a playback state such as Ready or Not set up.
 #: src/ui/settings.rs:823
@@ -2266,7 +2260,7 @@ msgstr "黒"
 
 #: src/ui/settings.rs:1150
 msgid "Choose folder"
-msgstr "フォルダーを選択"
+msgstr "フォルダを選択"
 
 #: src/ui/settings.rs:1151 src/ui/dialogs.rs:100
 msgid "Remove"
@@ -2318,7 +2312,7 @@ msgstr "プレイヤーバーのビジュアライザー"
 
 #: src/ui/settings.rs:1259
 msgid "Click player bar to change visualizer"
-msgstr "再生バーのクリックでビジュアライザーを切り替える"
+msgstr "プレイヤーバーのクリックでビジュアライザーを切り替える"
 
 #: src/ui/settings.rs:1268
 msgid "Light mode theme"
@@ -2327,8 +2321,7 @@ msgstr "ライトモードのテーマ"
 #: src/ui/settings.rs:1271
 msgid ""
 "Used while your computer is in light mode. Only light themes are listed."
-msgstr ""
-"コンピュータがライトモードのときに使います。ライトテーマだけが表示されます。"
+msgstr "コンピューターがライトモードのときに使います。ライトテーマだけが表示されます。"
 
 #: src/ui/settings.rs:1275
 msgid "Dark mode theme"
@@ -2336,8 +2329,7 @@ msgstr "ダークモードのテーマ"
 
 #: src/ui/settings.rs:1278
 msgid "Used while your computer is in dark mode. Only dark themes are listed."
-msgstr ""
-"コンピュータがダークモードのときに使います。ダークテーマだけが表示されます。"
+msgstr "コンピューターがダークモードのときに使います。ダークテーマだけが表示されます。"
 
 #: src/ui/settings.rs:1295
 msgid "Follow system uses your Omarchy colours."
@@ -2406,9 +2398,7 @@ msgstr ""
 
 #: src/ui/settings.rs:1364
 msgid "Allow clicks on empty player bar space to cycle the visualizer."
-msgstr ""
-"再生バーの空いている部分をクリックしてビジュアライザーを切り替えられるように"
-"します。"
+msgstr "プレイヤーバーの空いている部分をクリックしてビジュアライザーを切り替えられるようにします。"
 
 #: src/ui/settings.rs:1367 src/ui/settings.rs:2633
 msgid "Frame rate"
@@ -2602,17 +2592,13 @@ msgstr "ミニプレイヤーを表示"
 msgid ""
 "Use a Winamp or Windows Media Player skin. Press Ctrl+M to return. Drop a "
 "skin on either window to add it."
-msgstr ""
-"Winamp または Windows Media Player のスキンを使います。Ctrl+M で元に戻りま"
-"す。スキンをどちらかのウィンドウにドロップすると追加できます。"
+msgstr "Winamp または Windows Media Player のスキンを使います。Ctrl+M で元に戻ります。スキンをどちらかのウインドウにドロップすると追加できます。"
 
 #: src/ui/settings.rs:2279
 msgid ""
 "Use a Winamp or Windows Media Player skin. Press Cmd+Shift+M to return. Drop "
 "a skin on either window to add it."
-msgstr ""
-"Winamp または Windows Media Player のスキンを使います。Cmd+Shift+M で元に戻り"
-"ます。スキンをどちらかのウィンドウにドロップすると追加できます。"
+msgstr "Winamp または Windows Media Player のスキンを使います。Cmd+Shift+M で元に戻ります。スキンをどちらかのウインドウにドロップすると追加できます。"
 
 #: src/ui/settings.rs:2290 src/ui/settings.rs:2409
 msgid "Classic .wsz skins. Find more at the Winamp Skin Museum."
@@ -2641,7 +2627,7 @@ msgstr "整数倍で拡大すると、スキンのピクセルがくっきり表
 
 #: src/ui/settings.rs:2317
 msgid "Keep the mini player above everything else."
-msgstr "ミニプレイヤーをほかのすべてのウィンドウの上に表示します。"
+msgstr "ミニプレイヤーをほかのすべてのウインドウの上に表示します。"
 
 #: src/ui/settings.rs:2323 src/ui/winamp/mod.rs:884
 msgid "Show in taskbar"
@@ -2657,7 +2643,7 @@ msgstr ""
 
 #: src/ui/settings.rs:2331
 msgid "Skins folder"
-msgstr "スキンフォルダー"
+msgstr "スキンフォルダ"
 
 #: src/ui/settings.rs:2334
 msgid "Winamp and Windows Media Player skins are both kept here."
@@ -2671,9 +2657,7 @@ msgstr "ビジュアライゼーション"
 msgid ""
 "The spectrum analyser, oscilloscope, or nothing, in the mini player's "
 "display."
-msgstr ""
-"ミニプレーヤーのディスプレイに、スペクトラムアナライザー、オシロスコープ、ま"
-"たは何も表示しません。"
+msgstr "ミニプレイヤーのディスプレイに、スペクトラムアナライザー、オシロスコープ、または何も表示しません。"
 
 #: src/ui/settings.rs:2349
 msgid "Switch to it"
@@ -3437,9 +3421,7 @@ msgstr ""
 msgid ""
 "Spotify's current Soloist build keeps crashing on this computer. Use the "
 "built-in player until Spotify publishes a new one."
-msgstr ""
-"SpotifyのSoloistの現在のビルドは、このコンピュータでクラッシュし続けていま"
-"す。Spotifyが新しいビルドを公開するまで、内蔵プレーヤーを使用してください。"
+msgstr "SpotifyのSoloistの現在のビルドは、このコンピューターでクラッシュし続けています。Spotifyが新しいビルドを公開するまで、内蔵プレーヤーを使用してください。"
 
 #: src/api/models.rs:321
 msgid "Single"
@@ -3837,7 +3819,7 @@ msgstr "音声出力"
 
 #: src/ui/devices.rs:366
 msgid "Couldn't list this computer's audio outputs."
-msgstr "このコンピュータのオーディオ出力を一覧表示できませんでした。"
+msgstr "このコンピューターのオーディオ出力を一覧表示できませんでした。"
 
 #: src/ui/devices.rs:370
 msgid "Finding audio outputs…"
@@ -4125,7 +4107,7 @@ msgstr "歌詞を表示"
 
 #: src/ui/keys.rs:307
 msgid "MilkDrop backdrop: next or previous preset"
-msgstr "MilkDrop 背景: 次または前のプリセット"
+msgstr "MilkDrop 背景：次または前のプリセット"
 
 #: src/ui/keys.rs:309
 msgid "Lyrics: leave full screen"
@@ -4133,7 +4115,7 @@ msgstr "歌詞：全画面表示を終了"
 
 #: src/ui/keys.rs:312
 msgid "Song list: extend or shrink the selection"
-msgstr "曲一覧：選択範囲を広げる／狭める"
+msgstr "曲リスト：選択範囲を広げる／狭める"
 
 #: src/ui/keys.rs:316
 msgid "Song list: add the selected songs to the queue"
@@ -5083,7 +5065,7 @@ msgstr ""
 
 #: src/window.rs:31
 msgid "Spotifast cannot open its window"
-msgstr "Spotifast のウィンドウを開けません"
+msgstr "Spotifast のウインドウを開けません"
 
 #: src/window.rs:34
 msgid "Open page"

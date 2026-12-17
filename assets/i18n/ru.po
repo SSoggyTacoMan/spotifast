@@ -128,7 +128,7 @@ msgstr "Подкасты"
 #. Translators: Library filter for playlists created by the signed-in user.
 #: src/ui/sidebar.rs:1345
 msgid "By You"
-msgstr "Создано вами"
+msgstr "Создано тобой"
 
 #: src/ui/sidebar.rs:1368
 msgid "Search in Your Library"
@@ -417,7 +417,7 @@ msgstr "DJ выбирает, что играть дальше"
 
 #: src/ui/queue.rs:505
 msgid "Songs you queue still play first."
-msgstr "Треки из вашей очереди всё равно играют первыми."
+msgstr "Треки из твоей очереди всё равно играют первыми."
 
 #: src/ui/queue.rs:509 src/ui/lyrics/mod.rs:2468
 msgid "Nothing queued"
@@ -558,7 +558,7 @@ msgstr "Показать вид «Сейчас играет»"
 
 #: src/ui/lyrics/mod.rs:742
 msgid "Double-click to play or pause"
-msgstr "Дважды щёлкните, чтобы воспроизвести или приостановить"
+msgstr "Дважды щёлкни, чтобы воспроизвести или приостановить"
 
 #: src/ui/lyrics/mod.rs:840
 msgid "Hide Now Playing view"
@@ -584,12 +584,12 @@ msgstr "Таймер сна: осталось {minutes} мин"
 
 #: src/ui/lyrics/mod.rs:926
 msgid "Sleep timer: end of this song"
-msgstr "Таймер сна: конец этой песни"
+msgstr "Таймер сна: конец этого трека"
 
 #: src/ui/lyrics/mod.rs:927
 #, rust-format
 msgid "Sleep timer: {songs} songs left"
-msgstr "Таймер сна: осталось песен: {songs}"
+msgstr "Таймер сна: осталось треков: {songs}"
 
 #: src/ui/lyrics/mod.rs:929
 msgid "Sleep timer"
@@ -602,11 +602,11 @@ msgstr "{minutes} мин"
 
 #: src/ui/lyrics/mod.rs:946
 msgid "End of this song"
-msgstr "Конец этой песни"
+msgstr "Конец этого трека"
 
 #: src/ui/lyrics/mod.rs:954
 msgid "After 3 songs"
-msgstr "Через 3 песни"
+msgstr "Через 3 трека"
 
 #: src/ui/lyrics/mod.rs:963
 msgid "Turn off timer"
@@ -646,9 +646,7 @@ msgstr "Перейти к исполнителю"
 
 #: src/ui/lyrics/mod.rs:1581 src/ui/lyrics/mod.rs:3328
 msgid "Drag sideways to skip, double-click to play or pause"
-msgstr ""
-"Потяните в сторону, чтобы пропустить, дважды щёлкните, чтобы воспроизвести "
-"или приостановить"
+msgstr "Потяни в сторону, чтобы пропустить, дважды щёлкни, чтобы воспроизвести или приостановить"
 
 #: src/ui/lyrics/mod.rs:2198
 msgid "Disable compact mode"
@@ -681,9 +679,7 @@ msgstr "Удалить из Любимых треков"
 
 #: src/ui/lyrics/mod.rs:3417
 msgid "Album cover: drag sideways to skip, double-click to play or pause"
-msgstr ""
-"Обложка альбома: потяните в сторону, чтобы пропустить, дважды щёлкните, "
-"чтобы воспроизвести или приостановить"
+msgstr "Обложка альбома: потяни в сторону, чтобы пропустить, дважды щёлкни, чтобы воспроизвести или приостановить"
 
 #: src/ui/lyrics/mod.rs:4010
 #, rust-format
@@ -739,7 +735,7 @@ msgstr "Сбросить настройки по умолчанию"
 
 #: src/ui/lyrics/settings_window.rs:237
 msgid "Hold to see the lyrics"
-msgstr "Удерживайте, чтобы увидеть текст песни"
+msgstr "Удерживай, чтобы увидеть текст песни"
 
 #: src/ui/lyrics/settings_window.rs:258
 msgid "Results"
@@ -835,9 +831,7 @@ msgstr "Кнопка возврата к текущей строке"
 
 #: src/ui/lyrics/settings_window.rs:546
 msgid "Show a button back to the sung line after you scroll away from it."
-msgstr ""
-"Показывает кнопку возврата к исполняемой строке, если вы прокрутили в "
-"сторону."
+msgstr "Показывает кнопку возврата к исполняемой строке после прокрутки в сторону."
 
 #: src/ui/lyrics/settings_window.rs:554 src/ui/settings.rs:1795
 msgid "Early scroll"
@@ -1038,11 +1032,11 @@ msgstr ""
 
 #: src/ui/lyrics/settings_window.rs:811 src/ui/settings.rs:1824
 msgid "Credits follow the last singer"
-msgstr "Титры следуют за последним исполнителем"
+msgstr "Авторы следуют за последним исполнителем"
 
 #: src/ui/lyrics/settings_window.rs:814 src/ui/settings.rs:1827
 msgid "Place the credits on the side of the last duet line."
-msgstr "Размещать титры на стороне последней строки дуэта."
+msgstr "Размещать авторов на стороне последней строки дуэта."
 
 #: src/ui/lyrics/settings_window.rs:826 src/ui/settings.rs:1838
 msgid "Timing offset"
@@ -1109,7 +1103,7 @@ msgstr "Вернуться к текущей строке"
 
 #: src/lyrics/spicy.rs:38
 msgid "Lyrics from your files"
-msgstr "Текст из ваших файлов"
+msgstr "Текст из твоих файлов"
 
 #: src/lyrics/spicy.rs:41 src/lyrics/spicy.rs:44
 #, rust-format
@@ -1123,7 +1117,7 @@ msgstr "Текст песни от {provider} через {source}"
 
 #: src/ui/friends.rs:114
 msgid "Connect Spotify to see listening activity."
-msgstr "Подключите Spotify, чтобы видеть активность прослушивания."
+msgstr "Подключи Spotify, чтобы видеть активность прослушивания."
 
 #: src/ui/friends.rs:144
 msgid "No listening activity"
@@ -1131,8 +1125,7 @@ msgstr "Никто ничего не слушал"
 
 #: src/ui/friends.rs:147
 msgid "What the people you follow play on Spotify shows here."
-msgstr ""
-"Здесь появится то, что слушают в Spotify люди, на которых вы подписаны."
+msgstr "Здесь появится то, что слушают в Spotify люди из твоих подписок."
 
 #: src/ui/friends.rs:229
 #, rust-format
@@ -1280,7 +1273,7 @@ msgstr[2] "{name} + ещё {count}"
 
 #: src/ui/widgets.rs:3619 src/app.rs:17434 src/app.rs:17448
 msgid "Network connection error. Check your connection."
-msgstr "Ошибка сетевого подключения. Проверьте соединение."
+msgstr "Ошибка сетевого подключения. Проверь соединение."
 
 #: src/ui/widgets.rs:3929
 msgid "Cut"
@@ -1391,8 +1384,7 @@ msgstr[2] "Оставлено на месте {count} неопознанных �
 
 #: src/app.rs:3649
 msgid "Playback is reconnecting. Try again once it is ready."
-msgstr ""
-"Воспроизведение переподключается. Повторите попытку, когда оно будет готово."
+msgstr "Воспроизведение переподключается. Повтори попытку, когда оно будет готово."
 
 #: src/app.rs:3654
 msgid "The audio cache folder is a symbolic link."
@@ -1457,19 +1449,13 @@ msgid ""
 "Soloist will use this key until Spotifast quits, but can't save it: no "
 "Secret portal backend answered. Enable one, such as GNOME Keyring or "
 "KWallet, to keep the key."
-msgstr ""
-"Soloist будет использовать этот ключ до закрытия Spotifast, но не может его "
-"сохранить: ни один бэкенд портала Secret не ответил. Включите какой-нибудь, "
-"например GNOME Keyring или KWallet, чтобы сохранить ключ."
+msgstr "Soloist будет использовать этот ключ до закрытия Spotifast, но не может его сохранить: ни один бэкенд портала Secret не ответил. Включи какой-нибудь, например GNOME Keyring или KWallet, чтобы сохранить ключ."
 
 #: src/app.rs:4073
 msgid ""
 "Soloist will use this key until Spotifast quits, but can't save it: the "
 "system credential store is unavailable. Unlock or enable it to keep the key."
-msgstr ""
-"Soloist будет использовать этот ключ до закрытия Spotifast, но не может его "
-"сохранить: системное хранилище учётных данных недоступно. Разблокируйте или "
-"включите его, чтобы сохранить ключ."
+msgstr "Soloist будет использовать этот ключ до закрытия Spotifast, но не может его сохранить: системное хранилище учётных данных недоступно. Разблокируй или включи его, чтобы сохранить ключ."
 
 #: src/app.rs:4356
 #, rust-format
@@ -1717,7 +1703,7 @@ msgstr "Выбери устройство или включи воспроизв
 
 #: src/app.rs:12148 src/ui/collection.rs:1259
 msgid "You're offline. Reconnect to load more songs."
-msgstr "Вы не в сети. Подключитесь, чтобы загрузить больше треков."
+msgstr "Ты не в сети. Подключись, чтобы загрузить больше треков."
 
 #: src/app.rs:12552 src/app.rs:12557
 msgid "Pick something to play"
@@ -1843,7 +1829,7 @@ msgstr "Загрузка пресетов {name}"
 
 #: src/app.rs:16015
 msgid "The update is installed. Restart your computer to finish it."
-msgstr "Обновление установлено. Перезагрузите компьютер, чтобы завершить его."
+msgstr "Обновление установлено. Перезагрузи компьютер, чтобы завершить его."
 
 #: src/app.rs:17315
 msgid "Couldn't start playback"
@@ -1890,7 +1876,7 @@ msgstr "Сначала выбери устройство в меню устро�
 
 #: src/app.rs:17418 src/ui/mod.rs:643
 msgid "Spotify won't let this computer play this song right now."
-msgstr "Spotify сейчас не даёт этому компьютеру воспроизвести эту песню."
+msgstr "Spotify сейчас не даёт этому компьютеру воспроизвести этот трек."
 
 #: src/app.rs:17425
 msgid ""
@@ -2253,9 +2239,7 @@ msgstr "Локальные файлы"
 msgid ""
 "When off, Spotifast lives in the menu bar and leaves Cmd+Tab. Open it from "
 "its menu-bar icon."
-msgstr ""
-"Если выключено, Spotifast остаётся только в строке меню и не появляется в "
-"Cmd+Tab. Открывайте его через значок в строке меню."
+msgstr "Если выключено, Spotifast остаётся только в строке меню и не появляется в Cmd+Tab. Открывай его через значок в строке меню."
 
 #: src/ui/settings.rs:894
 msgid "Tray icon"
@@ -2263,7 +2247,7 @@ msgstr "Значок в трее"
 
 #: src/ui/settings.rs:895
 msgid "White or black can match your panel or taskbar."
-msgstr "Белый или чёрный подойдёт к вашей панели или панели задач."
+msgstr "Белый или чёрный подойдёт к твоей панели или панели задач."
 
 #: src/ui/settings.rs:916
 msgid "Reconnect"
@@ -2350,7 +2334,7 @@ msgstr "Визуализатор в панели плеера"
 
 #: src/ui/settings.rs:1259
 msgid "Click player bar to change visualizer"
-msgstr "Нажатие на панель воспроизведения меняет визуализацию"
+msgstr "Нажатие на панель плеера меняет визуализацию"
 
 #: src/ui/settings.rs:1268
 msgid "Light mode theme"
@@ -2440,9 +2424,7 @@ msgstr ""
 
 #: src/ui/settings.rs:1364
 msgid "Allow clicks on empty player bar space to cycle the visualizer."
-msgstr ""
-"Разрешить переключение визуализации нажатием на пустое место панели "
-"воспроизведения."
+msgstr "Разрешить переключение визуализации нажатием на пустое место панели плеера."
 
 #: src/ui/settings.rs:1367 src/ui/settings.rs:2633
 msgid "Frame rate"
@@ -2636,17 +2618,13 @@ msgstr "Показать мини-плеер"
 msgid ""
 "Use a Winamp or Windows Media Player skin. Press Ctrl+M to return. Drop a "
 "skin on either window to add it."
-msgstr ""
-"Используйте скин Winamp или Windows Media Player. Нажмите Ctrl+M, чтобы "
-"вернуться. Перетащите скин на любое из окон, чтобы добавить его."
+msgstr "Используй скин Winamp или Windows Media Player. Нажми Ctrl+M, чтобы вернуться. Перетащи скин на любое из окон, чтобы добавить его."
 
 #: src/ui/settings.rs:2279
 msgid ""
 "Use a Winamp or Windows Media Player skin. Press Cmd+Shift+M to return. Drop "
 "a skin on either window to add it."
-msgstr ""
-"Используйте скин Winamp или Windows Media Player. Нажмите Cmd+Shift+M, чтобы "
-"вернуться. Перетащите скин на любое из окон, чтобы добавить его."
+msgstr "Используй скин Winamp или Windows Media Player. Нажми Cmd+Shift+M, чтобы вернуться. Перетащи скин на любое из окон, чтобы добавить его."
 
 #: src/ui/settings.rs:2290 src/ui/settings.rs:2409
 msgid "Classic .wsz skins. Find more at the Winamp Skin Museum."
@@ -2657,8 +2635,7 @@ msgstr ""
 msgid ""
 "Windows Media Player .wmz skins. Find more in the Internet Archive's "
 "collection."
-msgstr ""
-"Обложки .wmz для Windows Media Player. Больше — в коллекции Internet Archive."
+msgstr "Скины .wmz для Windows Media Player. Больше — в коллекции Internet Archive."
 
 #: src/ui/settings.rs:2308
 msgid "Pick another skin each time the mini player opens."
@@ -2689,11 +2666,11 @@ msgstr ""
 
 #: src/ui/settings.rs:2331
 msgid "Skins folder"
-msgstr "Папка обложек"
+msgstr "Папка скинов"
 
 #: src/ui/settings.rs:2334
 msgid "Winamp and Windows Media Player skins are both kept here."
-msgstr "Обложки Winamp и Windows Media Player хранятся здесь."
+msgstr "Скины Winamp и Windows Media Player хранятся здесь."
 
 #: src/ui/settings.rs:2338 src/ui/winamp/mod.rs:1080
 msgid "Visualisation"
@@ -2729,7 +2706,7 @@ msgstr "Skin Museum"
 
 #: src/ui/settings.rs:2470
 msgid "Windows Media Player Skins Collection"
-msgstr "Коллекция обложек Windows Media Player"
+msgstr "Коллекция скинов Windows Media Player"
 
 #: src/ui/settings.rs:2493
 #, rust-format
@@ -3045,7 +3022,7 @@ msgstr "В трее"
 
 #: src/ui/settings.rs:3188
 msgid "Allow Spotifast in System Settings, General, Login Items."
-msgstr "Разрешите Spotifast в Системных настройках: Основные, Объекты входа."
+msgstr "Разреши Spotifast в Системных настройках: Основные, Объекты входа."
 
 #: src/ui/settings.rs:3194
 msgid ""
@@ -3092,7 +3069,7 @@ msgstr "Шаг {step} из {steps}"
 
 #: src/ui/soloist.rs:317 src/ui/soloist.rs:836
 msgid "Listen with Spotify Soloist"
-msgstr "Слушайте через Spotify Soloist"
+msgstr "Слушай через Spotify Soloist"
 
 #: src/ui/soloist.rs:320
 msgid ""
@@ -3272,7 +3249,7 @@ msgstr "Ввести другой ключ"
 
 #: src/ui/soloist.rs:749 src/ui/soloist.rs:1050
 msgid "Connect in Spotify"
-msgstr "Подключитесь в Spotify"
+msgstr "Подключись в Spotify"
 
 #: src/ui/soloist.rs:750
 msgid "Reconnecting Soloist…"
@@ -3351,7 +3328,7 @@ msgstr "Доступ к Spotify"
 
 #: src/ui/soloist.rs:872
 msgid "Made for you, listening activity and Spotify lyrics."
-msgstr "Подборки для вас, активность прослушивания и тексты песен Spotify."
+msgstr "Подборки для тебя, активность прослушивания и тексты песен Spotify."
 
 #: src/ui/soloist.rs:877
 msgid "Turn off Soloist"
@@ -3406,9 +3383,7 @@ msgstr "Без потерь"
 msgid ""
 "Spotify has not published Soloist for this platform. The built-in player "
 "remains available."
-msgstr ""
-"Spotify не выпустила Soloist для этой платформы. Встроенный проигрыватель "
-"остаётся доступным."
+msgstr "Spotify не выпустил Soloist для этой платформы. Встроенный проигрыватель остаётся доступным."
 
 #: src/soloist/mod.rs:83
 msgid "Spotify hasn't confirmed your sign-in yet. Try again in a moment."
@@ -3466,10 +3441,7 @@ msgstr ""
 msgid ""
 "Spotify's current Soloist build keeps crashing on this computer. Use the "
 "built-in player until Spotify publishes a new one."
-msgstr ""
-"Текущая сборка Soloist от Spotify постоянно аварийно завершается на этом "
-"компьютере. Используйте встроенный проигрыватель, пока Spotify не выпустит "
-"новую."
+msgstr "Текущая сборка Soloist от Spotify постоянно аварийно завершается на этом компьютере. Используй встроенный проигрыватель, пока Spotify не выпустит новую."
 
 #: src/api/models.rs:321
 msgid "Single"
@@ -3507,11 +3479,11 @@ msgstr "Последний год"
 
 #: src/model.rs:664
 msgid "Calculated from your listening over approximately the last 4 weeks."
-msgstr "Рассчитано по вашим прослушиваниям примерно за последние 4 недели."
+msgstr "Рассчитано по твоим прослушиваниям примерно за последние 4 недели."
 
 #: src/model.rs:668
 msgid "Calculated from your listening over approximately the last 6 months."
-msgstr "Рассчитано по вашим прослушиваниям примерно за последние 6 месяцев."
+msgstr "Рассчитано по твоим прослушиваниям примерно за последние 6 месяцев."
 
 #: src/model.rs:672
 msgid "Calculated from several years of listening history."
@@ -4319,7 +4291,7 @@ msgstr "Здесь появятся сохранённые выпуски."
 
 #: src/ui/new_releases.rs:34
 msgid "The latest releases from artists you follow, newest first."
-msgstr "Последние релизы исполнителей, на которых вы подписаны, сначала новые."
+msgstr "Последние релизы исполнителей из твоих подписок, сначала новые."
 
 #: src/ui/new_releases.rs:59
 msgid "No new releases"
@@ -4327,8 +4299,7 @@ msgstr "Новинок нет"
 
 #: src/ui/new_releases.rs:62
 msgid "New albums and singles from artists you follow will appear here."
-msgstr ""
-"Здесь появятся новые альбомы и синглы исполнителей, на которых вы подписаны."
+msgstr "Здесь появятся новые альбомы и синглы исполнителей из твоих подписок."
 
 #: src/ui/login.rs:156
 #, rust-format
@@ -4470,10 +4441,7 @@ msgid ""
 "Spotify refused the key that unlocks the audio. Spotifast can't fix that, "
 "but it sometimes clears up on its own. You can still play on your phone or "
 "another Spotify device."
-msgstr ""
-"Spotify отказал в ключе, который открывает звук. Spotifast не может это "
-"исправить, но иногда это проходит само. Вы по-прежнему можете слушать на "
-"телефоне или другом устройстве Spotify."
+msgstr "Spotify отказал в ключе, который открывает звук. Spotifast не может это исправить, но иногда это проходит само. Ты по-прежнему можешь слушать на телефоне или другом устройстве Spotify."
 
 #: src/ui/mod.rs:652
 msgid "Play on another device"
@@ -4607,8 +4575,7 @@ msgstr "Проверь написание или попробуй меньше �
 
 #: src/ui/search.rs:111
 msgid "Connect to the internet to search songs, artists, and playlists."
-msgstr ""
-"Подключитесь к интернету, чтобы искать треки, исполнителей и плейлисты."
+msgstr "Подключись к интернету, чтобы искать треки, исполнителей и плейлисты."
 
 #: src/ui/search.rs:121 src/ui/winamp/playlist.rs:652
 msgid "Search Spotify"
@@ -5156,11 +5123,7 @@ msgid ""
 "Spotifast needs a graphics driver with OpenGL 2.0 or newer, and this PC or "
 "virtual machine does not provide one. Install the graphics driver, or turn "
 "on GPU acceleration for the virtual machine. Open {url} to read more?"
-msgstr ""
-"Spotifast нужен графический драйвер с OpenGL 2.0 или новее, а этот компьютер "
-"или эта виртуальная машина его не предоставляет. Установите графический "
-"драйвер или включите GPU-ускорение для виртуальной машины. Открыть {url}, "
-"чтобы узнать больше?"
+msgstr "Spotifast нужен графический драйвер с OpenGL 2.0 или новее, а этот компьютер или эта виртуальная машина его не предоставляет. Установи графический драйвер или включи GPU-ускорение для виртуальной машины. Открыть {url}, чтобы узнать больше?"
 
 #: src/ui/search_dropdown.rs:303
 msgid "Song"
