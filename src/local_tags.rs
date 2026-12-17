@@ -106,12 +106,13 @@ pub fn lyrics(path: &Path) -> Option<crate::lyrics::Lyrics> {
         let text = String::from_utf8_lossy(&bytes);
         let text = text.strip_prefix('\u{feff}').unwrap_or(&text);
         if let Some(found) = crate::lyrics::from_text(text) {
-            return Some(found);
+            return Some(found.with_source(crate::lyrics::LOCAL_SOURCE));
         }
     }
     embedded(path)
         .lyrics
         .and_then(|text| crate::lyrics::from_text(&restore_lrc_lines(&text)))
+        .map(|found| found.with_source(crate::lyrics::LOCAL_SOURCE))
 }
 
 /// The tag reader drops the line breaks from ISO-8859-1 tags, so LRC lyrics
