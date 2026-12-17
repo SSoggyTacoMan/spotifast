@@ -182,6 +182,18 @@ pub struct Lyrics {
 }
 
 impl Lyrics {
+    /// Names `source` as where these lyrics came from, unless the provider
+    /// already said more. Every answer then has a source to credit.
+    pub fn with_source(mut self, source: &str) -> Self {
+        if self.attribution.is_none() {
+            self.attribution = Some(Attribution {
+                source: source.to_owned(),
+                ..Attribution::default()
+            });
+        }
+        self
+    }
+
     /// The line being sung at `position_ms`, or `None` before the first one
     /// starts and for lyrics without timing.
     pub fn active_line(&self, position_ms: u32) -> Option<usize> {
@@ -364,13 +376,22 @@ pub fn from_spotify(json: &serde_json::Value) -> Option<Lyrics> {
         return None;
     }
     let synced = synced && lines.iter().all(|line| line.at_ms.is_some());
-    Some(Lyrics {
-        lines,
-        synced,
-        instrumental: false,
-        ..Lyrics::default()
-    })
+    Some(
+        Lyrics {
+            lines,
+            synced,
+            instrumental: false,
+            ..Lyrics::default()
+        }
+        .with_source(SPOTIFY_SOURCE),
+    )
 }
+
+/// The source ids of the answers that come without Spicy Lyrics in front:
+/// Spotify's own lyrics, LRCLIB and the files beside a local song.
+pub const SPOTIFY_SOURCE: &str = "spotify_lyrics";
+pub const LRCLIB_SOURCE: &str = "lrclib";
+pub const LOCAL_SOURCE: &str = "local";
 
 /// The cached answer at `path`, while it is fresh.
 pub fn cached(path: &Path) -> Option<Option<Lyrics>> {
@@ -626,6 +647,11 @@ impl Record {
     }
 
     fn lyrics(&self) -> Option<Lyrics> {
+        self.parsed()
+            .map(|lyrics| lyrics.with_source(LRCLIB_SOURCE))
+    }
+
+    fn parsed(&self) -> Option<Lyrics> {
         if self.instrumental {
             return Some(Lyrics {
                 instrumental: true,
@@ -1047,6 +1073,30 @@ fn write_cache(path: &Path, found: &Option<Lyrics>) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Every answer names where it came from: Spotify's and LRCLIB's
+    /// parsers say so, and a provider's own attribution is never replaced.
+    #[test]
+    fn every_answer_names_its_source() {
+        let spotify = from_spotify(&serde_json::json!({
+            "lyrics": {"syncType": "LINE_SYNCED", "lines": [
+                {"startTimeMs": "1000", "words": "Hello"}
+            ]}
+        }))
+        .unwrap();
+        assert_eq!(spotify.attribution.unwrap().source, SPOTIFY_SOURCE);
+        let lrclib = record("Song", "Artist", 200.0, true).lyrics().unwrap();
+        assert_eq!(lrclib.attribution.unwrap().source, LRCLIB_SOURCE);
+        let kept = Lyrics {
+            attribution: Some(Attribution {
+                source: "netease".into(),
+                ..Attribution::default()
+            }),
+            ..Lyrics::default()
+        }
+        .with_source(LRCLIB_SOURCE);
+        assert_eq!(kept.attribution.unwrap().source, "netease");
+    }
 
     /// A local LRCLIB that gives each request, in turn, one of `answers`.
     async fn lrclib(
