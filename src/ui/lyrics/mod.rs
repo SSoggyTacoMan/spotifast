@@ -234,10 +234,22 @@ fn lyric_size(app: &App, width: f32) -> f32 {
         / 100.0
 }
 
+/// The Now Playing card's lyrics view id.
+const PANEL_VIEW: &str = "panel";
+
+/// Whether the No lyrics notice is turned off for `why`: only a song
+/// without lyrics goes quiet, never a failure or a load.
+fn notice_hidden(app: &App, why: &Missing) -> bool {
+    matches!(why, Missing::None) && !app.settings.lyrics_no_lyrics_notice
+}
+
 /// The lyrics with their credits, painted into `rect`.
 fn lyrics_view(app: &mut App, ui: &mut egui::Ui, rect: Rect, id: &str, look: stage::Look) {
     let lyrics = match shown_lyrics(app) {
         Ok(lyrics) => lyrics,
+        // The Now Playing card keeps its notice: it has a switch of its own
+        // to leave the card out for such a song.
+        Err(why) if id != PANEL_VIEW && notice_hidden(app, &why) => return,
         Err(why) => {
             let mut inner = ui.new_child(
                 UiBuilder::new().max_rect(rect.shrink2(vec2(look.pad_left.min(24.0), 16.0))),
@@ -322,6 +334,19 @@ fn view_control(ui: &mut egui::Ui, icon: Icon, size: f32, tooltip: &str) -> egui
         .on_hover_cursor(egui::CursorIcon::PointingHand)
 }
 
+/// Whether the Now Playing panel shows its lyrics card: unless it is
+/// turned off, or the song has no lyrics to show and the listener asked to
+/// leave the card out then. A load or a failure keeps it, so it neither
+/// blinks while lyrics arrive nor hides an error.
+fn card_shown(app: &App) -> bool {
+    app.settings.now_playing_lyrics_card
+        && !(app.settings.now_playing_hide_empty_card
+            && matches!(
+                shown_lyrics(app),
+                Err(Missing::None | Missing::Instrumental | Missing::Episode)
+            ))
+}
+
 /// The words in Spicy Lyrics' frosted card, filling the rest of the Now Playing
 /// panel.
 fn lyrics_card(app: &mut App, ui: &mut egui::Ui, rest: f32) {
@@ -393,7 +418,7 @@ fn lyrics_card(app: &mut App, ui: &mut egui::Ui, rest: f32) {
     };
     let mut clipped = ui.new_child(UiBuilder::new().max_rect(body));
     clipped.set_clip_rect(body.intersect(ui.clip_rect()));
-    lyrics_view(app, &mut clipped, body, "panel", look);
+    lyrics_view(app, &mut clipped, body, PANEL_VIEW, look);
 }
 
 /// The gear's quick popup: style, size, line spacing and credits, plus
@@ -600,7 +625,7 @@ pub fn now_playing_side_panel(app: &mut App, ui: &mut egui::Ui, open: bool) {
                 .show(ui, |ui| {
                     let top = ui.cursor().top();
                     let width = ui.available_width();
-                    if card {
+                    if card && card_shown(app) {
                         let side = width.min((viewport - 76.0 - 240.0).max(96.0));
                         song_block(app, ui, &now, &palette, side, stage_shown, song_top);
                         ui.add_space(14.0);
@@ -1568,18 +1593,26 @@ fn song_row(
 ) {
     let song = app.now_playing_item();
     let reduced = app.motion.reduced();
+    let artists_line = byline(app, now);
     egui::Sides::new().shrink_left().spacing(8.0).show(
         ui,
         |ui| {
             let key = ui.scope_id().with("song-row-swap");
-            song_swap(ui, key, now, reduced, |ui, title, subtitle| {
-                ui.vertical(|ui| {
-                    ui.spacing_mut().item_spacing.y = 2.0;
-                    // A long title scrolls across, as Spicy's does.
-                    widgets::marquee_line(ui, title, theme::bold(20.0), palette.text, reduced);
-                    widgets::fading_line(ui, subtitle, theme::regular(14.0), palette.secondary);
-                });
-            });
+            song_swap(
+                ui,
+                key,
+                now,
+                &artists_line,
+                reduced,
+                |ui, title, subtitle| {
+                    ui.vertical(|ui| {
+                        ui.spacing_mut().item_spacing.y = 2.0;
+                        // A long title scrolls across, as Spicy's does.
+                        widgets::marquee_line(ui, title, theme::bold(20.0), palette.text, reduced);
+                        widgets::fading_line(ui, subtitle, theme::regular(14.0), palette.secondary);
+                    });
+                },
+            );
         },
         |ui| {
             if now.is_episode {
@@ -1892,6 +1925,7 @@ fn fullscreen_page(app: &mut App, ui: &mut egui::Ui, rect: Rect) {
         );
         match shown_lyrics(app) {
             Ok(_) | Err(Missing::Nothing) => {}
+            Err(why) if notice_hidden(app, &why) => {}
             Err(why) => missing(app, &mut note, why),
         }
     }
@@ -1954,6 +1988,7 @@ fn words_only_page(app: &mut App, ui: &mut egui::Ui, page: Rect, words: bool, qu
         );
         match shown_lyrics(app) {
             Ok(_) | Err(Missing::Nothing) => {}
+            Err(why) if notice_hidden(app, &why) => {}
             Err(why) => missing(app, &mut note, why),
         }
     }
@@ -2024,6 +2059,7 @@ fn compact_page(
         );
         match shown_lyrics(app) {
             Ok(_) | Err(Missing::Nothing) => {}
+            Err(why) if notice_hidden(app, &why) => {}
             Err(why) => missing(app, &mut note, why),
         }
     }
@@ -2753,7 +2789,7 @@ fn dock(app: &mut App, ui: &mut egui::Ui, rect: Rect, right: bool, chrome: f32, 
     );
     widgets::fading_line(
         &mut text,
-        &now.subtitle,
+        &byline(app, now),
         theme::medium(17.0),
         Color32::from_white_alpha(175),
     );
@@ -3601,13 +3637,31 @@ fn song_text(
     };
     let key = text.scope_id().with("song-text-swap");
     let reduced = app.motion.reduced();
-    song_swap(&mut text, key, now, reduced, |ui, song, by| {
-        if centred {
-            ui.vertical(|ui| lines(ui, song, by));
-        } else {
-            lines(ui, song, by);
-        }
-    });
+    let artists_line = byline(app, now);
+    song_swap(
+        &mut text,
+        key,
+        now,
+        &artists_line,
+        reduced,
+        |ui, song, by| {
+            if centred {
+                ui.vertical(|ui| lines(ui, song, by));
+            } else {
+                lines(ui, song, by);
+            }
+        },
+    );
+}
+
+/// The line under a song's title in the lyrics views: its artists, with
+/// the release year beside them when the Release year setting asks.
+fn byline(app: &App, now: &crate::app::NowPlaying) -> String {
+    let year = app.settings.lyrics_release_year;
+    if year == crate::settings::ReleaseYear::Off {
+        return now.subtitle.clone();
+    }
+    year.beside(&now.subtitle, app.release_year(now).as_deref())
 }
 
 /// How long a song's title and artist take to hand over to the next song's.
@@ -3705,6 +3759,7 @@ fn song_swap(
     ui: &mut egui::Ui,
     key: egui::Id,
     now: &crate::app::NowPlaying,
+    subtitle: &str,
     reduced: bool,
     draw: impl Fn(&mut egui::Ui, &str, &str),
 ) {
@@ -3722,7 +3777,7 @@ fn song_swap(
     }
     // Metadata can arrive after the song does; the newest text always shows.
     swap.title.clone_from(&now.title);
-    swap.subtitle.clone_from(&now.subtitle);
+    swap.subtitle = subtitle.to_owned();
     let progress = ((time - swap.since) / SONG_SWAP_S).clamp(0.0, 1.0) as f32;
     if progress >= 1.0 || reduced {
         // Done, or reduced motion turned on mid-swap: only the new pair.
@@ -3731,7 +3786,7 @@ fn song_swap(
     let leaving = swap.leaving.clone();
     ui.data_mut(|data| data.insert_temp(key, swap));
     let Some((old_title, old_subtitle)) = leaving else {
-        draw(ui, &now.title, &now.subtitle);
+        draw(ui, &now.title, subtitle);
         return;
     };
     ui.ctx().request_repaint();
@@ -3739,7 +3794,7 @@ fn song_swap(
     let rise = |y: f32| egui::emath::TSTransform::from_translation(vec2(0.0, y));
     let arrived = ui.with_visual_transform(rise((1.0 - eased) * SONG_SWAP_RISE), |ui| {
         ui.multiply_opacity(eased);
-        draw(ui, &now.title, &now.subtitle);
+        draw(ui, &now.title, subtitle);
     });
     let mut out = ui.new_child(
         UiBuilder::new()
