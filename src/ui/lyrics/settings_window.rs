@@ -7,7 +7,7 @@ use egui::{Align, Color32, Frame, Layout, Margin, Sense, vec2};
 use crate::app::App;
 use crate::i18n::gettext;
 use crate::model::Action;
-use crate::settings::{LyricsBackground, LyricsStyle, SyllableMerge};
+use crate::settings::{LyricsBackground, LyricsStyle, ReleaseYear, SyllableMerge};
 use crate::theme::{self, Icon};
 
 use super::super::widgets;
@@ -63,9 +63,21 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
     let mut category = ctx.data(|data| data.get_temp::<Category>(id()).unwrap_or_default());
     let mut query = ctx.data(|data| data.get_temp::<String>(query_id()).unwrap_or_default());
     // Holding the eye fades the window away to show the lyrics behind it,
-    // as Spicy's peek does.
+    // as Spicy's peek does; dragging a slider does too, keeping its row.
     let held = ctx.data(|data| data.get_temp::<bool>(id().with("peek")).unwrap_or(false));
-    let peek = ctx.animate_bool_with_time(id().with("peek-fade"), held, 0.15);
+    let dragged_row = ctx.data_mut(|data| {
+        let row = data.get_temp::<egui::Id>(peek_row_id());
+        data.remove::<egui::Id>(peek_row_id());
+        row
+    });
+    ctx.data_mut(|data| match dragged_row {
+        Some(row) => {
+            data.insert_temp(kept_row_id(), row);
+        }
+        None => data.remove::<egui::Id>(kept_row_id()),
+    });
+    let peek =
+        ctx.animate_bool_with_time(id().with("peek-fade"), held || dragged_row.is_some(), 0.15);
     let shown = 1.0 - peek;
     let screen = ctx.content_rect();
     let size = vec2(
@@ -290,6 +302,16 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
     }
 }
 
+/// Where a slider being dragged leaves its row's id for the next frame.
+fn peek_row_id() -> egui::Id {
+    id().with("peek-row")
+}
+
+/// The row a slider drag keeps in full while the rest of the window fades.
+fn kept_row_id() -> egui::Id {
+    id().with("peek-keep")
+}
+
 /// The category list's width.
 const NAV_WIDTH: f32 = 236.0;
 
@@ -495,6 +517,16 @@ fn page(app: &mut App, ui: &mut egui::Ui, palette: &theme::Palette, category: Ca
                 &gettext(locale, "Step duet lines in from the singer's side."),
                 &mut s.lyrics_duet_padding,
             );
+            changed |= toggle(
+                ui,
+                palette,
+                &gettext(locale, "Highlight on hover"),
+                &gettext(
+                    locale,
+                    "Light up the line under the pointer. A click still plays from it.",
+                ),
+                &mut s.lyrics_hover_highlight,
+            );
         }
         Category::Motion => {
             subheading(ui, palette, &gettext(locale, "Scrolling"));
@@ -504,6 +536,16 @@ fn page(app: &mut App, ui: &mut egui::Ui, palette: &theme::Palette, category: Ca
                 &gettext(locale, "Smooth scrolling"),
                 &gettext(locale, "Glide between lines instead of springing to them."),
                 &mut s.lyrics_smooth_scroll,
+            );
+            changed |= toggle(
+                ui,
+                palette,
+                &gettext(locale, "Back to the current line button"),
+                &gettext(
+                    locale,
+                    "Show a button back to the sung line after you scroll away from it.",
+                ),
+                &mut s.lyrics_scroll_to_active,
             );
             let mut ms = s.lyrics_early_scroll_ms.min(800);
             if slider(
@@ -693,6 +735,57 @@ fn page(app: &mut App, ui: &mut egui::Ui, palette: &theme::Palette, category: Ca
                 ),
                 &mut s.lyrics_show_translations,
             );
+            changed |= toggle(
+                ui,
+                palette,
+                &gettext(locale, "No lyrics notice"),
+                &gettext(
+                    locale,
+                    "Say so when a song has no lyrics. Errors show either way.",
+                ),
+                &mut s.lyrics_no_lyrics_notice,
+            );
+            subheading(ui, palette, &gettext(locale, "Song details"));
+            row(
+                ui,
+                palette,
+                &gettext(locale, "Release year"),
+                &gettext(
+                    locale,
+                    "Show the year the song came out beside its artists.",
+                ),
+                |ui| {
+                    let labels: Vec<String> = ReleaseYear::ALL
+                        .iter()
+                        .map(|choice| choice.label(locale).to_string())
+                        .collect();
+                    let chosen = ReleaseYear::ALL
+                        .iter()
+                        .position(|choice| *choice == s.lyrics_release_year)
+                        .unwrap_or(0);
+                    if let Some(i) = choice(ui, "lyrics-release-year", &labels, chosen) {
+                        s.lyrics_release_year = ReleaseYear::ALL[i];
+                        changed = true;
+                    }
+                },
+            );
+            subheading(ui, palette, &gettext(locale, "Now Playing panel"));
+            changed |= toggle(
+                ui,
+                palette,
+                &gettext(locale, "Lyrics card"),
+                &gettext(locale, "Show the lyrics card in the Now Playing panel."),
+                &mut s.now_playing_lyrics_card,
+            );
+            ui.add_enabled_ui(s.now_playing_lyrics_card, |ui| {
+                changed |= toggle(
+                    ui,
+                    palette,
+                    &gettext(locale, "Hide when there are no lyrics"),
+                    &gettext(locale, "Leave the card out for songs without lyrics."),
+                    &mut s.now_playing_hide_empty_card,
+                );
+            });
             subheading(ui, palette, &gettext(locale, "Credits"));
             changed |= toggle(
                 ui,
@@ -998,20 +1091,33 @@ fn slider<T: egui::emath::Numeric>(
     if !shown(ui, title, detail) {
         return false;
     }
+    let row = id().with(("slider-row", title));
+    // While its slider is dragged, this row stays whole as the window fades
+    // around it, so the change shows on the lyrics behind (Spicy's
+    // `data-peek="row"`).
+    let kept = ui
+        .ctx()
+        .data(|data| data.get_temp::<egui::Id>(kept_row_id()))
+        == Some(row);
+    let opacity = ui.opacity();
+    if kept {
+        ui.set_opacity(1.0);
+    }
     let mut changed = false;
+    let mut dragged = false;
     card(ui, palette, |ui| {
         label(ui, palette, title, detail);
         ui.add_space(10.0);
         ui.horizontal(|ui| {
             let readout = 72.0;
             ui.spacing_mut().slider_width = (ui.available_width() - readout).max(80.0);
-            changed = ui
-                .add(
-                    egui::Slider::new(value, range)
-                        .step_by(step)
-                        .show_value(false),
-                )
-                .changed();
+            let response = ui.add(
+                egui::Slider::new(value, range)
+                    .step_by(step)
+                    .show_value(false),
+            );
+            changed = response.changed();
+            dragged = response.dragged();
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                 theme::text(
                     ui,
@@ -1022,6 +1128,11 @@ fn slider<T: egui::emath::Numeric>(
             });
         });
     });
+    ui.set_opacity(opacity);
+    if dragged {
+        ui.ctx()
+            .data_mut(|data| data.insert_temp(peek_row_id(), row));
+    }
     changed
 }
 
