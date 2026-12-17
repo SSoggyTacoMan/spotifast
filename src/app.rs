@@ -322,6 +322,17 @@ pub struct NowPlaying {
     pub resuming: bool,
 }
 
+/// Spicy's Show Queue When a Song Has No Lyrics, as `QueueView.ts` keeps
+/// it: the song whose lyrics came back empty, whether the open queue was
+/// opened for it rather than by the person, and the song they switched
+/// back to the words on, which is not opened for again.
+#[derive(Debug, Default)]
+struct AutoQueue {
+    no_lyrics: Option<String>,
+    opened: bool,
+    dismissed: Option<String>,
+}
+
 /// A sleep timer: pause at a time, or after some more songs have ended.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum SleepTimer {
@@ -819,6 +830,8 @@ pub struct App {
     /// Successful uploads stay visible while Spotify propagates the new image.
     uploaded_covers: std::collections::HashMap<String, crate::playlist_cover::PendingCover>,
     pub show_queue_panel: bool,
+    /// Full screen's Up Next for a song without lyrics, as Spicy opens it.
+    auto_queue: AutoQueue,
     /// The Lyrics view takes the central area, with any right panel beside it.
     pub show_lyrics_panel: bool,
     /// The Now Playing panel takes the right panel's place, so at most one of
@@ -1789,6 +1802,7 @@ impl App {
             cover_uploads: HashMap::new(),
             uploaded_covers: Default::default(),
             show_queue_panel: session.queue_open.unwrap_or(false),
+            auto_queue: AutoQueue::default(),
             show_lyrics_panel: false,
             show_now_playing_panel: false,
             now_playing_collapsed: false,
@@ -13968,6 +13982,7 @@ impl App {
             }
             actions = std::mem::take(&mut self.actions);
         }
+        self.sync_auto_queue();
         // A waiting duplicate question shows once no other dialog is open,
         // however that one closed.
         if self.dialog.is_none() {
@@ -14005,6 +14020,81 @@ impl App {
             }
             _ => self.now_playing_collapsed = true,
         }
+    }
+
+    /// Opens or closes the Queue, moving Now Playing aside or back.
+    fn set_queue_panel(&mut self, open: bool) {
+        self.show_queue_panel = open;
+        if open {
+            self.displace_now_playing();
+            self.show_friends_panel = false;
+            self.refresh_queue(true);
+        } else {
+            self.restore_now_playing();
+        }
+    }
+
+    /// Spicy's Show Queue When a Song Has No Lyrics, run after each frame's
+    /// actions: full screen opens Up Next in the words' place for a song
+    /// whose lyrics came back empty, and closes it again for the next song
+    /// with lyrics, or on leaving full screen, if it opened it. A song still
+    /// loading changes nothing, so two songs without lyrics in a row keep
+    /// it up.
+    fn sync_auto_queue(&mut self) {
+        if !self.settings.lyrics_queue_when_no_lyrics && !self.auto_queue.opened {
+            self.auto_queue.no_lyrics = None;
+            return;
+        }
+        let Some(now) = self.now_playing() else {
+            return;
+        };
+        // A DJ voice clip has no lyrics of its own (ROADMAP 8.2 A5): the
+        // queue neither opens nor closes for it, and the song either side
+        // decides.
+        if self.dj().speaking {
+            return;
+        }
+        let answer = if now.is_episode {
+            Some(true)
+        } else if self.lyrics_uri.as_deref() != Some(now.uri.as_str()) {
+            None
+        } else {
+            match &self.lyrics {
+                Loadable::NotLoaded | Loadable::Loading => None,
+                Loadable::Loaded(None) => Some(true),
+                // Instrumentals and errors have their own notice, as in Spicy.
+                Loadable::Loaded(Some(_)) | Loadable::Failed(_) => Some(false),
+            }
+        };
+        match answer {
+            Some(true) if self.auto_queue.no_lyrics.as_deref() != Some(now.uri.as_str()) => {
+                self.auto_queue.dismissed = None;
+                self.auto_queue.no_lyrics = Some(now.uri.clone());
+            }
+            Some(false) => {
+                self.auto_queue.dismissed = None;
+                self.auto_queue.no_lyrics = None;
+            }
+            _ => {}
+        }
+        let wanted = self.settings.lyrics_queue_when_no_lyrics
+            && self.lyrics_fullscreen.is_some()
+            && self.auto_queue.no_lyrics.is_some();
+        if !wanted {
+            // A queue the person opened stays open.
+            if std::mem::take(&mut self.auto_queue.opened) {
+                self.set_queue_panel(false);
+            }
+            return;
+        }
+        if self.show_queue_panel
+            || self.auto_queue.dismissed == self.auto_queue.no_lyrics
+            || self.auto_queue.no_lyrics.as_deref() != Some(now.uri.as_str())
+        {
+            return;
+        }
+        self.set_queue_panel(true);
+        self.auto_queue.opened = true;
     }
 
     fn leave_lyrics_fullscreen(&mut self, ctx: &egui::Context) {
@@ -15007,14 +15097,13 @@ impl App {
                 self.settings_dirty = true;
             }
             Action::ToggleQueuePanel => {
-                self.show_queue_panel = !self.show_queue_panel;
-                if self.show_queue_panel {
-                    self.displace_now_playing();
-                    self.show_friends_panel = false;
-                    self.refresh_queue(true);
-                } else {
-                    self.restore_now_playing();
+                // The person's choice from here on: a queue opened for a song
+                // without lyrics and closed again stays closed for that song.
+                if self.show_queue_panel && self.auto_queue.opened {
+                    self.auto_queue.dismissed = self.auto_queue.no_lyrics.clone();
                 }
+                self.auto_queue.opened = false;
+                self.set_queue_panel(!self.show_queue_panel);
             }
             Action::ToggleLyricsPanel => {
                 // From full screen the button steps down to the Lyrics view rather
@@ -16880,7 +16969,9 @@ impl App {
                 window_size: self.window_geometry.size,
                 window_pos: self.window_geometry.position,
                 window_maximized: self.window_geometry.maximized,
-                queue_open: Some(self.show_queue_panel),
+                // A queue opened for a song without lyrics is not the
+                // person's to come back to.
+                queue_open: Some(self.show_queue_panel && !self.auto_queue.opened),
                 queue_tab: Some(self.queue_tab.encode().to_string()),
                 winamp_pos: self.winamp.geometry.position,
                 milkdrop_pos: self.milkdrop_pos,
@@ -19427,6 +19518,86 @@ mod tests {
             (stored_width(&ctx) - crate::theme::SIDE_PANEL_MIN_WIDTH).abs() < 1.0,
             "the panel draws at its own minimum"
         );
+        app.backend.shutdown();
+    }
+
+    /// Spicy's Show Queue When a Song Has No Lyrics: full screen opens Up
+    /// Next for a song whose lyrics came back empty, keeps it through the
+    /// next song's load, respects the person switching back, and closes
+    /// only a queue it opened.
+    #[test]
+    fn full_screen_opens_the_queue_for_a_song_without_lyrics() {
+        let ctx = egui::Context::default();
+        let mut app = headless_app();
+        app.settings.lyrics_queue_when_no_lyrics = true;
+        app.lyrics_fullscreen = Some(false);
+        let play = |app: &mut App, uri: &str| {
+            app.local.track = Some(crate::player::LocalTrack {
+                uri: uri.into(),
+                ..Default::default()
+            });
+            app.local.playback = Playback::Playing;
+            app.lyrics_uri = Some(uri.into());
+            app.lyrics = Loadable::Loading;
+        };
+        let words =
+            || Loadable::Loaded(Some(std::sync::Arc::new(crate::lyrics::Lyrics::default())));
+
+        play(&mut app, "spotify:track:a");
+        app.apply_actions(&ctx);
+        assert!(!app.show_queue_panel, "not while the lyrics load");
+        app.lyrics = Loadable::Loaded(None);
+        app.apply_actions(&ctx);
+        assert!(app.show_queue_panel, "opened for a song without lyrics");
+
+        play(&mut app, "spotify:track:b");
+        app.apply_actions(&ctx);
+        assert!(app.show_queue_panel, "kept while the next song loads");
+        app.lyrics = Loadable::Loaded(None);
+        app.apply_actions(&ctx);
+        assert!(app.show_queue_panel, "two songs without lyrics keep it");
+
+        app.apply(Action::ToggleQueuePanel, &ctx);
+        app.apply_actions(&ctx);
+        assert!(!app.show_queue_panel, "back to the words for this song");
+
+        play(&mut app, "spotify:track:c");
+        app.lyrics = Loadable::Loaded(None);
+        app.apply_actions(&ctx);
+        assert!(
+            app.show_queue_panel,
+            "the next song without lyrics opens it"
+        );
+        play(&mut app, "spotify:track:d");
+        app.lyrics = words();
+        app.apply_actions(&ctx);
+        assert!(!app.show_queue_panel, "a song with lyrics closes it");
+
+        app.apply(Action::ToggleQueuePanel, &ctx);
+        play(&mut app, "spotify:track:e");
+        app.lyrics = Loadable::Loaded(None);
+        app.apply_actions(&ctx);
+        play(&mut app, "spotify:track:f");
+        app.lyrics = words();
+        app.apply_actions(&ctx);
+        assert!(app.show_queue_panel, "a queue the person opened stays");
+
+        app.apply(Action::ToggleQueuePanel, &ctx);
+        play(&mut app, "spotify:track:g");
+        app.lyrics = Loadable::Loaded(None);
+        app.apply_actions(&ctx);
+        assert!(app.show_queue_panel);
+        app.lyrics_fullscreen = None;
+        app.apply_actions(&ctx);
+        assert!(
+            !app.show_queue_panel,
+            "leaving full screen closes its queue"
+        );
+
+        app.settings.lyrics_queue_when_no_lyrics = false;
+        app.lyrics_fullscreen = Some(false);
+        app.apply_actions(&ctx);
+        assert!(!app.show_queue_panel, "off, nothing opens");
         app.backend.shutdown();
     }
 

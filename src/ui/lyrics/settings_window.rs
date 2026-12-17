@@ -921,6 +921,16 @@ fn page(app: &mut App, ui: &mut egui::Ui, palette: &theme::Palette, category: Ca
                 ),
                 &mut s.lyrics_windowed_fullscreen,
             );
+            changed |= toggle(
+                ui,
+                palette,
+                &gettext(locale, "Show the queue when a song has no lyrics"),
+                &gettext(
+                    locale,
+                    "In full screen, open Up Next in place of the lyrics. It closes again on the next song with lyrics.",
+                ),
+                &mut s.lyrics_queue_when_no_lyrics,
+            );
             if let Some((key, ms)) = song_offset.take() {
                 app.actions.push(Action::SetLyricsTrackOffset { key, ms });
             }

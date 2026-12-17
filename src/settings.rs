@@ -626,6 +626,11 @@ pub struct Settings {
     /// Expand fills the window instead of entering the system's full screen.
     #[serde(default)]
     pub lyrics_windowed_fullscreen: bool,
+    /// Spicy's Show Queue When a Song Has No Lyrics: full screen opens Up
+    /// Next in place of the words for a song with none, and the next song
+    /// with lyrics closes it again, unless the person opened it themself.
+    #[serde(default)]
+    pub lyrics_queue_when_no_lyrics: bool,
     /// No longer read: full screen no longer keeps the sidebar and Now
     /// Playing column. Kept so settings files that carry it still load.
     #[serde(default)]
@@ -863,6 +868,7 @@ impl Default for Settings {
             now_playing_background: true,
             lyrics_offset_ms: 0,
             lyrics_windowed_fullscreen: false,
+            lyrics_queue_when_no_lyrics: false,
             lyrics_split_view: false,
             lyrics_now_playing_header: true,
             lyrics_milkdrop: false,
@@ -991,6 +997,7 @@ impl Settings {
         self.lyrics_background_blur = fresh.lyrics_background_blur;
         self.lyrics_offset_ms = fresh.lyrics_offset_ms;
         self.lyrics_windowed_fullscreen = fresh.lyrics_windowed_fullscreen;
+        self.lyrics_queue_when_no_lyrics = fresh.lyrics_queue_when_no_lyrics;
         self.lyrics_milkdrop = fresh.lyrics_milkdrop;
         self.lyrics_style = fresh.lyrics_style;
         self.lyrics_minimal_mode = fresh.lyrics_minimal_mode;
@@ -1610,6 +1617,23 @@ mod tests {
         );
         assert_eq!(current.lyrics_style, LyricsStyle::Spring);
         std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    /// Show the queue when a song has no lyrics is off in files from before
+    /// it, as in Spicy, and Reset to defaults turns it off again.
+    #[test]
+    fn the_queue_for_songs_without_lyrics_starts_off() {
+        let older: Settings = serde_json::from_str("{}").unwrap();
+        assert!(!older.lyrics_queue_when_no_lyrics);
+        let mut chosen = Settings {
+            lyrics_queue_when_no_lyrics: true,
+            ..Settings::default()
+        };
+        let saved = serde_json::to_string(&chosen).unwrap();
+        let loaded: Settings = serde_json::from_str(&saved).unwrap();
+        assert!(loaded.lyrics_queue_when_no_lyrics, "a choice is kept");
+        chosen.reset_lyrics_to_defaults();
+        assert!(!chosen.lyrics_queue_when_no_lyrics);
     }
 
     /// A profile from before full screen became the system's own takes the

@@ -10207,6 +10207,56 @@ mod tests {
         app.backend.shutdown();
     }
 
+    /// Full screen keeps a volume in every layout with controls: the dock's
+    /// slider, and the bar on the cover's hover veil, which a screen reader
+    /// finds under the same name.
+    #[cfg(feature = "demo")]
+    #[test]
+    fn full_screen_volume_is_named_on_the_cover() {
+        use egui::accesskit::Role;
+        let (ctx, mut app) = accessible_app("fullscreen-cover-volume");
+        app.show_lyrics_panel = true;
+        app.lyrics_uri = app.now_playing().map(|now| now.uri);
+        app.lyrics = Loadable::Loaded(Some(std::sync::Arc::new(word_sample_lyrics())));
+        app.lyrics_fullscreen = Some(false);
+        assert!(
+            app.now_playing().is_some_and(|now| now.can_set_volume),
+            "the demo player takes volume"
+        );
+        let label = crate::i18n::gettext(app.locale, "Volume (%)");
+        let volume_on_left = |tree: &egui::accesskit::TreeUpdate| {
+            tree.nodes.iter().any(|(_, node)| {
+                node.role() == Role::Slider
+                    && node.label() == Some(label.as_ref())
+                    && node.bounds().is_some_and(|b| b.x1 < 640.0)
+            })
+        };
+        for _ in 0..3 {
+            let _ = accessible_frame_height(&ctx, &mut app, Vec::new(), 900.0);
+        }
+        // Sweep the song's half until the pointer is over the cover.
+        let mut found = false;
+        'sweep: for x in (60..620).step_by(40) {
+            for y in (240..620).step_by(60) {
+                let at = egui::pos2(x as f32, y as f32);
+                for _ in 0..12 {
+                    let tree = accessible_frame_height(
+                        &ctx,
+                        &mut app,
+                        vec![egui::Event::PointerMoved(at)],
+                        900.0,
+                    );
+                    if volume_on_left(&tree) {
+                        found = true;
+                        break 'sweep;
+                    }
+                }
+            }
+        }
+        assert!(found, "the cover's volume bar is a named slider");
+        app.backend.shutdown();
+    }
+
     /// The gear in full screen lyrics opens its settings rather than passing
     /// the click to the words underneath, which used to tap the top line and
     /// seek back to it.
