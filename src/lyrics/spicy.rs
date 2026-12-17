@@ -40,7 +40,9 @@ pub fn attribution_title(attribution: &Attribution, locale: crate::i18n::Locale)
     if let Some(provider) = remote_provider(&attribution.source) {
         return gettext(locale, "Lyrics from {provider}").replace("{provider}", provider);
     }
-    if attribution.source.is_empty() || attribution.source == "spicy_lyrics" {
+    if attribution.source.is_empty()
+        || matches!(attribution.source.as_str(), "spicy_lyrics" | "spl")
+    {
         gettext(locale, "Lyrics from {provider}").replace("{provider}", PROVIDER)
     } else {
         gettext(locale, "Lyrics from {provider} via {source}")
@@ -63,12 +65,14 @@ fn remote_provider(source: &str) -> Option<&'static str> {
     }
 }
 
-/// A source id as something a person reads.
+/// A source id as something a person reads. The API also answers with
+/// Spicy's short codes, which its desktop and mobile apps name the same way.
 fn source_label(source: &str) -> String {
     match source {
-        "apple_music" => "Apple Music".to_string(),
-        "spotify" => "Spotify".to_string(),
-        "spicy_lyrics" => PROVIDER.to_string(),
+        "apple_music" | "aml" => "Apple Music".to_string(),
+        "spotify" | "spt" => "Spotify".to_string(),
+        "uns" => "Unison".to_string(),
+        "spicy_lyrics" | "spl" => PROVIDER.to_string(),
         other => {
             let mut label = other.replace('_', " ");
             if let Some(first) = label.get_mut(0..1) {
@@ -971,6 +975,54 @@ mod tests {
             attribution_title(&apple, crate::i18n::Locale::English),
             "Lyrics from Spicy Lyrics via Apple Music"
         );
+    }
+
+    /// Spicy's short codes read as the names its apps give them, never
+    /// "via Spl". Modeled on the Empire State of Mind community upload
+    /// (ROADMAP 5.6): word-synced, seven writers, one person as maker and
+    /// uploader.
+    #[test]
+    fn short_source_codes_read_as_their_names() {
+        let response = body(
+            r#"{
+              "Body": {
+                "Type": "Syllable",
+                "source": "spl",
+                "SongWriters": ["Shawn Carter", "Alicia Keys", "Angela Hunte",
+                  "Janet Sewell-Ulepic", "Alexander Shuckburgh", "Bert Keyes",
+                  "Sylvia Robinson"],
+                "UploadAttribution": {
+                  "Uploader": {"username": "Qualek"},
+                  "Maker": {"username": "Qualek"}
+                },
+                "Content": [
+                  {"Lead": {"StartTime": 1.0, "EndTime": 2.0, "Syllables": [
+                    {"Text": "New", "StartTime": 1.0, "EndTime": 1.5, "IsPartOfWord": false},
+                    {"Text": "York", "StartTime": 1.5, "EndTime": 2.0, "IsPartOfWord": false}
+                  ]}}
+                ]
+              }
+            }"#,
+        );
+        let lyrics = response.into_lyrics().unwrap();
+        assert!(lyrics.word_synced());
+        assert_eq!(lyrics.song_writers.len(), 7);
+        let attribution = lyrics.attribution.unwrap();
+        assert_eq!(attribution.maker.unwrap().name, "Qualek");
+        assert_eq!(attribution.uploader.unwrap().name, "Qualek");
+        let title = |source: &str| {
+            attribution_title(
+                &Attribution {
+                    source: source.into(),
+                    ..Attribution::default()
+                },
+                crate::i18n::Locale::English,
+            )
+        };
+        assert_eq!(title(&attribution.source), "Lyrics from Spicy Lyrics");
+        assert_eq!(title("aml"), "Lyrics from Spicy Lyrics via Apple Music");
+        assert_eq!(title("spt"), "Lyrics from Spicy Lyrics via Spotify");
+        assert_eq!(title("uns"), "Lyrics from Spicy Lyrics via Unison");
     }
 
     /// Answers that come without Spicy Lyrics name their own source, never
