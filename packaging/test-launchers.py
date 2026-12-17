@@ -40,6 +40,19 @@ def payload(root):
                     root / "packaging/flatpak/rocks.spotifast.Spotifast.metainfo.xml")
 
 
+def gnu(tool):
+    try:
+        version = subprocess.run([tool, "--version"], capture_output=True, text=True)
+    except OSError:
+        return False
+    return version.returncode == 0 and "GNU" in version.stdout
+
+
+# The AUR and Flatpak builds run on Linux, with GNU install -D and sed -i.
+# BSD's (macOS) take other flags, so those tests skip there.
+GNU_TOOLS = unittest.skipUnless(gnu("install") and gnu("sed"), "needs GNU install and sed")
+
+
 class LauncherInstallTest(unittest.TestCase):
     def test_generated_aur_versions_start_at_the_requested_release(self):
         for package in ["spotifast", "spotifast-bin", "spotifast-git"]:
@@ -70,6 +83,7 @@ class LauncherInstallTest(unittest.TestCase):
         self.assertTrue((prefix / "bin/spotifast").is_file())
         self.assertEqual([p.name for p in (prefix / "bin").iterdir()], ["spotifast"])
 
+    @GNU_TOOLS
     def test_aur_payloads_install_the_launcher(self):
         for package in ["spotifast", "spotifast-bin", "spotifast-git"]:
             with self.subTest(package=package), tempfile.TemporaryDirectory() as directory:
@@ -89,6 +103,7 @@ class LauncherInstallTest(unittest.TestCase):
                 })
                 self.check_launcher(root / "pkg/usr", "spotifast", "spotifast", "spotifast")
 
+    @GNU_TOOLS
     def test_flatpak_install_commands_keep_app_id_and_icon_aligned(self):
         for manifest in ["rocks.spotifast.Spotifast.yml", "rocks.spotifast.Spotifast.bundle.yml"]:
             config = yaml(ROOT / "packaging/flatpak" / manifest)
