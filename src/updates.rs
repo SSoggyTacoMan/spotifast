@@ -32,8 +32,9 @@ use std::sync::Mutex;
 /// The version this build is.
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 
-/// Where the release files are.
-const DOWNLOADS: &str = "https://github.com/crmne/spotifast/releases/download";
+/// Where the release files are: this fork's releases, not upstream's, so a
+/// fork build never replaces itself with an upstream release.
+const DOWNLOADS: &str = "https://github.com/SSoggyTacoMan/spotifast/releases/download";
 
 type UpdaterCache = Mutex<Option<(crate::settings::ProxyConfig, Updater)>>;
 static UPDATER: UpdaterCache = Mutex::new(None);
@@ -46,13 +47,15 @@ pub const CONFIG: UpdateConfig = UpdateConfig {
     },
     // Releases publish an Ed25519 signature for checksums.txt. Require it
     // before downloading an update, using the release workflow's public key.
+    // The key is still upstream's: until the fork has its own, no fork
+    // release verifies, so nothing is offered rather than a wrong build.
     publisher_key: Some(include_str!("../assets/update-public-key.hex")),
     // Releases build their AppImages before publishing, so the signed
     // checksums.txt lists them (#737): an AppImage replaces itself with the
     // next one.
     appimage: true,
     ..UpdateConfig::new(
-        "crmne/spotifast",
+        "SSoggyTacoMan/spotifast",
         "Spotifast",
         "spotifast",
         env!("CARGO_PKG_VERSION"),
@@ -377,6 +380,15 @@ mod tests {
     }
 
     #[test]
+    fn updates_come_from_this_forks_releases() {
+        assert_eq!(CONFIG.repository, "SSoggyTacoMan/spotifast");
+        assert_eq!(
+            DOWNLOADS,
+            format!("https://github.com/{}/releases/download", CONFIG.repository)
+        );
+    }
+
+    #[test]
     fn update_operations_reuse_the_client_for_the_same_proxy() {
         let cache = Mutex::new(None);
         let proxy = crate::settings::ProxyConfig::Off;
@@ -567,7 +579,7 @@ mod tests {
                     saved
                 ),
                 Some(Route::Rpm {
-                    command: "sudo dnf install https://github.com/crmne/spotifast/releases/download/v0.18.0/spotifast-0.18.0-1.aarch64.rpm".into()
+                    command: "sudo dnf install https://github.com/SSoggyTacoMan/spotifast/releases/download/v0.18.0/spotifast-0.18.0-1.aarch64.rpm".into()
                 }),
                 "{vendor:?}"
             );
@@ -591,7 +603,7 @@ mod tests {
             deb,
             Route::Deb {
                 download:
-                    "https://github.com/crmne/spotifast/releases/download/v0.18.0/spotifast_0.18.0_arm64.deb"
+                    "https://github.com/SSoggyTacoMan/spotifast/releases/download/v0.18.0/spotifast_0.18.0_arm64.deb"
                         .into(),
                 command: "sudo apt install ~/Downloads/spotifast_0.18.0_arm64.deb".into(),
             }
@@ -607,7 +619,7 @@ mod tests {
         assert_eq!(
             flatpak.download(),
             Some(
-                "https://github.com/crmne/spotifast/releases/download/v0.18.0/spotifast-v0.18.0-x86_64.flatpak"
+                "https://github.com/SSoggyTacoMan/spotifast/releases/download/v0.18.0/spotifast-v0.18.0-x86_64.flatpak"
             )
         );
         assert_eq!(
