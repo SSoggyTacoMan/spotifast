@@ -4718,7 +4718,7 @@ mod tests {
         });
         // Draw only the bar so we can inspect the action before playback consumes it.
         let draw = |app: &mut App, events| {
-            ctx.run_ui(
+            let mut output = ctx.run_ui(
                 egui::RawInput {
                     screen_rect: Some(egui::Rect::from_min_size(
                         egui::Pos2::ZERO,
@@ -4728,7 +4728,9 @@ mod tests {
                     ..Default::default()
                 },
                 |ui| crate::ui::topbar::show(app, ui),
-            )
+            );
+            output.textures_delta.clear();
+            output
         };
         for _ in 0..3 {
             let _ = draw(&mut app, vec![]);

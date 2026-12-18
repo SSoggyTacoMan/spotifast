@@ -1178,7 +1178,7 @@ mod tests {
                     }));
                 }
                 let mut result = None;
-                let _ = ctx.run_ui(
+                let mut output = ctx.run_ui(
                     egui::RawInput {
                         events,
                         ..Default::default()
@@ -1195,6 +1195,7 @@ mod tests {
                         remember_click_target(&ctx);
                     },
                 );
+                output.textures_delta.clear();
                 result
             };
             let row = Id::unique("playlist-row");
