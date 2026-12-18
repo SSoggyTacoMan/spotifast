@@ -1,0 +1,46 @@
+name: DMG preview (temporary)
+
+# Builds the disk image around a stub app and screenshots it in Finder, for
+# reviewing the DMG design without a full Rust build. Remove before merging.
+on:
+  push:
+    branches: [feat/pretty-dmg]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  preview:
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build the disk image around a stub app
+        run: |
+          python3 --version
+          mkdir -p dist/in dist/art
+          bash packaging/macos/bundle.sh /usr/bin/true dist/in/Spotifast.app 0.0.0
+          cp README.md LICENSE dist/in/
+          ruby packaging/macos/dmg.rb dist/in dist/Spotifast-preview.dmg
+          xcrun swift packaging/macos/dmg-background.swift dist/art
+      - name: Screenshot in Finder
+        run: |
+          hdiutil attach dist/Spotifast-preview.dmg
+          for mode in light dark; do
+            if [ "$mode" = dark ]; then
+              osascript -e 'tell application "System Events" to tell appearance preferences to set dark mode to true' || true
+            fi
+            osascript -e 'tell application "Finder" to close every window' || true
+            open /Volumes/Spotifast
+            sleep 6
+            screencapture -x "dist/art/finder-$mode.png"
+          done
+      - uses: actions/upload-artifact@v7
+        with:
+          name: dmg-preview
+          path: |
+            dist/art/*.png
+            dist/Spotifast-preview.dmg
+          if-no-files-found: error
+          retention-days: 3
