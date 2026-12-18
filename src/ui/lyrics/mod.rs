@@ -4269,7 +4269,22 @@ fn attribution_text(
                 .font(theme::semibold(12.0))
                 .color(palette.text);
             let link = attribution.profile_link(credit);
-            let button = egui::Button::new(label)
+            let avatar = egui::Atom::paint(vec2(18.0, 18.0), |ui, args| {
+                let center = args.rect.center();
+                ui.painter().circle_filled(center, 9.0, palette.accent);
+                ui.painter().text(
+                    center,
+                    egui::Align2::CENTER_CENTER,
+                    name.chars()
+                        .next()
+                        .unwrap_or('?')
+                        .to_ascii_uppercase()
+                        .to_string(),
+                    theme::semibold(11.0),
+                    Color32::BLACK,
+                );
+            });
+            let button = egui::Button::new((avatar, label))
                 .sense(if link.is_some() {
                     Sense::click()
                 } else {

@@ -872,6 +872,11 @@ local file from a playlist shows the words in a `.lrc` file of the same name
 beside it, or in its own tags, and the cover in its tags. Otherwise Spotifast
 asks the sources below in turn, and falls back to Spotify's own lyrics when the
 session is signed in, and to LRCLIB by artist, title, album and length.
+In Lyrics or full screen, hold **C** to see the credits without seeking.
+Release it to return to the song. Press **[** to replay the most recent
+line start and **]** to jump to the next one. Both keys skip backing
+vocals and instrumental breaks and respect your timing offsets.
+
 Synced lyrics follow the playing line automatically. Scroll to pause following;
 the view returns to the song after a moment once the sung line is in sight, or
 choose a line to jump to that part of the song.

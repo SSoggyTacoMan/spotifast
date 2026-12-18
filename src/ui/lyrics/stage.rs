@@ -144,6 +144,27 @@ fn seek_target(line_start: f64, offset_ms: i32, early: bool) -> u32 {
     (line_start - f64::from(offset_ms) - lead).clamp(0.0, f64::from(u32::MAX)) as u32
 }
 
+/// Adjacent distinct lead entrance, expressed in player time. Compare
+/// compensated targets so a second press advances during the fade-in.
+fn adjacent_line(
+    lines: &[timeline::TLine],
+    position: u32,
+    offset: i32,
+    early: bool,
+    forward: bool,
+) -> Option<u32> {
+    let targets = lines
+        .iter()
+        .filter(|line| !line.is_background() && !line.is_interlude())
+        .filter_map(|line| line.words.first())
+        .map(|first| seek_target(first.start, offset, early));
+    if forward {
+        targets.filter(|&at| at > position).min()
+    } else {
+        targets.filter(|&at| at < position).max()
+    }
+}
+
 fn boosted_scale(scale: f32, boost: f32) -> f32 {
     if scale > 1.0 {
         1.0 + (scale - 1.0) * boost
@@ -387,12 +408,12 @@ pub fn show(
         });
     }
     let stage = guard.as_mut().expect("a stage");
-    if !settings.lyrics_show_credits
-        && !lyrics
+    let credits_visible = settings.lyrics_show_credits
+        || lyrics
             .attribution
             .as_ref()
-            .is_some_and(|credit| credit.requires_credit())
-    {
+            .is_some_and(|credit| credit.requires_credit());
+    if !credits_visible {
         stage.footer = 0.0;
     }
     // A provider can return an equivalent answer in a new Arc. Remember
@@ -728,6 +749,15 @@ pub fn show(
             stage.manager.wheel(now_ms, dy, content);
         }
     }
+    // Shortcuts belong to the main lyrics surface, never the sidebar card.
+    let shortcuts = look.wheel
+        && ui.is_enabled()
+        && app.dialog.is_none()
+        && !ctx.text_edit_focused()
+        && !egui::Popup::is_any_open(&ctx);
+    let peek = credits_visible
+        && shortcuts
+        && ui.input(|input| input.modifiers.is_none() && input.key_down(egui::Key::C));
     let before = stage.manager.scroll;
     stage.manager.update(
         now_ms,
@@ -738,6 +768,10 @@ pub fn show(
         motion == Motion::Snap || reduced_motion,
         visible,
     );
+    if peek {
+        // Keep playback and auto-scroll running underneath the preview.
+        ctx.request_repaint();
+    }
     let rippling = if bloom_style {
         let mut tops = std::mem::take(&mut stage.tops);
         tops.clear();
@@ -765,9 +799,13 @@ pub fn show(
         false
     };
     stage.rippling = rippling;
-    let scroll = stage.manager.scroll;
+    let scroll = if peek {
+        (height * 0.30 - center - footer_start).min(stage.manager.top)
+    } else {
+        stage.manager.scroll
+    };
     let row_offset = |i: usize| {
-        if bloom_style {
+        if bloom_style && !peek {
             stage.ripple.offset(i)
         } else {
             0.0
@@ -775,7 +813,24 @@ pub fn show(
     };
     let line_top = |i: usize| rect.top() + center + scroll + offsets[i] + row_offset(i);
 
-    // Tapping a line plays it.
+    // Taps and keyboard seeks share the same offset and immediate feedback.
+    let mut seek = None;
+    if shortcuts && kind != Kind::Static {
+        let direction = ui.input_mut(|input| {
+            if !input.modifiers.is_none() {
+                None
+            } else if input.consume_key(egui::Modifiers::NONE, egui::Key::OpenBracket) {
+                Some(false)
+            } else if input.consume_key(egui::Modifiers::NONE, egui::Key::CloseBracket) {
+                Some(true)
+            } else {
+                None
+            }
+        });
+        if let Some(forward) = direction {
+            seek = adjacent_line(lines, now.position_ms, offset_ms, seek_early, forward);
+        }
+    }
     if response.clicked()
         && kind != Kind::Static
         && let Some(pointer) = response.interact_pointer_pos()
@@ -790,16 +845,16 @@ pub fn show(
                 continue;
             }
             if let Some(first) = lines[i].words.first() {
-                let at = seek_target(first.start, offset_ms, seek_early);
-                app.actions.push(Action::Seek(at));
-                // The words go there now and glide, rather than running on
-                // until the player's seek lands and snapping.
-                stage.clock.hold(lyric_time(at, offset_ms), now_s);
-                stage.policy.tapped();
-                stage.manager.return_to_active();
+                seek = Some(seek_target(first.start, offset_ms, seek_early));
             }
             break;
         }
+    }
+    if let Some(at) = seek {
+        app.actions.push(Action::Seek(at));
+        stage.clock.hold(lyric_time(at, offset_ms), now_s);
+        stage.policy.tapped();
+        stage.manager.return_to_active();
     }
     if response.hovered() && kind != Kind::Static {
         ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
@@ -1517,6 +1572,22 @@ mod tests {
         assert_eq!(boosted_scale(0.95, 1.25), 0.95);
         assert!((boosted_lift(-0.02, 1.25) + 0.025).abs() < 1e-6);
         assert_eq!(boosted_lift(0.01, 1.25), 0.01);
+    }
+
+    #[test]
+    fn line_navigation_skips_backing_parts_and_respects_fade_and_offset() {
+        let mut lyrics = key_lyrics();
+        lyrics.lines = vec![
+            crate::lyrics::Line::new(Some(5_000), "Lead (echo)"),
+            crate::lyrics::Line::new(Some(12_000), "Next"),
+        ];
+        let timeline = Timeline::build(&lyrics, key_options());
+        let step = |at, forward| adjacent_line(&timeline.lines, at, 200, true, forward);
+        assert_eq!(step(0, true), Some(4_500));
+        assert_eq!(step(4_500, true), Some(11_500));
+        assert_eq!(step(11_500, false), Some(4_500));
+        assert_eq!(step(11_500, true), None);
+        assert_eq!(step(4_500, false), None);
     }
 
     fn key_lyrics() -> Lyrics {
