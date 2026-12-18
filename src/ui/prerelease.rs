@@ -77,7 +77,7 @@ pub(super) fn show(app: &mut App, ui: &mut egui::Ui, data: &Prerelease) {
             ui.set_width(ui.available_width());
             // Beside the cover the words sit on its bottom edge, as in
             // Spotify and the other pages' headers; stacked, they follow it.
-            let words = |ui: &mut egui::Ui| {
+            let mut words = |ui: &mut egui::Ui| {
                 theme::text(ui, gettext(locale, "Album"), theme::medium(14.0), hero_text);
                 let mut title_size = if wide { 72.0 } else { 36.0 };
                 if ui.available_width() >= 360.0 {
