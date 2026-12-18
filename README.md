@@ -73,7 +73,7 @@ Spotify lyrics without changing players.
 |---|---|
 | **Library and search** | Browse playlists, Liked Songs, albums, artists, and podcasts. Discover upcoming albums on artist pages and open their countdown to pre-save. Search the catalogue and edit playlists you own. Copy a song's link, title, or artists from its menu. |
 | **Local files** | Play the local files your playlists list from a folder you choose in Settings, at any sample rate. Names show spaces and accents correctly, including in cached playlists. |
-| **Lyrics** | Spotify lyrics when the playback session is signed in, with community timing from Spicy Lyrics (with a key), AMLL, Unison, lrc.red and NetEase, then LRCLIB, as fallbacks. A native port of Spicy Lyrics Mobile supplies Spring and Bloom motion, held letters, glow, distance blur, background vocals, duets and interlude dots. Spicy's Now Playing panel, lyrics card, fullscreen arrangement with its Up next page, Spotify Canvas and Kawarp backgrounds work without a browser engine. A lyrics settings window covers the look, motion, background, content and timing. Temporary LRCLIB overloads retry and try search; older cached lyrics remain available during outages. |
+| **Lyrics** | Spotify lyrics when the playback session is signed in, with community timing from AMLL, Unison, lrc.red and NetEase, then LRCLIB, as fallbacks. A native port of Spicy Lyrics Mobile supplies Spring and Bloom motion, held letters, glow, distance blur, background vocals, duets and interlude dots. Spicy's Now Playing panel, lyrics card, fullscreen arrangement with its Up next page, Spotify Canvas and Kawarp backgrounds work without a browser engine. A lyrics settings window covers the look, motion, background, content and timing. Temporary LRCLIB overloads retry and try search; older cached lyrics remain available during outages. |
 | **Spotify Connect** | Play on this computer or control playback on your other devices, including Google Cast speakers and groups. Cast devices appear as they are discovered; frequently and recently chosen outputs rise to the top. Remote volume keeps your chosen level while Spotify updates. |
 | **Queue** | Add songs to the queue, or choose **Play next** to put a song or selection first when playing on this computer. |
 | **Sleep timer** | Pause after 5, 10, 15, 30, 45 or 60 minutes, at the end of this song, or after three more songs, from the Now Playing panel's **More** menu. |
@@ -133,8 +133,12 @@ pill above them.
   <img src="docs/assets/images/lyrics-view.png" alt="The Lyrics view with the Now playing panel, Spotify Canvas and Up next beside it" width="720">
 </p>
 
-Beyond Spotify's own lyrics and LRCLIB, Spotifast asks Spicy Lyrics (with a
-key), AMLL, Unison, lrc.red and NetEase for community timing, and draws
+This fork ports the Spicy Lyrics renderer. Live Spicy Lyrics syncs are
+unavailable pending an approved native integration. The
+[client SDK](https://developers.spicylyrics.org/docs/moving-to-the-sdk)
+requires a browser page. No personal Spicy Lyrics key is needed.
+
+Beyond Spotify's own lyrics and LRCLIB, Spotifast asks AMLL, Unison, lrc.red and NetEase for community timing, and draws
 word-synced words with Spicy's Spring and Bloom motion, held letters, glow,
 distance blur, background vocals, duets and interlude dots. The gear opens the
 lyrics settings window: Spring or Bloom, size, spacing, motion, translations,
@@ -239,7 +243,7 @@ and [Outfit](https://fonts.google.com/specimen/Outfit) typefaces (OFL), and
 Spotifast is an independent project and is not affiliated with Spotify.
 Spotify is a trademark of Spotify AB.
 
-This modified fork integrates [Spicy Lyrics Mobile](https://github.com/spicylyrics/mobile)
+This unofficial fork integrates [Spicy Lyrics Mobile](https://github.com/spicylyrics/mobile)
 and [Spicy Lyrics](https://github.com/Spikerko/spicy-lyrics) renderer behavior.
 It is licensed as a combined work under [AGPL-3.0-only](LICENSE), with upstream
 Spotifast's MIT notice retained. See [third-party notices](THIRD_PARTY_NOTICES.md)

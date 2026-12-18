@@ -27,7 +27,7 @@ mod unison;
 pub use amll::fetch_amll;
 pub use lrc_red::fetch_lrc_red;
 pub use netease::fetch_netease;
-pub use spicy::{attribution_title, fetch_spicy};
+pub use spicy::{attribution_title, parse_spicy_sdk_body};
 pub use unison::fetch_unison;
 
 const API: &str = "https://lrclib.net/api";

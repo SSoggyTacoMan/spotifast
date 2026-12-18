@@ -886,30 +886,22 @@ opening one closes the others.
 
 Word-synced lyrics follow each word and fill it in as it is sung, with Spring
 motion and its holding, glow and distance blur, as Spicy Lyrics draws them.
-Bloom is the softer alternative, closer to Apple Music. Spotifast asks for
-word timing only when you have a free
-[Spicy Lyrics API key](https://developers.spicylyrics.org), which communitysyncers share under the API's attribution terms. Enter your key in Settings
-under **Lyrics > Spicy Lyrics API key**, or set it in Spotifast's environment
-before starting:
+Bloom is the softer alternative, closer to Apple Music.
 
-```
-SPICY_LYRICS_KEY=your-key spotifast
-```
+The unofficial renderer works without a Spicy Lyrics account. Live Spicy Lyrics
+syncs are unavailable while the native client has no approved access method.
+The [new SDK](https://developers.spicylyrics.org/docs/moving-to-the-sdk)
+runs on browser pages. The old API key field has been removed.
+If no source finds lyrics, the notice explains that Spicy Lyrics community
+syncs are unavailable. Songs with lyrics from other sources play without
+that notice.
 
-The API's own docs call the variable `SPICY_LYRICS_SECRET_KEY`; either name
-works. In Settings the key stays masked and is stored locally; it is omitted
-from logs and serialized settings when empty. Keep it out of source control,
-screenshots and any build you share. A build distributed to other people
-needs its own arrangement with Spicy Lyrics, such as an app template, rather
-than one shared key. Without a key, or when Spicy Lyrics has no sync for the
-song, Spotifast asks four community catalogues at once: the
+When local lyrics lack timing, Spotifast asks four community catalogues at once.
 [AMLL TTML DB](https://github.com/amll-dev/amll-ttml-db), Unison, lrc.red and
-NetEase Cloud Music. Each can answer with word timing, line timing or plain
-words. Their answers are taken in that order of preference: the first one
-with timing wins and the rest are dropped, and a miss or an outage just counts
-as no answer. Spotify and LRCLIB answer
-when none of them has the song. Every source's answers are cached for 30 days
-and then discarded, and a temporary outage keeps the last answer readable.
+NetEase Cloud Music can each answer with word timing, line timing or plain
+words. Word timing wins over line timing, with ties settled in the order
+listed. Spotify and LRCLIB can supply missing line timing. Cached answers from
+these sources can remain available during temporary outages.
 When a remote source answers, the end of the panel credits the provider and,
 where the source names them, the people who uploaded or made the sync, along
 with the song's writers.
@@ -935,8 +927,8 @@ panel's animated background, Spotify Canvas, Cover ambience, low performance
 mode; translations and credits; timing offset, seek fade compensation and
 In-window full screen. The window opens on the category you used last, and
 **All settings…** opens the complete Settings window. The renderer is a native
-port of Spicy Lyrics Mobile; Spicy Lyrics is credited at the end of the words
-like any other source.
+port of Spicy Lyrics Mobile. Required provider credits remain visible at the end
+of the lyrics even when optional credits are off.
 
 The expand button in the Lyrics view, the Now playing panel or at the right of
 the player bar, or **F** when no text field has focus, opens lyrics in full

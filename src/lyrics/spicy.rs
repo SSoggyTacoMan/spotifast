@@ -1,35 +1,18 @@
-//! Word-synced lyrics from the [Spicy Lyrics API](https://developers.spicylyrics.org).
-//!
-//! The API returns the best sync it has for a Spotify track: a community
-//! syllable sync, an Apple Music word sync, or Spotify's line sync. Spotifast
-//! prefers it when it answers because it is the only source with timing inside
-//! a line.
-//!
-//! The key is read from `SPICY_LYRICS_KEY`; without one the request is skipped
-//! and the existing Spotify and LRCLIB paths answer instead. Responses are
-//! cached for 30 days, as the API's terms require. Community syncs carry an
-//! uploader and maker, which the lyrics view credits next to the provider.
+//! Spicy Lyrics attribution and SDK payload conversion. The browser SDK
+//! cannot run in the native client. Keep decoding independent of transport.
 
-use std::path::Path;
-use std::time::Duration;
-
-use anyhow::{Context, Result};
 use serde::Deserialize;
 
-use super::{
-    Attribution, CACHE_LIFETIME, Credit, Line, Lyrics, Syllable, cached, older_than,
-    previously_found, store,
-};
+use super::{Attribution, Credit, Line, Lyrics, Syllable};
 
-/// The public lyrics endpoint. A track id, ISRC, or Apple Music id goes last.
-const API: &str = "https://api.spicylyrics.org/v1/lyrics";
 const PROVIDER: &str = "Spicy Lyrics";
-const TIMEOUT: Duration = Duration::from_secs(8);
-const MAX_RETRY_AFTER: Duration = Duration::from_secs(5);
-/// The environment variable that holds the developer key.
-pub const KEY_ENV: &str = "SPICY_LYRICS_KEY";
-/// The name the API's own docs use. Either variable works.
-const DOCS_KEY_ENV: &str = "SPICY_LYRICS_SECRET_KEY";
+
+impl Attribution {
+    /// Direct catalogues follow the display preference. SDK credits are required.
+    pub fn requires_credit(&self) -> bool {
+        self.source != crate::lyrics::LOCAL_SOURCE && remote_provider(&self.source).is_none()
+    }
+}
 
 /// The heading shown above the credits at the end of the lyrics.
 pub fn attribution_title(attribution: &Attribution, locale: crate::i18n::Locale) -> String {
@@ -83,157 +66,10 @@ fn source_label(source: &str) -> String {
     }
 }
 
-fn api_key() -> Option<String> {
-    [KEY_ENV, DOCS_KEY_ENV].into_iter().find_map(|name| {
-        std::env::var(name)
-            .ok()
-            .map(|key| key.trim().to_string())
-            .filter(|key| !key.is_empty())
-    })
-}
-
-/// Fetches the track's word-synced lyrics, or `None` when no key is set, the
-/// track has none, or the key is not accepted. Those are all reasons to let
-/// the next source answer.
-pub async fn fetch_spicy(
-    http: &reqwest::Client,
-    cache_dir: &Path,
-    track_id: &str,
-    custom_key: Option<&str>,
-) -> Result<Option<Lyrics>> {
-    let key = custom_key
-        .map(str::trim)
-        .filter(|key| !key.is_empty())
-        .map(ToString::to_string)
-        .or_else(api_key);
-    let Some(key) = key else {
-        return Ok(None);
-    };
-    fetch_from(http, API, &key, cache_dir, track_id).await
-}
-
-async fn fetch_from(
-    http: &reqwest::Client,
-    api: &str,
-    key: &str,
-    cache_dir: &Path,
-    track_id: &str,
-) -> Result<Option<Lyrics>> {
-    let id: String = track_id
-        .chars()
-        .filter(|character| character.is_ascii_alphanumeric())
-        .collect();
-    if id.is_empty() {
-        return Ok(None);
-    }
-    let path = cache_dir.join(format!("spicy-{id}.json"));
-    // The API's storage cap is hard: drop an expired answer as soon as it is
-    // seen, even when an outage means there is nothing to replace it with.
-    if older_than(&path, CACHE_LIFETIME) {
-        let _ = std::fs::remove_file(&path);
-    }
-    if let Some(cached) = cached(&path) {
-        return Ok(cached);
-    }
-    let result = tokio::time::timeout(TIMEOUT, request(http, api, key, &id))
-        .await
-        .context("Spicy Lyrics did not respond in time")
-        .and_then(|result| result);
-    match result {
-        Ok(Answer::Found(found)) => {
-            store(&path, &Some(found.clone()));
-            Ok(Some(found))
-        }
-        // The track truly has none; remember that for a while, as the LRCLIB
-        // path does.
-        Ok(Answer::Missing) => {
-            store(&path, &None);
-            Ok(None)
-        }
-        // Static words have no timing; Spotify or LRCLIB may still have a
-        // synced copy, so leave them their turn and cache nothing.
-        Ok(Answer::Unsynced) => Ok(None),
-        // A missing, wrong, or forbidden key is not the listener's problem,
-        // and must not be cached as "this track has no lyrics".
-        Ok(Answer::NotAllowed) => Ok(None),
-        // An outage must not erase words the person could already read, but
-        // the API's 30-day storage cap is hard: a stale copy stops being
-        // served even when the API cannot replace it.
-        Err(error) => {
-            if older_than(&path, CACHE_LIFETIME) {
-                return Err(error);
-            }
-            previously_found(&path).map(Some).ok_or(error)
-        }
-    }
-}
-
-/// What one request settled.
-enum Answer {
-    Found(Lyrics),
-    /// The API has words for the track, but no timing.
-    Unsynced,
-    /// The track has no lyrics in any of the API's sources.
-    Missing,
-    /// The key was rejected; later tracks may fare better.
-    NotAllowed,
-}
-
-async fn request(http: &reqwest::Client, api: &str, key: &str, track_id: &str) -> Result<Answer> {
-    let url = format!("{api}/{track_id}");
-    let mut attempt = 0;
-    let response = loop {
-        let response = http
-            .get(&url)
-            .bearer_auth(key)
-            .header("Accept", "application/json")
-            .timeout(TIMEOUT)
-            .send()
-            .await
-            .map_err(reqwest::Error::without_url)
-            .context("cannot reach Spicy Lyrics")?;
-        let retry = matches!(response.status().as_u16(), 429 | 502..=504);
-        let wait = retry_after(response.headers());
-        if !retry || attempt >= 1 || wait > MAX_RETRY_AFTER {
-            break response;
-        }
-        attempt += 1;
-        tokio::time::sleep(wait).await;
-    };
-    match response.status().as_u16() {
-        200 => {
-            let response: Response = response
-                .json()
-                .await
-                .context("unexpected answer from Spicy Lyrics")?;
-            Ok(match response.into_lyrics() {
-                Some(lyrics) if lyrics.synced => Answer::Found(lyrics),
-                Some(_) => Answer::Unsynced,
-                None => Answer::Missing,
-            })
-        }
-        // Nobody transcribed the track.
-        404 => Ok(Answer::Missing),
-        // Spotify and LRCLIB still get their turn.
-        401 | 403 => Ok(Answer::NotAllowed),
-        status => Err(anyhow::anyhow!("Spicy Lyrics answered {status}")),
-    }
-}
-
-fn retry_after(headers: &reqwest::header::HeaderMap) -> Duration {
-    headers
-        .get(reqwest::header::RETRY_AFTER)
-        .and_then(|value| value.to_str().ok())
-        .and_then(|value| value.parse::<u64>().ok())
-        .map_or(Duration::from_secs(1), Duration::from_secs)
-}
-
-// ---- response ---------------------------------------------------------------
-
-#[derive(Debug, Deserialize)]
-struct Response {
-    #[serde(rename = "Body")]
-    body: Body,
+/// Decodes the JSON object returned by the browser SDK's getLyrics.
+/// The SDK has already removed the HTTP response envelope.
+pub fn parse_spicy_sdk_body(json: &str) -> serde_json::Result<Option<Lyrics>> {
+    serde_json::from_str::<Body>(json).map(Body::into_lyrics)
 }
 
 #[derive(Debug, Deserialize)]
@@ -279,7 +115,7 @@ impl RawCredit {
         }
         Some(Credit {
             name,
-            url: self.url.filter(|url| !url.trim().is_empty()),
+            url: self.url.filter(|url| url.starts_with("https://")),
         })
     }
 }
@@ -361,29 +197,33 @@ struct RawStaticLine {
     translated_text: Option<String>,
 }
 
-impl Response {
+impl Body {
     fn into_lyrics(self) -> Option<Lyrics> {
-        let body = self.body;
-        let attribution = body.attribution();
-        let writers = body
+        let attribution = self.attribution();
+        if matches!(attribution.source.as_str(), "spicy_lyrics" | "spl") {
+            // Never render a community sync we cannot credit and link.
+            attribution.uploader.as_ref()?.url.as_ref()?;
+            if self.upload_attribution.as_ref()?.maker.is_some() {
+                attribution.maker.as_ref()?.url.as_ref()?;
+            }
+        }
+        let writers = self
             .song_writers
             .iter()
             .map(|writer| writer.trim().to_string())
             .filter(|writer| !writer.is_empty())
             .collect();
-        let mut lyrics = match body.kind.as_str() {
-            "Syllable" => body.syllable_lyrics(),
-            "Line" => body.line_lyrics(),
-            "Static" => body.static_lyrics(),
+        let mut lyrics = match self.kind.as_str() {
+            "Syllable" => self.syllable_lyrics(),
+            "Line" => self.line_lyrics(),
+            "Static" => self.static_lyrics(),
             _ => None,
         }?;
         lyrics.attribution = Some(attribution);
         lyrics.song_writers = writers;
         Some(lyrics)
     }
-}
 
-impl Body {
     /// The provider always answered, so there is always something to show.
     /// An absent source stays absent: the view says it is unknown rather
     /// than guessing that the sync is the community's.
@@ -632,8 +472,9 @@ fn seconds_to_ms(seconds: f64) -> u32 {
 mod tests {
     use super::*;
 
-    fn body(json: &str) -> Response {
-        serde_json::from_str(json).unwrap()
+    fn body(json: &str) -> Body {
+        let envelope: serde_json::Value = serde_json::from_str(json).unwrap();
+        serde_json::from_value(envelope["Body"].clone()).unwrap()
     }
 
     #[test]
@@ -785,158 +626,37 @@ mod tests {
         assert_eq!(seconds_to_ms(f64::NAN), 0);
     }
 
-    /// A local server that answers one request and records its headers.
-    async fn spicy(answer: String) -> (String, tokio::task::JoinHandle<String>) {
-        use tokio::io::{AsyncReadExt, AsyncWriteExt};
-        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
-        let address = listener.local_addr().unwrap();
-        let server = tokio::spawn(async move {
-            let (mut socket, _) = listener.accept().await.unwrap();
-            let mut bytes = [0u8; 4096];
-            let len = socket.read(&mut bytes).await.unwrap();
-            let request = String::from_utf8_lossy(&bytes[..len]).to_string();
-            socket.write_all(answer.as_bytes()).await.unwrap();
-            request
-        });
-        (format!("http://{address}"), server)
-    }
-
-    #[tokio::test]
-    async fn the_request_bears_the_key_and_answers_become_lyrics() {
-        let body = r#"{"Body":{"Type":"Line","source":"spotify","Content":[{"Text":"A","StartTime":1.0,"EndTime":2.0}]}}"#;
-        let answer = format!(
-            "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
-            body.len()
-        );
-        let (api, server) = spicy(answer).await;
-        let http = reqwest::Client::builder().no_proxy().build().unwrap();
-        let root = std::env::temp_dir().join(format!("spotifast-spicy-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&root);
-        let lyrics = fetch_from(&http, &api, "sl_sk_test", &root, "track1")
-            .await
-            .unwrap()
-            .unwrap();
+    #[test]
+    fn sdk_returns_the_body_directly() {
+        let json = r#"{"Type":"Line","source":"spotify","Content":[{"Text":"A","StartTime":1.0,"EndTime":2.0}]}"#;
+        let lyrics = parse_spicy_sdk_body(json).unwrap().unwrap();
         assert_eq!(lyrics.lines[0].text, "A");
-        let request = server.await.unwrap();
-        assert!(request.starts_with("GET /track1 "), "{request}");
+        assert_eq!(lyrics.attribution.unwrap().source, "spotify");
         assert!(
-            request
-                .to_lowercase()
-                .contains("authorization: bearer sl_sk_test"),
-            "{request}"
-        );
-        std::fs::remove_dir_all(root).unwrap();
-    }
-
-    #[tokio::test]
-    async fn a_missing_track_is_none_and_is_cached_as_such() {
-        let answer = "HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n";
-        let (api, server) = spicy(answer.to_string()).await;
-        let http = reqwest::Client::builder().no_proxy().build().unwrap();
-        let root = std::env::temp_dir().join(format!("spotifast-spicy-404-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&root);
-        assert!(
-            fetch_from(&http, &api, "key", &root, "missing")
-                .await
+            parse_spicy_sdk_body(r#"{"Body":{"Type":"Line"}}"#)
                 .unwrap()
                 .is_none()
         );
-        assert!(root.join("spicy-missing.json").exists(), "miss is cached");
-        server.await.unwrap();
-        std::fs::remove_dir_all(root).unwrap();
-    }
-
-    #[tokio::test]
-    async fn static_words_leave_room_for_a_timed_source() {
-        let body = r#"{"Body":{"Type":"Static","Lines":[{"Text":"A"}]}}"#;
-        let answer = format!(
-            "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
-            body.len()
-        );
-        let (api, server) = spicy(answer).await;
-        let http = reqwest::Client::builder().no_proxy().build().unwrap();
-        let root =
-            std::env::temp_dir().join(format!("spotifast-spicy-static-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&root);
-        assert!(
-            fetch_from(&http, &api, "key", &root, "track1")
-                .await
-                .unwrap()
-                .is_none()
-        );
-        assert!(
-            !root.join("spicy-track1.json").exists(),
-            "untimed words are not a Spicy answer to cache"
-        );
-        server.await.unwrap();
-        let _ = std::fs::remove_dir_all(root);
-    }
-
-    #[tokio::test]
-    async fn a_rejected_key_is_not_cached_as_a_missing_track() {
-        let answer = "HTTP/1.1 401 Unauthorized\r\nContent-Length: 0\r\nConnection: close\r\n\r\n";
-        let (api, server) = spicy(answer.to_string()).await;
-        let http = reqwest::Client::builder().no_proxy().build().unwrap();
-        let root = std::env::temp_dir().join(format!("spotifast-spicy-401-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&root);
-        assert!(
-            fetch_from(&http, &api, "wrong", &root, "track1")
-                .await
-                .unwrap()
-                .is_none()
-        );
-        assert!(
-            !root.join("spicy-track1.json").exists(),
-            "a rejected key must not poison the cache"
-        );
-        server.await.unwrap();
-        let _ = std::fs::remove_dir_all(root);
-    }
-
-    #[tokio::test]
-    async fn a_cached_answer_stops_at_the_thirty_day_storage_cap() {
-        let root =
-            std::env::temp_dir().join(format!("spotifast-spicy-stale-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&root);
-        let path = root.join("spicy-stale.json");
-        let fresh = body(
-            r#"{"Body":{"Type":"Line","source":"spotify","Content":[{"Text":"A","StartTime":1.0,"EndTime":2.0}]}}"#,
-        )
-        .into_lyrics()
-        .unwrap();
-        store(&path, &Some(fresh));
-        let http = reqwest::Client::builder().no_proxy().build().unwrap();
-
-        // A fresh copy bridges an outage without a request.
-        let cached = fetch_from(&http, "http://127.0.0.1:1", "key", &root, "stale")
-            .await
-            .unwrap();
-        assert_eq!(cached.unwrap().lines[0].text, "A");
-
-        let file = std::fs::File::options().write(true).open(&path).unwrap();
-        let old = std::time::SystemTime::now() - Duration::from_secs(31 * 24 * 60 * 60);
-        file.set_times(std::fs::FileTimes::new().set_modified(old))
-            .unwrap();
-
-        let answer =
-            "HTTP/1.1 500 Internal Server Error\r\nContent-Length: 0\r\nConnection: close\r\n\r\n";
-        let (api, server) = spicy(answer.to_string()).await;
-        assert!(
-            fetch_from(&http, &api, "key", &root, "stale")
-                .await
-                .is_err(),
-            "a copy past the cap must not be served"
-        );
-        assert!(
-            !path.exists(),
-            "a copy past the cap is discarded, not left on disk"
-        );
-        server.await.unwrap();
-        let _ = std::fs::remove_dir_all(root);
+        assert!(parse_spicy_sdk_body("{").is_err());
     }
 
     #[test]
-    fn a_response_without_a_source_still_names_the_provider() {
+    fn community_sync_requires_contributor_links() {
+        let mut response = body(
+            r#"{"Body":{"Type":"Line","source":"spicy_lyrics","Content":[{"Text":"A","StartTime":1.0,"EndTime":2.0}]}}"#,
+        );
+        response.upload_attribution = Some(RawAttribution {
+            uploader: Some(RawCredit {
+                username: "up".into(),
+                url: None,
+            }),
+            maker: None,
+        });
+        assert!(response.into_lyrics().is_none());
+    }
+
+    #[test]
+    fn a_response_without_a_source_still_credits_spicy() {
         let response = body(
             r#"{"Body":{"Type":"Line","Content":[{"Text":"A","StartTime":1.0,"EndTime":2.0}]}}"#,
         );
@@ -954,7 +674,7 @@ mod tests {
     #[test]
     fn the_api_spells_source_in_lowercase() {
         let response = body(r#"{"Body":{"Type":"Line","source":"spotify","Content":[]}}"#);
-        assert_eq!(response.body.source, "spotify");
+        assert_eq!(response.source, "spotify");
     }
 
     #[test]
@@ -963,6 +683,7 @@ mod tests {
             source: "spicy_lyrics".into(),
             ..Attribution::default()
         };
+        assert!(community.requires_credit());
         assert_eq!(
             attribution_title(&community, crate::i18n::Locale::English),
             "Lyrics from Spicy Lyrics"
@@ -992,8 +713,8 @@ mod tests {
                   "Janet Sewell-Ulepic", "Alexander Shuckburgh", "Bert Keyes",
                   "Sylvia Robinson"],
                 "UploadAttribution": {
-                  "Uploader": {"username": "Qualek"},
-                  "Maker": {"username": "Qualek"}
+                  "Uploader": {"username": "Qualek", "url": "https://example.com/Qualek"},
+                  "Maker": {"username": "Qualek", "url": "https://example.com/Qualek"}
                 },
                 "Content": [
                   {"Lead": {"StartTime": 1.0, "EndTime": 2.0, "Syllables": [

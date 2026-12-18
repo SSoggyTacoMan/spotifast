@@ -5360,19 +5360,13 @@ impl App {
         }
         self.lyrics = Loadable::Loading;
         let local_file = self.local_file(&now.uri).map(std::path::Path::to_path_buf);
-        let track_id = now.id.clone();
-        let isrc = track_id
+        let isrc = now
+            .id
             .as_deref()
             .and_then(|id| self.track_cache.get(id))
             .and_then(|track| track.external_ids.isrc.clone());
-        let spicy_lyrics_key = if self.settings.spicy_lyrics_key.trim().is_empty() {
-            None
-        } else {
-            Some(self.settings.spicy_lyrics_key.trim().to_string())
-        };
         self.backend.send(Command::Lyrics(Box::new(LyricsRequest {
             uri: now.uri,
-            track_id,
             query: crate::lyrics::Query {
                 artist: now
                     .artists
@@ -5385,7 +5379,6 @@ impl App {
                 isrc,
             },
             local_file,
-            spicy_lyrics_key,
         })));
     }
 

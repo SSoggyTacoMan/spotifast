@@ -462,7 +462,7 @@ main fields are:
 | `lyrics_smooth_scroll` | `false` | Move between lines with a spring instead of the browser glide |
 | `lyrics_early_scroll_ms` | `0` | Pick the next line this many milliseconds early, 0 to 800 |
 | `lyrics_defaults` | `3` | Which set of lyrics defaults the file has taken. Files from before the mobile renderer take them once; files before full screen became the system's own take the new full-screen default once; files before the MilkDrop backdrop became opt-in take Spicy's background once |
-| `spicy_lyrics_key` | none | Developer key for word-synced lyrics from Spicy Lyrics |
+| `spicy_lyrics_key` | retired | Ignored on load and omitted on the next save. Remove any old `SPICY_LYRICS_KEY` or `SPICY_LYRICS_SECRET_KEY` environment entries. |
 | `lyrics_milkdrop` | `false` | MilkDrop behind full screen lyrics instead of the chosen background; opt-in in Settings → Lyrics |
 | `milkdrop_size` | `640, 480` | The MilkDrop window's size in points |
 | `keep_playing_in_background` | `true` | Close to tray |

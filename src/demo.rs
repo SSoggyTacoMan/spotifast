@@ -3457,8 +3457,9 @@ mod tests {
                     (
                         Loadable::Loaded(None),
                         vec![
-                            gettext(locale, "No lyrics").into_owned(),
-                            gettext(locale, "No lyrics found for this track.").into_owned(),
+                            gettext(locale, "No lyrics for this song yet").into_owned(),
+                            gettext(locale, "Spicy Lyrics community syncs are unavailable here.")
+                                .into_owned(),
                         ],
                     ),
                     (
@@ -10158,7 +10159,7 @@ mod tests {
 
         app.settings.now_playing_hide_empty_card = false;
         app.show_lyrics_panel = true;
-        let notice = "No lyrics found for this track.";
+        let notice = "Spicy Lyrics community syncs are unavailable here.";
         let drawn = settle(&mut app);
         assert!(
             drawn.iter().any(|(t, _)| t == notice),
