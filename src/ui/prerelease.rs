@@ -152,7 +152,7 @@ pub(super) fn show(app: &mut App, ui: &mut egui::Ui, data: &Prerelease) {
             if stacked {
                 words(ui);
             } else {
-                super::collection::on_cover_bottom(ui, cover_size, words);
+                super::collection::on_cover_bottom(ui, &data.uri, cover_size, words);
             }
         });
     });

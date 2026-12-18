@@ -163,7 +163,7 @@ pub(super) fn hero(app: &mut App, ui: &mut egui::Ui, hero: Hero<'_>) {
             let width = ui.available_width();
             ui.set_width(width);
             ui.spacing_mut().item_spacing.y = 6.0;
-            on_cover_bottom(ui, cover_size, |ui| {
+            on_cover_bottom(ui, (hero.kind.as_ref(), hero.title), cover_size, |ui| {
                 theme::text(ui, hero.kind.as_ref(), theme::medium(14.0), palette.text);
                 let mut size = if cover_size > 200.0 { 56.0 } else { 40.0 };
                 loop {
@@ -234,17 +234,30 @@ pub(super) fn hero(app: &mut App, ui: &mut egui::Ui, hero: Hero<'_>) {
 /// cover's bottom edge as in Spotify: the column's height from the last
 /// frame sets the space above it, and a frame whose height changed is laid
 /// out again so the words never jump.
-pub(super) fn on_cover_bottom(ui: &mut egui::Ui, cover_size: f32, add: impl FnOnce(&mut egui::Ui)) {
-    let height_id = ui.scope_id().with("header-words-height");
+pub(super) fn on_cover_bottom(
+    ui: &mut egui::Ui,
+    key: impl std::hash::Hash + std::fmt::Debug,
+    cover_size: f32,
+    add: impl FnOnce(&mut egui::Ui),
+) {
+    // Per header, so a page opened after another starts from its own height.
+    let height_id = egui::Id::new(("header-words-height", key));
     let remembered = ui.ctx().data(|data| data.get_temp::<f32>(height_id));
     ui.add_space((cover_size - remembered.unwrap_or(cover_size * 0.6)).max(0.0));
     let top = ui.cursor().top();
     add(ui);
-    let height = ui.min_rect().bottom() - top;
+    let words = egui::Rect::from_x_y_ranges(ui.min_rect().x_range(), top..=ui.min_rect().bottom());
+    let height = words.height();
     if remembered.is_none_or(|remembered| (remembered - height).abs() > 0.5) {
         ui.ctx()
             .data_mut(|data| data.insert_temp(height_id, height));
-        ui.ctx().request_discard("header words height");
+        // A header scrolled out of sight waits for the next frame; laying
+        // the frame out again would only cost a pass.
+        if ui.is_rect_visible(words) {
+            ui.ctx().request_discard("header words height");
+        } else {
+            ui.ctx().request_repaint();
+        }
     }
 }
 
@@ -4069,7 +4082,7 @@ mod tests {
         assert_eq!(images.previous, Some("current-grid"));
         assert_eq!(images.thumbnail, Some("current-small"));
 
-        // At 100% the hero's 212 points and a card's 148 both fit the 300
+        // At 100% a hero's 212 points and a card's 148 both fit the 300
         // pixel rendition, so the page shows the card's own cover at once.
         let one_x = HeroArt {
             hero: 212,
