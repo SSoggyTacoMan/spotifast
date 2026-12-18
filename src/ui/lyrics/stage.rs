@@ -278,6 +278,7 @@ fn wipe(position: f32, full: f32, start: f32, bright: f32, dim: f32, rtl: bool, 
 pub struct Shown {
     /// The credits' rectangle, for the caller to draw them in.
     pub footer: Option<Rect>,
+    pub finished: bool,
 }
 
 #[allow(clippy::too_many_lines)]
@@ -293,7 +294,10 @@ pub fn show(
     // owned one when the cache is empty.
     let mut now_owned = None;
     let Some(now) = app.frame_now_or_owned(&mut now_owned) else {
-        return Shown { footer: None };
+        return Shown {
+            footer: None,
+            finished: false,
+        };
     };
     // Read once: `now` must not be borrowed past the seek action below.
     let playing = now.playing;
@@ -391,6 +395,14 @@ pub fn show(
         });
     }
     let stage = guard.as_mut().expect("a stage");
+    if !settings.lyrics_show_credits
+        && !lyrics
+            .attribution
+            .as_ref()
+            .is_some_and(|credit| credit.requires_credit())
+    {
+        stage.footer = 0.0;
+    }
     let time = stage.clock.frame(reported, frame_s, playing).max(0.0);
     let kind = stage.timeline.kind;
     let width = rect.width();
@@ -1340,7 +1352,10 @@ pub fn show(
             ),
         )
     });
-    Shown { footer }
+    Shown {
+        footer,
+        finished: time >= last_end,
+    }
 }
 
 /// The lines the last frame drew, their text and where, for tests.

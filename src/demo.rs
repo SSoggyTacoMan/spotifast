@@ -907,11 +907,11 @@ fn word_sample_lyrics() -> crate::lyrics::Lyrics {
         source: "spicy_lyrics".into(),
         uploader: Some(crate::lyrics::Credit {
             name: "night_driver".into(),
-            url: Some("https://spicylyrics.org".into()),
+            url: None,
         }),
         maker: Some(crate::lyrics::Credit {
             name: "demo_sync".into(),
-            url: Some("https://spicylyrics.org".into()),
+            url: None,
         }),
     });
     lyrics.song_writers = vec!["Demo Writer".into()];
@@ -2128,6 +2128,7 @@ pub fn apply_flags(app: &mut App, page: Option<&str>, show: Option<&str>) {
             | "lyrics-now-playing-open"
             | "lyrics-now-playing-narrow"
             | "lyrics-now-playing-open-narrow"
+            | "lyrics-credits"
             | "lyrics-next-up-peek" => {
                 app.lyrics_uri = app.now_playing().map(|now| now.uri);
                 // `lyrics` and the real full screen show the word-synced
@@ -2192,8 +2193,15 @@ pub fn apply_flags(app: &mut App, page: Option<&str>, show: Option<&str>) {
                         remote.state.progress_ms = Some(82_500);
                     }
                 }
-                // The last stretch of the song, where the Up Next card shows
-                // at the foot of the words.
+                if surface == "lyrics-credits" {
+                    // Fictional names, no links to real people's accounts.
+                    app.settings.lyrics_show_credits = false;
+                    app.local.position_ms = 132_000;
+                    app.local.position_at = None;
+                    if let Some(remote) = &mut app.remote {
+                        remote.state.progress_ms = Some(132_000);
+                    }
+                }
                 if surface == "lyrics-next-up-peek" {
                     let end = app
                         .now_playing()
@@ -10505,6 +10513,38 @@ mod tests {
         // Choosing a page in the sidebar leaves the Lyrics view for it.
         app.apply(Action::Open(Page::Search), &ctx);
         assert!(!app.show_lyrics_panel);
+        app.backend.shutdown();
+    }
+
+    #[cfg(feature = "demo")]
+    #[test]
+    fn community_credits_survive_hiding_optional_credits() {
+        let (ctx, mut app) = accessible_app("lyrics-credits");
+        apply_flags(&mut app, None, Some("lyrics-credits"));
+        assert!(!app.settings.lyrics_show_credits);
+        for refined in [false, true] {
+            app.settings.lyrics_refined_credits = refined;
+            let mut drawn = Vec::new();
+            for _ in 0..8 {
+                drawn = view_frame_sized(
+                    &ctx,
+                    &mut app,
+                    vec![],
+                    App::frame_ui,
+                    egui::vec2(1400.0, 900.0),
+                );
+            }
+            for label in [
+                "Spicy Lyrics · Community lyrics",
+                "Made by @demo_sync",
+                "Uploaded by @night_driver",
+            ] {
+                assert!(
+                    drawn.iter().any(|(text, _)| text == label),
+                    "missing {label}: {drawn:?}"
+                );
+            }
+        }
         app.backend.shutdown();
     }
 
