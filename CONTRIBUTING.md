@@ -163,6 +163,12 @@ request; the maintainer can carry it in a `crmne` fork until a release
 includes it. CI fails when `Cargo.toml`, `Cargo.lock` or `.cargo/config.toml`
 names any other git source or registry.
 
+In this fork, repositories under `github.com/SSoggyTacoMan/` count as the
+maintainer's too: the librespot crates come from
+`SSoggyTacoMan/librespot`'s `spotifast-dj` branch, which is `crmne/librespot`'s
+`spotifast-dev` pin plus librespot PR #1797 (Spotify's DJ) and the DJ set
+changes. Drop it for a `crmne` rev once that carries the DJ.
+
 ### Settings
 
 Do not add a setting (a new field in `Settings`, a toggle, a slider, a choice
