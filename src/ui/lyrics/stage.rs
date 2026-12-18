@@ -120,17 +120,9 @@ fn lyrics_key(lyrics: &Lyrics, uri: &str, options: &BuildOptions, config: &Confi
     let mut hasher = std::collections::hash_map::DefaultHasher::new();
     uri.hash(&mut hasher);
     lyrics.synced.hash(&mut hasher);
-    for line in &lyrics.lines {
-        line.at_ms.hash(&mut hasher);
-        line.end_ms.hash(&mut hasher);
-        line.text.hash(&mut hasher);
-        line.syllables.len().hash(&mut hasher);
-        line.background.len().hash(&mut hasher);
-        line.translated.hash(&mut hasher);
-        if let Some(first) = line.syllables.first() {
-            first.at_ms.hash(&mut hasher);
-        }
-    }
+    // Include every syllable, backing part, alignment and translation.
+    // Corrected timings can arrive with exactly the same line text.
+    lyrics.lines.hash(&mut hasher);
     options_key(options, config).hash(&mut hasher);
     hasher.finish()
 }
@@ -402,6 +394,15 @@ pub fn show(
             .is_some_and(|credit| credit.requires_credit())
     {
         stage.footer = 0.0;
+    }
+    // A provider can return an equivalent answer in a new Arc. Remember
+    // it too, or every frame after the refresh hashes the whole song.
+    if !stage
+        .key_src
+        .as_ref()
+        .is_some_and(|src| Arc::ptr_eq(src, lyrics))
+    {
+        stage.key_src = Some(Arc::clone(lyrics));
     }
     let time = stage.clock.frame(reported, frame_s, playing).max(0.0);
     let kind = stage.timeline.kind;
@@ -1563,6 +1564,16 @@ mod tests {
         let mut changed = lyrics.clone();
         changed.lines[0].text = "goodbye".into();
         assert_ne!(first, key(&changed, &options, &config));
+
+        let mut corrected = lyrics.clone();
+        corrected.lines[0]
+            .syllables
+            .push(crate::lyrics::Syllable::default());
+        let initial = key(&corrected, &options, &config);
+        corrected.lines[0].syllables[0].end_ms = 625;
+        assert_ne!(initial, key(&corrected, &options, &config));
+        corrected.lines[0].opposite_aligned = true;
+        assert_ne!(first, key(&corrected, &options, &config));
 
         let mut translated = lyrics.clone();
         translated.lines[0].translated = Some("bonjour".into());

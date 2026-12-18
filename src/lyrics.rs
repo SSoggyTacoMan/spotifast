@@ -74,7 +74,7 @@ pub struct Query {
 /// these are only present on word-synced lyrics. Every field added after the
 /// first cached format is optional and defaults, keeping old cache files
 /// readable.
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub struct Syllable {
     pub at_ms: u32,
     /// When the syllable stops sounding. Zero when the source omitted it.
@@ -111,7 +111,7 @@ pub fn span_progress(at_ms: u32, end_ms: u32, position_ms: u32) -> f32 {
     ((position_ms - at_ms) as f32 / (end_ms - at_ms) as f32).clamp(0.0, 1.0)
 }
 
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub struct Line {
     /// When the line starts; `None` in lyrics that carry no timing.
     pub at_ms: Option<u32>,
