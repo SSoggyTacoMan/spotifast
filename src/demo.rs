@@ -10518,6 +10518,40 @@ mod tests {
 
     #[cfg(feature = "demo")]
     #[test]
+    fn holding_c_previews_credits_without_seeking() {
+        let (ctx, mut app) = accessible_app("lyrics-peek-credits");
+        apply_flags(&mut app, None, Some("lyrics"));
+        let size = egui::vec2(1400.0, 900.0);
+        let key = |pressed| egui::Event::Key {
+            key: egui::Key::C,
+            physical_key: None,
+            pressed,
+            repeat: false,
+            modifiers: egui::Modifiers::NONE,
+        };
+        for _ in 0..10 {
+            view_frame_sized(&ctx, &mut app, vec![], App::frame_ui, size);
+        }
+        for pressed in [true, false] {
+            let drawn = view_frame_sized(&ctx, &mut app, vec![key(pressed)], App::frame_ui, size);
+            assert_eq!(
+                drawn
+                    .iter()
+                    .any(|(label, rect)| label.contains("@demo_sync")
+                        && rect.intersects(egui::Rect::from_min_size(egui::Pos2::ZERO, size))),
+                pressed
+            );
+            assert!(
+                !app.actions
+                    .iter()
+                    .any(|action| matches!(action, Action::Seek(_)))
+            );
+        }
+        app.backend.shutdown();
+    }
+
+    #[cfg(feature = "demo")]
+    #[test]
     fn community_credits_survive_hiding_optional_credits() {
         let (ctx, mut app) = accessible_app("lyrics-credits");
         apply_flags(&mut app, None, Some("lyrics-credits"));

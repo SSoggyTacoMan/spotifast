@@ -127,12 +127,13 @@ fn profile_id(url: &str) -> Option<&str> {
 
 impl RawCredit {
     fn into_credit(self) -> Option<Credit> {
-        let name = self.username.trim();
+        let name = self.username.trim().trim_start_matches('@');
         let url = self.url?;
         let id = profile_id(&url)?;
         if self.id.as_deref().is_some_and(|given| given != id)
             || name.is_empty()
             || name.chars().count() > 64
+            || name.chars().any(char::is_whitespace)
             || name.chars().any(|c| {
                 c.is_control() || matches!(c, '\u{202a}'..='\u{202e}' | '\u{2066}'..='\u{2069}')
             })
@@ -250,7 +251,20 @@ impl Body {
         };
         // An SDK response cannot opt into a direct catalogue's optional
         // attribution or disk cache by using its internal source identifier.
-        if !credit.requires_credit() {
+        if !credit.requires_credit()
+            || !matches!(
+                credit.source.as_str(),
+                "spicy_lyrics"
+                    | "spl"
+                    | "apple_music"
+                    | "aml"
+                    | "spotify"
+                    | "spt"
+                    | "uns"
+                    | "unknown"
+                    | ""
+            )
+        {
             return None;
         }
         if credit.is_community() {
@@ -681,10 +695,22 @@ mod tests {
             assert!(decode(&data).is_none());
         }
         data["UploadAttribution"]["Uploader"]["url"] = "https://spicylyrics.org/uid/123".into();
+        for name in ["@", "user\nsecond", "\u{202e}resu", "fake uploader"] {
+            data["UploadAttribution"]["Uploader"]["username"] = name.into();
+            assert!(decode(&data).is_none());
+        }
+        data["UploadAttribution"]["Uploader"]["username"] = "up".into();
         data["UploadAttribution"]["Maker"] = serde_json::json!({"username":"fake"});
         assert!(decode(&data).is_none());
         data["UploadAttribution"] = serde_json::Value::Null;
-        for source in ["local", "lrclib", "spotify_lyrics", "spicy_lyrics", "spl"] {
+        for source in [
+            "local",
+            "lrclib",
+            "spotify_lyrics",
+            "spicy_lyrics",
+            "spl",
+            "fake provider",
+        ] {
             data["source"] = source.into();
             assert!(decode(&data).is_none());
         }
