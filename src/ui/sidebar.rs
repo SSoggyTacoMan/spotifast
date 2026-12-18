@@ -545,7 +545,6 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
     // Maximizing the library is temporary. Keep the chosen width for Restore.
     let expanded = !rail && library_expanded(ui);
     let expanded_art = !rail && has_expanded_art(app);
-    let floating_art = app.settings.sidebar_grid && expanded_art;
     // The top bar spans the window above the sidebar and leaves room for
     // the window's buttons, so the first row starts under it.
     let top = 12;
@@ -604,16 +603,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
             rail_contents(app, ui);
         } else {
             let art_rect = expanded_art.then(|| expanded_art_rect(ui));
-            if let Some(rect) = art_rect.filter(|_| !floating_art) {
-                reserve_expanded_art(ui, rect);
-            }
-            contents(app, ui, art_rect.filter(|_| floating_art));
-            if let Some(rect) = art_rect {
-                if floating_art {
-                    paint_grid_art_mask(app, ui, rect);
-                }
-                paint_expanded_art(app, ui, rect);
-            }
+            show_library(app, ui, art_rect);
         }
     });
     let width = response.response.rect.width();
@@ -628,6 +618,21 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
     {
         app.settings.sidebar_width = width;
         app.actions.push(Action::SettingsChanged);
+    }
+}
+
+/// The list reserves space for expanded artwork. Grid cards scroll behind it.
+fn show_library(app: &mut App, ui: &mut egui::Ui, art_rect: Option<Rect>) {
+    let grid = app.settings.sidebar_grid;
+    if let Some(rect) = art_rect.filter(|_| !grid) {
+        reserve_expanded_art(ui, rect);
+    }
+    contents(app, ui, art_rect.filter(|_| grid));
+    if let Some(rect) = art_rect {
+        if grid {
+            paint_grid_art_mask(app, ui, rect);
+        }
+        paint_expanded_art(app, ui, rect);
     }
 }
 
