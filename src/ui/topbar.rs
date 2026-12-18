@@ -323,42 +323,9 @@ fn dropdown(
         response.surrender_focus();
         state.close();
     }
-    // egui counts clicks across buttons. Only a primary click that actually
-    // activated this control can make the next one a repeat.
-    let previous_control = state.last_control;
-    if ctx.input(|input| input.pointer.any_click()) {
-        state.last_control = None;
-    }
     if state.open && chosen.is_none() {
-        match search_dropdown::show(app, &ctx, field, &rows, &mut state) {
-            Some(search_dropdown::Pick::Row(row)) => chosen = Some(rows[row].action()),
-            Some(search_dropdown::Pick::Control {
-                action,
-                close: true,
-            }) => chosen = Some(action),
-            // Play and + leave the list open, and the field ready to type.
-            Some(search_dropdown::Pick::Control {
-                action,
-                close: false,
-            }) => {
-                let primary = egui::PointerButton::Primary;
-                let target = ctx.interaction_snapshot(|snapshot| snapshot.clicked);
-                let repeat = target.is_some()
-                    && target == previous_control
-                    && ctx.input(|input| {
-                        input.pointer.button_double_clicked(primary)
-                            || input.pointer.button_triple_clicked(primary)
-                    });
-                if ctx.input(|input| input.pointer.primary_clicked()) {
-                    state.last_control = target;
-                }
-                if !repeat {
-                    app.actions.push(action);
-                }
-                ctx.memory_mut(|memory| memory.request_focus(id));
-            }
-            None => {}
-        }
+        let pick = search_dropdown::show(app, &ctx, field, &rows, &mut state);
+        chosen = state.handle_pick(app, &ctx, id, &rows, pick);
     } else {
         state.rect = None;
     }
