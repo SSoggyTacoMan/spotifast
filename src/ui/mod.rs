@@ -139,13 +139,23 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
 // egui counts clicks by time and distance, even if a popup disappeared
 // between them. Record the target after rows have handled this frame.
 fn remember_click_target(ctx: &Context) {
-    if ctx.input(|input| input.pointer.any_click()) {
-        let target = ctx
-            .input(|input| input.pointer.primary_clicked())
-            .then(|| ctx.interaction_snapshot(|snapshot| snapshot.clicked))
-            .flatten();
-        ctx.data_mut(|data| data.insert_temp(Id::unique("last-click-target"), target));
+    if !ctx.input(|input| input.pointer.any_click()) {
+        return;
     }
+    let target = if ctx.input(|input| input.pointer.primary_clicked()) {
+        ctx.interaction_snapshot(|snapshot| snapshot.clicked)
+            .or_else(|| {
+                // A popup can disappear after a click on its padding. Remember
+                // that layer, but leave gaps in the underlying song list untargeted.
+                let pos = ctx.input(|input| input.pointer.interact_pos())?;
+                ctx.layer_id_at(pos)
+                    .filter(|layer| layer.order == egui::Order::Foreground)
+                    .map(|layer| layer.id)
+            })
+    } else {
+        None
+    };
+    ctx.data_mut(|data| data.insert_temp(Id::unique("last-click-target"), target));
 }
 
 fn double_click_changed_target(response: &egui::Response) -> bool {
@@ -1169,14 +1179,15 @@ mod tests {
     #[test]
     fn double_click_distinguishes_a_dismissed_suggestion_from_the_row_below() {
         let row = Id::unique("playlist-row");
-        for (first, changed) in [
-            (Some(Id::unique("suggestion")), true),
-            (Some(row), false),
-            (None, false),
+        for (first, popup, changed) in [
+            (Some(Id::unique("suggestion")), false, true),
+            (Some(row), false, false),
+            (None, false, false),
+            (None, true, true),
         ] {
             let ctx = Context::default();
             let pos = pos2(30.0, 30.0);
-            let draw = |id: Option<Id>, click| {
+            let draw = |id: Option<Id>, popup, click| {
                 let mut events = vec![egui::Event::PointerMoved(pos)];
                 if click {
                     events.extend([true, false].map(|pressed| egui::Event::PointerButton {
@@ -1193,6 +1204,13 @@ mod tests {
                         ..Default::default()
                     },
                     |ui| {
+                        if popup {
+                            egui::Area::new(search_dropdown::state_id())
+                                .order(egui::Order::Foreground)
+                                .fixed_pos(egui::Pos2::ZERO)
+                                .sense(egui::Sense::hover())
+                                .show(&ctx, |ui| ui.set_min_size(vec2(100.0, 60.0)));
+                        }
                         if let Some(id) = id {
                             let response = ui.interact(
                                 Rect::from_min_size(egui::Pos2::ZERO, vec2(100.0, 60.0)),
@@ -1209,10 +1227,10 @@ mod tests {
                 output.textures_delta.clear();
                 result
             };
-            draw(first, false);
-            draw(first, true);
-            draw(Some(row), false);
-            assert_eq!(draw(Some(row), true), Some(changed));
+            draw(first, popup, false);
+            draw(first, popup, true);
+            draw(Some(row), false, false);
+            assert_eq!(draw(Some(row), false, true), Some(changed));
         }
     }
 
