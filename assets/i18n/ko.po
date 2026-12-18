@@ -6,7 +6,7 @@ msgstr ""
 "Project-Id-Version: Spotifast\n"
 "Report-Msgid-Bugs-To: https://github.com/crmne/spotifast/issues/new?"
 "template=translation.yml\n"
-"POT-Creation-Date: 2026-12-18 13:10+0000\n"
+"POT-Creation-Date: 2026-12-18 14:18+0000\n"
 "PO-Revision-Date: 2026-10-15 12:00+0900\n"
 "Last-Translator: Spotifast contributors\n"
 "Language-Team: Korean\n"
@@ -28,14 +28,14 @@ msgstr "{name} 일시정지"
 msgid "Play {name}"
 msgstr "{name} 재생"
 
-#: src/ui/sidebar.rs:309 src/app.rs:5014 src/app.rs:29991
+#: src/ui/sidebar.rs:309 src/app.rs:5030 src/app.rs:30041
 #: src/ui/collection.rs:3284 src/ui/collection.rs:3513
 #: src/ui/search_dropdown.rs:322 src/ui/search_dropdown.rs:323
 msgid "Playlist"
 msgstr "플레이리스트"
 
 #: src/ui/sidebar.rs:319 src/ui/sidebar.rs:623 src/ui/friends.rs:323
-#: src/ui/widgets.rs:1359 src/app.rs:4988 src/app.rs:29996
+#: src/ui/widgets.rs:1359 src/app.rs:5004 src/app.rs:30046
 #: src/ui/collection.rs:3506 src/ui/home.rs:93 src/ui/keys.rs:368
 #: src/ui/winamp/playlist.rs:658
 msgid "Liked Songs"
@@ -45,8 +45,8 @@ msgstr "좋아요 표시한 곡"
 msgid "Library order"
 msgstr "라이브러리 순서"
 
-#: src/ui/sidebar.rs:363 src/ui/home.rs:534 src/ui/home.rs:544
-#: src/ui/home.rs:571
+#: src/ui/sidebar.rs:363 src/ui/home.rs:550 src/ui/home.rs:560
+#: src/ui/home.rs:587
 msgid "Recently played"
 msgstr "최근"
 
@@ -104,7 +104,7 @@ msgstr "내 라이브러리 검색"
 msgid "Library"
 msgstr "라이브러리"
 
-#: src/ui/sidebar.rs:1329 src/app.rs:10863 src/model.rs:811
+#: src/ui/sidebar.rs:1329 src/app.rs:10879 src/model.rs:811
 #: src/ui/search.rs:681
 msgid "Playlists"
 msgstr "플레이리스트"
@@ -133,8 +133,8 @@ msgstr "내가 만든 항목"
 msgid "Search in Your Library"
 msgstr "내 라이브러리에서 검색"
 
-#: src/ui/sidebar.rs:1472 src/ui/widgets.rs:1788 src/app.rs:5049
-#: src/ui/artist.rs:267 src/ui/artist.rs:461 src/ui/home.rs:806
+#: src/ui/sidebar.rs:1472 src/ui/widgets.rs:1788 src/app.rs:5065
+#: src/ui/artist.rs:267 src/ui/artist.rs:461 src/ui/home.rs:822
 #: src/ui/library.rs:102 src/ui/search.rs:176 src/ui/search.rs:507
 #: src/ui/winamp/playlist.rs:751 src/ui/search_dropdown.rs:309
 msgid "Artist"
@@ -146,7 +146,7 @@ msgstr "아티스트"
 msgid "Podcast • {publisher}"
 msgstr "팟캐스트 • {publisher}"
 
-#: src/ui/sidebar.rs:1564 src/app.rs:12247
+#: src/ui/sidebar.rs:1564 src/app.rs:12263
 msgid "Nothing here yet."
 msgstr "아직 아무것도 없습니다."
 
@@ -223,7 +223,7 @@ msgstr "홈"
 msgid "Nothing playing"
 msgstr "재생 중인 항목 없음"
 
-#: src/ui/player_bar.rs:259 src/ui/lyrics/mod.rs:631 src/app.rs:12665
+#: src/ui/player_bar.rs:259 src/ui/lyrics/mod.rs:631 src/app.rs:12681
 msgid "Pick a song, album, or playlist"
 msgstr "곡, 앨범 또는 플레이리스트를 선택하세요"
 
@@ -236,7 +236,7 @@ msgstr "지금 재생 중"
 msgid "DJ speaking"
 msgstr "DJ가 말하는 중"
 
-#: src/ui/player_bar.rs:480 src/ui/player_bar.rs:493 src/app.rs:4982
+#: src/ui/player_bar.rs:480 src/ui/player_bar.rs:493 src/app.rs:4998
 msgid "DJ"
 msgstr "DJ"
 
@@ -264,7 +264,7 @@ msgid "Previous"
 msgstr "이전"
 
 #: src/ui/player_bar.rs:797 src/ui/widgets.rs:3529 src/ui/widgets.rs:3600
-#: src/ui/widgets.rs:3627 src/app.rs:17290 src/ui/collection.rs:1261
+#: src/ui/widgets.rs:3627 src/app.rs:17310 src/ui/collection.rs:1261
 msgid "Loading…"
 msgstr "불러오는 중…"
 
@@ -1257,7 +1257,7 @@ msgid "{name} + {count} more"
 msgid_plural "{name} + {count} more"
 msgstr[0] "{name} 외 {count}곡"
 
-#: src/ui/widgets.rs:3638 src/app.rs:17566 src/app.rs:17580
+#: src/ui/widgets.rs:3638 src/app.rs:17583 src/app.rs:17597
 msgid "Network connection error. Check your connection."
 msgstr "네트워크 연결 오류입니다. 연결 상태를 확인하세요."
 
@@ -1277,7 +1277,7 @@ msgstr "붙여넣기"
 msgid "Select all"
 msgstr "모두 선택"
 
-#: src/ui/widgets.rs:4063 src/app.rs:10898 src/app.rs:10947 src/ui/keys.rs:347
+#: src/ui/widgets.rs:4063 src/app.rs:10914 src/app.rs:10963 src/ui/keys.rs:347
 msgid "Search"
 msgstr "검색"
 
@@ -1323,7 +1323,7 @@ msgstr ""
 "Spotify 호스트 이름은 프록시에서 확인합니다. 로컬 재생은 직접 연결합니다."
 
 #. Translators: shown on the Copy button for a moment after it copied.
-#: src/ui/widgets.rs:4450 src/app.rs:15074
+#: src/ui/widgets.rs:4450 src/app.rs:15094
 msgid "Copied"
 msgstr "복사됨"
 
@@ -1484,62 +1484,66 @@ msgstr "Spotify를 연결하기 위해 브라우저를 여는 중"
 msgid "Opening your browser to set up local playback"
 msgstr "로컬 재생을 설정하기 위해 브라우저를 여는 중"
 
-#: src/app.rs:4868
+#: src/app.rs:4851
+msgid "The DJ moved on before the set changed. Try again."
+msgstr "세트가 바뀌기 전에 DJ가 다음으로 넘어갔습니다. 다시 시도하세요."
+
+#: src/app.rs:4884
 msgid "Spotify audio disconnected. Reconnecting local playback"
 msgstr "Spotify 오디오 연결이 끊어졌습니다. 로컬 재생을 다시 연결하는 중"
 
-#: src/app.rs:4996 src/app/radio.rs:191 src/ui/radio.rs:35 src/ui/radio.rs:77
+#: src/app.rs:5012 src/app/radio.rs:191 src/ui/radio.rs:35 src/ui/radio.rs:77
 msgid "Radio"
 msgstr "라디오"
 
-#: src/app.rs:5030 src/api/models.rs:324 src/ui/artist.rs:378
+#: src/app.rs:5046 src/api/models.rs:324 src/ui/artist.rs:378
 #: src/ui/prerelease.rs:78 src/ui/search_dropdown.rs:315
 msgid "Album"
 msgstr "앨범"
 
-#: src/app.rs:5068 src/ui/show.rs:189
+#: src/app.rs:5084 src/ui/show.rs:189
 msgid "Podcast"
 msgstr "팟캐스트"
 
 #. Translators: {count} is the number of visualizer presets added.
-#: src/app.rs:5798
+#: src/app.rs:5814
 #, rust-format
 msgid "Added {count} MilkDrop preset"
 msgid_plural "Added {count} MilkDrop presets"
 msgstr[0] "MilkDrop 프리셋 {count}개를 추가했습니다"
 
 #. Translators: {error} is an error message.
-#: src/app.rs:5819
+#: src/app.rs:5835
 #, rust-format
 msgid "Couldn't fetch presets: {error}"
 msgstr "프리셋을 가져오지 못했습니다: {error}"
 
-#: src/app.rs:5913
+#: src/app.rs:5929
 msgid "Downloading MilkDrop preset packs"
 msgstr "MilkDrop 프리셋 팩을 다운로드하는 중"
 
 #. Translators: {folder} is a folder path and {error} is an error message.
-#: src/app.rs:6116
+#: src/app.rs:6132
 #, rust-format
 msgid "Couldn't open {folder}: {error}"
 msgstr "{folder}을(를) 열지 못했습니다: {error}"
 
 #. Translators: {skin} is the name of a Winamp skin.
-#: src/app.rs:6408
+#: src/app.rs:6424
 #, rust-format
 msgid "Added {skin} skin"
 msgstr "{skin} 스킨을 추가했습니다"
 
-#: src/app.rs:6512
+#: src/app.rs:6528
 msgid "Proxy applied. Restarting local playback."
 msgstr "프록시를 적용했습니다. 로컬 재생을 다시 시작합니다."
 
-#: src/app.rs:6514
+#: src/app.rs:6530
 msgid "Proxy settings applied"
 msgstr "프록시 설정을 적용했습니다"
 
 #. Translators: {error} is an error message.
-#: src/app.rs:6521
+#: src/app.rs:6537
 #, rust-format
 msgid ""
 "Proxy could not be applied: {error}. Previous connection settings are still "
@@ -1547,248 +1551,248 @@ msgid ""
 msgstr ""
 "프록시를 적용하지 못했습니다: {error}. 이전 연결 설정을 계속 사용합니다."
 
-#: src/app.rs:8297
+#: src/app.rs:8313
 msgid ""
 "Spotify hasn't confirmed your playlist changes yet. Try refreshing again."
 msgstr ""
 "Spotify에서 아직 플레이리스트 변경 사항을 확인하지 않았습니다. 다시 새로고침"
 "해 보세요."
 
-#: src/app.rs:8799
+#: src/app.rs:8815
 msgid "Queue cleared"
 msgstr "재생목록을 지웠습니다"
 
 #. Translators: Keep {date} unchanged. It is a date in YYYY-MM-DD form.
-#: src/app.rs:8829 src/app.rs:29981
+#: src/app.rs:8845 src/app.rs:30031
 #, rust-format
 msgid "Queue {date}"
 msgstr "재생목록 {date}"
 
-#: src/app.rs:9495 src/ui/login.rs:185
+#: src/app.rs:9511 src/ui/login.rs:185
 msgid "Your Spotify sign-in expired. Please sign in again."
 msgstr "Spotify 로그인이 만료되었습니다. 다시 로그인하세요."
 
 #. Translators: {error} is an error message.
-#: src/app.rs:9502
+#: src/app.rs:9518
 #, rust-format
 msgid "Couldn't load your profile: {error}"
 msgstr "프로필을 불러오지 못했습니다: {error}"
 
 #. Translators: {error} is an error message.
-#: src/app.rs:9566
+#: src/app.rs:9582
 #, rust-format
 msgid "Couldn't list devices: {error}"
 msgstr "기기 목록을 가져오지 못했습니다: {error}"
 
 #. Translators: {error} is an error message.
-#: src/app.rs:10059
+#: src/app.rs:10075
 #, rust-format
 msgid "Couldn't load more playlists: {error}"
 msgstr "플레이리스트를 더 불러오지 못했습니다: {error}"
 
 #. Translators: {name} is a playlist name.
-#: src/app.rs:10307
+#: src/app.rs:10323
 #, rust-format
 msgid "Created {name}"
 msgstr "{name}을(를) 만들었습니다"
 
 #. Translators: {error} is an error message.
-#: src/app.rs:10333
+#: src/app.rs:10349
 #, rust-format
 msgid "Couldn't create the playlist: {error}"
 msgstr "플레이리스트를 만들지 못했습니다: {error}"
 
-#: src/app.rs:10387
+#: src/app.rs:10403
 msgid "Playlist cover updated"
 msgstr "플레이리스트 커버를 업데이트했습니다"
 
-#: src/app.rs:10396
+#: src/app.rs:10412
 msgid "Playlist updated"
 msgstr "플레이리스트를 업데이트했습니다"
 
 #. Translators: {error} is an error message.
-#: src/app.rs:10406 src/app.rs:10572
+#: src/app.rs:10422 src/app.rs:10588
 #, rust-format
 msgid "Couldn't update the playlist: {error}"
 msgstr "플레이리스트를 업데이트하지 못했습니다: {error}"
 
 #. Translators: {error} is an error message.
-#: src/app.rs:10528
+#: src/app.rs:10544
 #, rust-format
 msgid "Playlist change failed: {error}"
 msgstr "플레이리스트 변경 실패: {error}"
 
-#: src/app.rs:10556
+#: src/app.rs:10572
 msgid "Added to Your Library"
 msgstr "내 라이브러리에 추가했습니다"
 
-#: src/app.rs:10558 src/app.rs:10767
+#: src/app.rs:10574 src/app.rs:10783
 msgid "Removed from Your Library"
 msgstr "내 라이브러리에서 삭제했습니다"
 
-#: src/app.rs:10760
+#: src/app.rs:10776
 msgid "Added to Liked Songs"
 msgstr "좋아요 표시한 곡에 추가했습니다"
 
-#: src/app.rs:10762
+#: src/app.rs:10778
 msgid "Removed from Liked Songs"
 msgstr "좋아요 표시한 곡에서 삭제했습니다"
 
-#: src/app.rs:10764
+#: src/app.rs:10780
 msgid "Following artist"
 msgstr "아티스트를 팔로우했습니다"
 
-#: src/app.rs:10765
+#: src/app.rs:10781
 msgid "Unfollowed artist"
 msgstr "아티스트를 언팔로우했습니다"
 
-#: src/app.rs:10766
+#: src/app.rs:10782
 msgid "Saved to Your Library"
 msgstr "내 라이브러리에 저장했습니다"
 
 #. Translators: {error} is an error message.
-#: src/app.rs:10781
+#: src/app.rs:10797
 #, rust-format
 msgid "Couldn't update your library: {error}"
 msgstr "라이브러리를 업데이트하지 못했습니다: {error}"
 
 #. Translators: {query} is the words someone searched for.
-#: src/app.rs:10833
+#: src/app.rs:10849
 #, rust-format
 msgid "Nothing on Spotify matches “{query}”"
 msgstr "Spotify에 “{query}”와(과) 일치하는 항목이 없습니다"
 
 #. Translators: {query} is the words someone searched for; {error} is an error message.
-#: src/app.rs:10841
+#: src/app.rs:10857
 #, rust-format
 msgid "Couldn't search for “{query}”: {error}"
 msgstr "“{query}”을(를) 검색하지 못했습니다: {error}"
 
 #. Translators: {error} is an error message.
-#: src/app.rs:11184
+#: src/app.rs:11200
 #, rust-format
 msgid "Cannot open this song: {error}"
 msgstr "이 곡을 열 수 없습니다: {error}"
 
-#: src/app.rs:11198
+#: src/app.rs:11214
 msgid "This episode's podcast is not on Spotify"
 msgstr "이 에피소드의 팟캐스트는 Spotify에 없습니다"
 
 #. Translators: {error} is an error message.
-#: src/app.rs:11203
+#: src/app.rs:11219
 #, rust-format
 msgid "Cannot open this episode: {error}"
 msgstr "이 에피소드를 열 수 없습니다: {error}"
 
 #. Translators: {error} is an error message.
-#: src/app.rs:11276
+#: src/app.rs:11292
 #, rust-format
 msgid "Couldn't switch device: {error}"
 msgstr "기기를 전환하지 못했습니다: {error}"
 
 #. Translators: {error} is an error message.
-#: src/app.rs:11287 src/app.rs:11311
+#: src/app.rs:11303 src/app.rs:11327
 #, rust-format
 msgid "Couldn't add to queue: {error}"
 msgstr "재생목록에 추가하지 못했습니다: {error}"
 
-#: src/app.rs:11495
+#: src/app.rs:11511
 msgid "This song's album is not on Spotify"
 msgstr "이 곡의 앨범은 Spotify에 없습니다"
 
-#: src/app.rs:11512
+#: src/app.rs:11528
 msgid "Spotifast cannot open this kind of Spotify link"
 msgstr "Spotifast에서 열 수 없는 종류의 Spotify 링크입니다"
 
-#: src/app.rs:11761
+#: src/app.rs:11777
 msgid "Nothing is playing. Pick something first"
 msgstr "재생 중인 항목이 없습니다. 먼저 재생할 항목을 선택하세요"
 
-#: src/app.rs:12212
+#: src/app.rs:12228
 msgid "Choose a device, or enable playback on this computer"
 msgstr "기기를 선택하거나 이 컴퓨터에서 재생을 활성화하세요"
 
-#: src/app.rs:12244 src/ui/collection.rs:1259
+#: src/app.rs:12260 src/ui/collection.rs:1259
 msgid "You're offline. Reconnect to load more songs."
 msgstr "오프라인 상태입니다. 곡을 더 불러오려면 다시 연결하세요."
 
-#: src/app.rs:12648 src/app.rs:12653
+#: src/app.rs:12664 src/app.rs:12669
 msgid "Pick something to play"
 msgstr "재생할 항목을 선택하세요"
 
 #. Translators: {name} is an album name.
-#: src/app.rs:13145
+#: src/app.rs:13163
 #, rust-format
 msgid "Loading {name} to queue…"
 msgstr "{name}을(를) 재생목록에 불러오는 중…"
 
-#: src/app.rs:13164
+#: src/app.rs:13182
 msgid "Playback device changed. Add the album to queue again"
 msgstr "재생 기기가 변경되었습니다. 앨범을 다시 재생목록에 추가하세요"
 
-#: src/app.rs:13173 src/app.rs:13191 src/app.rs:13200
+#: src/app.rs:13191 src/app.rs:13209 src/app.rs:13218
 msgid "Couldn't load the album's songs in order. Try again"
 msgstr "앨범의 곡을 순서대로 불러오지 못했습니다. 다시 시도하세요"
 
 #. Translators: {name} is an album name and {error} is an error message.
-#: src/app.rs:13180
+#: src/app.rs:13198
 #, rust-format
 msgid "Couldn't add {name} to queue: {error}"
 msgstr "{name}을(를) 재생목록에 추가하지 못했습니다: {error}"
 
-#: src/app.rs:13238
+#: src/app.rs:13256
 msgid "This album has no playable songs to queue"
 msgstr "이 앨범에는 재생목록에 추가할 수 있는 곡이 없습니다"
 
 #. Translators: {count} is a number of songs and {name} is an album name.
-#: src/app.rs:13247
+#: src/app.rs:13265
 #, rust-format
 msgid "{count} song from {name} added to queue"
 msgid_plural "{count} songs from {name} added to queue"
 msgstr[0] "{name}의 {count}곡을 재생목록에 추가했습니다"
 
 #. Translators: {count} is a number of songs.
-#: src/app.rs:13295
+#: src/app.rs:13313
 #, rust-format
 msgid "{count} song added to queue"
 msgid_plural "{count} songs added to queue"
 msgstr[0] "{count}곡을 재생목록에 추가했습니다"
 
 #. Translators: {name} is a song, episode, album, or playlist name.
-#: src/app.rs:13335
+#: src/app.rs:13353
 #, rust-format
 msgid "{name} added to queue"
 msgstr "{name}을(를) 재생목록에 추가했습니다"
 
-#: src/app.rs:13980
+#: src/app.rs:13998
 msgid "The clipboard has no Spotify song links"
 msgstr "클립보드에 Spotify 곡 링크가 없습니다"
 
 #. Translators: {count} is the number of pasted links that failed.
-#: src/app.rs:14061
+#: src/app.rs:14079
 #, rust-format
 msgid "{count} pasted link could not be added"
 msgid_plural "{count} pasted links could not be added"
 msgstr[0] "붙여넣은 링크 {count}개를 추가하지 못했습니다"
 
-#: src/app.rs:15002
+#: src/app.rs:15022
 msgid "Spotify doesn't let apps remove a playlist description, so it was kept"
 msgstr ""
 "Spotify에서 앱이 플레이리스트 설명을 삭제하도록 허용하지 않아 설명을 유지했습"
 "니다"
 
-#: src/app.rs:15068 src/app.rs:15087
+#: src/app.rs:15088 src/app.rs:15107
 msgid "Link copied"
 msgstr "링크를 복사했습니다"
 
 #. Translators: {count} is a number of song links, always more than one.
-#: src/app.rs:15091
+#: src/app.rs:15111
 #, rust-format
 msgid "{count} link copied"
 msgid_plural "{count} links copied"
 msgstr[0] "링크 {count}개를 복사했습니다"
 
-#: src/app.rs:15459
+#: src/app.rs:15479
 msgid ""
 "Spotify doesn't let apps reorder your playlists, so this order is saved on "
 "this computer"
@@ -1796,91 +1800,87 @@ msgstr ""
 "Spotify에서 앱이 플레이리스트 순서를 바꾸도록 허용하지 않아 이 순서는 이 컴퓨"
 "터에 저장됩니다"
 
-#: src/app.rs:15635
+#: src/app.rs:15655
 msgid "Restarting local playback"
 msgstr "로컬 재생을 다시 시작하는 중"
 
-#: src/app.rs:15671
+#: src/app.rs:15691
 msgid "Local playback needs Spotify Premium"
 msgstr "로컬 재생에는 Spotify Premium이 필요합니다"
 
-#: src/app.rs:15730
+#: src/app.rs:15750
 msgid "Play history cleared"
 msgstr "재생 기록을 지웠습니다"
 
 #. Translators: {size} is a size in megabytes, such as 12.5.
-#: src/app.rs:15749
+#: src/app.rs:15769
 #, rust-format
 msgid "Cleared {size} MB of artwork"
 msgstr "아트워크 {size}MB를 지웠습니다"
 
 #. Translators: {error} is an error message.
-#: src/app.rs:15755
+#: src/app.rs:15775
 #, rust-format
 msgid "Couldn't clear artwork: {error}"
 msgstr "아트워크를 지우지 못했습니다: {error}"
 
 #. Translators: {name} is the name of a visualizer preset pack.
-#: src/app.rs:16057
+#: src/app.rs:16077
 #, rust-format
 msgid "Downloading {name} presets"
 msgstr "{name} 프리셋을 다운로드하는 중"
 
-#: src/app.rs:16143
+#: src/app.rs:16163
 msgid "The update is installed. Restart your computer to finish it."
 msgstr "업데이트가 설치되었습니다. 완료하려면 컴퓨터를 다시 시작하세요."
 
-#: src/app.rs:17444
+#: src/app.rs:17464
 msgid "Couldn't start playback"
 msgstr "재생을 시작하지 못했습니다"
 
-#: src/app.rs:17445
+#: src/app.rs:17465
 msgid "Couldn't pause"
 msgstr "일시정지하지 못했습니다"
 
-#: src/app.rs:17446
+#: src/app.rs:17466
 msgid "Couldn't skip"
 msgstr "건너뛰지 못했습니다"
 
-#: src/app.rs:17447
+#: src/app.rs:17467
 msgid "Couldn't go back"
 msgstr "이전으로 돌아가지 못했습니다"
 
-#: src/app.rs:17448
+#: src/app.rs:17468
 msgid "Couldn't seek"
 msgstr "재생 위치를 이동하지 못했습니다"
 
-#: src/app.rs:17449
+#: src/app.rs:17469
 msgid "Couldn't change the volume"
 msgstr "볼륨을 변경하지 못했습니다"
 
-#: src/app.rs:17450
+#: src/app.rs:17470
 msgid "Couldn't change shuffle"
 msgstr "셔플을 변경하지 못했습니다"
 
-#: src/app.rs:17451
+#: src/app.rs:17471
 msgid "Couldn't change repeat"
 msgstr "반복을 변경하지 못했습니다"
 
-#: src/app.rs:17500
+#: src/app.rs:17520
 msgid ""
 "Spotify is rate limiting requests or having an outage; try again in a moment."
 msgstr ""
 "Spotify가 요청을 제한하거나 장애가 발생했습니다. 잠시 후 다시 시도하세요."
 
-#: src/app.rs:17503
+#: src/app.rs:17523
 msgid "Choose a device from the devices menu first."
 msgstr "먼저 기기 메뉴에서 기기를 선택하세요."
 
-#: src/app.rs:17547 src/ui/mod.rs:643
+#: src/app.rs:17567 src/ui/mod.rs:643
 msgid "Spotify won't let this computer play this song right now."
 msgstr "Spotify가 지금 이 컴퓨터에서 이 곡을 재생하지 못하게 하고 있습니다."
 
-#: src/app.rs:17552
-msgid "The DJ moved on before the set changed. Try again."
-msgstr "세트가 바뀌기 전에 DJ가 다음으로 넘어갔습니다. 다시 시도하세요."
-
-#: src/app.rs:17557
+#: src/app.rs:17574
 msgid ""
 "No audio output device was found. Connect or enable one, then press play "
 "again."
@@ -1888,18 +1888,18 @@ msgstr ""
 "오디오 출력 기기를 찾을 수 없습니다. 기기를 연결하거나 활성화한 후 다시 재생"
 "을 누르세요."
 
-#: src/app.rs:17571
+#: src/app.rs:17588
 msgid ""
 "Spotify doesn't make this playlist's songs available to third-party apps."
 msgstr "Spotify에서 이 플레이리스트의 곡을 타사 앱에 제공하지 않습니다."
 
-#: src/app.rs:17782
+#: src/app.rs:17799
 msgid "Spotify sign-in expired. Sign in again, then retry the cover upload."
 msgstr ""
 "Spotify 로그인이 만료되었습니다. 다시 로그인한 후 커버 업로드를 다시 시도하세"
 "요."
 
-#: src/app.rs:17787
+#: src/app.rs:17804
 msgid ""
 "Spotify refused this cover. Check that you own the playlist, then sign in "
 "again to grant image upload permission. If you use your own Client ID, "
@@ -1909,19 +1909,19 @@ msgstr ""
 "그인하여 이미지 업로드 권한을 허용하세요. 자신의 Client ID를 사용 중이라면 설"
 "정에서도 다시 승인하세요."
 
-#: src/app.rs:17791
+#: src/app.rs:17808
 msgid "Spotify rejected the image size. Choose a smaller image."
 msgstr "Spotify에서 이미지 크기를 거부했습니다. 더 작은 이미지를 선택하세요."
 
 #. Translators: {error} is an error message.
-#: src/app.rs:17794
+#: src/app.rs:17811
 #, rust-format
 msgid "Couldn't upload the cover: {error}. Try again."
 msgstr "커버를 업로드하지 못했습니다: {error}. 다시 시도하세요."
 
 #. Translators: Keep {track} unchanged. It is the name of the song,
 #. playlist, album, or artist the radio is based on, not translated.
-#: src/app.rs:30001 src/app/radio.rs:38
+#: src/app.rs:30051 src/app/radio.rs:38
 #, rust-format
 msgid "{track} Radio"
 msgstr "{track} 라디오"
@@ -2257,13 +2257,17 @@ msgstr "흰색이나 검은색으로 패널이나 작업 표시줄에 맞출 수
 msgid ""
 "Experimental. Spotify DJ always plays in order; afterwards, shuffle comes "
 "back on if it was on before."
-msgstr "실험적 기능. Spotify DJ는 항상 순서대로 재생합니다. DJ가 끝나면 이전에 셔플이 켜져 있었던 경우 다시 켜집니다."
+msgstr ""
+"실험적 기능. Spotify DJ는 항상 순서대로 재생합니다. DJ가 끝나면 이전에 셔플"
+"이 켜져 있었던 경우 다시 켜집니다."
 
 #: src/ui/settings.rs:912
 msgid ""
 "Experimental. Play the DJ's music and set changes on this computer without "
 "its spoken lines. Applies from the next song."
-msgstr "실험적 기능. 이 컴퓨터에서 DJ의 음악과 세트 전환을 DJ의 말 없이 재생합니다. 다음 곡부터 적용됩니다."
+msgstr ""
+"실험적 기능. 이 컴퓨터에서 DJ의 음악과 세트 전환을 DJ의 말 없이 재생합니다. "
+"다음 곡부터 적용됩니다."
 
 #: src/ui/settings.rs:932
 msgid "Reconnect"
@@ -3755,7 +3759,7 @@ msgstr "아직 아무것도 없습니다"
 msgid "Added songs appear here."
 msgstr "추가한 곡이 여기에 표시됩니다."
 
-#: src/ui/collection.rs:2733 src/ui/home.rs:920
+#: src/ui/collection.rs:2733 src/ui/home.rs:936
 msgid "Your top songs"
 msgstr "내 인기 곡"
 
@@ -4034,49 +4038,49 @@ msgstr "설명 (선택 사항)"
 msgid "Save"
 msgstr "저장"
 
-#: src/ui/home.rs:352
+#: src/ui/home.rs:368
 msgid "Made for you"
 msgstr "나를 위한 추천"
 
-#: src/ui/home.rs:381
+#: src/ui/home.rs:397
 msgid "Your top mixes"
 msgstr "내 인기 믹스"
 
-#: src/ui/home.rs:402 src/ui/new_releases.rs:25
+#: src/ui/home.rs:418 src/ui/new_releases.rs:25
 msgid "New releases"
 msgstr "최신 발매"
 
 #. Translators: {owner} is the name of the playlist's owner.
-#: src/ui/home.rs:471 src/ui/search.rs:637
+#: src/ui/home.rs:487 src/ui/search.rs:637
 #, rust-format
 msgid "By {owner}"
 msgstr "{owner}"
 
-#: src/ui/home.rs:707
+#: src/ui/home.rs:723
 msgid "Your podcasts"
 msgstr "내 팟캐스트"
 
 #. Translators: {time} is the time left in an episode, such as 12 min; {show} is the podcast's name.
-#: src/ui/home.rs:713
+#: src/ui/home.rs:729
 #, rust-format
 msgid "{time} left • {show}"
 msgstr "{time} 남음 • {show}"
 
 #. Translators: {show} is the podcast's name.
-#: src/ui/home.rs:722
+#: src/ui/home.rs:738
 #, rust-format
 msgid "New • {show}"
 msgstr "새 에피소드 • {show}"
 
-#: src/ui/home.rs:769 src/ui/home.rs:779 src/ui/home.rs:794
+#: src/ui/home.rs:785 src/ui/home.rs:795 src/ui/home.rs:810
 msgid "Your top artists"
 msgstr "내 인기 아티스트"
 
-#: src/ui/home.rs:921
+#: src/ui/home.rs:937
 msgid "Show more top songs"
 msgstr "인기 곡 더 보기"
 
-#: src/ui/home.rs:999
+#: src/ui/home.rs:1015
 msgid "Recommended for you"
 msgstr "추천"
 
