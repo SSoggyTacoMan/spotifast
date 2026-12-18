@@ -606,15 +606,35 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
             show_library(app, ui, art_rect);
         }
     });
-    let width = response.response.rect.width();
-    let dragging = super::panel_dragged(ui, "sidebar");
-    if expanded && dragging {
+    if !rail {
+        remember_library_width(app, ui, response.response.rect.width(), expanded, &fit);
+    }
+}
+
+fn remember_library_width(
+    app: &mut App,
+    ui: &egui::Ui,
+    width: f32,
+    expanded: bool,
+    fit: &super::PanelFit,
+) {
+    use egui::accesskit::Action as Resize;
+    // AccessKit changes the splitter without a pointer drag, even when
+    // the page is temporarily limiting the available panel width.
+    let handle = ui.make_persistent_id("sidebar").with("__resize");
+    let requested = ui.input(|input| {
+        [Resize::Increment, Resize::Decrement, Resize::SetValue]
+            .into_iter()
+            .any(|action| input.num_accesskit_action_requests(handle, action) > 0)
+    });
+    if expanded {
+        if !requested && !super::panel_dragged(ui, "sidebar") {
+            return;
+        }
         set_library_expanded(ui, false);
     }
-    if !rail
-        && (!expanded || dragging)
-        && (width - app.settings.sidebar_width).abs() > 1.0
-        && super::panel_width_chosen(ui, "sidebar", &fit)
+    if (width - app.settings.sidebar_width).abs() > 1.0
+        && (requested || super::panel_width_chosen(ui, "sidebar", fit))
     {
         app.settings.sidebar_width = width;
         app.actions.push(Action::SettingsChanged);
@@ -1314,14 +1334,13 @@ fn library_header(app: &mut App, ui: &mut egui::Ui) {
             let with_caption = title_width(ui, 13.0) + theme::soft_button_width(ui, &create) + 24.0
                 <= ui.available_width();
             let response = if with_caption {
-                ui.add(
-                    fastframe_ui::Button::new(create.as_ref())
-                        .icon(Icon::Plus.image(egui::Color32::WHITE, 15.0))
-                        .accessibility_label(create_label.as_ref())
-                        .size(fastframe_ui::Size::Small)
-                        .style(&crate::look::SOFT),
-                )
-                .on_hover_text(create_label.as_ref())
+                let button = theme::soft_button(ui, &palette, Some(Icon::Plus), &create, false);
+                // The visible caption takes precedence over a fastframe button's
+                // accessibility_label. Keep the full name in both layouts.
+                ui.ctx().accesskit_node_builder(button.id, |node| {
+                    node.set_label(create_label.as_ref())
+                });
+                button.on_hover_text(create_label.as_ref())
             } else {
                 theme::icon_button(
                     ui,

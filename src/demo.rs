@@ -3015,6 +3015,47 @@ mod tests {
         app.backend.shutdown();
     }
 
+    #[test]
+    fn accessible_resize_leaves_expanded_library_at_the_requested_width() {
+        use egui::accesskit::{Action as AccessibleAction, Role};
+        let (ctx, mut app) = accessible_app("library-accessible-resize");
+        app.show_now_playing_panel = false;
+        let prior = app.settings.sidebar_width;
+        let tree = accessible_frame(&ctx, &mut app, vec![]);
+        let expand = accessible_node(&tree, "Expand library", Role::Button);
+        accessible_frame(
+            &ctx,
+            &mut app,
+            vec![accessible_action(expand, AccessibleAction::Click, None)],
+        );
+        accessible_frame(&ctx, &mut app, vec![]);
+        let panel = crate::ui::root_panel_id("sidebar");
+        let width = || {
+            egui::containers::panel::PanelState::load(&ctx, panel)
+                .unwrap()
+                .outer_rect
+                .width()
+        };
+        let expanded = width();
+        let splitter = panel.with("__resize").accesskit_id();
+        accessible_frame(
+            &ctx,
+            &mut app,
+            vec![accessible_action(
+                splitter,
+                AccessibleAction::Decrement,
+                None,
+            )],
+        );
+        let resized = width();
+        assert!(prior < resized && resized < expanded);
+        let tree = accessible_frame(&ctx, &mut app, vec![]);
+        accessible_node(&tree, "Expand library", Role::Button);
+        assert_eq!(width(), resized);
+        assert_eq!(app.settings.sidebar_width, resized);
+        app.backend.shutdown();
+    }
+
     /// Drive By You through accessible button actions, verify owned rows remain
     /// visible, and confirm switching shelves preserves the remembered choice.
     #[test]
@@ -4262,6 +4303,9 @@ mod tests {
         ] {
             let (ctx, mut app) = accessible_app(&format!("library-sort-paging-{shelf:?}"));
             let view = crate::ui::sidebar::show;
+            // Keep each target fully on screen for the pointer click. The
+            // narrow layout exercises the arrow controls in its own test.
+            app.settings.sidebar_width = 500.0;
             app.settings.library_sort.insert(shelf, LibrarySort::Name);
             app.library.albums.next_offset = Some(50);
             app.library.artists.complete = false;
