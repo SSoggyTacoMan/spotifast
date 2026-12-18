@@ -327,6 +327,48 @@ fn search_field(ui: &mut egui::Ui, palette: &theme::Palette, hint: &str, query: 
 }
 
 /// A round icon button over the page: the eye and the close cross.
+/// A category in the window's list: rounded, lit while chosen or hovered.
+fn nav_item(
+    ui: &mut egui::Ui,
+    palette: &theme::Palette,
+    icon: Icon,
+    label: &str,
+    chosen: bool,
+) -> bool {
+    let (rect, response) = ui.allocate_exact_size(vec2(ui.available_width(), 38.0), Sense::click());
+    let lit = ui
+        .ctx()
+        .animate_bool_with_time(response.id, chosen || response.hovered(), 0.12);
+    if lit > 0.0 {
+        let alpha = if chosen { 1.0 } else { 0.55 * lit };
+        ui.painter()
+            .rect_filled(rect, 10, palette.surface_hover.gamma_multiply(alpha));
+    }
+    let color = if chosen {
+        palette.text
+    } else {
+        palette.secondary
+    };
+    theme::paint_icon(
+        ui,
+        icon,
+        egui::Rect::from_center_size(rect.left_center() + vec2(20.0, 0.0), vec2(18.0, 18.0)),
+        17.0,
+        color,
+    );
+    ui.painter().text(
+        rect.left_center() + vec2(40.0, 0.0),
+        egui::Align2::LEFT_CENTER,
+        label,
+        theme::medium(13.5),
+        color,
+    );
+    response.widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, true, chosen, label));
+    response
+        .on_hover_cursor(egui::CursorIcon::PointingHand)
+        .clicked()
+}
+
 fn round_button(
     ui: &mut egui::Ui,
     palette: &theme::Palette,
