@@ -2472,8 +2472,8 @@ mod tests {
                 let (ctx, mut app) = accessible_app("library-heading");
                 app.locale = locale;
                 app.settings.sidebar_width = width;
-                let heading = crate::i18n::gettext(locale, "Library").into_owned();
-                let search = crate::i18n::gettext(locale, "Search Your Library").into_owned();
+                let heading = crate::i18n::gettext(locale, "Your Library").into_owned();
+                let create = crate::i18n::gettext(locale, "Create a playlist").into_owned();
                 let mut last = None;
                 for _ in 0..2 {
                     let mut output = ctx.run_ui(
@@ -2503,9 +2503,9 @@ mod tests {
                 let button = tree
                     .nodes
                     .iter()
-                    .find(|(_, node)| node.label() == Some(search.as_str()))
+                    .find(|(_, node)| node.label() == Some(create.as_str()))
                     .and_then(|(_, node)| node.bounds())
-                    .expect("the Search Your Library button");
+                    .expect("the Create a playlist button");
                 if let Some(label) = label {
                     assert!(
                         f64::from(label.right()) <= button.x0,
@@ -2967,6 +2967,93 @@ mod tests {
             assert_eq!(offset, 0.0, "{page:?}: Home returns to the top");
             app.backend.shutdown();
         }
+    }
+
+    #[test]
+    fn library_filters_scroll_on_one_line_and_expanding_preserves_the_saved_width() {
+        use egui::accesskit::{Action as AccessibleAction, Role};
+        let (ctx, mut app) = accessible_app("library-filter-strip");
+        app.settings.sidebar_width = 230.0;
+        accessible_frame(&ctx, &mut app, vec![]);
+        let tree = accessible_frame(&ctx, &mut app, vec![]);
+        let bounds = |label| {
+            let id = accessible_node(&tree, label, Role::Button);
+            tree.nodes
+                .iter()
+                .find(|(key, _)| *key == id)
+                .unwrap()
+                .1
+                .bounds()
+                .unwrap()
+        };
+        let playlists = bounds("Playlists");
+        for label in ["Podcasts", "Albums", "Artists", "By You"] {
+            assert_eq!(bounds(label).y0, playlists.y0);
+        }
+        let click = |tree, label| {
+            accessible_action(
+                accessible_node(tree, label, Role::Button),
+                AccessibleAction::Click,
+                None,
+            )
+        };
+        accessible_frame(&ctx, &mut app, vec![click(&tree, "More filters")]);
+        let tree = accessible_frame(&ctx, &mut app, vec![]);
+        accessible_node(&tree, "Previous filters", Role::Button);
+        accessible_frame(&ctx, &mut app, vec![click(&tree, "Expand library")]);
+        let tree = accessible_frame(&ctx, &mut app, vec![]);
+        assert!(
+            !tree
+                .nodes
+                .iter()
+                .any(|(_, node)| node.label() == Some("More filters"))
+        );
+        accessible_frame(&ctx, &mut app, vec![click(&tree, "Restore library width")]);
+        let tree = accessible_frame(&ctx, &mut app, vec![]);
+        accessible_node(&tree, "More filters", Role::Button);
+        assert_eq!(app.settings.sidebar_width, 230.0);
+        app.backend.shutdown();
+    }
+
+    #[test]
+    fn accessible_resize_leaves_expanded_library_at_the_requested_width() {
+        use egui::accesskit::{Action as AccessibleAction, Role};
+        let (ctx, mut app) = accessible_app("library-accessible-resize");
+        app.show_now_playing_panel = false;
+        let prior = app.settings.sidebar_width;
+        let tree = accessible_frame(&ctx, &mut app, vec![]);
+        let expand = accessible_node(&tree, "Expand library", Role::Button);
+        accessible_frame(
+            &ctx,
+            &mut app,
+            vec![accessible_action(expand, AccessibleAction::Click, None)],
+        );
+        accessible_frame(&ctx, &mut app, vec![]);
+        let panel = crate::ui::root_panel_id("sidebar");
+        let width = || {
+            egui::containers::panel::PanelState::load(&ctx, panel)
+                .unwrap()
+                .outer_rect
+                .width()
+        };
+        let expanded = width();
+        let splitter = panel.with("__resize").accesskit_id();
+        accessible_frame(
+            &ctx,
+            &mut app,
+            vec![accessible_action(
+                splitter,
+                AccessibleAction::Decrement,
+                None,
+            )],
+        );
+        let resized = width();
+        assert!(prior < resized && resized < expanded);
+        let tree = accessible_frame(&ctx, &mut app, vec![]);
+        accessible_node(&tree, "Expand library", Role::Button);
+        assert_eq!(width(), resized);
+        assert_eq!(app.settings.sidebar_width, resized);
+        app.backend.shutdown();
     }
 
     /// Drive By You through accessible button actions, verify owned rows remain
@@ -4216,6 +4303,9 @@ mod tests {
         ] {
             let (ctx, mut app) = accessible_app(&format!("library-sort-paging-{shelf:?}"));
             let view = crate::ui::sidebar::show;
+            // Keep each target fully on screen for the pointer click. The
+            // narrow layout exercises the arrow controls in its own test.
+            app.settings.sidebar_width = 500.0;
             app.settings.library_sort.insert(shelf, LibrarySort::Name);
             app.library.albums.next_offset = Some(50);
             app.library.artists.complete = false;
@@ -10461,7 +10551,7 @@ mod tests {
         // Home and Search sit in the top bar now; the Library heading
         // shows the sidebar stayed.
         for text in [
-            "Library",
+            "Your Library",
             "Next up",
             "But the night is wide and the road is long",
         ] {

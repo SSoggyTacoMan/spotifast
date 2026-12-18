@@ -116,6 +116,10 @@ both using your computer's protected storage. See
 [Getting started](https://spotifast.rocks/getting-started/) for the full walkthrough
 and [How it connects](https://spotifast.rocks/how-it-connects/) for the details.
 
+In **Your Library**, right-click a playlist and choose **Pin to top**. Drag
+pins to arrange them. Pins stay on this computer and are independent of
+Spotify's pins. Scroll the filter row or use its arrows to see more filters.
+
 ## Lyrics, in motion
 
 The **Now playing** panel opens beside the page at launch. The player bar's

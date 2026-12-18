@@ -6,7 +6,7 @@ msgstr ""
 "Project-Id-Version: Spotifast\n"
 "Report-Msgid-Bugs-To: https://github.com/crmne/spotifast/issues/new?"
 "template=translation.yml\n"
-"POT-Creation-Date: 2026-12-18 15:05+0100\n"
+"POT-Creation-Date: 2026-12-18 16:25+0100\n"
 "PO-Revision-Date: 2026-09-09 13:30+0000\n"
 "Last-Translator: Spotifast contributors\n"
 "Language-Team: Spanish\n"
@@ -34,7 +34,7 @@ msgstr "Reproducir {name}"
 msgid "Playlist"
 msgstr "Playlist"
 
-#: src/ui/sidebar.rs:319 src/ui/sidebar.rs:623 src/ui/friends.rs:323
+#: src/ui/sidebar.rs:319 src/ui/sidebar.rs:667 src/ui/friends.rs:323
 #: src/ui/widgets.rs:1359 src/app.rs:4901 src/app.rs:29670
 #: src/ui/collection.rs:3506 src/ui/home.rs:93 src/ui/keys.rs:368
 #: src/ui/winamp/playlist.rs:658
@@ -66,74 +66,98 @@ msgstr "Orden personalizado local"
 msgid "Spotify custom order"
 msgstr "Orden personalizado de Spotify"
 
-#: src/ui/sidebar.rs:672
+#: src/ui/sidebar.rs:382
+msgid "Recents"
+msgstr "Recientes"
+
+#: src/ui/sidebar.rs:714
 msgid "Open Your Library"
 msgstr "Abrir Tu biblioteca"
 
-#: src/ui/sidebar.rs:680 src/ui/sidebar.rs:1277
+#: src/ui/sidebar.rs:722 src/ui/sidebar.rs:1276
 msgid "Create a playlist"
 msgstr "Crear una playlist"
 
-#: src/ui/sidebar.rs:1025
+#: src/ui/sidebar.rs:1067
 msgid "Folder"
 msgstr "Carpeta"
 
 #. Translators: {owner} is the name of the playlist's owner.
-#: src/ui/sidebar.rs:1205 src/ui/search.rs:245
+#: src/ui/sidebar.rs:1247 src/ui/search.rs:245
 #, rust-format
 msgid "Playlist • {owner}"
 msgstr "Playlist • {owner}"
 
-#: src/ui/sidebar.rs:1250
+#: src/ui/sidebar.rs:1274
+msgid "Your Library"
+msgstr "Tu biblioteca"
+
+#: src/ui/sidebar.rs:1275 src/ui/dialogs.rs:416
+msgid "Create"
+msgstr "Crear"
+
+#: src/ui/sidebar.rs:1285
 msgid "Collapse to cover rail"
 msgstr "Contraer a la barra de portadas"
 
-#: src/ui/sidebar.rs:1262
-msgid "Show as list"
-msgstr "Mostrar como lista"
+#: src/ui/sidebar.rs:1294
+msgid "Restore library width"
+msgstr "Restaurar el ancho de la biblioteca"
 
-#: src/ui/sidebar.rs:1264
-msgid "Show as grid"
-msgstr "Mostrar como cuadrícula"
+#: src/ui/sidebar.rs:1296
+msgid "Expand library"
+msgstr "Ampliar la biblioteca"
 
-#: src/ui/sidebar.rs:1293
-msgid "Search Your Library"
-msgstr "Buscar en la biblioteca"
-
-#: src/ui/sidebar.rs:1309
-msgid "Library"
-msgstr "Biblioteca"
-
-#: src/ui/sidebar.rs:1329 src/app.rs:10770 src/model.rs:811
+#: src/ui/sidebar.rs:1358 src/app.rs:10770 src/model.rs:811
 #: src/ui/search.rs:681
 msgid "Playlists"
 msgstr "Playlists"
 
-#: src/ui/sidebar.rs:1330 src/model.rs:810 src/model.rs:964
-#: src/ui/library.rs:17 src/ui/search.rs:609
-msgid "Albums"
-msgstr "Álbumes"
-
-#: src/ui/sidebar.rs:1331 src/model.rs:809 src/ui/library.rs:22
-#: src/ui/search.rs:542
-msgid "Artists"
-msgstr "Artistas"
-
-#: src/ui/sidebar.rs:1332 src/model.rs:812 src/ui/library.rs:27
+#: src/ui/sidebar.rs:1359 src/model.rs:812 src/ui/library.rs:27
 #: src/ui/search.rs:731
 msgid "Podcasts"
 msgstr "Pódcasts"
 
+#: src/ui/sidebar.rs:1360 src/model.rs:810 src/model.rs:964
+#: src/ui/library.rs:17 src/ui/search.rs:609
+msgid "Albums"
+msgstr "Álbumes"
+
+#: src/ui/sidebar.rs:1361 src/model.rs:809 src/ui/library.rs:22
+#: src/ui/search.rs:542
+msgid "Artists"
+msgstr "Artistas"
+
 #. Translators: Library filter for playlists created by the signed-in user.
-#: src/ui/sidebar.rs:1345
+#: src/ui/sidebar.rs:1373
 msgid "By You"
 msgstr "Por ti"
 
-#: src/ui/sidebar.rs:1368
+#: src/ui/sidebar.rs:1394
+msgid "Previous filters"
+msgstr "Filtros anteriores"
+
+#: src/ui/sidebar.rs:1401
+msgid "More filters"
+msgstr "Más filtros"
+
+#: src/ui/sidebar.rs:1467
+msgid "Search Your Library"
+msgstr "Buscar en la biblioteca"
+
+#: src/ui/sidebar.rs:1481
+msgid "Show as list"
+msgstr "Mostrar como lista"
+
+#: src/ui/sidebar.rs:1483
+msgid "Show as grid"
+msgstr "Mostrar como cuadrícula"
+
+#: src/ui/sidebar.rs:1504
 msgid "Search in Your Library"
 msgstr "Buscar en tu biblioteca"
 
-#: src/ui/sidebar.rs:1472 src/ui/widgets.rs:1788 src/app.rs:4962
+#: src/ui/sidebar.rs:1608 src/ui/widgets.rs:1788 src/app.rs:4962
 #: src/ui/artist.rs:267 src/ui/artist.rs:461 src/ui/home.rs:785
 #: src/ui/library.rs:102 src/ui/search.rs:176 src/ui/search.rs:507
 #: src/ui/winamp/playlist.rs:751 src/ui/search_dropdown.rs:309
@@ -141,24 +165,24 @@ msgid "Artist"
 msgstr "Artista"
 
 #. Translators: {publisher} is the podcast's publisher.
-#: src/ui/sidebar.rs:1507 src/ui/search.rs:270
+#: src/ui/sidebar.rs:1643 src/ui/search.rs:270
 #, rust-format
 msgid "Podcast • {publisher}"
 msgstr "Pódcast • {publisher}"
 
-#: src/ui/sidebar.rs:1564 src/app.rs:12144
+#: src/ui/sidebar.rs:1700 src/app.rs:12144
 msgid "Nothing here yet."
 msgstr "Todavía no hay nada."
 
-#: src/ui/sidebar.rs:1566
+#: src/ui/sidebar.rs:1702
 msgid "No matches."
 msgstr "Sin coincidencias."
 
-#: src/ui/sidebar.rs:2206
+#: src/ui/sidebar.rs:2347
 msgid "Sort by recently played"
 msgstr "Ordenar por reproducido recientemente"
 
-#: src/ui/sidebar.rs:2225 src/ui/player_bar.rs:761 src/ui/lyrics/mod.rs:1378
+#: src/ui/sidebar.rs:2366 src/ui/player_bar.rs:761 src/ui/lyrics/mod.rs:1378
 #: src/ui/lyrics/mod.rs:1593 src/ui/lyrics/mod.rs:2719
 #: src/ui/lyrics/mod.rs:3093 src/ui/lyrics/mod.rs:3282 src/ui/widgets.rs:1830
 #: src/ui/artist.rs:543 src/ui/collection.rs:374 src/ui/new_releases.rs:117
@@ -167,11 +191,11 @@ msgstr "Ordenar por reproducido recientemente"
 msgid "Play"
 msgstr "Reproducir"
 
-#: src/ui/sidebar.rs:2243
+#: src/ui/sidebar.rs:2384
 msgid "Unpin"
 msgstr "Dejar de fijar"
 
-#: src/ui/sidebar.rs:2245
+#: src/ui/sidebar.rs:2386
 msgid "Pin to top"
 msgstr "Fijar arriba"
 
@@ -1284,53 +1308,53 @@ msgstr[1] "{name} + {count} más"
 msgid "Network connection error. Check your connection."
 msgstr "Error de conexión de red. Comprueba tu conexión."
 
-#: src/ui/widgets.rs:3948
+#: src/ui/widgets.rs:3954
 msgid "Cut"
 msgstr "Cortar"
 
-#: src/ui/widgets.rs:3953 src/ui/widgets.rs:4448
+#: src/ui/widgets.rs:3959 src/ui/widgets.rs:4454
 msgid "Copy"
 msgstr "Copiar"
 
-#: src/ui/widgets.rs:3958
+#: src/ui/widgets.rs:3964
 msgid "Paste"
 msgstr "Pegar"
 
-#: src/ui/widgets.rs:3975
+#: src/ui/widgets.rs:3981
 msgid "Select all"
 msgstr "Seleccionar todo"
 
-#: src/ui/widgets.rs:4063 src/app.rs:10805 src/app.rs:10854 src/ui/keys.rs:347
+#: src/ui/widgets.rs:4069 src/app.rs:10805 src/app.rs:10854 src/ui/keys.rs:347
 msgid "Search"
 msgstr "Buscar"
 
-#: src/ui/widgets.rs:4133
+#: src/ui/widgets.rs:4139
 msgid "Clear"
 msgstr "Borrar"
 
 #. Translators: {name} is replaced by the author's name, shown as a link.
-#: src/ui/widgets.rs:4163
+#: src/ui/widgets.rs:4169
 #, rust-format
 msgid "Built with love by {name}"
 msgstr "Hecho con amor por {name}"
 
-#: src/ui/widgets.rs:4299
+#: src/ui/widgets.rs:4305
 msgid "Host"
 msgstr "Host"
 
-#: src/ui/widgets.rs:4316
+#: src/ui/widgets.rs:4322
 msgid "Port"
 msgstr "Puerto"
 
-#: src/ui/widgets.rs:4334
+#: src/ui/widgets.rs:4340
 msgid "Username"
 msgstr "Usuario"
 
-#: src/ui/widgets.rs:4345
+#: src/ui/widgets.rs:4351
 msgid "Password"
 msgstr "Contraseña"
 
-#: src/ui/widgets.rs:4363
+#: src/ui/widgets.rs:4369
 msgid ""
 "Proxy login applies to Web requests. Local playback uses this proxy only "
 "without a login."
@@ -1338,7 +1362,7 @@ msgstr ""
 "El inicio de sesión del proxy se aplica a las peticiones web. La "
 "reproducción local usa este proxy solo sin inicio de sesión."
 
-#: src/ui/widgets.rs:4367
+#: src/ui/widgets.rs:4373
 msgid ""
 "Spotify hostnames are resolved by the proxy. Local playback connects "
 "directly."
@@ -1347,7 +1371,7 @@ msgstr ""
 "conecta directamente."
 
 #. Translators: shown on the Copy button for a moment after it copied.
-#: src/ui/widgets.rs:4450 src/app.rs:14939
+#: src/ui/widgets.rs:4456 src/app.rs:14939
 msgid "Copied"
 msgstr "Copiado"
 
@@ -4008,10 +4032,6 @@ msgid_plural "{count} songs will be added."
 msgstr[0] "Se añadirá {count} canción."
 msgstr[1] "Se añadirán {count} canciones."
 
-#: src/ui/dialogs.rs:416
-msgid "Create"
-msgstr "Crear"
-
 #: src/ui/dialogs.rs:475
 msgid "Selected playlist cover"
 msgstr "Portada de playlist seleccionada"
@@ -5141,6 +5161,9 @@ msgstr "Canción"
 #: src/ui/winamp/milkdrop.rs:87 src/ui/winamp/wmp.rs:291
 msgid "Full screen with lyrics"
 msgstr "Pantalla completa con letra"
+
+#~ msgid "Library"
+#~ msgstr "Biblioteca"
 
 #~ msgid "Spicy Lyrics API key"
 #~ msgstr "Clave de API de Spicy Lyrics"
