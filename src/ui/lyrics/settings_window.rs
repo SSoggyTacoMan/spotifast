@@ -52,8 +52,35 @@ pub fn open(ctx: &egui::Context) {
     ctx.data_mut(|data| data.insert_temp(id().with("open"), true));
 }
 
+/// Set by the demo's `lyrics-settings` surfaces: the category to open the
+/// window on, plus one, at the next frame.
+#[cfg(feature = "demo")]
+pub static DEMO_OPEN: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::new(0);
+
+/// The categories the demo can open the window on, by surface name.
+#[cfg(feature = "demo")]
+pub fn demo_open(category: &str) {
+    let index = match category {
+        "motion" => 1,
+        "background" => 2,
+        "content" => 3,
+        "timing" => 4,
+        _ => 0,
+    };
+    DEMO_OPEN.store(index + 1, std::sync::atomic::Ordering::Relaxed);
+}
+
 /// Draws the window while it is open.
 pub fn show(app: &mut App, ctx: &egui::Context) {
+    #[cfg(feature = "demo")]
+    {
+        let asked = DEMO_OPEN.swap(0, std::sync::atomic::Ordering::Relaxed);
+        if let Some(category) = asked.checked_sub(1) {
+            open(ctx);
+            let category = Category::ALL[usize::from(category).min(Category::ALL.len() - 1)];
+            ctx.data_mut(|data| data.insert_temp(id(), category));
+        }
+    }
     let open = ctx.data(|data| data.get_temp::<bool>(id().with("open")).unwrap_or(false));
     if !open {
         return;
@@ -934,8 +961,9 @@ fn page(app: &mut App, ui: &mut egui::Ui, palette: &theme::Palette, category: Ca
             if let Some((key, ms)) = song_offset.take() {
                 app.actions.push(Action::SetLyricsTrackOffset { key, ms });
             }
+            end_group(ui, palette);
             if !searching(ui) {
-                ui.add_space(14.0);
+                ui.add_space(6.0);
                 if theme::pill_button(ui, palette, &gettext(locale, "All settings…"), false)
                     .clicked()
                 {
@@ -946,6 +974,7 @@ fn page(app: &mut App, ui: &mut egui::Ui, palette: &theme::Palette, category: Ca
             }
         }
     }
+    end_group(ui, palette);
     changed
 }
 
@@ -965,14 +994,81 @@ fn offset_label(ms: i32) -> String {
 
 /// A group's name inside a category, as Spicy's Text, Style and Lines.
 /// Left out while searching, when the rows from every category mix.
+/// Its rows share one card, as in Spicy, with a hairline between them.
 fn subheading(ui: &mut egui::Ui, palette: &theme::Palette, title: &str) {
+    end_group(ui, palette);
     if searching(ui) {
         return;
     }
     ui.add_space(14.0);
     theme::text(ui, title, theme::semibold(13.0), palette.secondary);
     ui.add_space(8.0);
+    let background = ui.painter().add(egui::Shape::Noop);
+    let top = ui.cursor().top();
+    ui.ctx().data_mut(|data| {
+        data.insert_temp(
+            group_id(),
+            Group {
+                background,
+                top,
+                bottom: top,
+                rows: 0,
+            },
+        );
+    });
 }
+
+/// The card a subheading's rows are drawn on: painted behind them once the
+/// last row is known, so it fits however many the search left.
+#[derive(Clone, Copy)]
+struct Group {
+    background: egui::layers::ShapeIdx,
+    top: f32,
+    bottom: f32,
+    rows: u32,
+}
+
+fn group_id() -> egui::Id {
+    id().with("group")
+}
+
+/// A card's fill and edge, for a group or a row of its own.
+fn card_colors(palette: &theme::Palette) -> (Color32, Color32) {
+    if palette.dark {
+        (Color32::from_white_alpha(9), Color32::from_white_alpha(14))
+    } else {
+        (Color32::from_black_alpha(5), Color32::from_black_alpha(12))
+    }
+}
+
+/// Paints the open group's card behind its rows and closes it.
+fn end_group(ui: &mut egui::Ui, palette: &theme::Palette) {
+    let Some(group) = ui.ctx().data_mut(|data| {
+        let group = data.get_temp::<Group>(group_id());
+        data.remove::<Group>(group_id());
+        group
+    }) else {
+        return;
+    };
+    if group.rows == 0 {
+        return;
+    }
+    let (fill, stroke) = card_colors(palette);
+    let rect = egui::Rect::from_x_y_ranges(ui.max_rect().x_range(), group.top..=group.bottom);
+    ui.painter().set(
+        group.background,
+        egui::epaint::RectShape::new(
+            rect,
+            CARD_RADIUS,
+            fill,
+            egui::Stroke::new(1.0, stroke),
+            egui::StrokeKind::Inside,
+        ),
+    );
+    ui.add_space(8.0);
+}
+
+const CARD_RADIUS: u8 = 14;
 
 /// The lowercase search query, or empty when not searching.
 fn query(ui: &egui::Ui) -> String {
@@ -1001,23 +1097,54 @@ fn shown(ui: &egui::Ui, title: &str, detail: &str) -> bool {
     hit
 }
 
-/// A setting's card.
-fn card(ui: &mut egui::Ui, palette: &theme::Palette, add: impl FnOnce(&mut egui::Ui)) {
-    let (fill, stroke) = if palette.dark {
-        (Color32::from_white_alpha(9), Color32::from_white_alpha(14))
-    } else {
-        (Color32::from_black_alpha(5), Color32::from_black_alpha(12))
+/// A setting's place: a row of its subheading's card, under a hairline
+/// when a row is above it, or a card of its own while searching. `kept`
+/// rows (a dragged slider's) carry their own fill, since the group's card
+/// fades with the window around them.
+fn card(ui: &mut egui::Ui, palette: &theme::Palette, kept: bool, add: impl FnOnce(&mut egui::Ui)) {
+    let (fill, stroke) = card_colors(palette);
+    let group = ui.ctx().data(|data| data.get_temp::<Group>(group_id()));
+    let Some(mut group) = group else {
+        Frame::new()
+            .fill(fill)
+            .stroke(egui::Stroke::new(1.0, stroke))
+            .corner_radius(CARD_RADIUS)
+            .inner_margin(Margin::symmetric(18, 14))
+            .show(ui, |ui| {
+                ui.set_width(ui.available_width());
+                add(ui);
+            });
+        ui.add_space(8.0);
+        return;
     };
-    Frame::new()
-        .fill(fill)
-        .stroke(egui::Stroke::new(1.0, stroke))
-        .corner_radius(14)
+    let top = ui.cursor().top();
+    let background = ui.painter().add(egui::Shape::Noop);
+    let rect = Frame::new()
         .inner_margin(Margin::symmetric(18, 14))
         .show(ui, |ui| {
             ui.set_width(ui.available_width());
             add(ui);
-        });
-    ui.add_space(8.0);
+        })
+        .response
+        .rect;
+    if group.rows > 0 {
+        // Midway through the gap egui leaves between the rows.
+        ui.painter().hline(
+            (rect.left() + 18.0)..=(rect.right() - 18.0),
+            top - ui.spacing().item_spacing.y / 2.0,
+            egui::Stroke::new(1.0, stroke),
+        );
+    }
+    if kept {
+        ui.painter().set(
+            background,
+            egui::epaint::RectShape::filled(rect, CARD_RADIUS, fill),
+        );
+    }
+    group.rows += 1;
+    group.bottom = rect.bottom();
+    ui.ctx()
+        .data_mut(|data| data.insert_temp(group_id(), group));
 }
 
 /// A setting's name and what it does.
@@ -1047,7 +1174,7 @@ fn row(
     if !shown(ui, title, detail) {
         return;
     }
-    card(ui, palette, |ui| {
+    card(ui, palette, false, |ui| {
         egui::Sides::new().shrink_left().spacing(20.0).show(
             ui,
             |ui| label(ui, palette, title, detail),
@@ -1105,7 +1232,7 @@ fn slider<T: egui::emath::Numeric>(
     }
     let mut changed = false;
     let mut dragged = false;
-    card(ui, palette, |ui| {
+    card(ui, palette, kept, |ui| {
         label(ui, palette, title, detail);
         ui.add_space(10.0);
         ui.horizontal(|ui| {

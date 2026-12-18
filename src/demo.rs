@@ -1893,6 +1893,17 @@ pub fn apply_flags(app: &mut App, page: Option<&str>, show: Option<&str>) {
                     }
                 }
             }
+            // The lyrics settings window, open on a category:
+            // `lyrics-settings` (Look), `lyrics-settings-motion` and so on.
+            "lyrics-settings"
+            | "lyrics-settings-motion"
+            | "lyrics-settings-background"
+            | "lyrics-settings-content"
+            | "lyrics-settings-timing" => {
+                crate::ui::lyrics::demo_open_settings(
+                    surface.strip_prefix("lyrics-settings-").unwrap_or("look"),
+                );
+            }
             "light" => {
                 app.settings.theme = crate::settings::ThemeChoice::Light;
                 app.actions.push(Action::SettingsChanged);
@@ -4802,6 +4813,27 @@ mod tests {
             App::frame_ui,
         );
         assert_eq!(app.settings.vis, VisMode::Scope);
+        app.backend.shutdown();
+    }
+
+    /// The lyrics settings window's rows share their subheading's card and
+    /// stay switches a click toggles.
+    #[test]
+    fn lyrics_settings_rows_in_one_card_still_toggle() {
+        use egui::accesskit::{Action as AccessibleAction, Role};
+        let (ctx, mut app) = accessible_app("lyrics-settings-card");
+        crate::ui::lyrics::open_settings_window(&ctx);
+        accessible_frame(&ctx, &mut app, vec![]);
+        let tree = accessible_frame(&ctx, &mut app, vec![]);
+        let glow = accessible_node(&tree, "Glow", Role::Switch);
+        accessible_node(&tree, "Distance blur", Role::Switch);
+        let before = app.settings.lyrics_glow;
+        accessible_frame(
+            &ctx,
+            &mut app,
+            vec![accessible_action(glow, AccessibleAction::Click, None)],
+        );
+        assert_ne!(app.settings.lyrics_glow, before);
         app.backend.shutdown();
     }
 

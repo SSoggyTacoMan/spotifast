@@ -48,6 +48,18 @@ pub fn settings_window(app: &mut App, ctx: &egui::Context) {
     settings_window::show(app, ctx);
 }
 
+/// Opens the lyrics settings window, as its gear does.
+#[cfg(test)]
+pub fn open_settings_window(ctx: &egui::Context) {
+    settings_window::open(ctx);
+}
+
+/// Opens the lyrics settings window on `category` at the next frame.
+#[cfg(feature = "demo")]
+pub fn demo_open_settings(category: &str) {
+    settings_window::demo_open(category);
+}
+
 /// Frees the lyrics renderer's graphics objects while its window's context is
 /// current.
 pub(crate) fn release_gpu(ctx: &egui::Context, gl: &eframe::glow::Context) {
