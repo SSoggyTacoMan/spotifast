@@ -241,7 +241,7 @@ pub(super) fn on_cover_bottom(
     add: impl FnOnce(&mut egui::Ui),
 ) {
     // Per header, so a page opened after another starts from its own height.
-    let height_id = egui::Id::new(("header-words-height", key));
+    let height_id = egui::Id::unique(("header-words-height", key));
     let remembered = ui.ctx().data(|data| data.get_temp::<f32>(height_id));
     ui.add_space((cover_size - remembered.unwrap_or(cover_size * 0.6)).max(0.0));
     let top = ui.cursor().top();
