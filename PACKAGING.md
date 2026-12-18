@@ -194,7 +194,12 @@ carry one.
 
 The macOS release job builds the app first, then selects
 `macos-universal` from `native-packages.yaml` and uses `packaging/macos/dmg.rb`
-to package it. Native Mac builds pass `--defer-recipes`, so they do not require
+to package it. `dmg.rb` installs the hash-pinned `dmgbuild` from
+`packaging/macos/dmg-requirements.txt` into a temporary virtual environment,
+draws the window background with `dmg-background.swift`, and lays the window
+out from `dmg-settings.py`; it needs Python 3.11 or newer and Xcode's Swift.
+The Mac test build workflow builds the same disk image for branch pushes.
+Native Mac builds pass `--defer-recipes`, so they do not require
 Linux inputs, AUR tooling or the not-yet-published DMG for Homebrew. The Linux
 packaging job selects `linux-amd64,linux-arm64` from the same configuration
 after the release assets exist and generates downstream recipes then.
