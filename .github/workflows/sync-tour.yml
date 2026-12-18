@@ -1,0 +1,50 @@
+name: Capture sync tour
+on:
+  push:
+    branches: [media/sync-tour-36]
+permissions:
+  contents: read
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      CARGO_PROFILE_DEV_DEBUG: 0
+      CARGO_PROFILE_DEV_DEBUG_ASSERTIONS: false
+      CARGO_PROFILE_DEV_OPT_LEVEL: 1
+      LIBGL_ALWAYS_SOFTWARE: 1
+      WINIT_UNIX_BACKEND: x11
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 4
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y libasound2-dev libpipewire-0.3-dev libxkbcommon-dev libwayland-dev libgl1-mesa-dev cmake libclang-dev xvfb ffmpeg
+      - uses: Swatinem/rust-cache@v2
+      - name: Capture demo windows
+        run: |
+          mkdir -p captures
+          capture() {
+            cargo build --locked --no-default-features --features demo --bin spotifast
+            for theme in light dark; do
+              for size in 1000x760 1400x900; do
+                timeout 60 xvfb-run -a -s '-screen 0 1600x1000x24' target/debug/spotifast --demo --demo-show "$theme,lyrics-credits" --demo-size "$size" --demo-shot-delay 3500 --demo-shot "captures/$1-$theme-$size.png"
+              done
+            done
+          }
+          capture after
+          for view in lyrics-now-playing lyrics-now-playing-open lyrics-words-fullscreen-view; do
+            timeout 60 xvfb-run -a -s '-screen 0 1600x1000x24' target/debug/spotifast --demo --demo-show "dark,$view" --demo-size 1400x900 --demo-shot-delay 4200 --demo-shot "captures/$view.png"
+          done
+          timeout 60 xvfb-run -a -s '-screen 0 1600x1000x24' target/debug/spotifast --demo --demo-show dark,lyrics-now-playing-open --demo-size 1200x780 --demo-filmstrip frames --demo-filmstrip-ms 5800
+          ffmpeg -loglevel error -framerate 10 -pattern_type glob -i 'frames/*.png' -c:v libx264 -crf 18 -pix_fmt yuv420p -movflags +faststart captures/lyrics.mp4
+          git restore --source=1d746d4386a5e943be8cf554046e95e930068083 -- src/ui/lyrics src/lyrics.rs src/lyrics
+          capture before
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: sync-tour
+          path: captures/
