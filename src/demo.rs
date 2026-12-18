@@ -4706,6 +4706,74 @@ mod tests {
         app.backend.shutdown();
     }
 
+    #[cfg(feature = "demo")]
+    #[test]
+    fn search_cover_plays_on_release_and_keeps_the_field_focused() {
+        let (ctx, mut app) = accessible_app("search-cover-click");
+        app.open(Page::Home);
+        app.search.focus_requested = true;
+        app.search.results = Loadable::Loaded(SearchResults {
+            tracks: Some(page(vec![track(1)])),
+            ..Default::default()
+        });
+        // Draw only the bar so we can inspect the action before playback consumes it.
+        let draw = |app: &mut App, events| {
+            ctx.run_ui(
+                egui::RawInput {
+                    screen_rect: Some(egui::Rect::from_min_size(
+                        egui::Pos2::ZERO,
+                        egui::vec2(1280.0, 800.0),
+                    )),
+                    events,
+                    ..Default::default()
+                },
+                |ui| crate::ui::topbar::show(app, ui),
+            )
+        };
+        for _ in 0..3 {
+            let _ = draw(&mut app, vec![]);
+        }
+        let tree = draw(&mut app, vec![])
+            .platform_output
+            .accesskit_update
+            .unwrap();
+        let cover = tree
+            .nodes
+            .iter()
+            .find(|(_, node)| {
+                node.label() == Some("Play") && node.role() == egui::accesskit::Role::Button
+            })
+            .unwrap()
+            .1
+            .bounds()
+            .unwrap();
+        let pos = egui::pos2(
+            ((cover.x0 + cover.x1) / 2.0) as f32,
+            ((cover.y0 + cover.y1) / 2.0) as f32,
+        );
+        let mut press = pointer_click(pos, egui::PointerButton::Primary);
+        let release = press.pop().unwrap();
+        app.actions.clear();
+        let _ = draw(&mut app, press);
+        assert!(app.actions.is_empty());
+        let _ = draw(&mut app, vec![release]);
+        let _ = draw(&mut app, vec![]);
+        assert!(matches!(
+            app.actions.as_slice(),
+            [crate::model::Action::PlayUris { uris, index: 0 }] if uris.as_slice() == [track(1).uri]
+        ));
+        assert!(crate::ui::search_dropdown::DropdownState::load(&ctx).open);
+        assert!(ctx.memory(|memory| memory.has_focus(egui::Id::unique("global-search"))));
+
+        let outside = egui::pos2(10.0, 750.0);
+        let _ = draw(
+            &mut app,
+            pointer_click(outside, egui::PointerButton::Primary),
+        );
+        assert!(!crate::ui::search_dropdown::DropdownState::load(&ctx).open);
+        app.backend.shutdown();
+    }
+
     /// A song row in the list under the search field links its artist: the
     /// link opens the artist's page and closes the list. Its cover plays it
     /// and the + saves it, each without closing the list.

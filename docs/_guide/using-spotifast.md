@@ -228,6 +228,9 @@ sidebar is not in compact mode.
 
 ## Playing a song from search
 
+Click Play on a suggestion’s cover to start the song and keep the list open.
+You can keep typing in the search box.
+
 A song picked from the search results plays on its own, and, with Autoplay on,
 Spotify continues with songs it suggests after it, as in the Spotify apps. The other results are
 not queued after it.

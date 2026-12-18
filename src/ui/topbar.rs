@@ -267,13 +267,13 @@ fn dropdown(
     if typed {
         state.highlight = None;
     }
-    let (pressed_at, key_enter, escape, down, up) = ctx.input(|input| {
+    let (outside, in_list, key_enter, escape, down, up) = ctx.input(|input| {
+        let pointer = &input.pointer;
+        let at = pointer.interact_pos();
+        let in_list = at.is_some_and(|at| state.rect.is_some_and(|rect| rect.contains(at)));
         (
-            input
-                .pointer
-                .any_pressed()
-                .then(|| input.pointer.interact_pos())
-                .flatten(),
+            pointer.any_pressed() && !in_list && at.is_some_and(|at| !field.contains(at)),
+            (pointer.any_pressed() || pointer.any_click()) && in_list,
             input.key_pressed(egui::Key::Enter),
             input.key_pressed(egui::Key::Escape),
             input.key_pressed(egui::Key::ArrowDown),
@@ -284,11 +284,8 @@ fn dropdown(
     // instead, `lost_focus` can arrive a frame late, with that widget's own
     // Enter: that one is not a submission.
     let enter = key_enter && ctx.memory(|memory| memory.focused().is_none());
-    let in_list = pressed_at.is_some_and(|at| state.rect.is_some_and(|rect| rect.contains(at)));
-    let outside = pressed_at.is_some_and(|at| !field.contains(at)) && !in_list;
-    // Focus leaving the field closes the list, unless it left because a row
-    // is being pressed: the click lands when the button comes up. Enter
-    // also takes focus away, and is handled below.
+    // egui can surrender focus on press or on click. Keep the list alive
+    // through release so its controls can receive the click before dismissal.
     let focus_left = response.lost_focus() && !in_list && !enter;
     if outside || focus_left || on_search_page {
         state.close();
