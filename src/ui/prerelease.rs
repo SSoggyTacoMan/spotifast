@@ -62,7 +62,7 @@ pub(super) fn show(app: &mut App, ui: &mut egui::Ui, data: &Prerelease) {
         egui::Layout::left_to_right(egui::Align::TOP)
     };
     let hero = ui.with_layout(layout, |ui| {
-        ui.spacing_mut().item_spacing.x = 24.0;
+        ui.spacing_mut().item_spacing.x = 32.0;
         let (rect, _) = ui.allocate_exact_size(Vec2::splat(cover_size), Sense::hover());
         widgets::paint_cover(
             ui,
@@ -75,75 +75,84 @@ pub(super) fn show(app: &mut App, ui: &mut egui::Ui, data: &Prerelease) {
         );
         ui.vertical(|ui| {
             ui.set_width(ui.available_width());
-            theme::text(ui, gettext(locale, "Album"), theme::medium(14.0), hero_text);
-            let mut title_size = if wide { 72.0 } else { 36.0 };
-            if ui.available_width() >= 360.0 {
-                let measured = ui
-                    .painter()
-                    .layout_no_wrap(data.album.name.clone(), theme::bold(title_size), hero_text)
-                    .size()
-                    .x;
-                title_size *= (ui.available_width() / measured.max(1.0)).min(1.0);
-            }
-            let title = crate::bidi::layout(
-                ui.painter(),
-                &data.album.name,
-                theme::bold(title_size),
-                hero_text,
-                ui.available_width(),
-                3,
-                Some(crate::bidi::ELLIPSIS),
-            );
-            ui.add(egui::Label::new(title));
-            ui.add_space(8.0);
-            ui.horizontal_wrapped(|ui| {
-                ui.spacing_mut().item_spacing.x = 6.0;
-                if let Some(url) = &data.artist_image {
-                    let (rect, _) = ui.allocate_exact_size(Vec2::splat(24.0), Sense::hover());
-                    widgets::paint_cover(
-                        ui,
-                        &palette,
-                        Some(url),
-                        rect,
-                        12.0,
-                        Icon::User,
-                        Some(app.backend.art()),
-                    );
+            // Beside the cover the words sit on its bottom edge, as in
+            // Spotify and the other pages' headers; stacked, they follow it.
+            let words = |ui: &mut egui::Ui| {
+                theme::text(ui, gettext(locale, "Album"), theme::medium(14.0), hero_text);
+                let mut title_size = if wide { 72.0 } else { 36.0 };
+                if ui.available_width() >= 360.0 {
+                    let measured = ui
+                        .painter()
+                        .layout_no_wrap(data.album.name.clone(), theme::bold(title_size), hero_text)
+                        .size()
+                        .x;
+                    title_size *= (ui.available_width() / measured.max(1.0)).min(1.0);
                 }
-                for artist in &data.album.artists {
-                    if theme::link(ui, &artist.name, theme::semibold(13.0), hero_text).clicked()
-                        && let Some(id) = &artist.id
-                    {
-                        app.actions.push(Action::Open(Page::Artist(id.clone())));
+                let title = crate::bidi::layout(
+                    ui.painter(),
+                    &data.album.name,
+                    theme::bold(title_size),
+                    hero_text,
+                    ui.available_width(),
+                    3,
+                    Some(crate::bidi::ELLIPSIS),
+                );
+                ui.add(egui::Label::new(title));
+                ui.add_space(8.0);
+                ui.horizontal_wrapped(|ui| {
+                    ui.spacing_mut().item_spacing.x = 6.0;
+                    if let Some(url) = &data.artist_image {
+                        let (rect, _) = ui.allocate_exact_size(Vec2::splat(24.0), Sense::hover());
+                        widgets::paint_cover(
+                            ui,
+                            &palette,
+                            Some(url),
+                            rect,
+                            12.0,
+                            Icon::User,
+                            Some(app.backend.art()),
+                        );
                     }
-                }
-                let date = data.album.release_date.clone().or_else(|| {
-                    data.release_unix
-                        .and_then(|seconds| jiff::Timestamp::from_second(seconds).ok())
-                        .map(|timestamp| {
-                            timestamp
-                                .to_zoned(jiff::tz::TimeZone::system())
-                                .strftime("%Y-%m-%d")
-                                .to_string()
-                        })
+                    for artist in &data.album.artists {
+                        if theme::link(ui, &artist.name, theme::semibold(13.0), hero_text).clicked()
+                            && let Some(id) = &artist.id
+                        {
+                            app.actions.push(Action::Open(Page::Artist(id.clone())));
+                        }
+                    }
+                    let date = data.album.release_date.clone().or_else(|| {
+                        data.release_unix
+                            .and_then(|seconds| jiff::Timestamp::from_second(seconds).ok())
+                            .map(|timestamp| {
+                                timestamp
+                                    .to_zoned(jiff::tz::TimeZone::system())
+                                    .strftime("%Y-%m-%d")
+                                    .to_string()
+                            })
+                    });
+                    if let Some(date) = date {
+                        theme::text(
+                            ui,
+                            format!(
+                                "• {} {}",
+                                gettext(locale, "Releases"),
+                                crate::util::format_date(locale, &date)
+                            ),
+                            theme::regular(13.0),
+                            hero_secondary,
+                        );
+                    }
                 });
-                if let Some(date) = date {
-                    theme::text(
-                        ui,
-                        format!(
-                            "• {} {}",
-                            gettext(locale, "Releases"),
-                            crate::util::format_date(locale, &date)
-                        ),
-                        theme::regular(13.0),
-                        hero_secondary,
-                    );
+                if let Some(parts) = data.countdown(now) {
+                    ui.add_space(12.0);
+                    countdown(ui, parts, locale, hero_text);
+                    ui.ctx().request_repaint_after(Duration::from_secs(1));
                 }
-            });
-            if let Some(parts) = data.countdown(now) {
-                ui.add_space(12.0);
-                countdown(ui, parts, locale, hero_text);
-                ui.ctx().request_repaint_after(Duration::from_secs(1));
+            };
+            if stacked {
+                words(ui);
+            } else {
+                super::collection::on_cover_bottom(ui, cover_size, words);
             }
         });
     });

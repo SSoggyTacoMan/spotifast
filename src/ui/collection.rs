@@ -163,82 +163,89 @@ pub(super) fn hero(app: &mut App, ui: &mut egui::Ui, hero: Hero<'_>) {
             let width = ui.available_width();
             ui.set_width(width);
             ui.spacing_mut().item_spacing.y = 6.0;
-            // As in Spotify, the words sit on the cover's bottom edge: the
-            // block's height from the last frame sets the space above it,
-            // and a frame whose height changed is laid out again.
-            let height_id = ui.id().with("hero-text-height");
-            let remembered = ui.ctx().data(|data| data.get_temp::<f32>(height_id));
-            ui.add_space((cover_size - remembered.unwrap_or(cover_size * 0.6)).max(0.0));
-            let top = ui.cursor().top();
-            theme::text(ui, hero.kind.as_ref(), theme::medium(14.0), palette.text);
-            let mut size = if cover_size > 200.0 { 56.0 } else { 40.0 };
-            loop {
-                let galley = ui.painter().layout_no_wrap(
-                    hero.title.to_string(),
-                    theme::bold(size),
-                    palette.text,
-                );
-                if galley.size().x <= width || size <= 22.0 {
-                    break;
-                }
-                size -= 6.0;
-            }
-            theme::text(ui, hero.title, theme::bold(size), palette.text);
-            if let Some(description) = &hero.description
-                && !description.is_empty()
-            {
-                hero_description(app, ui, &palette, description);
-            }
-            ui.horizontal_wrapped(|ui| {
-                ui.spacing_mut().item_spacing.x = 4.0;
-                if let Some(avatar) = &hero.avatar {
-                    let size = 18.0;
-                    let (rect, _) = ui.allocate_exact_size(Vec2::splat(size), Sense::hover());
-                    let url = match avatar {
-                        Avatar::Placeholder => None,
-                        Avatar::Url(url) => Some(url.as_str()),
-                    };
-                    widgets::paint_cover(
-                        ui,
-                        &palette,
-                        url,
-                        rect,
-                        size / 2.0,
-                        Icon::User,
-                        Some(&art),
+            on_cover_bottom(ui, cover_size, |ui| {
+                theme::text(ui, hero.kind.as_ref(), theme::medium(14.0), palette.text);
+                let mut size = if cover_size > 200.0 { 56.0 } else { 40.0 };
+                loop {
+                    let galley = ui.painter().layout_no_wrap(
+                        hero.title.to_string(),
+                        theme::bold(size),
+                        palette.text,
                     );
-                }
-                for (index, (text, page)) in hero.byline.iter().enumerate() {
-                    if index > 0 {
-                        theme::text(ui, "•", theme::regular(14.0), palette.secondary);
+                    if galley.size().x <= width || size <= 22.0 {
+                        break;
                     }
-                    let response = match page {
-                        Some(page) => {
-                            let response =
-                                theme::link(ui, text, theme::semibold(14.0), palette.text);
-                            if response.clicked() {
-                                app.actions.push(Action::Open(page.clone()));
-                            }
-                            response
+                    size -= 6.0;
+                }
+                theme::text(ui, hero.title, theme::bold(size), palette.text);
+                if let Some(description) = &hero.description
+                    && !description.is_empty()
+                {
+                    hero_description(app, ui, &palette, description);
+                }
+                ui.horizontal_wrapped(|ui| {
+                    ui.spacing_mut().item_spacing.x = 4.0;
+                    if let Some(avatar) = &hero.avatar {
+                        let size = 18.0;
+                        let (rect, _) = ui.allocate_exact_size(Vec2::splat(size), Sense::hover());
+                        let url = match avatar {
+                            Avatar::Placeholder => None,
+                            Avatar::Url(url) => Some(url.as_str()),
+                        };
+                        widgets::paint_cover(
+                            ui,
+                            &palette,
+                            url,
+                            rect,
+                            size / 2.0,
+                            Icon::User,
+                            Some(&art),
+                        );
+                    }
+                    for (index, (text, page)) in hero.byline.iter().enumerate() {
+                        if index > 0 {
+                            theme::text(ui, "•", theme::regular(14.0), palette.secondary);
                         }
-                        None => theme::text(ui, text, theme::regular(14.0), palette.secondary),
-                    };
-                    if let Some((at, tooltip)) = &hero.byline_tooltip
-                        && *at == index
-                    {
-                        response.on_hover_text(tooltip);
+                        let response = match page {
+                            Some(page) => {
+                                let response =
+                                    theme::link(ui, text, theme::semibold(14.0), palette.text);
+                                if response.clicked() {
+                                    app.actions.push(Action::Open(page.clone()));
+                                }
+                                response
+                            }
+                            None => theme::text(ui, text, theme::regular(14.0), palette.secondary),
+                        };
+                        if let Some((at, tooltip)) = &hero.byline_tooltip
+                            && *at == index
+                        {
+                            response.on_hover_text(tooltip);
+                        }
                     }
-                }
+                });
             });
-            let height = ui.min_rect().bottom() - top;
-            if remembered.is_none_or(|remembered| (remembered - height).abs() > 0.5) {
-                ui.ctx()
-                    .data_mut(|data| data.insert_temp(height_id, height));
-                ui.ctx().request_discard("hero text height");
-            }
         });
     });
     ui.add_space(28.0);
+}
+
+/// Lays out a header's words in a column beside its cover, sitting on the
+/// cover's bottom edge as in Spotify: the column's height from the last
+/// frame sets the space above it, and a frame whose height changed is laid
+/// out again so the words never jump.
+pub(super) fn on_cover_bottom(ui: &mut egui::Ui, cover_size: f32, add: impl FnOnce(&mut egui::Ui)) {
+    let height_id = ui.scope_id().with("header-words-height");
+    let remembered = ui.ctx().data(|data| data.get_temp::<f32>(height_id));
+    ui.add_space((cover_size - remembered.unwrap_or(cover_size * 0.6)).max(0.0));
+    let top = ui.cursor().top();
+    add(ui);
+    let height = ui.min_rect().bottom() - top;
+    if remembered.is_none_or(|remembered| (remembered - height).abs() > 0.5) {
+        ui.ctx()
+            .data_mut(|data| data.insert_temp(height_id, height));
+        ui.ctx().request_discard("header words height");
+    }
 }
 
 /// A description on one line, its links clickable as in Spotify: a Spotify
