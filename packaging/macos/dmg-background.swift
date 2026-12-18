@@ -16,14 +16,16 @@ let applicationsCenter = CGPoint(x: 490, y: 175)
 let iconHalf = 56.0
 
 // Mid-luminance colours keep Finder's icon labels readable in both
-// appearances: black labels in light mode, white ones in dark mode.
-let base: UInt32 = 0x6a3fd0
+// appearances: black labels in light mode, white ones in dark mode. The
+// greens come from the app icon.
+let base: UInt32 = 0x1f7a4d
 let blobs: [(x: Double, y: Double, radius: Double, rgb: UInt32, alpha: Double)] = [
-  (110, 70, 340, 0xff4d8d, 0.95),
-  (580, 90, 320, 0xff8a3d, 0.85),
-  (430, 400, 380, 0x7c4dff, 0.9),
-  (70, 430, 300, 0x1fb6d9, 0.75),
-  (330, 215, 240, 0xd946ef, 0.55),
+  (90, 60, 360, 0x3ddc84, 0.9),
+  (600, 70, 330, 0x16a34a, 0.85),
+  (470, 420, 380, 0x0f9b8e, 0.9),
+  (60, 440, 300, 0x84cc16, 0.6),
+  (330, 200, 260, 0x22c55e, 0.5),
+  (640, 300, 220, 0xfacc15, 0.28),
 ]
 
 func color(_ rgb: UInt32, _ alpha: Double = 1) -> CGColor {
@@ -58,7 +60,7 @@ func text(
   let lineWidth = CTLineGetTypographicBounds(line, nil, nil, nil)
   context.saveGState()
   context.setShadow(
-    offset: CGSize(width: 0, height: -1 * scale), blur: 8 * scale, color: color(0x1a0b3d, 0.45))
+    offset: CGSize(width: 0, height: -1 * scale), blur: 8 * scale, color: color(0x032015, 0.5))
   context.textMatrix = CGAffineTransform(scaleX: 1, y: -1)
   context.textPosition = CGPoint(x: (width - lineWidth) / 2, y: baseline)
   CTLineDraw(line, context)
@@ -87,6 +89,24 @@ func arrow(_ context: CGContext, scale: Double) {
   context.addPath(path)
   context.strokePath()
   context.restoreGState()
+}
+
+// A soft equalizer strip along the bottom edge, fading out at both ends.
+func waveform(_ context: CGContext) {
+  let bars = 66
+  let spacing = width / Double(bars)
+  for index in 0..<bars {
+    let t = Double(index) / Double(bars - 1)
+    let envelope = sin(t * .pi)
+    let wave = 0.55 + 0.45 * sin(t * 19 + 1.3) * cos(t * 7.1)
+    let barHeight = 8 + 46 * envelope * wave
+    let x = spacing * Double(index) + spacing * 0.3
+    let rect = CGRect(x: x, y: 432 - barHeight, width: spacing * 0.4, height: barHeight)
+    context.setFillColor(color(0xffffff, 0.08 + 0.12 * envelope))
+    context.addPath(
+      CGPath(roundedRect: rect, cornerWidth: spacing * 0.2, cornerHeight: spacing * 0.2, transform: nil))
+    context.fillPath()
+  }
 }
 
 // A little grain stops the soft gradients from banding.
@@ -129,7 +149,7 @@ func render(scale: Double, to url: URL) {
     glow(context, center: center, radius: 120, rgb: 0xffffff, alpha: 0.16)
   }
   let vignette = CGGradient(
-    colorsSpace: space, colors: [color(0x120626, 0), color(0x120626, 0.32)] as CFArray,
+    colorsSpace: space, colors: [color(0x04261a, 0), color(0x04261a, 0.35)] as CFArray,
     locations: [0.55, 1])!
   let middle = CGPoint(x: width / 2, y: height / 2 - 20)
   context.drawRadialGradient(
@@ -148,6 +168,7 @@ func render(scale: Double, to url: URL) {
   context.addLine(to: CGPoint(x: 460, y: 280.5))
   context.strokePath()
 
+  waveform(context)
   grain(context)
 
   guard let image = context.makeImage(),
