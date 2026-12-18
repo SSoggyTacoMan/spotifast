@@ -8,6 +8,20 @@ use super::{Attribution, Credit, Line, Lyrics, Syllable};
 const PROVIDER: &str = "Spicy Lyrics";
 
 impl Attribution {
+    pub fn is_community(&self) -> bool {
+        matches!(self.source.as_str(), "spicy_lyrics" | "spl")
+    }
+
+    /// Only community credits target Spicy profiles. Direct catalogues
+    /// (for example AMLL on GitHub) supply their own HTTPS links.
+    pub fn profile_link<'a>(&self, credit: &'a Credit) -> Option<&'a str> {
+        let url = credit.url.as_deref()?;
+        if self.is_community() {
+            profile_id(url)?;
+        }
+        url.starts_with("https://").then_some(url)
+    }
+
     /// Direct catalogues follow the display preference. SDK credits are required.
     pub fn requires_credit(&self) -> bool {
         self.source != crate::lyrics::LOCAL_SOURCE && remote_provider(&self.source).is_none()
@@ -23,15 +37,11 @@ pub fn attribution_title(attribution: &Attribution, locale: crate::i18n::Locale)
     if let Some(provider) = remote_provider(&attribution.source) {
         return gettext(locale, "Lyrics from {provider}").replace("{provider}", provider);
     }
-    if attribution.source.is_empty()
-        || matches!(attribution.source.as_str(), "spicy_lyrics" | "spl")
-    {
-        gettext(locale, "Lyrics from {provider}").replace("{provider}", PROVIDER)
-    } else {
-        gettext(locale, "Lyrics from {provider} via {source}")
-            .replace("{provider}", PROVIDER)
-            .replace("{source}", &source_label(&attribution.source))
+    if matches!(attribution.source.as_str(), "" | "unknown") {
+        return gettext(locale, "Source unknown").into_owned();
     }
+    gettext(locale, "Lyrics from {provider}")
+        .replace("{provider}", &source_label(&attribution.source))
 }
 
 /// The remote providers that answer on their own, without Spicy Lyrics in
@@ -103,19 +113,35 @@ struct RawAttribution {
 struct RawCredit {
     #[serde(default)]
     username: String,
+    id: Option<String>,
     #[serde(default)]
     url: Option<String>,
 }
 
+/// Match the documented profile path exactly. Never turn arbitrary metadata
+/// into a browser destination, including lookalike hosts and redirect URLs.
+fn profile_id(url: &str) -> Option<&str> {
+    let id = url.strip_prefix("https://spicylyrics.org/uid/")?;
+    (!id.is_empty() && id.len() <= 20 && id.bytes().all(|b| b.is_ascii_digit())).then_some(id)
+}
+
 impl RawCredit {
     fn into_credit(self) -> Option<Credit> {
-        let name = self.username.trim().to_string();
-        if name.is_empty() {
+        let name = self.username.trim();
+        let url = self.url?;
+        let id = profile_id(&url)?;
+        if self.id.as_deref().is_some_and(|given| given != id)
+            || name.is_empty()
+            || name.chars().count() > 64
+            || name.chars().any(|c| {
+                c.is_control() || matches!(c, '\u{202a}'..='\u{202e}' | '\u{2066}'..='\u{2069}')
+            })
+        {
             return None;
         }
         Some(Credit {
-            name,
-            url: self.url.filter(|url| url.starts_with("https://")),
+            name: name.to_owned(),
+            url: Some(url),
         })
     }
 }
@@ -199,14 +225,7 @@ struct RawStaticLine {
 
 impl Body {
     fn into_lyrics(self) -> Option<Lyrics> {
-        let attribution = self.attribution();
-        if matches!(attribution.source.as_str(), "spicy_lyrics" | "spl") {
-            // Never render a community sync we cannot credit and link.
-            attribution.uploader.as_ref()?.url.as_ref()?;
-            if self.upload_attribution.as_ref()?.maker.is_some() {
-                attribution.maker.as_ref()?.url.as_ref()?;
-            }
-        }
+        let attribution = self.attribution()?;
         let writers = self
             .song_writers
             .iter()
@@ -224,25 +243,26 @@ impl Body {
         Some(lyrics)
     }
 
-    /// The provider always answered, so there is always something to show.
-    /// An absent source stays absent: the view says it is unknown rather
-    /// than guessing that the sync is the community's.
-    fn attribution(&self) -> Attribution {
-        let uploader = self
-            .upload_attribution
-            .as_ref()
-            .and_then(|attribution| attribution.uploader.as_ref())
-            .and_then(|credit| credit.clone().into_credit());
-        let maker = self
-            .upload_attribution
-            .as_ref()
-            .and_then(|attribution| attribution.maker.as_ref())
-            .and_then(|credit| credit.clone().into_credit());
-        Attribution {
+    fn attribution(&self) -> Option<Attribution> {
+        let mut credit = Attribution {
             source: self.source.trim().to_ascii_lowercase(),
-            uploader,
-            maker,
+            ..Attribution::default()
+        };
+        // An SDK response cannot opt into a direct catalogue's optional
+        // attribution or disk cache by using its internal source identifier.
+        if !credit.requires_credit() {
+            return None;
         }
+        if credit.is_community() {
+            let people = self.upload_attribution.as_ref()?;
+            credit.uploader = Some(people.uploader.clone()?.into_credit()?);
+            if let Some(maker) = &people.maker {
+                credit.maker = Some(maker.clone().into_credit()?);
+            }
+        } else if self.upload_attribution.is_some() {
+            return None;
+        }
+        Some(credit)
     }
 
     fn syllable_lyrics(&self) -> Option<Lyrics> {
@@ -488,8 +508,8 @@ mod tests {
                 "EndTime": 9.0,
                 "source": "spicy_lyrics",
                 "UploadAttribution": {
-                  "Uploader": {"username": "up", "url": "https://example.com/up"},
-                  "Maker": {"username": "maker", "url": "https://example.com/maker"}
+                  "Uploader": {"username": "up", "url": "https://spicylyrics.org/uid/123"},
+                  "Maker": {"username": "maker", "url": "https://spicylyrics.org/uid/456"}
                 },
                 "Content": [
                   {"Lead": {"StartTime": 1.0, "EndTime": 2.0,
@@ -641,6 +661,36 @@ mod tests {
     }
 
     #[test]
+    fn sdk_credits_reject_misdirected_profiles_and_source_spoofing() {
+        let mut data = serde_json::json!({
+            "Type":"Line", "source":"spl",
+            "Content":[{"Text":"A","StartTime":1.0,"EndTime":2.0}],
+            "UploadAttribution":{"Uploader":{"username":"up","id":"123","url":"https://spicylyrics.org/uid/123"}}
+        });
+        let decode = |value: &serde_json::Value| parse_spicy_sdk_body(&value.to_string()).unwrap();
+        assert!(decode(&data).is_some());
+        for url in [
+            "https://spicylyrics.org.evil.test/uid/123",
+            "https://spicylyrics.org@evil.test/uid/123",
+            "https://spicylyrics.org/uid/123?next=evil",
+            "http://spicylyrics.org/uid/123",
+            "https://spicylyrics.org/uid/456",
+            "https://spicylyrics.org/uid/123/../456",
+        ] {
+            data["UploadAttribution"]["Uploader"]["url"] = url.into();
+            assert!(decode(&data).is_none());
+        }
+        data["UploadAttribution"]["Uploader"]["url"] = "https://spicylyrics.org/uid/123".into();
+        data["UploadAttribution"]["Maker"] = serde_json::json!({"username":"fake"});
+        assert!(decode(&data).is_none());
+        data["UploadAttribution"] = serde_json::Value::Null;
+        for source in ["local", "lrclib", "spotify_lyrics", "spicy_lyrics", "spl"] {
+            data["source"] = source.into();
+            assert!(decode(&data).is_none());
+        }
+    }
+
+    #[test]
     fn community_sync_requires_contributor_links() {
         let mut response = body(
             r#"{"Body":{"Type":"Line","source":"spicy_lyrics","Content":[{"Text":"A","StartTime":1.0,"EndTime":2.0}]}}"#,
@@ -648,6 +698,7 @@ mod tests {
         response.upload_attribution = Some(RawAttribution {
             uploader: Some(RawCredit {
                 username: "up".into(),
+                id: None,
                 url: None,
             }),
             maker: None,
@@ -656,7 +707,7 @@ mod tests {
     }
 
     #[test]
-    fn a_response_without_a_source_still_credits_spicy() {
+    fn missing_sources_remain_unknown() {
         let response = body(
             r#"{"Body":{"Type":"Line","Content":[{"Text":"A","StartTime":1.0,"EndTime":2.0}]}}"#,
         );
@@ -667,7 +718,7 @@ mod tests {
         assert!(attribution.maker.is_none());
         assert_eq!(
             attribution_title(&attribution, crate::i18n::Locale::English),
-            "Lyrics from Spicy Lyrics"
+            "Source unknown"
         );
     }
 
@@ -694,7 +745,7 @@ mod tests {
         };
         assert_eq!(
             attribution_title(&apple, crate::i18n::Locale::English),
-            "Lyrics from Spicy Lyrics via Apple Music"
+            "Lyrics from Apple Music"
         );
     }
 
@@ -713,8 +764,8 @@ mod tests {
                   "Janet Sewell-Ulepic", "Alexander Shuckburgh", "Bert Keyes",
                   "Sylvia Robinson"],
                 "UploadAttribution": {
-                  "Uploader": {"username": "Qualek", "url": "https://example.com/Qualek"},
-                  "Maker": {"username": "Qualek", "url": "https://example.com/Qualek"}
+                  "Uploader": {"username": "Qualek", "url": "https://spicylyrics.org/uid/789"},
+                  "Maker": {"username": "Qualek", "url": "https://spicylyrics.org/uid/789"}
                 },
                 "Content": [
                   {"Lead": {"StartTime": 1.0, "EndTime": 2.0, "Syllables": [
@@ -741,9 +792,9 @@ mod tests {
             )
         };
         assert_eq!(title(&attribution.source), "Lyrics from Spicy Lyrics");
-        assert_eq!(title("aml"), "Lyrics from Spicy Lyrics via Apple Music");
-        assert_eq!(title("spt"), "Lyrics from Spicy Lyrics via Spotify");
-        assert_eq!(title("uns"), "Lyrics from Spicy Lyrics via Unison");
+        assert_eq!(title("aml"), "Lyrics from Apple Music");
+        assert_eq!(title("spt"), "Lyrics from Spotify");
+        assert_eq!(title("uns"), "Lyrics from Unison");
     }
 
     /// Answers that come without Spicy Lyrics name their own source, never

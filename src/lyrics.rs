@@ -417,8 +417,7 @@ fn older_than(path: &Path, age: Duration) -> bool {
         .is_none_or(|elapsed| elapsed > age)
 }
 
-/// Discards what the lyrics cache can no longer use: Spicy Lyrics answers
-/// past the API's 30-day storage cap, and any source's "none found" past
+/// Discards retired Spicy Lyrics files and any source's "none found" past
 /// its week, which neither answers a lookup nor covers an outage. Other
 /// sources' found lyrics keep their own outage behaviour.
 pub fn purge_expired(cache_dir: &Path) {
@@ -436,11 +435,8 @@ pub fn purge_expired(cache_dir: &Path) {
         if !name.ends_with(".json") {
             continue;
         }
-        let expired = if name.starts_with("spicy-") {
-            older_than(&path, CACHE_LIFETIME)
-        } else {
-            older_than(&path, NONE_LIFETIME) && is_cached_miss(&path)
-        };
+        let expired = name.starts_with("spicy-")
+            || (older_than(&path, NONE_LIFETIME) && is_cached_miss(&path));
         if expired {
             let _ = std::fs::remove_file(&path);
         }
@@ -1081,10 +1077,25 @@ fn read_cache(path: &PathBuf) -> Option<Option<Lyrics>> {
 /// The answer saved at `path`, whatever its age or version.
 fn read_cache_contents(path: &Path) -> Option<Cached> {
     let text = std::fs::read_to_string(path).ok()?;
-    serde_json::from_str::<Cached>(&text).ok()
+    let cached = serde_json::from_str::<Cached>(&text).ok()?;
+    cache_allowed(path, &cached.found).then_some(cached)
+}
+
+/// Also guard outage fallback and accidental writes under a different key.
+fn cache_allowed(path: &Path, found: &Option<Lyrics>) -> bool {
+    !path
+        .file_name()
+        .is_some_and(|name| name.as_encoded_bytes().starts_with(b"spicy-"))
+        && !found
+            .as_ref()
+            .and_then(|lyrics| lyrics.attribution.as_ref())
+            .is_some_and(Attribution::requires_credit)
 }
 
 fn write_cache(path: &Path, found: &Option<Lyrics>) {
+    if !cache_allowed(path, found) {
+        return;
+    }
     if let Some(parent) = path.parent() {
         let _ = std::fs::create_dir_all(parent);
     }
@@ -1270,7 +1281,26 @@ mod tests {
     }
 
     #[test]
-    fn expired_spicy_answers_and_old_misses_are_deleted_without_touching_other_lyrics() {
+    fn sdk_syncs_cannot_enter_the_shared_cache_or_outage_fallback() {
+        let root = std::env::temp_dir().join(format!("spotifast-sdk-cache-{}", std::process::id()));
+        std::fs::create_dir_all(&root).unwrap();
+        let path = root.join("renamed.json");
+        let found = Some(Lyrics::default().with_source("spl"));
+        store(&path, &found);
+        assert!(!path.exists());
+        let bytes = serde_json::to_vec(&Cached {
+            version: CACHE_VERSION,
+            found,
+        })
+        .unwrap();
+        std::fs::write(&path, bytes).unwrap();
+        assert!(cached(&path).is_none());
+        assert!(previously_found(&path).is_none());
+        std::fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn all_retired_spicy_answers_and_old_misses_are_deleted_without_touching_other_lyrics() {
         let root =
             std::env::temp_dir().join(format!("spotifast-lyrics-purge-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&root);
@@ -1286,7 +1316,17 @@ mod tests {
             ("amll-new-miss.json", None, None),
         ] {
             let path = root.join(name);
-            store(&path, &found);
+            if name.starts_with("spicy-") {
+                std::fs::create_dir_all(&root).unwrap();
+                std::fs::write(
+                    &path,
+                    r#"{"version":1,"found":{"lines":[],"synced":false,"instrumental":false}}"#,
+                )
+                .unwrap();
+                assert!(previously_found(&path).is_none());
+            } else {
+                store(&path, &found);
+            }
             if let Some(age) = age {
                 std::fs::File::options()
                     .write(true)
@@ -1301,7 +1341,7 @@ mod tests {
         purge_expired(&root);
 
         assert!(!paths[0].exists(), "the stale Spicy answer is discarded");
-        assert!(paths[1].exists(), "a fresh Spicy answer is kept");
+        assert!(!paths[1].exists(), "even fresh legacy syncs are retired");
         assert!(
             paths[2].exists(),
             "another source's lyrics keep their own outage behaviour"
