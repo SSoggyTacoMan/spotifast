@@ -52,7 +52,7 @@ pub(super) struct HeroImages<'a> {
 }
 
 /// The larger of the hero's two cover sizes.
-const HERO_ART: f32 = 212.0;
+const HERO_ART: f32 = 232.0;
 
 /// The artwork widths a page header asks for on this display: its own
 /// cover, and the card's, which the page was likely opened from and so is
@@ -103,14 +103,14 @@ pub(super) fn hero(app: &mut App, ui: &mut egui::Ui, hero: Hero<'_>) {
         .images
         .thumbnail
         .and_then(|uri| app.softened_covers.texture(ui.ctx(), &art, uri));
-    ui.add_space(12.0);
+    ui.add_space(20.0);
     let cover_size = if ui.available_width() > 720.0 {
         HERO_ART
     } else {
         160.0
     };
     ui.horizontal(|ui| {
-        ui.spacing_mut().item_spacing.x = 24.0;
+        ui.spacing_mut().item_spacing.x = 32.0;
         // Clicking the cover shows it enlarged (#586).
         let enlarged = hero.images.enlarged.filter(|_| !hero.liked);
         let (rect, response) = ui.allocate_exact_size(
@@ -163,8 +163,14 @@ pub(super) fn hero(app: &mut App, ui: &mut egui::Ui, hero: Hero<'_>) {
             let width = ui.available_width();
             ui.set_width(width);
             ui.spacing_mut().item_spacing.y = 6.0;
-            ui.add_space(cover_size * 0.08);
-            theme::text(ui, hero.kind.as_ref(), theme::medium(12.5), palette.text);
+            // As in Spotify, the words sit on the cover's bottom edge: the
+            // block's height from the last frame sets the space above it,
+            // and a frame whose height changed is laid out again.
+            let height_id = ui.id().with("hero-text-height");
+            let remembered = ui.ctx().data(|data| data.get_temp::<f32>(height_id));
+            ui.add_space((cover_size - remembered.unwrap_or(cover_size * 0.6)).max(0.0));
+            let top = ui.cursor().top();
+            theme::text(ui, hero.kind.as_ref(), theme::medium(14.0), palette.text);
             let mut size = if cover_size > 200.0 { 56.0 } else { 40.0 };
             loop {
                 let galley = ui.painter().layout_no_wrap(
@@ -204,18 +210,18 @@ pub(super) fn hero(app: &mut App, ui: &mut egui::Ui, hero: Hero<'_>) {
                 }
                 for (index, (text, page)) in hero.byline.iter().enumerate() {
                     if index > 0 {
-                        theme::text(ui, "•", theme::regular(13.5), palette.secondary);
+                        theme::text(ui, "•", theme::regular(14.0), palette.secondary);
                     }
                     let response = match page {
                         Some(page) => {
                             let response =
-                                theme::link(ui, text, theme::semibold(13.5), palette.text);
+                                theme::link(ui, text, theme::semibold(14.0), palette.text);
                             if response.clicked() {
                                 app.actions.push(Action::Open(page.clone()));
                             }
                             response
                         }
-                        None => theme::text(ui, text, theme::regular(13.5), palette.secondary),
+                        None => theme::text(ui, text, theme::regular(14.0), palette.secondary),
                     };
                     if let Some((at, tooltip)) = &hero.byline_tooltip
                         && *at == index
@@ -224,9 +230,15 @@ pub(super) fn hero(app: &mut App, ui: &mut egui::Ui, hero: Hero<'_>) {
                     }
                 }
             });
+            let height = ui.min_rect().bottom() - top;
+            if remembered.is_none_or(|remembered| (remembered - height).abs() > 0.5) {
+                ui.ctx()
+                    .data_mut(|data| data.insert_temp(height_id, height));
+                ui.ctx().request_discard("hero text height");
+            }
         });
     });
-    ui.add_space(20.0);
+    ui.add_space(28.0);
 }
 
 /// A description on one line, its links clickable as in Spotify: a Spotify
