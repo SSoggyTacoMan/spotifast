@@ -35,6 +35,7 @@ jobs:
             open /Volumes/Spotifast
             sleep 6
             screencapture -x "dist/art/finder-$mode.png"
+            screencapture -x -R 180,180,700,520 "dist/art/finder-$mode-window.png"
           done
       - uses: actions/upload-artifact@v7
         with:

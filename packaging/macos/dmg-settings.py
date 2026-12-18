@@ -5,9 +5,15 @@ import os
 payload = defines["payload"]
 
 format = "UDZO"
-files = [os.path.join(payload, name) for name in sorted(os.listdir(payload))]
+# LICENSE has no extension, so Finder would show it with a blank document
+# icon; as LICENSE.txt it gets the plain-text icon. Extensions stay hidden.
+renames = {"LICENSE": "LICENSE.txt"}
+files = [
+    (os.path.join(payload, name), renames.get(name, name))
+    for name in sorted(os.listdir(payload))
+]
 symlinks = {"Applications": "/Applications"}
-hide_extensions = ["Spotifast.app"]
+hide_extensions = ["Spotifast.app", "LICENSE.txt", "README.md"]
 
 background = defines["background"]
 # Finder's window bounds include the title bar, so the frame is taller than
@@ -20,5 +26,5 @@ icon_locations = {
     "Spotifast.app": (170, 175),
     "Applications": (490, 175),
     "README.md": (250, 350),
-    "LICENSE": (410, 350),
+    "LICENSE.txt": (410, 350),
 }
