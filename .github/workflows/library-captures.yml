@@ -1,0 +1,75 @@
+name: Library captures
+on:
+  push:
+    branches: [feat/library-sidebar]
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      CARGO_PROFILE_DEV_DEBUG: 0
+      LIBGL_ALWAYS_SOFTWARE: 1
+      WINIT_UNIX_BACKEND: x11
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Install Linux GUI dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libasound2-dev libpipewire-0.3-dev libxkbcommon-dev libwayland-dev libgl1-mesa-dev libgl1-mesa-dri cmake libclang-dev xvfb xauth imagemagick
+      - name: Capture the same demo library on both revisions
+        run: |
+          mkdir -p captures
+          for rev in before after; do
+            if [ "$rev" = before ]; then
+              git checkout --detach 1d746d4386a5e943be8cf554046e95e930068083
+            else
+              git checkout --detach "$GITHUB_SHA"
+            fi
+            cargo build --locked --no-default-features --features demo --bin spotifast
+            for theme in dark light; do
+              for view in narrow normal grid; do
+                case "$view" in
+                  narrow) flags=library-list-narrow; size=960x720; width=230 ;;
+                  normal) flags=library-list; size=1400x900; width=380 ;;
+                  grid) flags=library-grid; size=1400x900; width=380 ;;
+                esac
+                if [ "$theme" = light ]; then flags="$flags,light"; fi
+                path=captures/$theme-$view-$rev.png
+                timeout 50 xvfb-run -a -s '-screen 0 1600x1000x24' target/debug/spotifast --demo --demo-show "$flags" --demo-size "$size" --demo-shot "$path" --demo-shot-delay 1800
+                convert "$path" -crop "${width}x680+0+0" +repage "captures/$theme-$view-$rev-sidebar.png"
+              done
+            done
+          done
+      - name: Assemble side-by-side captures and a self-contained comparison
+        run: |
+          cd captures
+          for theme in dark light; do
+            for view in narrow normal grid; do
+              convert "$theme-$view-before-sidebar.png" "$theme-$view-after-sidebar.png" +append "$theme-$view.png"
+            done
+          done
+          convert dark-narrow.png dark-normal.png +append top.png
+          convert light-narrow.png light-normal.png +append bottom.png
+          convert top.png bottom.png -append library.png
+          python3 - <<'PY'
+          from pathlib import Path
+          import base64
+          with open('library.html','w') as f:
+              print('<!doctype html><meta charset="utf-8"><title>Spotifast library</title><style>body{background:#222;color:white;font:16px system-ui} img{max-width:100%}button{padding:10px}</style><h1>Library sidebar</h1><p>Ubuntu · Before on left · After on right</p>',file=f)
+              for i,p in enumerate(Path(t+'.png') for t in ['dark-narrow','dark-normal','light-narrow','light-normal','dark-grid','light-grid']):
+                  print(f'<button onclick="document.querySelectorAll(\'figure\').forEach((el,j)=>el.hidden=j!={i})">{p.stem}</button>',file=f)
+              for i,p in enumerate(Path(t+'.png') for t in ['dark-narrow','dark-normal','light-narrow','light-normal','dark-grid','light-grid']):
+                  print('<figure '+('hidden' if i else '')+'><img alt="'+p.stem+'" src="data:image/png;base64,'+base64.b64encode(p.read_bytes()).decode()+'"></figure>',file=f)
+          PY
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: library-captures
+          path: captures/
+          if-no-files-found: error
