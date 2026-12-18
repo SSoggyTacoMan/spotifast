@@ -6,7 +6,7 @@ msgstr ""
 "Project-Id-Version: Spotifast\n"
 "Report-Msgid-Bugs-To: https://github.com/crmne/spotifast/issues/new?"
 "template=translation.yml\n"
-"POT-Creation-Date: 2026-12-18 15:05+0100\n"
+"POT-Creation-Date: 2026-12-18 16:25+0100\n"
 "PO-Revision-Date: 2026-09-09 13:30+0000\n"
 "Last-Translator: Spotifast contributors\n"
 "Language-Team: Simplified Chinese\n"
@@ -34,7 +34,7 @@ msgstr "播放 {name}"
 msgid "Playlist"
 msgstr "歌单"
 
-#: src/ui/sidebar.rs:319 src/ui/sidebar.rs:623 src/ui/friends.rs:323
+#: src/ui/sidebar.rs:319 src/ui/sidebar.rs:667 src/ui/friends.rs:323
 #: src/ui/widgets.rs:1359 src/app.rs:4901 src/app.rs:29670
 #: src/ui/collection.rs:3506 src/ui/home.rs:93 src/ui/keys.rs:368
 #: src/ui/winamp/playlist.rs:658
@@ -66,74 +66,98 @@ msgstr "本地自定义顺序"
 msgid "Spotify custom order"
 msgstr "Spotify 自定义顺序"
 
-#: src/ui/sidebar.rs:672
+#: src/ui/sidebar.rs:382
+msgid "Recents"
+msgstr "最近播放"
+
+#: src/ui/sidebar.rs:714
 msgid "Open Your Library"
 msgstr "打开音乐库"
 
-#: src/ui/sidebar.rs:680 src/ui/sidebar.rs:1277
+#: src/ui/sidebar.rs:722 src/ui/sidebar.rs:1276
 msgid "Create a playlist"
 msgstr "创建歌单"
 
-#: src/ui/sidebar.rs:1025
+#: src/ui/sidebar.rs:1067
 msgid "Folder"
 msgstr "文件夹"
 
 #. Translators: {owner} is the name of the playlist's owner.
-#: src/ui/sidebar.rs:1205 src/ui/search.rs:245
+#: src/ui/sidebar.rs:1247 src/ui/search.rs:245
 #, rust-format
 msgid "Playlist • {owner}"
 msgstr "歌单 • {owner}"
 
-#: src/ui/sidebar.rs:1250
+#: src/ui/sidebar.rs:1274
+msgid "Your Library"
+msgstr "你的音乐库"
+
+#: src/ui/sidebar.rs:1275 src/ui/dialogs.rs:416
+msgid "Create"
+msgstr "创建"
+
+#: src/ui/sidebar.rs:1285
 msgid "Collapse to cover rail"
 msgstr "折叠为封面栏"
 
-#: src/ui/sidebar.rs:1262
-msgid "Show as list"
-msgstr "显示为列表"
+#: src/ui/sidebar.rs:1294
+msgid "Restore library width"
+msgstr "恢复音乐库宽度"
 
-#: src/ui/sidebar.rs:1264
-msgid "Show as grid"
-msgstr "显示为网格"
+#: src/ui/sidebar.rs:1296
+msgid "Expand library"
+msgstr "展开音乐库"
 
-#: src/ui/sidebar.rs:1293
-msgid "Search Your Library"
-msgstr "搜索音乐库"
-
-#: src/ui/sidebar.rs:1309
-msgid "Library"
-msgstr "音乐库"
-
-#: src/ui/sidebar.rs:1329 src/app.rs:10770 src/model.rs:811
+#: src/ui/sidebar.rs:1358 src/app.rs:10770 src/model.rs:811
 #: src/ui/search.rs:681
 msgid "Playlists"
 msgstr "歌单"
 
-#: src/ui/sidebar.rs:1330 src/model.rs:810 src/model.rs:964
-#: src/ui/library.rs:17 src/ui/search.rs:609
-msgid "Albums"
-msgstr "专辑"
-
-#: src/ui/sidebar.rs:1331 src/model.rs:809 src/ui/library.rs:22
-#: src/ui/search.rs:542
-msgid "Artists"
-msgstr "艺人"
-
-#: src/ui/sidebar.rs:1332 src/model.rs:812 src/ui/library.rs:27
+#: src/ui/sidebar.rs:1359 src/model.rs:812 src/ui/library.rs:27
 #: src/ui/search.rs:731
 msgid "Podcasts"
 msgstr "播客"
 
+#: src/ui/sidebar.rs:1360 src/model.rs:810 src/model.rs:964
+#: src/ui/library.rs:17 src/ui/search.rs:609
+msgid "Albums"
+msgstr "专辑"
+
+#: src/ui/sidebar.rs:1361 src/model.rs:809 src/ui/library.rs:22
+#: src/ui/search.rs:542
+msgid "Artists"
+msgstr "艺人"
+
 #. Translators: Library filter for playlists created by the signed-in user.
-#: src/ui/sidebar.rs:1345
+#: src/ui/sidebar.rs:1373
 msgid "By You"
 msgstr "由你创建"
 
-#: src/ui/sidebar.rs:1368
+#: src/ui/sidebar.rs:1394
+msgid "Previous filters"
+msgstr "上一个筛选条件"
+
+#: src/ui/sidebar.rs:1401
+msgid "More filters"
+msgstr "更多筛选条件"
+
+#: src/ui/sidebar.rs:1467
+msgid "Search Your Library"
+msgstr "搜索音乐库"
+
+#: src/ui/sidebar.rs:1481
+msgid "Show as list"
+msgstr "显示为列表"
+
+#: src/ui/sidebar.rs:1483
+msgid "Show as grid"
+msgstr "显示为网格"
+
+#: src/ui/sidebar.rs:1504
 msgid "Search in Your Library"
 msgstr "在音乐库中搜索"
 
-#: src/ui/sidebar.rs:1472 src/ui/widgets.rs:1788 src/app.rs:4962
+#: src/ui/sidebar.rs:1608 src/ui/widgets.rs:1788 src/app.rs:4962
 #: src/ui/artist.rs:267 src/ui/artist.rs:461 src/ui/home.rs:785
 #: src/ui/library.rs:102 src/ui/search.rs:176 src/ui/search.rs:507
 #: src/ui/winamp/playlist.rs:751 src/ui/search_dropdown.rs:309
@@ -141,24 +165,24 @@ msgid "Artist"
 msgstr "艺人"
 
 #. Translators: {publisher} is the podcast's publisher.
-#: src/ui/sidebar.rs:1507 src/ui/search.rs:270
+#: src/ui/sidebar.rs:1643 src/ui/search.rs:270
 #, rust-format
 msgid "Podcast • {publisher}"
 msgstr "播客 • {publisher}"
 
-#: src/ui/sidebar.rs:1564 src/app.rs:12144
+#: src/ui/sidebar.rs:1700 src/app.rs:12144
 msgid "Nothing here yet."
 msgstr "这里还没有内容。"
 
-#: src/ui/sidebar.rs:1566
+#: src/ui/sidebar.rs:1702
 msgid "No matches."
 msgstr "没有匹配项。"
 
-#: src/ui/sidebar.rs:2206
+#: src/ui/sidebar.rs:2347
 msgid "Sort by recently played"
 msgstr "按最近播放排序"
 
-#: src/ui/sidebar.rs:2225 src/ui/player_bar.rs:761 src/ui/lyrics/mod.rs:1378
+#: src/ui/sidebar.rs:2366 src/ui/player_bar.rs:761 src/ui/lyrics/mod.rs:1378
 #: src/ui/lyrics/mod.rs:1593 src/ui/lyrics/mod.rs:2719
 #: src/ui/lyrics/mod.rs:3093 src/ui/lyrics/mod.rs:3282 src/ui/widgets.rs:1830
 #: src/ui/artist.rs:543 src/ui/collection.rs:374 src/ui/new_releases.rs:117
@@ -167,11 +191,11 @@ msgstr "按最近播放排序"
 msgid "Play"
 msgstr "播放"
 
-#: src/ui/sidebar.rs:2243
+#: src/ui/sidebar.rs:2384
 msgid "Unpin"
 msgstr "取消置顶"
 
-#: src/ui/sidebar.rs:2245
+#: src/ui/sidebar.rs:2386
 msgid "Pin to top"
 msgstr "置顶"
 
@@ -1248,66 +1272,66 @@ msgstr[0] "{name} 及另外 {count} 项"
 msgid "Network connection error. Check your connection."
 msgstr "网络连接错误。请检查连接。"
 
-#: src/ui/widgets.rs:3948
+#: src/ui/widgets.rs:3954
 msgid "Cut"
 msgstr "剪切"
 
-#: src/ui/widgets.rs:3953 src/ui/widgets.rs:4448
+#: src/ui/widgets.rs:3959 src/ui/widgets.rs:4454
 msgid "Copy"
 msgstr "复制"
 
-#: src/ui/widgets.rs:3958
+#: src/ui/widgets.rs:3964
 msgid "Paste"
 msgstr "粘贴"
 
-#: src/ui/widgets.rs:3975
+#: src/ui/widgets.rs:3981
 msgid "Select all"
 msgstr "全选"
 
-#: src/ui/widgets.rs:4063 src/app.rs:10805 src/app.rs:10854 src/ui/keys.rs:347
+#: src/ui/widgets.rs:4069 src/app.rs:10805 src/app.rs:10854 src/ui/keys.rs:347
 msgid "Search"
 msgstr "搜索"
 
-#: src/ui/widgets.rs:4133
+#: src/ui/widgets.rs:4139
 msgid "Clear"
 msgstr "清除"
 
 #. Translators: {name} is replaced by the author's name, shown as a link.
-#: src/ui/widgets.rs:4163
+#: src/ui/widgets.rs:4169
 #, rust-format
 msgid "Built with love by {name}"
 msgstr "由 {name} 用心打造"
 
-#: src/ui/widgets.rs:4299
+#: src/ui/widgets.rs:4305
 msgid "Host"
 msgstr "主机"
 
-#: src/ui/widgets.rs:4316
+#: src/ui/widgets.rs:4322
 msgid "Port"
 msgstr "端口"
 
-#: src/ui/widgets.rs:4334
+#: src/ui/widgets.rs:4340
 msgid "Username"
 msgstr "用户名"
 
-#: src/ui/widgets.rs:4345
+#: src/ui/widgets.rs:4351
 msgid "Password"
 msgstr "密码"
 
-#: src/ui/widgets.rs:4363
+#: src/ui/widgets.rs:4369
 msgid ""
 "Proxy login applies to Web requests. Local playback uses this proxy only "
 "without a login."
 msgstr "代理登录信息仅用于 Web 请求。本地播放仅在不需要登录时使用此代理。"
 
-#: src/ui/widgets.rs:4367
+#: src/ui/widgets.rs:4373
 msgid ""
 "Spotify hostnames are resolved by the proxy. Local playback connects "
 "directly."
 msgstr "Spotify 主机名由代理解析。本地播放直接连接。"
 
 #. Translators: shown on the Copy button for a moment after it copied.
-#: src/ui/widgets.rs:4450 src/app.rs:14939
+#: src/ui/widgets.rs:4456 src/app.rs:14939
 msgid "Copied"
 msgstr "已复制"
 
@@ -3812,10 +3836,6 @@ msgid "{count} song will be added."
 msgid_plural "{count} songs will be added."
 msgstr[0] "将添加 {count} 首歌曲。"
 
-#: src/ui/dialogs.rs:416
-msgid "Create"
-msgstr "创建"
-
 #: src/ui/dialogs.rs:475
 msgid "Selected playlist cover"
 msgstr "已选择的歌单封面"
@@ -4914,6 +4934,9 @@ msgstr "歌曲"
 #: src/ui/winamp/milkdrop.rs:87 src/ui/winamp/wmp.rs:291
 msgid "Full screen with lyrics"
 msgstr "带歌词全屏"
+
+#~ msgid "Library"
+#~ msgstr "音乐库"
 
 #~ msgid "Spicy Lyrics API key"
 #~ msgstr "Spicy Lyrics API 密钥"

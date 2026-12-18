@@ -6,7 +6,7 @@ msgstr ""
 "Project-Id-Version: Spotifast\n"
 "Report-Msgid-Bugs-To: https://github.com/crmne/spotifast/issues/new?"
 "template=translation.yml\n"
-"POT-Creation-Date: 2026-12-18 15:05+0100\n"
+"POT-Creation-Date: 2026-12-18 16:25+0100\n"
 "PO-Revision-Date: 2026-10-02 20:30+0300\n"
 "Last-Translator: Barış Berke Çetin <brsberkectn@gmail.com>\n"
 "Language-Team: Turkish\n"
@@ -34,7 +34,7 @@ msgstr "{name} çal"
 msgid "Playlist"
 msgstr "Çalma listesi"
 
-#: src/ui/sidebar.rs:319 src/ui/sidebar.rs:623 src/ui/friends.rs:323
+#: src/ui/sidebar.rs:319 src/ui/sidebar.rs:667 src/ui/friends.rs:323
 #: src/ui/widgets.rs:1359 src/app.rs:4901 src/app.rs:29670
 #: src/ui/collection.rs:3506 src/ui/home.rs:93 src/ui/keys.rs:368
 #: src/ui/winamp/playlist.rs:658
@@ -66,74 +66,98 @@ msgstr "Yerel özel sıralama"
 msgid "Spotify custom order"
 msgstr "Spotify özel sıralaması"
 
-#: src/ui/sidebar.rs:672
+#: src/ui/sidebar.rs:382
+msgid "Recents"
+msgstr "Son çalınanlar"
+
+#: src/ui/sidebar.rs:714
 msgid "Open Your Library"
 msgstr "Kitaplığını aç"
 
-#: src/ui/sidebar.rs:680 src/ui/sidebar.rs:1277
+#: src/ui/sidebar.rs:722 src/ui/sidebar.rs:1276
 msgid "Create a playlist"
 msgstr "Çalma listesi oluştur"
 
-#: src/ui/sidebar.rs:1025
+#: src/ui/sidebar.rs:1067
 msgid "Folder"
 msgstr "Klasör"
 
 #. Translators: {owner} is the name of the playlist's owner.
-#: src/ui/sidebar.rs:1205 src/ui/search.rs:245
+#: src/ui/sidebar.rs:1247 src/ui/search.rs:245
 #, rust-format
 msgid "Playlist • {owner}"
 msgstr "Çalma listesi • {owner}"
 
-#: src/ui/sidebar.rs:1250
+#: src/ui/sidebar.rs:1274
+msgid "Your Library"
+msgstr "Kitaplığın"
+
+#: src/ui/sidebar.rs:1275 src/ui/dialogs.rs:416
+msgid "Create"
+msgstr "Oluştur"
+
+#: src/ui/sidebar.rs:1285
 msgid "Collapse to cover rail"
 msgstr "Kapak şeridine daralt"
 
-#: src/ui/sidebar.rs:1262
-msgid "Show as list"
-msgstr "Liste olarak göster"
+#: src/ui/sidebar.rs:1294
+msgid "Restore library width"
+msgstr "Kitaplık genişliğini geri yükle"
 
-#: src/ui/sidebar.rs:1264
-msgid "Show as grid"
-msgstr "Izgara olarak göster"
+#: src/ui/sidebar.rs:1296
+msgid "Expand library"
+msgstr "Kitaplığı genişlet"
 
-#: src/ui/sidebar.rs:1293
-msgid "Search Your Library"
-msgstr "Kitaplığında ara"
-
-#: src/ui/sidebar.rs:1309
-msgid "Library"
-msgstr "Kitaplık"
-
-#: src/ui/sidebar.rs:1329 src/app.rs:10770 src/model.rs:811
+#: src/ui/sidebar.rs:1358 src/app.rs:10770 src/model.rs:811
 #: src/ui/search.rs:681
 msgid "Playlists"
 msgstr "Çalma listeleri"
 
-#: src/ui/sidebar.rs:1330 src/model.rs:810 src/model.rs:964
-#: src/ui/library.rs:17 src/ui/search.rs:609
-msgid "Albums"
-msgstr "Albümler"
-
-#: src/ui/sidebar.rs:1331 src/model.rs:809 src/ui/library.rs:22
-#: src/ui/search.rs:542
-msgid "Artists"
-msgstr "Sanatçılar"
-
-#: src/ui/sidebar.rs:1332 src/model.rs:812 src/ui/library.rs:27
+#: src/ui/sidebar.rs:1359 src/model.rs:812 src/ui/library.rs:27
 #: src/ui/search.rs:731
 msgid "Podcasts"
 msgstr "Podcast'ler"
 
+#: src/ui/sidebar.rs:1360 src/model.rs:810 src/model.rs:964
+#: src/ui/library.rs:17 src/ui/search.rs:609
+msgid "Albums"
+msgstr "Albümler"
+
+#: src/ui/sidebar.rs:1361 src/model.rs:809 src/ui/library.rs:22
+#: src/ui/search.rs:542
+msgid "Artists"
+msgstr "Sanatçılar"
+
 #. Translators: Library filter for playlists created by the signed-in user.
-#: src/ui/sidebar.rs:1345
+#: src/ui/sidebar.rs:1373
 msgid "By You"
 msgstr "Senin oluşturdukların"
 
-#: src/ui/sidebar.rs:1368
+#: src/ui/sidebar.rs:1394
+msgid "Previous filters"
+msgstr "Önceki filtreler"
+
+#: src/ui/sidebar.rs:1401
+msgid "More filters"
+msgstr "Diğer filtreler"
+
+#: src/ui/sidebar.rs:1467
+msgid "Search Your Library"
+msgstr "Kitaplığında ara"
+
+#: src/ui/sidebar.rs:1481
+msgid "Show as list"
+msgstr "Liste olarak göster"
+
+#: src/ui/sidebar.rs:1483
+msgid "Show as grid"
+msgstr "Izgara olarak göster"
+
+#: src/ui/sidebar.rs:1504
 msgid "Search in Your Library"
 msgstr "Kitaplığında ara"
 
-#: src/ui/sidebar.rs:1472 src/ui/widgets.rs:1788 src/app.rs:4962
+#: src/ui/sidebar.rs:1608 src/ui/widgets.rs:1788 src/app.rs:4962
 #: src/ui/artist.rs:267 src/ui/artist.rs:461 src/ui/home.rs:785
 #: src/ui/library.rs:102 src/ui/search.rs:176 src/ui/search.rs:507
 #: src/ui/winamp/playlist.rs:751 src/ui/search_dropdown.rs:309
@@ -141,24 +165,24 @@ msgid "Artist"
 msgstr "Sanatçı"
 
 #. Translators: {publisher} is the podcast's publisher.
-#: src/ui/sidebar.rs:1507 src/ui/search.rs:270
+#: src/ui/sidebar.rs:1643 src/ui/search.rs:270
 #, rust-format
 msgid "Podcast • {publisher}"
 msgstr "Podcast • {publisher}"
 
-#: src/ui/sidebar.rs:1564 src/app.rs:12144
+#: src/ui/sidebar.rs:1700 src/app.rs:12144
 msgid "Nothing here yet."
 msgstr "Burada henüz bir şey yok."
 
-#: src/ui/sidebar.rs:1566
+#: src/ui/sidebar.rs:1702
 msgid "No matches."
 msgstr "Eşleşme bulunamadı."
 
-#: src/ui/sidebar.rs:2206
+#: src/ui/sidebar.rs:2347
 msgid "Sort by recently played"
 msgstr "Son çalınanlara göre sırala"
 
-#: src/ui/sidebar.rs:2225 src/ui/player_bar.rs:761 src/ui/lyrics/mod.rs:1378
+#: src/ui/sidebar.rs:2366 src/ui/player_bar.rs:761 src/ui/lyrics/mod.rs:1378
 #: src/ui/lyrics/mod.rs:1593 src/ui/lyrics/mod.rs:2719
 #: src/ui/lyrics/mod.rs:3093 src/ui/lyrics/mod.rs:3282 src/ui/widgets.rs:1830
 #: src/ui/artist.rs:543 src/ui/collection.rs:374 src/ui/new_releases.rs:117
@@ -167,11 +191,11 @@ msgstr "Son çalınanlara göre sırala"
 msgid "Play"
 msgstr "Çal"
 
-#: src/ui/sidebar.rs:2243
+#: src/ui/sidebar.rs:2384
 msgid "Unpin"
 msgstr "Sabitlemeyi kaldır"
 
-#: src/ui/sidebar.rs:2245
+#: src/ui/sidebar.rs:2386
 msgid "Pin to top"
 msgstr "Başa sabitle"
 
@@ -1275,53 +1299,53 @@ msgstr[1] "{name} + {count} tane daha"
 msgid "Network connection error. Check your connection."
 msgstr "Ağ bağlantısı hatası. Bağlantınızı kontrol edin."
 
-#: src/ui/widgets.rs:3948
+#: src/ui/widgets.rs:3954
 msgid "Cut"
 msgstr "Kes"
 
-#: src/ui/widgets.rs:3953 src/ui/widgets.rs:4448
+#: src/ui/widgets.rs:3959 src/ui/widgets.rs:4454
 msgid "Copy"
 msgstr "Kopyala"
 
-#: src/ui/widgets.rs:3958
+#: src/ui/widgets.rs:3964
 msgid "Paste"
 msgstr "Yapıştır"
 
-#: src/ui/widgets.rs:3975
+#: src/ui/widgets.rs:3981
 msgid "Select all"
 msgstr "Tümünü seç"
 
-#: src/ui/widgets.rs:4063 src/app.rs:10805 src/app.rs:10854 src/ui/keys.rs:347
+#: src/ui/widgets.rs:4069 src/app.rs:10805 src/app.rs:10854 src/ui/keys.rs:347
 msgid "Search"
 msgstr "Ara"
 
-#: src/ui/widgets.rs:4133
+#: src/ui/widgets.rs:4139
 msgid "Clear"
 msgstr "Temizle"
 
 #. Translators: {name} is replaced by the author's name, shown as a link.
-#: src/ui/widgets.rs:4163
+#: src/ui/widgets.rs:4169
 #, rust-format
 msgid "Built with love by {name}"
 msgstr "{name} tarafından sevgiyle geliştirildi"
 
-#: src/ui/widgets.rs:4299
+#: src/ui/widgets.rs:4305
 msgid "Host"
 msgstr "Sunucu"
 
-#: src/ui/widgets.rs:4316
+#: src/ui/widgets.rs:4322
 msgid "Port"
 msgstr "Port"
 
-#: src/ui/widgets.rs:4334
+#: src/ui/widgets.rs:4340
 msgid "Username"
 msgstr "Kullanıcı adı"
 
-#: src/ui/widgets.rs:4345
+#: src/ui/widgets.rs:4351
 msgid "Password"
 msgstr "Parola"
 
-#: src/ui/widgets.rs:4363
+#: src/ui/widgets.rs:4369
 msgid ""
 "Proxy login applies to Web requests. Local playback uses this proxy only "
 "without a login."
@@ -1329,7 +1353,7 @@ msgstr ""
 "Proxy girişi web istekleri için geçerlidir. Yerel çalma bu proxy'yi yalnızca "
 "kimlik doğrulamasız kullanır."
 
-#: src/ui/widgets.rs:4367
+#: src/ui/widgets.rs:4373
 msgid ""
 "Spotify hostnames are resolved by the proxy. Local playback connects "
 "directly."
@@ -1338,7 +1362,7 @@ msgstr ""
 "bağlanır."
 
 #. Translators: shown on the Copy button for a moment after it copied.
-#: src/ui/widgets.rs:4450 src/app.rs:14939
+#: src/ui/widgets.rs:4456 src/app.rs:14939
 msgid "Copied"
 msgstr "Kopyalandı"
 
@@ -3983,10 +4007,6 @@ msgid_plural "{count} songs will be added."
 msgstr[0] "{count} şarkı eklenecek."
 msgstr[1] "{count} şarkı eklenecek."
 
-#: src/ui/dialogs.rs:416
-msgid "Create"
-msgstr "Oluştur"
-
 #: src/ui/dialogs.rs:475
 msgid "Selected playlist cover"
 msgstr "Seçilen çalma listesi kapağı"
@@ -5108,6 +5128,9 @@ msgstr "Şarkı"
 #: src/ui/winamp/milkdrop.rs:87 src/ui/winamp/wmp.rs:291
 msgid "Full screen with lyrics"
 msgstr "Şarkı sözleriyle tam ekran"
+
+#~ msgid "Library"
+#~ msgstr "Kitaplık"
 
 #~ msgid "Spicy Lyrics API key"
 #~ msgstr "Spicy Lyrics API anahtarı"

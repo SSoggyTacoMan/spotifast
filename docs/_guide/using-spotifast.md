@@ -459,7 +459,18 @@ Gear Lever work as well, from the update information inside it.
 
 ## Library order
 
-Select **By You** under Playlists to show only playlists owned by your signed-in
+Use **Create** to make a playlist. The button next to it expands the library
+and restores its previous width. The button on the left folds it into a cover
+rail. Scroll the filter row or use the arrows to reach more filters. Search
+sits below the filters, opposite the sort menu and list or grid toggle.
+**Recents** means **Recently played**.
+
+Right-click an item and choose **Pin to top** to keep it above the other
+items on its shelf. Drag pins into your preferred order. The cover rail also
+follows your playlist pins. Spotify does not share its pins with Spotifast,
+so pinning and unpinning here only affect this computer.
+
+Select **By You** with Playlists selected to show only playlists owned by your signed-in
 account, alongside Liked Songs. Followed playlists and collaborative playlists
 owned by someone else are hidden, including pinned ones. The selected sort still
 applies. In text search and sorts that do not support folders, the playlists are shown 
