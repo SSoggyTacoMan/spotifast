@@ -335,7 +335,14 @@ fn dropdown(
                 action,
                 close: false,
             }) => {
-                app.actions.push(action);
+                // A rapid second click must not undo Play or Save.
+                if !ctx.input(|input| {
+                    input
+                        .pointer
+                        .button_double_clicked(egui::PointerButton::Primary)
+                }) {
+                    app.actions.push(action);
+                }
                 ctx.memory_mut(|memory| memory.request_focus(id));
             }
             None => {}

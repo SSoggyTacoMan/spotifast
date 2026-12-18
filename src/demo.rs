@@ -4757,6 +4757,8 @@ mod tests {
         let _ = draw(&mut app, press);
         assert!(app.actions.is_empty());
         let _ = draw(&mut app, vec![release]);
+        // A fast second click must not pause or restart the selected song.
+        let _ = draw(&mut app, pointer_click(pos, egui::PointerButton::Primary));
         let _ = draw(&mut app, vec![]);
         assert!(matches!(
             app.actions.as_slice(),
