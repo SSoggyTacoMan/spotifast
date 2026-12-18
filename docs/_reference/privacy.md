@@ -62,15 +62,10 @@ Spotifast connects only to the services below.
   `Retry-After`; search can recover when the exact lookup is temporarily
   unavailable. A failed lookup can use older cached lyrics, but never caches
   an outage as a missing transcription.
-- **Spicy Lyrics.** When the lyrics panel is open, a local file has no words,
-  and a key is configured in Settings or via `SPICY_LYRICS_KEY` /
-  `SPICY_LYRICS_SECRET_KEY`, Spotifast sends the Spotify track id to
-  [api.spicylyrics.org](https://developers.spicylyrics.org) with that key.
-  The key identifies your Spicy Lyrics account; no other account data is sent.
-  The key is never written to log files and is omitted from settings export
-  when empty. Answers are cached for 30 days, then discarded. Without a key,
-  or when the API has no sync for the song, the four catalogues below (AMLL,
-  Unison, lrc.red and NetEase) are all asked at once.
+- **Spicy Lyrics.** Spotifast makes no developer API requests for lyrics.
+  It ignores legacy keys in settings and the environment. The next settings
+  save omits the old key. Previously cached Spicy Lyrics syncs are no longer
+  displayed. Startup cleanup removes entries older than 30 days.
 - **Spotify Canvas.** When the lyrics view or the Now Playing panel is open and
   Spotify Canvas is on (the default), Spotifast asks Spotify for the playing
   track's Canvas over the signed-in playback session, the request Spotify's
