@@ -4717,9 +4717,10 @@ mod tests {
             ..Default::default()
         });
         // Draw only the bar so we can inspect the action before playback consumes it.
-        let draw = |app: &mut App, events| {
+        let draw = |app: &mut App, time, events| {
             let mut output = ctx.run_ui(
                 egui::RawInput {
+                    time: Some(time),
                     screen_rect: Some(egui::Rect::from_min_size(
                         egui::Pos2::ZERO,
                         egui::vec2(1280.0, 800.0),
@@ -4732,10 +4733,10 @@ mod tests {
             output.textures_delta.clear();
             output
         };
-        for _ in 0..3 {
-            let _ = draw(&mut app, vec![]);
+        for time in [0.0, 0.01, 0.02] {
+            let _ = draw(&mut app, time, vec![]);
         }
-        let tree = draw(&mut app, vec![])
+        let tree = draw(&mut app, 0.03, vec![])
             .platform_output
             .accesskit_update
             .unwrap();
@@ -4756,12 +4757,16 @@ mod tests {
         let mut press = pointer_click(pos, egui::PointerButton::Primary);
         let release = press.pop().unwrap();
         app.actions.clear();
-        let _ = draw(&mut app, press);
+        let _ = draw(&mut app, 0.04, press);
         assert!(app.actions.is_empty());
-        let _ = draw(&mut app, vec![release]);
+        let _ = draw(&mut app, 0.05, vec![release]);
         // A fast second click must not pause or restart the selected song.
-        let _ = draw(&mut app, pointer_click(pos, egui::PointerButton::Primary));
-        let _ = draw(&mut app, vec![]);
+        let _ = draw(
+            &mut app,
+            0.10,
+            pointer_click(pos, egui::PointerButton::Primary),
+        );
+        let _ = draw(&mut app, 0.11, vec![]);
         assert!(matches!(
             app.actions.as_slice(),
             [crate::model::Action::PlayUris { uris, index: 0 }] if uris.as_slice() == [track(1).uri]
@@ -4769,9 +4774,29 @@ mod tests {
         assert!(crate::ui::search_dropdown::DropdownState::load(&ctx).open);
         assert!(ctx.memory(|memory| memory.has_focus(egui::Id::unique("global-search"))));
 
+        // egui shares click counts across buttons. A secondary click must
+        // not swallow the next primary activation on the same cover.
+        app.actions.clear();
+        let _ = draw(
+            &mut app,
+            1.0,
+            pointer_click(pos, egui::PointerButton::Secondary),
+        );
+        assert!(app.actions.is_empty());
+        let _ = draw(
+            &mut app,
+            1.05,
+            pointer_click(pos, egui::PointerButton::Primary),
+        );
+        assert!(matches!(
+            app.actions.as_slice(),
+            [crate::model::Action::PlayUris { uris, index: 0 }] if uris.as_slice() == [track(1).uri]
+        ));
+
         let outside = egui::pos2(10.0, 750.0);
         let _ = draw(
             &mut app,
+            2.0,
             pointer_click(outside, egui::PointerButton::Primary),
         );
         assert!(!crate::ui::search_dropdown::DropdownState::load(&ctx).open);

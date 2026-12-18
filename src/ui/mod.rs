@@ -140,7 +140,10 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
 // between them. Record the target after rows have handled this frame.
 fn remember_click_target(ctx: &Context) {
     if ctx.input(|input| input.pointer.any_click()) {
-        let target = ctx.interaction_snapshot(|snapshot| snapshot.clicked);
+        let target = ctx
+            .input(|input| input.pointer.primary_clicked())
+            .then(|| ctx.interaction_snapshot(|snapshot| snapshot.clicked))
+            .flatten();
         ctx.data_mut(|data| data.insert_temp(Id::unique("last-click-target"), target));
     }
 }
@@ -149,7 +152,8 @@ fn double_click_changed_target(response: &egui::Response) -> bool {
     response.double_clicked()
         && response.ctx.data(|data| {
             data.get_temp::<Option<Id>>(Id::unique("last-click-target"))
-                .is_some_and(|previous| previous != Some(response.id))
+                .flatten()
+                .is_some_and(|previous| previous != response.id)
         })
 }
 
@@ -1164,10 +1168,15 @@ mod tests {
 
     #[test]
     fn double_click_distinguishes_a_dismissed_suggestion_from_the_row_below() {
-        for same_target in [false, true] {
+        let row = Id::unique("playlist-row");
+        for (first, changed) in [
+            (Some(Id::unique("suggestion")), true),
+            (Some(row), false),
+            (None, false),
+        ] {
             let ctx = Context::default();
             let pos = pos2(30.0, 30.0);
-            let draw = |id, click| {
+            let draw = |id: Option<Id>, click| {
                 let mut events = vec![egui::Event::PointerMoved(pos)];
                 if click {
                     events.extend([true, false].map(|pressed| egui::Event::PointerButton {
@@ -1184,13 +1193,15 @@ mod tests {
                         ..Default::default()
                     },
                     |ui| {
-                        let response = ui.interact(
-                            Rect::from_min_size(egui::Pos2::ZERO, vec2(100.0, 60.0)),
-                            id,
-                            egui::Sense::click(),
-                        );
-                        if response.double_clicked() {
-                            result = Some(double_click_changed_target(&response));
+                        if let Some(id) = id {
+                            let response = ui.interact(
+                                Rect::from_min_size(egui::Pos2::ZERO, vec2(100.0, 60.0)),
+                                id,
+                                egui::Sense::click(),
+                            );
+                            if response.double_clicked() {
+                                result = Some(double_click_changed_target(&response));
+                            }
                         }
                         remember_click_target(&ctx);
                     },
@@ -1198,16 +1209,10 @@ mod tests {
                 output.textures_delta.clear();
                 result
             };
-            let row = Id::unique("playlist-row");
-            let first = if same_target {
-                row
-            } else {
-                Id::unique("suggestion")
-            };
             draw(first, false);
             draw(first, true);
-            draw(row, false);
-            assert_eq!(draw(row, true), Some(!same_target));
+            draw(Some(row), false);
+            assert_eq!(draw(Some(row), true), Some(changed));
         }
     }
 

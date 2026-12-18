@@ -45,6 +45,8 @@ pub struct DropdownState {
     /// Where the list was drawn last frame, so a press inside it does not
     /// count as a press outside that closes it.
     pub rect: Option<Rect>,
+    /// Play or Save activated by the preceding primary click, if any.
+    pub(super) last_control: Option<egui::Id>,
     /// The last results that arrived, and the search serial they answered.
     /// While the next search is under way the list keeps showing these
     /// instead of flashing empty on every pause in typing.
@@ -63,6 +65,7 @@ impl DropdownState {
 
     pub fn close(&mut self) {
         self.open = false;
+        self.last_control = None;
         self.highlight = None;
         self.rect = None;
     }
