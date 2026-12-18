@@ -118,6 +118,8 @@ fn quick_access_tiles(app: &App) -> Vec<Tile> {
         let context = play.context.as_ref().map(|context| context.uri.as_str());
         let tile = match context.map(|uri| (uri, uri.rsplit(':').next().unwrap_or(""))) {
             Some((uri, _)) if uri.ends_with(":collection") => Some(liked_tile()),
+            // The DJ only plays on this computer's built-in player.
+            Some((uri, _)) if crate::dj::is_dj_context_uri(uri) && !app.plays_dj() => None,
             Some((uri, id)) if uri.starts_with("spotify:playlist:") => {
                 app.known_playlist(id).map(playlist_tile)
             }
@@ -296,10 +298,24 @@ fn quick_access(app: &mut App, ui: &mut egui::Ui) {
                         }
                     }
                 }
-                if response.clicked() {
+                // The DJ's playlist lists nothing: its tile starts the DJ.
+                let dj = uri.as_deref().is_some_and(crate::dj::is_dj_context_uri);
+                if response.clicked() && dj {
+                    // Not again while it plays: that would ask for a new set.
+                    if app.playing_context_uri().as_deref() != uri.as_deref() {
+                        app.actions.push(Action::PlayContext {
+                            uri: uri.clone().unwrap_or_default(),
+                            offset_uri: None,
+                            offset_index: None,
+                        });
+                    }
+                } else if response.clicked() {
                     app.actions.push(Action::Open(page.clone()));
                 }
-                if !liked && let Some(uri) = uri {
+                if !liked
+                    && !dj
+                    && let Some(uri) = uri
+                {
                     fastframe_ui::Menu::new()
                         .id(ui.make_persistent_id(("quick-access-menu", uri)))
                         .show_context(&response, |ui| match song {

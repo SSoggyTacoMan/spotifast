@@ -4789,6 +4789,12 @@ impl App {
     }
 
     fn handle_local(&mut self, state: LocalState) {
+        // A DJ that ends without a play from here, as when another Spotify
+        // app takes over, gives back nothing: a later play keeps the
+        // choice the listener has now.
+        if self.local.dj_context.is_some() && state.dj_context.is_none() {
+            self.shuffle_before_dj = None;
+        }
         if self
             .local_transfer_sequence
             .is_some_and(|sequence| sequence != state.track_sequence)
@@ -4836,6 +4842,16 @@ impl App {
             && let Some(controls) = &self.media_controls
         {
             controls.seeked(Duration::from_millis(u64::from(state.position_ms)));
+        }
+        if state.dj_set_refusals != self.local.dj_set_refusals {
+            self.dj_set_pending = None;
+            self.toast_error(
+                gettext(
+                    self.locale,
+                    "The DJ moved on before the set changed. Try again.",
+                )
+                .into_owned(),
+            );
         }
         if let Some(error) = &state.error
             && self.local.error.as_deref() != Some(error.as_str())
@@ -12924,6 +12940,8 @@ impl App {
         if let Some((_, shuffle_first)) = &mut self.liked_play_wait {
             *shuffle_first = false;
         }
+        // A newer choice than the one the DJ set aside.
+        self.shuffle_before_dj = None;
         self.shuffle_wanted = shuffle;
         self.shuffle_set_at = Some(Instant::now());
         self.session_dirty = true;
@@ -14498,7 +14516,9 @@ impl App {
                 } => {
                     // The header's Play names no song. With shuffle on it
                     // starts at a random row, as a whole context does in
-                    // `shuffle_start`; a clicked row still plays first.
+                    // `shuffle_start`; a clicked row still plays first. A
+                    // shuffle the DJ set aside counts, so it comes back first.
+                    self.hand_back_shuffle_after_dj(false);
                     let shuffled_start = uri.is_empty() && self.shuffle_wanted && !uris.is_empty();
                     let index = if shuffled_start {
                         rand::random_range(0..uris.len()) as u32
@@ -17548,9 +17568,6 @@ fn engine_error_text(locale: Locale, error: &str) -> String {
         )
         .into_owned();
     }
-    if error == crate::player::DJ_SET_REFUSED {
-        return gettext(locale, "The DJ moved on before the set changed. Try again.").into_owned();
-    }
     if error == crate::sink::NO_DEVICE {
         return gettext(
             locale,
@@ -17954,6 +17971,39 @@ mod tests {
                 &ctx,
             );
         }
+        assert!(!app.shuffle_wanted);
+    }
+
+    /// A DJ that another Spotify app replaces gives no stale shuffle back,
+    /// and a newer choice outranks the one the DJ set aside.
+    #[test]
+    fn a_saved_shuffle_retires_with_its_dj() {
+        let ctx = egui::Context::default();
+        let mut app = local_dj_app();
+        app.shuffle_wanted = true;
+        app.apply(
+            Action::PlayContext {
+                uri: crate::dj::DJ_CONTEXT_URI.into(),
+                offset_uri: None,
+                offset_index: None,
+            },
+            &ctx,
+        );
+        assert_eq!(app.shuffle_before_dj, Some(true));
+
+        // #when the engine reports the DJ over without a play from here
+        app.local.dj_context = Some(crate::dj::DJ_CONTEXT_URI.into());
+        let ended = LocalState {
+            connected: true,
+            ..Default::default()
+        };
+        app.handle_local(ended);
+        assert_eq!(app.shuffle_before_dj, None);
+
+        // #and an explicit choice also retires it
+        app.shuffle_before_dj = Some(true);
+        app.set_shuffle(false);
+        assert_eq!(app.shuffle_before_dj, None);
         assert!(!app.shuffle_wanted);
     }
 

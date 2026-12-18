@@ -173,9 +173,6 @@ impl LocalTrack {
 /// text itself.
 pub const AUDIO_KEY_REFUSED: &str = "Spotify refused the audio key. Try again later";
 
-/// The engine error for a set change that arrived after the DJ moved on.
-pub const DJ_SET_REFUSED: &str = "The DJ's set changed before the switch arrived";
-
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct LocalState {
     pub playback: Playback,
@@ -216,6 +213,9 @@ pub struct LocalState {
     pub dj_next_set: Option<DjSet>,
     /// A DJ line is playing. The song's clock holds still meanwhile.
     pub dj_speaking: bool,
+    /// Counts set changes the engine refused because the DJ moved on. Kept
+    /// apart from `error`: the song plays on, so it is no playback failure.
+    pub dj_set_refusals: u32,
 }
 
 pub use librespot_playback::player::DjSet;
@@ -563,6 +563,11 @@ pub struct KeptPlayer {
 }
 
 impl KeptPlayer {
+    /// Whether DJ lines play, from the next song.
+    pub fn set_narration_enabled(&self, enabled: bool) {
+        self.player.set_narration_enabled(enabled);
+    }
+
     /// Stops the song, when nothing is going to pick it up.
     pub fn stop(&self) {
         self.player.stop();
@@ -679,6 +684,8 @@ impl Engine {
         )
         .await
         .context("unable to connect to Spotify")?;
+        // A kept player was built with the choice of its time.
+        player.set_narration_enabled(!config.dj_skip_narration);
         if carrying {
             // Before Spirc's task runs, so everything it loads comes through
             // the new session. The song already playing keeps fetching the
@@ -1640,7 +1647,10 @@ fn apply_event(state: &mut LocalState, event: PlayerEvent) -> bool {
             }
             changed
         }
-        PlayerEvent::DjJumpRejected => set(&mut state.error, Some(DJ_SET_REFUSED.into())),
+        PlayerEvent::DjJumpRejected => {
+            state.dj_set_refusals = state.dj_set_refusals.wrapping_add(1);
+            true
+        }
         PlayerEvent::Narration {
             active,
             position_ms,
@@ -2617,12 +2627,15 @@ mod tests {
         );
     }
 
-    /// A set change refused because the DJ moved on says so.
+    /// A set change refused because the DJ moved on is counted, not made a
+    /// playback error: the song plays on and keeps the computer awake.
     #[test]
-    fn a_refused_dj_set_change_is_an_error() {
+    fn a_refused_dj_set_change_leaves_playback_alone() {
         let mut state = playing_at(0);
         assert!(apply_event(&mut state, PlayerEvent::DjJumpRejected));
-        assert_eq!(state.error.as_deref(), Some(DJ_SET_REFUSED));
+        assert_eq!(state.dj_set_refusals, 1);
+        assert_eq!(state.error, None);
+        assert!(crate::power::playback_needs_activity(&state));
     }
 
     /// #1438: the song a load is for is known from its start, while the
