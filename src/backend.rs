@@ -4322,6 +4322,11 @@ impl Worker {
                     self.schedule_resume_check(1_500);
                 }
                 self.art.set_canvas_session(Some(engine.session().clone()));
+                // The engine was built from the settings as they were when
+                // it started connecting; a narration choice made since wins.
+                let _ = engine.command(PlayerCommand::DjSkipNarration(
+                    self.engine_config.dj_skip_narration,
+                ));
                 self.engine = Some(engine);
                 self.start_rootlist();
                 self.reconnects.clear();

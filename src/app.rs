@@ -17068,6 +17068,14 @@ impl App {
     }
 
     /// Write the restorable session: page, recents, resume point, sorts.
+    /// The shuffle choice a restart keeps: the DJ sets it aside only until
+    /// it ends, so a restart meanwhile keeps the one it will give back.
+    fn saved_shuffle(&self) -> bool {
+        self.shuffle_before_dj
+            .filter(|_| self.settings.restore_shuffle_after_dj)
+            .unwrap_or(self.shuffle_wanted)
+    }
+
     fn save_session(&mut self) {
         self.session_dirty = false;
         self.last_session_save = Instant::now();
@@ -17107,7 +17115,7 @@ impl App {
                     .get()
                     .map(|queue| queue.queue.iter().take(30).cloned().collect())
                     .unwrap_or_default(),
-                shuffle_on: self.shuffle_wanted,
+                shuffle_on: self.saved_shuffle(),
                 repeat: self.local_repeat().api_name().into(),
                 sorts: self
                     .table_sorts
@@ -18000,8 +18008,14 @@ mod tests {
         app.handle_local(ended);
         assert_eq!(app.shuffle_before_dj, None);
 
-        // #and an explicit choice also retires it
+        // #and a restart during the DJ keeps the choice it will give back
         app.shuffle_before_dj = Some(true);
+        assert!(app.saved_shuffle());
+        app.settings.restore_shuffle_after_dj = false;
+        assert!(!app.saved_shuffle());
+        app.settings.restore_shuffle_after_dj = true;
+
+        // #and an explicit choice also retires it
         app.set_shuffle(false);
         assert_eq!(app.shuffle_before_dj, None);
         assert!(!app.shuffle_wanted);
