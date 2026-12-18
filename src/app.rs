@@ -2933,22 +2933,33 @@ impl App {
         if !dj.session {
             return None;
         }
-        let say = |text: &'static str| gettext(self.locale, text).into_owned();
         if !self.local.is_active() {
             // Spotify's Web API has no set change, so only the device
             // playing the DJ can change its set.
-            return Some((false, say("Change sets in Spotify")));
+            return Some((
+                false,
+                gettext(self.locale, "Change sets in Spotify").into_owned(),
+            ));
         }
         if self.dj_set_pending().is_some() {
-            return Some((false, say("Changing DJ set…")));
+            return Some((false, gettext(self.locale, "Changing DJ set…").into_owned()));
         }
         if self.local.repeat != RepeatMode::Off {
-            return Some((false, say("Turn off repeat to change DJ sets")));
+            return Some((
+                false,
+                gettext(self.locale, "Turn off repeat to change DJ sets").into_owned(),
+            ));
         }
         if self.local.dj_next_set.is_none() {
-            return Some((false, say("The DJ's next set isn't ready yet")));
+            return Some((
+                false,
+                gettext(self.locale, "The DJ's next set isn't ready yet").into_owned(),
+            ));
         }
-        Some((true, say("Switch to the DJ's next set")))
+        Some((
+            true,
+            gettext(self.locale, "Switch to the DJ's next set").into_owned(),
+        ))
     }
 
     /// The set change still on its way, while the engine's next set is the
