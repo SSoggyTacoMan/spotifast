@@ -66,70 +66,66 @@ msgstr "Lokal egen ordning"
 msgid "Spotify custom order"
 msgstr "Egen Spotify-ordning"
 
-#: src/ui/sidebar.rs:672
+#: src/ui/sidebar.rs:714
 msgid "Open Your Library"
 msgstr "Öppna Ditt bibliotek"
 
-#: src/ui/sidebar.rs:680 src/ui/sidebar.rs:1277
+#: src/ui/sidebar.rs:722 src/ui/sidebar.rs:1276
 msgid "Create a playlist"
 msgstr "Skapa spellista"
 
-#: src/ui/sidebar.rs:1025
+#: src/ui/sidebar.rs:1067
 msgid "Folder"
 msgstr "Mapp"
 
 #. Translators: {owner} is the name of the playlist's owner.
-#: src/ui/sidebar.rs:1205 src/ui/search.rs:245
+#: src/ui/sidebar.rs:1247 src/ui/search.rs:245
 #, rust-format
 msgid "Playlist • {owner}"
 msgstr "Spellista • {owner}"
 
-#: src/ui/sidebar.rs:1250
+#: src/ui/sidebar.rs:1285
 msgid "Collapse to cover rail"
 msgstr "Fäll ihop till omslagsfält"
 
-#: src/ui/sidebar.rs:1262
+#: src/ui/sidebar.rs:1481
 msgid "Show as list"
 msgstr "Visa som lista"
 
-#: src/ui/sidebar.rs:1264
+#: src/ui/sidebar.rs:1483
 msgid "Show as grid"
 msgstr "Visa som rutnät"
 
-#: src/ui/sidebar.rs:1293
+#: src/ui/sidebar.rs:1467
 msgid "Search Your Library"
 msgstr "Sök i biblioteket"
-
-#: src/ui/sidebar.rs:1309
-msgid "Library"
-msgstr "Bibliotek"
 
 #: src/ui/sidebar.rs:1329 src/app.rs:10879 src/model.rs:811
 #: src/ui/search.rs:681
 msgid "Playlists"
 msgstr "Spellistor"
 
-#: src/ui/sidebar.rs:1330 src/model.rs:810 src/model.rs:964
+#: src/ui/sidebar.rs:1360 src/model.rs:810 src/model.rs:964
 #: src/ui/library.rs:17 src/ui/search.rs:609
 msgid "Albums"
 msgstr "Album"
 
-#: src/ui/sidebar.rs:1331 src/model.rs:809 src/ui/library.rs:22
+#: src/ui/sidebar.rs:1361 src/model.rs:809 src/ui/library.rs:22
 #: src/ui/search.rs:542
 msgid "Artists"
 msgstr "Artister"
 
-#: src/ui/sidebar.rs:1332 src/model.rs:812 src/ui/library.rs:27
+#: src/ui/sidebar.rs:1359 src/model.rs:812 src/ui/library.rs:27
 #: src/ui/search.rs:731
 msgid "Podcasts"
 msgstr "Poddar"
 
 #. Translators: Library filter for playlists created by the signed-in user.
-#: src/ui/sidebar.rs:1345
+#: src/ui/sidebar.rs:1373
 msgid "By You"
 msgstr "Av dig"
 
-#: src/ui/sidebar.rs:1368
+#: src/ui/sidebar.rs:1504
 msgid "Search in Your Library"
 msgstr "Sök i ditt bibliotek"
 
@@ -141,7 +137,7 @@ msgid "Artist"
 msgstr "Artist"
 
 #. Translators: {publisher} is the podcast's publisher.
-#: src/ui/sidebar.rs:1507 src/ui/search.rs:270
+#: src/ui/sidebar.rs:1643 src/ui/search.rs:270
 #, rust-format
 msgid "Podcast • {publisher}"
 msgstr "Podd • {publisher}"
@@ -150,11 +146,11 @@ msgstr "Podd • {publisher}"
 msgid "Nothing here yet."
 msgstr "Här finns inget än."
 
-#: src/ui/sidebar.rs:1566
+#: src/ui/sidebar.rs:1702
 msgid "No matches."
 msgstr "Inga träffar."
 
-#: src/ui/sidebar.rs:2206
+#: src/ui/sidebar.rs:2347
 msgid "Sort by recently played"
 msgstr "Sortera efter nyligen spelade"
 
@@ -167,11 +163,11 @@ msgstr "Sortera efter nyligen spelade"
 msgid "Play"
 msgstr "Spela"
 
-#: src/ui/sidebar.rs:2243
+#: src/ui/sidebar.rs:2384
 msgid "Unpin"
 msgstr "Lossa"
 
-#: src/ui/sidebar.rs:2245
+#: src/ui/sidebar.rs:2386
 msgid "Pin to top"
 msgstr "Fäst överst"
 
@@ -497,14 +493,6 @@ msgstr "Försök igen"
 #: src/ui/lyrics/mod.rs:156 src/ui/widgets.rs:1781
 msgid "Copy details"
 msgstr "Kopiera information"
-
-#: src/ui/lyrics/mod.rs:169
-msgid "No lyrics"
-msgstr "Ingen låttext"
-
-#: src/ui/lyrics/mod.rs:170
-msgid "No lyrics found for this track."
-msgstr "Ingen text hittades för den här låten."
 
 #: src/ui/lyrics/mod.rs:177 src/ui/widgets.rs:1811 src/ui/widgets.rs:1923
 #: src/ui/prerelease.rs:271
@@ -1099,7 +1087,7 @@ msgstr ""
 msgid "Back to the current line"
 msgstr "Tillbaka till aktuella raden"
 
-#: src/lyrics/spicy.rs:38
+#: src/lyrics/spicy.rs:21
 msgid "Lyrics from your files"
 msgstr "Låttext från dina filer"
 
@@ -1272,19 +1260,19 @@ msgstr[1] "{name} + {count} till"
 msgid "Network connection error. Check your connection."
 msgstr "Nätverksanslutningsfel. Kontrollera din anslutning."
 
-#: src/ui/widgets.rs:3948
+#: src/ui/widgets.rs:3954
 msgid "Cut"
 msgstr "Klipp ut"
 
-#: src/ui/widgets.rs:3953 src/ui/widgets.rs:4448
+#: src/ui/widgets.rs:3959 src/ui/widgets.rs:4454
 msgid "Copy"
 msgstr "Kopiera"
 
-#: src/ui/widgets.rs:3958
+#: src/ui/widgets.rs:3964
 msgid "Paste"
 msgstr "Klistra in"
 
-#: src/ui/widgets.rs:3975
+#: src/ui/widgets.rs:3981
 msgid "Select all"
 msgstr "Markera allt"
 
@@ -1292,33 +1280,33 @@ msgstr "Markera allt"
 msgid "Search"
 msgstr "Sök"
 
-#: src/ui/widgets.rs:4133
+#: src/ui/widgets.rs:4139
 msgid "Clear"
 msgstr "Rensa"
 
 #. Translators: {name} is replaced by the author's name, shown as a link.
-#: src/ui/widgets.rs:4163
+#: src/ui/widgets.rs:4169
 #, rust-format
 msgid "Built with love by {name}"
 msgstr "Byggd med kärlek av {name}"
 
-#: src/ui/widgets.rs:4299
+#: src/ui/widgets.rs:4305
 msgid "Host"
 msgstr "Värd"
 
-#: src/ui/widgets.rs:4316
+#: src/ui/widgets.rs:4322
 msgid "Port"
 msgstr "Port"
 
-#: src/ui/widgets.rs:4334
+#: src/ui/widgets.rs:4340
 msgid "Username"
 msgstr "Användarnamn"
 
-#: src/ui/widgets.rs:4345
+#: src/ui/widgets.rs:4351
 msgid "Password"
 msgstr "Lösenord"
 
-#: src/ui/widgets.rs:4363
+#: src/ui/widgets.rs:4369
 msgid ""
 "Proxy login applies to Web requests. Local playback uses this proxy only "
 "without a login."
@@ -1326,7 +1314,7 @@ msgstr ""
 "Proxyinloggningen gäller webbförfrågningar. Lokal uppspelning använder bara "
 "proxyn om ingen inloggning anges."
 
-#: src/ui/widgets.rs:4367
+#: src/ui/widgets.rs:4373
 msgid ""
 "Spotify hostnames are resolved by the proxy. Local playback connects "
 "directly."
@@ -2545,18 +2533,6 @@ msgid ""
 msgstr ""
 "Fyll programfönstret i stället för att gå till macOS-systemets helskärm."
 
-#: src/ui/settings.rs:1895
-msgid "Spicy Lyrics API key"
-msgstr "API-nyckel för Spicy Lyrics"
-
-#: src/ui/settings.rs:1898
-msgid ""
-"Word-synced lyrics token. Without one, community catalogues, Spotify and "
-"LRCLIB answer."
-msgstr ""
-"Token för ordsynkade låttexter. Utan en svarar gemenskapens kataloger, "
-"Spotify och LRCLIB."
-
 #: src/ui/settings.rs:1909
 msgid ""
 "Play the song's Canvas behind the lyrics, in the Now Playing column, and in "
@@ -2564,27 +2540,6 @@ msgid ""
 msgstr ""
 "Spela låtens Canvas bakom låttexten, i kolumnen Spelas nu och i helskärm. "
 "Spårets ID skickas till Spicy Lyrics Canvas-tjänst."
-
-#: src/ui/settings.rs:2155
-msgid "API key"
-msgstr "API-nyckel"
-
-#: src/ui/settings.rs:2167
-msgid "Developers"
-msgstr "Utvecklare"
-
-#: src/ui/settings.rs:2182
-msgid "Spicy Lyrics"
-msgstr "Spicy Lyrics"
-
-#: src/ui/settings.rs:2190
-msgid ""
-"Provides word-synced lyrics with rich timing. When no key is set or a track "
-"is not found, Spotifast automatically falls back to Spotify and LRCLIB."
-msgstr ""
-"Ger ordsynkade låttexter med detaljerad timing. Om ingen nyckel är angiven "
-"eller ett spår inte hittas faller Spotifast automatiskt tillbaka på Spotify "
-"och LRCLIB."
 
 #: src/ui/settings.rs:2202
 msgid "Proxy"
@@ -4032,7 +3987,7 @@ msgid_plural "{count} songs will be added."
 msgstr[0] "{count} låt läggs till."
 msgstr[1] "{count} låtar läggs till."
 
-#: src/ui/dialogs.rs:416
+#: src/ui/sidebar.rs:1275 src/ui/dialogs.rs:416
 msgid "Create"
 msgstr "Skapa"
 
@@ -5162,6 +5117,38 @@ msgstr "Låt"
 msgid "Full screen with lyrics"
 msgstr "Helskärm med låttext"
 
+#: src/ui/sidebar.rs:382
+msgid "Recents"
+msgstr "Senaste"
+
+#: src/ui/sidebar.rs:1274
+msgid "Your Library"
+msgstr "Ditt bibliotek"
+
+#: src/ui/sidebar.rs:1294
+msgid "Restore library width"
+msgstr "Återställ bibliotekets bredd"
+
+#: src/ui/sidebar.rs:1296
+msgid "Expand library"
+msgstr "Expandera biblioteket"
+
+#: src/ui/sidebar.rs:1394
+msgid "Previous filters"
+msgstr "Föregående filter"
+
+#: src/ui/sidebar.rs:1401
+msgid "More filters"
+msgstr "Fler filter"
+
+#: src/ui/lyrics/mod.rs:169
+msgid "No lyrics for this song yet"
+msgstr "Ingen låttext ännu för den här låten"
+
+#: src/ui/lyrics/mod.rs:170
+msgid "Spicy Lyrics community syncs are unavailable here."
+msgstr "Synkade texter från Spicy Lyrics-communityn är inte tillgängliga här."
+
 #~ msgid "Timing and window"
 #~ msgstr "Timing och fönster"
 
@@ -5682,3 +5669,34 @@ msgstr "Helskärm med låttext"
 
 #~ msgid "Reduce lyrics motion"
 #~ msgstr "Minska låttextrörelse"
+
+#~ msgid "Library"
+#~ msgstr "Bibliotek"
+
+#~ msgid "Spicy Lyrics API key"
+#~ msgstr "API-nyckel för Spicy Lyrics"
+
+#~ msgid ""
+#~ "Word-synced lyrics token. Without one, community catalogues, Spotify and "
+#~ "LRCLIB answer."
+#~ msgstr ""
+#~ "Token för ordsynkade låttexter. Utan en svarar gemenskapens kataloger, "
+#~ "Spotify och LRCLIB."
+
+#~ msgid "API key"
+#~ msgstr "API-nyckel"
+
+#~ msgid "Developers"
+#~ msgstr "Utvecklare"
+
+#~ msgid "Spicy Lyrics"
+#~ msgstr "Spicy Lyrics"
+
+#~ msgid ""
+#~ "Provides word-synced lyrics with rich timing. When no key is set or a "
+#~ "track is not found, Spotifast automatically falls back to Spotify and "
+#~ "LRCLIB."
+#~ msgstr ""
+#~ "Ger ordsynkade låttexter med detaljerad timing. Om ingen nyckel är "
+#~ "angiven eller ett spår inte hittas faller Spotifast automatiskt tillbaka "
+#~ "på Spotify och LRCLIB."

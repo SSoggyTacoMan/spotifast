@@ -166,8 +166,8 @@ fn missing(app: &mut App, ui: &mut egui::Ui, why: Missing) {
                 ui,
                 &palette,
                 Icon::Mic,
-                &gettext(locale, "No lyrics"),
-                &gettext(locale, "No lyrics found for this track."),
+                &gettext(locale, "No lyrics for this song yet"),
+                &gettext(locale, "Spicy Lyrics community syncs are unavailable here."),
             );
             // As Spicy's notice offers: find the song on Spotify.
             if let Some(item) = app.now_playing_item()
@@ -281,7 +281,11 @@ fn lyrics_view(app: &mut App, ui: &mut egui::Ui, rect: Rect, id: &str, look: sta
         hud::frame(ui.ctx(), started.elapsed());
         hud::paint(ui, rect);
     }
-    if app.settings.lyrics_show_credits
+    if (app.settings.lyrics_show_credits
+        || lyrics
+            .attribution
+            .as_ref()
+            .is_some_and(|credit| credit.requires_credit()))
         && let Some(footer) = shown.footer
         && footer.top() < rect.bottom()
     {

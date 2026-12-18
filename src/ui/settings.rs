@@ -1892,13 +1892,6 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
             ),
         ),
         RowText::new(
-            gettext(locale, "Spicy Lyrics API key"),
-            gettext(
-                locale,
-                "Word-synced lyrics token. Without one, community catalogues, Spotify and LRCLIB answer.",
-            ),
-        ),
-        RowText::new(
             gettext(locale, "Line spacing"),
             gettext(locale, "Gap between lines as a percentage of the default."),
         ),
@@ -1977,7 +1970,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
                 &palette,
                 &needle,
                 &lyrics_title,
-                &lyrics_rows[22],
+                &lyrics_rows[21],
                 |ui| {
                     let mut spacing = app.settings.lyrics_line_spacing.clamp(50, 200);
                     let changed = setting_slider(
@@ -2001,7 +1994,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
                 &palette,
                 &needle,
                 &lyrics_title,
-                &lyrics_rows[23],
+                &lyrics_rows[22],
                 |settings| &mut settings.lyrics_canvas,
             );
             lyrics_switch_row(
@@ -2010,7 +2003,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
                 &palette,
                 &needle,
                 &lyrics_title,
-                &lyrics_rows[24],
+                &lyrics_rows[23],
                 |settings| &mut settings.lyrics_milkdrop,
             );
             let switches: [(usize, LyricsField); 2] = [
@@ -2129,72 +2122,6 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
                 &lyrics_title,
                 &lyrics_rows[20],
                 |settings| &mut settings.lyrics_windowed_fullscreen,
-            );
-            filtered_row_sized(
-                ui,
-                &palette,
-                &needle,
-                &lyrics_title,
-                &lyrics_rows[21],
-                300.0,
-                |ui| {
-                    ui.horizontal(|ui| {
-                        ui.spacing_mut().item_spacing.x = 6.0;
-                        let response = Frame::new()
-                            .fill(palette.surface)
-                            .corner_radius(CornerRadius::same(6))
-                            .inner_margin(Margin::symmetric(10, 6))
-                            .show(ui, |ui| {
-                                widgets::text_edit(
-                                    ui,
-                                    app.locale,
-                                    egui::TextEdit::singleline(&mut app.settings.spicy_lyrics_key)
-                                        .id(egui::Id::unique("spicy-lyrics-api-key"))
-                                        .password(true)
-                                        .hint_text(
-                                            egui::RichText::new(gettext(locale, "API key"))
-                                                .color(palette.dim),
-                                        )
-                                        .font(theme::regular(13.0))
-                                        .frame(egui::Frame::NONE)
-                                        .desired_width(140.0),
-                                )
-                            })
-                            .inner;
-                        if response.changed() {
-                            app.mark_settings_dirty();
-                        }
-                        if theme::pill_button(ui, &palette, &gettext(locale, "Developers"), false)
-                            .clicked()
-                        {
-                            app.actions.push(Action::OpenUrl(
-                                "https://developers.spicylyrics.org".into(),
-                            ));
-                        }
-                        let info_btn = theme::soft_button(ui, &palette, None, "?", false);
-                        egui::Popup::menu(&info_btn)
-                            .frame(widgets::menu_frame(&palette).inner_margin(Margin::same(12)))
-                            .close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside)
-                            .show(|ui| {
-                                ui.set_width(260.0);
-                                theme::text(
-                                    ui,
-                                    gettext(locale, "Spicy Lyrics"),
-                                    theme::bold(14.0),
-                                    palette.text,
-                                );
-                                ui.add_space(4.0);
-                                ui.label(
-                                    egui::RichText::new(gettext(
-                                        locale,
-                                        "Provides word-synced lyrics with rich timing. When no key is set or a track is not found, Spotifast automatically falls back to Spotify and LRCLIB.",
-                                    ))
-                                    .font(theme::regular(12.5))
-                                    .color(palette.secondary),
-                                );
-                            });
-                    });
-                },
             );
         });
     }

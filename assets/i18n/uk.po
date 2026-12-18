@@ -67,70 +67,66 @@ msgstr "Власний локальний порядок"
 msgid "Spotify custom order"
 msgstr "Власний порядок Spotify"
 
-#: src/ui/sidebar.rs:672
+#: src/ui/sidebar.rs:714
 msgid "Open Your Library"
 msgstr "Відкрити бібліотеку"
 
-#: src/ui/sidebar.rs:680 src/ui/sidebar.rs:1277
+#: src/ui/sidebar.rs:722 src/ui/sidebar.rs:1276
 msgid "Create a playlist"
 msgstr "Створити плейліст"
 
-#: src/ui/sidebar.rs:1025
+#: src/ui/sidebar.rs:1067
 msgid "Folder"
 msgstr "Папка"
 
 #. Translators: {owner} is the name of the playlist's owner.
-#: src/ui/sidebar.rs:1205 src/ui/search.rs:245
+#: src/ui/sidebar.rs:1247 src/ui/search.rs:245
 #, rust-format
 msgid "Playlist • {owner}"
 msgstr "Плейліст • {owner}"
 
-#: src/ui/sidebar.rs:1250
+#: src/ui/sidebar.rs:1285
 msgid "Collapse to cover rail"
 msgstr "Згорнути до панелі обкладинок"
 
-#: src/ui/sidebar.rs:1262
+#: src/ui/sidebar.rs:1481
 msgid "Show as list"
 msgstr "Показати списком"
 
-#: src/ui/sidebar.rs:1264
+#: src/ui/sidebar.rs:1483
 msgid "Show as grid"
 msgstr "Показати сіткою"
 
-#: src/ui/sidebar.rs:1293
+#: src/ui/sidebar.rs:1467
 msgid "Search Your Library"
 msgstr "Пошук у бібліотеці"
-
-#: src/ui/sidebar.rs:1309
-msgid "Library"
-msgstr "Бібліотека"
 
 #: src/ui/sidebar.rs:1329 src/app.rs:10879 src/model.rs:811
 #: src/ui/search.rs:681
 msgid "Playlists"
 msgstr "Плейлісти"
 
-#: src/ui/sidebar.rs:1330 src/model.rs:810 src/model.rs:964
+#: src/ui/sidebar.rs:1360 src/model.rs:810 src/model.rs:964
 #: src/ui/library.rs:17 src/ui/search.rs:609
 msgid "Albums"
 msgstr "Альбоми"
 
-#: src/ui/sidebar.rs:1331 src/model.rs:809 src/ui/library.rs:22
+#: src/ui/sidebar.rs:1361 src/model.rs:809 src/ui/library.rs:22
 #: src/ui/search.rs:542
 msgid "Artists"
 msgstr "Виконавці"
 
-#: src/ui/sidebar.rs:1332 src/model.rs:812 src/ui/library.rs:27
+#: src/ui/sidebar.rs:1359 src/model.rs:812 src/ui/library.rs:27
 #: src/ui/search.rs:731
 msgid "Podcasts"
 msgstr "Подкасти"
 
 #. Translators: Library filter for playlists created by the signed-in user.
-#: src/ui/sidebar.rs:1345
+#: src/ui/sidebar.rs:1373
 msgid "By You"
 msgstr "Створені вами"
 
-#: src/ui/sidebar.rs:1368
+#: src/ui/sidebar.rs:1504
 msgid "Search in Your Library"
 msgstr "Шукати в бібліотеці"
 
@@ -142,7 +138,7 @@ msgid "Artist"
 msgstr "Виконавець"
 
 #. Translators: {publisher} is the podcast's publisher.
-#: src/ui/sidebar.rs:1507 src/ui/search.rs:270
+#: src/ui/sidebar.rs:1643 src/ui/search.rs:270
 #, rust-format
 msgid "Podcast • {publisher}"
 msgstr "Подкаст • {publisher}"
@@ -151,11 +147,11 @@ msgstr "Подкаст • {publisher}"
 msgid "Nothing here yet."
 msgstr "Тут поки нічого немає."
 
-#: src/ui/sidebar.rs:1566
+#: src/ui/sidebar.rs:1702
 msgid "No matches."
 msgstr "Нічого не знайдено."
 
-#: src/ui/sidebar.rs:2206
+#: src/ui/sidebar.rs:2347
 msgid "Sort by recently played"
 msgstr "Сортувати за нещодавно прослуханими"
 
@@ -168,11 +164,11 @@ msgstr "Сортувати за нещодавно прослуханими"
 msgid "Play"
 msgstr "Відтворити"
 
-#: src/ui/sidebar.rs:2243
+#: src/ui/sidebar.rs:2384
 msgid "Unpin"
 msgstr "Відкріпити"
 
-#: src/ui/sidebar.rs:2245
+#: src/ui/sidebar.rs:2386
 msgid "Pin to top"
 msgstr "Закріпити вгорі"
 
@@ -502,14 +498,6 @@ msgstr "Спробувати ще раз"
 #: src/ui/lyrics/mod.rs:156 src/ui/widgets.rs:1781
 msgid "Copy details"
 msgstr "Копіювати дані"
-
-#: src/ui/lyrics/mod.rs:169
-msgid "No lyrics"
-msgstr "Немає тексту"
-
-#: src/ui/lyrics/mod.rs:170
-msgid "No lyrics found for this track."
-msgstr "Текст для цього треку не знайдено."
 
 #: src/ui/lyrics/mod.rs:177 src/ui/widgets.rs:1811 src/ui/widgets.rs:1923
 #: src/ui/prerelease.rs:271
@@ -1109,7 +1097,7 @@ msgstr ""
 msgid "Back to the current line"
 msgstr "Повернутися до поточного рядка"
 
-#: src/lyrics/spicy.rs:38
+#: src/lyrics/spicy.rs:21
 msgid "Lyrics from your files"
 msgstr "Текст із ваших файлів"
 
@@ -1283,19 +1271,19 @@ msgstr[2] "{name} + ще {count}"
 msgid "Network connection error. Check your connection."
 msgstr "Помилка мережевого підключення. Перевірте з’єднання."
 
-#: src/ui/widgets.rs:3948
+#: src/ui/widgets.rs:3954
 msgid "Cut"
 msgstr "Вирізати"
 
-#: src/ui/widgets.rs:3953 src/ui/widgets.rs:4448
+#: src/ui/widgets.rs:3959 src/ui/widgets.rs:4454
 msgid "Copy"
 msgstr "Копіювати"
 
-#: src/ui/widgets.rs:3958
+#: src/ui/widgets.rs:3964
 msgid "Paste"
 msgstr "Вставити"
 
-#: src/ui/widgets.rs:3975
+#: src/ui/widgets.rs:3981
 msgid "Select all"
 msgstr "Виділити все"
 
@@ -1303,33 +1291,33 @@ msgstr "Виділити все"
 msgid "Search"
 msgstr "Пошук"
 
-#: src/ui/widgets.rs:4133
+#: src/ui/widgets.rs:4139
 msgid "Clear"
 msgstr "Очистити"
 
 #. Translators: {name} is replaced by the author's name, shown as a link.
-#: src/ui/widgets.rs:4163
+#: src/ui/widgets.rs:4169
 #, rust-format
 msgid "Built with love by {name}"
 msgstr "Створено з любов’ю: {name}"
 
-#: src/ui/widgets.rs:4299
+#: src/ui/widgets.rs:4305
 msgid "Host"
 msgstr "Хост"
 
-#: src/ui/widgets.rs:4316
+#: src/ui/widgets.rs:4322
 msgid "Port"
 msgstr "Порт"
 
-#: src/ui/widgets.rs:4334
+#: src/ui/widgets.rs:4340
 msgid "Username"
 msgstr "Ім’я користувача"
 
-#: src/ui/widgets.rs:4345
+#: src/ui/widgets.rs:4351
 msgid "Password"
 msgstr "Пароль"
 
-#: src/ui/widgets.rs:4363
+#: src/ui/widgets.rs:4369
 msgid ""
 "Proxy login applies to Web requests. Local playback uses this proxy only "
 "without a login."
@@ -1337,7 +1325,7 @@ msgstr ""
 "Облікові дані проксі застосовуються до вебзапитів. Локальне відтворення "
 "використовує цей проксі, лише якщо облікові дані не вказано."
 
-#: src/ui/widgets.rs:4367
+#: src/ui/widgets.rs:4373
 msgid ""
 "Spotify hostnames are resolved by the proxy. Local playback connects "
 "directly."
@@ -2577,18 +2565,6 @@ msgid ""
 msgstr ""
 "Заповнювати вікно застосунку замість системного повноекранного режиму macOS."
 
-#: src/ui/settings.rs:1895
-msgid "Spicy Lyrics API key"
-msgstr "Ключ API Spicy Lyrics"
-
-#: src/ui/settings.rs:1898
-msgid ""
-"Word-synced lyrics token. Without one, community catalogues, Spotify and "
-"LRCLIB answer."
-msgstr ""
-"Токен для текстів із синхронізацією за словами. Без нього відповідають "
-"каталоги спільноти, Spotify та LRCLIB."
-
 #: src/ui/settings.rs:1909
 msgid ""
 "Play the song's Canvas behind the lyrics, in the Now Playing column, and in "
@@ -2596,27 +2572,6 @@ msgid ""
 msgstr ""
 "Відтворювати Canvas пісні за текстом, у колонці «Відтворюється» та в "
 "повноекранному режимі. ID треку надсилається до сервісу Canvas Spicy Lyrics."
-
-#: src/ui/settings.rs:2155
-msgid "API key"
-msgstr "Ключ API"
-
-#: src/ui/settings.rs:2167
-msgid "Developers"
-msgstr "Розробники"
-
-#: src/ui/settings.rs:2182
-msgid "Spicy Lyrics"
-msgstr "Spicy Lyrics"
-
-#: src/ui/settings.rs:2190
-msgid ""
-"Provides word-synced lyrics with rich timing. When no key is set or a track "
-"is not found, Spotifast automatically falls back to Spotify and LRCLIB."
-msgstr ""
-"Надає тексти із синхронізацією за словами й точною розміткою. Якщо ключ не "
-"задано або трек не знайдено, Spotifast автоматично використовує Spotify та "
-"LRCLIB."
 
 #: src/ui/settings.rs:2202
 msgid "Proxy"
@@ -4088,7 +4043,7 @@ msgstr[0] "Буде додано {count} пісню."
 msgstr[1] "Буде додано {count} пісні."
 msgstr[2] "Буде додано {count} пісень."
 
-#: src/ui/dialogs.rs:416
+#: src/ui/sidebar.rs:1275 src/ui/dialogs.rs:416
 msgid "Create"
 msgstr "Створити"
 
@@ -5228,6 +5183,38 @@ msgstr "Пісня"
 msgid "Full screen with lyrics"
 msgstr "На весь екран з текстом пісні"
 
+#: src/ui/sidebar.rs:382
+msgid "Recents"
+msgstr "Нещодавні"
+
+#: src/ui/sidebar.rs:1274
+msgid "Your Library"
+msgstr "Моя бібліотека"
+
+#: src/ui/sidebar.rs:1294
+msgid "Restore library width"
+msgstr "Відновити ширину бібліотеки"
+
+#: src/ui/sidebar.rs:1296
+msgid "Expand library"
+msgstr "Розгорнути бібліотеку"
+
+#: src/ui/sidebar.rs:1394
+msgid "Previous filters"
+msgstr "Попередні фільтри"
+
+#: src/ui/sidebar.rs:1401
+msgid "More filters"
+msgstr "Інші фільтри"
+
+#: src/ui/lyrics/mod.rs:169
+msgid "No lyrics for this song yet"
+msgstr "Тексту цієї пісні ще немає"
+
+#: src/ui/lyrics/mod.rs:170
+msgid "Spicy Lyrics community syncs are unavailable here."
+msgstr "Синхронізації спільноти Spicy Lyrics тут недоступні."
+
 #~ msgid "Timing and window"
 #~ msgstr "Синхронізація та вікно"
 
@@ -5745,3 +5732,34 @@ msgstr "На весь екран з текстом пісні"
 
 #~ msgid "Spotify does not let apps remove one queued song."
 #~ msgstr "Spotify не дозволяє застосункам видаляти з черги окрему пісню."
+
+#~ msgid "Library"
+#~ msgstr "Бібліотека"
+
+#~ msgid "Spicy Lyrics API key"
+#~ msgstr "Ключ API Spicy Lyrics"
+
+#~ msgid ""
+#~ "Word-synced lyrics token. Without one, community catalogues, Spotify and "
+#~ "LRCLIB answer."
+#~ msgstr ""
+#~ "Токен для текстів із синхронізацією за словами. Без нього відповідають "
+#~ "каталоги спільноти, Spotify та LRCLIB."
+
+#~ msgid "API key"
+#~ msgstr "Ключ API"
+
+#~ msgid "Developers"
+#~ msgstr "Розробники"
+
+#~ msgid "Spicy Lyrics"
+#~ msgstr "Spicy Lyrics"
+
+#~ msgid ""
+#~ "Provides word-synced lyrics with rich timing. When no key is set or a "
+#~ "track is not found, Spotifast automatically falls back to Spotify and "
+#~ "LRCLIB."
+#~ msgstr ""
+#~ "Надає тексти із синхронізацією за словами й точною розміткою. Якщо ключ "
+#~ "не задано або трек не знайдено, Spotifast автоматично використовує "
+#~ "Spotify та LRCLIB."

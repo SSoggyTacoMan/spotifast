@@ -729,9 +729,6 @@ pub struct Settings {
     /// the Spicy Lyrics Mobile renderer get its defaults once.
     #[serde(default)]
     pub lyrics_defaults: u8,
-    /// Developer key for the Spicy Lyrics API.
-    #[serde(default, skip_serializing_if = "String::is_empty")]
-    pub spicy_lyrics_key: String,
     /// The MilkDrop window's size in logical points, when not full-screen.
     pub milkdrop_size: [f32; 2],
     /// Which proxy to use. Older files without this field stay on `system`.
@@ -764,11 +761,10 @@ pub struct Settings {
 impl std::fmt::Debug for Settings {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         // Serialization already omits the password and old combined URL.
-        // Keep the proxy username and Spicy Lyrics key out of diagnostics as well.
+        // Keep the proxy username out of diagnostics as well.
         let mut preferences = serde_json::to_value(self).map_err(|_| std::fmt::Error)?;
         if let Some(fields) = preferences.as_object_mut() {
             fields.remove("proxy_username");
-            fields.remove("spicy_lyrics_key");
         }
         f.debug_struct("Settings")
             .field("preferences", &preferences)
@@ -905,7 +901,6 @@ impl Default for Settings {
             now_playing_lyrics_card: true,
             now_playing_hide_empty_card: false,
             lyrics_defaults: LYRICS_DEFAULTS,
-            spicy_lyrics_key: String::new(),
             milkdrop_size: crate::milkdrop::DEFAULT_SIZE,
             proxy_mode: ProxyMode::System,
             proxy: String::new(),
@@ -995,7 +990,7 @@ impl Settings {
 
     /// Resets every lyrics look and behaviour setting to the Spicy Lyrics
     /// defaults, as the lyrics settings window's reset button does. The
-    /// panel's width, the per-song offsets and the API key stay.
+    /// panel's width and the per-song offsets stay.
     pub fn reset_lyrics_to_defaults(&mut self) {
         let fresh = Self::default();
         self.lyrics_font_size = fresh.lyrics_font_size;
@@ -1681,7 +1676,7 @@ mod tests {
     }
 
     /// The settings window's reset puts every lyrics look and behaviour back
-    /// to Spicy's defaults, and keeps the panel width and the API key.
+    /// to Spicy's defaults, and keeps the panel width.
     #[test]
     fn resetting_lyrics_restores_the_spicy_defaults() {
         let mut settings: Settings = serde_json::from_str(
@@ -1696,7 +1691,6 @@ mod tests {
         assert_eq!(settings.lyrics_syllable_merge, fresh.lyrics_syllable_merge);
         assert_eq!(settings.lyrics_defaults, super::LYRICS_DEFAULTS);
         assert_eq!(settings.lyrics_width, 420.0, "the panel width stays");
-        assert_eq!(settings.spicy_lyrics_key, "key", "the API key stays");
     }
 
     /// A file from before the quick lyrics switches keeps today's
@@ -2250,33 +2244,29 @@ mod tests {
         let settings = Settings {
             proxy_username: "private-proxy-user".into(),
             proxy_password: "private-proxy-password".into(),
-            spicy_lyrics_key: "private-spicy-token".into(),
             ..Default::default()
         };
         let debug = format!("{settings:?}");
         assert!(!debug.contains("private-proxy-user"));
         assert!(!debug.contains("private-proxy-password"));
-        assert!(!debug.contains("private-spicy-token"));
     }
 
     #[test]
-    fn spicy_lyrics_key_and_background_pop_round_trip() {
-        let default_settings = Settings::default();
-        assert!(!default_settings.lyrics_background_pop);
-        assert!(default_settings.spicy_lyrics_key.is_empty());
-        let default_json = serde_json::to_string(&default_settings).unwrap();
-        assert!(!default_json.contains("spicy_lyrics_key"));
-
-        let settings = Settings {
-            lyrics_background_pop: true,
-            spicy_lyrics_key: "my-secret-key-123".into(),
-            ..Default::default()
-        };
-        let json = serde_json::to_string(&settings).unwrap();
-        assert!(json.contains("my-secret-key-123"));
-        let restored: Settings = serde_json::from_str(&json).unwrap();
-        assert!(restored.lyrics_background_pop);
-        assert_eq!(restored.spicy_lyrics_key, "my-secret-key-123");
+    fn legacy_spicy_keys_are_ignored_and_dropped_on_save() {
+        assert!(!Settings::default().lyrics_background_pop);
+        for key in ["sl_pk_example", "sl_sk_example"] {
+            let settings: Settings = serde_json::from_value(serde_json::json!({
+                "lyrics_background_pop": true,
+                "spicy_lyrics_key": key,
+            }))
+            .unwrap();
+            assert!(!format!("{settings:?}").contains(key));
+            let json = serde_json::to_string(&settings).unwrap();
+            assert!(!json.contains("spicy_lyrics_key"));
+            assert!(!json.contains(key));
+            let restored: Settings = serde_json::from_str(&json).unwrap();
+            assert!(restored.lyrics_background_pop);
+        }
     }
 
     #[test]

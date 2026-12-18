@@ -66,70 +66,66 @@ msgstr "ローカルのカスタム順"
 msgid "Spotify custom order"
 msgstr "Spotifyのカスタム順"
 
-#: src/ui/sidebar.rs:672
+#: src/ui/sidebar.rs:714
 msgid "Open Your Library"
 msgstr "マイライブラリを開く"
 
-#: src/ui/sidebar.rs:680 src/ui/sidebar.rs:1277
+#: src/ui/sidebar.rs:722 src/ui/sidebar.rs:1276
 msgid "Create a playlist"
 msgstr "プレイリストを作成"
 
-#: src/ui/sidebar.rs:1025
+#: src/ui/sidebar.rs:1067
 msgid "Folder"
 msgstr "フォルダ"
 
 #. Translators: {owner} is the name of the playlist's owner.
-#: src/ui/sidebar.rs:1205 src/ui/search.rs:245
+#: src/ui/sidebar.rs:1247 src/ui/search.rs:245
 #, rust-format
 msgid "Playlist • {owner}"
 msgstr "プレイリスト • {owner}"
 
-#: src/ui/sidebar.rs:1250
+#: src/ui/sidebar.rs:1285
 msgid "Collapse to cover rail"
 msgstr "カバーレールに折りたたむ"
 
-#: src/ui/sidebar.rs:1262
+#: src/ui/sidebar.rs:1481
 msgid "Show as list"
 msgstr "リスト表示"
 
-#: src/ui/sidebar.rs:1264
+#: src/ui/sidebar.rs:1483
 msgid "Show as grid"
 msgstr "グリッド表示"
 
-#: src/ui/sidebar.rs:1293
+#: src/ui/sidebar.rs:1467
 msgid "Search Your Library"
 msgstr "ライブラリを検索"
-
-#: src/ui/sidebar.rs:1309
-msgid "Library"
-msgstr "ライブラリ"
 
 #: src/ui/sidebar.rs:1329 src/app.rs:10879 src/model.rs:811
 #: src/ui/search.rs:681
 msgid "Playlists"
 msgstr "プレイリスト"
 
-#: src/ui/sidebar.rs:1330 src/model.rs:810 src/model.rs:964
+#: src/ui/sidebar.rs:1360 src/model.rs:810 src/model.rs:964
 #: src/ui/library.rs:17 src/ui/search.rs:609
 msgid "Albums"
 msgstr "アルバム"
 
-#: src/ui/sidebar.rs:1331 src/model.rs:809 src/ui/library.rs:22
+#: src/ui/sidebar.rs:1361 src/model.rs:809 src/ui/library.rs:22
 #: src/ui/search.rs:542
 msgid "Artists"
 msgstr "アーティスト"
 
-#: src/ui/sidebar.rs:1332 src/model.rs:812 src/ui/library.rs:27
+#: src/ui/sidebar.rs:1359 src/model.rs:812 src/ui/library.rs:27
 #: src/ui/search.rs:731
 msgid "Podcasts"
 msgstr "ポッドキャスト"
 
 #. Translators: Library filter for playlists created by the signed-in user.
-#: src/ui/sidebar.rs:1345
+#: src/ui/sidebar.rs:1373
 msgid "By You"
 msgstr "あなたが作成"
 
-#: src/ui/sidebar.rs:1368
+#: src/ui/sidebar.rs:1504
 msgid "Search in Your Library"
 msgstr "ライブラリ内を検索"
 
@@ -141,7 +137,7 @@ msgid "Artist"
 msgstr "アーティスト"
 
 #. Translators: {publisher} is the podcast's publisher.
-#: src/ui/sidebar.rs:1507 src/ui/search.rs:270
+#: src/ui/sidebar.rs:1643 src/ui/search.rs:270
 #, rust-format
 msgid "Podcast • {publisher}"
 msgstr "ポッドキャスト • {publisher}"
@@ -150,11 +146,11 @@ msgstr "ポッドキャスト • {publisher}"
 msgid "Nothing here yet."
 msgstr "まだ何もありません。"
 
-#: src/ui/sidebar.rs:1566
+#: src/ui/sidebar.rs:1702
 msgid "No matches."
 msgstr "一致する項目はありません。"
 
-#: src/ui/sidebar.rs:2206
+#: src/ui/sidebar.rs:2347
 msgid "Sort by recently played"
 msgstr "最近再生した順に並べ替え"
 
@@ -167,11 +163,11 @@ msgstr "最近再生した順に並べ替え"
 msgid "Play"
 msgstr "再生"
 
-#: src/ui/sidebar.rs:2243
+#: src/ui/sidebar.rs:2384
 msgid "Unpin"
 msgstr "固定を解除"
 
-#: src/ui/sidebar.rs:2245
+#: src/ui/sidebar.rs:2386
 msgid "Pin to top"
 msgstr "上部に固定"
 
@@ -493,14 +489,6 @@ msgstr "もう一度試す"
 #: src/ui/lyrics/mod.rs:156 src/ui/widgets.rs:1781
 msgid "Copy details"
 msgstr "詳細をコピー"
-
-#: src/ui/lyrics/mod.rs:169
-msgid "No lyrics"
-msgstr "歌詞はありません"
-
-#: src/ui/lyrics/mod.rs:170
-msgid "No lyrics found for this track."
-msgstr "この曲の歌詞は見つかりませんでした。"
 
 #: src/ui/lyrics/mod.rs:177 src/ui/widgets.rs:1811 src/ui/widgets.rs:1923
 #: src/ui/prerelease.rs:271
@@ -1094,7 +1082,7 @@ msgstr ""
 msgid "Back to the current line"
 msgstr "現在の行に戻る"
 
-#: src/lyrics/spicy.rs:38
+#: src/lyrics/spicy.rs:21
 msgid "Lyrics from your files"
 msgstr "あなたのファイルの歌詞"
 
@@ -1266,19 +1254,19 @@ msgstr[0] "{name} ほか{count}件"
 msgid "Network connection error. Check your connection."
 msgstr "ネットワーク接続エラーです。接続を確認してください。"
 
-#: src/ui/widgets.rs:3948
+#: src/ui/widgets.rs:3954
 msgid "Cut"
 msgstr "切り取り"
 
-#: src/ui/widgets.rs:3953 src/ui/widgets.rs:4448
+#: src/ui/widgets.rs:3959 src/ui/widgets.rs:4454
 msgid "Copy"
 msgstr "コピー"
 
-#: src/ui/widgets.rs:3958
+#: src/ui/widgets.rs:3964
 msgid "Paste"
 msgstr "貼り付け"
 
-#: src/ui/widgets.rs:3975
+#: src/ui/widgets.rs:3981
 msgid "Select all"
 msgstr "すべて選択"
 
@@ -1286,33 +1274,33 @@ msgstr "すべて選択"
 msgid "Search"
 msgstr "検索"
 
-#: src/ui/widgets.rs:4133
+#: src/ui/widgets.rs:4139
 msgid "Clear"
 msgstr "クリア"
 
 #. Translators: {name} is replaced by the author's name, shown as a link.
-#: src/ui/widgets.rs:4163
+#: src/ui/widgets.rs:4169
 #, rust-format
 msgid "Built with love by {name}"
 msgstr "{name}が心を込めて制作"
 
-#: src/ui/widgets.rs:4299
+#: src/ui/widgets.rs:4305
 msgid "Host"
 msgstr "ホスト"
 
-#: src/ui/widgets.rs:4316
+#: src/ui/widgets.rs:4322
 msgid "Port"
 msgstr "ポート"
 
-#: src/ui/widgets.rs:4334
+#: src/ui/widgets.rs:4340
 msgid "Username"
 msgstr "ユーザー名"
 
-#: src/ui/widgets.rs:4345
+#: src/ui/widgets.rs:4351
 msgid "Password"
 msgstr "パスワード"
 
-#: src/ui/widgets.rs:4363
+#: src/ui/widgets.rs:4369
 msgid ""
 "Proxy login applies to Web requests. Local playback uses this proxy only "
 "without a login."
@@ -1320,7 +1308,7 @@ msgstr ""
 "プロキシのログイン情報はWebリクエストに適用されます。ローカル再生では、ログイ"
 "ン情報がない場合のみこのプロキシを使用します。"
 
-#: src/ui/widgets.rs:4367
+#: src/ui/widgets.rs:4373
 msgid ""
 "Spotify hostnames are resolved by the proxy. Local playback connects "
 "directly."
@@ -2549,18 +2537,6 @@ msgstr ""
 "macOS のシステム全画面表示に切り替えず、アプリのウインドウいっぱいに表示しま"
 "す。"
 
-#: src/ui/settings.rs:1895
-msgid "Spicy Lyrics API key"
-msgstr "Spicy Lyrics API キー"
-
-#: src/ui/settings.rs:1898
-msgid ""
-"Word-synced lyrics token. Without one, community catalogues, Spotify and "
-"LRCLIB answer."
-msgstr ""
-"単語同期歌詞のトークン。ない場合は、コミュニティのカタログ、Spotify、LRCLIB "
-"が応答します。"
-
 #: src/ui/settings.rs:1909
 msgid ""
 "Play the song's Canvas behind the lyrics, in the Now Playing column, and in "
@@ -2568,26 +2544,6 @@ msgid ""
 msgstr ""
 "曲の Canvas を歌詞の背後、再生中カラム、全画面表示で再生します。トラック ID "
 "は Spicy Lyrics の Canvas サービスに送信されます。"
-
-#: src/ui/settings.rs:2155
-msgid "API key"
-msgstr "API キー"
-
-#: src/ui/settings.rs:2167
-msgid "Developers"
-msgstr "開発者"
-
-#: src/ui/settings.rs:2182
-msgid "Spicy Lyrics"
-msgstr "Spicy Lyrics"
-
-#: src/ui/settings.rs:2190
-msgid ""
-"Provides word-synced lyrics with rich timing. When no key is set or a track "
-"is not found, Spotifast automatically falls back to Spotify and LRCLIB."
-msgstr ""
-"詳細なタイミング付きの単語同期歌詞を提供します。キーが設定されていないか曲が"
-"見つからない場合、Spotifast は自動的に Spotify と LRCLIB に切り替えます。"
 
 #: src/ui/settings.rs:2202
 msgid "Proxy"
@@ -4044,7 +4000,7 @@ msgid "{count} song will be added."
 msgid_plural "{count} songs will be added."
 msgstr[0] "{count}曲が追加されます。"
 
-#: src/ui/dialogs.rs:416
+#: src/ui/sidebar.rs:1275 src/ui/dialogs.rs:416
 msgid "Create"
 msgstr "作成"
 
@@ -5177,6 +5133,38 @@ msgstr "曲"
 msgid "Full screen with lyrics"
 msgstr "歌詞付きで全画面表示"
 
+#: src/ui/sidebar.rs:382
+msgid "Recents"
+msgstr "最近再生した項目"
+
+#: src/ui/sidebar.rs:1274
+msgid "Your Library"
+msgstr "マイライブラリ"
+
+#: src/ui/sidebar.rs:1294
+msgid "Restore library width"
+msgstr "ライブラリの幅を元に戻す"
+
+#: src/ui/sidebar.rs:1296
+msgid "Expand library"
+msgstr "ライブラリを広げる"
+
+#: src/ui/sidebar.rs:1394
+msgid "Previous filters"
+msgstr "前のフィルター"
+
+#: src/ui/sidebar.rs:1401
+msgid "More filters"
+msgstr "その他のフィルター"
+
+#: src/ui/lyrics/mod.rs:169
+msgid "No lyrics for this song yet"
+msgstr "この曲にはまだ歌詞がありません"
+
+#: src/ui/lyrics/mod.rs:170
+msgid "Spicy Lyrics community syncs are unavailable here."
+msgstr "ここでは Spicy Lyrics コミュニティの同期歌詞を利用できません。"
+
 #~ msgid "Timing and window"
 #~ msgstr "タイミングとウインドウ"
 
@@ -5700,3 +5688,34 @@ msgstr "歌詞付きで全画面表示"
 
 #~ msgid "Reduce lyrics motion"
 #~ msgstr "歌詞の動きを減らす"
+
+#~ msgid "Library"
+#~ msgstr "ライブラリ"
+
+#~ msgid "Spicy Lyrics API key"
+#~ msgstr "Spicy Lyrics API キー"
+
+#~ msgid ""
+#~ "Word-synced lyrics token. Without one, community catalogues, Spotify and "
+#~ "LRCLIB answer."
+#~ msgstr ""
+#~ "単語同期歌詞のトークン。ない場合は、コミュニティのカタログ、Spotify、"
+#~ "LRCLIB が応答します。"
+
+#~ msgid "API key"
+#~ msgstr "API キー"
+
+#~ msgid "Developers"
+#~ msgstr "開発者"
+
+#~ msgid "Spicy Lyrics"
+#~ msgstr "Spicy Lyrics"
+
+#~ msgid ""
+#~ "Provides word-synced lyrics with rich timing. When no key is set or a "
+#~ "track is not found, Spotifast automatically falls back to Spotify and "
+#~ "LRCLIB."
+#~ msgstr ""
+#~ "詳細なタイミング付きの単語同期歌詞を提供します。キーが設定されていないか曲"
+#~ "が見つからない場合、Spotifast は自動的に Spotify と LRCLIB に切り替えま"
+#~ "す。"

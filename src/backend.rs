@@ -1035,14 +1035,10 @@ pub enum Command {
 pub struct LyricsRequest {
     /// The track the answer is for, so a stale one is ignored.
     pub uri: String,
-    /// Spotify's track id, when there is one. Spicy Lyrics looks tracks up
-    /// by id; other sync sources use the query.
-    pub track_id: Option<String>,
     pub query: crate::lyrics::Query,
     /// The local file a `spotify:local:` track plays from, whose own
     /// lyrics come before LRCLIB's.
     pub local_file: Option<std::path::PathBuf>,
-    pub spicy_lyrics_key: Option<String>,
 }
 
 pub enum Event {
@@ -5002,8 +4998,7 @@ impl Worker {
         tokio::spawn(async move {
             // A local file's own words go first and win outright when synced:
             // no remote source is asked for a track whose own tags carry a
-            // sync. Otherwise the chain is Spicy Lyrics, if a key is set,
-            // then the community TTML catalogues, Spotify's transcription
+            // sync. Otherwise try the community TTML catalogues, Spotify's transcription
             // and, for everything else, a signed-out session included,
             // LRCLIB. Among the remote sources the most finely timed answer
             // wins rather than the first synced one: a catalogue with words
@@ -5019,24 +5014,7 @@ impl Worker {
             };
             let mut best = BestLyrics::default();
             best.offer(own);
-            let own_synced = best.timing() >= LyricsTiming::Lines;
-            if !own_synced
-                && let (Some(id), Ok(client)) = (request.track_id.as_deref(), http.as_ref())
-            {
-                best.offer(
-                    crate::lyrics::fetch_spicy(
-                        client,
-                        &cache_dir,
-                        id,
-                        request.spicy_lyrics_key.as_deref(),
-                    )
-                    .await
-                    .ok()
-                    .flatten(),
-                );
-            }
-            if !own_synced
-                && best.timing() < LyricsTiming::Words
+            if best.timing() < LyricsTiming::Lines
                 && let Ok(client) = http.as_ref()
             {
                 remote_lyrics(client, &cache_dir, &request.query, &mut best).await;

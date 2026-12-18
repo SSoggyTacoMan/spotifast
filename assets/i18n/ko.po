@@ -66,70 +66,66 @@ msgstr "로컬 사용자 지정 순서"
 msgid "Spotify custom order"
 msgstr "Spotify 사용자 지정 순서"
 
-#: src/ui/sidebar.rs:672
+#: src/ui/sidebar.rs:714
 msgid "Open Your Library"
 msgstr "내 라이브러리 열기"
 
-#: src/ui/sidebar.rs:680 src/ui/sidebar.rs:1277
+#: src/ui/sidebar.rs:722 src/ui/sidebar.rs:1276
 msgid "Create a playlist"
 msgstr "플레이리스트 만들기"
 
-#: src/ui/sidebar.rs:1025
+#: src/ui/sidebar.rs:1067
 msgid "Folder"
 msgstr "폴더"
 
 #. Translators: {owner} is the name of the playlist's owner.
-#: src/ui/sidebar.rs:1205 src/ui/search.rs:245
+#: src/ui/sidebar.rs:1247 src/ui/search.rs:245
 #, rust-format
 msgid "Playlist • {owner}"
 msgstr "플레이리스트 • {owner}"
 
-#: src/ui/sidebar.rs:1250
+#: src/ui/sidebar.rs:1285
 msgid "Collapse to cover rail"
 msgstr "커버 레일로 접기"
 
-#: src/ui/sidebar.rs:1262
+#: src/ui/sidebar.rs:1481
 msgid "Show as list"
 msgstr "목록으로 보기"
 
-#: src/ui/sidebar.rs:1264
+#: src/ui/sidebar.rs:1483
 msgid "Show as grid"
 msgstr "그리드로 보기"
 
-#: src/ui/sidebar.rs:1293
+#: src/ui/sidebar.rs:1467
 msgid "Search Your Library"
 msgstr "내 라이브러리 검색"
-
-#: src/ui/sidebar.rs:1309
-msgid "Library"
-msgstr "라이브러리"
 
 #: src/ui/sidebar.rs:1329 src/app.rs:10879 src/model.rs:811
 #: src/ui/search.rs:681
 msgid "Playlists"
 msgstr "플레이리스트"
 
-#: src/ui/sidebar.rs:1330 src/model.rs:810 src/model.rs:964
+#: src/ui/sidebar.rs:1360 src/model.rs:810 src/model.rs:964
 #: src/ui/library.rs:17 src/ui/search.rs:609
 msgid "Albums"
 msgstr "앨범"
 
-#: src/ui/sidebar.rs:1331 src/model.rs:809 src/ui/library.rs:22
+#: src/ui/sidebar.rs:1361 src/model.rs:809 src/ui/library.rs:22
 #: src/ui/search.rs:542
 msgid "Artists"
 msgstr "아티스트"
 
-#: src/ui/sidebar.rs:1332 src/model.rs:812 src/ui/library.rs:27
+#: src/ui/sidebar.rs:1359 src/model.rs:812 src/ui/library.rs:27
 #: src/ui/search.rs:731
 msgid "Podcasts"
 msgstr "팟캐스트"
 
 #. Translators: Library filter for playlists created by the signed-in user.
-#: src/ui/sidebar.rs:1345
+#: src/ui/sidebar.rs:1373
 msgid "By You"
 msgstr "내가 만든 항목"
 
-#: src/ui/sidebar.rs:1368
+#: src/ui/sidebar.rs:1504
 msgid "Search in Your Library"
 msgstr "내 라이브러리에서 검색"
 
@@ -141,7 +137,7 @@ msgid "Artist"
 msgstr "아티스트"
 
 #. Translators: {publisher} is the podcast's publisher.
-#: src/ui/sidebar.rs:1507 src/ui/search.rs:270
+#: src/ui/sidebar.rs:1643 src/ui/search.rs:270
 #, rust-format
 msgid "Podcast • {publisher}"
 msgstr "팟캐스트 • {publisher}"
@@ -150,11 +146,11 @@ msgstr "팟캐스트 • {publisher}"
 msgid "Nothing here yet."
 msgstr "아직 아무것도 없습니다."
 
-#: src/ui/sidebar.rs:1566
+#: src/ui/sidebar.rs:1702
 msgid "No matches."
 msgstr "일치하는 항목이 없습니다."
 
-#: src/ui/sidebar.rs:2206
+#: src/ui/sidebar.rs:2347
 msgid "Sort by recently played"
 msgstr "최근 재생순으로 정렬"
 
@@ -167,11 +163,11 @@ msgstr "최근 재생순으로 정렬"
 msgid "Play"
 msgstr "재생"
 
-#: src/ui/sidebar.rs:2243
+#: src/ui/sidebar.rs:2384
 msgid "Unpin"
 msgstr "고정 해제"
 
-#: src/ui/sidebar.rs:2245
+#: src/ui/sidebar.rs:2386
 msgid "Pin to top"
 msgstr "맨 위에 고정"
 
@@ -493,14 +489,6 @@ msgstr "다시 시도"
 #: src/ui/lyrics/mod.rs:156 src/ui/widgets.rs:1781
 msgid "Copy details"
 msgstr "세부 정보 복사"
-
-#: src/ui/lyrics/mod.rs:169
-msgid "No lyrics"
-msgstr "가사 없음"
-
-#: src/ui/lyrics/mod.rs:170
-msgid "No lyrics found for this track."
-msgstr "이 트랙의 가사를 찾을 수 없습니다."
 
 #: src/ui/lyrics/mod.rs:177 src/ui/widgets.rs:1811 src/ui/widgets.rs:1923
 #: src/ui/prerelease.rs:271
@@ -1089,7 +1077,7 @@ msgstr ""
 msgid "Back to the current line"
 msgstr "현재 줄로 돌아가기"
 
-#: src/lyrics/spicy.rs:38
+#: src/lyrics/spicy.rs:21
 msgid "Lyrics from your files"
 msgstr "가사 제공: 내 파일"
 
@@ -1261,19 +1249,19 @@ msgstr[0] "{name} 외 {count}곡"
 msgid "Network connection error. Check your connection."
 msgstr "네트워크 연결 오류입니다. 연결 상태를 확인하세요."
 
-#: src/ui/widgets.rs:3948
+#: src/ui/widgets.rs:3954
 msgid "Cut"
 msgstr "잘라내기"
 
-#: src/ui/widgets.rs:3953 src/ui/widgets.rs:4448
+#: src/ui/widgets.rs:3959 src/ui/widgets.rs:4454
 msgid "Copy"
 msgstr "복사"
 
-#: src/ui/widgets.rs:3958
+#: src/ui/widgets.rs:3964
 msgid "Paste"
 msgstr "붙여넣기"
 
-#: src/ui/widgets.rs:3975
+#: src/ui/widgets.rs:3981
 msgid "Select all"
 msgstr "모두 선택"
 
@@ -1281,33 +1269,33 @@ msgstr "모두 선택"
 msgid "Search"
 msgstr "검색"
 
-#: src/ui/widgets.rs:4133
+#: src/ui/widgets.rs:4139
 msgid "Clear"
 msgstr "지우기"
 
 #. Translators: {name} is replaced by the author's name, shown as a link.
-#: src/ui/widgets.rs:4163
+#: src/ui/widgets.rs:4169
 #, rust-format
 msgid "Built with love by {name}"
 msgstr "{name}이(가) 정성껏 만들었습니다"
 
-#: src/ui/widgets.rs:4299
+#: src/ui/widgets.rs:4305
 msgid "Host"
 msgstr "호스트"
 
-#: src/ui/widgets.rs:4316
+#: src/ui/widgets.rs:4322
 msgid "Port"
 msgstr "포트"
 
-#: src/ui/widgets.rs:4334
+#: src/ui/widgets.rs:4340
 msgid "Username"
 msgstr "사용자 이름"
 
-#: src/ui/widgets.rs:4345
+#: src/ui/widgets.rs:4351
 msgid "Password"
 msgstr "비밀번호"
 
-#: src/ui/widgets.rs:4363
+#: src/ui/widgets.rs:4369
 msgid ""
 "Proxy login applies to Web requests. Local playback uses this proxy only "
 "without a login."
@@ -1315,7 +1303,7 @@ msgstr ""
 "프록시 로그인은 웹 요청에 적용됩니다. 로컬 재생은 로그인이 없을 때만 이 프록"
 "시를 사용합니다."
 
-#: src/ui/widgets.rs:4367
+#: src/ui/widgets.rs:4373
 msgid ""
 "Spotify hostnames are resolved by the proxy. Local playback connects "
 "directly."
@@ -2518,18 +2506,6 @@ msgid ""
 "Fill the application window instead of entering macOS system full screen."
 msgstr "macOS 시스템 전체 화면으로 전환하지 않고 앱 창을 가득 채웁니다."
 
-#: src/ui/settings.rs:1895
-msgid "Spicy Lyrics API key"
-msgstr "Spicy Lyrics API 키"
-
-#: src/ui/settings.rs:1898
-msgid ""
-"Word-synced lyrics token. Without one, community catalogues, Spotify and "
-"LRCLIB answer."
-msgstr ""
-"단어 단위 동기화 가사 토큰입니다. 없으면 커뮤니티 카탈로그, Spotify, LRCLIB"
-"가 응답합니다."
-
 #: src/ui/settings.rs:1909
 msgid ""
 "Play the song's Canvas behind the lyrics, in the Now Playing column, and in "
@@ -2537,26 +2513,6 @@ msgid ""
 msgstr ""
 "곡의 Canvas를 가사 뒤, 지금 재생 중 열, 전체 화면에서 재생합니다. 트랙 ID가 "
 "Spicy Lyrics의 Canvas 서비스로 전송됩니다."
-
-#: src/ui/settings.rs:2155
-msgid "API key"
-msgstr "API 키"
-
-#: src/ui/settings.rs:2167
-msgid "Developers"
-msgstr "개발자"
-
-#: src/ui/settings.rs:2182
-msgid "Spicy Lyrics"
-msgstr "Spicy Lyrics"
-
-#: src/ui/settings.rs:2190
-msgid ""
-"Provides word-synced lyrics with rich timing. When no key is set or a track "
-"is not found, Spotifast automatically falls back to Spotify and LRCLIB."
-msgstr ""
-"세밀한 타이밍의 단어 단위 동기화 가사를 제공합니다. 키가 없거나 트랙을 찾지 "
-"못하면 Spotifast가 자동으로 Spotify와 LRCLIB을 사용합니다."
 
 #: src/ui/settings.rs:2202
 msgid "Proxy"
@@ -3994,7 +3950,7 @@ msgid "{count} song will be added."
 msgid_plural "{count} songs will be added."
 msgstr[0] "{count}곡이 추가됩니다."
 
-#: src/ui/dialogs.rs:416
+#: src/ui/sidebar.rs:1275 src/ui/dialogs.rs:416
 msgid "Create"
 msgstr "만들기"
 
@@ -5109,6 +5065,38 @@ msgstr "곡"
 msgid "Full screen with lyrics"
 msgstr "가사와 함께 전체 화면"
 
+#: src/ui/sidebar.rs:382
+msgid "Recents"
+msgstr "최근 재생"
+
+#: src/ui/sidebar.rs:1274
+msgid "Your Library"
+msgstr "내 라이브러리"
+
+#: src/ui/sidebar.rs:1294
+msgid "Restore library width"
+msgstr "라이브러리 너비 복원"
+
+#: src/ui/sidebar.rs:1296
+msgid "Expand library"
+msgstr "라이브러리 펼치기"
+
+#: src/ui/sidebar.rs:1394
+msgid "Previous filters"
+msgstr "이전 필터"
+
+#: src/ui/sidebar.rs:1401
+msgid "More filters"
+msgstr "필터 더 보기"
+
+#: src/ui/lyrics/mod.rs:169
+msgid "No lyrics for this song yet"
+msgstr "아직 이 곡의 가사가 없습니다"
+
+#: src/ui/lyrics/mod.rs:170
+msgid "Spicy Lyrics community syncs are unavailable here."
+msgstr "여기서는 Spicy Lyrics 커뮤니티의 동기화 가사를 사용할 수 없습니다."
+
 #~ msgid "Timing and window"
 #~ msgstr "타이밍 및 창"
 
@@ -5601,3 +5589,33 @@ msgstr "가사와 함께 전체 화면"
 
 #~ msgid "PulseAudio also covers PipeWire. Rodio talks to ALSA directly."
 #~ msgstr "PulseAudio는 PipeWire도 지원합니다. Rodio는 ALSA와 직접 통신합니다."
+
+#~ msgid "Library"
+#~ msgstr "라이브러리"
+
+#~ msgid "Spicy Lyrics API key"
+#~ msgstr "Spicy Lyrics API 키"
+
+#~ msgid ""
+#~ "Word-synced lyrics token. Without one, community catalogues, Spotify and "
+#~ "LRCLIB answer."
+#~ msgstr ""
+#~ "단어 단위 동기화 가사 토큰입니다. 없으면 커뮤니티 카탈로그, Spotify, "
+#~ "LRCLIB가 응답합니다."
+
+#~ msgid "API key"
+#~ msgstr "API 키"
+
+#~ msgid "Developers"
+#~ msgstr "개발자"
+
+#~ msgid "Spicy Lyrics"
+#~ msgstr "Spicy Lyrics"
+
+#~ msgid ""
+#~ "Provides word-synced lyrics with rich timing. When no key is set or a "
+#~ "track is not found, Spotifast automatically falls back to Spotify and "
+#~ "LRCLIB."
+#~ msgstr ""
+#~ "세밀한 타이밍의 단어 단위 동기화 가사를 제공합니다. 키가 없거나 트랙을 찾"
+#~ "지 못하면 Spotifast가 자동으로 Spotify와 LRCLIB을 사용합니다."

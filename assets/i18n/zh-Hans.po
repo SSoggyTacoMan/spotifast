@@ -66,70 +66,66 @@ msgstr "本地自定义顺序"
 msgid "Spotify custom order"
 msgstr "Spotify 自定义顺序"
 
-#: src/ui/sidebar.rs:672
+#: src/ui/sidebar.rs:714
 msgid "Open Your Library"
 msgstr "打开音乐库"
 
-#: src/ui/sidebar.rs:680 src/ui/sidebar.rs:1277
+#: src/ui/sidebar.rs:722 src/ui/sidebar.rs:1276
 msgid "Create a playlist"
 msgstr "创建歌单"
 
-#: src/ui/sidebar.rs:1025
+#: src/ui/sidebar.rs:1067
 msgid "Folder"
 msgstr "文件夹"
 
 #. Translators: {owner} is the name of the playlist's owner.
-#: src/ui/sidebar.rs:1205 src/ui/search.rs:245
+#: src/ui/sidebar.rs:1247 src/ui/search.rs:245
 #, rust-format
 msgid "Playlist • {owner}"
 msgstr "歌单 • {owner}"
 
-#: src/ui/sidebar.rs:1250
+#: src/ui/sidebar.rs:1285
 msgid "Collapse to cover rail"
 msgstr "折叠为封面栏"
 
-#: src/ui/sidebar.rs:1262
+#: src/ui/sidebar.rs:1481
 msgid "Show as list"
 msgstr "显示为列表"
 
-#: src/ui/sidebar.rs:1264
+#: src/ui/sidebar.rs:1483
 msgid "Show as grid"
 msgstr "显示为网格"
 
-#: src/ui/sidebar.rs:1293
+#: src/ui/sidebar.rs:1467
 msgid "Search Your Library"
 msgstr "搜索音乐库"
-
-#: src/ui/sidebar.rs:1309
-msgid "Library"
-msgstr "音乐库"
 
 #: src/ui/sidebar.rs:1329 src/app.rs:10879 src/model.rs:811
 #: src/ui/search.rs:681
 msgid "Playlists"
 msgstr "歌单"
 
-#: src/ui/sidebar.rs:1330 src/model.rs:810 src/model.rs:964
+#: src/ui/sidebar.rs:1360 src/model.rs:810 src/model.rs:964
 #: src/ui/library.rs:17 src/ui/search.rs:609
 msgid "Albums"
 msgstr "专辑"
 
-#: src/ui/sidebar.rs:1331 src/model.rs:809 src/ui/library.rs:22
+#: src/ui/sidebar.rs:1361 src/model.rs:809 src/ui/library.rs:22
 #: src/ui/search.rs:542
 msgid "Artists"
 msgstr "艺人"
 
-#: src/ui/sidebar.rs:1332 src/model.rs:812 src/ui/library.rs:27
+#: src/ui/sidebar.rs:1359 src/model.rs:812 src/ui/library.rs:27
 #: src/ui/search.rs:731
 msgid "Podcasts"
 msgstr "播客"
 
 #. Translators: Library filter for playlists created by the signed-in user.
-#: src/ui/sidebar.rs:1345
+#: src/ui/sidebar.rs:1373
 msgid "By You"
 msgstr "由你创建"
 
-#: src/ui/sidebar.rs:1368
+#: src/ui/sidebar.rs:1504
 msgid "Search in Your Library"
 msgstr "在音乐库中搜索"
 
@@ -141,7 +137,7 @@ msgid "Artist"
 msgstr "艺人"
 
 #. Translators: {publisher} is the podcast's publisher.
-#: src/ui/sidebar.rs:1507 src/ui/search.rs:270
+#: src/ui/sidebar.rs:1643 src/ui/search.rs:270
 #, rust-format
 msgid "Podcast • {publisher}"
 msgstr "播客 • {publisher}"
@@ -150,11 +146,11 @@ msgstr "播客 • {publisher}"
 msgid "Nothing here yet."
 msgstr "这里还没有内容。"
 
-#: src/ui/sidebar.rs:1566
+#: src/ui/sidebar.rs:1702
 msgid "No matches."
 msgstr "没有匹配项。"
 
-#: src/ui/sidebar.rs:2206
+#: src/ui/sidebar.rs:2347
 msgid "Sort by recently played"
 msgstr "按最近播放排序"
 
@@ -167,11 +163,11 @@ msgstr "按最近播放排序"
 msgid "Play"
 msgstr "播放"
 
-#: src/ui/sidebar.rs:2243
+#: src/ui/sidebar.rs:2384
 msgid "Unpin"
 msgstr "取消置顶"
 
-#: src/ui/sidebar.rs:2245
+#: src/ui/sidebar.rs:2386
 msgid "Pin to top"
 msgstr "置顶"
 
@@ -493,14 +489,6 @@ msgstr "再试一次"
 #: src/ui/lyrics/mod.rs:156 src/ui/widgets.rs:1781
 msgid "Copy details"
 msgstr "复制详情"
-
-#: src/ui/lyrics/mod.rs:169
-msgid "No lyrics"
-msgstr "暂无歌词"
-
-#: src/ui/lyrics/mod.rs:170
-msgid "No lyrics found for this track."
-msgstr "未找到这首歌的歌词。"
 
 #: src/ui/lyrics/mod.rs:177 src/ui/widgets.rs:1811 src/ui/widgets.rs:1923
 #: src/ui/prerelease.rs:271
@@ -1082,7 +1070,7 @@ msgstr "全屏时，以播放队列代替歌词。遇到下一首有歌词的歌
 msgid "Back to the current line"
 msgstr "返回当前行"
 
-#: src/lyrics/spicy.rs:38
+#: src/lyrics/spicy.rs:21
 msgid "Lyrics from your files"
 msgstr "来自你的文件的歌词"
 
@@ -1254,19 +1242,19 @@ msgstr[0] "{name} 及另外 {count} 项"
 msgid "Network connection error. Check your connection."
 msgstr "网络连接错误。请检查连接。"
 
-#: src/ui/widgets.rs:3948
+#: src/ui/widgets.rs:3954
 msgid "Cut"
 msgstr "剪切"
 
-#: src/ui/widgets.rs:3953 src/ui/widgets.rs:4448
+#: src/ui/widgets.rs:3959 src/ui/widgets.rs:4454
 msgid "Copy"
 msgstr "复制"
 
-#: src/ui/widgets.rs:3958
+#: src/ui/widgets.rs:3964
 msgid "Paste"
 msgstr "粘贴"
 
-#: src/ui/widgets.rs:3975
+#: src/ui/widgets.rs:3981
 msgid "Select all"
 msgstr "全选"
 
@@ -1274,39 +1262,39 @@ msgstr "全选"
 msgid "Search"
 msgstr "搜索"
 
-#: src/ui/widgets.rs:4133
+#: src/ui/widgets.rs:4139
 msgid "Clear"
 msgstr "清除"
 
 #. Translators: {name} is replaced by the author's name, shown as a link.
-#: src/ui/widgets.rs:4163
+#: src/ui/widgets.rs:4169
 #, rust-format
 msgid "Built with love by {name}"
 msgstr "由 {name} 用心打造"
 
-#: src/ui/widgets.rs:4299
+#: src/ui/widgets.rs:4305
 msgid "Host"
 msgstr "主机"
 
-#: src/ui/widgets.rs:4316
+#: src/ui/widgets.rs:4322
 msgid "Port"
 msgstr "端口"
 
-#: src/ui/widgets.rs:4334
+#: src/ui/widgets.rs:4340
 msgid "Username"
 msgstr "用户名"
 
-#: src/ui/widgets.rs:4345
+#: src/ui/widgets.rs:4351
 msgid "Password"
 msgstr "密码"
 
-#: src/ui/widgets.rs:4363
+#: src/ui/widgets.rs:4369
 msgid ""
 "Proxy login applies to Web requests. Local playback uses this proxy only "
 "without a login."
 msgstr "代理登录信息仅用于 Web 请求。本地播放仅在不需要登录时使用此代理。"
 
-#: src/ui/widgets.rs:4367
+#: src/ui/widgets.rs:4373
 msgid ""
 "Spotify hostnames are resolved by the proxy. Local playback connects "
 "directly."
@@ -2472,16 +2460,6 @@ msgid ""
 "Fill the application window instead of entering macOS system full screen."
 msgstr "填满应用窗口，而不是进入 macOS 系统全屏。"
 
-#: src/ui/settings.rs:1895
-msgid "Spicy Lyrics API key"
-msgstr "Spicy Lyrics API 密钥"
-
-#: src/ui/settings.rs:1898
-msgid ""
-"Word-synced lyrics token. Without one, community catalogues, Spotify and "
-"LRCLIB answer."
-msgstr "逐字同步歌词令牌。没有令牌时，由社区歌词库、Spotify 和 LRCLIB 提供。"
-
 #: src/ui/settings.rs:1909
 msgid ""
 "Play the song's Canvas behind the lyrics, in the Now Playing column, and in "
@@ -2489,26 +2467,6 @@ msgid ""
 msgstr ""
 "在歌词后方、“正在播放”栏和全屏中播放歌曲的 Canvas。曲目 ID 会发送到 Spicy "
 "Lyrics 的 Canvas 服务。"
-
-#: src/ui/settings.rs:2155
-msgid "API key"
-msgstr "API 密钥"
-
-#: src/ui/settings.rs:2167
-msgid "Developers"
-msgstr "开发者"
-
-#: src/ui/settings.rs:2182
-msgid "Spicy Lyrics"
-msgstr "Spicy Lyrics"
-
-#: src/ui/settings.rs:2190
-msgid ""
-"Provides word-synced lyrics with rich timing. When no key is set or a track "
-"is not found, Spotifast automatically falls back to Spotify and LRCLIB."
-msgstr ""
-"提供带有精细时间信息的逐字同步歌词。未设置密钥或找不到曲目时，Spotifast 会自"
-"动改用 Spotify 和 LRCLIB。"
 
 #: src/ui/settings.rs:2202
 msgid "Proxy"
@@ -3896,7 +3854,7 @@ msgid "{count} song will be added."
 msgid_plural "{count} songs will be added."
 msgstr[0] "将添加 {count} 首歌曲。"
 
-#: src/ui/dialogs.rs:416
+#: src/ui/sidebar.rs:1275 src/ui/dialogs.rs:416
 msgid "Create"
 msgstr "创建"
 
@@ -4999,6 +4957,38 @@ msgstr "歌曲"
 msgid "Full screen with lyrics"
 msgstr "带歌词全屏"
 
+#: src/ui/sidebar.rs:382
+msgid "Recents"
+msgstr "最近播放"
+
+#: src/ui/sidebar.rs:1274
+msgid "Your Library"
+msgstr "你的音乐库"
+
+#: src/ui/sidebar.rs:1294
+msgid "Restore library width"
+msgstr "恢复音乐库宽度"
+
+#: src/ui/sidebar.rs:1296
+msgid "Expand library"
+msgstr "展开音乐库"
+
+#: src/ui/sidebar.rs:1394
+msgid "Previous filters"
+msgstr "上一个筛选条件"
+
+#: src/ui/sidebar.rs:1401
+msgid "More filters"
+msgstr "更多筛选条件"
+
+#: src/ui/lyrics/mod.rs:169
+msgid "No lyrics for this song yet"
+msgstr "这首歌还没有歌词"
+
+#: src/ui/lyrics/mod.rs:170
+msgid "Spicy Lyrics community syncs are unavailable here."
+msgstr "这里暂不支持 Spicy Lyrics 社区的同步歌词。"
+
 #~ msgid "Timing and window"
 #~ msgstr "时间与窗口"
 
@@ -5476,3 +5466,32 @@ msgstr "带歌词全屏"
 
 #~ msgid "Reduce lyrics motion"
 #~ msgstr "减少歌词动画"
+
+#~ msgid "Library"
+#~ msgstr "音乐库"
+
+#~ msgid "Spicy Lyrics API key"
+#~ msgstr "Spicy Lyrics API 密钥"
+
+#~ msgid ""
+#~ "Word-synced lyrics token. Without one, community catalogues, Spotify and "
+#~ "LRCLIB answer."
+#~ msgstr ""
+#~ "逐字同步歌词令牌。没有令牌时，由社区歌词库、Spotify 和 LRCLIB 提供。"
+
+#~ msgid "API key"
+#~ msgstr "API 密钥"
+
+#~ msgid "Developers"
+#~ msgstr "开发者"
+
+#~ msgid "Spicy Lyrics"
+#~ msgstr "Spicy Lyrics"
+
+#~ msgid ""
+#~ "Provides word-synced lyrics with rich timing. When no key is set or a "
+#~ "track is not found, Spotifast automatically falls back to Spotify and "
+#~ "LRCLIB."
+#~ msgstr ""
+#~ "提供带有精细时间信息的逐字同步歌词。未设置密钥或找不到曲目时，Spotifast 会"
+#~ "自动改用 Spotify 和 LRCLIB。"

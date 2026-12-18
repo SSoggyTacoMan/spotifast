@@ -66,70 +66,66 @@ msgstr "Ordem personalizada local"
 msgid "Spotify custom order"
 msgstr "Ordem personalizada do Spotify"
 
-#: src/ui/sidebar.rs:672
+#: src/ui/sidebar.rs:714
 msgid "Open Your Library"
 msgstr "Abrir A tua biblioteca"
 
-#: src/ui/sidebar.rs:680 src/ui/sidebar.rs:1277
+#: src/ui/sidebar.rs:722 src/ui/sidebar.rs:1276
 msgid "Create a playlist"
 msgstr "Criar playlist"
 
-#: src/ui/sidebar.rs:1025
+#: src/ui/sidebar.rs:1067
 msgid "Folder"
 msgstr "Pasta"
 
 #. Translators: {owner} is the name of the playlist's owner.
-#: src/ui/sidebar.rs:1205 src/ui/search.rs:245
+#: src/ui/sidebar.rs:1247 src/ui/search.rs:245
 #, rust-format
 msgid "Playlist • {owner}"
 msgstr "Playlist • {owner}"
 
-#: src/ui/sidebar.rs:1250
+#: src/ui/sidebar.rs:1285
 msgid "Collapse to cover rail"
 msgstr "Recolher para a barra de capas"
 
-#: src/ui/sidebar.rs:1262
+#: src/ui/sidebar.rs:1481
 msgid "Show as list"
 msgstr "Mostrar como lista"
 
-#: src/ui/sidebar.rs:1264
+#: src/ui/sidebar.rs:1483
 msgid "Show as grid"
 msgstr "Mostrar como grelha"
 
-#: src/ui/sidebar.rs:1293
+#: src/ui/sidebar.rs:1467
 msgid "Search Your Library"
 msgstr "Pesquisar na biblioteca"
-
-#: src/ui/sidebar.rs:1309
-msgid "Library"
-msgstr "Biblioteca"
 
 #: src/ui/sidebar.rs:1329 src/app.rs:10879 src/model.rs:811
 #: src/ui/search.rs:681
 msgid "Playlists"
 msgstr "Playlists"
 
-#: src/ui/sidebar.rs:1330 src/model.rs:810 src/model.rs:964
+#: src/ui/sidebar.rs:1360 src/model.rs:810 src/model.rs:964
 #: src/ui/library.rs:17 src/ui/search.rs:609
 msgid "Albums"
 msgstr "Álbuns"
 
-#: src/ui/sidebar.rs:1331 src/model.rs:809 src/ui/library.rs:22
+#: src/ui/sidebar.rs:1361 src/model.rs:809 src/ui/library.rs:22
 #: src/ui/search.rs:542
 msgid "Artists"
 msgstr "Artistas"
 
-#: src/ui/sidebar.rs:1332 src/model.rs:812 src/ui/library.rs:27
+#: src/ui/sidebar.rs:1359 src/model.rs:812 src/ui/library.rs:27
 #: src/ui/search.rs:731
 msgid "Podcasts"
 msgstr "Podcasts"
 
 #. Translators: Library filter for playlists created by the signed-in user.
-#: src/ui/sidebar.rs:1345
+#: src/ui/sidebar.rs:1373
 msgid "By You"
 msgstr "Por ti"
 
-#: src/ui/sidebar.rs:1368
+#: src/ui/sidebar.rs:1504
 msgid "Search in Your Library"
 msgstr "Pesquisar na tua biblioteca"
 
@@ -141,7 +137,7 @@ msgid "Artist"
 msgstr "Artista"
 
 #. Translators: {publisher} is the podcast's publisher.
-#: src/ui/sidebar.rs:1507 src/ui/search.rs:270
+#: src/ui/sidebar.rs:1643 src/ui/search.rs:270
 #, rust-format
 msgid "Podcast • {publisher}"
 msgstr "Podcast • {publisher}"
@@ -150,11 +146,11 @@ msgstr "Podcast • {publisher}"
 msgid "Nothing here yet."
 msgstr "Ainda não há nada aqui."
 
-#: src/ui/sidebar.rs:1566
+#: src/ui/sidebar.rs:1702
 msgid "No matches."
 msgstr "Sem resultados."
 
-#: src/ui/sidebar.rs:2206
+#: src/ui/sidebar.rs:2347
 msgid "Sort by recently played"
 msgstr "Ordenar por reproduzidos recentemente"
 
@@ -167,11 +163,11 @@ msgstr "Ordenar por reproduzidos recentemente"
 msgid "Play"
 msgstr "Reproduzir"
 
-#: src/ui/sidebar.rs:2243
+#: src/ui/sidebar.rs:2384
 msgid "Unpin"
 msgstr "Desafixar"
 
-#: src/ui/sidebar.rs:2245
+#: src/ui/sidebar.rs:2386
 msgid "Pin to top"
 msgstr "Fixar no topo"
 
@@ -499,14 +495,6 @@ msgstr "Tentar novamente"
 #: src/ui/lyrics/mod.rs:156 src/ui/widgets.rs:1781
 msgid "Copy details"
 msgstr "Copiar detalhes"
-
-#: src/ui/lyrics/mod.rs:169
-msgid "No lyrics"
-msgstr "Sem letra"
-
-#: src/ui/lyrics/mod.rs:170
-msgid "No lyrics found for this track."
-msgstr "Não foi encontrada letra para esta música."
 
 #: src/ui/lyrics/mod.rs:177 src/ui/widgets.rs:1811 src/ui/widgets.rs:1923
 #: src/ui/prerelease.rs:271
@@ -1112,7 +1100,7 @@ msgstr ""
 msgid "Back to the current line"
 msgstr "Voltar à linha atual"
 
-#: src/lyrics/spicy.rs:38
+#: src/lyrics/spicy.rs:21
 msgid "Lyrics from your files"
 msgstr "Letra dos seus ficheiros"
 
@@ -1285,19 +1273,19 @@ msgstr[1] "{name} + mais {count}"
 msgid "Network connection error. Check your connection."
 msgstr "Erro de ligação à rede. Verifica a ligação."
 
-#: src/ui/widgets.rs:3948
+#: src/ui/widgets.rs:3954
 msgid "Cut"
 msgstr "Cortar"
 
-#: src/ui/widgets.rs:3953 src/ui/widgets.rs:4448
+#: src/ui/widgets.rs:3959 src/ui/widgets.rs:4454
 msgid "Copy"
 msgstr "Copiar"
 
-#: src/ui/widgets.rs:3958
+#: src/ui/widgets.rs:3964
 msgid "Paste"
 msgstr "Colar"
 
-#: src/ui/widgets.rs:3975
+#: src/ui/widgets.rs:3981
 msgid "Select all"
 msgstr "Selecionar tudo"
 
@@ -1305,33 +1293,33 @@ msgstr "Selecionar tudo"
 msgid "Search"
 msgstr "Pesquisar"
 
-#: src/ui/widgets.rs:4133
+#: src/ui/widgets.rs:4139
 msgid "Clear"
 msgstr "Limpar"
 
 #. Translators: {name} is replaced by the author's name, shown as a link.
-#: src/ui/widgets.rs:4163
+#: src/ui/widgets.rs:4169
 #, rust-format
 msgid "Built with love by {name}"
 msgstr "Feito com amor por {name}"
 
-#: src/ui/widgets.rs:4299
+#: src/ui/widgets.rs:4305
 msgid "Host"
 msgstr "Host"
 
-#: src/ui/widgets.rs:4316
+#: src/ui/widgets.rs:4322
 msgid "Port"
 msgstr "Porta"
 
-#: src/ui/widgets.rs:4334
+#: src/ui/widgets.rs:4340
 msgid "Username"
 msgstr "Nome de utilizador"
 
-#: src/ui/widgets.rs:4345
+#: src/ui/widgets.rs:4351
 msgid "Password"
 msgstr "Palavra-passe"
 
-#: src/ui/widgets.rs:4363
+#: src/ui/widgets.rs:4369
 msgid ""
 "Proxy login applies to Web requests. Local playback uses this proxy only "
 "without a login."
@@ -1339,7 +1327,7 @@ msgstr ""
 "As credenciais do proxy aplicam-se aos pedidos Web. A reprodução local só "
 "usa este proxy sem credenciais."
 
-#: src/ui/widgets.rs:4367
+#: src/ui/widgets.rs:4373
 msgid ""
 "Spotify hostnames are resolved by the proxy. Local playback connects "
 "directly."
@@ -2579,18 +2567,6 @@ msgstr ""
 "Preencher a janela da aplicação em vez de usar o ecrã inteiro do sistema do "
 "macOS."
 
-#: src/ui/settings.rs:1895
-msgid "Spicy Lyrics API key"
-msgstr "Chave de API do Spicy Lyrics"
-
-#: src/ui/settings.rs:1898
-msgid ""
-"Word-synced lyrics token. Without one, community catalogues, Spotify and "
-"LRCLIB answer."
-msgstr ""
-"Token de letras sincronizadas por palavra. Sem ele, respondem os catálogos "
-"da comunidade, o Spotify e o LRCLIB."
-
 #: src/ui/settings.rs:1909
 msgid ""
 "Play the song's Canvas behind the lyrics, in the Now Playing column, and in "
@@ -2599,27 +2575,6 @@ msgstr ""
 "Reproduzir o Canvas da música atrás da letra, na coluna A reproduzir e em "
 "ecrã inteiro. O ID da faixa é enviado para o serviço de Canvas do Spicy "
 "Lyrics."
-
-#: src/ui/settings.rs:2155
-msgid "API key"
-msgstr "Chave de API"
-
-#: src/ui/settings.rs:2167
-msgid "Developers"
-msgstr "Programadores"
-
-#: src/ui/settings.rs:2182
-msgid "Spicy Lyrics"
-msgstr "Spicy Lyrics"
-
-#: src/ui/settings.rs:2190
-msgid ""
-"Provides word-synced lyrics with rich timing. When no key is set or a track "
-"is not found, Spotifast automatically falls back to Spotify and LRCLIB."
-msgstr ""
-"Fornece letras sincronizadas por palavra com tempo detalhado. Sem chave, ou "
-"quando uma faixa não é encontrada, o Spotifast recorre automaticamente ao "
-"Spotify e ao LRCLIB."
 
 #: src/ui/settings.rs:2202
 msgid "Proxy"
@@ -4089,7 +4044,7 @@ msgid_plural "{count} songs will be added."
 msgstr[0] "{count} música será adicionada."
 msgstr[1] "{count} músicas serão adicionadas."
 
-#: src/ui/dialogs.rs:416
+#: src/ui/sidebar.rs:1275 src/ui/dialogs.rs:416
 msgid "Create"
 msgstr "Criar"
 
@@ -5219,6 +5174,39 @@ msgstr "Música"
 msgid "Full screen with lyrics"
 msgstr "Ecrã inteiro com letra"
 
+#: src/ui/sidebar.rs:382
+msgid "Recents"
+msgstr "Recentes"
+
+#: src/ui/sidebar.rs:1274
+msgid "Your Library"
+msgstr "A tua Biblioteca"
+
+#: src/ui/sidebar.rs:1294
+msgid "Restore library width"
+msgstr "Restaurar largura da biblioteca"
+
+#: src/ui/sidebar.rs:1296
+msgid "Expand library"
+msgstr "Expandir biblioteca"
+
+#: src/ui/sidebar.rs:1394
+msgid "Previous filters"
+msgstr "Filtros anteriores"
+
+#: src/ui/sidebar.rs:1401
+msgid "More filters"
+msgstr "Mais filtros"
+
+#: src/ui/lyrics/mod.rs:169
+msgid "No lyrics for this song yet"
+msgstr "Ainda não há letra para esta música"
+
+#: src/ui/lyrics/mod.rs:170
+msgid "Spicy Lyrics community syncs are unavailable here."
+msgstr ""
+"As sincronizações da comunidade do Spicy Lyrics não estão disponíveis aqui."
+
 #~ msgid "Timing and window"
 #~ msgstr "Sincronização e janela"
 
@@ -5747,3 +5735,34 @@ msgstr "Ecrã inteiro com letra"
 
 #~ msgid "Reduce lyrics motion"
 #~ msgstr "Reduzir movimento da letra"
+
+#~ msgid "Library"
+#~ msgstr "Biblioteca"
+
+#~ msgid "Spicy Lyrics API key"
+#~ msgstr "Chave de API do Spicy Lyrics"
+
+#~ msgid ""
+#~ "Word-synced lyrics token. Without one, community catalogues, Spotify and "
+#~ "LRCLIB answer."
+#~ msgstr ""
+#~ "Token de letras sincronizadas por palavra. Sem ele, respondem os "
+#~ "catálogos da comunidade, o Spotify e o LRCLIB."
+
+#~ msgid "API key"
+#~ msgstr "Chave de API"
+
+#~ msgid "Developers"
+#~ msgstr "Programadores"
+
+#~ msgid "Spicy Lyrics"
+#~ msgstr "Spicy Lyrics"
+
+#~ msgid ""
+#~ "Provides word-synced lyrics with rich timing. When no key is set or a "
+#~ "track is not found, Spotifast automatically falls back to Spotify and "
+#~ "LRCLIB."
+#~ msgstr ""
+#~ "Fornece letras sincronizadas por palavra com tempo detalhado. Sem chave, "
+#~ "ou quando uma faixa não é encontrada, o Spotifast recorre automaticamente "
+#~ "ao Spotify e ao LRCLIB."
