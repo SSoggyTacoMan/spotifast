@@ -327,8 +327,18 @@ fn quick_access(app: &mut App, ui: &mut egui::Ui) {
 /// Renders session Home cards or approximate fallback cards in the same shelf.
 fn made_for_you(app: &mut App, ui: &mut egui::Ui) {
     let palette = app.palette;
+    // The DJ only plays on this computer's built-in player.
+    let plays_dj = app.plays_dj();
     let (playlists, loading, failure) = match &app.home.made_for_you {
-        Loadable::Loaded(playlists) => (playlists.clone(), false, None),
+        Loadable::Loaded(playlists) => (
+            playlists
+                .iter()
+                .filter(|playlist| plays_dj || !crate::dj::is_dj_context_uri(&playlist.uri))
+                .cloned()
+                .collect::<Vec<_>>(),
+            false,
+            None,
+        ),
         Loadable::Loading | Loadable::NotLoaded => (Vec::new(), true, None),
         Loadable::Failed(error) => (Vec::new(), false, Some(error.clone())),
     };
@@ -482,9 +492,20 @@ fn playlist_cards(app: &mut App, ui: &mut egui::Ui, menu: &str, playlists: &[Pla
                 });
             }
         }
-        if card.clicked {
+        // The DJ's playlist lists nothing: its card starts the DJ.
+        let dj = crate::dj::is_dj_context_uri(&playlist.uri);
+        if card.clicked && dj && !context_here {
+            app.actions.push(Action::PlayContext {
+                uri: playlist.uri.clone(),
+                offset_uri: None,
+                offset_index: None,
+            });
+        } else if card.clicked && !dj {
             app.actions
                 .push(Action::Open(Page::Playlist(playlist.id.clone())));
+        }
+        if dj {
+            continue;
         }
         fastframe_ui::Menu::new()
             .id(ui.make_persistent_id((menu, &playlist.uri)))

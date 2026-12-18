@@ -408,6 +408,14 @@ pub struct Settings {
     pub normalisation: bool,
     pub autoplay: bool,
     pub gapless: bool,
+    /// Experimental: after Spotify DJ, which always plays in order, put
+    /// shuffle back the way it was before the DJ started.
+    #[serde(default = "default_true")]
+    pub restore_shuffle_after_dj: bool,
+    /// Experimental: play Spotify DJ's music on this computer without the
+    /// DJ's spoken lines.
+    #[serde(default)]
+    pub dj_skip_narration: bool,
     /// The output local playback uses: the id of a device
     /// `fastframe_audio::output_devices` lists, or `None` for the system
     /// default. Files from 0.13.3 and earlier may hold a device's name instead; see
@@ -781,6 +789,8 @@ impl Default for Settings {
             normalisation: false,
             autoplay: true,
             gapless: true,
+            restore_shuffle_after_dj: true,
+            dj_skip_narration: false,
             audio_device: None,
             local_files_folder: None,
             audio_buffer_ms: default_buffer_ms(),

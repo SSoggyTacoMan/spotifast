@@ -1325,6 +1325,11 @@ pub enum Action {
     SetAudioDevice(Option<String>),
     /// Empty Next up of its queued songs, keeping the context's own.
     ClearQueue,
+    /// Switch to the DJ's next set (the player bar's and queue's DJ button).
+    DjNextSet,
+    /// The experimental setting that plays the DJ without its spoken lines
+    /// changed; the engine applies it from the next song.
+    DjSkipNarration(bool),
     /// Save the current and upcoming queue as a playlist.
     SaveQueueAsPlaylist,
     /// Save a radio page's songs to a new playlist, by the seed's URI.

@@ -121,6 +121,9 @@ const REMOTE_RECHECK: Duration = Duration::from_millis(1200);
 const REMOTE_PUSH_SPACING: Duration = Duration::from_secs(1);
 /// Delay before checking the queue after a local change.
 const QUEUE_RECHECK: Duration = Duration::from_millis(700);
+/// How long the DJ button says "Changing DJ set" when the engine never
+/// moves on to the set it was asked for.
+const DJ_SET_PENDING: Duration = Duration::from_secs(8);
 /// Delay before reading a playlist's metadata again while Spotify still
 /// reports the snapshot from before a write.
 const PLAYLIST_SNAPSHOT_RECHECK: Duration = Duration::from_secs(1);
@@ -971,6 +974,14 @@ pub struct App {
     /// with that device's id: the Web API cannot tell a DJ voice clip from
     /// a gap between songs. None once Connect says DJ is over.
     remote_dj: Option<(String, crate::dj::DjState)>,
+    /// A DJ set change sent to this computer's engine: the uid of the set
+    /// it asked for, and when. The button holds "Changing DJ set" until
+    /// the engine's next set moves on, or for [`DJ_SET_PENDING`].
+    dj_set_pending: Option<(String, Instant)>,
+    /// The shuffle choice from before this computer started the DJ, which
+    /// always plays in order: given back to the next play after it when
+    /// `restore_shuffle_after_dj` is on.
+    shuffle_before_dj: Option<bool>,
     soloist_volume_preview: Option<Instant>,
     remote_volume_request: u64,
     /// A volume Spotify pushed for the remote device. A poll already on
@@ -1872,6 +1883,8 @@ impl App {
             pending_remote_volume: None,
             settled_remote_volume: None,
             remote_dj: None,
+            dj_set_pending: None,
+            shuffle_before_dj: None,
             soloist_volume_preview: None,
             remote_volume_request: 0,
             pushed_remote_volume: None,
@@ -2513,6 +2526,12 @@ impl App {
 
     /// Context shown as playing, including pending local play requests.
     pub fn playing_context_uri(&self) -> Option<std::borrow::Cow<'_, str>> {
+        // The engine knows its DJ session for certain, past the assumed hold.
+        if self.local.is_active()
+            && let Some(dj) = &self.local.dj_context
+        {
+            return Some(std::borrow::Cow::Borrowed(dj.as_str()));
+        }
         let remote = self
             .remote
             .as_ref()
@@ -2868,14 +2887,18 @@ impl App {
         }
     }
 
-    /// Spotify DJ on the device playing elsewhere, from the Web API and
-    /// Connect together: a DJ context, an `unknown` item, or no item at all
-    /// inside a DJ session (the Web API's view of a voice clip), or what
-    /// Connect last pushed. Nothing while this computer plays: Phase A of
-    /// DJ support (ROADMAP 8.2) handles DJ on other devices only.
+    /// Spotify DJ where the music plays. On this computer the engine says
+    /// whether its context is a DJ session and whether a DJ line is playing.
+    /// Elsewhere it comes from the Web API and Connect together: a DJ
+    /// context, an `unknown` item, or no item at all inside a DJ session (the
+    /// Web API's view of a voice clip), or what Connect last pushed.
     pub fn dj(&self) -> crate::dj::DjState {
         if self.local.is_active() {
-            return crate::dj::DjState::default();
+            let session = self.local.dj_context.is_some();
+            return crate::dj::DjState {
+                session,
+                speaking: session && self.local.dj_speaking,
+            };
         }
         let pushed = self.remote_dj();
         let Some(remote) = self.remote_fresh().filter(|remote| {
@@ -2893,6 +2916,59 @@ impl App {
             session: polled.session || pushed.session,
             speaking: polled.speaking || pushed.speaking,
         }
+    }
+
+    /// Whether a DJ started now plays on this computer's built-in player,
+    /// the only player here that can: Soloist loads the DJ as an empty
+    /// playlist, and another device is Spotify's to start.
+    pub fn plays_dj(&self) -> bool {
+        self.target() == Target::Local
+    }
+
+    /// The DJ button that changes sets, while a DJ session plays: whether it
+    /// can be pressed now, and its tooltip, which says why not when it
+    /// can't. None outside a DJ session.
+    pub fn dj_set_button(&self) -> Option<(bool, String)> {
+        let dj = self.dj();
+        if !dj.session {
+            return None;
+        }
+        let say = |text: &'static str| gettext(self.locale, text).into_owned();
+        if !self.local.is_active() {
+            // Spotify's Web API has no set change, so only the device
+            // playing the DJ can change its set.
+            return Some((false, say("Change sets in Spotify")));
+        }
+        if self.dj_set_pending().is_some() {
+            return Some((false, say("Changing DJ set…")));
+        }
+        if self.local.repeat != RepeatMode::Off {
+            return Some((false, say("Turn off repeat to change DJ sets")));
+        }
+        if self.local.dj_next_set.is_none() {
+            return Some((false, say("The DJ's next set isn't ready yet")));
+        }
+        Some((true, say("Switch to the DJ's next set")))
+    }
+
+    /// The set change still on its way, while the engine's next set is the
+    /// one it asked for.
+    fn dj_set_pending(&self) -> Option<&str> {
+        let (uid, at) = self.dj_set_pending.as_ref()?;
+        let next = self.local.dj_next_set.as_ref()?;
+        (next.uid == *uid && at.elapsed() < DJ_SET_PENDING).then_some(uid.as_str())
+    }
+
+    fn dj_next_set(&mut self) {
+        if self.dj_set_button().is_none_or(|(enabled, _)| !enabled) {
+            return;
+        }
+        let Some(next) = self.local.dj_next_set.clone() else {
+            return;
+        };
+        self.dj_set_pending = Some((next.uid.clone(), Instant::now()));
+        self.backend.player(PlayerCommand::DjNextSet(next.uid));
+        self.optimistic_playing = Some((true, Instant::now()));
     }
 
     /// What a remote DJ session shows while the Web API sends no item: the
@@ -7396,8 +7472,7 @@ impl App {
                         .collect()
                 })
             });
-            if let Some(mut playlists) = playlists {
-                playlists.retain(|playlist| playlist.uri != crate::dj::DJ_CONTEXT_URI);
+            if let Some(playlists) = playlists {
                 home.made_for_you = Loadable::Loaded(playlists);
                 home.made_for_you_personalized = personalized;
             }
@@ -12005,18 +12080,28 @@ impl App {
         // starts first; otherwise choose a random starting track.
         let mut request = request;
         self.queue_shuffle_pending = None;
-        if shuffle_first {
+        // The DJ plays its sets in order and starts from the top: it picks a
+        // fresh set itself, so it gets no starting song of ours.
+        let dj = request
+            .context_uri
+            .as_deref()
+            .is_some_and(crate::dj::is_dj_context_uri)
+            && self.plays_dj();
+        self.hand_back_shuffle_after_dj(dj);
+        if shuffle_first && !dj {
             self.shuffle_wanted = true;
             self.shuffle_set_at = Some(Instant::now());
             self.queue_recheck_at = Some(Instant::now() + QUEUE_RECHECK);
         }
-        let shuffle = shuffle_first || self.shuffle_wanted;
+        let shuffle = !dj && (shuffle_first || self.shuffle_wanted);
         if request.offset_uri.is_none()
             && request.offset_position.is_none()
             && request.uris.is_empty()
             && let Some(context) = request.context_uri.as_deref()
         {
-            if shuffle {
+            if dj {
+                // From the top, so the engine asks Spotify for a new set.
+            } else if shuffle {
                 (request.offset_uri, request.offset_position) = self.shuffle_start(context);
             } else if let Some(id) = context.strip_prefix("spotify:playlist:") {
                 (request.offset_uri, request.offset_position) = self.playlist_start(id);
@@ -12794,7 +12879,34 @@ impl App {
         }
     }
 
+    /// Starting the DJ here sets shuffle aside, since the DJ plays in order;
+    /// the next play after it gets the choice back when the listener keeps
+    /// `restore_shuffle_after_dj` on.
+    fn hand_back_shuffle_after_dj(&mut self, starting_dj: bool) {
+        if starting_dj {
+            if self.shuffle_before_dj.is_none() {
+                self.shuffle_before_dj = Some(self.shuffle_wanted);
+            }
+            self.shuffle_wanted = false;
+            self.local.shuffle = false;
+            return;
+        }
+        if let Some(before) = self.shuffle_before_dj.take()
+            && self.settings.restore_shuffle_after_dj
+            && before
+        {
+            self.shuffle_wanted = true;
+            self.shuffle_set_at = Some(Instant::now());
+            self.session_dirty = true;
+        }
+    }
+
     fn set_shuffle(&mut self, shuffle: bool) {
+        // The DJ on this computer plays its sets in order; the shuffle
+        // button is the DJ button meanwhile.
+        if shuffle && self.local.is_active() && self.local.dj_context.is_some() {
+            return;
+        }
         // A Shuffle Play still waiting for Liked Songs follows this newer
         // choice, which `shuffle_wanted` now holds, rather than turning
         // shuffle back on when it starts.
@@ -14167,6 +14279,7 @@ impl App {
                     | Action::InsertInQueue { .. }
                     | Action::RemoveFromQueue { .. }
                     | Action::ClearQueue
+                    | Action::DjNextSet
             )
         {
             return;
@@ -14926,6 +15039,10 @@ impl App {
                 self.backend.send(Command::DiscoverReceivers);
             }
             Action::ClearQueue => self.clear_queue(),
+            Action::DjNextSet => self.dj_next_set(),
+            Action::DjSkipNarration(skip) => {
+                self.backend.player(PlayerCommand::DjSkipNarration(skip));
+            }
             Action::SaveQueueAsPlaylist => self.save_queue_as_playlist(),
             Action::SaveRadio(seed) => self.save_radio(&seed),
             Action::SetHiddenInPlaylist {
@@ -17265,6 +17382,7 @@ pub fn engine_config(
         audio_cache_limit: Some(settings.audio_cache_mb.max(64) * 1024 * 1024),
         proxy,
         local_files: settings.local_files_folder(),
+        dj_skip_narration: settings.dj_skip_narration,
     }
 }
 
@@ -17418,6 +17536,9 @@ fn engine_error_text(locale: Locale, error: &str) -> String {
             "Spotify won't let this computer play this song right now.",
         )
         .into_owned();
+    }
+    if error == crate::player::DJ_SET_REFUSED {
+        return gettext(locale, "The DJ moved on before the set changed. Try again.").into_owned();
     }
     if error == crate::sink::NO_DEVICE {
         return gettext(
@@ -17720,6 +17841,193 @@ mod tests {
             DjState::default()
         );
         assert_eq!(dj_for_device(None, Some("phone")), DjState::default());
+    }
+
+    fn local_dj_app() -> App {
+        let mut app = headless_app();
+        app.auth = AuthStatus::Connected {
+            username: "alice".into(),
+        };
+        app.local_ready = true;
+        app.local = LocalState {
+            connected: true,
+            ..Default::default()
+        };
+        app
+    }
+
+    /// The DJ starts on this computer from the top and in order, so it
+    /// picks a fresh set; the shuffle it set aside comes back for the next
+    /// play while `restore_shuffle_after_dj` is on.
+    #[test]
+    fn a_local_dj_starts_in_order_and_gives_shuffle_back() {
+        use crate::dj::DJ_CONTEXT_URI;
+        let ctx = egui::Context::default();
+        let loads = |app: &mut App| -> Vec<LoadSpec> {
+            app.backend
+                .take_player_commands()
+                .into_iter()
+                .filter_map(|command| match command {
+                    PlayerCommand::Load(spec) => Some(spec),
+                    PlayerCommand::Shuffle(true) => panic!("the DJ never shuffles"),
+                    _ => None,
+                })
+                .collect()
+        };
+        // #given shuffle on and this computer's player ready
+        let mut app = local_dj_app();
+        app.shuffle_wanted = true;
+        assert!(app.plays_dj());
+
+        // #when the DJ card is clicked
+        app.apply(
+            Action::PlayContext {
+                uri: DJ_CONTEXT_URI.into(),
+                offset_uri: None,
+                offset_index: None,
+            },
+            &ctx,
+        );
+
+        // #then the DJ loads from the top, unshuffled
+        let load = loads(&mut app).pop().expect("a load");
+        assert_eq!(load.context_uri.as_deref(), Some(DJ_CONTEXT_URI));
+        assert_eq!(
+            (load.offset_uri.as_deref(), load.offset_index),
+            (None, None)
+        );
+        assert_ne!(load.shuffle, Some(true));
+        assert!(!app.shuffle_wanted);
+
+        // #and shuffle is refused while the DJ plays
+        app.local.track = Some(crate::player::LocalTrack {
+            uri: "spotify:track:a".into(),
+            ..Default::default()
+        });
+        app.local.playback = Playback::Playing;
+        app.local.dj_context = Some(DJ_CONTEXT_URI.into());
+        app.set_shuffle(true);
+        assert!(!app.shuffle_wanted);
+        loads(&mut app);
+
+        // #when the next play is an ordinary playlist, shuffle is back
+        app.local.dj_context = None;
+        app.apply(
+            Action::PlayContext {
+                uri: "spotify:playlist:1234567890123456789012".into(),
+                offset_uri: None,
+                offset_index: None,
+            },
+            &ctx,
+        );
+        assert!(app.shuffle_wanted);
+    }
+
+    /// With `restore_shuffle_after_dj` off, shuffle stays off after the DJ.
+    #[test]
+    fn shuffle_stays_off_after_the_dj_when_asked() {
+        let ctx = egui::Context::default();
+        let mut app = local_dj_app();
+        app.settings.restore_shuffle_after_dj = false;
+        app.shuffle_wanted = true;
+        for uri in [
+            crate::dj::DJ_CONTEXT_URI,
+            "spotify:playlist:1234567890123456789012",
+        ] {
+            app.apply(
+                Action::PlayContext {
+                    uri: uri.into(),
+                    offset_uri: None,
+                    offset_index: None,
+                },
+                &ctx,
+            );
+        }
+        assert!(!app.shuffle_wanted);
+    }
+
+    /// The DJ button changes sets only when the engine has the next one
+    /// ready and nothing holds it back, and says why otherwise.
+    #[test]
+    fn the_dj_button_says_when_a_set_change_can_happen() {
+        use crate::dj::DJ_CONTEXT_URI;
+        use crate::player::DjSet;
+        let ctx = egui::Context::default();
+        let mut app = local_dj_app();
+        app.local.track = Some(crate::player::LocalTrack {
+            uri: "spotify:track:a".into(),
+            ..Default::default()
+        });
+        app.local.playback = Playback::Playing;
+        assert_eq!(app.dj_set_button(), None, "no DJ, no button");
+
+        app.local.dj_context = Some(DJ_CONTEXT_URI.into());
+        assert_eq!(
+            app.dj_set_button(),
+            Some((false, "The DJ's next set isn't ready yet".into()))
+        );
+
+        let next = DjSet {
+            uri: "spotify:track:c".into(),
+            uid: "c".into(),
+            consumed: vec!["spotify:track:b".into(), "spotify:track:c".into()],
+        };
+        app.local.dj_next_set = Some(next.clone());
+        app.local.repeat = RepeatMode::Track;
+        assert_eq!(
+            app.dj_set_button(),
+            Some((false, "Turn off repeat to change DJ sets".into()))
+        );
+        app.local.repeat = RepeatMode::Off;
+        assert_eq!(
+            app.dj_set_button(),
+            Some((true, "Switch to the DJ's next set".into()))
+        );
+
+        // #when it is pressed
+        app.backend.take_player_commands();
+        app.apply(Action::DjNextSet, &ctx);
+        let commands = app.backend.take_player_commands();
+        assert!(
+            commands
+                .iter()
+                .any(|command| matches!(command, PlayerCommand::DjNextSet(uid) if uid == "c"))
+        );
+        assert_eq!(
+            app.dj_set_button(),
+            Some((false, "Changing DJ set…".into()))
+        );
+        // #and pressed again meanwhile, nothing more is sent
+        app.apply(Action::DjNextSet, &ctx);
+        assert!(app.backend.take_player_commands().is_empty());
+
+        // #then the engine's next set moving on ends the wait
+        app.local.dj_next_set = None;
+        assert_eq!(
+            app.dj_set_button(),
+            Some((false, "The DJ's next set isn't ready yet".into()))
+        );
+
+        // #and on another device, the set changes in Spotify
+        app.local = LocalState {
+            connected: true,
+            ..Default::default()
+        };
+        app.remote = Some(RemoteSnapshot {
+            state: PlaybackState {
+                context: Some(crate::api::models::Context {
+                    uri: DJ_CONTEXT_URI.into(),
+                    ..Default::default()
+                }),
+                is_playing: true,
+                ..Default::default()
+            },
+            received_at: Instant::now(),
+        });
+        assert_eq!(
+            app.dj_set_button(),
+            Some((false, "Change sets in Spotify".into()))
+        );
     }
 
     /// While the DJ speaks on another device, the Web API sends a DJ context

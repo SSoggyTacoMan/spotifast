@@ -801,6 +801,8 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
     let normalize_volume = gettext(locale, "Normalize volume");
     let autoplay = gettext(locale, "Autoplay");
     let gapless = gettext(locale, "Gapless playback");
+    let restore_shuffle = gettext(locale, "Restore shuffle after DJ");
+    let skip_narration = gettext(locale, "Play DJ without narration");
     let keep_playing = gettext(locale, "Keep music playing when the window closes");
     let audio_cache = gettext(locale, "Audio cache");
     let apply_playback = gettext(locale, "Apply and restart playback");
@@ -896,8 +898,22 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
         )
         .when(!cfg!(target_os = "macos")),
         RowText::new(start_with_computer.clone(), start_detail).when(start_available),
+        RowText::new(
+            restore_shuffle.clone(),
+            gettext(
+                locale,
+                "Experimental. Spotify DJ always plays in order; afterwards, shuffle comes back on if it was on before.",
+            ),
+        ),
+        RowText::new(
+            skip_narration.clone(),
+            gettext(
+                locale,
+                "Experimental. Play the DJ's music and set changes on this computer without its spoken lines. Applies from the next song.",
+            ),
+        ),
     ];
-    for index in [0, 1, 2, 3, 4, 5, 7, 8, 9, 10, 12] {
+    for index in [0, 1, 2, 3, 4, 5, 7, 8, 9, 10, 12, 16, 17] {
         playback_rows[index].available &= built_in;
     }
     if section_matches(&needle, &playback, &playback_rows) {
@@ -1021,6 +1037,33 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
                 if widgets::switch(ui, &palette, &gapless, &mut app.settings.gapless).changed() {
                     changed = true;
                     playback_dirty = true;
+                }
+            });
+            filtered_row(ui, &palette, &needle, &playback, &playback_rows[16], |ui| {
+                if widgets::switch(
+                    ui,
+                    &palette,
+                    &restore_shuffle,
+                    &mut app.settings.restore_shuffle_after_dj,
+                )
+                .changed()
+                {
+                    changed = true;
+                }
+            });
+            // The engine takes it from the next song, without a restart.
+            filtered_row(ui, &palette, &needle, &playback, &playback_rows[17], |ui| {
+                if widgets::switch(
+                    ui,
+                    &palette,
+                    &skip_narration,
+                    &mut app.settings.dj_skip_narration,
+                )
+                .changed()
+                {
+                    changed = true;
+                    app.actions
+                        .push(Action::DjSkipNarration(app.settings.dj_skip_narration));
                 }
             });
             filtered_row(ui, &palette, &needle, &playback, &playback_rows[6], |ui| {
