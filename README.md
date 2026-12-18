@@ -2,12 +2,24 @@
   <img src="docs/assets/images/logo.svg" alt="Spotifast logo" width="88" height="88">
 </p>
 
-<h1 align="center">Spotifast</h1>
+<h1 align="center">Spotifast · Lyrics Edition</h1>
+
+<p align="center">
+  An independent fork by <a href="https://github.com/SSoggyTacoMan">Maaren</a> of
+  <a href="https://github.com/crmne/spotifast">crmne/spotifast</a>.<br>
+  <a href="LYRICS.md"><strong>Explore the lyrics edition</strong></a> ·
+  <a href="docs/assets/images/verse-tour.mp4">Watch the demo</a> ·
+  <a href="LYRICS.md#who-made-the-sync">Contributor credits</a>
+</p>
+
+The lyrics renderer is an unofficial port. Spicy Lyrics community access is disabled.
+Build this fork from source to try it. The download and installation links below
+belong to upstream Spotifast.
 
 <p align="center"><strong>Spotify, native and fast.</strong><br>A lightweight music app for Linux, macOS, and Windows.</p>
 
 <p align="center">
-  <a href="https://spotifast.rocks/download/"><strong>Download</strong></a> ·
+  <a href="https://spotifast.rocks/download/"><strong>Upstream download</strong></a> ·
   <a href="https://spotifast.rocks/getting-started/">Getting started</a> ·
   <a href="https://spotifast.rocks/using-spotifast/">User guide</a> ·
   <a href="CONTRIBUTING.md">Contribute</a>
