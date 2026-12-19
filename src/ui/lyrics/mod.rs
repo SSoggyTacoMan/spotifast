@@ -897,22 +897,22 @@ fn panel_header(app: &mut App, ui: &mut egui::Ui, palette: &theme::Palette, card
                     &gettext(locale, "More"),
                 );
                 let context = app.editable_context_playlist();
-                // No lyrics to resync while the DJ speaks (`shown_lyrics`).
+                // No lyrics to reload while the DJ speaks (`shown_lyrics`).
                 let speaking = app.dj().speaking;
                 fastframe_ui::Menu::new().show(&more, |menu| {
                     widgets::item_menu(menu, app, &item, context.as_ref(), None);
                     widgets::menu_separator(menu, palette);
-                    // Spicy's resync: fetch the lyrics again, for when the
-                    // timing looks off.
+                    // Spicy's resync: drop this song's lyrics and cached
+                    // answers and ask every source again.
                     if !speaking
                         && widgets::menu_item(
                             menu,
                             palette,
                             Some(Icon::Refresh),
-                            &gettext(locale, "Resync lyrics"),
+                            &gettext(locale, "Reload lyrics"),
                         )
                     {
-                        app.actions.push(Action::RetryLyrics);
+                        app.actions.push(Action::ReloadLyrics);
                     }
                     widgets::menu_separator(menu, palette);
                     sleep_timer_menu(app, menu, palette);

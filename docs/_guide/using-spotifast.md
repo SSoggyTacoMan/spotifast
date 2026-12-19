@@ -923,6 +923,8 @@ NetEase Cloud Music can each answer with word timing, line timing or plain
 words. Word timing wins over line timing, with ties settled in the order
 listed. Spotify and LRCLIB can supply missing line timing. Cached answers from
 these sources can remain available during temporary outages.
+**Reload lyrics**, in the More menu at the top of the Now playing panel,
+removes the playing song's cached answers and asks every source again.
 When a remote source answers, the end of the panel credits the provider and,
 where the source names them, the people who uploaded or made the sync, along
 with the song's writers.

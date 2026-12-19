@@ -1039,6 +1039,9 @@ pub struct LyricsRequest {
     /// The local file a `spotify:local:` track plays from, whose own
     /// lyrics come before LRCLIB's.
     pub local_file: Option<std::path::PathBuf>,
+    /// Forget every answer cached for this song first, so each source is
+    /// asked again.
+    pub reload: bool,
 }
 
 pub enum Event {
@@ -1300,6 +1303,8 @@ pub struct Backend {
         std::sync::Mutex<Vec<crate::account_cache::Cache<crate::model::HomeSnapshot>>>,
     #[cfg(test)]
     top_tracks_requests: std::sync::Mutex<Vec<(TopPeriod, u32, bool, u64)>>,
+    #[cfg(test)]
+    lyrics_requests: std::sync::Mutex<Vec<(String, bool)>>,
 }
 
 impl Backend {
@@ -1404,6 +1409,8 @@ impl Backend {
             home_cache_stores: std::sync::Mutex::new(Vec::new()),
             #[cfg(test)]
             top_tracks_requests: std::sync::Mutex::new(Vec::new()),
+            #[cfg(test)]
+            lyrics_requests: std::sync::Mutex::new(Vec::new()),
         }
     }
 
@@ -1447,6 +1454,13 @@ impl Backend {
                 .lock()
                 .unwrap_or_else(|poisoned| poisoned.into_inner())
                 .push(cache.clone());
+        }
+        #[cfg(test)]
+        if let Command::Lyrics(request) = &command {
+            self.lyrics_requests
+                .lock()
+                .unwrap_or_else(|poisoned| poisoned.into_inner())
+                .push((request.uri.clone(), request.reload));
         }
         if self.offline
             && !matches!(
@@ -1697,6 +1711,17 @@ impl Backend {
         std::mem::take(
             &mut *self
                 .remote_play_requests
+                .lock()
+                .unwrap_or_else(|poisoned| poisoned.into_inner()),
+        )
+    }
+
+    /// Each lyrics request sent, by track URI and whether it reloads.
+    #[cfg(test)]
+    pub(crate) fn take_lyrics_requests(&self) -> Vec<(String, bool)> {
+        std::mem::take(
+            &mut *self
+                .lyrics_requests
                 .lock()
                 .unwrap_or_else(|poisoned| poisoned.into_inner()),
         )
@@ -4996,6 +5021,18 @@ impl Worker {
         let cache_dir = self.dirs.lyrics_cache_dir();
         let engine = self.engine.clone();
         tokio::spawn(async move {
+            if request.reload {
+                let cache_dir = cache_dir.clone();
+                let query = request.query.clone();
+                let id = request
+                    .uri
+                    .strip_prefix("spotify:track:")
+                    .map(str::to_owned);
+                let _ = tokio::task::spawn_blocking(move || {
+                    crate::lyrics::forget(&cache_dir, &query, id.as_deref());
+                })
+                .await;
+            }
             // A local file's own words go first and win outright when synced:
             // no remote source is asked for a track whose own tags carry a
             // sync. Otherwise try the community TTML catalogues, Spotify's transcription
