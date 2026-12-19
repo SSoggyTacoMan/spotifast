@@ -21,11 +21,16 @@ fi
 work=$(mktemp -d "$RUNNER_TEMP/spotifast-sign.XXXXXXXX")
 chain="$work/signing.keychain-db"
 cleanup() {
-    if [[ -f "$work/trusted" ]]; then
-        sudo -n security remove-trusted-cert -d "$work/public.cer" || true
-        sudo -n security delete-certificate -Z "$identity" /Library/Keychains/System.keychain || true
-    fi
     security delete-keychain "$chain" >/dev/null 2>&1 || true
+    if [[ -f "$work/trusted" ]]; then
+        # macOS can wait indefinitely for an interactive trust dialog. Only
+        # the public certificate remains on this single-use hosted runner.
+        sudo -n /usr/bin/perl -e 'alarm 15; exec @ARGV' /usr/bin/security \
+            remove-trusted-cert -d "$work/public.cer" ||
+            echo "::warning::Temporary trust will expire with the hosted runner"
+        sudo -n /usr/bin/perl -e 'alarm 15; exec @ARGV' /usr/bin/security \
+            delete-certificate -Z "$identity" /Library/Keychains/System.keychain || true
+    fi
     rm -rf "$work"
 }
 trap cleanup EXIT
