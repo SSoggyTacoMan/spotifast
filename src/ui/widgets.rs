@@ -3036,6 +3036,11 @@ pub(crate) fn row_clicks(
     response: &egui::Response,
     control: Option<Rect>,
 ) -> Option<RowPick> {
+    // A second click through a dismissed search result must neither play
+    // the row nor activate a play control that happened to be underneath.
+    if super::double_click_changed_target(response) {
+        return None;
+    }
     let mut pick = None;
     let unavailable = look.unavailable;
     let accessible_click = response.clicked() && response.interact_pointer_pos().is_none();
