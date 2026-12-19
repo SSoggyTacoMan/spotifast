@@ -6,7 +6,7 @@ msgstr ""
 "Project-Id-Version: Spotifast\n"
 "Report-Msgid-Bugs-To: https://github.com/crmne/spotifast/issues/new?"
 "template=translation.yml\n"
-"POT-Creation-Date: 2026-12-19 17:48+0000\n"
+"POT-Creation-Date: 2026-12-19 18:00+0000\n"
 "PO-Revision-Date: 2026-10-06 18:00+0300\n"
 "Last-Translator: Spotifast contributors\n"
 "Language-Team: Ukrainian\n"
@@ -255,7 +255,7 @@ msgstr "Головна"
 msgid "Nothing playing"
 msgstr "Нічого не відтворюється"
 
-#: src/ui/player_bar.rs:259 src/ui/lyrics/mod.rs:632 src/app.rs:12745
+#: src/ui/player_bar.rs:259 src/ui/lyrics/mod.rs:632 src/app.rs:12765
 msgid "Pick a song, album, or playlist"
 msgstr "Виберіть пісню, альбом або плейліст"
 
@@ -605,6 +605,10 @@ msgstr "Розгорнути вигляд «Відтворюється»"
 #: src/ui/show.rs:260 src/ui/show.rs:461
 msgid "More"
 msgstr "Більше"
+
+#: src/ui/lyrics/mod.rs:918
+msgid "Reload lyrics"
+msgstr "Завантажити текст пісні знову"
 
 #: src/ui/lyrics/mod.rs:948
 #, rust-format
@@ -1137,7 +1141,9 @@ msgstr "Шкала часу поза обкладинкою"
 msgid ""
 "In full screen, keep the progress bar under the cover, always in view, "
 "instead of with the controls. Compact mode keeps it with the controls."
-msgstr "У повноекранному режимі смуга прогресу завжди видима під обкладинкою, а не разом із кнопками керування. У компактному режимі вона лишається з кнопками."
+msgstr ""
+"У повноекранному режимі смуга прогресу завжди видима під обкладинкою, а не "
+"разом із кнопками керування. У компактному режимі вона лишається з кнопками."
 
 #: src/ui/lyrics/settings_window.rs:1013
 msgid "Show the queue when a song has no lyrics"
@@ -5270,10 +5276,6 @@ msgstr "Пісня"
 #: src/ui/winamp/milkdrop.rs:87 src/ui/winamp/wmp.rs:291
 msgid "Full screen with lyrics"
 msgstr "На весь екран з текстом пісні"
-
-#: src/ui/lyrics/mod.rs:917
-msgid "Reload lyrics"
-msgstr "Завантажити текст пісні знову"
 
 #~ msgid "Timing and window"
 #~ msgstr "Синхронізація та вікно"

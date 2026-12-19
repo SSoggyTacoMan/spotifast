@@ -6,7 +6,7 @@ msgstr ""
 "Project-Id-Version: Spotifast\n"
 "Report-Msgid-Bugs-To: https://github.com/crmne/spotifast/issues/new?"
 "template=translation.yml\n"
-"POT-Creation-Date: 2026-12-19 17:48+0000\n"
+"POT-Creation-Date: 2026-12-19 18:00+0000\n"
 "PO-Revision-Date: 2026-09-09 13:30+0000\n"
 "Last-Translator: Spotifast contributors\n"
 "Language-Team: Traditional Chinese\n"
@@ -246,7 +246,7 @@ msgstr "首頁"
 msgid "Nothing playing"
 msgstr "未在播放"
 
-#: src/ui/player_bar.rs:259 src/ui/lyrics/mod.rs:632 src/app.rs:12745
+#: src/ui/player_bar.rs:259 src/ui/lyrics/mod.rs:632 src/app.rs:12765
 msgid "Pick a song, album, or playlist"
 msgstr "選擇歌曲、專輯或播放清單"
 
@@ -596,6 +596,10 @@ msgstr "展開「正在播放」檢視"
 #: src/ui/show.rs:260 src/ui/show.rs:461
 msgid "More"
 msgstr "更多"
+
+#: src/ui/lyrics/mod.rs:918
+msgid "Reload lyrics"
+msgstr "重新載入歌詞"
 
 #: src/ui/lyrics/mod.rs:948
 #, rust-format
@@ -1111,7 +1115,9 @@ msgstr "進度列位於封面外"
 msgid ""
 "In full screen, keep the progress bar under the cover, always in view, "
 "instead of with the controls. Compact mode keeps it with the controls."
-msgstr "全螢幕時，進度列一律顯示在封面下方，而不是隨控制項一起出現。精簡模式下仍隨控制項顯示。"
+msgstr ""
+"全螢幕時，進度列一律顯示在封面下方，而不是隨控制項一起出現。精簡模式下仍隨控"
+"制項顯示。"
 
 #: src/ui/lyrics/settings_window.rs:1013
 msgid "Show the queue when a song has no lyrics"
@@ -5049,10 +5055,6 @@ msgstr "歌曲"
 #: src/ui/winamp/milkdrop.rs:87 src/ui/winamp/wmp.rs:291
 msgid "Full screen with lyrics"
 msgstr "含歌詞全螢幕"
-
-#: src/ui/lyrics/mod.rs:917
-msgid "Reload lyrics"
-msgstr "重新載入歌詞"
 
 #~ msgid "Timing and window"
 #~ msgstr "時間與視窗"

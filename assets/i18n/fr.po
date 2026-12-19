@@ -6,7 +6,7 @@ msgstr ""
 "Project-Id-Version: Spotifast\n"
 "Report-Msgid-Bugs-To: https://github.com/crmne/spotifast/issues/new?"
 "template=translation.yml\n"
-"POT-Creation-Date: 2026-12-19 17:48+0000\n"
+"POT-Creation-Date: 2026-12-19 18:00+0000\n"
 "PO-Revision-Date: 2026-09-09 13:30+0000\n"
 "Last-Translator: Spotifast contributors\n"
 "Language-Team: French\n"
@@ -250,7 +250,7 @@ msgstr "Accueil"
 msgid "Nothing playing"
 msgstr "Aucune lecture en cours"
 
-#: src/ui/player_bar.rs:259 src/ui/lyrics/mod.rs:632 src/app.rs:12745
+#: src/ui/player_bar.rs:259 src/ui/lyrics/mod.rs:632 src/app.rs:12765
 msgid "Pick a song, album, or playlist"
 msgstr "Choisissez un titre, un album ou une playlist"
 
@@ -606,6 +606,10 @@ msgstr "Agrandir la vue En cours de lecture"
 #: src/ui/show.rs:260 src/ui/show.rs:461
 msgid "More"
 msgstr "Plus"
+
+#: src/ui/lyrics/mod.rs:918
+msgid "Reload lyrics"
+msgstr "Recharger les paroles"
 
 #: src/ui/lyrics/mod.rs:948
 #, rust-format
@@ -1140,7 +1144,9 @@ msgstr "Position des commandes d’affichage"
 
 #: src/ui/lyrics/settings_window.rs:983
 msgid "Where the Lyrics view's buttons sit, above or below the words."
-msgstr "Où se placent les boutons de la vue des paroles, au-dessus ou au-dessous du texte."
+msgstr ""
+"Où se placent les boutons de la vue des paroles, au-dessus ou au-dessous du "
+"texte."
 
 #: src/ui/lyrics/settings_window.rs:1003
 msgid "Timeline outside the cover"
@@ -1150,7 +1156,10 @@ msgstr "Barre de progression hors de la pochette"
 msgid ""
 "In full screen, keep the progress bar under the cover, always in view, "
 "instead of with the controls. Compact mode keeps it with the controls."
-msgstr "En plein écran, garde la barre de progression sous la pochette, toujours visible, plutôt qu’avec les commandes. Le mode compact la laisse avec les commandes."
+msgstr ""
+"En plein écran, garde la barre de progression sous la pochette, toujours "
+"visible, plutôt qu’avec les commandes. Le mode compact la laisse avec les "
+"commandes."
 
 #: src/ui/lyrics/settings_window.rs:1013
 msgid "Show the queue when a song has no lyrics"
@@ -5309,10 +5318,6 @@ msgstr "Titre"
 #: src/ui/winamp/milkdrop.rs:87 src/ui/winamp/wmp.rs:291
 msgid "Full screen with lyrics"
 msgstr "Plein écran avec paroles"
-
-#: src/ui/lyrics/mod.rs:917
-msgid "Reload lyrics"
-msgstr "Recharger les paroles"
 
 #~ msgid "Timing and window"
 #~ msgstr "Synchronisation et fenêtre"

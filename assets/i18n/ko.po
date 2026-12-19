@@ -6,7 +6,7 @@ msgstr ""
 "Project-Id-Version: Spotifast\n"
 "Report-Msgid-Bugs-To: https://github.com/crmne/spotifast/issues/new?"
 "template=translation.yml\n"
-"POT-Creation-Date: 2026-12-19 17:48+0000\n"
+"POT-Creation-Date: 2026-12-19 18:00+0000\n"
 "PO-Revision-Date: 2026-10-15 12:00+0900\n"
 "Last-Translator: Spotifast contributors\n"
 "Language-Team: Korean\n"
@@ -246,7 +246,7 @@ msgstr "홈"
 msgid "Nothing playing"
 msgstr "재생 중인 항목 없음"
 
-#: src/ui/player_bar.rs:259 src/ui/lyrics/mod.rs:632 src/app.rs:12745
+#: src/ui/player_bar.rs:259 src/ui/lyrics/mod.rs:632 src/app.rs:12765
 msgid "Pick a song, album, or playlist"
 msgstr "곡, 앨범 또는 플레이리스트를 선택하세요"
 
@@ -596,6 +596,10 @@ msgstr "지금 재생 중 보기 확장"
 #: src/ui/show.rs:260 src/ui/show.rs:461
 msgid "More"
 msgstr "더 보기"
+
+#: src/ui/lyrics/mod.rs:918
+msgid "Reload lyrics"
+msgstr "가사 다시 불러오기"
 
 #: src/ui/lyrics/mod.rs:948
 #, rust-format
@@ -1117,7 +1121,9 @@ msgstr "커버 아트 밖에 재생 막대"
 msgid ""
 "In full screen, keep the progress bar under the cover, always in view, "
 "instead of with the controls. Compact mode keeps it with the controls."
-msgstr "전체 화면에서 재생 막대를 컨트롤과 함께 두지 않고 커버 아트 아래에 항상 표시합니다. 간결 모드에서는 컨트롤과 함께 둡니다."
+msgstr ""
+"전체 화면에서 재생 막대를 컨트롤과 함께 두지 않고 커버 아트 아래에 항상 표시"
+"합니다. 간결 모드에서는 컨트롤과 함께 둡니다."
 
 #: src/ui/lyrics/settings_window.rs:1013
 msgid "Show the queue when a song has no lyrics"
@@ -5152,10 +5158,6 @@ msgstr "곡"
 #: src/ui/winamp/milkdrop.rs:87 src/ui/winamp/wmp.rs:291
 msgid "Full screen with lyrics"
 msgstr "가사와 함께 전체 화면"
-
-#: src/ui/lyrics/mod.rs:917
-msgid "Reload lyrics"
-msgstr "가사 다시 불러오기"
 
 #~ msgid "Timing and window"
 #~ msgstr "타이밍 및 창"

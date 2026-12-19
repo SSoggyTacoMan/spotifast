@@ -6,7 +6,7 @@ msgstr ""
 "Project-Id-Version: Spotifast\n"
 "Report-Msgid-Bugs-To: https://github.com/crmne/spotifast/issues/new?"
 "template=translation.yml\n"
-"POT-Creation-Date: 2026-12-19 17:48+0000\n"
+"POT-Creation-Date: 2026-12-19 18:00+0000\n"
 "PO-Revision-Date: 2026-09-09 13:30+0000\n"
 "Last-Translator: Spotifast contributors\n"
 "Language-Team: Dutch\n"
@@ -250,7 +250,7 @@ msgstr "Home"
 msgid "Nothing playing"
 msgstr "Er wordt niets afgespeeld"
 
-#: src/ui/player_bar.rs:259 src/ui/lyrics/mod.rs:632 src/app.rs:12745
+#: src/ui/player_bar.rs:259 src/ui/lyrics/mod.rs:632 src/app.rs:12765
 msgid "Pick a song, album, or playlist"
 msgstr "Kies een nummer, album of playlist"
 
@@ -605,6 +605,10 @@ msgstr "Weergave Wordt afgespeeld uitvouwen"
 #: src/ui/show.rs:260 src/ui/show.rs:461
 msgid "More"
 msgstr "Meer"
+
+#: src/ui/lyrics/mod.rs:918
+msgid "Reload lyrics"
+msgstr "Songtekst opnieuw laden"
 
 #: src/ui/lyrics/mod.rs:948
 #, rust-format
@@ -1028,7 +1032,8 @@ msgstr "Album"
 
 #: src/ui/lyrics/settings_window.rs:809
 msgid "Show the song's album under its artists, as a link to the album."
-msgstr "Toont het album van het nummer onder de artiesten, als link naar het album."
+msgstr ""
+"Toont het album van het nummer onder de artiesten, als link naar het album."
 
 #: src/ui/lyrics/settings_window.rs:829
 msgid "Lyrics card"
@@ -1130,7 +1135,8 @@ msgstr "Positie van de weergaveknoppen"
 
 #: src/ui/lyrics/settings_window.rs:983
 msgid "Where the Lyrics view's buttons sit, above or below the words."
-msgstr "Waar de knoppen van de songtekstweergave staan, boven of onder de tekst."
+msgstr ""
+"Waar de knoppen van de songtekstweergave staan, boven of onder de tekst."
 
 #: src/ui/lyrics/settings_window.rs:1003
 msgid "Timeline outside the cover"
@@ -1140,7 +1146,10 @@ msgstr "Tijdlijn buiten de albumhoes"
 msgid ""
 "In full screen, keep the progress bar under the cover, always in view, "
 "instead of with the controls. Compact mode keeps it with the controls."
-msgstr "Houdt in volledig scherm de voortgangsbalk onder de albumhoes, altijd zichtbaar, in plaats van bij de bediening. De compacte modus houdt hem bij de bediening."
+msgstr ""
+"Houdt in volledig scherm de voortgangsbalk onder de albumhoes, altijd "
+"zichtbaar, in plaats van bij de bediening. De compacte modus houdt hem bij "
+"de bediening."
 
 #: src/ui/lyrics/settings_window.rs:1013
 msgid "Show the queue when a song has no lyrics"
@@ -5259,10 +5268,6 @@ msgstr "Nummer"
 #: src/ui/winamp/milkdrop.rs:87 src/ui/winamp/wmp.rs:291
 msgid "Full screen with lyrics"
 msgstr "Volledig scherm met songtekst"
-
-#: src/ui/lyrics/mod.rs:917
-msgid "Reload lyrics"
-msgstr "Songtekst opnieuw laden"
 
 #~ msgid "Timing and window"
 #~ msgstr "Timing en venster"

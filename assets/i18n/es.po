@@ -6,7 +6,7 @@ msgstr ""
 "Project-Id-Version: Spotifast\n"
 "Report-Msgid-Bugs-To: https://github.com/crmne/spotifast/issues/new?"
 "template=translation.yml\n"
-"POT-Creation-Date: 2026-12-19 17:48+0000\n"
+"POT-Creation-Date: 2026-12-19 18:00+0000\n"
 "PO-Revision-Date: 2026-09-09 13:30+0000\n"
 "Last-Translator: Spotifast contributors\n"
 "Language-Team: Spanish\n"
@@ -250,7 +250,7 @@ msgstr "Inicio"
 msgid "Nothing playing"
 msgstr "No se está reproduciendo nada"
 
-#: src/ui/player_bar.rs:259 src/ui/lyrics/mod.rs:632 src/app.rs:12745
+#: src/ui/player_bar.rs:259 src/ui/lyrics/mod.rs:632 src/app.rs:12765
 msgid "Pick a song, album, or playlist"
 msgstr "Elige una canción, un álbum o una playlist"
 
@@ -605,6 +605,10 @@ msgstr "Ampliar la vista Sonando ahora"
 #: src/ui/show.rs:260 src/ui/show.rs:461
 msgid "More"
 msgstr "Más"
+
+#: src/ui/lyrics/mod.rs:918
+msgid "Reload lyrics"
+msgstr "Recargar letra"
 
 #: src/ui/lyrics/mod.rs:948
 #, rust-format
@@ -1033,7 +1037,8 @@ msgstr "Álbum"
 
 #: src/ui/lyrics/settings_window.rs:809
 msgid "Show the song's album under its artists, as a link to the album."
-msgstr "Muestra el álbum de la canción bajo sus artistas, como enlace al álbum."
+msgstr ""
+"Muestra el álbum de la canción bajo sus artistas, como enlace al álbum."
 
 #: src/ui/lyrics/settings_window.rs:829
 msgid "Lyrics card"
@@ -1145,7 +1150,10 @@ msgstr "Línea de tiempo fuera de la portada"
 msgid ""
 "In full screen, keep the progress bar under the cover, always in view, "
 "instead of with the controls. Compact mode keeps it with the controls."
-msgstr "En pantalla completa, mantiene la barra de progreso bajo la portada, siempre visible, en lugar de con los controles. El modo compacto la deja con los controles."
+msgstr ""
+"En pantalla completa, mantiene la barra de progreso bajo la portada, siempre "
+"visible, en lugar de con los controles. El modo compacto la deja con los "
+"controles."
 
 #: src/ui/lyrics/settings_window.rs:1013
 msgid "Show the queue when a song has no lyrics"
@@ -5272,10 +5280,6 @@ msgstr "Canción"
 #: src/ui/winamp/milkdrop.rs:87 src/ui/winamp/wmp.rs:291
 msgid "Full screen with lyrics"
 msgstr "Pantalla completa con letra"
-
-#: src/ui/lyrics/mod.rs:917
-msgid "Reload lyrics"
-msgstr "Recargar letra"
 
 #~ msgid "Timing and window"
 #~ msgstr "Sincronización y ventana"

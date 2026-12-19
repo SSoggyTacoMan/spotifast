@@ -6,7 +6,7 @@ msgstr ""
 "Project-Id-Version: Spotifast\n"
 "Report-Msgid-Bugs-To: https://github.com/crmne/spotifast/issues/new?"
 "template=translation.yml\n"
-"POT-Creation-Date: 2026-12-19 17:48+0000\n"
+"POT-Creation-Date: 2026-12-19 18:00+0000\n"
 "PO-Revision-Date: 2026-09-09 13:30+0000\n"
 "Last-Translator: Spotifast contributors\n"
 "Language-Team: German\n"
@@ -250,7 +250,7 @@ msgstr "Start"
 msgid "Nothing playing"
 msgstr "Keine Wiedergabe"
 
-#: src/ui/player_bar.rs:259 src/ui/lyrics/mod.rs:632 src/app.rs:12745
+#: src/ui/player_bar.rs:259 src/ui/lyrics/mod.rs:632 src/app.rs:12765
 msgid "Pick a song, album, or playlist"
 msgstr "Wähle einen Song, ein Album oder eine Playlist"
 
@@ -602,6 +602,10 @@ msgstr "„Aktuelle Wiedergabe“ erweitern"
 #: src/ui/show.rs:260 src/ui/show.rs:461
 msgid "More"
 msgstr "Mehr"
+
+#: src/ui/lyrics/mod.rs:918
+msgid "Reload lyrics"
+msgstr "Songtext neu laden"
 
 #: src/ui/lyrics/mod.rs:948
 #, rust-format
@@ -1139,7 +1143,10 @@ msgstr "Zeitleiste außerhalb des Covers"
 msgid ""
 "In full screen, keep the progress bar under the cover, always in view, "
 "instead of with the controls. Compact mode keeps it with the controls."
-msgstr "Hält die Fortschrittsleiste im Vollbild unter dem Cover und immer sichtbar, statt bei den Bedienelementen. Der Kompaktmodus lässt sie bei den Bedienelementen."
+msgstr ""
+"Hält die Fortschrittsleiste im Vollbild unter dem Cover und immer sichtbar, "
+"statt bei den Bedienelementen. Der Kompaktmodus lässt sie bei den "
+"Bedienelementen."
 
 #: src/ui/lyrics/settings_window.rs:1013
 msgid "Show the queue when a song has no lyrics"
@@ -5284,10 +5291,6 @@ msgstr "Song"
 #: src/ui/winamp/milkdrop.rs:87 src/ui/winamp/wmp.rs:291
 msgid "Full screen with lyrics"
 msgstr "Vollbild mit Songtext"
-
-#: src/ui/lyrics/mod.rs:917
-msgid "Reload lyrics"
-msgstr "Songtext neu laden"
 
 #~ msgid "Timing and window"
 #~ msgstr "Timing und Fenster"

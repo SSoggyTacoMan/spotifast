@@ -6,7 +6,7 @@ msgstr ""
 "Project-Id-Version: Spotifast\n"
 "Report-Msgid-Bugs-To: https://github.com/crmne/spotifast/issues/new?"
 "template=translation.yml\n"
-"POT-Creation-Date: 2026-12-19 17:48+0000\n"
+"POT-Creation-Date: 2026-12-19 18:00+0000\n"
 "PO-Revision-Date: 2026-09-23 20:00+0000\n"
 "Last-Translator: Spotifast contributors\n"
 "Language-Team: Russian\n"
@@ -255,7 +255,7 @@ msgstr "Главная"
 msgid "Nothing playing"
 msgstr "Ничего не играет"
 
-#: src/ui/player_bar.rs:259 src/ui/lyrics/mod.rs:632 src/app.rs:12745
+#: src/ui/player_bar.rs:259 src/ui/lyrics/mod.rs:632 src/app.rs:12765
 msgid "Pick a song, album, or playlist"
 msgstr "Выбери трек, альбом или плейлист"
 
@@ -605,6 +605,10 @@ msgstr "Развернуть вид «Сейчас играет»"
 #: src/ui/show.rs:260 src/ui/show.rs:461
 msgid "More"
 msgstr "Ещё"
+
+#: src/ui/lyrics/mod.rs:918
+msgid "Reload lyrics"
+msgstr "Загрузить текст песни заново"
 
 #: src/ui/lyrics/mod.rs:948
 #, rust-format
@@ -1140,7 +1144,9 @@ msgstr "Шкала времени вне обложки"
 msgid ""
 "In full screen, keep the progress bar under the cover, always in view, "
 "instead of with the controls. Compact mode keeps it with the controls."
-msgstr "В полноэкранном режиме шкала прогресса всегда видна под обложкой, а не вместе с кнопками управления. В компактном режиме она остаётся с кнопками."
+msgstr ""
+"В полноэкранном режиме шкала прогресса всегда видна под обложкой, а не "
+"вместе с кнопками управления. В компактном режиме она остаётся с кнопками."
 
 #: src/ui/lyrics/settings_window.rs:1013
 msgid "Show the queue when a song has no lyrics"
@@ -5261,10 +5267,6 @@ msgstr "Трек"
 #: src/ui/winamp/milkdrop.rs:87 src/ui/winamp/wmp.rs:291
 msgid "Full screen with lyrics"
 msgstr "Весь экран с текстом песни"
-
-#: src/ui/lyrics/mod.rs:917
-msgid "Reload lyrics"
-msgstr "Загрузить текст песни заново"
 
 #~ msgid "Timing and window"
 #~ msgstr "Синхронизация и окно"
