@@ -196,6 +196,15 @@ its author's comments hold an image or a recording. Attach the captures and
 re-run it. When such a change shows nothing new, such as a crash fix, the
 maintainer adds the `no-visual-change` label instead.
 
+When you cannot build locally, CI takes demo captures for you. Add the
+`captures` label to the pull request for Linux captures of its branch, or
+`captures-macos` for macOS as well; they are taken again on each push while
+the label stays. To choose the surfaces, sizes, themes or platform, run the
+Demo captures workflow by hand (Actions, Demo captures, Run workflow). The
+PNGs, named `<surface>-<size>-<theme>.png`, and an `index.html` contact sheet
+come back as the run's `demo-captures-<platform>` artifact. Download it and
+attach the images; never commit them.
+
 Use actual before-and-after captures, from demo mode where possible. Match the
 data, page, interaction state, zoom and window size so the difference shows the
 proposed change. Identify the baseline and candidate, and report which
