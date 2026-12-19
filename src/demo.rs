@@ -10653,6 +10653,33 @@ mod tests {
         app.backend.shutdown();
     }
 
+    /// Previous sends the next change of cover in from the left; Next, like
+    /// a song that ends, from the right. The Now Playing panel draws its
+    /// cover through the change either way.
+    #[cfg(feature = "demo")]
+    #[test]
+    fn skips_say_which_way_the_cover_changes() {
+        use crate::ui::lyrics::CoverDirection;
+        let (ctx, mut app) = accessible_app("cover-direction");
+        app.show_now_playing_panel = true;
+        frame(&ctx, &mut app);
+        assert_eq!(app.cover_skip, None);
+        app.actions.push(Action::Previous);
+        frame(&ctx, &mut app);
+        assert_eq!(
+            app.cover_skip.map(|(direction, _)| direction),
+            Some(CoverDirection::Backward)
+        );
+        app.actions.push(Action::Next);
+        frame(&ctx, &mut app);
+        frame(&ctx, &mut app);
+        assert_eq!(
+            app.cover_skip.map(|(direction, _)| direction),
+            Some(CoverDirection::Forward)
+        );
+        app.backend.shutdown();
+    }
+
     /// Full screen keeps a volume in every layout with controls: the dock's
     /// slider, and the bar on the cover's hover veil, which a screen reader
     /// finds under the same name.

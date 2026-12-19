@@ -20,6 +20,7 @@ mod backdrop;
 mod bloom;
 mod canvas_cover;
 mod clock;
+mod cover_change;
 pub(crate) mod glide;
 mod glyph;
 mod gpu;
@@ -34,6 +35,7 @@ mod stage;
 mod timeline;
 pub(crate) mod transport;
 
+pub(crate) use cover_change::CoverDirection;
 /// Shows the lyrics frame-time readout in a demo build, for performance work.
 #[cfg(feature = "demo")]
 pub fn enable_frame_hud() {
@@ -1554,12 +1556,16 @@ fn now_playing_cover(
             pos2(art.right(), art.bottom() + art.height()),
         ));
     }
-    widgets::playing_cover(
+    cover_change::paint(
         ui,
         palette,
         app.backend.art(),
-        "now-playing-panel",
-        art_url,
+        cover_change::Cover {
+            key: "now-playing-panel",
+            track: &now.uri,
+            url: art_url,
+            direction: cover_change::direction(app.cover_skip, std::time::Instant::now()),
+        },
         draw,
         super::INNER_CARD_RADIUS,
     );
@@ -3502,12 +3508,16 @@ fn cover(app: &mut App, ui: &mut egui::Ui, rect: Rect, corner: f32, canvas: bool
         }
         .as_shape(draw, radius),
     );
-    widgets::playing_cover(
+    cover_change::paint(
         ui,
         &theme::Palette::dark(),
         app.backend.art(),
-        "fullscreen-lyrics",
-        art_url.as_deref(),
+        cover_change::Cover {
+            key: "fullscreen-lyrics",
+            track: &track,
+            url: art_url.as_deref(),
+            direction: cover_change::direction(app.cover_skip, std::time::Instant::now()),
+        },
         draw,
         radius,
     );
