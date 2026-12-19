@@ -466,19 +466,18 @@ fn now_playing_block(
     }
 }
 
-/// What the bar says beside the artists in a remote DJ session: "DJ" over
-/// its songs, "DJ speaking" over the song it holds through a voice clip.
-/// None for the "DJ speaking" card, whose title already says so.
+/// What the bar says beside the artists in a DJ session: "DJ" over its
+/// songs, and over the song it holds through a voice clip what that clip is
+/// doing ("DJ speaking", "DJ paused" or "Changing DJ set…"). None for the
+/// "DJ speaking" card, whose title already says so.
 fn dj_status(app: &App, now: &NowPlaying) -> Option<String> {
-    let dj = app.dj();
-    if !dj.session || now.uri == crate::dj::DJ_CONTEXT_URI {
+    if !app.dj().session || now.uri == crate::dj::DJ_CONTEXT_URI {
         return None;
     }
-    Some(if dj.speaking {
-        gettext(app.locale, "DJ speaking").into_owned()
-    } else {
-        gettext(app.locale, "DJ").into_owned()
-    })
+    Some(
+        app.dj_speech_status()
+            .unwrap_or_else(|| gettext(app.locale, "DJ").into_owned()),
+    )
 }
 
 /// The DJ button, which switches to the DJ's next set, drawn centred in
