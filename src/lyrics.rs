@@ -474,9 +474,9 @@ pub fn forget(cache_dir: &Path, query: &Query, track_id: Option<&str>) {
     };
     let mut names = vec![
         cache_key(query),
-        amll::key(query),
-        unison::key(query),
-        netease::key(query),
+        source_key(amll::CACHE_PREFIX, query),
+        source_key(unison::CACHE_PREFIX, query),
+        source_key(netease::CACHE_PREFIX, query),
         lrc_red::key(query),
         lrc_red::key(&without_isrc),
     ];
@@ -1085,6 +1085,11 @@ struct Cached {
     found: Option<Lyrics>,
 }
 
+/// The name a source that files answers under `prefix` caches `query` as.
+pub(crate) fn source_key(prefix: &str, query: &Query) -> String {
+    format!("{prefix}-{}", cache_key(query))
+}
+
 pub(crate) fn cache_key(query: &Query) -> String {
     let digest = Sha1::digest(
         format!(
@@ -1410,13 +1415,21 @@ mod tests {
         };
         let line = from_text("[00:01.00] A test line");
         let (reloaded, kept) = (song("Song"), song("Other song"));
+        std::fs::create_dir_all(&root).unwrap();
         for name in names(&reloaded, "a").iter().chain(&names(&kept, "b")) {
+            let path = root.join(name);
+            if name.starts_with("spicy-") {
+                // The cache no longer writes Spicy Lyrics answers, but files
+                // from before that may still be on disk.
+                std::fs::write(&path, r#"{"found":null}"#).unwrap();
+                continue;
+            }
             let found = if name.starts_with("netease-") {
                 None
             } else {
                 line.clone()
             };
-            store(&root.join(name), &found);
+            store(&path, &found);
         }
 
         forget(&root, &reloaded, Some("a"));
