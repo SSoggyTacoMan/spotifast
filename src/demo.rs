@@ -3346,6 +3346,11 @@ mod tests {
             assert_eq!(app.is_saved(&now), Some(true), "a check waits for Done");
             click(&ctx, &mut app, "Done");
             assert_eq!(app.is_saved(&now), Some(false));
+            // The demo's own playlist still holds the song, so its check
+            // stays; in no playlist, the heart likes it at once.
+            let tree = accessible_frame(&ctx, &mut app, vec![]);
+            accessible_node(&tree, &gettext(locale, "Add to playlist"), Role::Button);
+            app.playlist_pages.clear();
             click(&ctx, &mut app, "Save to Liked Songs");
             assert_eq!(app.is_saved(&now), Some(true));
             let tree = accessible_frame(&ctx, &mut app, vec![]);
