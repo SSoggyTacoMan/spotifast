@@ -190,6 +190,29 @@ packaging carry an `Assisted-by:` trailer naming the tool and model, with a
 person responsible for them: commits that change the spec or this build
 carry one.
 
+## Mac signing on the Spotifast fork
+
+On `SSoggyTacoMan/spotifast`, release tags use the project certificate
+when Apple credentials are absent. For a test build, run **Mac test build**
+manually on a reviewed ref, select **Sign with the Spotifast project
+certificate**, approve the signing job, and download
+`spotifast-signed-macos-arm64`. Automatic branch builds stay ad hoc.
+The packaging jobs verify the app inside the final ZIP or DMG.
+
+The `mac-project-signing` environment holds `SPOTIFAST_SIGNING_P12`
+(base64 PKCS#12) and `SPOTIFAST_SIGNING_PASSWORD`. Approve only trusted
+commits after reviewing the workflow, build inputs and signing script.
+Anyone who obtains the private key can impersonate Spotifast to Keychain.
+Keep an encrypted backup separate from its password. Never commit either.
+
+The project certificate identifies the app across updates. It does not
+provide Apple notarization. Gatekeeper can still warn or block installation.
+Users should never need to install or trust a root certificate. Changing
+signers can prompt for Keychain access again. Before promising continuity,
+try two different signed builds on a second Mac with a disposable account.
+Choose Always Allow if prompted on the first, quit, replace the app and
+check that the second restores sign-in without another prompt.
+
 ## Automatic macOS notarization
 
 The macOS release job builds the app first, then selects
