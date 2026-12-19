@@ -434,9 +434,9 @@ impl<S> SealedFiles<S> {
     }
 }
 
-impl<S: Sealer> ProtectedStore for SealedFiles<S> {
-    fn read(&mut self, key: &str) -> Result<Option<Vec<u8>>, Error> {
-        let bytes = match std::fs::read(self.path(key)) {
+impl<S: Sealer> SealedFiles<S> {
+    fn read_at(&self, key: &str, path: &Path) -> Result<Option<Vec<u8>>, Error> {
+        let bytes = match std::fs::read(path) {
             Ok(bytes) => bytes,
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
             Err(_) => return Err(Error::Filesystem),
@@ -445,10 +445,20 @@ impl<S: Sealer> ProtectedStore for SealedFiles<S> {
         self.sealer.open(sealed, &Self::context(key)).map(Some)
     }
 
-    fn write(&mut self, key: &str, secret: &[u8]) -> Result<(), Error> {
+    fn write_at(&self, key: &str, secret: &[u8], path: &Path) -> Result<(), Error> {
         let mut bytes = Self::MAGIC.to_vec();
         bytes.extend(self.sealer.seal(secret, &Self::context(key))?);
-        fastframe_file::write_private(&self.path(key), bytes).map_err(|_| Error::Filesystem)
+        fastframe_file::write_private(path, bytes).map_err(|_| Error::Filesystem)
+    }
+}
+
+impl<S: Sealer> ProtectedStore for SealedFiles<S> {
+    fn read(&mut self, key: &str) -> Result<Option<Vec<u8>>, Error> {
+        self.read_at(key, &self.path(key))
+    }
+
+    fn write(&mut self, key: &str, secret: &[u8]) -> Result<(), Error> {
+        self.write_at(key, secret, &self.path(key))
     }
 
     fn delete(&mut self, key: &str) -> Result<(), Error> {
@@ -1887,6 +1897,89 @@ mod tests {
         assert_eq!(restart().read(key), Ok(Some(b"dummy".to_vec())));
         assert!(!f.fake.lock().unwrap().values.contains_key(key));
         assert_eq!(restart().read(key), Ok(Some(b"dummy".to_vec())));
+    }
+
+    #[test]
+    fn mac_failed_verification_preserves_the_previous_grant() {
+        struct BrokenReadback;
+        impl Sealer for BrokenReadback {
+            fn seal(&self, secret: &[u8], context: &[u8]) -> Result<Vec<u8>, Error> {
+                TestSealer.seal(secret, context)
+            }
+            fn open(&self, _: &[u8], _: &[u8]) -> Result<Vec<u8>, Error> {
+                Err(Error::Invalid)
+            }
+        }
+
+        let f = Fixture::new();
+        let mut files = sealed_files(&f);
+        let broken = SealedFiles {
+            dir: files.dir.clone(),
+            sealer: BrokenReadback,
+        };
+        let key = "profile:playback";
+        assert_eq!(broken.write_verified(key, b"new"), Err(Error::Invalid));
+        assert_eq!(files.read(key), Ok(None));
+        assert!(!files.path(key).with_extension("pending").exists());
+        files.write(key, b"old").unwrap();
+        assert_eq!(broken.write_verified(key, b"new"), Err(Error::Invalid));
+        assert_eq!(files.read(key), Ok(Some(b"old".to_vec())));
+    }
+
+    #[test]
+    fn mac_interrupted_migration_retries_from_keychain() {
+        let f = Fixture::new();
+        let key = "profile:playback";
+        Backend(f.fake.clone()).write(key, b"original").unwrap();
+        let pending = sealed_files(&f).path(key).with_extension("pending");
+        std::fs::create_dir_all(pending.parent().unwrap()).unwrap();
+        std::fs::write(&pending, b"incomplete").unwrap();
+        let mut store = mac::Keychain::new(&f.dirs, Backend(f.fake.clone()));
+        assert_eq!(store.read(key), Ok(Some(b"original".to_vec())));
+        assert!(!pending.exists());
+        assert!(!f.fake.lock().unwrap().values.contains_key(key));
+    }
+
+    #[test]
+    fn mac_legacy_denial_is_cached_only_for_that_item() {
+        for error in [Error::Locked, Error::Unavailable] {
+            let f = Fixture::new();
+            let mut store = mac::Keychain::new(&f.dirs, Backend(f.fake.clone()));
+            store.write("profile:playback", b"saved").unwrap();
+            f.fake.lock().unwrap().read_error = Some(error);
+            assert_eq!(store.read("profile:proxy-password"), Err(error));
+            f.fake.lock().unwrap().read_error = None;
+            let before = f.fake.lock().unwrap().reads;
+            assert_eq!(store.read("profile:proxy-password"), Err(error));
+            assert_eq!(store.read("profile:playback"), Ok(Some(b"saved".to_vec())));
+            assert_eq!(f.fake.lock().unwrap().reads, before);
+            Backend(f.fake.clone())
+                .write("profile:personal-web", b"legacy")
+                .unwrap();
+            assert_eq!(
+                store.read("profile:personal-web"),
+                Ok(Some(b"legacy".to_vec()))
+            );
+        }
+    }
+
+    #[test]
+    fn mac_cleanup_failure_does_not_invalidate_a_verified_save() {
+        let f = Fixture::new();
+        let restart = || mac::Keychain::new(&f.dirs, Backend(f.fake.clone()));
+        let key = "profile:playback";
+        Backend(f.fake.clone()).write(key, b"old").unwrap();
+        f.fake.lock().unwrap().delete_error = Some(Error::Locked);
+        let mut store = restart();
+        assert_eq!(store.read(key), Ok(Some(b"old".to_vec())));
+        store.write(key, b"new").unwrap();
+        assert_eq!(restart().read(key), Ok(Some(b"new".to_vec())));
+        assert!(f.fake.lock().unwrap().values.contains_key(key));
+        f.fake.lock().unwrap().delete_error = None;
+        store.write(key, b"updated").unwrap();
+        assert!(!f.fake.lock().unwrap().values.contains_key(key));
+        f.fake.lock().unwrap().delete_error = Some(Error::Locked);
+        assert_eq!(store.delete(key), Err(Error::Locked));
     }
 
     /// Stands in for DPAPI: reversible, and opens only under its own context.
