@@ -341,16 +341,18 @@ pub fn paint(app: &App, ui: &egui::Ui, rect: Rect, filter: (f32, f32)) -> bool {
             // The loop's own rate is below the display's, so once the
             // smoothing settles on the current frame there is nothing new to
             // upload; skipping the set saves a full texture upload per frame.
+            // The texture holds bytes, so it changes only when a channel's
+            // byte does.
             let mut moved = false;
             if video.shown.len() == target.pixels().len() {
                 for (shown, pixel) in video.shown.iter_mut().zip(target.pixels()) {
                     let goal = pixel.to_array();
                     for (channel, value) in shown.iter_mut().zip(goal) {
-                        let delta = (f32::from(value) - *channel) * response;
-                        if delta.abs() > 0.5 / 255.0 {
+                        let before = *channel as u8;
+                        *channel += (f32::from(value) - *channel) * response;
+                        if *channel as u8 != before {
                             moved = true;
                         }
-                        *channel += delta;
                     }
                 }
             } else {

@@ -65,7 +65,12 @@ Spotifast connects only to the services below.
 - **Spicy Lyrics.** Spotifast makes no developer API requests for lyrics.
   It ignores legacy keys in settings and the environment. The next settings
   save omits the old key. Previously cached Spicy Lyrics syncs are no longer
-  displayed. Startup cleanup removes entries older than 30 days.
+  displayed. At startup, Spotifast tries to delete old Spicy Lyrics cache
+  files regardless of age. Files can remain on disk if Spotifast cannot
+  list the folder or delete them. SDK lyrics cannot enter the shared disk
+  cache or its offline fallback. Contributor links must match the documented
+  `https://spicylyrics.org/uid/<numeric ID>` format and, when provided,
+  the contributor ID. Opening a profile hands that URL to your browser.
 - **Spotify Canvas.** When the lyrics view or the Now Playing panel is open and
   Spotify Canvas is on (the default), Spotifast asks Spotify for the playing
   track's Canvas over the signed-in playback session, the request Spotify's

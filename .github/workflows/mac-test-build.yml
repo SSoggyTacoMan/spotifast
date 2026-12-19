@@ -44,10 +44,17 @@ jobs:
           "$app/Contents/MacOS/Spotifast" --version
           # ditto keeps the bundle's signature and symlinks intact.
           ditto -c -k --keepParent "$app" "dist/Spotifast-$version-$sha-macos-arm64.zip"
+          # The release disk image layout, built the way native-packages does.
+          mkdir dist/dmg-input
+          ditto "$app" dist/dmg-input/Spotifast.app
+          cp README.md LICENSE dist/dmg-input/
+          ruby packaging/macos/dmg.rb dist/dmg-input "dist/Spotifast-$version-$sha-macos-arm64.dmg"
       - uses: actions/upload-artifact@v7
         with:
           name: spotifast-macos-arm64
-          path: dist/Spotifast-*.zip
+          path: |
+            dist/Spotifast-*.zip
+            dist/Spotifast-*.dmg
           if-no-files-found: error
           retention-days: 14
 

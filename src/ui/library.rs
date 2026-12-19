@@ -200,19 +200,23 @@ pub fn show(app: &mut App, ui: &mut egui::Ui, page: Page) {
             );
         }
         _ => {
-            let episodes: Vec<_> = app
-                .library
-                .episodes
-                .items
-                .iter()
-                .map(|saved| saved.episode.clone())
-                .collect();
+            // Only the rows on screen are cloned: the row needs the app
+            // mutably, so it cannot borrow the episode from the library.
             widgets::virtual_rows(
                 ui,
-                episodes.len(),
+                app.library.episodes.items.len(),
                 super::show::EPISODE_ROW_HEIGHT,
                 |ui, index| {
-                    super::show::episode_row(app, ui, &episodes[index], None);
+                    let Some(episode) = app
+                        .library
+                        .episodes
+                        .items
+                        .get(index)
+                        .map(|saved| saved.episode.clone())
+                    else {
+                        return;
+                    };
+                    super::show::episode_row(app, ui, &episode, None);
                 },
             );
             let list = &app.library.episodes;

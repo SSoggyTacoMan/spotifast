@@ -466,19 +466,18 @@ fn now_playing_block(
     }
 }
 
-/// What the bar says beside the artists in a remote DJ session: "DJ" over
-/// its songs, "DJ speaking" over the song it holds through a voice clip.
-/// None for the "DJ speaking" card, whose title already says so.
+/// What the bar says beside the artists in a DJ session: "DJ" over its
+/// songs, and over the song it holds through a voice clip what that clip is
+/// doing ("DJ speaking", "DJ paused" or "Changing DJ set…"). None for the
+/// "DJ speaking" card, whose title already says so.
 fn dj_status(app: &App, now: &NowPlaying) -> Option<String> {
-    let dj = app.dj();
-    if !dj.session || now.uri == crate::dj::DJ_CONTEXT_URI {
+    if !app.dj().session || now.uri == crate::dj::DJ_CONTEXT_URI {
         return None;
     }
-    Some(if dj.speaking {
-        gettext(app.locale, "DJ speaking").into_owned()
-    } else {
-        gettext(app.locale, "DJ").into_owned()
-    })
+    Some(
+        app.dj_speech_status()
+            .unwrap_or_else(|| gettext(app.locale, "DJ").into_owned()),
+    )
 }
 
 /// The DJ button, which switches to the DJ's next set, drawn centred in
@@ -536,9 +535,11 @@ pub(crate) fn dj_button(app: &mut App, ui: &mut egui::Ui, id: egui::Id, cell: Re
     }
 }
 
-/// Spotify's plus: a song not yet liked shows a plus that likes it at once;
-/// a liked song's green check opens a checklist of Liked Songs and the
-/// playlists it can go in. `popup` names the checklist, one per place.
+/// Spotify's plus: a song not yet saved shows a plus that likes it at once;
+/// a song in Liked Songs or in one of the account's playlists shows a green
+/// check that opens a checklist of Liked Songs and the playlists it can go
+/// in. Only playlists whose rows were read or asked about count; `popup`
+/// names the checklist, one per place.
 pub(crate) fn save_button(
     app: &mut App,
     ui: &mut egui::Ui,
@@ -548,7 +549,7 @@ pub(crate) fn save_button(
     size: f32,
 ) {
     let palette = app.palette;
-    let saved = app.is_saved(uri).unwrap_or(false);
+    let saved = app.is_saved(uri).unwrap_or(false) || app.in_own_playlist(uri);
     // The green check stays green under the pointer, like shuffle.
     let (icon, color, hover, tooltip) = if saved {
         (
@@ -642,8 +643,18 @@ pub(crate) fn save_button(
                         .inner
                         .clicked();
                     if done {
-                        if !checks.liked {
-                            app.actions.push(Action::ToggleSaved(uri.to_string()));
+                        // The box sets Liked Songs, whatever the lookup
+                        // answered while the menu was open.
+                        let liked_now = app.is_saved(uri) == Some(true);
+                        if checks.liked_changed() && checks.liked != liked_now {
+                            app.actions.push(if checks.liked {
+                                Action::SetSavedMany {
+                                    uris: vec![uri.to_string()],
+                                    saved: true,
+                                }
+                            } else {
+                                Action::ToggleSaved(uri.to_string())
+                            });
                         }
                         let changes = checks.changes(app, item);
                         app.actions.extend(changes);

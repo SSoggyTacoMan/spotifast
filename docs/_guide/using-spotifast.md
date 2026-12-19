@@ -867,8 +867,8 @@ use your own Client ID, authorize it again in Settings as well.
 
 The **Now playing** panel opens beside the page when Spotifast starts. Choose
 the cover in the player bar to open or close it: what the song is playing
-from, the cover, the song, the plus that saves it to Liked Songs (a saved song
-shows a green check that opens your playlists), and Spicy Lyrics' frosted
+from, the cover, the song, the plus that saves it to Liked Songs (a song in Liked Songs
+or in one of your playlists shows a green check that opens your playlists), and Spicy Lyrics' frosted
 lyrics card underneath over Kawarp, with the line being sung about a quarter
 of the way down. The song's title opens its album and each artist opens their
 page. The card's first button opens the Lyrics view, and its gear holds the
@@ -888,6 +888,11 @@ local file from a playlist shows the words in a `.lrc` file of the same name
 beside it, or in its own tags, and the cover in its tags. Otherwise Spotifast
 asks the sources below in turn, and falls back to Spotify's own lyrics when the
 session is signed in, and to LRCLIB by artist, title, album and length.
+In Lyrics or full screen, hold **C** to see the credits without seeking.
+Release it to resume the previous view. Press **[** to replay the most recent
+line start and **]** to jump to the next one. Both keys skip backing
+vocals and instrumental breaks and respect your timing offsets.
+
 Synced lyrics follow the playing line automatically. Scroll to pause following;
 the view returns to the song after a moment once the sung line is in sight, or
 choose a line to jump to that part of the song.

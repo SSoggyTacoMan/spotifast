@@ -188,13 +188,18 @@ fn missing(app: &mut App, ui: &mut egui::Ui, why: Missing) {
             &gettext(locale, "Instrumental"),
             &gettext(locale, "No timed lyrics for this track."),
         ),
-        Missing::Dj => widgets::empty_state(
-            ui,
-            &palette,
-            Icon::Mic,
-            &gettext(locale, "DJ speaking"),
-            &gettext(locale, "Lyrics aren't available with the DJ"),
-        ),
+        Missing::Dj => {
+            let status = app
+                .dj_speech_status()
+                .unwrap_or_else(|| gettext(locale, "DJ speaking").into_owned());
+            widgets::empty_state(
+                ui,
+                &palette,
+                Icon::Mic,
+                &status,
+                &gettext(locale, "Lyrics aren't available with the DJ"),
+            );
+        }
         Missing::Episode => widgets::empty_state(
             ui,
             &palette,
@@ -281,19 +286,10 @@ fn lyrics_view(app: &mut App, ui: &mut egui::Ui, rect: Rect, id: &str, look: sta
         hud::frame(ui.ctx(), started.elapsed());
         hud::paint(ui, rect);
     }
-    if (app.settings.lyrics_show_credits
-        || lyrics
-            .attribution
-            .as_ref()
-            .is_some_and(|credit| credit.requires_credit()))
-        && let Some(footer) = shown.footer
+    if let Some(footer) = shown.footer
         && footer.top() < rect.bottom()
     {
         let palette = theme::Palette::dark();
-        let position_ms = match app.frame_now() {
-            Some(now) => now.position_ms,
-            None => app.now_playing().map_or(0, |now| now.position_ms),
-        };
         let mut credits = view.new_child(
             UiBuilder::new()
                 .max_rect(Rect::from_min_size(footer.min, vec2(footer.width(), 400.0)))
@@ -305,7 +301,7 @@ fn lyrics_view(app: &mut App, ui: &mut egui::Ui, rect: Rect, id: &str, look: sta
             &lyrics,
             &palette,
             app.locale,
-            position_ms,
+            shown.finished,
             app.settings.lyrics_refined_credits,
             app.settings.lyrics_credits_follow_last_line,
         );
@@ -4146,7 +4142,7 @@ fn attribution(
     lyrics: &Lyrics,
     palette: &theme::Palette,
     locale: crate::i18n::Locale,
-    position_ms: u32,
+    finished: bool,
     refined: bool,
     follow_last_line: bool,
 ) {
@@ -4169,13 +4165,11 @@ fn attribution(
     if refined {
         // Quiet type close under the last line, dim until the song has been
         // sung through.
-        let last_end = lyrics
-            .lines
-            .iter()
-            .filter_map(|line| line.end_ms.or(line.at_ms))
-            .max()
-            .unwrap_or(0);
-        let fade = if position_ms >= last_end { 1.0 } else { 0.5 };
+        let fade = if finished || attribution.requires_credit() {
+            1.0
+        } else {
+            0.5
+        };
         ui.add_space(10.0);
         ui.horizontal(|ui| {
             ui.add_space(indent);
@@ -4231,14 +4225,6 @@ enum Credited {
     Uploader,
 }
 
-/// A profile link worth following: only `https` ones open.
-fn profile_link(credit: &crate::lyrics::Credit) -> Option<&str> {
-    credit
-        .url
-        .as_deref()
-        .filter(|url| url.starts_with("https://"))
-}
-
 /// The writers, the provider and the people, shared by the card and the
 /// refined row, writers first as in Spicy. `fade` dims the whole block
 /// while the song is still playing.
@@ -4261,29 +4247,67 @@ fn attribution_text(
         );
         ui.add_space(5.0);
     }
-    // An answer with no attribution at all; a Spicy Lyrics answer without
-    // its source still names Spicy Lyrics, which its terms require.
-    if lyrics.attribution.is_none() {
-        theme::text(
-            ui,
-            gettext(locale, "Source unknown"),
-            theme::semibold(if card { 12.0 } else { 11.0 }),
-            palette.text.gamma_multiply(0.9 * fade),
-        );
+    let title = if lyrics.attribution.is_none() {
+        gettext(locale, "Source unknown").into_owned()
     } else {
-        theme::text(
-            ui,
-            crate::lyrics::attribution_title(attribution, locale),
-            theme::semibold(if card { 12.0 } else { 11.0 }),
-            palette.text.gamma_multiply(0.9 * fade),
-        );
-    }
+        crate::lyrics::attribution_title(attribution, locale)
+    };
+    theme::text(
+        ui,
+        title,
+        theme::semibold(if card { 12.0 } else { 11.0 }),
+        palette.text.gamma_multiply(0.9 * fade),
+    );
     for (role, credit) in credited_people(attribution) {
         let verb = match role {
             Credited::Maker => gettext(locale, "Made by"),
             Credited::Uploader => gettext(locale, "Uploaded by"),
         };
         ui.add_space(4.0);
+        if attribution.is_community() {
+            // Keep the entire role and handle one keyboard-accessible target.
+            // No third-party avatar fetches when a listener scrolls to the end.
+            let name = credit.name.trim_start_matches('@');
+            let label = egui::RichText::new(format!("{verb} @{name}"))
+                .font(theme::semibold(12.0))
+                .color(palette.text);
+            let link = attribution.profile_link(credit);
+            let avatar = egui::Atom::paint(vec2(18.0, 18.0), |ui, args| {
+                let center = args.rect.center();
+                ui.painter().circle_filled(center, 9.0, palette.accent);
+                ui.painter().text(
+                    center,
+                    egui::Align2::CENTER_CENTER,
+                    name.chars()
+                        .next()
+                        .unwrap_or('?')
+                        .to_ascii_uppercase()
+                        .to_string(),
+                    theme::semibold(11.0),
+                    Color32::BLACK,
+                );
+            });
+            let button = egui::Button::new((avatar, label))
+                .sense(if link.is_some() {
+                    Sense::click()
+                } else {
+                    Sense::hover()
+                })
+                .wrap()
+                .min_size(vec2(0.0, 27.0))
+                .corner_radius(14)
+                .fill(palette.accent.gamma_multiply(0.18))
+                .stroke(egui::Stroke::new(1.0, palette.accent.gamma_multiply(0.5)));
+            let response = ui.add(button);
+            if let Some(url) = link
+                && response
+                    .on_hover_cursor(egui::CursorIcon::PointingHand)
+                    .clicked()
+            {
+                ui.ctx().open_url(egui::OpenUrl::new_tab(url));
+            }
+            continue;
+        }
         ui.horizontal_wrapped(|ui| {
             ui.spacing_mut().item_spacing.x = 4.0;
             theme::text(
@@ -4292,7 +4316,7 @@ fn attribution_text(
                 theme::regular(11.0),
                 palette.dim.gamma_multiply(fade),
             );
-            let link = profile_link(credit);
+            let link = attribution.profile_link(credit);
             let colour = if link.is_some() {
                 palette.accent
             } else {
@@ -4546,12 +4570,15 @@ mod tests {
         );
         assert!(roles(&Attribution::default()).is_empty());
         assert_eq!(
-            profile_link(&person("a", Some("https://spicylyrics.org/u/a"))),
-            Some("https://spicylyrics.org/u/a")
+            both.profile_link(&person("a", Some("https://spicylyrics.org/uid/123"))),
+            Some("https://spicylyrics.org/uid/123")
         );
-        assert_eq!(profile_link(&person("a", Some("http://example.com"))), None);
         assert_eq!(
-            profile_link(&person("a", Some("javascript:alert(1)"))),
+            both.profile_link(&person("a", Some("http://example.com"))),
+            None
+        );
+        assert_eq!(
+            both.profile_link(&person("a", Some("javascript:alert(1)"))),
             None
         );
     }

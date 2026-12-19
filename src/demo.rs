@@ -907,11 +907,11 @@ fn word_sample_lyrics() -> crate::lyrics::Lyrics {
         source: "spicy_lyrics".into(),
         uploader: Some(crate::lyrics::Credit {
             name: "night_driver".into(),
-            url: Some("https://spicylyrics.org".into()),
+            url: None,
         }),
         maker: Some(crate::lyrics::Credit {
             name: "demo_sync".into(),
-            url: Some("https://spicylyrics.org".into()),
+            url: None,
         }),
     });
     lyrics.song_writers = vec!["Demo Writer".into()];
@@ -2156,6 +2156,7 @@ pub fn apply_flags(app: &mut App, page: Option<&str>, show: Option<&str>) {
             | "lyrics-now-playing-open"
             | "lyrics-now-playing-narrow"
             | "lyrics-now-playing-open-narrow"
+            | "lyrics-credits"
             | "lyrics-next-up-peek" => {
                 app.lyrics_uri = app.now_playing().map(|now| now.uri);
                 // `lyrics` and the real full screen show the word-synced
@@ -2220,8 +2221,15 @@ pub fn apply_flags(app: &mut App, page: Option<&str>, show: Option<&str>) {
                         remote.state.progress_ms = Some(82_500);
                     }
                 }
-                // The last stretch of the song, where the Up Next card shows
-                // at the foot of the words.
+                if surface == "lyrics-credits" {
+                    // Fictional names, no links to real people's accounts.
+                    app.settings.lyrics_show_credits = false;
+                    app.local.position_ms = 132_000;
+                    app.local.position_at = None;
+                    if let Some(remote) = &mut app.remote {
+                        remote.state.progress_ms = Some(132_000);
+                    }
+                }
                 if surface == "lyrics-next-up-peek" {
                     let end = app
                         .now_playing()
@@ -3374,6 +3382,11 @@ mod tests {
             assert_eq!(app.is_saved(&now), Some(true), "a check waits for Done");
             click(&ctx, &mut app, "Done");
             assert_eq!(app.is_saved(&now), Some(false));
+            // The demo's own playlist still holds the song, so its check
+            // stays; in no playlist, the heart likes it at once.
+            let tree = accessible_frame(&ctx, &mut app, vec![]);
+            accessible_node(&tree, &gettext(locale, "Add to playlist"), Role::Button);
+            app.playlist_pages.clear();
             click(&ctx, &mut app, "Save to Liked Songs");
             assert_eq!(app.is_saved(&now), Some(true));
             let tree = accessible_frame(&ctx, &mut app, vec![]);
@@ -10389,6 +10402,116 @@ mod tests {
         app.backend.shutdown();
     }
 
+    /// The queue of this computer's DJ names the DJ as where its songs come
+    /// from, keeps hand-queued songs first, and says which song its next set
+    /// starts with (ROADMAP 8.3 B4, 8.5).
+    #[cfg(feature = "demo")]
+    #[test]
+    fn a_local_dj_queue_names_the_dj_and_its_next_set() {
+        let (ctx, mut app, size) = lyrics_panel_app("dj-local-queue");
+        apply_flags(&mut app, None, Some("dj-local"));
+        app.show_now_playing_panel = false;
+        app.show_queue_panel = true;
+        // The next set starts three songs after the hand-queued ones.
+        let queued = app.queued_rows_len();
+        let rows: Vec<(String, String)> = app
+            .queue
+            .get()
+            .map(|queue| {
+                queue.queue[queued..]
+                    .iter()
+                    .take(3)
+                    .map(|item| (item.uri().to_owned(), item.name().to_owned()))
+                    .collect()
+            })
+            .unwrap_or_default();
+        assert_eq!(rows.len(), 3, "the demo queue has a DJ set to show");
+        let (first_uri, first_name) = rows.last().cloned().expect("a set's first song");
+        app.local.dj_next_set = Some(crate::player::DjSet {
+            uri: first_uri,
+            uid: "next-set".into(),
+            consumed: rows.iter().map(|(uri, _)| uri.clone()).collect(),
+        });
+        let mut drawn = Vec::new();
+        for _ in 0..30 {
+            drawn = view_frame_sized(&ctx, &mut app, Vec::new(), App::frame_ui, size);
+        }
+        let shows = |text: &str| drawn.iter().any(|(t, _)| t == text);
+        assert!(
+            shows("Next from DJ"),
+            "the DJ is where they come from: {drawn:?}"
+        );
+        let note = format!("The next set starts with {first_name}");
+        assert!(shows(&note), "the next set is named: {drawn:?}");
+        assert_eq!(
+            app.dj_set_button().map(|(enabled, _)| enabled),
+            Some(true),
+            "and the DJ button can switch to it"
+        );
+        app.backend.shutdown();
+    }
+
+    /// While this computer's DJ speaks over the song it holds, the Now
+    /// Playing card, the Lyrics view and full screen each show the DJ notice
+    /// instead of that song's words, titled with what the clip is doing, and
+    /// the words come back when the line ends (ROADMAP 8.3 B3, 8.4).
+    #[cfg(feature = "demo")]
+    #[test]
+    fn a_local_dj_line_shows_its_notice_in_every_lyrics_view() {
+        let (ctx, mut app, size) = lyrics_panel_app("dj-local-lyrics");
+        apply_flags(&mut app, None, Some("dj-local-speaking"));
+        assert!(app.dj().speaking, "the demo plays a DJ line here");
+        let settle = |app: &mut App| {
+            let mut drawn = Vec::new();
+            for _ in 0..30 {
+                drawn = view_frame_sized(&ctx, app, Vec::new(), App::frame_ui, size);
+            }
+            drawn
+        };
+        let notice = "Lyrics aren't available with the DJ";
+        // The notice's own title, just above it; the player bar says the
+        // same beside the artists.
+        let titled = |drawn: &[(String, egui::Rect)], title: &str| {
+            drawn.iter().filter(|(t, _)| t == notice).any(|(_, body)| {
+                drawn.iter().any(|(t, r)| {
+                    t == title && r.bottom() <= body.top() + 1.0 && body.top() - r.bottom() < 60.0
+                })
+            })
+        };
+
+        let drawn = settle(&mut app);
+        assert!(
+            titled(&drawn, "DJ speaking"),
+            "the Now Playing card: {drawn:?}"
+        );
+
+        app.show_lyrics_panel = true;
+        let drawn = settle(&mut app);
+        assert!(titled(&drawn, "DJ speaking"), "the Lyrics view: {drawn:?}");
+
+        app.lyrics_fullscreen = Some(false);
+        let drawn = settle(&mut app);
+        assert!(titled(&drawn, "DJ speaking"), "full screen: {drawn:?}");
+
+        // #when the DJ is paused in the middle of a line
+        app.local.playback = crate::player::Playback::Paused;
+        let drawn = settle(&mut app);
+        assert!(
+            titled(&drawn, "DJ paused"),
+            "a paused line says so: {drawn:?}"
+        );
+
+        // #when the line ends and the song plays
+        app.local.playback = crate::player::Playback::Playing;
+        app.local.dj_speaking = false;
+        let drawn = settle(&mut app);
+        assert!(
+            !drawn.iter().any(|(t, _)| t == notice),
+            "the song's words come back: {drawn:?}"
+        );
+        app.backend.shutdown();
+    }
+
     #[cfg(feature = "demo")]
     #[test]
     fn the_lyrics_hover_box_glides_and_fades_only_on_timed_lyrics() {
@@ -10720,6 +10843,96 @@ mod tests {
         // Choosing a page in the sidebar leaves the Lyrics view for it.
         app.apply(Action::Open(Page::Search), &ctx);
         assert!(!app.show_lyrics_panel);
+        app.backend.shutdown();
+    }
+
+    #[cfg(feature = "demo")]
+    #[test]
+    fn holding_c_previews_credits_without_seeking() {
+        check_credit_preview("lyrics-peek-credits", "lyrics", "@demo_sync");
+    }
+
+    #[cfg(feature = "demo")]
+    #[test]
+    fn holding_c_temporarily_reveals_hidden_provider_credits() {
+        check_credit_preview(
+            "lyrics-peek-provider",
+            "lyrics-credits",
+            "Lyrics from LRCLIB",
+        );
+    }
+
+    #[cfg(feature = "demo")]
+    fn check_credit_preview(name: &str, surface: &str, label: &str) {
+        let (ctx, mut app) = accessible_app(name);
+        apply_flags(&mut app, None, Some(surface));
+        if surface == "lyrics-credits" {
+            // At the end of the song the footer would normally be in view.
+            assert!(!app.settings.lyrics_show_credits);
+            let mut lyrics = word_sample_lyrics();
+            lyrics.attribution = Some(crate::lyrics::Attribution {
+                source: crate::lyrics::LRCLIB_SOURCE.into(),
+                ..Default::default()
+            });
+            app.lyrics = Loadable::Loaded(Some(Arc::new(lyrics)));
+        }
+        app.local_ready = false;
+        let remote = &mut app.remote.as_mut().expect("demo playback").state;
+        remote.is_playing = false;
+        let position = remote.progress_ms.expect("demo position");
+        let size = egui::vec2(1400.0, 900.0);
+        let key = |pressed| egui::Event::Key {
+            key: egui::Key::C,
+            physical_key: None,
+            pressed,
+            repeat: false,
+            modifiers: egui::Modifiers::NONE,
+        };
+        for _ in 0..10 {
+            view_frame_sized(&ctx, &mut app, vec![], App::frame_ui, size);
+        }
+        for pressed in [true, false] {
+            let drawn = view_frame_sized(&ctx, &mut app, vec![key(pressed)], App::frame_ui, size);
+            assert_eq!(
+                drawn.iter().any(|(text, rect)| text.contains(label)
+                    && rect.intersects(egui::Rect::from_min_size(egui::Pos2::ZERO, size))),
+                pressed
+            );
+            // frame_ui already applied any queued seeks, including on key release.
+            assert_eq!(app.now_playing().unwrap().position_ms, position);
+        }
+        app.backend.shutdown();
+    }
+
+    #[cfg(feature = "demo")]
+    #[test]
+    fn community_credits_survive_hiding_optional_credits() {
+        let (ctx, mut app) = accessible_app("lyrics-credits");
+        apply_flags(&mut app, None, Some("lyrics-credits"));
+        assert!(!app.settings.lyrics_show_credits);
+        for refined in [false, true] {
+            app.settings.lyrics_refined_credits = refined;
+            let mut drawn = Vec::new();
+            for _ in 0..8 {
+                drawn = view_frame_sized(
+                    &ctx,
+                    &mut app,
+                    vec![],
+                    App::frame_ui,
+                    egui::vec2(1400.0, 900.0),
+                );
+            }
+            for label in [
+                "Spicy Lyrics · Community lyrics",
+                "Made by @demo_sync",
+                "Uploaded by @night_driver",
+            ] {
+                assert!(
+                    drawn.iter().any(|(text, _)| text == label),
+                    "missing {label}: {drawn:?}"
+                );
+            }
+        }
         app.backend.shutdown();
     }
 
