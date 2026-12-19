@@ -10519,8 +10519,37 @@ mod tests {
     #[cfg(feature = "demo")]
     #[test]
     fn holding_c_previews_credits_without_seeking() {
-        let (ctx, mut app) = accessible_app("lyrics-peek-credits");
-        apply_flags(&mut app, None, Some("lyrics"));
+        check_credit_preview("lyrics-peek-credits", "lyrics", "@demo_sync");
+    }
+
+    #[cfg(feature = "demo")]
+    #[test]
+    fn holding_c_temporarily_reveals_hidden_provider_credits() {
+        check_credit_preview(
+            "lyrics-peek-provider",
+            "lyrics-credits",
+            "Lyrics from LRCLIB",
+        );
+    }
+
+    #[cfg(feature = "demo")]
+    fn check_credit_preview(name: &str, surface: &str, label: &str) {
+        let (ctx, mut app) = accessible_app(name);
+        apply_flags(&mut app, None, Some(surface));
+        if surface == "lyrics-credits" {
+            // At the end of the song the footer would normally be in view.
+            assert!(!app.settings.lyrics_show_credits);
+            let mut lyrics = word_sample_lyrics();
+            lyrics.attribution = Some(crate::lyrics::Attribution {
+                source: crate::lyrics::LRCLIB_SOURCE.into(),
+                ..Default::default()
+            });
+            app.lyrics = Loadable::Loaded(Some(Arc::new(lyrics)));
+        }
+        app.local_ready = false;
+        let remote = &mut app.remote.as_mut().expect("demo playback").state;
+        remote.is_playing = false;
+        let position = remote.progress_ms.expect("demo position");
         let size = egui::vec2(1400.0, 900.0);
         let key = |pressed| egui::Event::Key {
             key: egui::Key::C,
@@ -10535,17 +10564,12 @@ mod tests {
         for pressed in [true, false] {
             let drawn = view_frame_sized(&ctx, &mut app, vec![key(pressed)], App::frame_ui, size);
             assert_eq!(
-                drawn
-                    .iter()
-                    .any(|(label, rect)| label.contains("@demo_sync")
-                        && rect.intersects(egui::Rect::from_min_size(egui::Pos2::ZERO, size))),
+                drawn.iter().any(|(text, rect)| text.contains(label)
+                    && rect.intersects(egui::Rect::from_min_size(egui::Pos2::ZERO, size))),
                 pressed
             );
-            assert!(
-                !app.actions
-                    .iter()
-                    .any(|action| matches!(action, Action::Seek(_)))
-            );
+            // frame_ui already applied any queued seeks, including on key release.
+            assert_eq!(app.now_playing().unwrap().position_ms, position);
         }
         app.backend.shutdown();
     }

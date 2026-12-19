@@ -22,7 +22,7 @@ lyrics side by side in full screen. **Esc** returns to the previous view.
 | --- | --- |
 | Hear a line again | Press **[** to seek back to the last lead entrance. |
 | Skip to the next vocal | Press **]**. A backing part or instrumental break won't count as a new lead. |
-| See who timed the song | Hold **C**. Playback continues. Release to return to the current line. |
+| See who timed the song | Hold **C**. Playback continues. Release to resume the previous view, including manual scrolling. |
 
 If a backing voice comes in halfway through a sustained word, each voice can
 light up on its own timing. The keyboard follows the lead. Line navigation

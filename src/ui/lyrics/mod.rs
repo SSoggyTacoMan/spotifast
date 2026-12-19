@@ -281,12 +281,7 @@ fn lyrics_view(app: &mut App, ui: &mut egui::Ui, rect: Rect, id: &str, look: sta
         hud::frame(ui.ctx(), started.elapsed());
         hud::paint(ui, rect);
     }
-    if (app.settings.lyrics_show_credits
-        || lyrics
-            .attribution
-            .as_ref()
-            .is_some_and(|credit| credit.requires_credit()))
-        && let Some(footer) = shown.footer
+    if let Some(footer) = shown.footer
         && footer.top() < rect.bottom()
     {
         let palette = theme::Palette::dark();

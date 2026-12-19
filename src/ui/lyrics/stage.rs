@@ -755,9 +755,8 @@ pub fn show(
         && app.dialog.is_none()
         && !ctx.text_edit_focused()
         && !egui::Popup::is_any_open(&ctx);
-    let peek = credits_visible
-        && shortcuts
-        && ui.input(|input| input.modifiers.is_none() && input.key_down(egui::Key::C));
+    let peek =
+        shortcuts && ui.input(|input| input.modifiers.is_none() && input.key_down(egui::Key::C));
     let before = stage.manager.scroll;
     stage.manager.update(
         now_ms,
@@ -1398,7 +1397,8 @@ pub fn show(
     stage.offsets = offsets;
     stage.settled = settled;
 
-    let footer = (n > 0).then(|| {
+    // A preview can reveal a hidden footer without reserving scroll space for it.
+    let footer = (n > 0 && (credits_visible || peek)).then(|| {
         let top = rect.top() + center + scroll + footer_start + row_offset(n);
         Rect::from_min_size(
             pos2(rect.left() + look.pad_left, top),

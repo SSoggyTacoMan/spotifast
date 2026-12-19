@@ -873,7 +873,7 @@ beside it, or in its own tags, and the cover in its tags. Otherwise Spotifast
 asks the sources below in turn, and falls back to Spotify's own lyrics when the
 session is signed in, and to LRCLIB by artist, title, album and length.
 In Lyrics or full screen, hold **C** to see the credits without seeking.
-Release it to return to the song. Press **[** to replay the most recent
+Release it to resume the previous view. Press **[** to replay the most recent
 line start and **]** to jump to the next one. Both keys skip backing
 vocals and instrumental breaks and respect your timing offsets.
 
