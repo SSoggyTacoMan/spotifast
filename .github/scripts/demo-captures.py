@@ -21,8 +21,9 @@ import sys
 import time
 from pathlib import Path
 
-SIZE = re.compile(r"^[0-9]{2,5}x[0-9]{2,5}$")
-SURFACE = re.compile(r"^[A-Za-z0-9:,=._/+-]*(@[A-Za-z0-9:._-]+)?$")
+SIZE = re.compile(r"^\d{2,5}x\d{2,5}$")
+# No leading dash, so a value can never be read as another flag.
+SURFACE = re.compile(r"^([A-Za-z0-9:,=._/+][A-Za-z0-9:,=._/+-]*)?(@[A-Za-z0-9:._][A-Za-z0-9:._-]*)?$")
 THEMES = ("light", "dark")
 # A frame of one colour compresses to a few kilobytes; the app never does.
 BLANK_BYTES = 20_000
@@ -95,6 +96,10 @@ def main():
     if bad or not (surfaces and sizes and themes):
         print(f"invalid or empty input: {' '.join(bad)}", file=sys.stderr)
         return 2
+    binary = Path(options.binary).resolve()
+    if not (binary.is_file() and os.access(binary, os.X_OK)):
+        print(f"not an executable: {options.binary}", file=sys.stderr)
+        return 2
 
     options.out.mkdir(parents=True, exist_ok=True)
     logs = options.out / "logs"
@@ -107,7 +112,7 @@ def main():
                 name = f"{slug(surface)}-{size}-{theme}.png"
                 path = options.out / name
                 problem, seconds = capture(
-                    options.binary, surface, size, theme, path, options.timeout,
+                    str(binary), surface, size, theme, path, options.timeout,
                     logs / name.replace(".png", ".log"),
                 )
                 rows.append((name, problem, path))
@@ -115,11 +120,11 @@ def main():
                 lines.append(f"| `{name}` | {status} | {seconds:.0f}s |")
                 print(f"{name}: {status} ({seconds:.0f}s)", flush=True)
 
-    (options.out / "index.html").write_text(contact_sheet(rows, options.title))
+    (options.out / "index.html").write_text(contact_sheet(rows, options.title), encoding="utf-8")
     failed = [name for name, problem, _ in rows if problem]
     summary = os.environ.get("GITHUB_STEP_SUMMARY")
     if summary:
-        with open(summary, "a") as out:
+        with open(summary, "a", encoding="utf-8") as out:
             out.write(f"### {options.title}\n\n")
             out.write(f"{len(rows) - len(failed)} of {len(rows)} captures written.\n\n")
             out.write("| File | Result | Time |\n| --- | --- | --- |\n")

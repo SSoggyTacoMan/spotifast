@@ -109,7 +109,7 @@ jobs:
       CMAKE_GENERATOR: Ninja
     steps:
       - uses: actions/checkout@v7
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
       - name: GUI build dependencies and a virtual display
         if: runner.os == 'Linux'
         run: |
@@ -121,7 +121,7 @@ jobs:
       # Restores the target tree CI's test job saves on main (same
       # generation, all features, debug profile), so only this repository's
       # crate compiles. Pull requests never save.
-      - uses: jdx/mr-boxington-action@v1
+      - uses: jdx/mr-boxington-action@b150db08a5c8bee93ac1dd6a04088a542b425718 # v1
         with:
           cache-generation: test-v1
       - name: Build (demo, debug profile)
