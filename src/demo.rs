@@ -10937,10 +10937,10 @@ mod tests {
                 .into_iter()
                 .find(|rect| rect.left() > 300.0 && rect.bottom() < 830.0)
         };
-        let top = find(&mut app, &*settings).expect("the pill shows at the top");
+        let top = find(&mut app, &settings).expect("the pill shows at the top");
         app.settings.lyrics_view_controls_position = crate::settings::ViewControlsPosition::Bottom;
-        let bottom = find(&mut app, &*settings).expect("the pill shows at the foot");
-        let switch = find(&mut app, &*up_next).expect("the lyrics and Up Next switch shows");
+        let bottom = find(&mut app, &settings).expect("the pill shows at the foot");
+        let switch = find(&mut app, &up_next).expect("the lyrics and Up Next switch shows");
         assert!(
             bottom.top() > top.bottom() + 200.0,
             "the pill moves down: {top:?} to {bottom:?}"
