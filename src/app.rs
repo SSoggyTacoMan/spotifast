@@ -634,6 +634,8 @@ pub struct App {
     pub custom_themes: theme::Catalog,
 
     pub auth: AuthStatus,
+    #[cfg(target_os = "macos")]
+    pub keychain_unavailable: bool,
     pub user: Option<User>,
     pub local_device_id: Option<String>,
     /// Ignore the previous local song until a Connect transfer reports its track.
@@ -1701,6 +1703,8 @@ impl App {
             theme_transition: fastframe_theme::Transition::default(),
             reveal_theme_changes: true,
             auth: AuthStatus::Starting,
+            #[cfg(target_os = "macos")]
+            keychain_unavailable: false,
             user: None,
             local_device_id: None,
             local_transfer_sequence: None,
@@ -3834,6 +3838,8 @@ impl App {
                     self.cover_chosen(&id, request, result);
                 }
                 Event::Soloist(update) => self.on_soloist(update),
+                #[cfg(target_os = "macos")]
+                Event::KeychainUnavailable => self.keychain_unavailable = true,
                 Event::Auth(status) => self.handle_auth(status),
                 Event::Playback(status) => self.handle_playback(status),
                 Event::NetworkStatus(reachable) => {
