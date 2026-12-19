@@ -21,6 +21,10 @@ fi
 work=$(mktemp -d "$RUNNER_TEMP/spotifast-sign.XXXXXXXX")
 chain="$work/signing.keychain-db"
 cleanup() {
+    if [[ -f "$work/trusted" ]]; then
+        sudo -n security remove-trusted-cert -d "$work/public.cer" || true
+        sudo -n security delete-certificate -Z "$identity" /Library/Keychains/System.keychain || true
+    fi
     security delete-keychain "$chain" >/dev/null 2>&1 || true
     rm -rf "$work"
 }
@@ -39,6 +43,14 @@ security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$password
 security find-certificate -c 'Spotifast Project Signing' -p "$chain" |
     openssl x509 -outform DER > "$work/public.cer"
 [[ "$(shasum -a 256 "$work/public.cer" | cut -d' ' -f1)" == "$fingerprint" ]]
+# codesign only considers valid identities. Trust the pinned certificate
+# for code signing on this disposable runner, never on a user's machine.
+security list-keychains -d user -s "$chain" "$HOME/Library/Keychains/login.keychain-db"
+sudo -n security add-trusted-cert -d -r trustRoot -p codeSign \
+    -k /Library/Keychains/System.keychain "$work/public.cer"
+touch "$work/trusted"
+security find-identity -v -p codesigning "$chain" | tee "$work/identities"
+grep -Fiq "$identity" "$work/identities"
 # A stable designated requirement lets Keychain distinguish our updates
 # from an unrelated binary with the same bundle identifier.
 codesign --force --keychain "$chain" --sign "$identity" --timestamp=none \
