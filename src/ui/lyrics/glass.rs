@@ -131,9 +131,10 @@ mod tests {
     fn without_a_graphics_card_the_glass_is_solid() {
         let ctx = egui::Context::default();
         let rect = Rect::from_min_size(egui::pos2(10.0, 10.0), egui::vec2(120.0, 44.0));
-        let output = ctx.run_ui(egui::RawInput::default(), |ui| {
+        let mut output = ctx.run_ui(egui::RawInput::default(), |ui| {
             paint(ui.painter(), rect, 22.0, &CAPSULE, false);
         });
+        output.textures_delta.clear();
         let shapes: Vec<Shape> = output.shapes.into_iter().map(|c| c.shape).collect();
         assert!(
             !shapes
