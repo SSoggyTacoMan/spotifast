@@ -296,6 +296,10 @@ fn lyrics_view(app: &mut App, ui: &mut egui::Ui, rect: Rect, id: &str, look: sta
                 .layout(Layout::top_down(Align::Min)),
         );
         credits.set_clip_rect(clip);
+        let load = app
+            .lyrics_load_of(&lyrics)
+            .filter(|_| app.settings.lyrics_show_credits && app.settings.lyrics_load_stats)
+            .map(|(elapsed, from_cache)| load_stats_line(app.locale, elapsed, from_cache));
         attribution(
             &mut credits,
             &lyrics,
@@ -304,6 +308,7 @@ fn lyrics_view(app: &mut App, ui: &mut egui::Ui, rect: Rect, id: &str, look: sta
             shown.finished,
             app.settings.lyrics_refined_credits,
             app.settings.lyrics_credits_follow_last_line,
+            load.as_deref(),
         );
         stage::set_footer_height(ui.ctx(), id, credits.min_rect().height());
     }
@@ -4145,6 +4150,7 @@ fn attribution(
     finished: bool,
     refined: bool,
     follow_last_line: bool,
+    load: Option<&str>,
 ) {
     // Every answer is credited: a source, or "Source unknown", even when
     // the provider sent no attribution, and the writers whenever known.
@@ -4175,6 +4181,7 @@ fn attribution(
             ui.add_space(indent);
             ui.vertical(|ui| {
                 attribution_text(ui, attribution, lyrics, palette, locale, fade, false);
+                load_stats(ui, load, palette, fade, false);
             });
         });
         ui.add_space(14.0);
@@ -4199,8 +4206,53 @@ fn attribution(
         .show(ui, |ui| {
             ui.set_width(ui.available_width());
             attribution_text(ui, attribution, lyrics, palette, locale, 1.0, true);
+            load_stats(ui, load, palette, 1.0, true);
         });
     ui.add_space(14.0);
+}
+
+/// Spicy Lyrics' load stats line: `Loaded in 4ms · from cache`, or the
+/// request's own time. Under a millisecond reads `<1ms`, as Spicy's does.
+fn load_stats_line(
+    locale: crate::i18n::Locale,
+    elapsed: std::time::Duration,
+    from_cache: bool,
+) -> String {
+    let millis = elapsed.as_secs_f64() * 1000.0;
+    let millis = if millis < 1.0 {
+        "<1".to_owned()
+    } else {
+        (millis.round() as u64).to_string()
+    };
+    let line = if from_cache {
+        // Translators: {ms} is a number of milliseconds, or "<1" under one.
+        gettext(locale, "Loaded in {ms}ms · from cache")
+    } else {
+        // Translators: {ms} is a number of milliseconds, or "<1" under one.
+        gettext(locale, "Loaded in {ms}ms")
+    };
+    line.replace("{ms}", &millis)
+}
+
+/// The load stats line, last under the credits, toned like the provider
+/// row in either look.
+fn load_stats(
+    ui: &mut egui::Ui,
+    line: Option<&str>,
+    palette: &theme::Palette,
+    fade: f32,
+    card: bool,
+) {
+    let Some(line) = line else {
+        return;
+    };
+    ui.add_space(if card { 6.0 } else { 4.0 });
+    let (font, colour) = if card {
+        (theme::semibold(11.0), palette.text.gamma_multiply(0.5))
+    } else {
+        (theme::medium(11.0), palette.dim.gamma_multiply(fade))
+    };
+    theme::text(ui, line, font, colour);
 }
 
 /// Who lyrics credit, in Spicy's order: the maker, then the uploader; an
@@ -4531,6 +4583,23 @@ mod tests {
         near(600.0, 28.0, 36.0);
         near(1000.0, 28.0, 44.8);
         assert_eq!(CARD_TOP, 24.0);
+    }
+
+    /// Spicy's load stats wording: whole milliseconds, `<1` under one, and
+    /// `· from cache` only for an answer the cache supplied.
+    #[test]
+    fn load_stats_read_like_spicys() {
+        let line = |micros: u64, from_cache: bool| {
+            load_stats_line(
+                crate::i18n::Locale::English,
+                std::time::Duration::from_micros(micros),
+                from_cache,
+            )
+        };
+        assert_eq!(line(4_400, true), "Loaded in 4ms · from cache");
+        assert_eq!(line(400, true), "Loaded in <1ms · from cache");
+        assert_eq!(line(341_600, false), "Loaded in 342ms");
+        assert_eq!(line(2_500_000, false), "Loaded in 2500ms");
     }
 
     /// Spicy's community credits: the maker then the uploader, and an
