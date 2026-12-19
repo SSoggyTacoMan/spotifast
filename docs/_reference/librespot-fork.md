@@ -88,16 +88,23 @@ librespot release includes what the pin carries.
    git fetch crmne spotifast-dev
    ```
 
-   For a librespot release, fetch its tag from
-   `https://github.com/librespot-org/librespot.git` instead.
+   For a librespot release, fetch its tag instead:
+
+   ```sh
+   git remote add upstream https://github.com/librespot-org/librespot.git
+   git fetch upstream tag vX.Y.Z
+   ```
 
 2. Put the DJ stack on the new base in a new branch, so the old commits stay
    reachable:
 
    ```sh
-   git switch -c spotifast-dj-next crmne/spotifast-dev
-   git cherry-pick 4605310..origin/spotifast-dj
+   git switch -c spotifast-dj-next crmne/spotifast-dev   # or: vX.Y.Z
+   git cherry-pick --no-merges 4605310..origin/spotifast-dj
    ```
+
+   `4605310` is the current base and `spotifast-dj` the active branch. Use
+   whatever this page names after the last update.
 
    Resolve conflicts commit by commit and keep each commit's message and
    author. Drop a commit when the new base already has its change (see the
@@ -108,9 +115,15 @@ librespot release includes what the pin carries.
    (`build.yml`) runs only on pushes to `dev` or `master` and on pull
    requests, so a push to a Spotifast branch gets no fork CI run.
 
-4. Push the new branch. Then move `spotifast-dj` to it with a merge that keeps
-   the old history, or keep the new branch name and update the comment in
-   `Cargo.toml`. Either way, no published commit disappears.
+4. Push the new branch. Keep the active stack linear: never merge the new
+   branch into `spotifast-dj`, or the next update's range contains a merge and
+   both copies of the DJ commits. Instead push the old branch's tip to an
+   archive branch (for example `spotifast-dj-4605310`), so the old pin stays
+   reachable, then make the new branch the active one under a new name and
+   update the comment in `Cargo.toml`. No published commit disappears.
+
+   Then update this page in the same Spotifast pull request: the active branch
+   name, the base SHA, the cherry-pick range and the list of carried commits.
 
 5. In Spotifast, set the new SHA on all seven `rev =` lines in `Cargo.toml`,
    update the comment above them, then refresh the lockfile:
