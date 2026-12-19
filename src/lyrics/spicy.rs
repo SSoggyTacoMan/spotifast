@@ -37,6 +37,9 @@ pub fn attribution_title(attribution: &Attribution, locale: crate::i18n::Locale)
     if let Some(provider) = remote_provider(&attribution.source) {
         return gettext(locale, "Lyrics from {provider}").replace("{provider}", provider);
     }
+    if attribution.is_community() {
+        return format!("{PROVIDER} · {}", gettext(locale, "Community lyrics"));
+    }
     if matches!(attribution.source.as_str(), "" | "unknown") {
         return gettext(locale, "Source unknown").into_owned();
     }
@@ -65,7 +68,6 @@ fn source_label(source: &str) -> String {
         "apple_music" | "aml" => "Apple Music".to_string(),
         "spotify" | "spt" => "Spotify".to_string(),
         "uns" => "Unison".to_string(),
-        "spicy_lyrics" | "spl" => PROVIDER.to_string(),
         other => {
             let mut label = other.replace('_', " ");
             if let Some(first) = label.get_mut(0..1) {
@@ -763,7 +765,7 @@ mod tests {
         assert!(community.requires_credit());
         assert_eq!(
             attribution_title(&community, crate::i18n::Locale::English),
-            "Lyrics from Spicy Lyrics"
+            "Spicy Lyrics · Community lyrics"
         );
         let apple = Attribution {
             source: "apple_music".into(),
@@ -817,7 +819,10 @@ mod tests {
                 crate::i18n::Locale::English,
             )
         };
-        assert_eq!(title(&attribution.source), "Lyrics from Spicy Lyrics");
+        assert_eq!(
+            title(&attribution.source),
+            "Spicy Lyrics · Community lyrics"
+        );
         assert_eq!(title("aml"), "Lyrics from Apple Music");
         assert_eq!(title("spt"), "Lyrics from Spotify");
         assert_eq!(title("uns"), "Lyrics from Unison");

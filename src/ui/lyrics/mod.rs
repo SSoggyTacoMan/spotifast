@@ -4239,8 +4239,8 @@ fn attribution_text(
         );
         ui.add_space(5.0);
     }
-    let title = if attribution.is_community() {
-        format!("Spicy Lyrics · {}", gettext(locale, "Community lyrics"))
+    let title = if lyrics.attribution.is_none() {
+        gettext(locale, "Source unknown").into_owned()
     } else {
         crate::lyrics::attribution_title(attribution, locale)
     };
