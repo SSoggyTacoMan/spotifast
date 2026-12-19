@@ -15,6 +15,8 @@ use super::{Attribution, Credit, Lyrics, Query, source_key, ttml};
 
 const BASE: &str = "https://api.amll.dev";
 const SOURCE: &str = "amll_ttml_db";
+/// What this source's cached answers are named after.
+pub(super) const CACHE_PREFIX: &str = "amll";
 
 /// The DB's lyrics for `query`, or `None` when it has none or cannot be read.
 pub async fn fetch_amll(
@@ -25,9 +27,6 @@ pub async fn fetch_amll(
     let key = source_key(CACHE_PREFIX, query);
     with_cache(cache_dir, &key, request_from(http, BASE, query)).await
 }
-
-/// What this source's cached answers are named after.
-pub(super) const CACHE_PREFIX: &str = "amll";
 
 async fn request_from(http: &reqwest::Client, base: &str, query: &Query) -> Result<Option<Lyrics>> {
     let Some(root) = get_json(

@@ -20,6 +20,8 @@ const SOURCE: &str = "netease";
 const REFERER: &str = "https://music.163.com";
 /// How many equally good search hits are worth a lyric request.
 const TRIES: usize = 3;
+/// What this source's cached answers are named after.
+pub(super) const CACHE_PREFIX: &str = "netease";
 
 /// NetEase's lyrics for `query`, or `None` when it has none or cannot be read.
 pub async fn fetch_netease(
@@ -30,9 +32,6 @@ pub async fn fetch_netease(
     let key = source_key(CACHE_PREFIX, query);
     with_cache(cache_dir, &key, request_from(http, BASE, query)).await
 }
-
-/// What this source's cached answers are named after.
-pub(super) const CACHE_PREFIX: &str = "netease";
 
 async fn request_from(http: &reqwest::Client, base: &str, query: &Query) -> Result<Option<Lyrics>> {
     let Some(root) = get_json(
