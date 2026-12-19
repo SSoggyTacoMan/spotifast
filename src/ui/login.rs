@@ -342,6 +342,16 @@ fn sign_in_column(app: &mut App, ui: &mut egui::Ui, connecting: bool, beside: Op
     if app.is_connected() && app.soloist_waiting() {
         return;
     }
+    #[cfg(target_os = "macos")]
+    if matches!(app.auth, AuthStatus::Starting | AuthStatus::SignedOut) {
+        keychain_help(
+            ui,
+            &app.palette,
+            app.locale,
+            matches!(app.auth, AuthStatus::Starting),
+            app.keychain_unavailable,
+        );
+    }
     let proxy_id = egui::Id::unique("login-proxy-open");
     let mut proxy_open = ui
         .data(|data| data.get_temp::<bool>(proxy_id))
@@ -661,10 +671,93 @@ fn big_button_painted(ui: &mut egui::Ui, app: &App, label: &str, readable: bool)
     response.clicked()
 }
 
+/// Keep the explanation visible while macOS may be waiting for approval.
+/// A failed restore leaves the retry instructions open on the sign-in screen.
+#[cfg(any(target_os = "macos", test))]
+fn keychain_help(
+    ui: &mut egui::Ui,
+    palette: &theme::Palette,
+    locale: crate::i18n::Locale,
+    starting: bool,
+    unavailable: bool,
+) {
+    let title = gettext(locale, "macOS Keychain");
+    let id = ui.make_persistent_id("keychain-help");
+    let expanded = ui.data(|data| data.get_temp::<bool>(id)).unwrap_or(false);
+    ui.add_space(6.0);
+    if !starting && !unavailable {
+        if theme::link(ui, title.clone(), theme::regular(13.0), palette.secondary).clicked() {
+            ui.data_mut(|data| data.insert_temp(id, !expanded));
+        }
+        if !expanded {
+            return;
+        }
+    }
+    Frame::new()
+        .fill(super::blend(palette.panel, palette.accent, 0.07))
+        .stroke(Stroke::new(1.0, palette.outline))
+        .corner_radius(CornerRadius::same(12))
+        .inner_margin(Margin::same(14))
+        .show(ui, |ui| {
+            ui.with_layout(Layout::top_down(Align::Min), |ui| {
+                if starting || unavailable {
+                    ui.horizontal(|ui| {
+                        theme::icon(ui, theme::Icon::Lock, 16.0, palette.accent);
+                        theme::text(ui, title, theme::bold(14.0), palette.text);
+                    });
+                }
+                wrapped(
+                    ui,
+                    gettext(locale, "Keychain protects your saved sign-in. If you trust this copy of Spotifast, enter your Mac password only in the macOS prompt. Choose “Always Allow” to remember access or “Allow” for this time only."),
+                    theme::regular(13.0),
+                    palette.secondary,
+                );
+                if unavailable {
+                    wrapped(
+                        ui,
+                        gettext(locale, "Access unavailable. If you chose “Deny”, quit and reopen Spotifast to try again."),
+                        theme::medium(13.0),
+                        palette.text,
+                    );
+                }
+            });
+        });
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::{app::AppOptions, backend::Waker, paths::AppDirs, settings::Settings};
+
+    #[test]
+    fn keychain_help_only_shows_retry_after_a_failed_restore() {
+        for (starting, unavailable) in [(true, false), (false, true), (false, false)] {
+            let ctx = egui::Context::default();
+            ctx.enable_accesskit();
+            theme::install(&ctx);
+            let mut output = ctx.run_ui(Default::default(), |ui| {
+                keychain_help(
+                    ui,
+                    &theme::Palette::dark(),
+                    crate::i18n::Locale::English,
+                    starting,
+                    unavailable,
+                );
+            });
+            output.textures_delta.clear();
+            let tree = output.platform_output.accesskit_update.unwrap();
+            let contains = |text: &str| {
+                tree.nodes.iter().any(|(_, node)| {
+                    [node.label(), node.value()]
+                        .into_iter()
+                        .flatten()
+                        .any(|s| s.contains(text))
+                })
+            };
+            assert_eq!(contains("Always Allow"), starting || unavailable);
+            assert_eq!(contains("reopen Spotifast"), unavailable);
+        }
+    }
 
     #[test]
     fn expanded_proxy_settings_remain_reachable_in_a_short_window() {

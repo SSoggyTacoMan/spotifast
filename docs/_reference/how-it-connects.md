@@ -258,7 +258,8 @@ song whose audio does not arrive is skipped as before.
 
 - Since 0.8.0, shared and personal Web API grants
   and the reusable playback credential use the platform credential store:
-  Secret Service on Linux, Keychain on macOS, and Credential Manager on
+  Secret Service on Linux, a single Keychain key protecting separate
+  encrypted files per profile on macOS, and Credential Manager on
   Windows, where a copy encrypted for the Windows account with the Data
   Protection API also stays in the data folder for when Credential Manager
   refuses or loses a grant. Since 0.13.4, a portable Windows copy keeps
