@@ -252,12 +252,13 @@ pub(super) fn on_cover_bottom(
     if remembered.is_none_or(|remembered| (remembered - height).abs() > 0.5) {
         ui.ctx()
             .data_mut(|data| data.insert_temp(height_id, height));
-        // Where the words were drawn and where they go next frame; while
-        // either runs past the cover, the rows below move too.
-        let cover_bottom = top - space + cover_size;
-        let corrected = words.translate(egui::vec2(0.0, (cover_size - height).max(0.0) - space));
+        // Where the words were drawn and where they go next frame; the rows
+        // below move only when the header's row changes height with them.
+        let next_space = (cover_size - height).max(0.0);
+        let corrected = words.translate(egui::vec2(0.0, next_space - space));
         let mut changed = words.union(corrected);
-        if changed.bottom() > cover_bottom + 0.5 {
+        let row = |space: f32| (space + height).max(cover_size);
+        if (row(space) - row(next_space)).abs() > 0.5 {
             changed.max.y = f32::INFINITY;
         }
         // A header scrolled out of sight waits for the next frame; laying
