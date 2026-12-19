@@ -8,7 +8,7 @@ crate=$(cargo metadata --format-version 1 --locked |
     grep -o '"manifest_path":"[^"]*fastframe-i18n/Cargo.toml"' | head -n1 |
     sed 's/^"manifest_path":"//; s/Cargo.toml"$//')
 bash "$crate/scripts/update-translations.sh" --package Spotifast --domain spotifast \
-    --bugs 'https://github.com/crmne/spotifast/issues/new?template=translation.yml' --keyword gettext "$@"
+    --bugs 'https://github.com/SSoggyTacoMan/spotifast/issues/new?template=translation.yml' --keyword gettext "$@"
 
 # msgmerge can leave a rust-format flag line un-commented right before an
 # obsolete entry. polib treats that line as the start of a new message, so the

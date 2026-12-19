@@ -109,13 +109,14 @@ open in your browser.
 
 ## This website
 
-spotifast.rocks counts page visits with [Plausible](https://plausible.io/data-policy),
+This fork's website, spotifast.ssoggy.com, runs no analytics. Upstream's site,
+spotifast.rocks, counts page visits with [Plausible](https://plausible.io/data-policy),
 which uses no cookies and collects no personal data. The app itself contains
 no analytics.
 
 ## Questions
 
-Ask on [GitHub](https://github.com/crmne/spotifast/issues).
+Ask on [GitHub](https://github.com/SSoggyTacoMan/spotifast/issues).
 
 ## Optional Spotify Soloist
 
