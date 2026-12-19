@@ -735,7 +735,7 @@ mod tests {
             let ctx = egui::Context::default();
             ctx.enable_accesskit();
             theme::install(&ctx);
-            let output = ctx.run_ui(Default::default(), |ui| {
+            let mut output = ctx.run_ui(Default::default(), |ui| {
                 keychain_help(
                     ui,
                     &theme::Palette::dark(),
@@ -744,6 +744,7 @@ mod tests {
                     unavailable,
                 );
             });
+            output.textures_delta.clear();
             let tree = output.platform_output.accesskit_update.unwrap();
             let contains = |text: &str| {
                 tree.nodes.iter().any(|(_, node)| {
