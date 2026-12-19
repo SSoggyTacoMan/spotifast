@@ -27,8 +27,12 @@ pub async fn fetch_netease(
     cache_dir: &Path,
     query: &Query,
 ) -> Result<Option<Lyrics>> {
-    let key = format!("netease-{}", cache_key(query));
-    with_cache(cache_dir, &key, request_from(http, BASE, query)).await
+    with_cache(cache_dir, &key(query), request_from(http, BASE, query)).await
+}
+
+/// The name `query`'s answer is cached under.
+pub(super) fn key(query: &Query) -> String {
+    format!("netease-{}", cache_key(query))
 }
 
 async fn request_from(http: &reqwest::Client, base: &str, query: &Query) -> Result<Option<Lyrics>> {

@@ -465,6 +465,37 @@ pub fn previously_found(path: &Path) -> Option<Lyrics> {
     read_cache_contents(path).and_then(|cached| cached.found)
 }
 
+/// Removes every answer cached for one song, misses included, so its next
+/// fetch asks each source again. `track_id` is the Spotify ID that
+/// Spotify's own answers, and Spicy Lyrics' from before, are filed under.
+/// Other songs' answers stay.
+pub fn forget(cache_dir: &Path, query: &Query, track_id: Option<&str>) {
+    // lrc.red files a query that carries an ISRC apart from the same names
+    // without one, and the ISRC may have arrived after the first lookup.
+    let without_isrc = Query {
+        isrc: None,
+        ..query.clone()
+    };
+    let mut names = vec![
+        cache_key(query),
+        amll::key(query),
+        unison::key(query),
+        netease::key(query),
+        lrc_red::key(query),
+        lrc_red::key(&without_isrc),
+    ];
+    if let Some(id) = track_id {
+        names.extend([
+            format!("spotify-v2-{id}"),
+            format!("spotify-{id}"),
+            format!("spicy-{id}"),
+        ]);
+    }
+    for name in names {
+        let _ = std::fs::remove_file(cache_dir.join(format!("{name}.json")));
+    }
+}
+
 /// Fetches lyrics for `query`, using the disk cache when available.
 pub async fn fetch(
     http: &reqwest::Client,
@@ -1308,6 +1339,77 @@ mod tests {
         );
         assert!(!paths[3].exists(), "a miss past its week is of no use");
         assert!(paths[4].exists(), "a recent miss still saves a lookup");
+        std::fs::remove_dir_all(root).unwrap();
+    }
+
+    /// Reloading one song removes what every source cached for it, misses
+    /// included, and leaves other songs' answers alone.
+    #[test]
+    fn forgetting_a_song_removes_only_its_cached_answers() {
+        let root =
+            std::env::temp_dir().join(format!("spotifast-lyrics-forget-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        let song = |title: &str| Query {
+            title: title.into(),
+            isrc: Some("usabc2400001".into()),
+            ..outage_query()
+        };
+        let names = |query: &Query, id: &str| {
+            let key = cache_key(query);
+            vec![
+                format!("{key}.json"),
+                format!("amll-{key}.json"),
+                format!("unison-{key}.json"),
+                format!("netease-{key}.json"),
+                format!("lrc-red-{key}.json"),
+                format!("lrc-red-{key}-USABC2400001.json"),
+                format!("spotify-v2-{id}.json"),
+                format!("spotify-{id}.json"),
+                format!("spicy-{id}.json"),
+            ]
+        };
+        let line = from_text("[00:01.00] A test line");
+        let (reloaded, kept) = (song("Song"), song("Other song"));
+        for name in names(&reloaded, "a").iter().chain(&names(&kept, "b")) {
+            let found = if name.starts_with("netease-") {
+                None
+            } else {
+                line.clone()
+            };
+            store(&root.join(name), &found);
+        }
+
+        forget(&root, &reloaded, Some("a"));
+
+        for name in names(&reloaded, "a") {
+            assert!(!root.join(&name).exists(), "{name} is forgotten");
+        }
+        for name in names(&kept, "b") {
+            assert!(root.join(&name).exists(), "{name} stays");
+        }
+        std::fs::remove_dir_all(root).unwrap();
+    }
+
+    /// Once forgotten, a cached answer no longer stands in for the source.
+    #[tokio::test]
+    async fn a_forgotten_answer_is_asked_for_again() {
+        let root =
+            std::env::temp_dir().join(format!("spotifast-lyrics-refetch-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        let path = root.join(format!("{}.json", cache_key(&outage_query())));
+        store(&path, &from_text("Old words"));
+        assert!(cached(&path).is_some());
+
+        forget(&root, &outage_query(), None);
+
+        let (api, server) = lrclib(vec![answer(r#"{"plainLyrics":"New words"}"#)]).await;
+        let http = crate::http::plain_builder().no_proxy().build().unwrap();
+        let found = fetch_from(&http, &api, &root, &outage_query())
+            .await
+            .unwrap()
+            .unwrap();
+        assert_eq!(found.lines[0].text, "New words");
+        assert_eq!(server.await.unwrap(), ["/get"]);
         std::fs::remove_dir_all(root).unwrap();
     }
 
