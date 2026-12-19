@@ -481,9 +481,11 @@ fn dj_status(app: &App, now: &NowPlaying) -> Option<String> {
     })
 }
 
-/// Spotify's plus: a song not yet liked shows a plus that likes it at once;
-/// a liked song's green check opens a checklist of Liked Songs and the
-/// playlists it can go in. `popup` names the checklist, one per place.
+/// Spotify's plus: a song not yet saved shows a plus that likes it at once;
+/// a song in Liked Songs or in one of the account's playlists shows a green
+/// check that opens a checklist of Liked Songs and the playlists it can go
+/// in. Only playlists whose rows were read or asked about count; `popup`
+/// names the checklist, one per place.
 pub(crate) fn save_button(
     app: &mut App,
     ui: &mut egui::Ui,
@@ -493,7 +495,7 @@ pub(crate) fn save_button(
     size: f32,
 ) {
     let palette = app.palette;
-    let saved = app.is_saved(uri).unwrap_or(false);
+    let saved = app.is_saved(uri).unwrap_or(false) || app.in_own_playlist(uri);
     // The green check stays green under the pointer, like shuffle.
     let (icon, color, hover, tooltip) = if saved {
         (
@@ -587,7 +589,7 @@ pub(crate) fn save_button(
                         .inner
                         .clicked();
                     if done {
-                        if !checks.liked {
+                        if checks.liked_changed() {
                             app.actions.push(Action::ToggleSaved(uri.to_string()));
                         }
                         let changes = checks.changes(app, item);

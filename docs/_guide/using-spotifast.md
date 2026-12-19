@@ -866,8 +866,8 @@ use your own Client ID, authorize it again in Settings as well.
 
 The **Now playing** panel opens beside the page when Spotifast starts. Choose
 the cover in the player bar to open or close it: what the song is playing
-from, the cover, the song, the plus that saves it to Liked Songs (a saved song
-shows a green check that opens your playlists), and Spicy Lyrics' frosted
+from, the cover, the song, the plus that saves it to Liked Songs (a song in Liked Songs
+or in one of your playlists shows a green check that opens your playlists), and Spicy Lyrics' frosted
 lyrics card underneath over Kawarp, with the line being sung about a quarter
 of the way down. The song's title opens its album and each artist opens their
 page. The card's first button opens the Lyrics view, and its gear holds the

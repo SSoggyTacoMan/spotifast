@@ -112,9 +112,12 @@ You can rename it in Settings.
   If the playlist already contains the song, Spotifast asks before adding
   another copy.
 - **The plus likes, then adds to a playlist.** In the player bar, the plus
-  saves the playing song to Liked Songs. Once it is saved, the plus becomes a
-  green check and opens a list of your playlists with their covers, Liked
-  Songs checked at the top.
+  saves the playing song to Liked Songs. Once it is saved, in Liked Songs or
+  in one of your playlists, the plus becomes a green check and opens a list
+  of your playlists with their covers, Liked Songs at the top, checked when
+  the song is liked. A playlist counts once Spotifast has read it or asked
+  about it, so a song in a playlist you have not opened can still show the
+  plus.
   Check the playlists the song belongs in, uncheck Liked Songs to remove it
   there, then choose **Done**. A playlist Spotifast has loaded shows a check
   when it already holds the song; unchecking it takes the song out. A fainter
