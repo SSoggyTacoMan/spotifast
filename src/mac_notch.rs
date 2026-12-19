@@ -263,10 +263,14 @@ impl NotchIcons {
                 include_bytes!("../assets/icons/heart-filled.svg"),
                 18.0,
             ),
-            skip_back: load_svg_icon(mtm, include_bytes!("../assets/icons/skip-back.svg"), 18.0),
+            skip_back: load_svg_icon(
+                mtm,
+                include_bytes!("../assets/icons/skip-back-filled.svg"),
+                18.0,
+            ),
             skip_forward: load_svg_icon(
                 mtm,
-                include_bytes!("../assets/icons/skip-forward.svg"),
+                include_bytes!("../assets/icons/skip-forward-filled.svg"),
                 18.0,
             ),
             play_filled: load_svg_icon(

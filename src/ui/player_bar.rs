@@ -481,6 +481,61 @@ fn dj_status(app: &App, now: &NowPlaying) -> Option<String> {
     })
 }
 
+/// The DJ button, which switches to the DJ's next set, drawn centred in
+/// `cell`: a small "DJ" pill, green when a set change is ready, dimmed
+/// with the reason in its tooltip when it isn't. Nothing outside a DJ
+/// session.
+pub(crate) fn dj_button(app: &mut App, ui: &mut egui::Ui, id: egui::Id, cell: Rect) {
+    let Some((enabled, tooltip)) = app.dj_set_button() else {
+        return;
+    };
+    let palette = app.palette;
+    let label = gettext(app.locale, "DJ");
+    let font = theme::bold(11.0);
+    let text_width = ui
+        .painter()
+        .layout_no_wrap(label.to_string(), font.clone(), palette.text)
+        .size()
+        .x;
+    let pill = Rect::from_center_size(cell.center(), vec2((text_width + 12.0).max(26.0), 18.0));
+    let sense = if enabled {
+        egui::Sense::click()
+    } else {
+        egui::Sense::hover()
+    };
+    let mut response = ui.interact(pill, id, sense);
+    if enabled {
+        response = response.on_hover_cursor(egui::CursorIcon::PointingHand);
+    }
+    let color = if !enabled {
+        palette.dim
+    } else if response.hovered() {
+        palette.accent_hover
+    } else {
+        palette.accent
+    };
+    let painter = ui.painter();
+    painter.rect_stroke(
+        pill,
+        egui::CornerRadius::same(9),
+        egui::Stroke::new(1.5, color),
+        egui::StrokeKind::Inside,
+    );
+    painter.text(
+        pill.center(),
+        egui::Align2::CENTER_CENTER,
+        label.as_ref(),
+        font,
+        color,
+    );
+    response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, enabled, &tooltip));
+    let clicked = response.clicked();
+    response.on_hover_text(tooltip);
+    if clicked {
+        app.actions.push(Action::DjNextSet);
+    }
+}
+
 /// Spotify's plus: a song not yet saved shows a plus that likes it at once;
 /// a song in Liked Songs or in one of the account's playlists shows a green
 /// check that opens a checklist of Liked Songs and the playlists it can go
@@ -668,33 +723,42 @@ fn transport(app: &mut App, ui: &mut egui::Ui, now: Option<&NowPlaying>, region:
     };
     let hidden = ui.opacity() == 0.0;
 
-    let shuffle_color = if shuffle { palette.accent } else { dim };
     let id = transport_id(ui, "shuffle");
-    let shuffle_button = theme::icon_button_in_cell(
-        ui,
-        id,
-        slot(widths[0]),
-        Icon::Shuffle,
-        17.0,
-        shuffle_color,
-        if shuffle {
-            palette.accent_hover
-        } else {
-            palette.text
-        },
-        hidden,
-        &gettext(app.locale, "Shuffle"),
-    );
-    shuffle_button.widget_info(|| {
-        egui::WidgetInfo::selected(
-            egui::Role::CheckBox,
-            ui.is_enabled(),
-            shuffle,
-            gettext(app.locale, "Shuffle"),
-        )
-    });
-    if shuffle_button.clicked() {
-        app.actions.push(Action::ToggleShuffle);
+    // The DJ always plays in order, so its session puts the DJ button,
+    // which changes sets, where shuffle was, as Spotify's own bar does.
+    let shuffle_cell = slot(widths[0]);
+    if app.dj_set_button().is_some() {
+        if !hidden {
+            dj_button(app, ui, id, shuffle_cell);
+        }
+    } else {
+        let shuffle_color = if shuffle { palette.accent } else { dim };
+        let shuffle_button = theme::icon_button_in_cell(
+            ui,
+            id,
+            shuffle_cell,
+            Icon::Shuffle,
+            17.0,
+            shuffle_color,
+            if shuffle {
+                palette.accent_hover
+            } else {
+                palette.text
+            },
+            hidden,
+            &gettext(app.locale, "Shuffle"),
+        );
+        shuffle_button.widget_info(|| {
+            egui::WidgetInfo::selected(
+                egui::Role::CheckBox,
+                ui.is_enabled(),
+                shuffle,
+                gettext(app.locale, "Shuffle"),
+            )
+        });
+        if shuffle_button.clicked() {
+            app.actions.push(Action::ToggleShuffle);
+        }
     }
 
     let reduced = app.motion.reduced();

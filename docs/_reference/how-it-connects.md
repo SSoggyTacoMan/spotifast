@@ -792,6 +792,28 @@ name is sent through CONNECT, and a proxy failure never falls back to a
 direct connection. Proxy URLs and credentials are not logged by this
 connector. The change adds no destination or background polling.
 
+## Spotify DJ
+
+The DJ card on Home shows when this computer's built-in player is where
+music plays. Clicking it loads the DJ's context from the top, unshuffled, so
+Spotify picks a fresh set. librespot resolves the context through
+`hm://lexicon-session-provider/` (no other `hm://` host is followed) and
+reads the next page before the queue runs out. Each song can carry DJ lines
+in its `narration.*` metadata; the player asks `client-tts` to speak them
+(a signed MP3 link, fetched without the Spotify token, at most 4 MiB and
+8 seconds) and plays them before or after the song, never over it. While a
+line plays the song's clock holds still and the lyrics say the DJ is
+speaking. A line that is late or fails is skipped and the music plays.
+
+Spotify marks where the DJ's next set starts: a new `segment` whose first
+song has a `jump` line. The DJ button, in shuffle's place in the player bar
+and beside "Playing from DJ" in the queue, jumps to that song by its row,
+keeping songs queued by hand, and the set opens with its jump line. It is
+off while repeat is on or before the next set is known. On another device
+the DJ changes sets in Spotify. Two experimental settings under Playback
+choose whether shuffle comes back after the DJ (on by default) and whether
+the DJ plays without its lines (off by default, from the next song).
+
 ## Proxy
 
 Since 0.9.0, Settings → Proxy has four modes:

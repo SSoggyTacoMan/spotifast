@@ -45,6 +45,11 @@ settings. Keep review captures out of the repository.
 
 Do not touch the winamp, MilkDrop or skin systems for lyrics work.
 
+In this fork, dependency sources under `github.com/SSoggyTacoMan/` count as
+the maintainer's, beside `github.com/crmne/`: the librespot crates come from
+`SSoggyTacoMan/librespot` `spotifast-dj`, which carries Spotify's DJ
+(`CONTRIBUTING.md`, Pull requests). Do not propose this upstream.
+
 ## Product boundaries
 
 - Keep Spotifast a small native Spotify client. Do not add a browser engine,
