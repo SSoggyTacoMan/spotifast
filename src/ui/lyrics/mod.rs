@@ -1337,7 +1337,7 @@ fn next_up_card(
                     );
                     theme::paint_icon(
                         ui,
-                        Icon::Play,
+                        Icon::PlayFilled,
                         Rect::from_center_size(art.center(), vec2(20.0, 20.0)),
                         20.0,
                         Color32::WHITE,
@@ -1591,9 +1591,9 @@ fn now_playing_cover(
         );
         over.multiply_opacity(shown);
         let (icon, tip) = if now.playing {
-            (Icon::Pause, gettext(locale, "Pause"))
+            (Icon::PauseFilled, gettext(locale, "Pause"))
         } else {
-            (Icon::Play, gettext(locale, "Play"))
+            (Icon::PlayFilled, gettext(locale, "Play"))
         };
         if theme::icon_button(
             &mut over,
@@ -2680,7 +2680,7 @@ fn up_next_page(app: &mut App, ui: &mut egui::Ui, page: Rect) {
                         );
                         theme::paint_icon(
                             ui,
-                            Icon::Play,
+                            Icon::PlayFilled,
                             Rect::from_center_size(art.center(), vec2(26.0, 26.0)),
                             26.0,
                             Color32::WHITE,
