@@ -133,6 +133,38 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
     toasts(app, ctx, theme::PLAYER_BAR_HEIGHT + 16.0);
     caption_buttons(ui, &app.palette, app.locale);
     fastframe_titlebar::resize(ui);
+    remember_click_target(ctx);
+}
+
+// egui counts clicks by time and distance, even if a popup disappeared
+// between them. Record the target after rows have handled this frame.
+fn remember_click_target(ctx: &Context) {
+    if !ctx.input(|input| input.pointer.any_click()) {
+        return;
+    }
+    let target = if ctx.input(|input| input.pointer.primary_clicked()) {
+        ctx.interaction_snapshot(|snapshot| snapshot.clicked)
+            .or_else(|| {
+                // A popup can disappear after a click on its padding. Remember
+                // that layer, but leave gaps in the underlying song list untargeted.
+                let pos = ctx.input(|input| input.pointer.interact_pos())?;
+                ctx.layer_id_at(pos)
+                    .filter(|layer| layer.order == egui::Order::Foreground)
+                    .map(|layer| layer.id)
+            })
+    } else {
+        None
+    };
+    ctx.data_mut(|data| data.insert_temp(Id::unique("last-click-target"), target));
+}
+
+fn double_click_changed_target(response: &egui::Response) -> bool {
+    response.double_clicked()
+        && response.ctx.data(|data| {
+            data.get_temp::<Option<Id>>(Id::unique("last-click-target"))
+                .flatten()
+                .is_some_and(|previous| previous != response.id)
+        })
 }
 
 /// The top bar across the whole window, above the sidebar, the page and the
@@ -1143,6 +1175,64 @@ mod window_chrome_tests {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn double_click_distinguishes_a_dismissed_suggestion_from_the_row_below() {
+        let row = Id::unique("playlist-row");
+        for (first, popup, changed) in [
+            (Some(Id::unique("suggestion")), false, true),
+            (Some(row), false, false),
+            (None, false, false),
+            (None, true, true),
+        ] {
+            let ctx = Context::default();
+            let pos = pos2(30.0, 30.0);
+            let draw = |id: Option<Id>, popup, click| {
+                let mut events = vec![egui::Event::PointerMoved(pos)];
+                if click {
+                    events.extend([true, false].map(|pressed| egui::Event::PointerButton {
+                        pos,
+                        button: egui::PointerButton::Primary,
+                        pressed,
+                        modifiers: egui::Modifiers::NONE,
+                    }));
+                }
+                let mut result = None;
+                let mut output = ctx.run_ui(
+                    egui::RawInput {
+                        events,
+                        ..Default::default()
+                    },
+                    |ui| {
+                        if popup {
+                            egui::Area::new(search_dropdown::state_id())
+                                .order(egui::Order::Foreground)
+                                .fixed_pos(egui::Pos2::ZERO)
+                                .sense(egui::Sense::hover())
+                                .show(&ctx, |ui| ui.set_min_size(vec2(100.0, 60.0)));
+                        }
+                        if let Some(id) = id {
+                            let response = ui.interact(
+                                Rect::from_min_size(egui::Pos2::ZERO, vec2(100.0, 60.0)),
+                                id,
+                                egui::Sense::click(),
+                            );
+                            if response.double_clicked() {
+                                result = Some(double_click_changed_target(&response));
+                            }
+                        }
+                        remember_click_target(&ctx);
+                    },
+                );
+                output.textures_delta.clear();
+                result
+            };
+            draw(first, popup, false);
+            draw(first, popup, true);
+            draw(Some(row), false, false);
+            assert_eq!(draw(Some(row), false, true), Some(changed));
+        }
+    }
 
     /// A page fades from its cover's colour while art tints the interface,
     /// otherwise from the palette's own wash, and from nothing when the

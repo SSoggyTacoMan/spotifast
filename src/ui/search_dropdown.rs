@@ -45,6 +45,8 @@ pub struct DropdownState {
     /// Where the list was drawn last frame, so a press inside it does not
     /// count as a press outside that closes it.
     pub rect: Option<Rect>,
+    /// Play or Save activated by the preceding primary click, if any.
+    last_control: Option<egui::Id>,
     /// The last results that arrived, and the search serial they answered.
     /// While the next search is under way the list keeps showing these
     /// instead of flashing empty on every pause in typing.
@@ -63,8 +65,55 @@ impl DropdownState {
 
     pub fn close(&mut self) {
         self.open = false;
+        self.last_control = None;
         self.highlight = None;
         self.rect = None;
+    }
+
+    /// Return the action that closes the list. Play and Save keep the
+    /// field focused and dispatch at most once per sequence of clicks.
+    pub(super) fn handle_pick(
+        &mut self,
+        app: &mut App,
+        ctx: &egui::Context,
+        field: egui::Id,
+        rows: &[Suggestion],
+        pick: Option<Pick>,
+    ) -> Option<Action> {
+        // egui counts clicks across buttons. Only a primary click that
+        // activated this control can make the next one a repeat.
+        let previous = self.last_control;
+        if ctx.input(|input| input.pointer.any_click()) {
+            self.last_control = None;
+        }
+        match pick? {
+            Pick::Row(row) => Some(rows[row].action()),
+            Pick::Control {
+                action,
+                close: true,
+            } => Some(action),
+            Pick::Control {
+                action,
+                close: false,
+            } => {
+                let primary = egui::PointerButton::Primary;
+                let target = ctx.interaction_snapshot(|snapshot| snapshot.clicked);
+                let repeat = target.is_some()
+                    && target == previous
+                    && ctx.input(|input| {
+                        input.pointer.button_double_clicked(primary)
+                            || input.pointer.button_triple_clicked(primary)
+                    });
+                if ctx.input(|input| input.pointer.primary_clicked()) {
+                    self.last_control = target;
+                }
+                if !repeat {
+                    app.actions.push(action);
+                }
+                ctx.memory_mut(|memory| memory.request_focus(field));
+                None
+            }
+        }
     }
 
     /// Keep the newest answer, cloning it only once per search.

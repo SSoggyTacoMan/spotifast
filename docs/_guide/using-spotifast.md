@@ -40,8 +40,9 @@ Home grant for that playback account are available. If local playback is
 unavailable, the session read fails, or the grant check fails, the same shelf
 shows approximate matches found through a Web API playlist search, which can
 be rate-limited. If a refresh fails, cards already on screen remain available;
-**Retry** is shown when the first load fails. Spotify DJ is left out because
-Spotifast cannot play its special context.
+**Retry** is shown when the first load fails. Spotify DJ's card shows when
+this computer plays the music; it starts the DJ with a fresh set, and the
+**DJ** button in the player bar changes to its next set.
 
 **Your top mixes** follows Made for you with the artist, genre and decade
 mixes Spotify builds from your listening, in Spotify's order. It comes from
@@ -227,6 +228,10 @@ Pointing at a row's cover art also shows a play button, but only when the
 sidebar is not in compact mode.
 
 ## Playing a song from search
+
+Click Play on a suggestion’s cover to start the song and keep the list open.
+You can keep typing in the search box. Double-clicking a song suggestion
+plays it once, even when a playlist sits behind the list.
 
 A song picked from the search results plays on its own, and, with Autoplay on,
 Spotify continues with songs it suggests after it, as in the Spotify apps. The other results are
@@ -459,7 +464,18 @@ Gear Lever work as well, from the update information inside it.
 
 ## Library order
 
-Select **By You** under Playlists to show only playlists owned by your signed-in
+Use **Create** to make a playlist. The button next to it expands the library
+and restores its previous width. The button on the left folds it into a cover
+rail. Scroll the filter row or use the arrows to reach more filters. Search
+sits below the filters, opposite the sort menu and list or grid toggle.
+**Recents** means **Recently played**.
+
+Right-click an item and choose **Pin to top** to keep it above the other
+items on its shelf. Drag pins into your preferred order. The cover rail also
+follows your playlist pins. Spotify does not share its pins with Spotifast,
+so pinning and unpinning here only affect this computer.
+
+Select **By You** with Playlists selected to show only playlists owned by your signed-in
 account, alongside Liked Songs. Followed playlists and collaborative playlists
 owned by someone else are hidden, including pinned ones. The selected sort still
 applies. In text search and sorts that do not support folders, the playlists are shown 

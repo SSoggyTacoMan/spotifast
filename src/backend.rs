@@ -2565,6 +2565,16 @@ impl Worker {
                     self.resume_engine();
                 }
                 Command::ApplyProxy { request, config } => self.change_proxy(request, config, None),
+                // Kept for the next engine and applied to a player still
+                // running, so no engine or reconnect loses the choice.
+                Command::Player(PlayerCommand::DjSkipNarration(skip)) => {
+                    self.engine_config.dj_skip_narration = skip;
+                    if let Some(engine) = &self.engine {
+                        let _ = engine.command(PlayerCommand::DjSkipNarration(skip));
+                    } else if let Some(kept) = &self.kept_player {
+                        kept.set_narration_enabled(!skip);
+                    }
+                }
                 Command::Player(command) => {
                     if matches!(&command, PlayerCommand::Load(_)) {
                         self.resume = None;
@@ -4308,6 +4318,11 @@ impl Worker {
                     self.schedule_resume_check(1_500);
                 }
                 self.art.set_canvas_session(Some(engine.session().clone()));
+                // The engine was built from the settings as they were when
+                // it started connecting; a narration choice made since wins.
+                let _ = engine.command(PlayerCommand::DjSkipNarration(
+                    self.engine_config.dj_skip_narration,
+                ));
                 self.engine = Some(engine);
                 self.start_rootlist();
                 self.reconnects.clear();

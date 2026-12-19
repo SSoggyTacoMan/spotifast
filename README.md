@@ -71,7 +71,7 @@ Spotify lyrics without changing players.
 
 | Feature | What you can do |
 |---|---|
-| **Library and search** | Browse playlists, Liked Songs, albums, artists, and podcasts. Discover upcoming albums on artist pages and open their countdown to pre-save. Search the catalogue and edit playlists you own. Copy a song's link, title, or artists from its menu. |
+| **Library and search** | Browse playlists, Liked Songs, albums, artists, and podcasts. Discover upcoming albums on artist pages and open their countdown to pre-save. Play songs directly from search suggestions and edit playlists you own. Copy a song's link, title, or artists from its menu. |
 | **Local files** | Play the local files your playlists list from a folder you choose in Settings, at any sample rate. Names show spaces and accents correctly, including in cached playlists. |
 | **Lyrics** | Spotify lyrics when the playback session is signed in, with community timing from AMLL, Unison, lrc.red and NetEase, then LRCLIB, as fallbacks. A native port of Spicy Lyrics Mobile supplies Spring and Bloom motion, held letters, glow, distance blur, background vocals, duets and interlude dots. Spicy's Now Playing panel, lyrics card, fullscreen arrangement with its Up next page, Spotify Canvas and Kawarp backgrounds work without a browser engine. A lyrics settings window covers the look, motion, background, content and timing. Temporary LRCLIB overloads retry and try search; older cached lyrics remain available during outages. |
 | **Spotify Connect** | Play on this computer or control playback on your other devices, including Google Cast speakers and groups. Cast devices appear as they are discovered; frequently and recently chosen outputs rise to the top. Remote volume keeps your chosen level while Spotify updates. |
@@ -115,6 +115,10 @@ Library access and local playback have separate approvals. Spotifast remembers
 both using your computer's protected storage. See
 [Getting started](https://spotifast.rocks/getting-started/) for the full walkthrough
 and [How it connects](https://spotifast.rocks/how-it-connects/) for the details.
+
+In **Your Library**, right-click a playlist and choose **Pin to top**. Drag
+pins to arrange them. Pins stay on this computer and are independent of
+Spotify's pins. Scroll the filter row or use its arrows to see more filters.
 
 ## Lyrics, in motion
 

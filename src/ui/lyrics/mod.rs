@@ -647,10 +647,13 @@ pub fn now_playing_side_panel(app: &mut App, ui: &mut egui::Ui, open: bool) {
             // card fills the first screen with Next up and the artist under
             // it, and a tall Canvas never pushes Next up out of reach. egui's
             // edge fade paints a flat colour, which shows as a grey band over
-            // Kawarp, so it is off here.
+            // Kawarp, so it is off here. The column scrolls by wheel and
+            // trackpad without a bar, as Spicy's and Spotify's do: egui
+            // draws its bar over the cover and the song's title.
             ui.spacing_mut().scroll.fade.strength = 0.0;
             egui::ScrollArea::vertical()
                 .auto_shrink([false, false])
+                .scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::AlwaysHidden)
                 .show(ui, |ui| {
                     let top = ui.cursor().top();
                     let width = ui.available_width();
@@ -1334,7 +1337,7 @@ fn next_up_card(
                     );
                     theme::paint_icon(
                         ui,
-                        Icon::Play,
+                        Icon::PlayFilled,
                         Rect::from_center_size(art.center(), vec2(20.0, 20.0)),
                         20.0,
                         Color32::WHITE,
@@ -1588,9 +1591,9 @@ fn now_playing_cover(
         );
         over.multiply_opacity(shown);
         let (icon, tip) = if now.playing {
-            (Icon::Pause, gettext(locale, "Pause"))
+            (Icon::PauseFilled, gettext(locale, "Pause"))
         } else {
-            (Icon::Play, gettext(locale, "Play"))
+            (Icon::PlayFilled, gettext(locale, "Play"))
         };
         if theme::icon_button(
             &mut over,
@@ -2677,7 +2680,7 @@ fn up_next_page(app: &mut App, ui: &mut egui::Ui, page: Rect) {
                         );
                         theme::paint_icon(
                             ui,
-                            Icon::Play,
+                            Icon::PlayFilled,
                             Rect::from_center_size(art.center(), vec2(26.0, 26.0)),
                             26.0,
                             Color32::WHITE,

@@ -118,6 +118,8 @@ fn quick_access_tiles(app: &App) -> Vec<Tile> {
         let context = play.context.as_ref().map(|context| context.uri.as_str());
         let tile = match context.map(|uri| (uri, uri.rsplit(':').next().unwrap_or(""))) {
             Some((uri, _)) if uri.ends_with(":collection") => Some(liked_tile()),
+            // The DJ only plays on this computer's built-in player.
+            Some((uri, _)) if crate::dj::is_dj_context_uri(uri) && !app.plays_dj() => None,
             Some((uri, id)) if uri.starts_with("spotify:playlist:") => {
                 app.known_playlist(id).map(playlist_tile)
             }
@@ -296,10 +298,24 @@ fn quick_access(app: &mut App, ui: &mut egui::Ui) {
                         }
                     }
                 }
-                if response.clicked() {
+                // The DJ's playlist lists nothing: its tile starts the DJ.
+                let dj = uri.as_deref().is_some_and(crate::dj::is_dj_context_uri);
+                if response.clicked() && dj {
+                    // Not again while it plays: that would ask for a new set.
+                    if !uri.as_deref().is_some_and(|uri| app.local_dj_plays(uri)) {
+                        app.actions.push(Action::PlayContext {
+                            uri: uri.clone().unwrap_or_default(),
+                            offset_uri: None,
+                            offset_index: None,
+                        });
+                    }
+                } else if response.clicked() {
                     app.actions.push(Action::Open(page.clone()));
                 }
-                if !liked && let Some(uri) = uri {
+                if !liked
+                    && !dj
+                    && let Some(uri) = uri
+                {
                     fastframe_ui::Menu::new()
                         .id(ui.make_persistent_id(("quick-access-menu", uri)))
                         .show_context(&response, |ui| match song {
@@ -327,8 +343,18 @@ fn quick_access(app: &mut App, ui: &mut egui::Ui) {
 /// Renders session Home cards or approximate fallback cards in the same shelf.
 fn made_for_you(app: &mut App, ui: &mut egui::Ui) {
     let palette = app.palette;
+    // The DJ only plays on this computer's built-in player.
+    let plays_dj = app.plays_dj();
     let (playlists, loading, failure) = match &app.home.made_for_you {
-        Loadable::Loaded(playlists) => (playlists.clone(), false, None),
+        Loadable::Loaded(playlists) => (
+            playlists
+                .iter()
+                .filter(|playlist| plays_dj || !crate::dj::is_dj_context_uri(&playlist.uri))
+                .cloned()
+                .collect::<Vec<_>>(),
+            false,
+            None,
+        ),
         Loadable::Loading | Loadable::NotLoaded => (Vec::new(), true, None),
         Loadable::Failed(error) => (Vec::new(), false, Some(error.clone())),
     };
@@ -359,8 +385,16 @@ fn top_mixes(app: &mut App, ui: &mut egui::Ui) {
         .home
         .top_mixes
         .get()
+        .map(|playlists| {
+            // The DJ only plays on this computer's built-in player.
+            let plays_dj = app.plays_dj();
+            playlists
+                .iter()
+                .filter(|playlist| plays_dj || !crate::dj::is_dj_context_uri(&playlist.uri))
+                .cloned()
+                .collect::<Vec<_>>()
+        })
         .filter(|playlists| !playlists.is_empty())
-        .cloned()
     else {
         return;
     };
@@ -482,9 +516,20 @@ fn playlist_cards(app: &mut App, ui: &mut egui::Ui, menu: &str, playlists: &[Pla
                 });
             }
         }
-        if card.clicked {
+        // The DJ's playlist lists nothing: its card starts the DJ.
+        let dj = crate::dj::is_dj_context_uri(&playlist.uri);
+        if card.clicked && dj && !app.local_dj_plays(&playlist.uri) {
+            app.actions.push(Action::PlayContext {
+                uri: playlist.uri.clone(),
+                offset_uri: None,
+                offset_index: None,
+            });
+        } else if card.clicked && !dj {
             app.actions
                 .push(Action::Open(Page::Playlist(playlist.id.clone())));
+        }
+        if dj {
+            continue;
         }
         fastframe_ui::Menu::new()
             .id(ui.make_persistent_id((menu, &playlist.uri)))

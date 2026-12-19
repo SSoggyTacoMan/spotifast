@@ -3036,6 +3036,11 @@ pub(crate) fn row_clicks(
     response: &egui::Response,
     control: Option<Rect>,
 ) -> Option<RowPick> {
+    // A second click through a dismissed search result must neither play
+    // the row nor activate a play control that happened to be underneath.
+    if super::double_click_changed_target(response) {
+        return None;
+    }
     let mut pick = None;
     let unavailable = look.unavailable;
     let accessible_click = response.clicked() && response.interact_pointer_pos().is_none();
@@ -3835,7 +3840,7 @@ pub fn chips<T: PartialEq + Copy>(
 ) -> Option<T> {
     let mut selected = None;
     let id = ui.next_auto_id();
-    chip_row(ui, id, palette.window, |ui| {
+    chip_row(ui, id, palette.window, None, |ui| {
         ui.spacing_mut().item_spacing.x = 8.0;
         for (value, label) in options {
             let chip = theme::soft_button(ui, palette, None, label, *value == current);
@@ -3879,23 +3884,28 @@ pub fn chip_row(
     ui: &mut Ui,
     id: egui::Id,
     fill: egui::Color32,
+    offset: Option<f32>,
     add_contents: impl FnOnce(&mut Ui),
-) {
+) -> egui::scroll_area::ScrollAreaOutput<()> {
     // The wheel setting holds for the row alone, set and put back rather
     // than kept in a scope of its own: a Ui per row cost more than the
     // setting.
     let style = std::sync::Arc::clone(ui.style());
     ui.style_mut().always_scroll_the_only_direction = true;
-    let row = egui::ScrollArea::horizontal()
+    let mut area = egui::ScrollArea::horizontal()
         .id_salt(id)
         .animated(false)
         .auto_shrink([false, true])
-        .scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::AlwaysHidden)
-        .show(ui, |ui| {
-            ui.horizontal(add_contents);
-        });
+        .scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::AlwaysHidden);
+    if let Some(offset) = offset {
+        area = area.horizontal_scroll_offset(offset);
+    }
+    let row = area.show(ui, |ui| {
+        ui.horizontal(add_contents);
+    });
     ui.set_style(style);
-    let rect = row.inner_rect;
+    let mut rect = row.inner_rect;
+    rect.set_height(row.content_size.y);
     let hidden = row.content_size.x - row.state.clamped_offset().x - rect.width();
     if hidden > 0.5 {
         let fade = Rect::from_min_max(pos2(rect.right() - CHIP_FADE, rect.top()), rect.max);
@@ -3908,6 +3918,7 @@ pub fn chip_row(
         mesh.add_triangle(0, 2, 3);
         ui.painter().add(egui::Shape::mesh(mesh));
     }
+    row
 }
 
 /// A text input with the native clipboard actions and a selection-aware menu.
