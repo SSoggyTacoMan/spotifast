@@ -11,7 +11,7 @@ use serde_json::Value;
 use super::remote::{
     duration_matches, get_json, same_track, string_at, strings_at, ttml_in, with_cache,
 };
-use super::{Attribution, Credit, Lyrics, Query, cache_key, ttml};
+use super::{Attribution, Credit, Lyrics, Query, source_key, ttml};
 
 const BASE: &str = "https://api.amll.dev";
 const SOURCE: &str = "amll_ttml_db";
@@ -22,13 +22,12 @@ pub async fn fetch_amll(
     cache_dir: &Path,
     query: &Query,
 ) -> Result<Option<Lyrics>> {
-    with_cache(cache_dir, &key(query), request_from(http, BASE, query)).await
+    let key = source_key(CACHE_PREFIX, query);
+    with_cache(cache_dir, &key, request_from(http, BASE, query)).await
 }
 
-/// The name `query`'s answer is cached under.
-pub(super) fn key(query: &Query) -> String {
-    format!("amll-{}", cache_key(query))
-}
+/// What this source's cached answers are named after.
+pub(super) const CACHE_PREFIX: &str = "amll";
 
 async fn request_from(http: &reqwest::Client, base: &str, query: &Query) -> Result<Option<Lyrics>> {
     let Some(root) = get_json(

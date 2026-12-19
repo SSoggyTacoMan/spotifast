@@ -10,7 +10,7 @@ use anyhow::Result;
 use serde_json::Value;
 
 use super::remote::{duration_matches, get_json, same_track, string_at, with_cache};
-use super::{Attribution, Credit, Lyrics, Query, cache_key, from_text, parse_lrc, ttml};
+use super::{Attribution, Credit, Lyrics, Query, from_text, parse_lrc, source_key, ttml};
 
 const BASE: &str = "https://unison.boidu.dev";
 const SOURCE: &str = "unison";
@@ -23,13 +23,12 @@ pub async fn fetch_unison(
     cache_dir: &Path,
     query: &Query,
 ) -> Result<Option<Lyrics>> {
-    with_cache(cache_dir, &key(query), request_from(http, BASE, query)).await
+    let key = source_key(CACHE_PREFIX, query);
+    with_cache(cache_dir, &key, request_from(http, BASE, query)).await
 }
 
-/// The name `query`'s answer is cached under.
-pub(super) fn key(query: &Query) -> String {
-    format!("unison-{}", cache_key(query))
-}
+/// What this source's cached answers are named after.
+pub(super) const CACHE_PREFIX: &str = "unison";
 
 async fn request_from(http: &reqwest::Client, base: &str, query: &Query) -> Result<Option<Lyrics>> {
     if let Some(found) = search(http, base, query).await? {

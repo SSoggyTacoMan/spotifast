@@ -13,7 +13,7 @@ use serde_json::Value;
 use super::remote::{
     duration_matches, get_json, is_credit, is_no_words_note, same_track, string_at, with_cache,
 };
-use super::{Attribution, Line, Lyrics, Query, cache_key, parse_lrc, ttml};
+use super::{Attribution, Line, Lyrics, Query, parse_lrc, source_key, ttml};
 
 const BASE: &str = "https://music.163.com/api";
 const SOURCE: &str = "netease";
@@ -27,13 +27,12 @@ pub async fn fetch_netease(
     cache_dir: &Path,
     query: &Query,
 ) -> Result<Option<Lyrics>> {
-    with_cache(cache_dir, &key(query), request_from(http, BASE, query)).await
+    let key = source_key(CACHE_PREFIX, query);
+    with_cache(cache_dir, &key, request_from(http, BASE, query)).await
 }
 
-/// The name `query`'s answer is cached under.
-pub(super) fn key(query: &Query) -> String {
-    format!("netease-{}", cache_key(query))
-}
+/// What this source's cached answers are named after.
+pub(super) const CACHE_PREFIX: &str = "netease";
 
 async fn request_from(http: &reqwest::Client, base: &str, query: &Query) -> Result<Option<Lyrics>> {
     let Some(root) = get_json(
