@@ -831,6 +831,9 @@ pub struct App {
     /// What this app's own playlist edits made of a song, kept when the
     /// edit lands so the save button's check does not fall back to unknown.
     playlist_edit_holds: HashMap<(String, String), bool>,
+    /// The same for edits still on their way: kept once Spotify confirms
+    /// the write, dropped if it fails.
+    playlist_edit_pending: HashMap<(String, String), bool>,
     cover_request: u64,
     cover_uploads: HashMap<String, u64>,
     /// Successful uploads stay visible while Spotify propagates the new image.
@@ -1813,6 +1816,7 @@ impl App {
             playlist_holds_revisions: HashMap::new(),
             playlist_holds_retry_at: HashMap::new(),
             playlist_edit_holds: HashMap::new(),
+            playlist_edit_pending: HashMap::new(),
             cover_request: 0,
             cover_uploads: HashMap::new(),
             uploaded_covers: Default::default(),
@@ -4672,6 +4676,7 @@ impl App {
         self.playlist_holds_revisions.clear();
         self.playlist_holds_retry_at.clear();
         self.playlist_edit_holds.clear();
+        self.playlist_edit_pending.clear();
         if matches!(self.dialog, Some(Dialog::ConfirmPlaylistDuplicates { .. })) {
             self.dialog = None;
         }
@@ -10522,16 +10527,24 @@ impl App {
                     .retain(|(playlist, _), _| *playlist != id);
                 *self.playlist_holds_revisions.entry(id.clone()).or_default() += 1;
                 // What this app's own edits made of a song still holds once
-                // Spotify confirms them; a failed edit leaves it unknown.
-                if result.is_ok() {
-                    for (key, holds) in &self.playlist_edit_holds {
-                        if key.0 == id {
-                            self.playlist_holds.insert(key.clone(), *holds);
-                        }
+                // Spotify confirms them. A failed write drops only what it
+                // was changing; earlier confirmed edits stay.
+                let pending: Vec<((String, String), bool)> = self
+                    .playlist_edit_pending
+                    .iter()
+                    .filter(|((playlist, _), _)| *playlist == id)
+                    .map(|(key, holds)| (key.clone(), *holds))
+                    .collect();
+                for (key, holds) in pending {
+                    self.playlist_edit_pending.remove(&key);
+                    if result.is_ok() {
+                        self.playlist_edit_holds.insert(key, holds);
                     }
-                } else {
-                    self.playlist_edit_holds
-                        .retain(|(playlist, _), _| *playlist != id);
+                }
+                for (key, holds) in &self.playlist_edit_holds {
+                    if key.0 == id {
+                        self.playlist_holds.insert(key.clone(), *holds);
+                    }
                 }
                 self.playlist_busy = false;
                 if let Some(page) = self.playlist_pages.get_mut(&id) {
@@ -13727,13 +13740,27 @@ impl App {
         (found || page.items.is_complete()).then_some(found)
     }
 
-    /// Records what an edit made here does to `uri` in playlist `id`. A
-    /// probe still out reads from before it, so its answer is dropped.
+    /// Records what an edit made here does to `uri` in playlist `id`, held
+    /// until Spotify confirms or refuses the write. A probe still out reads
+    /// from before it, so its answer is dropped.
     fn note_playlist_hold(&mut self, id: &str, uri: &str, holds: bool) {
         let key = (id.to_string(), uri.to_string());
         self.playlist_holds_retry_at.remove(&key);
         self.playlist_holds.insert(key.clone(), holds);
-        self.playlist_edit_holds.insert(key, holds);
+        self.playlist_edit_pending.insert(key, holds);
+        *self
+            .playlist_holds_revisions
+            .entry(id.to_string())
+            .or_default() += 1;
+    }
+
+    /// Forgets what this app knew of `uri` in playlist `id`, so its loaded
+    /// rows or a fresh probe tell again.
+    fn forget_playlist_hold(&mut self, id: &str, uri: &str) {
+        let key = (id.to_string(), uri.to_string());
+        self.playlist_holds.remove(&key);
+        self.playlist_edit_pending.remove(&key);
+        self.playlist_edit_holds.remove(&key);
         *self
             .playlist_holds_revisions
             .entry(id.to_string())
@@ -13945,11 +13972,6 @@ impl App {
         items: Vec<PlayableItem>,
         position: Option<u32>,
     ) {
-        // Added or already there, the playlist holds these songs from now:
-        // the save button turns to its check at once.
-        for item in &items {
-            self.note_playlist_hold(&playlist_id, item.uri(), true);
-        }
         match self.local_playlist_duplicates(&playlist_id, &items) {
             Some(duplicate_uris) if duplicate_uris.is_empty() => {
                 self.add_to_playlist_now(playlist_id, playlist_name, items, position);
@@ -13980,6 +14002,20 @@ impl App {
     /// open, such as an earlier question or New playlist, is finished first;
     /// this one follows it.
     fn confirm_duplicates(&mut self, prompt: Dialog) {
+        // The songs found there are there whatever the answer; the rest are
+        // recorded only if the add goes ahead.
+        if let Dialog::ConfirmPlaylistDuplicates {
+            playlist_id,
+            duplicate_uris,
+            ..
+        } = &prompt
+        {
+            for uri in duplicate_uris {
+                let key = (playlist_id.clone(), uri.clone());
+                self.playlist_holds.insert(key.clone(), true);
+                self.playlist_edit_holds.insert(key, true);
+            }
+        }
         if self.dialog.is_some() {
             self.duplicate_prompts.push_back(prompt);
         } else {
@@ -14002,6 +14038,8 @@ impl App {
             if let PlayableItem::Track(track) = item {
                 self.remember_track_recording(track);
             }
+            // The save button turns to its check as the write starts.
+            self.note_playlist_hold(&playlist_id, item.uri(), true);
         }
 
         self.prepare_playlist_mutation(&playlist_id);
@@ -14919,6 +14957,10 @@ impl App {
                 positions,
             } => {
                 if let Some(rows) = self.repeated_rows_to_remove(&playlist_id, &uris, &positions) {
+                    // Only some copies may go, so the rows left tell.
+                    for uri in &uris {
+                        self.forget_playlist_hold(&playlist_id, uri);
+                    }
                     self.remove_playlist_rows(playlist_id, rows);
                     return;
                 }
@@ -35555,6 +35597,7 @@ mod tests {
         assert!(app.playlist_holds_pending.is_empty());
         assert!(app.playlist_holds_retry_at.is_empty());
         assert!(app.playlist_edit_holds.is_empty());
+        assert!(app.playlist_edit_pending.is_empty());
         app.look_up_playlist_holds(&["mix".to_string()], &item);
         assert_eq!(app.backend.take_playlist_add_requests().len(), 1);
     }
@@ -35685,6 +35728,96 @@ mod tests {
             !app.in_own_playlist(&uri),
             "a failed add is not counted as saved"
         );
+    }
+
+    /// A failed write takes back only its own song: an earlier add that
+    /// Spotify confirmed keeps its check.
+    #[test]
+    fn a_failed_playlist_write_keeps_earlier_confirmed_adds() {
+        let mut app = app_with_own_and_followed_playlists();
+        let ctx = egui::Context::default();
+        let song = |uri: &str| cached_playlist_row(uri).playable().unwrap().clone();
+        let changed = |result| ApiResponse::PlaylistItemsChanged {
+            id: "mix".into(),
+            message: String::new(),
+            result,
+        };
+        let add = |item: PlayableItem| Action::UpdatePlaylists {
+            item: Box::new(item),
+            add: vec![("mix".into(), "mix".into())],
+            remove: Vec::new(),
+        };
+        app.apply(add(song("spotify:track:a")), &ctx);
+        app.handle_api(ApiResponse::PlaylistDuplicatesChecked {
+            playlist_id: "mix".into(),
+            playlist_name: "mix".into(),
+            items: vec![song("spotify:track:a")],
+            position: None,
+            probe: false,
+            result: Ok(Vec::new()),
+        });
+        app.handle_api(changed(Ok(None)));
+        app.apply(add(song("spotify:track:b")), &ctx);
+        app.handle_api(ApiResponse::PlaylistDuplicatesChecked {
+            playlist_id: "mix".into(),
+            playlist_name: "mix".into(),
+            items: vec![song("spotify:track:b")],
+            position: None,
+            probe: false,
+            result: Ok(Vec::new()),
+        });
+        assert!(
+            app.in_own_playlist("spotify:track:b"),
+            "shown as the write starts"
+        );
+        app.handle_api(changed(Err(crate::api::ApiError::Network(
+            "offline".into(),
+        ))));
+        assert!(
+            app.in_own_playlist("spotify:track:a"),
+            "the confirmed add stays"
+        );
+        assert!(
+            !app.in_own_playlist("spotify:track:b"),
+            "the failed add goes"
+        );
+    }
+
+    /// Songs found already there are recorded at once; the others only if
+    /// the add goes ahead, so cancelling the question leaves them unmarked.
+    #[test]
+    fn cancelling_the_duplicate_question_records_only_the_duplicates() {
+        let mut app = app_with_own_and_followed_playlists();
+        let ctx = egui::Context::default();
+        let song = |uri: &str| cached_playlist_row(uri).playable().unwrap().clone();
+        let items = vec![song("spotify:track:a"), song("spotify:track:b")];
+        app.apply(
+            Action::AddToPlaylist {
+                playlist_id: "mix".into(),
+                playlist_name: "mix".into(),
+                items: items.clone(),
+            },
+            &ctx,
+        );
+        assert!(
+            !app.in_own_playlist("spotify:track:b"),
+            "not before the check"
+        );
+        app.handle_api(ApiResponse::PlaylistDuplicatesChecked {
+            playlist_id: "mix".into(),
+            playlist_name: "mix".into(),
+            items,
+            position: None,
+            probe: false,
+            result: Ok(vec!["spotify:track:a".into()]),
+        });
+        assert!(matches!(
+            app.dialog,
+            Some(Dialog::ConfirmPlaylistDuplicates { .. })
+        ));
+        app.apply(Action::CloseDialog, &ctx);
+        assert!(app.in_own_playlist("spotify:track:a"), "already there");
+        assert!(!app.in_own_playlist("spotify:track:b"), "never added");
     }
 
     #[test]

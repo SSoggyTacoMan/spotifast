@@ -644,8 +644,18 @@ pub(crate) fn save_button(
                         .inner
                         .clicked();
                     if done {
-                        if checks.liked_changed() {
-                            app.actions.push(Action::ToggleSaved(uri.to_string()));
+                        // The box sets Liked Songs, whatever the lookup
+                        // answered while the menu was open.
+                        let liked_now = app.is_saved(uri) == Some(true);
+                        if checks.liked_changed() && checks.liked != liked_now {
+                            app.actions.push(if checks.liked {
+                                Action::SetSavedMany {
+                                    uris: vec![uri.to_string()],
+                                    saved: true,
+                                }
+                            } else {
+                                Action::ToggleSaved(uri.to_string())
+                            });
                         }
                         let changes = checks.changes(app, item);
                         app.actions.extend(changes);
