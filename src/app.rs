@@ -2926,6 +2926,22 @@ impl App {
         }
     }
 
+    /// What a DJ voice clip is doing, for the views that stand in for its
+    /// lyrics: changing sets, paused, or speaking. None while no line plays.
+    pub fn dj_speech_status(&self) -> Option<String> {
+        if !self.dj().speaking {
+            return None;
+        }
+        let status = if self.dj_set_pending().is_some() {
+            gettext(self.locale, "Changing DJ set…")
+        } else if self.frame_now_playing() {
+            gettext(self.locale, "DJ speaking")
+        } else {
+            gettext(self.locale, "DJ paused")
+        };
+        Some(status.into_owned())
+    }
+
     /// Whether a DJ started now plays on this computer's built-in player,
     /// the only player here that can: Soloist loads the DJ as an empty
     /// playlist, and another device is Spotify's to start.
@@ -5490,6 +5506,11 @@ impl App {
         let Some(now) = self.now_playing() else {
             return;
         };
+        // The "DJ speaking" card stands in for a song the DJ has not played
+        // yet; there is nothing to look up (ROADMAP 8.4).
+        if now.uri == crate::dj::DJ_CONTEXT_URI {
+            return;
+        }
         if self.lyrics_uri.as_deref() == Some(now.uri.as_str())
             && !matches!(self.lyrics, Loadable::NotLoaded | Loadable::Failed(_))
         {
@@ -18342,6 +18363,18 @@ mod tests {
         let held = app.now_playing_live().expect("a DJ card");
         assert_eq!(held.title, "DJ speaking");
         assert_eq!(held.uri, DJ_CONTEXT_URI);
+        // and nothing is looked up for the card, which is no song
+        app.request_lyrics();
+        assert_eq!(app.lyrics_uri, None);
+        assert!(matches!(app.lyrics, Loadable::NotLoaded));
+        assert_eq!(
+            app.dj_speech_status().as_deref(),
+            Some("DJ speaking"),
+            "a playing line speaks"
+        );
+        app.remote.as_mut().expect("a snapshot").state.is_playing = false;
+        assert_eq!(app.dj_speech_status().as_deref(), Some("DJ paused"));
+        app.remote.as_mut().expect("a snapshot").state.is_playing = true;
         // and the queue says it plays from the DJ, linking to no empty page
         let from = app.playing_from().expect("the DJ context");
         assert_eq!((from.name.as_str(), from.page), ("DJ", None));

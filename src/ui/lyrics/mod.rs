@@ -188,13 +188,18 @@ fn missing(app: &mut App, ui: &mut egui::Ui, why: Missing) {
             &gettext(locale, "Instrumental"),
             &gettext(locale, "No timed lyrics for this track."),
         ),
-        Missing::Dj => widgets::empty_state(
-            ui,
-            &palette,
-            Icon::Mic,
-            &gettext(locale, "DJ speaking"),
-            &gettext(locale, "Lyrics aren't available with the DJ"),
-        ),
+        Missing::Dj => {
+            let status = app
+                .dj_speech_status()
+                .unwrap_or_else(|| gettext(locale, "DJ speaking").into_owned());
+            widgets::empty_state(
+                ui,
+                &palette,
+                Icon::Mic,
+                &status,
+                &gettext(locale, "Lyrics aren't available with the DJ"),
+            );
+        }
         Missing::Episode => widgets::empty_state(
             ui,
             &palette,
