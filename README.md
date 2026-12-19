@@ -106,6 +106,10 @@ Spotify lyrics without changing players.
 | **Other Linux** | Find Flatpak, AppImage, Nix, and other options on the [Download page](https://spotifast.rocks/download/#linux). |
 | **From source** | Follow [Build from source](https://spotifast.rocks/getting-started/#build-from-source) for dependencies and commands. |
 
+On macOS, one Keychain item protects your saved credentials. When upgrading
+from an older build, macOS may ask once for each old item as Spotifast
+[migrates your sign-in](docs/_reference/settings-and-files.md#macos-keychain).
+
 ## Start listening
 
 1. Register Spotifast with Spotify, as the sign-in screen shows: in the

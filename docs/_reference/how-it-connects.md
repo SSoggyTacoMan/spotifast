@@ -269,6 +269,9 @@ song whose audio does not arrive is skipped as before.
   memory; Spotifast owns persistence. The Flatpak has no access to the
   shared keyring: it seals each grant in its state folder with a key that
   the Secret portal keeps for Spotifast alone.
+  On macOS, earlier versions kept each grant in its own Keychain item. Now
+  one Keychain key per profile seals each grant in a separate file, and an
+  older item moves to its file the first time Spotifast reads it.
   Version 0.7.1 still uses the older unencrypted files.
   See [migration, sign-out, and storage protection](/settings-and-files/).
 - Downloaded audio and artwork, in the cache directory, within the budget

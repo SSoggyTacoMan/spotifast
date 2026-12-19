@@ -82,13 +82,30 @@ The following credential storage is available since 0.8.0.
 
 Durable grants use **Secret Service on Linux**, **Keychain on macOS**, and
 **Credential Manager on Windows**, under the service name
-`rocks.spotifast.Spotifast`. Entries are separated by application state
-location and grant type; Web grants carry their Client ID and must verify as
+`rocks.spotifast.Spotifast`. Each state folder has its own profile.
+Web grants carry their Client ID and must verify as
 the same account. Playback and receiver activation require that account too.
 Non-secret settings and session data remain readable JSON. Native credential
 protection reduces exposure from copying ordinary application files. It does
 not protect a usable session from arbitrary code running as the same user;
 Linux protection also depends on the desktop keyring's configuration.
+
+<a id="macos-keychain"></a>
+**On macOS**, Keychain holds one random encryption key per profile. Spotifast
+uses it to encrypt each grant separately with AES-256-GCM in the state
+folder’s `credential-storage/` directory. The key stays in memory until
+Spotifast quits. A new test build may need Keychain approval once to unlock
+these files. Open **macOS Keychain** on the sign-in screen for help.
+If you trust the build, choose **Always Allow** to remember access for
+that app identity, or **Allow** for this request. If you deny access,
+quit and reopen Spotifast to try again.
+Spotifast never receives your Mac password.
+
+Older builds kept each grant in its own Keychain item. During migration,
+macOS may ask for permission for each old item. Spotifast removes an old
+item only after reading back its encrypted replacement. Returning to an
+older build may require signing in again. A sign-in saved there replaces
+the encrypted file when you update again.
 
 On Linux, enable and unlock a Secret Service provider such as GNOME Keyring or
 KWallet to remember a new sign-in. The Flatpak cannot reach that shared
@@ -797,8 +814,8 @@ existing user files are preserved. Selecting Dark or Light is sufficient to stop
 `soloist_enabled` preference defaults to false. `soloist_quality` is `null` for
 Spotify's default, or 2, 3, 4 or 5 for Normal, High, Very high or Lossless;
 `soloist_normalize` defaults to true. Both reach Soloist through its own
-preference files before each start. Its personal key lives in the
-system credential store, never in settings. Under the state directory,
+preference files before each start. Its personal key uses the same protection as your
+Spotify sign-in and stays out of settings. Under the state directory,
 `soloist/builds/` holds downloaded executables, license notices and build
 records; `soloist/accounts/` holds private, account-scoped pairing state and a
 bounded audio cache. `soloist/instance-id` holds a random installation identity

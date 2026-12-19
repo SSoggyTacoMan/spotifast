@@ -1045,6 +1045,8 @@ pub struct LyricsRequest {
 }
 
 pub enum Event {
+    #[cfg(target_os = "macos")]
+    KeychainUnavailable,
     Soloist(crate::soloist::Update),
     AudioCacheCleared(Result<crate::storage::AudioCleared, crate::storage::ClearAudioError>),
     /// The folder picked in the local files dialog; `None` when cancelled.
@@ -2279,6 +2281,10 @@ impl Worker {
                 (password, loaded.warning.is_none())
             }
             Err(error) => {
+                #[cfg(target_os = "macos")]
+                if keychain_refused(error) {
+                    self.emit(Event::KeychainUnavailable);
+                }
                 self.emit(Event::ProxyStorageFailed(error));
                 (None, false)
             }
@@ -3210,6 +3216,10 @@ impl Worker {
                 loaded.grant
             }
             Err(error) => {
+                #[cfg(target_os = "macos")]
+                if keychain_refused(error) {
+                    self.emit(Event::KeychainUnavailable);
+                }
                 self.emit(Event::Error(error.to_string()));
                 None
             }
@@ -10033,6 +10043,17 @@ fn web_slot(source: ApiSource) -> CredentialSlot {
         ApiSource::Shared => CredentialSlot::Shared,
         ApiSource::Personal => CredentialSlot::Personal,
     }
+}
+
+/// A restore failure the sign-in screen explains with its Keychain help.
+/// A timeout is left out: the prompt may still be open, and allowing it
+/// later succeeds without a restart.
+#[cfg(target_os = "macos")]
+fn keychain_refused(error: crate::credentials::Error) -> bool {
+    matches!(
+        error,
+        crate::credentials::Error::Locked | crate::credentials::Error::Unavailable
+    )
 }
 
 fn playback_account_matches(credentials: &Credentials, account: Option<AccountId>) -> bool {
