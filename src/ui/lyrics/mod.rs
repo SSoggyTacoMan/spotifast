@@ -1540,7 +1540,8 @@ fn now_playing_cover(
     // Spicy's cover gestures: drag sideways to skip, double-tap to play or
     // pause. While dragged the cover follows the pointer, cut off at its
     // place's sides.
-    let (cover, swipe, badge, badge_playing, _) = cover_gestures(app, ui, art, now.playing);
+    let (cover, swipe, badge, badge_playing, _) =
+        cover_gestures(app, ui, art, now.playing, &now.uri);
     let draw = if swipe == 0.0 {
         art
     } else {
@@ -3470,7 +3471,9 @@ fn cover(app: &mut App, ui: &mut egui::Ui, rect: Rect, corner: f32, canvas: bool
     let art_url = now.art_url.clone().or(now.art_small.clone());
     let has_art = now.art_url.is_some() || now.art_small.is_some();
     let playing = now.playing;
-    let (response, swipe, badge, badge_playing, tapped) = cover_gestures(app, ui, rect, playing);
+    let track = now.uri.clone();
+    let (response, swipe, badge, badge_playing, tapped) =
+        cover_gestures(app, ui, rect, playing, &track);
     let response = response.on_hover_text(gettext(
         app.locale,
         "Drag sideways to skip, double-click to play or pause",
@@ -3550,7 +3553,8 @@ fn cover_badge(ui: &egui::Ui, rect: Rect, draw: Rect, badge: f32, badge_playing:
 /// Spicy's cover gestures: drag the cover sideways and it follows the
 /// pointer; let go past a third of its width, or fling it, and the song
 /// skips that way, left for next and right for previous. A double tap
-/// plays or pauses. Returns the response, the drag offset, the badge's
+/// plays or pauses. A new `track` lets go of any drag, so its cover never
+/// comes in half swiped. Returns the response, the drag offset, the badge's
 /// strength and whether it shows play, and whether a double tap landed
 /// this frame.
 fn cover_gestures(
@@ -3558,6 +3562,7 @@ fn cover_gestures(
     ui: &egui::Ui,
     rect: Rect,
     playing: bool,
+    track: &str,
 ) -> (egui::Response, f32, f32, bool, bool) {
     let id = ui.scope_id().with("cover-gestures");
     let label = gettext(
@@ -3567,6 +3572,19 @@ fn cover_gestures(
     let response = ui.interact(rect, id, Sense::click_and_drag());
     response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, &label));
     let width = rect.width().max(1.0);
+    let changed = ui.ctx().data_mut(|data| {
+        let shown = data.get_temp_mut_or_default::<String>(id.with("track"));
+        let changed = *shown != *track;
+        if changed {
+            track.clone_into(shown);
+        }
+        changed
+    });
+    if changed {
+        ui.ctx()
+            .data_mut(|data| data.insert_temp(id.with("offset"), 0.0_f32));
+        ui.ctx().animate_value_with_time(id.with("swipe"), 0.0, 0.0);
+    }
     let mut offset = ui
         .ctx()
         .data(|data| data.get_temp::<f32>(id.with("offset")))
