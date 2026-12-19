@@ -1566,44 +1566,10 @@ fn now_playing_cover(
         ui.set_clip_rect(clip);
     }
     cover_badge(ui, art, draw, badge, badge_playing);
+    // No play button or other controls over this cover: the player bar
+    // already has them (ROADMAP owner decision 2026-12-19). Full screen keeps
+    // Spicy's controls on its cover.
     let cover = cover.on_hover_cursor(egui::CursorIcon::PointingHand);
-    // Spicy's cover player: a play button over the cover while it is hovered.
-    let hovered = cover.hovered() || ui.rect_contains_pointer(art.expand(4.0));
-    let shown =
-        ui.ctx()
-            .animate_bool_with_time(ui.scope_id().with("now-playing-cover-play"), hovered, 0.2);
-    if shown > 0.01 {
-        ui.painter().rect_filled(
-            art,
-            super::INNER_CARD_RADIUS,
-            Color32::from_black_alpha((100.0 * shown) as u8),
-        );
-        let size = art.width() * 0.3;
-        let cell = Rect::from_center_size(art.center(), vec2(size, size));
-        let mut over = ui.new_child(
-            UiBuilder::new()
-                .max_rect(cell)
-                .layout(Layout::centered_and_justified(egui::Direction::LeftToRight)),
-        );
-        over.multiply_opacity(shown);
-        let (icon, tip) = if now.playing {
-            (Icon::PauseFilled, gettext(locale, "Pause"))
-        } else {
-            (Icon::PlayFilled, gettext(locale, "Play"))
-        };
-        if theme::icon_button(
-            &mut over,
-            icon,
-            size * 0.72,
-            Color32::WHITE,
-            Color32::WHITE,
-            &tip,
-        )
-        .clicked()
-        {
-            app.actions.push(Action::TogglePlay);
-        }
-    }
     cover.on_hover_text(gettext(
         locale,
         "Drag sideways to skip, double-click to play or pause",

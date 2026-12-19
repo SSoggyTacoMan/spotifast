@@ -10703,6 +10703,116 @@ mod tests {
         app.backend.shutdown();
     }
 
+    /// A full-screen app beside the Lyrics view's words, without a Canvas, so
+    /// the song's half shows the cover.
+    #[cfg(feature = "demo")]
+    fn full_screen_cover_app(name: &str) -> (egui::Context, App) {
+        let (ctx, mut app) = accessible_app(name);
+        app.backend.set_offline(true);
+        app.settings.lyrics_canvas = false;
+        app.show_lyrics_panel = true;
+        app.lyrics_uri = app.now_playing().map(|now| now.uri);
+        app.lyrics = Loadable::Loaded(Some(std::sync::Arc::new(word_sample_lyrics())));
+        app.lyrics_fullscreen = Some(false);
+        (ctx, app)
+    }
+
+    /// Where a screen reader finds a node named `label` in `role`, for
+    /// each one in the tree.
+    #[cfg(feature = "demo")]
+    fn accessible_bounds(
+        tree: &egui::accesskit::TreeUpdate,
+        label: &str,
+        role: egui::accesskit::Role,
+    ) -> Vec<egui::Rect> {
+        tree.nodes
+            .iter()
+            .filter(|(_, node)| node.role() == role && node.label() == Some(label))
+            .filter_map(|(_, node)| node.bounds())
+            .map(|b| {
+                egui::Rect::from_min_max(
+                    egui::pos2(b.x0 as f32, b.y0 as f32),
+                    egui::pos2(b.x1 as f32, b.y1 as f32),
+                )
+            })
+            .collect()
+    }
+
+    /// The Now Playing panel's cover has no play button, transport, heart or
+    /// volume under the pointer: the player bar has them (owner decision
+    /// 2026-12-19). Full screen's cover keeps Spicy's controls.
+    #[cfg(feature = "demo")]
+    #[test]
+    fn only_the_full_screen_cover_has_controls() {
+        use egui::accesskit::Role;
+        let (ctx, mut app) = accessible_app("now-playing-cover-controls");
+        app.backend.set_offline(true);
+        app.settings.lyrics_canvas = false;
+        app.show_now_playing_panel = true;
+        app.lyrics = Loadable::Loaded(Some(std::sync::Arc::new(word_sample_lyrics())));
+        let labels: Vec<String> = ["Play", "Pause", "Shuffle", "Next"]
+            .into_iter()
+            .map(|source| crate::i18n::gettext(app.locale, source).into_owned())
+            .collect();
+        let controls_in = |tree: &egui::accesskit::TreeUpdate, area: egui::Rect| {
+            labels.iter().any(|label| {
+                accessible_bounds(tree, label, Role::Button)
+                    .iter()
+                    .any(|rect| area.contains(rect.center()))
+            })
+        };
+        for _ in 0..30 {
+            let _ = accessible_frame_height(&ctx, &mut app, Vec::new(), 900.0);
+        }
+        // The panel is the window's right 360 points; its cover is at the
+        // top, over the song and the lyrics card.
+        let panel = egui::Rect::from_min_max(egui::pos2(880.0, 0.0), egui::pos2(1280.0, 520.0));
+        for x in (920..1260).step_by(60) {
+            for y in (80..480).step_by(60) {
+                let at = egui::pos2(x as f32, y as f32);
+                for _ in 0..3 {
+                    let tree = accessible_frame_height(
+                        &ctx,
+                        &mut app,
+                        vec![egui::Event::PointerMoved(at)],
+                        900.0,
+                    );
+                    assert!(
+                        !controls_in(&tree, panel),
+                        "no controls over the Now Playing cover with the pointer at {at:?}"
+                    );
+                }
+            }
+        }
+        app.backend.shutdown();
+
+        let (ctx, mut app) = full_screen_cover_app("fullscreen-cover-controls");
+        let song_half = egui::Rect::from_min_max(egui::pos2(0.0, 0.0), egui::pos2(640.0, 900.0));
+        let mut found = false;
+        'sweep: for x in (60..620).step_by(40) {
+            for y in (240..620).step_by(60) {
+                let at = egui::pos2(x as f32, y as f32);
+                for _ in 0..12 {
+                    let tree = accessible_frame_height(
+                        &ctx,
+                        &mut app,
+                        vec![egui::Event::PointerMoved(at)],
+                        900.0,
+                    );
+                    if controls_in(&tree, song_half) {
+                        found = true;
+                        break 'sweep;
+                    }
+                }
+            }
+        }
+        assert!(
+            found,
+            "full screen's cover shows its controls under the pointer"
+        );
+        app.backend.shutdown();
+    }
+
     /// The gear in full screen lyrics opens its settings rather than passing
     /// the click to the words underneath, which used to tap the top line and
     /// seek back to it.
