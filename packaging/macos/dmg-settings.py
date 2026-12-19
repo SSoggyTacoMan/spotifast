@@ -11,9 +11,12 @@ renames = {"LICENSE": "LICENSE.txt"}
 files = [
     (os.path.join(payload, name), renames.get(name, name))
     for name in sorted(os.listdir(payload))
+    if not name.startswith(".")
 ]
 symlinks = {"Applications": "/Applications"}
-hide_extensions = ["Spotifast.app", "LICENSE.txt", "README.md"]
+# Finder already shows Spotifast.app without its extension; setting the flag
+# on the bundle writes Finder info that breaks `codesign --verify --strict`.
+hide_extensions = ["LICENSE.txt", "README.md"]
 
 background = defines["background"]
 # Finder's window bounds include the title bar, so the frame is taller than

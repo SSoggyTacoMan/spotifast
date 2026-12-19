@@ -34,3 +34,14 @@ Dir.mktmpdir("spotifast-dmg-") do |directory|
     "Spotifast", output)
 end
 abort "DMG verification failed" unless system("hdiutil", "verify", output)
+
+# dmgbuild ignores ditto's exit status, so a failed copy would still build an
+# image. Check that the app inside it is complete and its signature intact.
+Dir.mktmpdir("spotifast-dmg-check-") do |mount|
+  run("hdiutil", "attach", "-readonly", "-nobrowse", "-noautoopen", "-mountpoint", mount, output)
+  begin
+    run("codesign", "--verify", "--strict", File.join(mount, "Spotifast.app"))
+  ensure
+    system("hdiutil", "detach", "-quiet", mount) || system("hdiutil", "detach", "-force", "-quiet", mount)
+  end
+end
