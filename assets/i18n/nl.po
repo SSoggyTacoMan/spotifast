@@ -1145,10 +1145,9 @@ msgstr "Songtekst uit je bestanden"
 msgid "Lyrics from {provider}"
 msgstr "Songtekst van {provider}"
 
-#: src/lyrics/spicy.rs:31
-#, rust-format
-msgid "Lyrics from {provider} via {source}"
-msgstr "Songtekst van {provider} via {source}"
+#: src/lyrics/spicy.rs:41
+msgid "Community lyrics"
+msgstr "Songteksten van de community"
 
 #: src/ui/friends.rs:114
 msgid "Connect Spotify to see listening activity."
@@ -4207,6 +4206,14 @@ msgstr "Wachtrij tonen"
 msgid "Show the lyrics"
 msgstr "Songtekst tonen"
 
+#: src/ui/keys.rs:305
+msgid "Lyrics: seek to the previous or next line"
+msgstr "Songtekst: ga naar de vorige of volgende regel"
+
+#: src/ui/keys.rs:307
+msgid "Lyrics: hold to see credits"
+msgstr "Songtekst: houd ingedrukt voor de credits"
+
 #: src/ui/keys.rs:307
 msgid "MilkDrop backdrop: next or previous preset"
 msgstr "MilkDrop-achtergrond: volgende of vorige preset"
@@ -5729,6 +5736,9 @@ msgstr "Volledig scherm met songtekst"
 
 #~ msgid "Enable lyrics motion"
 #~ msgstr "Songtekstbeweging inschakelen"
+
+#~ msgid "Lyrics from {provider} via {source}"
+#~ msgstr "Songtekst van {provider} via {source}"
 
 #~ msgid "Reduce lyrics motion"
 #~ msgstr "Songtekstbeweging verminderen"

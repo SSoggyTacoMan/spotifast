@@ -1127,10 +1127,9 @@ msgstr "あなたのファイルの歌詞"
 msgid "Lyrics from {provider}"
 msgstr "歌詞提供：{provider}"
 
-#: src/lyrics/spicy.rs:31
-#, rust-format
-msgid "Lyrics from {provider} via {source}"
-msgstr "歌詞提供：{provider}（{source} 経由）"
+#: src/lyrics/spicy.rs:41
+msgid "Community lyrics"
+msgstr "コミュニティの歌詞"
 
 #: src/ui/friends.rs:114
 msgid "Connect Spotify to see listening activity."
@@ -4167,6 +4166,14 @@ msgstr "再生待ちリストを表示"
 msgid "Show the lyrics"
 msgstr "歌詞を表示"
 
+#: src/ui/keys.rs:305
+msgid "Lyrics: seek to the previous or next line"
+msgstr "歌詞：前後の行に移動"
+
+#: src/ui/keys.rs:307
+msgid "Lyrics: hold to see credits"
+msgstr "歌詞：長押しでクレジットを表示"
+
 #: src/ui/keys.rs:307
 msgid "MilkDrop backdrop: next or previous preset"
 msgstr "MilkDrop 背景：次または前のプリセット"
@@ -5685,6 +5692,9 @@ msgstr "歌詞付きで全画面表示"
 
 #~ msgid "Enable lyrics motion"
 #~ msgstr "歌詞の動きを有効にする"
+
+#~ msgid "Lyrics from {provider} via {source}"
+#~ msgstr "歌詞提供：{provider}（{source} 経由）"
 
 #~ msgid "Reduce lyrics motion"
 #~ msgstr "歌詞の動きを減らす"

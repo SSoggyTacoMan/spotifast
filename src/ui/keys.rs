@@ -300,6 +300,11 @@ pub fn shortcuts(locale: Locale) -> Vec<(Cow<'static, str>, Cow<'static, str>)> 
         (keys("R"), gettext(locale, "Cycle repeat")),
         (keys("Q"), gettext(locale, "Show the queue")),
         (keys("L"), gettext(locale, "Show the lyrics")),
+        (
+            keys("[  /  ]"),
+            gettext(locale, "Lyrics: seek to the previous or next line"),
+        ),
+        (keys("C"), gettext(locale, "Lyrics: hold to see credits")),
         (keys("F"), gettext(locale, "Full screen lyrics")),
         #[cfg(feature = "milkdrop")]
         (

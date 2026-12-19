@@ -1146,10 +1146,9 @@ msgstr "Letra dos seus ficheiros"
 msgid "Lyrics from {provider}"
 msgstr "Letra de {provider}"
 
-#: src/lyrics/spicy.rs:31
-#, rust-format
-msgid "Lyrics from {provider} via {source}"
-msgstr "Letra de {provider} via {source}"
+#: src/lyrics/spicy.rs:41
+msgid "Community lyrics"
+msgstr "Letras da comunidade"
 
 #: src/ui/friends.rs:114
 msgid "Connect Spotify to see listening activity."
@@ -4212,6 +4211,14 @@ msgstr "Mostrar a fila"
 msgid "Show the lyrics"
 msgstr "Mostrar a letra"
 
+#: src/ui/keys.rs:305
+msgid "Lyrics: seek to the previous or next line"
+msgstr "Letras: ir para a linha anterior ou seguinte"
+
+#: src/ui/keys.rs:307
+msgid "Lyrics: hold to see credits"
+msgstr "Letras: mantém premido para ver os créditos"
+
 #: src/ui/keys.rs:307
 msgid "MilkDrop backdrop: next or previous preset"
 msgstr "Fundo do MilkDrop: predefinição seguinte ou anterior"
@@ -5732,6 +5739,9 @@ msgstr "Ecrã inteiro com letra"
 
 #~ msgid "Enable lyrics motion"
 #~ msgstr "Ativar movimento da letra"
+
+#~ msgid "Lyrics from {provider} via {source}"
+#~ msgstr "Letra de {provider} via {source}"
 
 #~ msgid "Reduce lyrics motion"
 #~ msgstr "Reduzir movimento da letra"
