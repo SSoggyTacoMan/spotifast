@@ -2081,7 +2081,7 @@ msgstr ""
 msgid "Spotifast connects with the Client ID you registered with Spotify."
 msgstr "Spotifast łączy się za pomocą Client ID zarejestrowanego w Spotify."
 
-#: src/ui/settings.rs:600 src/ui/dialogs.rs:54 src/ui/login.rs:466
+#: src/ui/settings.rs:600 src/ui/dialogs.rs:54 src/ui/login.rs:469
 #: src/ui/mod.rs:650
 msgid "Register Spotifast"
 msgstr "Zarejestruj Spotifast"
@@ -2123,7 +2123,7 @@ msgstr "Spotify Free, lokalne odtwarzanie wymaga Premium"
 msgid "Connected as {username}"
 msgstr "Połączono jako {username}"
 
-#: src/ui/settings.rs:703 src/ui/login.rs:396
+#: src/ui/settings.rs:703 src/ui/login.rs:399
 msgid "Client ID"
 msgstr "Client ID"
 
@@ -2640,7 +2640,7 @@ msgstr ""
 "Wyłączone ignoruje zmienne środowiskowe. System ich używa, a w macOS i "
 "Windows także proxy systemu."
 
-#: src/ui/settings.rs:2199 src/ui/login.rs:619
+#: src/ui/settings.rs:2199 src/ui/login.rs:622
 msgid "Apply settings"
 msgstr "Zastosuj ustawienia"
 
@@ -4454,11 +4454,11 @@ msgstr ""
 msgid "How to register Spotifast"
 msgstr "Jak zarejestrować Spotifast"
 
-#: src/ui/login.rs:364
+#: src/ui/login.rs:367
 msgid "Proxy Settings"
 msgstr "Ustawienia proxy"
 
-#: src/ui/login.rs:414
+#: src/ui/login.rs:417
 msgid ""
 "A Client ID is 32 letters and digits. Copy it from Spotify's developer "
 "dashboard."
@@ -4466,7 +4466,7 @@ msgstr ""
 "Client ID składa się z 32 liter i cyfr. Skopiuj go z panelu dewelopera "
 "Spotify."
 
-#: src/ui/login.rs:474
+#: src/ui/login.rs:477
 msgid ""
 "Spotify asks you to register Spotifast once, on an account with Premium. It "
 "takes about two minutes and gives you a Client ID."
@@ -4474,34 +4474,34 @@ msgstr ""
 "Spotify wymaga jednorazowej rejestracji Spotifast na koncie z Premium. To "
 "zajmie około dwóch minut, a otrzymasz Client ID."
 
-#: src/ui/login.rs:484
+#: src/ui/login.rs:487
 msgid "Open Spotify's developer dashboard."
 msgstr "Otwórz panel dewelopera Spotify."
 
-#: src/ui/login.rs:505
+#: src/ui/login.rs:508
 msgid ""
 "Click Create app, Spotify's name for this registration. Any name will do."
 msgstr ""
 "Kliknij „Create app”, bo tak Spotify nazywa tę rejestrację. Nazwa może być "
 "dowolna."
 
-#: src/ui/login.rs:513
+#: src/ui/login.rs:516
 msgid "Under Redirect URIs, add exactly:"
 msgstr "W polu „Redirect URIs” dodaj dokładnie:"
 
-#: src/ui/login.rs:522
+#: src/ui/login.rs:525
 msgid "Tick Web API, accept the terms, and save."
 msgstr "Zaznacz „Web API”, zaakceptuj warunki i zapisz."
 
-#: src/ui/login.rs:529
+#: src/ui/login.rs:532
 msgid "Paste the Client ID into the field and sign in."
 msgstr "Wklej Client ID w pole i zaloguj się."
 
-#: src/ui/login.rs:684
+#: src/ui/login.rs:687
 msgid "macOS Keychain"
 msgstr "Pęk kluczy macOS"
 
-#: src/ui/login.rs:711
+#: src/ui/login.rs:714
 msgid ""
 "Keychain protects your saved sign-in. If you trust this copy of Spotifast, "
 "enter your Mac password only in the macOS prompt. Choose “Always Allow” to "
@@ -4511,7 +4511,7 @@ msgstr ""
 "wpisz hasło do Maca tylko w oknie macOS. Wybierz „Zawsze pozwalaj”, aby "
 "zapamiętać zgodę, lub „Pozwalaj” tylko tym razem."
 
-#: src/ui/login.rs:718
+#: src/ui/login.rs:721
 msgid ""
 "Access unavailable. If you chose “Deny”, quit and reopen Spotifast to try "
 "again."

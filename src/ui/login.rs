@@ -343,7 +343,10 @@ fn sign_in_column(app: &mut App, ui: &mut egui::Ui, connecting: bool, beside: Op
         return;
     }
     #[cfg(target_os = "macos")]
-    if matches!(app.auth, AuthStatus::Starting | AuthStatus::SignedOut) {
+    if matches!(app.auth, AuthStatus::Starting | AuthStatus::SignedOut)
+        || (app.keychain_unavailable
+            && matches!(app.auth, AuthStatus::Failed(_) | AuthStatus::Refused(_)))
+    {
         keychain_help(
             ui,
             &app.palette,

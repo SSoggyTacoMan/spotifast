@@ -87,7 +87,16 @@ impl<S: super::Sealer> SealedFiles<S> {
             if self.read_at(key, &pending)?.as_deref() != Some(secret) {
                 return Err(Error::Verification);
             }
-            std::fs::rename(&pending, &path).map_err(|_| Error::Filesystem)
+            std::fs::rename(&pending, &path).map_err(|_| Error::Filesystem)?;
+            // The caller deletes the native item next, so the move must reach
+            // the disk first. Windows, where only tests run this, cannot open
+            // a directory as a file.
+            if cfg!(unix) {
+                std::fs::File::open(&self.dir)
+                    .and_then(|dir| dir.sync_all())
+                    .map_err(|_| Error::Filesystem)?;
+            }
+            Ok(())
         };
         if let Err(error) = publish() {
             let _ = super::remove_file(&pending);

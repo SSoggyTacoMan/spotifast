@@ -2256,6 +2256,10 @@ impl Worker {
                 (password, loaded.warning.is_none())
             }
             Err(error) => {
+                #[cfg(target_os = "macos")]
+                if keychain_refused(error) {
+                    self.emit(Event::KeychainUnavailable);
+                }
                 self.emit(Event::ProxyStorageFailed(error));
                 (None, false)
             }
@@ -3188,12 +3192,7 @@ impl Worker {
             }
             Err(error) => {
                 #[cfg(target_os = "macos")]
-                if matches!(
-                    error,
-                    crate::credentials::Error::Locked
-                        | crate::credentials::Error::Unavailable
-                        | crate::credentials::Error::Timeout
-                ) {
+                if keychain_refused(error) {
                     self.emit(Event::KeychainUnavailable);
                 }
                 self.emit(Event::Error(error.to_string()));
@@ -10007,6 +10006,17 @@ fn web_slot(source: ApiSource) -> CredentialSlot {
         ApiSource::Shared => CredentialSlot::Shared,
         ApiSource::Personal => CredentialSlot::Personal,
     }
+}
+
+/// A restore failure the sign-in screen explains with its Keychain help.
+#[cfg(target_os = "macos")]
+fn keychain_refused(error: crate::credentials::Error) -> bool {
+    matches!(
+        error,
+        crate::credentials::Error::Locked
+            | crate::credentials::Error::Unavailable
+            | crate::credentials::Error::Timeout
+    )
 }
 
 fn playback_account_matches(credentials: &Credentials, account: Option<AccountId>) -> bool {
