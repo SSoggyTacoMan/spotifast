@@ -243,7 +243,8 @@ pub(super) fn on_cover_bottom(
     // Per header, so a page opened after another starts from its own height.
     let height_id = egui::Id::unique(("header-words-height", key));
     let remembered = ui.ctx().data(|data| data.get_temp::<f32>(height_id));
-    ui.add_space((cover_size - remembered.unwrap_or(cover_size * 0.6)).max(0.0));
+    let space = (cover_size - remembered.unwrap_or(cover_size * 0.6)).max(0.0);
+    ui.add_space(space);
     let top = ui.cursor().top();
     add(ui);
     let words = egui::Rect::from_x_y_ranges(ui.min_rect().x_range(), top..=ui.min_rect().bottom());
@@ -251,9 +252,18 @@ pub(super) fn on_cover_bottom(
     if remembered.is_none_or(|remembered| (remembered - height).abs() > 0.5) {
         ui.ctx()
             .data_mut(|data| data.insert_temp(height_id, height));
+        // Where the words were drawn and where they go next frame; while
+        // either runs past the cover, the rows below move too.
+        let cover_bottom = top - space + cover_size;
+        let corrected = words.translate(egui::vec2(0.0, (cover_size - height).max(0.0) - space));
+        let mut changed = words.union(corrected);
+        if changed.bottom() > cover_bottom + 0.5 {
+            changed.max.y = f32::INFINITY;
+        }
         // A header scrolled out of sight waits for the next frame; laying
-        // the frame out again would only cost a pass.
-        if ui.is_rect_visible(words) {
+        // the frame out again would only cost a pass and, in a long
+        // playlist, its scroll position.
+        if ui.is_rect_visible(changed) {
             ui.ctx().request_discard("header words height");
         } else {
             ui.ctx().request_repaint();
