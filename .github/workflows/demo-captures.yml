@@ -1,0 +1,157 @@
+name: Demo captures
+
+# Demo-mode screenshots built on GitHub's runners, for pull request review
+# evidence when no local build is at hand. The pictures are uploaded as a
+# workflow artifact to attach to the pull request; nothing is committed.
+# Add the `captures` label to a pull request for its own captures on Linux,
+# `captures-macos` for macOS too, or run the workflow by hand.
+on:
+  workflow_dispatch:
+    inputs:
+      surfaces:
+        description: >-
+          Space-separated --demo-show values (commas join several), each
+          optionally followed by @ and a --demo-page value, e.g. queue@home
+        default: lyrics-now-playing lyrics-now-playing-open lyrics lyrics-fullscreen-view
+      sizes:
+        description: Space-separated window sizes, WIDTHxHEIGHT
+        default: 900x700 1400x900
+      themes:
+        description: Space-separated themes, light and/or dark
+        default: light dark
+      platforms:
+        description: Where to capture
+        type: choice
+        options: [linux, macos, both]
+        default: linux
+  pull_request:
+    types: [opened, reopened, synchronize, labeled]
+
+permissions:
+  contents: read
+
+# Adding an unrelated label gets its own group, so it cannot cancel a
+# capture that is already running.
+concurrency:
+  group: >-
+    demo-captures-${{ github.event.pull_request.number || github.ref }}${{
+    github.event.action == 'labeled' && !startsWith(github.event.label.name, 'captures')
+    && format('-{0}', github.run_id) || '' }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  DEFAULT_SURFACES: lyrics-now-playing lyrics-now-playing-open lyrics lyrics-fullscreen-view
+  DEFAULT_SIZES: 900x700 1400x900
+  DEFAULT_THEMES: light dark
+
+jobs:
+  # Pull requests capture only when labelled, or when they change this
+  # workflow or its script, so the change tests itself.
+  plan:
+    name: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      platforms: ${{ steps.plan.outputs.platforms }}
+    steps:
+      - id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          ACTION: ${{ github.event.action }}
+          ADDED: ${{ github.event.label.name }}
+          PR: ${{ github.event.pull_request.number }}
+          CHOICE: ${{ inputs.platforms }}
+        run: |
+          if [ "$EVENT" = workflow_dispatch ]; then
+            case "$CHOICE" in
+              macos) platforms='["macos"]' ;;
+              both) platforms='["linux","macos"]' ;;
+              *) platforms='["linux"]' ;;
+            esac
+            echo "platforms=$platforms" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          # Another label added to a labelled pull request is no new reason.
+          if [ "$ACTION" = labeled ] && [ "$ADDED" != captures ] && [ "$ADDED" != captures-macos ]; then
+            echo "platforms=[]" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          labels=$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR/labels" --jq '.[].name')
+          files=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR/files" --jq '.[].filename')
+          platforms='[]'
+          if grep -qx captures <<< "$labels" ||
+            grep -qxE '\.github/(workflows/demo-captures\.yml|scripts/demo-captures\.py)' <<< "$files"; then
+            platforms='["linux"]'
+          fi
+          if grep -qx captures-macos <<< "$labels"; then
+            platforms='["linux","macos"]'
+          fi
+          echo "platforms=$platforms" >> "$GITHUB_OUTPUT"
+
+  capture:
+    name: capture (${{ matrix.platform }})
+    needs: plan
+    if: needs.plan.outputs.platforms != '[]'
+    runs-on: ${{ matrix.platform == 'macos' && 'macos-latest' || 'ubuntu-latest' }}
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: ${{ fromJSON(needs.plan.outputs.platforms) }}
+    env:
+      HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+      # As in CI's test job, so its cached projectM build is reused.
+      CMAKE_GENERATOR: Ninja
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - name: GUI build dependencies and a virtual display
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libasound2-dev libpipewire-0.3-dev libxkbcommon-dev \
+            libwayland-dev libgl1-mesa-dev cmake libclang-dev \
+            xvfb libgl1-mesa-dri libegl1 libegl-mesa0 libglx-mesa0 \
+            libxkbcommon-x11-0 libxcursor1 libxi6 libxrandr2 libx11-xcb1
+      # Restores the target tree CI's test job saves on main (same
+      # generation, all features, debug profile), so only this repository's
+      # crate compiles. Pull requests never save.
+      - uses: jdx/mr-boxington-action@v1
+        with:
+          cache-generation: test-v1
+      - name: Build (demo, debug profile)
+        run: mbx build --locked --all-features --bin spotifast
+      - name: Capture (Linux, Xvfb with Mesa llvmpipe)
+        if: runner.os == 'Linux'
+        env:
+          LIBGL_ALWAYS_SOFTWARE: "1"
+          SURFACES: ${{ inputs.surfaces || env.DEFAULT_SURFACES }}
+          SIZES: ${{ inputs.sizes || env.DEFAULT_SIZES }}
+          THEMES: ${{ inputs.themes || env.DEFAULT_THEMES }}
+        run: >-
+          xvfb-run -a -s "-screen 0 2560x1600x24"
+          python3 .github/scripts/demo-captures.py target/debug/spotifast captures
+          --surfaces "$SURFACES" --sizes "$SIZES" --themes "$THEMES"
+          --title "Spotifast demo captures (Linux, ${HEAD_SHA:0:7})"
+      - name: Capture (macOS)
+        if: runner.os == 'macOS'
+        env:
+          SURFACES: ${{ inputs.surfaces || env.DEFAULT_SURFACES }}
+          SIZES: ${{ inputs.sizes || env.DEFAULT_SIZES }}
+          THEMES: ${{ inputs.themes || env.DEFAULT_THEMES }}
+        run: >-
+          python3 .github/scripts/demo-captures.py target/debug/spotifast captures
+          --surfaces "$SURFACES" --sizes "$SIZES" --themes "$THEMES"
+          --title "Spotifast demo captures (macOS, ${HEAD_SHA:0:7})"
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: demo-captures-${{ matrix.platform }}
+          path: captures/
+          if-no-files-found: error
+          retention-days: 14
