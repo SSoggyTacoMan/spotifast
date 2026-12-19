@@ -885,7 +885,9 @@ sleep timer.
 Choose the microphone button in the player bar, or press **L**, to open the
 Lyrics view: the words fill the middle of the window over the moving Kawarp
 background, with the sidebar and the **Now playing** panel beside them, and
-settings, full screen and close buttons in a frosted pill at the top right. A
+settings, full screen and close buttons in a frosted pill at the top right.
+Set **View controls position** to **Bottom** in the lyrics settings to put the
+pill at the foot instead, beside the lyrics and Up next switch. A
 local file from a playlist shows the words in a `.lrc` file of the same name
 beside it, or in its own tags, and the cover in its tags. Otherwise Spotifast
 asks the sources below in turn, and falls back to Spotify's own lyrics when the
@@ -947,8 +949,9 @@ distance blur, fade away previous lines, duet padding; smooth scrolling, early
 scroll, syllable merging and its pace, background vocal pop-out, original word
 motion, overlapping lines; the background and its image blur, the Now Playing
 panel's animated background, Spotify Canvas, Cover ambience, low performance
-mode; translations, the Now Playing panel's album line and credits; timing offset, seek fade compensation and
-In-window full screen. The window opens on the category you used last, and
+mode; translations, the Now Playing panel's album line and credits; timing
+offset, seek fade compensation, In-window full screen, the view controls'
+position, the progress bar outside the cover and the volume slider. The window opens on the category you used last, and
 **All settings…** opens the complete Settings window. The renderer is a native
 port of Spicy Lyrics Mobile. Required provider credits remain visible at the end
 of the lyrics even when optional credits are off.
@@ -964,9 +967,12 @@ automatically. Scrolling by hand pauses following; it picks the song back up
 once the sung line is in view.
 
 Full screen gives half the window to the song and half to the words. The cover
-sits at the screen's edge with the song, progress bar, transport and volume
-under it; a Canvas fills that half edge to edge, with a dark foot under the
-player. The pill at the top holds compact mode, the NowBar, swap sides, the
+sits at the screen's edge with the progress bar under it, always in view, and
+the song under that; a Canvas fills that half edge to edge, with a dark foot
+under the player, where the progress bar also stays while the transport and
+volume come and go. Turn off **Timeline outside the cover** in the lyrics
+settings to keep the progress bar with the controls instead, as compact mode
+always does. The pill at the top holds compact mode, the NowBar, swap sides, the
 system's own full screen, settings and close. At the bottom of the words'
 half, the lyrics and Up next switch turns the words into the queue with the
 time left; **Q** does the same. **Compact mode** puts a small cover and the
@@ -976,7 +982,8 @@ fill the screen; **Swap NowBar side** moves the song to the other side. Below
 words, such as an instrumental, leaves the words' half quiet; its cover stays
 on the song's side. Point at the cover to fade in Spicy's controls over it:
 the save button, the transport and a tall volume bar, so the cover itself is a
-player.
+player. Turn off **Volume slider** in the lyrics settings to leave the volume
+out of full screen's player.
 
 Settings → Lyrics → **MilkDrop backdrop** puts MilkDrop behind the words in
 full screen. It is off by default, so full screen keeps Spicy's own background.

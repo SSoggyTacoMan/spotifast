@@ -10843,6 +10843,119 @@ mod tests {
         app.backend.shutdown();
     }
 
+    /// Timeline outside the cover, on by default as Spicy's Timeline Outside
+    /// Media Box: full screen's progress bar shows under the cover with no
+    /// pointer near it. Off, it waits on the cover's controls.
+    #[cfg(feature = "demo")]
+    #[test]
+    fn full_screen_progress_bar_stays_in_view_outside_the_cover() {
+        use egui::accesskit::Role;
+        for outside in [true, false] {
+            let (ctx, mut app) = full_screen_cover_app(&format!("fullscreen-timeline-{outside}"));
+            app.settings.lyrics_timeline_outside_cover = outside;
+            let label = crate::i18n::gettext(app.locale, "Playback position (%)");
+            for _ in 0..60 {
+                let _ = accessible_frame_height(&ctx, &mut app, Vec::new(), 900.0);
+            }
+            let tree = accessible_frame_height(&ctx, &mut app, Vec::new(), 900.0);
+            let bars: Vec<egui::Rect> = accessible_bounds(&tree, &label, Role::Slider)
+                .into_iter()
+                .filter(|rect| rect.right() < 640.0)
+                .collect();
+            if outside {
+                let bar = bars.first().expect("the progress bar shows at rest");
+                // Under the cover, which is centred on the screen's middle.
+                assert!(bar.top() > 450.0, "under the cover: {bar:?}");
+            } else {
+                assert!(bars.is_empty(), "the bar waits on the cover: {bars:?}");
+            }
+            app.backend.shutdown();
+        }
+    }
+
+    /// With the Volume slider setting off, full screen's cover controls
+    /// leave the volume out and keep the transport.
+    #[cfg(feature = "demo")]
+    #[test]
+    fn full_screen_volume_slider_can_be_turned_off() {
+        use egui::accesskit::Role;
+        let (ctx, mut app) = full_screen_cover_app("fullscreen-volume-off");
+        app.settings.lyrics_volume_slider = false;
+        let volume = crate::i18n::gettext(app.locale, "Volume (%)");
+        let shuffle = crate::i18n::gettext(app.locale, "Shuffle");
+        let mut found = false;
+        'sweep: for x in (60..620).step_by(40) {
+            for y in (240..620).step_by(60) {
+                let at = egui::pos2(x as f32, y as f32);
+                for _ in 0..12 {
+                    let tree = accessible_frame_height(
+                        &ctx,
+                        &mut app,
+                        vec![egui::Event::PointerMoved(at)],
+                        900.0,
+                    );
+                    assert!(
+                        !accessible_bounds(&tree, &volume, Role::Slider)
+                            .iter()
+                            .any(|rect| rect.right() < 640.0),
+                        "no volume on the song's half"
+                    );
+                    if accessible_bounds(&tree, &shuffle, Role::Button)
+                        .iter()
+                        .any(|rect| rect.right() < 640.0)
+                    {
+                        found = true;
+                        break 'sweep;
+                    }
+                }
+            }
+        }
+        assert!(found, "the cover's transport still shows");
+        app.backend.shutdown();
+    }
+
+    /// View controls position, Spicy's: the Lyrics view's buttons sit at the
+    /// top, or at the foot beside the lyrics and Up Next switch.
+    #[cfg(feature = "demo")]
+    #[test]
+    fn the_lyrics_view_buttons_follow_the_view_controls_position() {
+        use egui::accesskit::Role;
+        let (ctx, mut app) = accessible_app("lyrics-view-controls-position");
+        app.backend.set_offline(true);
+        app.show_lyrics_panel = true;
+        app.show_now_playing_panel = false;
+        app.lyrics_uri = app.now_playing().map(|now| now.uri);
+        app.lyrics = Loadable::Loaded(Some(std::sync::Arc::new(word_sample_lyrics())));
+        let settings = crate::i18n::gettext(app.locale, "Lyrics settings");
+        let up_next = crate::i18n::gettext(app.locale, "Up next");
+        let find = |app: &mut App, label: &str| {
+            for _ in 0..10 {
+                let _ = accessible_frame_height(&ctx, app, Vec::new(), 900.0);
+            }
+            let tree = accessible_frame_height(&ctx, app, Vec::new(), 900.0);
+            accessible_bounds(&tree, label, Role::Button)
+                .into_iter()
+                .find(|rect| rect.left() > 300.0 && rect.bottom() < 830.0)
+        };
+        let top = find(&mut app, &*settings).expect("the pill shows at the top");
+        app.settings.lyrics_view_controls_position = crate::settings::ViewControlsPosition::Bottom;
+        let bottom = find(&mut app, &*settings).expect("the pill shows at the foot");
+        let switch = find(&mut app, &*up_next).expect("the lyrics and Up Next switch shows");
+        assert!(
+            bottom.top() > top.bottom() + 200.0,
+            "the pill moves down: {top:?} to {bottom:?}"
+        );
+        assert!(
+            (bottom.center().y - switch.center().y).abs() < 4.0,
+            "level with the switch: {bottom:?} and {switch:?}"
+        );
+        assert!(
+            bottom.right() <= switch.left(),
+            "clear of the switch: {bottom:?} and {switch:?}"
+        );
+        app.backend.shutdown();
+    }
+
     /// The gear in full screen lyrics opens its settings rather than passing
     /// the click to the words underneath, which used to tap the top line and
     /// seek back to it.
