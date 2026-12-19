@@ -13,13 +13,15 @@ use serde_json::Value;
 use super::remote::{
     duration_matches, get_json, is_credit, is_no_words_note, same_track, string_at, with_cache,
 };
-use super::{Attribution, Line, Lyrics, Query, cache_key, parse_lrc, ttml};
+use super::{Attribution, Line, Lyrics, Query, parse_lrc, source_key, ttml};
 
 const BASE: &str = "https://music.163.com/api";
 const SOURCE: &str = "netease";
 const REFERER: &str = "https://music.163.com";
 /// How many equally good search hits are worth a lyric request.
 const TRIES: usize = 3;
+/// What this source's cached answers are named after.
+pub(super) const CACHE_PREFIX: &str = "netease";
 
 /// NetEase's lyrics for `query`, or `None` when it has none or cannot be read.
 pub async fn fetch_netease(
@@ -27,7 +29,7 @@ pub async fn fetch_netease(
     cache_dir: &Path,
     query: &Query,
 ) -> Result<Option<Lyrics>> {
-    let key = format!("netease-{}", cache_key(query));
+    let key = source_key(CACHE_PREFIX, query);
     with_cache(cache_dir, &key, request_from(http, BASE, query)).await
 }
 

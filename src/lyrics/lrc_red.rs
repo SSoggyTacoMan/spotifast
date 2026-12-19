@@ -30,21 +30,25 @@ pub async fn fetch_lrc_red(
     cache_dir: &Path,
     query: &Query,
 ) -> Result<Option<Lyrics>> {
-    // The ISRC probe can find what the name search cannot, so a query that
-    // carries one is cached apart from the same names without it.
-    let key = match query.isrc.as_deref().and_then(valid_isrc) {
-        Some(isrc) => format!("lrc-red-{}-{isrc}", cache_key(query)),
-        None => format!("lrc-red-{}", cache_key(query)),
-    };
     // The outer bound covers both budgets, so it never cancels a search a
     // slow probe started late.
     with_cache_within(
         cache_dir,
-        &key,
+        &key(query),
         PROBE_TIMEOUT + TIMEOUT,
         request_from(http, BASE, query),
     )
     .await
+}
+
+/// The name `query`'s answer is cached under. The ISRC probe can find what
+/// the name search cannot, so a query that carries one is cached apart from
+/// the same names without it.
+pub(super) fn key(query: &Query) -> String {
+    match query.isrc.as_deref().and_then(valid_isrc) {
+        Some(isrc) => format!("lrc-red-{}-{isrc}", cache_key(query)),
+        None => format!("lrc-red-{}", cache_key(query)),
+    }
 }
 
 async fn request_from(http: &reqwest::Client, base: &str, query: &Query) -> Result<Option<Lyrics>> {
