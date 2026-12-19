@@ -1295,6 +1295,10 @@ pub(crate) mod tests {
             ("shuffle", include_str!("../assets/icons/shuffle.svg")),
             ("repeat", include_str!("../assets/icons/repeat.svg")),
             ("repeat-1", include_str!("../assets/icons/repeat-1.svg")),
+            (
+                "bookmark-filled",
+                include_str!("../assets/icons/bookmark-filled.svg"),
+            ),
         ];
         for (name, svg) in filled {
             assert!(svg.starts_with("<svg"), "{name}");
@@ -1314,6 +1318,34 @@ pub(crate) mod tests {
         };
         assert_eq!(path(heart), path(filled_heart));
         assert!(heart.contains(r#"fill="none""#));
+    }
+
+    /// No icon is a filled shape with a stroke on top (roadmap 7.18): each
+    /// is either a pure fill or a 2-unit outline on the 24-unit grid, so
+    /// no thick filled-plus-stroked blob can come back in a new file.
+    #[test]
+    fn no_icon_is_both_filled_and_stroked() {
+        let directory = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("assets/icons");
+        let mut checked = 0;
+        for entry in std::fs::read_dir(&directory).expect("the icons directory") {
+            let path = entry.expect("an icon").path();
+            if path.extension().is_none_or(|extension| extension != "svg") {
+                continue;
+            }
+            let svg = std::fs::read_to_string(&path).expect("a readable icon");
+            let name = path.display();
+            assert!(svg.contains(r#"viewBox="0 0 24 24""#), "{name}");
+            if svg.contains(r#"fill="none""#) {
+                assert!(svg.contains(r#"stroke-width="#), "{name} has no outline");
+            } else {
+                assert!(
+                    !svg.contains("stroke=") && !svg.contains("stroke-width="),
+                    "{name} is filled and stroked"
+                );
+            }
+            checked += 1;
+        }
+        assert!(checked > 0);
     }
 
     /// The play disc's hover follows the palette's text (#1426): the
