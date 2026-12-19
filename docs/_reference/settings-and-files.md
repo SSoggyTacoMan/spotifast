@@ -104,7 +104,8 @@ Spotifast never receives your Mac password.
 Older builds kept each grant in its own Keychain item. During migration,
 macOS may ask for permission for each old item. Spotifast removes an old
 item only after reading back its encrypted replacement. Returning to an
-older build may require signing in again.
+older build may require signing in again. A sign-in saved there replaces
+the encrypted file when you update again.
 
 On Linux, enable and unlock a Secret Service provider such as GNOME Keyring or
 KWallet to remember a new sign-in. The Flatpak cannot reach that shared

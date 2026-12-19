@@ -261,6 +261,10 @@ fn write_preferring_enterprise(
 
 trait ProtectedStore: Send {
     fn read(&mut self, key: &str) -> Result<Option<Vec<u8>>, Error>;
+    /// `read`, when an older version may have saved the grant since.
+    fn read_after_older_version(&mut self, key: &str) -> Result<Option<Vec<u8>>, Error> {
+        self.read(key)
+    }
     fn write(&mut self, key: &str, secret: &[u8]) -> Result<(), Error>;
     fn delete(&mut self, key: &str) -> Result<(), Error>;
 }
@@ -793,6 +797,10 @@ pub struct Lease {
 struct Marker {
     version: u32,
     revoked: bool,
+    // Older versions rewrite the marker without this whenever they save or
+    // restore a grant, and ignore it when they read.
+    #[serde(default)]
+    sealed: bool,
 }
 
 pub struct Loaded {
@@ -982,6 +990,7 @@ impl Store {
         let bytes = serde_json::to_vec(&Marker {
             version: 1,
             revoked,
+            sealed: true,
         })
         .map_err(|_| Error::Invalid)?;
         // It holds no secret, but it lives with the credentials, which only
@@ -1168,7 +1177,11 @@ impl Lease {
                     warning: None,
                 });
             }
-            let existing = backend.read(&lease.key());
+            let existing = if marker.as_ref().is_some_and(|marker| !marker.sealed) {
+                backend.read_after_older_version(&lease.key())
+            } else {
+                backend.read(&lease.key())
+            };
             if let Ok(Some(bytes)) = &existing {
                 let record: Record = serde_json::from_slice(bytes).map_err(|_| Error::Invalid)?;
                 if record.version != 1
@@ -1980,6 +1993,59 @@ mod tests {
         assert!(!f.fake.lock().unwrap().values.contains_key(key));
         f.fake.lock().unwrap().delete_error = Some(Error::Locked);
         assert_eq!(store.delete(key), Err(Error::Locked));
+    }
+
+    #[tokio::test]
+    async fn mac_a_sign_in_an_older_version_saved_replaces_the_file() {
+        let f = Fixture::new();
+        let restart = || {
+            Store::with_backend(
+                f.dirs.clone(),
+                Box::new(mac::Keychain::new(&f.dirs, Backend(f.fake.clone()))),
+            )
+        };
+        let key = f.store.lease(Slot::Playback).key();
+        let record = |name: &str| {
+            let Grant::Playback(mut credentials) = playback() else {
+                unreachable!()
+            };
+            credentials.username = Some(name.into());
+            let grant = Grant::Playback(credentials);
+            let bytes = serde_json::to_vec(&Record {
+                version: 1,
+                slot: Slot::Playback,
+                grant: grant.clone(),
+            })
+            .unwrap();
+            (grant, bytes)
+        };
+        let (saved, _) = record("dummy-saved");
+        let lease = restart().lease(Slot::Playback);
+        lease.save(saved.clone()).await.unwrap();
+
+        // An item a failed cleanup left behind is never read.
+        let (_, stale) = record("dummy-stale");
+        f.fake.lock().unwrap().values.insert(key.clone(), stale);
+        let before = f.fake.lock().unwrap().reads;
+        let loaded = restart().lease(Slot::Playback).load().await.unwrap();
+        assert!(loaded.grant == Some(saved));
+        assert_eq!(f.fake.lock().unwrap().reads - before, 1);
+
+        // An older version saves its item and rewrites the marker.
+        let (newer, bytes) = record("dummy-newer");
+        f.fake.lock().unwrap().values.insert(key.clone(), bytes);
+        std::fs::write(
+            f.store.marker_path(Slot::Playback),
+            br#"{"version":1,"revoked":false}"#,
+        )
+        .unwrap();
+        let loaded = restart().lease(Slot::Playback).load().await.unwrap();
+        assert!(loaded.grant == Some(newer.clone()));
+        assert!(!f.fake.lock().unwrap().values.contains_key(&key));
+        let before = f.fake.lock().unwrap().reads;
+        let loaded = restart().lease(Slot::Playback).load().await.unwrap();
+        assert!(loaded.grant == Some(newer));
+        assert_eq!(f.fake.lock().unwrap().reads - before, 1);
     }
 
     /// Stands in for DPAPI: reversible, and opens only under its own context.

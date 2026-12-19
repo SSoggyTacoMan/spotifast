@@ -138,6 +138,33 @@ impl<P: ProtectedStore> ProtectedStore for Keychain<P> {
         Ok(Some(bytes))
     }
 
+    fn read_after_older_version(&mut self, key: &str) -> Result<Option<Vec<u8>>, Error> {
+        // After a downgrade, an older version saves its sign-in to its own
+        // item and leaves the file. A moved item is gone, so reading it
+        // prompts only when that version saved one.
+        if Files::path_in(&self.dir, key)
+            .try_exists()
+            .map_err(|_| Error::Filesystem)?
+            && !self.legacy_denials.contains_key(key)
+        {
+            match self.native.read(key) {
+                Ok(Some(bytes)) => {
+                    self.write(key, &bytes)?;
+                    return Ok(Some(bytes));
+                }
+                Ok(None) => {}
+                // The file still holds this version's last grant.
+                Err(error) => {
+                    log::warn!("could not read the grant an older version saved: {error:?}");
+                    if matches!(error, Error::Locked | Error::Unavailable) {
+                        self.legacy_denials.insert(key.to_owned(), error);
+                    }
+                }
+            }
+        }
+        self.read(key)
+    }
+
     fn write(&mut self, key: &str, secret: &[u8]) -> Result<(), Error> {
         let files = self.files(true)?;
         files.write_verified(key, secret)?;
