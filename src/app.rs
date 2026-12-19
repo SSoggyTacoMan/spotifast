@@ -5490,6 +5490,25 @@ impl App {
     /// Asks for the playing track's lyrics unless they are here or on the
     /// way. Podcasts have no lyrics to ask for.
     pub fn request_lyrics(&mut self) {
+        self.ask_for_lyrics(false);
+    }
+
+    /// Asks every source again for the playing song's lyrics, past what is
+    /// cached for it. Lyrics that are not here are asked for as by
+    /// [`Self::request_lyrics`].
+    fn reload_lyrics(&mut self) {
+        self.lyrics_retries = 0;
+        let playing = self.now_playing().map(|now| now.uri);
+        let loaded = matches!(self.lyrics, Loadable::Loaded(_))
+            && playing.is_some()
+            && self.lyrics_uri == playing;
+        if loaded {
+            self.lyrics = Loadable::NotLoaded;
+        }
+        self.ask_for_lyrics(loaded);
+    }
+
+    fn ask_for_lyrics(&mut self, reload: bool) {
         let Some(now) = self.now_playing() else {
             return;
         };
@@ -5535,6 +5554,7 @@ impl App {
                 isrc,
             },
             local_file,
+            reload,
         })));
     }
 
@@ -15535,6 +15555,7 @@ impl App {
                 self.lyrics_retries = 0;
                 self.request_lyrics();
             }
+            Action::ReloadLyrics => self.reload_lyrics(),
             Action::ToggleDevicesPopup => {
                 self.show_devices = !self.show_devices;
                 if self.show_devices {
@@ -20252,6 +20273,45 @@ mod tests {
         app.request_lyrics();
         assert!(app.lyrics_retry_at.is_none(), "the next song starts clean");
         assert_eq!(app.lyrics_retries, 0);
+        app.backend.shutdown();
+    }
+
+    /// Reload lyrics asks every source again for words already shown,
+    /// past their cache. Try again leaves them, and with nothing shown
+    /// Reload lyrics retries as Try again does.
+    #[test]
+    fn reload_lyrics_asks_again_past_the_cache() {
+        let mut app = headless_app();
+        let ctx = egui::Context::default();
+        let playing = || vec![("spotify:track:a".to_string(), false)];
+        app.local.track = Some(crate::player::LocalTrack {
+            uri: "spotify:track:a".into(),
+            ..Default::default()
+        });
+        app.local.playback = Playback::Playing;
+        app.backend.take_lyrics_requests();
+        app.request_lyrics();
+        assert_eq!(app.backend.take_lyrics_requests(), playing());
+
+        app.lyrics = Loadable::Loaded(Some(std::sync::Arc::new(crate::lyrics::Lyrics::default())));
+        app.apply(Action::RetryLyrics, &ctx);
+        assert!(app.lyrics.get().is_some(), "Try again keeps shown words");
+        assert!(app.backend.take_lyrics_requests().is_empty());
+
+        app.lyrics_retries = 2;
+        app.apply(Action::ReloadLyrics, &ctx);
+        assert!(matches!(app.lyrics, Loadable::Loading));
+        assert_eq!(app.lyrics_retries, 0);
+        assert_eq!(
+            app.backend.take_lyrics_requests(),
+            vec![("spotify:track:a".to_string(), true)],
+            "the request forgets the cache"
+        );
+
+        app.lyrics = Loadable::Failed("503".into());
+        app.apply(Action::ReloadLyrics, &ctx);
+        assert!(matches!(app.lyrics, Loadable::Loading));
+        assert_eq!(app.backend.take_lyrics_requests(), playing(), "a retry");
         app.backend.shutdown();
     }
 
