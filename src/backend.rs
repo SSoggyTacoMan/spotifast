@@ -10009,13 +10009,13 @@ fn web_slot(source: ApiSource) -> CredentialSlot {
 }
 
 /// A restore failure the sign-in screen explains with its Keychain help.
+/// A timeout is left out: the prompt may still be open, and allowing it
+/// later succeeds without a restart.
 #[cfg(target_os = "macos")]
 fn keychain_refused(error: crate::credentials::Error) -> bool {
     matches!(
         error,
-        crate::credentials::Error::Locked
-            | crate::credentials::Error::Unavailable
-            | crate::credentials::Error::Timeout
+        crate::credentials::Error::Locked | crate::credentials::Error::Unavailable
     )
 }
 
