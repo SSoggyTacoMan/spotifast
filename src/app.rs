@@ -2925,6 +2925,20 @@ impl App {
         self.target() == Target::Local
     }
 
+    /// Whether this computer's DJ already plays `uri`, or was just asked to,
+    /// so another click on its card would only ask for a new set. A DJ on
+    /// another device does not count: a click here starts one here.
+    pub fn local_dj_plays(&self, uri: &str) -> bool {
+        if !self.plays_dj() {
+            return false;
+        }
+        let playing = self.local.is_active() && self.local.dj_context.as_deref() == Some(uri);
+        let asked = self.assumed_context.as_ref().is_some_and(|assumed| {
+            assumed.uri == uri && assumed.at.elapsed() < ASSUMED_CONTEXT_HOLD
+        });
+        playing || asked
+    }
+
     /// The DJ button that changes sets, while a DJ session plays: whether it
     /// can be pressed now, and its tooltip, which says why not when it
     /// can't. None outside a DJ session.
@@ -4843,7 +4857,9 @@ impl App {
         {
             controls.seeked(Duration::from_millis(u64::from(state.position_ms)));
         }
-        if state.dj_set_refusals != self.local.dj_set_refusals {
+        // A replaced engine counts from zero again: that is no refusal, and
+        // its first one still reads as news because its zero came first.
+        if state.dj_set_refusals != 0 && state.dj_set_refusals != self.local.dj_set_refusals {
             self.dj_set_pending = None;
             self.toast_error(
                 gettext(
@@ -17883,6 +17899,60 @@ mod tests {
             ..Default::default()
         };
         app
+    }
+
+    /// A replaced engine's refusal counter starts at zero again; only a
+    /// refusal that engine counts says the set did not change.
+    #[test]
+    fn a_new_engines_zero_refusals_are_no_refusal() {
+        let mut app = local_dj_app();
+        let state = |refusals| LocalState {
+            connected: true,
+            dj_set_refusals: refusals,
+            ..Default::default()
+        };
+        app.handle_local(state(1));
+        let toasts = app.toasts.len();
+        assert_eq!(toasts, 1, "the first refusal toasts");
+
+        // #when audio settings replace the engine, which counts from zero
+        app.handle_local(state(0));
+        assert_eq!(app.toasts.len(), toasts, "a reset is no refusal");
+
+        // #then that engine's own first refusal still toasts
+        app.toasts.clear();
+        app.handle_local(state(1));
+        assert_eq!(app.toasts.len(), 1);
+    }
+
+    /// A DJ playing on another device keeps no click here from starting one
+    /// on this computer; this computer's own DJ ignores a repeat click.
+    #[test]
+    fn only_this_computers_dj_ignores_a_repeat_click() {
+        use crate::dj::DJ_CONTEXT_URI;
+        let mut app = local_dj_app();
+        app.remote = Some(RemoteSnapshot {
+            state: PlaybackState {
+                context: Some(crate::api::models::Context {
+                    uri: DJ_CONTEXT_URI.into(),
+                    ..Default::default()
+                }),
+                is_playing: true,
+                ..Default::default()
+            },
+            received_at: Instant::now(),
+        });
+        assert_eq!(app.playing_context_uri().as_deref(), Some(DJ_CONTEXT_URI));
+        assert!(!app.local_dj_plays(DJ_CONTEXT_URI));
+
+        app.local.dj_context = Some(DJ_CONTEXT_URI.into());
+        app.local.playback = Playback::Playing;
+        app.local.track = Some(crate::player::LocalTrack {
+            uri: "spotify:track:a".into(),
+            ..Default::default()
+        });
+        assert!(app.local.is_active());
+        assert!(app.local_dj_plays(DJ_CONTEXT_URI));
     }
 
     /// The DJ starts on this computer from the top and in order, so it

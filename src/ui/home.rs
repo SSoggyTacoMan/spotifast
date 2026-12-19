@@ -302,7 +302,7 @@ fn quick_access(app: &mut App, ui: &mut egui::Ui) {
                 let dj = uri.as_deref().is_some_and(crate::dj::is_dj_context_uri);
                 if response.clicked() && dj {
                     // Not again while it plays: that would ask for a new set.
-                    if app.playing_context_uri().as_deref() != uri.as_deref() {
+                    if !uri.as_deref().is_some_and(|uri| app.local_dj_plays(uri)) {
                         app.actions.push(Action::PlayContext {
                             uri: uri.clone().unwrap_or_default(),
                             offset_uri: None,
@@ -385,8 +385,16 @@ fn top_mixes(app: &mut App, ui: &mut egui::Ui) {
         .home
         .top_mixes
         .get()
+        .map(|playlists| {
+            // The DJ only plays on this computer's built-in player.
+            let plays_dj = app.plays_dj();
+            playlists
+                .iter()
+                .filter(|playlist| plays_dj || !crate::dj::is_dj_context_uri(&playlist.uri))
+                .cloned()
+                .collect::<Vec<_>>()
+        })
         .filter(|playlists| !playlists.is_empty())
-        .cloned()
     else {
         return;
     };
@@ -510,7 +518,7 @@ fn playlist_cards(app: &mut App, ui: &mut egui::Ui, menu: &str, playlists: &[Pla
         }
         // The DJ's playlist lists nothing: its card starts the DJ.
         let dj = crate::dj::is_dj_context_uri(&playlist.uri);
-        if card.clicked && dj && !context_here {
+        if card.clicked && dj && !app.local_dj_plays(&playlist.uri) {
             app.actions.push(Action::PlayContext {
                 uri: playlist.uri.clone(),
                 offset_uri: None,
