@@ -120,17 +120,9 @@ fn lyrics_key(lyrics: &Lyrics, uri: &str, options: &BuildOptions, config: &Confi
     let mut hasher = std::collections::hash_map::DefaultHasher::new();
     uri.hash(&mut hasher);
     lyrics.synced.hash(&mut hasher);
-    for line in &lyrics.lines {
-        line.at_ms.hash(&mut hasher);
-        line.end_ms.hash(&mut hasher);
-        line.text.hash(&mut hasher);
-        line.syllables.len().hash(&mut hasher);
-        line.background.len().hash(&mut hasher);
-        line.translated.hash(&mut hasher);
-        if let Some(first) = line.syllables.first() {
-            first.at_ms.hash(&mut hasher);
-        }
-    }
+    // Include every syllable, backing part, alignment and translation.
+    // Corrected timings can arrive with exactly the same line text.
+    lyrics.lines.hash(&mut hasher);
     options_key(options, config).hash(&mut hasher);
     hasher.finish()
 }
@@ -150,6 +142,27 @@ fn lyric_time(position_ms: u32, offset_ms: i32) -> f64 {
 fn seek_target(line_start: f64, offset_ms: i32, early: bool) -> u32 {
     let lead = if early { 300.0 } else { 0.0 };
     (line_start - f64::from(offset_ms) - lead).clamp(0.0, f64::from(u32::MAX)) as u32
+}
+
+/// Adjacent distinct lead entrance, expressed in player time. Compare
+/// compensated targets so a second press advances during the fade-in.
+fn adjacent_line(
+    lines: &[timeline::TLine],
+    position: u32,
+    offset: i32,
+    early: bool,
+    forward: bool,
+) -> Option<u32> {
+    let targets = lines
+        .iter()
+        .filter(|line| !line.is_background() && !line.is_interlude())
+        .filter_map(|line| line.words.first())
+        .map(|first| seek_target(first.start, offset, early));
+    if forward {
+        targets.filter(|&at| at > position).min()
+    } else {
+        targets.filter(|&at| at < position).max()
+    }
 }
 
 fn boosted_scale(scale: f32, boost: f32) -> f32 {
@@ -278,6 +291,7 @@ fn wipe(position: f32, full: f32, start: f32, bright: f32, dim: f32, rtl: bool, 
 pub struct Shown {
     /// The credits' rectangle, for the caller to draw them in.
     pub footer: Option<Rect>,
+    pub finished: bool,
 }
 
 #[allow(clippy::too_many_lines)]
@@ -293,7 +307,10 @@ pub fn show(
     // owned one when the cache is empty.
     let mut now_owned = None;
     let Some(now) = app.frame_now_or_owned(&mut now_owned) else {
-        return Shown { footer: None };
+        return Shown {
+            footer: None,
+            finished: false,
+        };
     };
     // Read once: `now` must not be borrowed past the seek action below.
     let playing = now.playing;
@@ -391,6 +408,23 @@ pub fn show(
         });
     }
     let stage = guard.as_mut().expect("a stage");
+    let credits_visible = settings.lyrics_show_credits
+        || lyrics
+            .attribution
+            .as_ref()
+            .is_some_and(|credit| credit.requires_credit());
+    if !credits_visible {
+        stage.footer = 0.0;
+    }
+    // A provider can return an equivalent answer in a new Arc. Remember
+    // it too, or every frame after the refresh hashes the whole song.
+    if !stage
+        .key_src
+        .as_ref()
+        .is_some_and(|src| Arc::ptr_eq(src, lyrics))
+    {
+        stage.key_src = Some(Arc::clone(lyrics));
+    }
     let time = stage.clock.frame(reported, frame_s, playing).max(0.0);
     let kind = stage.timeline.kind;
     let width = rect.width();
@@ -715,6 +749,14 @@ pub fn show(
             stage.manager.wheel(now_ms, dy, content);
         }
     }
+    // Shortcuts belong to the main lyrics surface, never the sidebar card.
+    let shortcuts = look.wheel
+        && ui.is_enabled()
+        && app.dialog.is_none()
+        && !ctx.text_edit_focused()
+        && !egui::Popup::is_any_open(&ctx);
+    let peek =
+        shortcuts && ui.input(|input| input.modifiers.is_none() && input.key_down(egui::Key::C));
     let before = stage.manager.scroll;
     stage.manager.update(
         now_ms,
@@ -725,6 +767,10 @@ pub fn show(
         motion == Motion::Snap || reduced_motion,
         visible,
     );
+    if peek {
+        // Keep playback and auto-scroll running underneath the preview.
+        ctx.request_repaint();
+    }
     let rippling = if bloom_style {
         let mut tops = std::mem::take(&mut stage.tops);
         tops.clear();
@@ -752,9 +798,13 @@ pub fn show(
         false
     };
     stage.rippling = rippling;
-    let scroll = stage.manager.scroll;
+    let scroll = if peek {
+        (height * 0.30 - center - footer_start).min(stage.manager.top)
+    } else {
+        stage.manager.scroll
+    };
     let row_offset = |i: usize| {
-        if bloom_style {
+        if bloom_style && !peek {
             stage.ripple.offset(i)
         } else {
             0.0
@@ -762,7 +812,24 @@ pub fn show(
     };
     let line_top = |i: usize| rect.top() + center + scroll + offsets[i] + row_offset(i);
 
-    // Tapping a line plays it.
+    // Taps and keyboard seeks share the same offset and immediate feedback.
+    let mut seek = None;
+    if shortcuts && kind != Kind::Static {
+        let direction = ui.input_mut(|input| {
+            if !input.modifiers.is_none() {
+                None
+            } else if input.consume_key(egui::Modifiers::NONE, egui::Key::OpenBracket) {
+                Some(false)
+            } else if input.consume_key(egui::Modifiers::NONE, egui::Key::CloseBracket) {
+                Some(true)
+            } else {
+                None
+            }
+        });
+        if let Some(forward) = direction {
+            seek = adjacent_line(lines, now.position_ms, offset_ms, seek_early, forward);
+        }
+    }
     if response.clicked()
         && kind != Kind::Static
         && let Some(pointer) = response.interact_pointer_pos()
@@ -777,16 +844,16 @@ pub fn show(
                 continue;
             }
             if let Some(first) = lines[i].words.first() {
-                let at = seek_target(first.start, offset_ms, seek_early);
-                app.actions.push(Action::Seek(at));
-                // The words go there now and glide, rather than running on
-                // until the player's seek lands and snapping.
-                stage.clock.hold(lyric_time(at, offset_ms), now_s);
-                stage.policy.tapped();
-                stage.manager.return_to_active();
+                seek = Some(seek_target(first.start, offset_ms, seek_early));
             }
             break;
         }
+    }
+    if let Some(at) = seek {
+        app.actions.push(Action::Seek(at));
+        stage.clock.hold(lyric_time(at, offset_ms), now_s);
+        stage.policy.tapped();
+        stage.manager.return_to_active();
     }
     if response.hovered() && kind != Kind::Static {
         ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
@@ -1330,7 +1397,8 @@ pub fn show(
     stage.offsets = offsets;
     stage.settled = settled;
 
-    let footer = (n > 0).then(|| {
+    // A preview can reveal a hidden footer without reserving scroll space for it.
+    let footer = (n > 0 && (credits_visible || peek)).then(|| {
         let top = rect.top() + center + scroll + footer_start + row_offset(n);
         Rect::from_min_size(
             pos2(rect.left() + look.pad_left, top),
@@ -1340,7 +1408,10 @@ pub fn show(
             ),
         )
     });
-    Shown { footer }
+    Shown {
+        footer,
+        finished: time >= last_end,
+    }
 }
 
 /// The lines the last frame drew, their text and where, for tests.
@@ -1503,6 +1574,22 @@ mod tests {
         assert_eq!(boosted_lift(0.01, 1.25), 0.01);
     }
 
+    #[test]
+    fn line_navigation_skips_backing_parts_and_respects_fade_and_offset() {
+        let mut lyrics = key_lyrics();
+        lyrics.lines = vec![
+            crate::lyrics::Line::new(Some(5_000), "Lead (echo)"),
+            crate::lyrics::Line::new(Some(12_000), "Next"),
+        ];
+        let timeline = Timeline::build(&lyrics, key_options());
+        let step = |at, forward| adjacent_line(&timeline.lines, at, 200, true, forward);
+        assert_eq!(step(0, true), Some(4_500));
+        assert_eq!(step(4_500, true), Some(11_500));
+        assert_eq!(step(11_500, false), Some(4_500));
+        assert_eq!(step(11_500, true), None);
+        assert_eq!(step(4_500, false), None);
+    }
+
     fn key_lyrics() -> Lyrics {
         Lyrics {
             lines: vec![crate::lyrics::Line::new(Some(0), "hello")],
@@ -1548,6 +1635,16 @@ mod tests {
         let mut changed = lyrics.clone();
         changed.lines[0].text = "goodbye".into();
         assert_ne!(first, key(&changed, &options, &config));
+
+        let mut corrected = lyrics.clone();
+        corrected.lines[0]
+            .syllables
+            .push(crate::lyrics::Syllable::default());
+        let initial = key(&corrected, &options, &config);
+        corrected.lines[0].syllables[0].end_ms = 625;
+        assert_ne!(initial, key(&corrected, &options, &config));
+        corrected.lines[0].opposite_aligned = true;
+        assert_ne!(first, key(&corrected, &options, &config));
 
         let mut translated = lyrics.clone();
         translated.lines[0].translated = Some("bonjour".into());

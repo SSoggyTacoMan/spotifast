@@ -1141,10 +1141,9 @@ msgstr "Şarkı sözleri: dosyaların"
 msgid "Lyrics from {provider}"
 msgstr "Şarkı sözleri: {provider}"
 
-#: src/lyrics/spicy.rs:31
-#, rust-format
-msgid "Lyrics from {provider} via {source}"
-msgstr "Şarkı sözleri: {provider}, {source} aracılığıyla"
+#: src/lyrics/spicy.rs:41
+msgid "Community lyrics"
+msgstr "Topluluk şarkı sözleri"
 
 #: src/ui/friends.rs:114
 msgid "Connect Spotify to see listening activity."
@@ -4192,6 +4191,14 @@ msgstr "Sırayı göster"
 msgid "Show the lyrics"
 msgstr "Şarkı sözlerini göster"
 
+#: src/ui/keys.rs:305
+msgid "Lyrics: seek to the previous or next line"
+msgstr "Şarkı sözleri: önceki veya sonraki satıra git"
+
+#: src/ui/keys.rs:307
+msgid "Lyrics: hold to see credits"
+msgstr "Şarkı sözleri: katkıda bulunanları görmek için basılı tut"
+
 #: src/ui/keys.rs:307
 msgid "MilkDrop backdrop: next or previous preset"
 msgstr "MilkDrop arka planı: sonraki veya önceki hazır ayar"
@@ -5692,6 +5699,9 @@ msgstr "Şarkı sözleriyle tam ekran"
 
 #~ msgid "Couldn't load this shelf"
 #~ msgstr "Bu bölüm yüklenemedi"
+
+#~ msgid "Lyrics from {provider} via {source}"
+#~ msgstr "Şarkı sözleri: {provider}, {source} aracılığıyla"
 
 #~ msgid "Spotify does not let apps remove one queued song."
 #~ msgstr ""

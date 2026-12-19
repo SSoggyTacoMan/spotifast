@@ -907,11 +907,11 @@ fn word_sample_lyrics() -> crate::lyrics::Lyrics {
         source: "spicy_lyrics".into(),
         uploader: Some(crate::lyrics::Credit {
             name: "night_driver".into(),
-            url: Some("https://spicylyrics.org".into()),
+            url: None,
         }),
         maker: Some(crate::lyrics::Credit {
             name: "demo_sync".into(),
-            url: Some("https://spicylyrics.org".into()),
+            url: None,
         }),
     });
     lyrics.song_writers = vec!["Demo Writer".into()];
@@ -2156,6 +2156,7 @@ pub fn apply_flags(app: &mut App, page: Option<&str>, show: Option<&str>) {
             | "lyrics-now-playing-open"
             | "lyrics-now-playing-narrow"
             | "lyrics-now-playing-open-narrow"
+            | "lyrics-credits"
             | "lyrics-next-up-peek" => {
                 app.lyrics_uri = app.now_playing().map(|now| now.uri);
                 // `lyrics` and the real full screen show the word-synced
@@ -2220,8 +2221,15 @@ pub fn apply_flags(app: &mut App, page: Option<&str>, show: Option<&str>) {
                         remote.state.progress_ms = Some(82_500);
                     }
                 }
-                // The last stretch of the song, where the Up Next card shows
-                // at the foot of the words.
+                if surface == "lyrics-credits" {
+                    // Fictional names, no links to real people's accounts.
+                    app.settings.lyrics_show_credits = false;
+                    app.local.position_ms = 132_000;
+                    app.local.position_at = None;
+                    if let Some(remote) = &mut app.remote {
+                        remote.state.progress_ms = Some(132_000);
+                    }
+                }
                 if surface == "lyrics-next-up-peek" {
                     let end = app
                         .now_playing()
@@ -3374,6 +3382,11 @@ mod tests {
             assert_eq!(app.is_saved(&now), Some(true), "a check waits for Done");
             click(&ctx, &mut app, "Done");
             assert_eq!(app.is_saved(&now), Some(false));
+            // The demo's own playlist still holds the song, so its check
+            // stays; in no playlist, the heart likes it at once.
+            let tree = accessible_frame(&ctx, &mut app, vec![]);
+            accessible_node(&tree, &gettext(locale, "Add to playlist"), Role::Button);
+            app.playlist_pages.clear();
             click(&ctx, &mut app, "Save to Liked Songs");
             assert_eq!(app.is_saved(&now), Some(true));
             let tree = accessible_frame(&ctx, &mut app, vec![]);
@@ -10720,6 +10733,96 @@ mod tests {
         // Choosing a page in the sidebar leaves the Lyrics view for it.
         app.apply(Action::Open(Page::Search), &ctx);
         assert!(!app.show_lyrics_panel);
+        app.backend.shutdown();
+    }
+
+    #[cfg(feature = "demo")]
+    #[test]
+    fn holding_c_previews_credits_without_seeking() {
+        check_credit_preview("lyrics-peek-credits", "lyrics", "@demo_sync");
+    }
+
+    #[cfg(feature = "demo")]
+    #[test]
+    fn holding_c_temporarily_reveals_hidden_provider_credits() {
+        check_credit_preview(
+            "lyrics-peek-provider",
+            "lyrics-credits",
+            "Lyrics from LRCLIB",
+        );
+    }
+
+    #[cfg(feature = "demo")]
+    fn check_credit_preview(name: &str, surface: &str, label: &str) {
+        let (ctx, mut app) = accessible_app(name);
+        apply_flags(&mut app, None, Some(surface));
+        if surface == "lyrics-credits" {
+            // At the end of the song the footer would normally be in view.
+            assert!(!app.settings.lyrics_show_credits);
+            let mut lyrics = word_sample_lyrics();
+            lyrics.attribution = Some(crate::lyrics::Attribution {
+                source: crate::lyrics::LRCLIB_SOURCE.into(),
+                ..Default::default()
+            });
+            app.lyrics = Loadable::Loaded(Some(Arc::new(lyrics)));
+        }
+        app.local_ready = false;
+        let remote = &mut app.remote.as_mut().expect("demo playback").state;
+        remote.is_playing = false;
+        let position = remote.progress_ms.expect("demo position");
+        let size = egui::vec2(1400.0, 900.0);
+        let key = |pressed| egui::Event::Key {
+            key: egui::Key::C,
+            physical_key: None,
+            pressed,
+            repeat: false,
+            modifiers: egui::Modifiers::NONE,
+        };
+        for _ in 0..10 {
+            view_frame_sized(&ctx, &mut app, vec![], App::frame_ui, size);
+        }
+        for pressed in [true, false] {
+            let drawn = view_frame_sized(&ctx, &mut app, vec![key(pressed)], App::frame_ui, size);
+            assert_eq!(
+                drawn.iter().any(|(text, rect)| text.contains(label)
+                    && rect.intersects(egui::Rect::from_min_size(egui::Pos2::ZERO, size))),
+                pressed
+            );
+            // frame_ui already applied any queued seeks, including on key release.
+            assert_eq!(app.now_playing().unwrap().position_ms, position);
+        }
+        app.backend.shutdown();
+    }
+
+    #[cfg(feature = "demo")]
+    #[test]
+    fn community_credits_survive_hiding_optional_credits() {
+        let (ctx, mut app) = accessible_app("lyrics-credits");
+        apply_flags(&mut app, None, Some("lyrics-credits"));
+        assert!(!app.settings.lyrics_show_credits);
+        for refined in [false, true] {
+            app.settings.lyrics_refined_credits = refined;
+            let mut drawn = Vec::new();
+            for _ in 0..8 {
+                drawn = view_frame_sized(
+                    &ctx,
+                    &mut app,
+                    vec![],
+                    App::frame_ui,
+                    egui::vec2(1400.0, 900.0),
+                );
+            }
+            for label in [
+                "Spicy Lyrics · Community lyrics",
+                "Made by @demo_sync",
+                "Uploaded by @night_driver",
+            ] {
+                assert!(
+                    drawn.iter().any(|(text, _)| text == label),
+                    "missing {label}: {drawn:?}"
+                );
+            }
+        }
         app.backend.shutdown();
     }
 

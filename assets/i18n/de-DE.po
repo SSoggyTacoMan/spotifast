@@ -1144,10 +1144,9 @@ msgstr "Songtext aus deinen Dateien"
 msgid "Lyrics from {provider}"
 msgstr "Songtext von {provider}"
 
-#: src/lyrics/spicy.rs:31
-#, rust-format
-msgid "Lyrics from {provider} via {source}"
-msgstr "Songtext von {provider} über {source}"
+#: src/lyrics/spicy.rs:41
+msgid "Community lyrics"
+msgstr "Community-Songtexte"
 
 #: src/ui/friends.rs:114
 msgid "Connect Spotify to see listening activity."
@@ -4227,6 +4226,14 @@ msgstr "Warteschlange anzeigen"
 msgid "Show the lyrics"
 msgstr "Songtext anzeigen"
 
+#: src/ui/keys.rs:305
+msgid "Lyrics: seek to the previous or next line"
+msgstr "Songtexte: Zur vorherigen oder nächsten Zeile springen"
+
+#: src/ui/keys.rs:307
+msgid "Lyrics: hold to see credits"
+msgstr "Songtexte: Gedrückt halten, um die Mitwirkenden zu sehen"
+
 #: src/ui/keys.rs:307
 msgid "MilkDrop backdrop: next or previous preset"
 msgstr "MilkDrop-Hintergrund: nächstes oder vorheriges Preset"
@@ -5758,6 +5765,9 @@ msgstr "Vollbild mit Songtext"
 
 #~ msgid "Enable lyrics motion"
 #~ msgstr "Songtextanimation aktivieren"
+
+#~ msgid "Lyrics from {provider} via {source}"
+#~ msgstr "Songtext von {provider} über {source}"
 
 #~ msgid "Reduce lyrics motion"
 #~ msgstr "Songtextanimation reduzieren"

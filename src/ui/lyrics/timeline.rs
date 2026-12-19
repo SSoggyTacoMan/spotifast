@@ -110,12 +110,15 @@ impl Timeline {
         } else {
             Kind::Line
         };
-        let mut lines = Vec::new();
+        // Find each timestamp once. Searching the remaining suffix for
+        // every untimed line made static songs quadratic to open.
+        let mut starts = lyrics.lines.iter().filter_map(|line| line.at_ms).peekable();
+        let mut lines = Vec::with_capacity(lyrics.lines.len());
         for (group, line) in lyrics.lines.iter().enumerate() {
-            let next_start = lyrics.lines[group + 1..]
-                .iter()
-                .find_map(|line| line.at_ms)
-                .map(f64::from);
+            if line.at_ms.is_some() {
+                starts.next();
+            }
+            let next_start = starts.peek().copied().map(f64::from);
             lines.extend(convert(line, group, kind, next_start, options));
         }
         if kind != Kind::Static {
@@ -843,6 +846,25 @@ mod tests {
         assert_eq!(a, (0.0, 1817.0));
         assert_eq!(b.1, 3633.0);
         assert_eq!(c.1, 5450.0);
+    }
+
+    #[test]
+    fn timestamp_cursor_skips_untimed_gaps() {
+        let song = lyrics(vec![
+            Line::new(Some(500), "Lead"),
+            Line::new(None, ""),
+            Line::new(None, ""),
+            Line::new(Some(2_000), "Next"),
+        ]);
+        let timeline = Timeline::build(&song, options());
+        assert_eq!(timeline.lines[0].end, 2_000.0);
+        let plain = Lyrics {
+            lines: vec![Line::new(None, "Words"); 512],
+            ..Lyrics::default()
+        };
+        let timeline = Timeline::build(&plain, options());
+        assert_eq!(timeline.lines.len(), 512);
+        assert!(timeline.lines.iter().all(|l| l.end == 4_000.0));
     }
 
     #[test]

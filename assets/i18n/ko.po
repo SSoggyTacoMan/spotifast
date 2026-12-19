@@ -1122,10 +1122,9 @@ msgstr "가사 제공: 내 파일"
 msgid "Lyrics from {provider}"
 msgstr "가사 제공: {provider}"
 
-#: src/lyrics/spicy.rs:31
-#, rust-format
-msgid "Lyrics from {provider} via {source}"
-msgstr "가사 제공: {provider} ({source} 경유)"
+#: src/lyrics/spicy.rs:41
+msgid "Community lyrics"
+msgstr "커뮤니티 가사"
 
 #: src/ui/friends.rs:114
 msgid "Connect Spotify to see listening activity."
@@ -4117,6 +4116,14 @@ msgstr "재생목록 표시"
 msgid "Show the lyrics"
 msgstr "가사 표시"
 
+#: src/ui/keys.rs:305
+msgid "Lyrics: seek to the previous or next line"
+msgstr "가사: 이전 또는 다음 줄로 이동"
+
+#: src/ui/keys.rs:307
+msgid "Lyrics: hold to see credits"
+msgstr "가사: 길게 눌러 크레딧 보기"
+
 #: src/ui/keys.rs:307
 msgid "MilkDrop backdrop: next or previous preset"
 msgstr "MilkDrop 배경: 다음 또는 이전 프리셋"
@@ -5586,6 +5593,9 @@ msgstr "가사와 함께 전체 화면"
 #~ msgstr ""
 #~ "플레이리스트에 있는 로컬 파일을 이 컴퓨터의 폴더에서 재생합니다. 44.1kHz "
 #~ "파일만 재생됩니다."
+
+#~ msgid "Lyrics from {provider} via {source}"
+#~ msgstr "가사 제공: {provider} ({source} 경유)"
 
 #~ msgid "PulseAudio also covers PipeWire. Rodio talks to ALSA directly."
 #~ msgstr "PulseAudio는 PipeWire도 지원합니다. Rodio는 ALSA와 직접 통신합니다."

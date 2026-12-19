@@ -1114,10 +1114,9 @@ msgstr "來自你的檔案的歌詞"
 msgid "Lyrics from {provider}"
 msgstr "歌詞來自 {provider}"
 
-#: src/lyrics/spicy.rs:31
-#, rust-format
-msgid "Lyrics from {provider} via {source}"
-msgstr "歌詞來自 {provider}，經由 {source}"
+#: src/lyrics/spicy.rs:41
+msgid "Community lyrics"
+msgstr "社群歌詞"
 
 #: src/ui/friends.rs:114
 msgid "Connect Spotify to see listening activity."
@@ -4026,6 +4025,14 @@ msgstr "顯示待播清單"
 msgid "Show the lyrics"
 msgstr "顯示歌詞"
 
+#: src/ui/keys.rs:305
+msgid "Lyrics: seek to the previous or next line"
+msgstr "歌詞：跳至上一行或下一行"
+
+#: src/ui/keys.rs:307
+msgid "Lyrics: hold to see credits"
+msgstr "歌詞：按住查看貢獻者"
+
 #: src/ui/keys.rs:307
 msgid "MilkDrop backdrop: next or previous preset"
 msgstr "MilkDrop 背景：下一個或上一個預設集"
@@ -5472,6 +5479,9 @@ msgstr "含歌詞全螢幕"
 
 #~ msgid "Enable lyrics motion"
 #~ msgstr "啟用歌詞動畫"
+
+#~ msgid "Lyrics from {provider} via {source}"
+#~ msgstr "歌詞來自 {provider}，經由 {source}"
 
 #~ msgid "Reduce lyrics motion"
 #~ msgstr "減少歌詞動畫"

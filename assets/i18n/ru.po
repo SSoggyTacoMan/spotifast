@@ -1145,10 +1145,9 @@ msgstr "Текст из твоих файлов"
 msgid "Lyrics from {provider}"
 msgstr "Текст песни от {provider}"
 
-#: src/lyrics/spicy.rs:31
-#, rust-format
-msgid "Lyrics from {provider} via {source}"
-msgstr "Текст песни от {provider} через {source}"
+#: src/lyrics/spicy.rs:41
+msgid "Community lyrics"
+msgstr "Тексты от сообщества"
 
 #: src/ui/friends.rs:114
 msgid "Connect Spotify to see listening activity."
@@ -4206,6 +4205,14 @@ msgstr "Показать очередь"
 msgid "Show the lyrics"
 msgstr "Показать текст песни"
 
+#: src/ui/keys.rs:305
+msgid "Lyrics: seek to the previous or next line"
+msgstr "Текст: перейти к предыдущей или следующей строке"
+
+#: src/ui/keys.rs:307
+msgid "Lyrics: hold to see credits"
+msgstr "Текст: удерживайте, чтобы увидеть авторов"
+
 #: src/ui/keys.rs:307
 msgid "MilkDrop backdrop: next or previous preset"
 msgstr "Фон MilkDrop: следующий или предыдущий пресет"
@@ -5727,6 +5734,9 @@ msgstr "Весь экран с текстом песни"
 
 #~ msgid "Enable lyrics motion"
 #~ msgstr "Включить анимацию текста"
+
+#~ msgid "Lyrics from {provider} via {source}"
+#~ msgstr "Текст песни от {provider} через {source}"
 
 #~ msgid "Reduce lyrics motion"
 #~ msgstr "Уменьшить анимацию текста"

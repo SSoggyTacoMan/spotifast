@@ -1,0 +1,93 @@
+name: Rust coverage
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: coverage-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  coverage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      CMAKE_GENERATOR: Ninja
+      CARGO_PROFILE_TEST_DEBUG: "0"
+      CARGO_INCREMENTAL: "0"
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Install Linux build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libasound2-dev libpipewire-0.3-dev libxkbcommon-dev \
+            libwayland-dev libgl1-mesa-dev cmake libclang-dev ninja-build
+      - run: rustup component add llvm-tools-preview
+      - uses: taiki-e/install-action@23557c57f46482e50a1fa6724cd4a31a2d58ed15 # cargo-llvm-cov
+      - name: Measure all-feature Rust tests
+        run: |
+          cargo llvm-cov --locked --all-features --all-targets --lcov --output-path lcov.info
+          grep -q '^DA:[0-9]\+,[1-9]' lcov.info || {
+            echo "::error::No executed lines found in Rust coverage report"
+            exit 1
+          }
+      - uses: actions/upload-artifact@v7
+        with:
+          name: rust-coverage
+          path: lcov.info
+          if-no-files-found: error
+          retention-days: 7
+      - name: Show changed-line coverage in the job summary
+        if: github.event_name == 'pull_request'
+        # The first parent of GitHub's test merge is the exact base tested.
+        # The event's base SHA can predate changes already on main.
+        run: |
+          pipx run --spec diff-cover==12.0.0 diff-cover lcov.info \
+            --compare-branch=HEAD^1 --ignore-staged --ignore-unstaged --format markdown:coverage.md
+          cat coverage.md >> "$GITHUB_STEP_SUMMARY"
+
+  # Keep the analysis credential separate from the build and test runner.
+  # Configure SONAR_TOKEN only after switching off SonarCloud automatic analysis.
+  sonar:
+    needs: coverage
+    if: github.repository == 'SSoggyTacoMan/spotifast' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - id: config
+        env:
+          TOKEN: ${{ secrets.SONAR_TOKEN }}
+        run: |
+          if [ -n "$TOKEN" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Sonar upload disabled. Rust coverage is available in the coverage job." >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - uses: actions/checkout@v7
+        if: steps.config.outputs.enabled == 'true'
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        if: steps.config.outputs.enabled == 'true'
+        with:
+          name: rust-coverage
+      - uses: SonarSource/sonarqube-scan-action@df8fcbf68e4d0aa897a60b23717c13dec6bfe079 # v9.0.0
+        if: steps.config.outputs.enabled == 'true'
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          SONAR_HOST_URL: https://sonarcloud.io
+        with:
+          args: >-
+            -Dsonar.organization=ssoggytacoman
+            -Dsonar.projectKey=SSoggyTacoMan_spotifast
+            -Dsonar.rust.lcov.reportPaths=lcov.info
