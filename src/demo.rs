@@ -8252,7 +8252,7 @@ mod tests {
             crate::ui::settings::show,
         );
         assert!(app.actions.iter().any(|action| matches!(action,
-            Action::OpenUrl(url) if url == "https://spotifast.rocks/settings-and-files/#custom-themes")));
+            Action::OpenUrl(url) if url == "https://spotifast.ssoggy.com/settings-and-files/#custom-themes")));
         app.backend.shutdown();
     }
 
