@@ -48,11 +48,11 @@ jobs:
           retention-days: 7
       - name: Show changed-line coverage in the job summary
         if: github.event_name == 'pull_request'
-        env:
-          BASE: ${{ github.event.pull_request.base.sha }}
+        # The first parent of GitHub's test merge is the exact base tested.
+        # The event's base SHA can predate changes already on main.
         run: |
           pipx run --spec diff-cover==12.0.0 diff-cover lcov.info \
-            --compare-branch="$BASE" --format markdown:coverage.md
+            --compare-branch=HEAD^1 --ignore-staged --ignore-unstaged --format markdown:coverage.md
           cat coverage.md >> "$GITHUB_STEP_SUMMARY"
 
   # Keep the analysis credential separate from the build and test runner.
