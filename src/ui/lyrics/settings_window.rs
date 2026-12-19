@@ -7,7 +7,7 @@ use egui::{Align, Color32, Frame, Layout, Margin, Sense, vec2};
 use crate::app::App;
 use crate::i18n::gettext;
 use crate::model::Action;
-use crate::settings::{LyricsBackground, LyricsStyle, ReleaseYear, SyllableMerge};
+use crate::settings::{LyricsBackground, LyricsStyle, NowPlayingAlbum, ReleaseYear, SyllableMerge};
 use crate::theme::{self, Icon};
 
 use super::super::widgets;
@@ -797,6 +797,29 @@ fn page(app: &mut App, ui: &mut egui::Ui, palette: &theme::Palette, category: Ca
                 },
             );
             subheading(ui, palette, &gettext(locale, "Now Playing panel"));
+            row(
+                ui,
+                palette,
+                &gettext(locale, "Album"),
+                &gettext(
+                    locale,
+                    "Show the song's album under its artists, as a link to the album.",
+                ),
+                |ui| {
+                    let labels: Vec<String> = NowPlayingAlbum::ALL
+                        .iter()
+                        .map(|choice| choice.label(locale).to_string())
+                        .collect();
+                    let chosen = NowPlayingAlbum::ALL
+                        .iter()
+                        .position(|choice| *choice == s.lyrics_now_playing_album)
+                        .unwrap_or(0);
+                    if let Some(i) = choice(ui, "lyrics-now-playing-album", &labels, chosen) {
+                        s.lyrics_now_playing_album = NowPlayingAlbum::ALL[i];
+                        changed = true;
+                    }
+                },
+            );
             changed |= toggle(
                 ui,
                 palette,

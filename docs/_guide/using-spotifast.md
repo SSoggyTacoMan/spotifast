@@ -871,8 +871,9 @@ from, the cover, the song, the plus that saves it to Liked Songs (a song in Like
 or in one of your playlists shows a green check that opens your playlists), and Spicy Lyrics' frosted
 lyrics card underneath over Kawarp, with the line being sung about a quarter
 of the way down. The song's title opens its album and each artist opens their
-page. The cover has no controls of its own, since the player bar has them.
-The card's first button opens the Lyrics view, and its gear holds the
+page; set **Album** to **Under the artists** in the lyrics settings to show
+the album's name as a link under them too. The cover has no controls of its
+own, since the player bar has them. The card's first button opens the Lyrics view, and its gear holds the
 lyrics settings. With
 **Spotify Canvas** on (the default), a track that has one plays its loop across
 the panel's top instead, fading into the backdrop under the song. **Next up**
@@ -901,8 +902,8 @@ choose a line to jump to that part of the song.
 Choosing the cover while the Lyrics view is open switches back to the Now
 playing panel and closes the words, so the lyrics card is back. Beside the
 Lyrics view, where the words already fill the middle, the panel fills its top
-with the Canvas (or the animated background) and then shows the song and
-album, Next up and About the artist; the card is not repeated. Its close button folds it away for full-width
+with the Canvas (or the animated background) and then shows the song, Next up
+and About the artist; the card is not repeated. Its close button folds it away for full-width
 words. Now playing, the Queue and Listening activity share the right side:
 opening one closes the others.
 
@@ -946,7 +947,7 @@ distance blur, fade away previous lines, duet padding; smooth scrolling, early
 scroll, syllable merging and its pace, background vocal pop-out, original word
 motion, overlapping lines; the background and its image blur, the Now Playing
 panel's animated background, Spotify Canvas, Cover ambience, low performance
-mode; translations and credits; timing offset, seek fade compensation and
+mode; translations, the Now Playing panel's album line and credits; timing offset, seek fade compensation and
 In-window full screen. The window opens on the category you used last, and
 **All settings…** opens the complete Settings window. The renderer is a native
 port of Spicy Lyrics Mobile. Required provider credits remain visible at the end

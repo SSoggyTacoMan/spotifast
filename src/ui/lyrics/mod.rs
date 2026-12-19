@@ -11,6 +11,7 @@ use crate::app::App;
 use crate::i18n::gettext;
 use crate::lyrics::Lyrics;
 use crate::model::{Action, Loadable};
+use crate::settings::NowPlayingAlbum;
 use crate::theme::{self, Icon};
 
 use super::widgets;
@@ -1631,8 +1632,11 @@ fn song_row(
         },
     );
     app.actions.extend(picked);
-    // The album under the artist, as a link to its page.
-    if !now.album_name.is_empty() {
+    // The album under the artist, as a link to its page, when the Album
+    // setting asks for it.
+    if app.settings.lyrics_now_playing_album == NowPlayingAlbum::UnderArtist
+        && !now.album_name.is_empty()
+    {
         ui.add_space(2.0);
         if theme::link(
             ui,

@@ -10653,6 +10653,36 @@ mod tests {
         app.backend.shutdown();
     }
 
+    /// The album line under the artists is off by default, as Spicy's
+    /// NowBar has none, and shows with Album set to Under the artists.
+    #[cfg(feature = "demo")]
+    #[test]
+    fn the_now_playing_album_line_follows_its_setting() {
+        let (ctx, mut app, size) = lyrics_panel_app("lyrics-panel-album-line");
+        let album = app
+            .now_playing()
+            .map(|now| now.album_name)
+            .expect("the demo plays a song");
+        assert!(!album.is_empty(), "the demo song names its album");
+        let album_line = |app: &mut App| {
+            let drawn = view_frame_sized(&ctx, app, Vec::new(), App::frame_ui, size);
+            let song = drawn
+                .iter()
+                .find(|(t, r)| t == "Rosewood" && r.left() > 700.0)
+                .expect("the song row shows")
+                .1;
+            // Under the title, so the header's playing-from name does not
+            // count.
+            drawn
+                .iter()
+                .any(|(t, r)| t == &album && r.left() > 700.0 && r.top() > song.bottom())
+        };
+        assert!(!album_line(&mut app), "no album line by default");
+        app.settings.lyrics_now_playing_album = crate::settings::NowPlayingAlbum::UnderArtist;
+        assert!(album_line(&mut app), "the album shows under the artists");
+        app.backend.shutdown();
+    }
+
     /// Full screen keeps a volume in every layout with controls: the dock's
     /// slider, and the bar on the cover's hover veil, which a screen reader
     /// finds under the same name.
