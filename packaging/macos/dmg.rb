@@ -2,26 +2,46 @@
 
 # native-packages supplies an owned copy, already signed when Apple credentials
 # are configured. Keep it unchanged and package only this input.
-require "fileutils"
-require "find"
+# dmgbuild copies it with ditto and writes the Finder layout (background,
+# window size, icon spots) straight into the image, so no Finder session is
+# needed on the runner.
 require "tmpdir"
 
 payload, output = ARGV
 abort "usage: dmg.rb PAYLOAD OUTPUT.dmg" unless payload && output
 abort "output already exists: #{output}" if File.exist?(output)
+abort "expected the signed Spotifast.app input" unless File.directory?(File.join(payload, "Spotifast.app"))
+
+def run(*command)
+  abort "failed: #{command.join(" ")}" unless system(*command)
+end
+
+here = __dir__
 Dir.mktmpdir("spotifast-dmg-") do |directory|
-  FileUtils.cp_r(File.join(payload, "."), directory, preserve: true)
-  app = File.join(directory, "Spotifast.app")
-  abort "expected the signed Spotifast.app input" unless File.directory?(app)
-  File.symlink("/Applications", File.join(directory, "Applications"))
-  # hdiutil's own estimate for -srcfolder can come up short and fail with
-  # "No space left on device", so the working image gets a stated size.
-  megabytes = Find.find(directory).sum { |path| File.lstat(path).size } / (1024 * 1024)
-  size = "#{(megabytes * 3 / 2) + 64}m"
-  unless system("hdiutil", "create", "-volname", "Spotifast", "-srcfolder", directory,
-    "-format", "UDZO", "-size", size, output)
-    system("df", "-h")
-    abort "DMG creation failed"
+  tools = File.join(directory, "tools")
+  run("python3", "-m", "venv", tools)
+  run(File.join(tools, "bin", "python"), "-m", "pip", "install", "--quiet",
+    "--disable-pip-version-check", "--require-hashes", "--only-binary", ":all:",
+    "-r", File.join(here, "dmg-requirements.txt"))
+
+  art = File.join(directory, "art")
+  Dir.mkdir(art)
+  run("xcrun", "swift", File.join(here, "dmg-background.swift"), art)
+
+  run(File.join(tools, "bin", "dmgbuild"), "-s", File.join(here, "dmg-settings.py"),
+    "-D", "payload=#{File.expand_path(payload)}",
+    "-D", "background=#{File.join(art, "background.png")}",
+    "Spotifast", output)
+end
+abort "DMG verification failed" unless system("hdiutil", "verify", output)
+
+# dmgbuild ignores ditto's exit status, so a failed copy would still build an
+# image. Check that the app inside it is complete and its signature intact.
+Dir.mktmpdir("spotifast-dmg-check-") do |mount|
+  run("hdiutil", "attach", "-readonly", "-nobrowse", "-noautoopen", "-mountpoint", mount, output)
+  begin
+    run("codesign", "--verify", "--strict", File.join(mount, "Spotifast.app"))
+  ensure
+    system("hdiutil", "detach", "-quiet", mount) || system("hdiutil", "detach", "-force", "-quiet", mount)
   end
-  abort "DMG verification failed" unless system("hdiutil", "verify", output)
 end
