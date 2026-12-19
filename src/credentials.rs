@@ -406,26 +406,27 @@ impl<P: ProtectedStore, C: ProtectedStore> ProtectedStore for WithSealedCopy<P, 
 
 /// Encrypts a secret so only the current user can decrypt it. `context` is
 /// bound to the result: a sealed grant opens only under its own key.
-#[cfg(any(windows, target_os = "linux", test))]
 trait Sealer: Send {
     fn seal(&self, secret: &[u8], context: &[u8]) -> Result<Vec<u8>, Error>;
     fn open(&self, sealed: &[u8], context: &[u8]) -> Result<Vec<u8>, Error>;
 }
 
 /// Sealed grants, one file per key, replaced whole on every write.
-#[cfg(any(windows, target_os = "linux", test))]
 struct SealedFiles<S> {
     dir: PathBuf,
     sealer: S,
 }
 
-#[cfg(any(windows, target_os = "linux", test))]
 impl<S> SealedFiles<S> {
     const MAGIC: &'static [u8] = b"spotifast-sealed-grant-1\n";
 
     fn path(&self, key: &str) -> PathBuf {
         // Keys are "<hex profile>:<slot name>"; ':' cannot name a Windows file.
-        self.dir.join(format!("{}.sealed", key.replace(':', ".")))
+        Self::path_in(&self.dir, key)
+    }
+
+    fn path_in(dir: &Path, key: &str) -> PathBuf {
+        dir.join(format!("{}.sealed", key.replace(':', ".")))
     }
 
     fn context(key: &str) -> Vec<u8> {
@@ -433,7 +434,6 @@ impl<S> SealedFiles<S> {
     }
 }
 
-#[cfg(any(windows, target_os = "linux", test))]
 impl<S: Sealer> ProtectedStore for SealedFiles<S> {
     fn read(&mut self, key: &str) -> Result<Option<Vec<u8>>, Error> {
         let bytes = match std::fs::read(self.path(key)) {
@@ -667,14 +667,24 @@ fn portal_unavailable(error: impl std::fmt::Display) -> Error {
 #[cfg(target_os = "linux")]
 impl Sealer for Portal {
     fn seal(&self, secret: &[u8], context: &[u8]) -> Result<Vec<u8>, Error> {
+        self.key()?.seal(secret, context)
+    }
+
+    fn open(&self, sealed: &[u8], context: &[u8]) -> Result<Vec<u8>, Error> {
+        self.key()?.open(sealed, context)
+    }
+}
+
+#[cfg(any(target_os = "linux", target_os = "macos", test))]
+impl Sealer for ring::aead::LessSafeKey {
+    fn seal(&self, secret: &[u8], context: &[u8]) -> Result<Vec<u8>, Error> {
         use ring::{aead, rand::SecureRandom};
-        let key = self.key()?;
         let mut nonce = [0; aead::NONCE_LEN];
         ring::rand::SystemRandom::new()
             .fill(&mut nonce)
             .map_err(|_| Error::Unavailable)?;
         let mut sealed = secret.to_vec();
-        key.seal_in_place_append_tag(
+        self.seal_in_place_append_tag(
             aead::Nonce::assume_unique_for_key(nonce),
             aead::Aad::from(context),
             &mut sealed,
@@ -684,14 +694,13 @@ impl Sealer for Portal {
     }
     fn open(&self, sealed: &[u8], context: &[u8]) -> Result<Vec<u8>, Error> {
         use ring::aead;
-        let key = self.key()?;
         if sealed.len() < aead::NONCE_LEN {
             return Err(Error::Invalid);
         }
         let (nonce, sealed) = sealed.split_at(aead::NONCE_LEN);
         let nonce = aead::Nonce::try_assume_unique_for_key(nonce).map_err(|_| Error::Invalid)?;
         let mut bytes = sealed.to_vec();
-        let length = key
+        let length = self
             .open_in_place(nonce, aead::Aad::from(context), &mut bytes)
             .map_err(|_| Error::Invalid)?
             .len();
@@ -699,6 +708,9 @@ impl Sealer for Portal {
         Ok(bytes)
     }
 }
+
+#[cfg(any(target_os = "macos", test))]
+mod mac;
 
 /// The profile a state folder's grants are saved under, when it records one.
 const PROFILE_FILE: &str = "credential-profile";
@@ -797,7 +809,9 @@ impl Store {
         } else {
             Box::new(NativeStore::default())
         };
-        #[cfg(not(any(windows, target_os = "linux")))]
+        #[cfg(target_os = "macos")]
+        let backend = Box::new(mac::Keychain::new(&dirs, NativeStore::default()));
+        #[cfg(not(any(windows, target_os = "linux", target_os = "macos")))]
         let backend = Box::new(NativeStore::default());
         Self::with_backend(dirs, backend)
     }
@@ -1342,6 +1356,7 @@ mod tests {
     #[derive(Default)]
     struct Fake {
         values: HashMap<String, Vec<u8>>,
+        reads: usize,
         read_error: Option<Error>,
         write_error: Option<Error>,
         delete_error: Option<Error>,
@@ -1358,7 +1373,8 @@ mod tests {
     struct Backend(Arc<Mutex<Fake>>);
     impl ProtectedStore for Backend {
         fn read(&mut self, key: &str) -> Result<Option<Vec<u8>>, Error> {
-            let fake = self.0.lock().unwrap();
+            let mut fake = self.0.lock().unwrap();
+            fake.reads += 1;
             if let Some(error) = fake.read_error {
                 return Err(error);
             }
@@ -1793,6 +1809,84 @@ mod tests {
                     .is_none()
             );
         }
+        #[cfg(target_os = "macos")]
+        remove_test_key(&store).await;
+    }
+
+    #[cfg(target_os = "macos")]
+    async fn remove_test_key(store: &Store) {
+        let key = mac::Keychain::<NativeStore>::account(&store.inner.dirs);
+        tokio::task::spawn_blocking(move || NativeStore::default().delete(&key))
+            .await
+            .unwrap()
+            .unwrap();
+    }
+
+    #[test]
+    fn mac_keychain_unlocks_once_and_keeps_grants_separate() {
+        let f = Fixture::new();
+        let restart = || mac::Keychain::new(&f.dirs, Backend(f.fake.clone()));
+        let mut store = restart();
+        let keys = Slot::ALL.map(|slot| f.store.lease(slot).key());
+        for key in &keys {
+            store.write(key, key.as_bytes()).unwrap();
+        }
+        let mut store = restart();
+        let before = f.fake.lock().unwrap().reads;
+        for key in &keys {
+            assert_eq!(store.read(key).unwrap().unwrap(), key.as_bytes());
+        }
+        let fake = f.fake.lock().unwrap();
+        assert_eq!(fake.reads - before, 1);
+        assert_eq!(fake.values.len(), 1);
+        drop(fake);
+        let path = |key| {
+            SealedFiles::<ring::aead::LessSafeKey>::path_in(
+                &f.dirs.state.join("credential-storage"),
+                key,
+            )
+        };
+        std::fs::copy(path(&keys[0]), path(&keys[1])).unwrap();
+        assert_eq!(store.read(&keys[1]), Err(Error::Invalid));
+        store.delete(&keys[0]).unwrap();
+        assert_eq!(restart().read(&keys[0]), Ok(None));
+        assert_eq!(
+            restart().read(&keys[2]).unwrap().unwrap(),
+            keys[2].as_bytes()
+        );
+    }
+
+    #[test]
+    fn mac_keychain_denial_does_not_prompt_again_or_block_sign_out() {
+        let f = Fixture::new();
+        let restart = || mac::Keychain::new(&f.dirs, Backend(f.fake.clone()));
+        let mut store = restart();
+        store.write("profile:playback", b"dummy").unwrap();
+        let mut store = restart();
+        f.fake.lock().unwrap().read_error = Some(Error::Locked);
+        let before = f.fake.lock().unwrap().reads;
+        assert_eq!(store.read("profile:playback"), Err(Error::Locked));
+        assert_eq!(store.read("profile:shared-web"), Err(Error::Locked));
+        assert_eq!(store.write("profile:playback", b"new"), Err(Error::Locked));
+        assert_eq!(f.fake.lock().unwrap().reads - before, 1);
+        store.delete("profile:playback").unwrap();
+        f.fake.lock().unwrap().read_error = None;
+        assert_eq!(restart().read("profile:playback"), Ok(None));
+    }
+
+    #[test]
+    fn mac_migration_requires_a_verified_key_before_removing_the_original() {
+        let f = Fixture::new();
+        let restart = || mac::Keychain::new(&f.dirs, Backend(f.fake.clone()));
+        let key = "profile:playback";
+        Backend(f.fake.clone()).write(key, b"dummy").unwrap();
+        f.fake.lock().unwrap().discard_write = true;
+        assert_eq!(restart().read(key), Err(Error::Verification));
+        assert!(f.fake.lock().unwrap().values.contains_key(key));
+        f.fake.lock().unwrap().discard_write = false;
+        assert_eq!(restart().read(key), Ok(Some(b"dummy".to_vec())));
+        assert!(!f.fake.lock().unwrap().values.contains_key(key));
+        assert_eq!(restart().read(key), Ok(Some(b"dummy".to_vec())));
     }
 
     /// Stands in for DPAPI: reversible, and opens only under its own context.

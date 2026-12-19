@@ -15,9 +15,9 @@ current release.
 ## What stays on your computer
 
 - **Spotify sign-ins.** The grants Spotify issues when you sign in, and the
-  reusable playback credential, are kept in the system credential store:
-  Credential Manager on Windows, Keychain on macOS, and Secret Service on
-  Linux. The Flatpak, which cannot read your other passwords, seals them in
+  reusable playback credential, use Credential Manager on Windows and
+  Secret Service on Linux. On macOS, Spotifast encrypts each credential in
+  the state folder with one profile key kept in Keychain. The Flatpak, which cannot read your other passwords, seals them in
   its own folder with a key the Secret portal keeps for it. On Windows a copy encrypted for your Windows account also stays in
   the data folder, for when Credential Manager loses it. Your Spotify
   password never passes through Spotifast; you sign in on Spotify's own

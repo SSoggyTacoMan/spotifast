@@ -1046,6 +1046,8 @@ pub struct LyricsRequest {
 }
 
 pub enum Event {
+    #[cfg(target_os = "macos")]
+    KeychainUnavailable,
     Soloist(crate::soloist::Update),
     AudioCacheCleared(Result<crate::storage::AudioCleared, crate::storage::ClearAudioError>),
     /// The folder picked in the local files dialog; `None` when cancelled.
@@ -3174,6 +3176,15 @@ impl Worker {
                 loaded.grant
             }
             Err(error) => {
+                #[cfg(target_os = "macos")]
+                if matches!(
+                    error,
+                    crate::credentials::Error::Locked
+                        | crate::credentials::Error::Unavailable
+                        | crate::credentials::Error::Timeout
+                ) {
+                    self.emit(Event::KeychainUnavailable);
+                }
                 self.emit(Event::Error(error.to_string()));
                 None
             }
