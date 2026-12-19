@@ -29,6 +29,16 @@ in use.
 
 Upstream [Spotifast](https://github.com/crmne/spotifast):
 Copyright (c) 2026 Carmine Paolino, MIT License (retained in `LICENSE`).
+[librespot](https://github.com/librespot-org/librespot): Copyright (c) 2015
+Paul Lietar, MIT License. This fork builds librespot from
+[SSoggyTacoMan/librespot](https://github.com/SSoggyTacoMan/librespot), branch
+`spotifast-dj`, at the commit pinned in `Cargo.toml`. That branch is
+[crmne/librespot](https://github.com/crmne/librespot)'s `spotifast-dev` pin
+plus Spotify DJ support: librespot pull request #1797 by its authors, and this
+fork's DJ events, narration switch and next-set jump. The fork keeps
+librespot's MIT notice unchanged in its `LICENSE` and does not change the
+license. `docs/_reference/librespot-fork.md` lists the commits.
+
 Existing dependencies retain their own licenses. Bundled font and icon notices
 remain in `assets/fonts/` and `assets/icons/`. The lyrics font on macOS is read
 from the local system font installation, not redistributed by this fork.
