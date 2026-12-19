@@ -58,6 +58,11 @@ librespot-core = { git = "https://github.com/crmne/librespot", rev = "23fc42c" }
         found = sources.problems({"Cargo.toml": manifest, "Cargo.lock": LOCK.format(source=OWN_LOCK_SOURCE)})
         self.assertEqual(found, [])
 
+    def test_the_forks_own_librespot_passes(self):
+        manifest = '[patch.crates-io]\nlibrespot-core = { git = "https://github.com/SSoggyTacoMan/librespot", rev = "abc" }\n'
+        lock = LOCK.format(source="git+https://github.com/SSoggyTacoMan/librespot?rev=abc#abc")
+        self.assertEqual(sources.problems({"Cargo.toml": manifest, "Cargo.lock": lock}), [])
+
     def test_a_contributor_fork_fails_in_the_manifest_and_the_lockfile(self):
         manifest = '[patch.crates-io]\nlibrespot-core = { git = "https://github.com/dennisgr7/librespot", rev = "abc" }\n'
         lock = LOCK.format(source="git+https://github.com/dennisgr7/librespot?rev=abc#abc")
@@ -68,6 +73,8 @@ librespot-core = { git = "https://github.com/crmne/librespot", rev = "23fc42c" }
     def test_lookalike_owners_and_paths_out_of_crmne_fail(self):
         for url in (
             "https://github.com/crmne-fork/librespot",
+            "https://github.com/SSoggyTacoMan-fork/librespot",
+            "https://github.com/SSoggyTacoMan/../dennisgr7/librespot",
             "https://github.com/crmne/../dennisgr7/librespot",
             "https://github.com/crmne/%2e%2e/dennisgr7/librespot",
             "https://gitlab.com/crmne/librespot",

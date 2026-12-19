@@ -1513,6 +1513,34 @@ pub fn apply_flags(app: &mut App, page: Option<&str>, show: Option<&str>) {
                 app.library.filter = "No matching playlist".into();
             }
             "queue" => app.show_queue_panel = true,
+            // Spotify DJ on this computer: the DJ button in shuffle's place,
+            // and in the queue with its next set; `dj-local-speaking` while a
+            // line plays.
+            "dj-local" | "dj-local-speaking" => {
+                play_here(app);
+                app.local.playback = crate::player::Playback::Playing;
+                app.local.dj_context = Some(crate::dj::DJ_CONTEXT_URI.into());
+                app.local.dj_speaking = surface == "dj-local-speaking";
+                if app.local.dj_speaking {
+                    app.local.position_ms = 0;
+                    app.local.position_at = None;
+                }
+                if let Loadable::Loaded(queue) = &app.queue {
+                    let rows: Vec<String> = queue
+                        .queue
+                        .iter()
+                        .take(3)
+                        .map(|item| item.uri().to_owned())
+                        .collect();
+                    if let Some(first) = rows.last() {
+                        app.local.dj_next_set = Some(crate::player::DjSet {
+                            uri: first.clone(),
+                            uid: "demo-next-set".into(),
+                            consumed: rows.clone(),
+                        });
+                    }
+                }
+            }
             "friends" => {
                 app.show_friends_panel = true;
                 app.friends = Loadable::Loaded(demo_friends());

@@ -420,6 +420,15 @@ fn contents(app: &mut App, ui: &mut egui::Ui, compact: bool) {
                     theme::text(ui, from.name, theme::semibold(13.0), palette.text);
                 }
             }
+            // The DJ button beside the DJ, as in the player bar.
+            if app.dj_set_button().is_some() {
+                ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                    let (cell, _) =
+                        ui.allocate_exact_size(egui::vec2(34.0, 22.0), egui::Sense::hover());
+                    let id = ui.scope_id().with("queue-dj-set");
+                    super::player_bar::dj_button(app, ui, id, cell);
+                });
+            }
         });
         ui.add_space(10.0);
     }
@@ -665,6 +674,12 @@ fn contents(app: &mut App, ui: &mut egui::Ui, compact: bool) {
             .into_owned(),
         };
         theme::text(ui, heading, theme::semibold(14.0), palette.text);
+        if let Some(song) = dj_next_set_song(app, queued_len) {
+            // Translators: {song} is the first song of the DJ's next set.
+            let note =
+                gettext(app.locale, "The next set starts with {song}").replace("{song}", &song);
+            theme::text(ui, note, theme::regular(13.0), palette.secondary);
+        }
         ui.add_space(4.0);
         let mut glide = Glide::begin(
             ui,
@@ -692,6 +707,20 @@ fn contents(app: &mut App, ui: &mut egui::Ui, compact: bool) {
         });
         glide.end(ui);
     }
+}
+
+/// The name of the song the DJ's next set starts with, when the engine has
+/// one ready and it is the row the queue shows there: the set's rows come
+/// after the songs queued by hand.
+fn dj_next_set_song(app: &App, queued_len: usize) -> Option<String> {
+    let next = app
+        .local
+        .dj_next_set
+        .as_ref()
+        .filter(|_| app.dj().session)?;
+    let row = queued_len + next.consumed.len().checked_sub(1)?;
+    let item = app.queue.get()?.queue.get(row)?;
+    (item.uri() == next.uri).then(|| item.name().to_owned())
 }
 
 fn queue_is_empty(app: &App) -> bool {
