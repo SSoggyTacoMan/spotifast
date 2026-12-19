@@ -502,6 +502,17 @@ struct Immersive {
     controls_until: f64,
 }
 
+/// How many recent cache reads the load stats line takes the fastest of.
+const CACHE_READS_KEPT: usize = 20;
+
+/// How the loaded lyrics arrived. Tied to the very answer, so any other
+/// lyrics put in its place show no line.
+struct LyricsLoaded {
+    lyrics: std::sync::Arc<crate::lyrics::Lyrics>,
+    elapsed: Duration,
+    from_cache: bool,
+}
+
 pub struct App {
     pub dirs: AppDirs,
     pub(crate) storage_usage: crate::storage::Usage,
@@ -889,6 +900,12 @@ pub struct App {
     /// `Loaded(None)` when no lyrics are available. Shared, so the views read
     /// the words without cloning them on every frame.
     pub lyrics: Loadable<Option<std::sync::Arc<crate::lyrics::Lyrics>>>,
+    /// How the lyrics above arrived, for the load stats under the credits.
+    lyrics_load: Option<LyricsLoaded>,
+    /// The last cache reads' times, newest last: the line shows the fastest,
+    /// as Spicy Lyrics does, since one read made while a song starts can
+    /// wait behind it.
+    lyrics_cache_reads: std::collections::VecDeque<Duration>,
     /// Whether the panel follows the current line. Manual scrolling disables
     /// it until Follow is used or the track changes.
     pub lyrics_following: bool,
@@ -1845,6 +1862,8 @@ impl App {
             lyrics_retries: 0,
             lyrics_retry_at: None,
             lyrics: Loadable::NotLoaded,
+            lyrics_load: None,
+            lyrics_cache_reads: std::collections::VecDeque::new(),
             lyrics_following: true,
             lyrics_line_shown: None,
             show_devices: false,
@@ -3937,12 +3956,13 @@ impl App {
                     }
                     Err(error) => log::warn!("rootlist unavailable: {error}"),
                 },
-                Event::Lyrics { uri, result } => {
+                Event::Lyrics { uri, result, load } => {
                     if self.lyrics_uri.as_deref() == Some(uri.as_str()) {
                         self.lyrics = match result {
                             Ok(found) => Loadable::Loaded(found.map(std::sync::Arc::new)),
                             Err(error) => self.lyrics_failed(error, Instant::now()),
                         };
+                        self.note_lyrics_load(load);
                     }
                 }
                 Event::PlaylistCache {
@@ -5454,6 +5474,45 @@ impl App {
                 }
             }
         }
+    }
+
+    /// Remembers how the lyrics just shown arrived. A cache hit is shown
+    /// as the fastest of the last `CACHE_READS_KEPT` reads.
+    pub(crate) fn note_lyrics_load(&mut self, load: crate::lyrics::LyricsLoad) {
+        let Loadable::Loaded(Some(lyrics)) = &self.lyrics else {
+            self.lyrics_load = None;
+            return;
+        };
+        let mut elapsed = load.elapsed;
+        if load.from_cache {
+            if self.lyrics_cache_reads.len() == CACHE_READS_KEPT {
+                self.lyrics_cache_reads.pop_front();
+            }
+            self.lyrics_cache_reads.push_back(load.elapsed);
+            elapsed = self
+                .lyrics_cache_reads
+                .iter()
+                .copied()
+                .min()
+                .unwrap_or(load.elapsed);
+        }
+        self.lyrics_load = Some(LyricsLoaded {
+            lyrics: std::sync::Arc::clone(lyrics),
+            elapsed,
+            from_cache: load.from_cache,
+        });
+    }
+
+    /// How `lyrics` arrived, while they are still the ones loaded: the time
+    /// to show, and whether the cache supplied them.
+    pub fn lyrics_load_of(
+        &self,
+        lyrics: &std::sync::Arc<crate::lyrics::Lyrics>,
+    ) -> Option<(Duration, bool)> {
+        self.lyrics_load
+            .as_ref()
+            .filter(|load| std::sync::Arc::ptr_eq(&load.lyrics, lyrics))
+            .map(|load| (load.elapsed, load.from_cache))
     }
 
     /// LRCLIB's outages come in short bursts, so a failure stays "looking"
@@ -20147,6 +20206,50 @@ mod tests {
             (stored_width(&ctx) - crate::theme::SIDE_PANEL_MIN_WIDTH).abs() < 1.0,
             "the panel draws at its own minimum"
         );
+        app.backend.shutdown();
+    }
+
+    /// The load stats line belongs to the answer it measured: a cache hit
+    /// shows the fastest of the recent reads, a network answer its own time,
+    /// and other lyrics put in their place show none.
+    #[test]
+    fn lyrics_load_stats_follow_their_answer() {
+        let mut app = headless_app();
+        let uri = "spotify:track:load";
+        let answer = |app: &mut App, text: &str, millis: u64, from_cache: bool| {
+            app.lyrics_uri = Some(uri.into());
+            app.handle_backend_events(vec![Event::Lyrics {
+                uri: uri.into(),
+                result: Ok(crate::lyrics::from_text(text)),
+                load: crate::lyrics::LyricsLoad {
+                    elapsed: Duration::from_millis(millis),
+                    from_cache,
+                    stale: false,
+                },
+            }]);
+            let Loadable::Loaded(Some(lyrics)) = &app.lyrics else {
+                panic!("the answer is loaded");
+            };
+            let lyrics = lyrics.clone();
+            app.lyrics_load_of(&lyrics)
+        };
+        assert_eq!(
+            answer(&mut app, "First", 9, true),
+            Some((Duration::from_millis(9), true))
+        );
+        assert_eq!(
+            answer(&mut app, "Second", 40, true),
+            Some((Duration::from_millis(9), true)),
+            "the fastest recent cache read"
+        );
+        assert_eq!(
+            answer(&mut app, "Third", 342, false),
+            Some((Duration::from_millis(342), false)),
+            "a request shows its own time"
+        );
+        let other = std::sync::Arc::new(crate::lyrics::from_text("Other").unwrap());
+        app.lyrics = Loadable::Loaded(Some(other.clone()));
+        assert_eq!(app.lyrics_load_of(&other), None);
         app.backend.shutdown();
     }
 

@@ -1137,10 +1137,11 @@ pub enum Event {
         manual: bool,
         result: Result<Option<crate::updates::Release>, String>,
     },
-    /// Track lyrics, or `None` when unavailable.
+    /// Track lyrics, or `None` when unavailable, and how they arrived.
     Lyrics {
         uri: String,
         result: Result<Option<crate::lyrics::Lyrics>, String>,
+        load: crate::lyrics::LyricsLoad,
     },
     /// The account's playlist tree, folders and all, and which of its
     /// playlists take songs from this account.
@@ -5042,48 +5043,57 @@ impl Worker {
             // timed inside the line beats one asked earlier that only times
             // whole lines. Each step is skipped once nothing after it could
             // do better.
-            let own = match request.local_file {
-                Some(file) => tokio::task::spawn_blocking(move || crate::local_tags::lyrics(&file))
-                    .await
-                    .ok()
-                    .flatten(),
-                None => None,
-            };
-            let mut best = BestLyrics::default();
-            best.offer(own);
-            if best.timing() < LyricsTiming::Lines
-                && let Ok(client) = http.as_ref()
-            {
-                remote_lyrics(client, &cache_dir, &request.query, &mut best).await;
-            }
-            // Spotify and LRCLIB time whole lines at best, so they are only
-            // asked when nothing so far is synced at all.
-            if best.timing() < LyricsTiming::Lines {
-                best.offer(spotify_lyrics(engine, &request.uri, &cache_dir).await);
-            }
-            let lrclib = if best.timing() < LyricsTiming::Lines {
-                match http.as_ref() {
-                    Ok(client) => Some(
-                        crate::lyrics::fetch(client, &cache_dir, &request.query)
+            let local_file = request.local_file;
+            let (query, uri) = (&request.query, request.uri.as_str());
+            let (http, cache_dir) = (&http, &cache_dir);
+            let (result, load) = crate::lyrics::timed(async move {
+                let own = match local_file {
+                    Some(file) => {
+                        tokio::task::spawn_blocking(move || crate::local_tags::lyrics(&file))
                             .await
-                            .map_err(|error| format!("{error:#}")),
-                    ),
-                    Err(error) => Some(Err(error.clone())),
+                            .ok()
+                            .flatten()
+                    }
+                    None => None,
+                };
+                let mut best = BestLyrics::default();
+                best.offer(own);
+                if best.timing() < LyricsTiming::Lines
+                    && let Ok(client) = http.as_ref()
+                {
+                    remote_lyrics(client, cache_dir, query, &mut best).await;
                 }
-            } else {
-                None
-            };
-            let result = match lrclib {
-                None => Ok(best.into_inner()),
-                Some(Ok(found)) => {
-                    best.offer(found);
-                    Ok(best.into_inner())
+                // Spotify and LRCLIB time whole lines at best, so they are only
+                // asked when nothing so far is synced at all.
+                if best.timing() < LyricsTiming::Lines {
+                    best.offer(spotify_lyrics(engine, uri, cache_dir).await);
                 }
-                Some(Err(error)) => best.into_inner().map(Some).ok_or(error),
-            };
+                let lrclib = if best.timing() < LyricsTiming::Lines {
+                    match http.as_ref() {
+                        Ok(client) => Some(
+                            crate::lyrics::fetch(client, cache_dir, query)
+                                .await
+                                .map_err(|error| format!("{error:#}")),
+                        ),
+                        Err(error) => Some(Err(error.clone())),
+                    }
+                } else {
+                    None
+                };
+                match lrclib {
+                    None => Ok(best.into_inner()),
+                    Some(Ok(found)) => {
+                        best.offer(found);
+                        Ok(best.into_inner())
+                    }
+                    Some(Err(error)) => best.into_inner().map(Some).ok_or(error),
+                }
+            })
+            .await;
             let _ = events.send(Event::Lyrics {
                 uri: request.uri,
                 result,
+                load,
             });
             waker.wake();
         });

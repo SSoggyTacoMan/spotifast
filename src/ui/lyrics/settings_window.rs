@@ -842,6 +842,16 @@ fn page(app: &mut App, ui: &mut egui::Ui, palette: &theme::Palette, category: Ca
                     ),
                     &mut s.lyrics_credits_follow_last_line,
                 );
+                changed |= toggle(
+                    ui,
+                    palette,
+                    &gettext(locale, "Load stats"),
+                    &gettext(
+                        locale,
+                        "Say under the credits how long the lyrics took to load, and when they came from the cache.",
+                    ),
+                    &mut s.lyrics_load_stats,
+                );
             });
         }
         Category::Playback => {
