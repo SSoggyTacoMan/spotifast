@@ -468,6 +468,10 @@ main fields are:
 | `now_playing_background` | `true` | Show the lyrics background behind the Now Playing panel |
 | `lyrics_offset_ms` | `0` | Shift lyrics timing, in milliseconds, -500 to 500 |
 | `lyrics_windowed_fullscreen` | `false` | Fill the app window instead of entering the system's full screen |
+| `lyrics_now_playing_album` | `off` | Album line in the Now Playing panel and full screen: `off` or `under_artist` |
+| `lyrics_timeline_outside_cover` | `true` | Keep full screen's progress bar in view under the cover instead of only on the cover's hover |
+| `lyrics_view_controls_position` | `top` | Where the Lyrics view's view controls sit: `top` or `bottom` |
+| `lyrics_volume_slider` | `true` | Show the volume slider on full screen's cover and dock |
 | `lyrics_split_view` | `false` | Ignored; full screen no longer keeps the sidebar and Now Playing column. Kept so older settings files load |
 | `lyrics_now_playing_header` | `true` | Ignored; the Now Playing panel always shows the song above its lyrics card. Kept so older settings files load |
 | `lyrics_minimal_mode` | `false` | Fade away previous lines: keep the sung line and the lines ahead |
