@@ -1927,7 +1927,8 @@ pub fn apply_flags(app: &mut App, page: Option<&str>, show: Option<&str>) {
             | "lyrics-settings-motion"
             | "lyrics-settings-background"
             | "lyrics-settings-content"
-            | "lyrics-settings-timing" => {
+            | "lyrics-settings-timing"
+            | "lyrics-settings-advanced" => {
                 crate::ui::lyrics::demo_open_settings(
                     surface.strip_prefix("lyrics-settings-").unwrap_or("look"),
                 );
@@ -5069,6 +5070,49 @@ mod tests {
             vec![accessible_action(glow, AccessibleAction::Click, None)],
         );
         assert_ne!(app.settings.lyrics_glow, before);
+        app.backend.shutdown();
+    }
+
+    /// The lyrics settings' Advanced page, Spicy's: the cache tools and
+    /// Copy debug info, which puts the report on the clipboard.
+    #[cfg(feature = "demo")]
+    #[test]
+    fn the_lyrics_advanced_page_offers_spicys_cache_tools() {
+        use egui::accesskit::{Action as AccessibleAction, Role};
+        let (ctx, mut app) = accessible_app("lyrics-settings-advanced");
+        crate::ui::lyrics::open_settings_window(&ctx);
+        crate::ui::lyrics::demo_open_settings("advanced");
+        accessible_frame(&ctx, &mut app, vec![]);
+        let tree = accessible_frame(&ctx, &mut app, vec![]);
+        for label in [
+            "Keep lyrics for",
+            "Clear this song's cache",
+            "Reset this song's lyrics",
+            "Clear stored lyrics",
+            "Copy debug info",
+        ] {
+            assert!(
+                tree.nodes
+                    .iter()
+                    .any(|(_, node)| node.label().is_some_and(|text| text.contains(label))),
+                "missing {label}"
+            );
+        }
+        let copy = accessible_node(&tree, "Copy", Role::Button);
+        app.toasts.clear();
+        accessible_frame(
+            &ctx,
+            &mut app,
+            vec![accessible_action(copy, AccessibleAction::Click, None)],
+        );
+        assert!(
+            app.toasts.iter().any(|toast| toast.message == "Copied"),
+            "{:?}",
+            app.toasts
+                .iter()
+                .map(|toast| &toast.message)
+                .collect::<Vec<_>>()
+        );
         app.backend.shutdown();
     }
 

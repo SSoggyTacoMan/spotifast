@@ -474,6 +474,7 @@ main fields are:
 | `lyrics_refined_credits` | `true` | Show the credits as quiet type under the last line, dim until the song is sung |
 | `lyrics_credits_follow_last_line` | `false` | Put the credits on the side of the last duet line |
 | `lyrics_load_stats` | `true` | Say under the credits how long the lyrics took to load, and when they came from the cache |
+| `lyrics_cache_days` | `30` | Days saved lyrics are used before their sources are asked again: 3, 7, 30 or 90. A saved "none found" is used for at most 7 days, and older found lyrics still fill in while a source is down |
 | `lyrics_keep_overlapping_lines` | `true` | Keep a line that ends while the one above it is still being sung |
 | `lyrics_duet_padding` | `true` | Step duet lines in from the singer's side |
 | `lyrics_show_translations` | `true` | Show translations and romanisations under the words |

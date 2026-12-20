@@ -815,6 +815,8 @@ pub enum Command {
     RestartEngine(EngineConfig),
     /// Remove cached audio on the disk worker, keeping the active cache's accounting.
     ClearAudioCache,
+    /// Delete every saved lyrics answer, so each song asks its sources again.
+    ClearLyricsCache,
     /// The disk worker finished clearing cached audio.
     AudioCacheClearFinished(Result<crate::storage::AudioCleared, crate::storage::ClearAudioError>),
     /// Rebuild the HTTP client. Restart local playback only when its HTTP
@@ -1049,6 +1051,8 @@ pub enum Event {
     KeychainUnavailable,
     Soloist(crate::soloist::Update),
     AudioCacheCleared(Result<crate::storage::AudioCleared, crate::storage::ClearAudioError>),
+    /// Saved lyrics were deleted: how many answers, or why not.
+    LyricsCacheCleared(Result<usize, String>),
     /// The folder picked in the local files dialog; `None` when cancelled.
     LocalFilesFolderChosen(Option<std::path::PathBuf>),
     /// The songs in `folder`, by the `spotify:local:` URIs they play for.
@@ -1470,6 +1474,7 @@ impl Backend {
                 command,
                 Command::Accent { .. }
                     | Command::ClearAudioCache
+                    | Command::ClearLyricsCache
                     | Command::Shutdown
                     | Command::CheckForUpdates { .. }
                     | Command::DownloadUpdate { .. }
@@ -2590,6 +2595,7 @@ impl Worker {
                     self.replace_engine();
                 }
                 Command::ClearAudioCache => self.start_audio_cache_clear(),
+                Command::ClearLyricsCache => self.clear_lyrics_cache(),
                 Command::AudioCacheClearFinished(result) => {
                     self.audio_cache_clearing = false;
                     self.emit(Event::AudioCacheCleared(result));
@@ -5023,6 +5029,20 @@ impl Worker {
             result,
         });
         self.start_album_type_lookup();
+    }
+
+    /// Deletes the saved lyrics on the disk worker.
+    fn clear_lyrics_cache(&self) {
+        let dir = self.dirs.lyrics_cache_dir();
+        let events = self.events.clone();
+        let waker = self.waker.clone();
+        tokio::spawn(async move {
+            let result = tokio::task::spawn_blocking(move || crate::lyrics::clear(&dir))
+                .await
+                .unwrap_or_else(|error| Err(error.to_string()));
+            let _ = events.send(Event::LyricsCacheCleared(result));
+            waker.wake();
+        });
     }
 
     fn fetch_lyrics(&self, request: LyricsRequest) {

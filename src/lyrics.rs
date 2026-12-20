@@ -31,8 +31,14 @@ pub use spicy::{attribution_title, parse_spicy_sdk_body};
 pub use unison::fetch_unison;
 
 const API: &str = "https://lrclib.net/api";
-/// Lyrics do not change; a cached answer is good for this long.
+/// Lyrics do not change; a cached answer is good for this long unless the
+/// listener chose otherwise (`keep_for`).
 const CACHE_LIFETIME: Duration = Duration::from_secs(30 * 24 * 60 * 60);
+/// How many days a saved answer is used before its sources are asked again:
+/// the lyrics settings' Keep lyrics for, 30 unless chosen. One per process,
+/// as the settings are.
+static KEEP_DAYS: std::sync::atomic::AtomicU32 =
+    std::sync::atomic::AtomicU32::new((CACHE_LIFETIME.as_secs() / (24 * 60 * 60)) as u32);
 /// A cached "Spotify has none" is good for this long: it may be wrong, and
 /// costs a look at LRCLIB every time.
 const NONE_LIFETIME: Duration = Duration::from_secs(7 * 24 * 60 * 60);
@@ -452,13 +458,52 @@ pub async fn timed<E>(
     (result, load)
 }
 
+/// Uses saved answers for `days` before asking their sources again.
+pub fn keep_for(days: u32) {
+    KEEP_DAYS.store(days.max(1), std::sync::atomic::Ordering::Relaxed);
+}
+
+/// How long a saved answer is used: `days`, and a saved "none found" for
+/// at most its week.
+fn lifetimes(days: u32) -> (Duration, Duration) {
+    let found = Duration::from_secs(u64::from(days.max(1)) * 24 * 60 * 60);
+    (found, found.min(NONE_LIFETIME))
+}
+
+fn kept() -> (Duration, Duration) {
+    lifetimes(KEEP_DAYS.load(std::sync::atomic::Ordering::Relaxed))
+}
+
 /// The cached answer at `path`, while it is fresh.
 pub fn cached(path: &Path) -> Option<Option<Lyrics>> {
     let answer = read_cache(&path.to_path_buf())?;
-    if answer.is_none() && older_than(path, NONE_LIFETIME) {
+    if answer.is_none() && older_than(path, kept().1) {
         return None;
     }
     Some(answer)
+}
+
+/// Deletes every saved answer in `cache_dir`, returning how many. Files
+/// the cache did not write are left alone.
+pub fn clear(cache_dir: &Path) -> Result<usize, String> {
+    let entries = match std::fs::read_dir(cache_dir) {
+        Ok(entries) => entries,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(0),
+        Err(error) => return Err(error.to_string()),
+    };
+    let mut removed = 0;
+    for entry in entries.flatten() {
+        let path = entry.path();
+        if entry.file_type().is_ok_and(|kind| kind.is_file())
+            && path
+                .extension()
+                .is_some_and(|extension| extension == "json")
+        {
+            std::fs::remove_file(&path).map_err(|error| error.to_string())?;
+            removed += 1;
+        }
+    }
+    Ok(removed)
 }
 
 /// Whether the file at `path` was written over `age` ago.
@@ -1157,8 +1202,9 @@ pub(crate) fn cache_key(query: &Query) -> String {
 }
 
 fn read_cache(path: &PathBuf) -> Option<Option<Lyrics>> {
+    let lifetime = kept().0;
     let modified = std::fs::metadata(path).ok()?.modified().ok()?;
-    if modified.elapsed().unwrap_or(CACHE_LIFETIME) >= CACHE_LIFETIME {
+    if modified.elapsed().unwrap_or(lifetime) >= lifetime {
         return None;
     }
     let cached = read_cache_contents(path)?;
@@ -1370,6 +1416,43 @@ mod tests {
                 ["/get", "/get", "/search", "/search"]
             );
         }
+        std::fs::remove_dir_all(root).unwrap();
+    }
+
+    /// Keep lyrics for: the chosen days for found answers, at most a week
+    /// for a "none found", and never less than a day. Thirty days is the
+    /// old fixed lifetime.
+    #[test]
+    fn kept_lyrics_last_the_chosen_days() {
+        let day = Duration::from_secs(24 * 60 * 60);
+        assert_eq!(lifetimes(30), (CACHE_LIFETIME, NONE_LIFETIME));
+        assert_eq!(
+            KEEP_DAYS.load(std::sync::atomic::Ordering::Relaxed),
+            30,
+            "the default"
+        );
+        assert_eq!(lifetimes(3), (3 * day, 3 * day));
+        assert_eq!(lifetimes(90), (90 * day, NONE_LIFETIME));
+        assert_eq!(lifetimes(0), (day, day));
+    }
+
+    /// Clear stored lyrics removes every saved answer, misses included,
+    /// and nothing the cache did not write.
+    #[test]
+    fn clearing_removes_every_saved_answer_only() {
+        let root =
+            std::env::temp_dir().join(format!("spotifast-lyrics-clear-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        assert_eq!(clear(&root), Ok(0), "nothing saved yet");
+        store(
+            &root.join("lrclib-a.json"),
+            &from_text("[00:01.00] A test line"),
+        );
+        store(&root.join("amll-b.json"), &None);
+        std::fs::write(root.join("notes.txt"), "kept").unwrap();
+        assert_eq!(clear(&root), Ok(2));
+        assert!(!root.join("lrclib-a.json").exists());
+        assert!(root.join("notes.txt").exists());
         std::fs::remove_dir_all(root).unwrap();
     }
 

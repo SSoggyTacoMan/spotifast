@@ -1435,6 +1435,11 @@ pub enum Action {
     /// Drop the playing song's lyrics and what is cached for it, and ask
     /// every source again.
     ReloadLyrics,
+    /// Drop the playing song's lyrics from memory only, so they load again,
+    /// from the disk cache when it has them.
+    ResetLyrics,
+    /// Delete every saved lyrics answer.
+    ClearLyricsCache,
     ToggleDevicesPopup,
     /// Ask GitHub for the latest release and report the result to the user.
     CheckForUpdates,
