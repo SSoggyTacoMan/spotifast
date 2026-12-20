@@ -2156,6 +2156,8 @@ pub fn apply_flags(app: &mut App, page: Option<&str>, show: Option<&str>) {
             | "lyrics-now-playing-open"
             | "lyrics-now-playing-narrow"
             | "lyrics-now-playing-open-narrow"
+            | "lyrics-now-playing-expanded"
+            | "lyrics-now-playing-expanded-narrow"
             | "lyrics-credits"
             | "lyrics-next-up-peek" => {
                 app.lyrics_uri = app.now_playing().map(|now| now.uri);
@@ -2190,16 +2192,20 @@ pub fn apply_flags(app: &mut App, page: Option<&str>, show: Option<&str>) {
                 if let Some(remote) = &mut app.remote {
                     remote.state.progress_ms = Some(80_400);
                 }
-                // The four shots: the Now Playing panel with its lyrics card
-                // (`lyrics-now-playing*`), and the Lyrics view with Now Playing
-                // beside it (`*-open*`), each normal and narrow.
+                // The six shots: the Now Playing panel with its lyrics card
+                // (`lyrics-now-playing*`), that card expanded over the panel
+                // (`*-expanded*`), and the Lyrics view with Now Playing beside
+                // it (`*-open*`), each normal and narrow.
                 if matches!(
                     surface,
                     "lyrics-now-playing"
                         | "lyrics-now-playing-open"
                         | "lyrics-now-playing-narrow"
                         | "lyrics-now-playing-open-narrow"
+                        | "lyrics-now-playing-expanded"
+                        | "lyrics-now-playing-expanded-narrow"
                 ) {
+                    app.now_playing_lyrics_expanded = surface.contains("expanded");
                     app.settings.lyrics_width = if surface.contains("narrow") {
                         280.0
                     } else {
@@ -10198,17 +10204,26 @@ mod tests {
     /// A Now Playing app at the demo's 1:20, the panel open, settled.
     #[cfg(feature = "demo")]
     fn lyrics_panel_app(name: &str) -> (egui::Context, App, egui::Vec2) {
+        lyrics_panel_app_sized(name, 360.0, egui::vec2(1100.0, 900.0))
+    }
+
+    /// [`lyrics_panel_app`] with the panel `width` wide in a window of `size`.
+    #[cfg(feature = "demo")]
+    fn lyrics_panel_app_sized(
+        name: &str,
+        width: f32,
+        size: egui::Vec2,
+    ) -> (egui::Context, App, egui::Vec2) {
         let (ctx, mut app) = accessible_app(name);
         app.backend.set_offline(true);
         app.show_now_playing_panel = true;
-        app.settings.lyrics_width = 360.0;
+        app.settings.lyrics_width = width;
         app.lyrics = Loadable::Loaded(Some(std::sync::Arc::new(word_sample_lyrics())));
         app.local.position_ms = 80_400;
         app.local.position_at = None;
         if let Some(remote) = &mut app.remote {
             remote.state.progress_ms = Some(80_400);
         }
-        let size = egui::vec2(1100.0, 900.0);
         for _ in 0..60 {
             view_frame_sized(&ctx, &mut app, Vec::new(), App::frame_ui, size);
         }
@@ -10513,6 +10528,266 @@ mod tests {
             "static lyrics do not highlight"
         );
         app.backend.shutdown();
+    }
+
+    /// A frame of the window at `size`: the screen reader's buttons by
+    /// label, and the text drawn, lyrics included.
+    #[cfg(feature = "demo")]
+    fn card_frame(
+        ctx: &egui::Context,
+        app: &mut App,
+        events: Vec<egui::Event>,
+        size: egui::Vec2,
+    ) -> (Vec<(String, egui::Rect)>, Vec<(String, egui::Rect)>) {
+        let mut output = ctx.run_ui(
+            egui::RawInput {
+                screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, size)),
+                events,
+                ..Default::default()
+            },
+            |ui| app.frame_ui(ui),
+        );
+        output.textures_delta.clear();
+        let tree = output
+            .platform_output
+            .accesskit_update
+            .expect("screen-reader tree");
+        let buttons = tree
+            .nodes
+            .iter()
+            .filter(|(_, node)| node.role() == egui::accesskit::Role::Button)
+            .filter_map(|(_, node)| {
+                let label = node.label()?.to_owned();
+                let b = node.bounds()?;
+                Some((
+                    label,
+                    egui::Rect::from_min_max(
+                        egui::pos2(b.x0 as f32, b.y0 as f32),
+                        egui::pos2(b.x1 as f32, b.y1 as f32),
+                    ),
+                ))
+            })
+            .collect();
+        fn walk(shape: &egui::epaint::Shape, text: &mut Vec<(String, egui::Rect)>) {
+            match shape {
+                egui::epaint::Shape::Text(shape) => text.push((
+                    shape.galley.job.text.clone(),
+                    shape.galley.rect.translate(shape.pos.to_vec2()),
+                )),
+                egui::epaint::Shape::Vec(shapes) => {
+                    shapes.iter().for_each(|shape| walk(shape, text));
+                }
+                _ => {}
+            }
+        }
+        let mut text = Vec::new();
+        for shape in &output.shapes {
+            walk(&shape.shape, &mut text);
+        }
+        let clip = egui::Rect::from_min_size(egui::Pos2::ZERO, size);
+        text.extend(
+            lyric_lines(ctx)
+                .into_iter()
+                .filter(|(_, rect)| rect.intersects(clip)),
+        );
+        (buttons, text)
+    }
+
+    #[cfg(feature = "demo")]
+    fn find<'a>(
+        items: &'a [(String, egui::Rect)],
+        label: &str,
+        left_of: f32,
+    ) -> Option<&'a egui::Rect> {
+        items
+            .iter()
+            .find(|(t, r)| t == label && r.left() > left_of)
+            .map(|(_, r)| r)
+    }
+
+    /// Expand lyrics grows the Now Playing card over the whole panel: the
+    /// header, the song and Next up give way, the controls glide to a
+    /// centred row at the top and the words grow to Spicy's expanded size.
+    /// Collapse brings the panel back as it was.
+    #[cfg(feature = "demo")]
+    #[test]
+    fn expand_lyrics_takes_over_the_now_playing_panel() {
+        let (ctx, mut app, _) = lyrics_panel_app("lyrics-card-expand");
+        let size = egui::vec2(1280.0, 900.0);
+        let sung = "But the night is wide and the road is long";
+        let settle = |app: &mut App| {
+            let mut frame = card_frame(&ctx, app, Vec::new(), size);
+            for _ in 0..40 {
+                frame = card_frame(&ctx, app, Vec::new(), size);
+            }
+            frame
+        };
+        let (buttons, drawn) = settle(&mut app);
+        let docked = *find(&buttons, "Expand lyrics", 800.0).expect("the card offers Expand");
+        let compact_line = *find(&drawn, sung, 800.0).expect("the sung line shows");
+        assert!(find(&drawn, "Rosewood", 800.0).is_some(), "{drawn:?}");
+
+        let press = |app: &mut App, at: egui::Rect| {
+            card_frame(
+                &ctx,
+                app,
+                vec![egui::Event::PointerMoved(at.center())],
+                size,
+            );
+            card_frame(
+                &ctx,
+                app,
+                pointer_click(at.center(), egui::PointerButton::Primary),
+                size,
+            );
+        };
+        press(&mut app, docked);
+        assert!(app.now_playing_lyrics_expanded, "{:?}", app.actions);
+        // The controls follow the morph frame by frame, never jumping or
+        // trailing behind it.
+        let mut tops = Vec::new();
+        for _ in 0..40 {
+            let (buttons, _) = card_frame(&ctx, &mut app, Vec::new(), size);
+            tops.push(
+                find(&buttons, "Collapse lyrics", 800.0)
+                    .expect("the control stays reachable while it moves")
+                    .top(),
+            );
+        }
+        assert!(
+            tops.windows(2).all(|pair| pair[1] <= pair[0]),
+            "the controls rise steadily: {tops:?}"
+        );
+        assert!(tops[5] < docked.top() && tops[5] > tops[39], "{tops:?}");
+        assert!(
+            (tops[25] - tops[39]).abs() < 1.0,
+            "settled within 450 ms: {tops:?}"
+        );
+
+        let (buttons, drawn) = settle(&mut app);
+        let centred = *find(&buttons, "Collapse lyrics", 800.0).expect("collapse shows");
+        let panel_centre = size.x - app.settings.lyrics_width / 2.0;
+        assert!(
+            (centred.center().x - panel_centre).abs() < 4.0,
+            "the controls centre over the panel: {centred:?}"
+        );
+        assert!(centred.top() <= 80.0, "at the panel's top: {centred:?}");
+        for gone in ["Rosewood", "Lyrics", "Next up"] {
+            assert!(
+                find(&drawn, gone, 800.0).is_none(),
+                "{gone} gives way: {drawn:?}"
+            );
+        }
+        let line = *find(&drawn, sung, 800.0).expect("the sung line shows expanded");
+        assert!(line.left() > size.x - app.settings.lyrics_width, "{line:?}");
+        assert!(line.right() <= size.x, "{line:?}");
+        assert!(
+            line.top() > centred.bottom(),
+            "under the controls: {line:?}"
+        );
+        assert!(
+            line.height() > compact_line.height(),
+            "the words grow: {compact_line:?} to {line:?}"
+        );
+
+        press(&mut app, centred);
+        assert!(!app.now_playing_lyrics_expanded);
+        let (buttons, drawn) = settle(&mut app);
+        let back = *find(&buttons, "Expand lyrics", 800.0).expect("expand is back");
+        assert!(
+            (back.center() - docked.center()).length() < 1.0,
+            "{back:?} back at {docked:?}"
+        );
+        for text in ["Rosewood", "Lyrics"] {
+            assert!(find(&drawn, text, 800.0).is_some(), "{text}: {drawn:?}");
+        }
+        app.backend.shutdown();
+    }
+
+    /// With less motion asked for, the card expands and collapses at once.
+    #[cfg(feature = "demo")]
+    #[test]
+    fn expand_lyrics_is_instant_with_reduced_motion() {
+        let (ctx, mut app, _) = lyrics_panel_app("lyrics-card-expand-reduced");
+        app.motion.set(true);
+        let size = egui::vec2(1280.0, 900.0);
+        for _ in 0..3 {
+            card_frame(&ctx, &mut app, Vec::new(), size);
+        }
+        app.apply(Action::ToggleNowPlayingLyricsExpanded, &ctx);
+        card_frame(&ctx, &mut app, Vec::new(), size);
+        let (buttons, drawn) = card_frame(&ctx, &mut app, Vec::new(), size);
+        assert!(find(&drawn, "Rosewood", 800.0).is_none(), "{drawn:?}");
+        let centred = *find(&buttons, "Collapse lyrics", 800.0).expect("collapse shows");
+        assert!(centred.top() <= 80.0, "{centred:?}");
+        app.apply(Action::ToggleNowPlayingLyricsExpanded, &ctx);
+        card_frame(&ctx, &mut app, Vec::new(), size);
+        let (_, drawn) = card_frame(&ctx, &mut app, Vec::new(), size);
+        assert!(find(&drawn, "Rosewood", 800.0).is_some(), "{drawn:?}");
+        app.backend.shutdown();
+    }
+
+    /// From the narrowest panel to the widest, the card keeps its title
+    /// clear of its controls, the controls and words inside the panel and
+    /// on screen, compact and expanded.
+    #[cfg(feature = "demo")]
+    #[test]
+    fn the_lyrics_card_fits_narrow_and_wide_panels() {
+        let size = egui::vec2(1600.0, 900.0);
+        let sung = "But the night is wide and the road is long";
+        for width in [280.0, 360.0, 640.0] {
+            let (ctx, mut app, _) =
+                lyrics_panel_app_sized(&format!("lyrics-card-fit-{width}"), width, size);
+            app.motion.set(true);
+            for expanded in [false, true] {
+                app.now_playing_lyrics_expanded = expanded;
+                let mut frame = card_frame(&ctx, &mut app, Vec::new(), size);
+                for _ in 0..30 {
+                    frame = card_frame(&ctx, &mut app, Vec::new(), size);
+                }
+                let (buttons, drawn) = frame;
+                let left = size.x - width;
+                let what = format!("{width} expanded {expanded}");
+                let grow = if expanded {
+                    "Collapse lyrics"
+                } else {
+                    "Expand lyrics"
+                };
+                let controls: Vec<egui::Rect> = ["Lyrics settings", grow, "Lyrics view"]
+                    .iter()
+                    .map(|label| {
+                        *find(&buttons, label, left)
+                            .unwrap_or_else(|| panic!("{what}: {label} in {buttons:?}"))
+                    })
+                    .collect();
+                for (control, next) in controls.iter().zip(controls.iter().skip(1)) {
+                    assert!(control.right() <= next.left(), "{what}: {controls:?}");
+                }
+                for control in &controls {
+                    assert!(
+                        control.left() >= left + 14.0
+                            && control.right() <= size.x - 14.0
+                            && control.bottom() <= size.y,
+                        "{what}: {control:?}"
+                    );
+                }
+                if !expanded {
+                    let title = *find(&drawn, "Lyrics", left).expect("the title shows");
+                    assert!(title.right() <= controls[0].left(), "{what}: {title:?}");
+                    // The panel's 16 px margin and 8 px seam, then the header inset.
+                    assert_eq!(title.left(), left + 24.0 + 16.0, "{what}");
+                }
+                let line = *find(&drawn, sung, left)
+                    .unwrap_or_else(|| panic!("{what}: the sung line in {drawn:?}"));
+                assert!(
+                    line.left() >= left + 24.0 && line.right() <= size.x - 14.0,
+                    "{what}: {line:?}"
+                );
+                assert!(line.bottom() <= size.y, "{what}: {line:?}");
+                assert!(line.top() > controls[1].bottom(), "{what}: {line:?}");
+            }
+            app.backend.shutdown();
+        }
     }
 
     /// Turning the retired header setting off leaves the Now Playing panel

@@ -525,7 +525,8 @@ and `--demo-show` adds surfaces on top of it: a comma separated list of
 `library-list-narrow`, `library-list-wide`, `library-grid`, `library-grid-narrow`,
 `library-grid-wide`, `eq-user-presets`, `start-in-tray`, `rtl`,
 `lyrics-now-playing`, `lyrics-now-playing-open`, `lyrics-now-playing-narrow`,
-`lyrics-now-playing-open-narrow`, `lyrics-fullscreen-view`, `lyrics-fullscreen-instrumental`, `lyrics-words-fullscreen-view`, `signed-out`, `connecting`,
+`lyrics-now-playing-open-narrow`, `lyrics-now-playing-expanded`,
+`lyrics-now-playing-expanded-narrow`, `lyrics-fullscreen-view`, `lyrics-fullscreen-instrumental`, `lyrics-words-fullscreen-view`, `signed-out`, `connecting`,
 `waiting-for-browser`, `sign-in-returning`, `sign-in-malformed`, `sign-in-shared-retired`,
 `sign-in-unknown-client`, `sign-in-not-allowed`, `shared-grant`, and `own-app`. The Library variants show the list or cover grid with
 a normal, narrow, or wide sidebar and collapsed artwork for matching captures.
@@ -556,8 +557,9 @@ explicit `--demo-data` directory, its `config/settings.json` and
 `lyrics-fullscreen-view` and `lyrics-fullscreen-instrumental` draw full-screen
 lyrics, with words or without, at the window's own size.
 `lyrics-now-playing` opens the Now Playing panel with its lyrics card, and
-`lyrics-now-playing-open` puts the Lyrics view beside it; the `-narrow`
-variants show the panel at 280 points.
+`lyrics-now-playing-open` puts the Lyrics view beside it, and
+`lyrics-now-playing-expanded` expands the card over the whole panel; the
+`-narrow` variants show the panel at 280 points.
 `lyrics` opens the Lyrics view with word-synced words, filling each word as it
 is sung; `lyrics-lines` shows the older line-synced panel instead.
 `lyrics-words-fullscreen-view` draws the word-synced lyrics full screen in the

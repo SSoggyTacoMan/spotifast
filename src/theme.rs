@@ -549,6 +549,8 @@ fastframe_icons::icons! {
         ChevronLeft => lucide "chevron-left",
         ChevronRight => lucide "chevron-right",
         ChevronUp => lucide "chevron-up",
+        ChevronsDownUp => "chevrons-down-up",
+        ChevronsUpDown => "chevrons-up-down",
         CircleAlert => lucide "circle-alert",
         CircleCheck => lucide "circle-check",
         CirclePlay => "circle-play",

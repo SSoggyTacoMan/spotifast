@@ -1415,6 +1415,9 @@ pub enum Action {
     OpenNowPlayingPanel,
     /// Fold the Now Playing panel to a strip at the window's edge.
     CollapseNowPlayingPanel,
+    /// Grow the Now Playing panel's lyrics card over the whole panel, or
+    /// shrink it back under the song: Spicy's Expand Lyrics.
+    ToggleNowPlayingLyricsExpanded,
     /// Set or clear the sleep timer.
     SetSleepTimer(Option<crate::app::SleepTimer>),
     /// Move full screen's song to the other side of the words.

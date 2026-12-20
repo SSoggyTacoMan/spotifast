@@ -871,8 +871,10 @@ from, the cover, the song, the plus that saves it to Liked Songs (a song in Like
 or in one of your playlists shows a green check that opens your playlists), and Spicy Lyrics' frosted
 lyrics card underneath over Kawarp, with the line being sung about a quarter
 of the way down. The song's title opens its album and each artist opens their
-page. The card's first button opens the Lyrics view, and its gear holds the
-lyrics settings. With
+page. The card's right-hand button opens the Lyrics view, its gear holds the
+lyrics settings, and the button between them, **Expand lyrics**, spreads the
+card over the whole panel with larger words and its buttons centred at the top;
+**Collapse lyrics** brings the song and Next up back. With
 **Spotify Canvas** on (the default), a track that has one plays its loop across
 the panel's top instead, fading into the backdrop under the song. **Next up**
 follows the card with the time left in the queue, then **About the artist**;

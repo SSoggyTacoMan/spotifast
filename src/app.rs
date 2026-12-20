@@ -853,6 +853,9 @@ pub struct App {
     /// took its place: `Some(true)` open, `Some(false)` folded. Closing that
     /// panel brings Now Playing back as it was.
     pub now_playing_displaced: Option<bool>,
+    /// The Now Playing panel's lyrics card fills the whole panel, Spicy's
+    /// Expand Lyrics. Lives only as long as the session.
+    pub now_playing_lyrics_expanded: bool,
     /// When playback pauses by itself, if a sleep timer is set. Lives only
     /// as long as the session, as Spotify's own does.
     pub sleep_timer: Option<SleepTimer>,
@@ -1826,6 +1829,7 @@ impl App {
             show_now_playing_panel: false,
             now_playing_collapsed: false,
             now_playing_displaced: None,
+            now_playing_lyrics_expanded: false,
             sleep_timer: None,
             fullscreen_swapped: false,
             fullscreen_compact: false,
@@ -15415,6 +15419,9 @@ impl App {
             }
             Action::SetSleepTimer(timer) => self.sleep_timer = timer,
             Action::SwapFullscreenSides => self.fullscreen_swapped = !self.fullscreen_swapped,
+            Action::ToggleNowPlayingLyricsExpanded => {
+                self.now_playing_lyrics_expanded = !self.now_playing_lyrics_expanded;
+            }
             Action::ToggleFullscreenNowBar => {
                 self.fullscreen_nowbar_hidden = !self.fullscreen_nowbar_hidden;
             }
