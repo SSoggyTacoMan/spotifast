@@ -54,6 +54,12 @@ pub fn open_settings_window(ctx: &egui::Context) {
     settings_window::open(ctx);
 }
 
+/// Opens the lyrics settings window on `category` in this context.
+#[cfg(all(test, feature = "demo"))]
+pub fn open_settings_window_on(ctx: &egui::Context, category: &str) {
+    settings_window::open_on(ctx, category);
+}
+
 /// Opens the lyrics settings window on `category` at the next frame.
 #[cfg(feature = "demo")]
 pub fn demo_open_settings(category: &str) {
