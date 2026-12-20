@@ -79,6 +79,7 @@ struct Stage {
     still_since: f64,
     atlas_fill: f32,
     atlas_size: [usize; 2],
+    text_options: Option<egui::epaint::text::TextOptions>,
     rippling: bool,
     /// The playhead the words are drawn at, steered by the player's reports.
     clock: Clock,
@@ -188,9 +189,19 @@ fn shift(x: f32, y: f32) -> TSTransform {
 
 /// Whether this frame must measure the words again. The cache holds until
 /// the column or type changes, or egui rebuilds its font atlas under the
-/// galleys. A rebuilt atlas changes size or lowers its fill ratio.
+/// galleys (see `atlas_rebuilt`).
 fn needs_layout(cached: u64, requested: u64, atlas_reset: bool) -> bool {
     cached == 0 || cached != requested || atlas_reset
+}
+
+/// Whether egui started a new font atlas since the last frame. New text
+/// options (a theme switch changes how coverage turns into alpha) give a
+/// fresh atlas of the same size whose fill can match the old one's.
+fn atlas_rebuilt<T: PartialEq>(
+    (old_size, old_fill, old_options): ([usize; 2], f32, Option<&T>),
+    (size, fill, options): ([usize; 2], f32, &T),
+) -> bool {
+    size != old_size || fill + 0.0001 < old_fill || old_options.is_some_and(|old| old != options)
 }
 
 /// Where a syllable grows from: the first of a split word from its right
@@ -457,6 +468,7 @@ pub fn show(
             still_since: 0.0,
             atlas_fill: 0.0,
             atlas_size: [0, 0],
+            text_options: None,
             rippling: false,
             clock: Clock::default(),
             press_line: None,
@@ -505,7 +517,7 @@ pub fn show(
     // its definitions. A font reload rebuilds the atlas even when its options
     // did not change (the app installs system fallbacks as it meets new
     // scripts); hashing the definitions' shape catches that.
-    let (fill, atlas_size, definitions_hash) = ctx.fonts(|fonts| {
+    let (fill, atlas_size, text_options, definitions_hash) = ctx.fonts(|fonts| {
         let mut hasher = std::collections::hash_map::DefaultHasher::new();
         let definitions = fonts.definitions();
         for name in definitions.font_data.keys() {
@@ -515,26 +527,28 @@ pub fn show(
             family.hash(&mut hasher);
             names.hash(&mut hasher);
         }
-        let options = fonts.options();
-        (
-            options.max_texture_side,
-            options.font_hinting,
-            options.subpixel_binning,
-        )
-            .hash(&mut hasher);
         (
             fonts.font_atlas_fill_ratio(),
             fonts.font_image_resolution(),
+            *fonts.options(),
             hasher.finish(),
         )
     });
-    // A rebuild (new fonts, a zoom change, or passing 80% full) starts a
-    // fresh, smaller atlas. Growth also changes the ratio, but re-laying out
-    // on those rare frames is cheap and far safer than keeping a galley whose
-    // atlas coordinates now point at different glyphs.
-    let atlas_reset = atlas_size != stage.atlas_size || fill + 0.0001 < stage.atlas_fill;
+    // A rebuild (new fonts, a zoom change, new text options, or passing 80%
+    // full) starts a fresh atlas. Growth also changes the ratio, but
+    // re-laying out on those rare frames is cheap and far safer than keeping
+    // a galley whose atlas coordinates now point at different glyphs.
+    let atlas_reset = atlas_rebuilt(
+        (
+            stage.atlas_size,
+            stage.atlas_fill,
+            stage.text_options.as_ref(),
+        ),
+        (atlas_size, fill, &text_options),
+    );
     stage.atlas_fill = fill;
     stage.atlas_size = atlas_size;
+    stage.text_options = Some(text_options);
     let layout_key = {
         let mut hasher = std::collections::hash_map::DefaultHasher::new();
         (
@@ -1654,6 +1668,40 @@ mod tests {
         assert!(
             needs_layout(42, 42, true),
             "an atlas rebuild invalidates its galleys"
+        );
+    }
+
+    #[test]
+    fn a_theme_switch_counts_as_an_atlas_rebuild() {
+        use egui::epaint::{FontColorTransferFunction, text::TextOptions};
+        let light = TextOptions {
+            color_transfer_function: FontColorTransferFunction::LIGHT_MODE_DEFAULT,
+            ..TextOptions::default()
+        };
+        let dark = TextOptions {
+            color_transfer_function: FontColorTransferFunction::DARK_MODE_DEFAULT,
+            ..TextOptions::default()
+        };
+        let size = [2048, 64];
+        assert!(
+            !atlas_rebuilt((size, 0.5, Some(&dark)), (size, 0.5, &dark)),
+            "the same atlas keeps its galleys"
+        );
+        assert!(
+            !atlas_rebuilt((size, 0.5, Some(&dark)), (size, 0.6, &dark)),
+            "a growing atlas keeps its galleys"
+        );
+        assert!(
+            atlas_rebuilt((size, 0.5, Some(&light)), (size, 0.5, &dark)),
+            "new text options start a new atlas even at the same size and fill"
+        );
+        assert!(
+            atlas_rebuilt((size, 0.5, Some(&dark)), (size, 0.2, &dark)),
+            "a cleared atlas fills less"
+        );
+        assert!(
+            atlas_rebuilt((size, 0.5, Some(&dark)), ([2048, 128], 0.5, &dark)),
+            "a resized atlas"
         );
     }
 
