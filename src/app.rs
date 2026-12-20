@@ -1051,6 +1051,12 @@ pub struct App {
     /// The listener closed the audio-key banner, and no song has played
     /// here since: further refusals only toast.
     audio_key_banner_closed: bool,
+    /// The banner saying Spotify paused Spotifast's requests for a used-up
+    /// allowance is up.
+    pub quota_banner: bool,
+    /// The listener closed the quota banner; it stays closed until the
+    /// allowance is back and runs out again.
+    quota_banner_closed: bool,
     /// The shared app's rate-limit count last read from the backend.
     shared_rate_limits_seen: u64,
     /// When Spotify last told the shared app it sent too many requests.
@@ -1934,6 +1940,8 @@ impl App {
             slow_banner: false,
             audio_key_banner: false,
             audio_key_banner_closed: false,
+            quota_banner: false,
+            quota_banner_closed: false,
             shared_rate_limits_seen: 0,
             shared_rate_limited_at: None,
             assumed_context: None,
@@ -5567,6 +5575,18 @@ impl App {
         self.ask_for_lyrics(loaded);
     }
 
+    /// Follows whether Spotify has paused requests for a used-up allowance:
+    /// the banner comes up once per pause, unless closed, and goes when
+    /// requests get through again.
+    fn note_quota_pause(&mut self, paused: bool) {
+        if paused {
+            self.quota_banner = !self.quota_banner_closed;
+        } else {
+            self.quota_banner = false;
+            self.quota_banner_closed = false;
+        }
+    }
+
     fn ask_for_lyrics(&mut self, reload: bool) {
         let Some(now) = self.now_playing() else {
             return;
@@ -5702,6 +5722,7 @@ impl App {
             self.played_row = None;
         }
         self.maybe_suggest_personal_app();
+        self.note_quota_pause(self.backend.activity().quota_paused());
         let rate_limits = self.backend.activity().shared_rate_limits();
         if rate_limits != self.shared_rate_limits_seen {
             self.shared_rate_limits_seen = rate_limits;
@@ -15216,6 +15237,10 @@ impl App {
                 self.audio_key_banner = false;
                 self.audio_key_banner_closed = true;
             }
+            Action::CloseQuotaBanner => {
+                self.quota_banner = false;
+                self.quota_banner_closed = true;
+            }
             Action::PlayOnAnotherDevice => {
                 if !self.show_devices {
                     self.apply(Action::ToggleDevicesPopup, ctx);
@@ -16376,6 +16401,10 @@ impl App {
         log::warn!("{message}");
         // The backend words Spotify's quota answer for the log; say it plainly.
         let message = if message.contains(crate::api::QUOTA_EXHAUSTED_TEXT) {
+            // The banner already says so while the pause lasts.
+            if self.backend.activity().quota_paused() {
+                return;
+            }
             crate::ui::widgets::quota_headline(self.locale)
         } else {
             message
@@ -42469,6 +42498,24 @@ mod tests {
         let server_err =
             widgets::sanitize_error_message("500 Internal Server Error", Locale::English);
         assert_eq!(server_err.as_ref(), "500 Internal Server Error");
+    }
+
+    /// The quota banner comes up while requests are paused, stays closed
+    /// once closed, and comes back only for a new pause.
+    #[test]
+    fn the_quota_banner_follows_the_pause() {
+        let ctx = egui::Context::default();
+        let mut app = test_app("quota-banner");
+        app.note_quota_pause(true);
+        assert!(app.quota_banner);
+        app.apply(Action::CloseQuotaBanner, &ctx);
+        app.note_quota_pause(true);
+        assert!(!app.quota_banner, "closed for this pause");
+        app.note_quota_pause(false);
+        assert!(!app.quota_banner);
+        app.note_quota_pause(true);
+        assert!(app.quota_banner, "a new pause shows it again");
+        app.backend.shutdown();
     }
 
     /// Spotify's quota answer never reaches the interface as its log text:

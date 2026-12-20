@@ -115,10 +115,15 @@ impl QuotaPause {
         hold
     }
 
-    /// A request sent at `sent` got through.
-    fn recovered(&mut self, sent: Instant) {
+    /// A request sent at `sent` got through. Returns whether that ended a
+    /// pause.
+    fn recovered(&mut self, sent: Instant) -> bool {
+        let paused = self.refused_at.is_some();
         if self.refused_at.is_none_or(|refused| sent >= refused) {
             *self = Self::default();
+            paused
+        } else {
+            false
         }
     }
 }
@@ -348,6 +353,9 @@ pub struct NetActivity {
     /// How many times Spotify answered the shared app with "too many
     /// requests", so the interface can suggest a personal app.
     shared_rate_limits: AtomicU64,
+    /// One bit per source whose request allowance Spotify said is used up,
+    /// until a request gets through again or the source signs out.
+    quota_paused: std::sync::atomic::AtomicU8,
 }
 
 impl Default for NetActivity {
@@ -357,6 +365,7 @@ impl Default for NetActivity {
             in_flight: AtomicUsize::new(0),
             busy_since_ms: AtomicU64::new(0),
             shared_rate_limits: AtomicU64::new(0),
+            quota_paused: std::sync::atomic::AtomicU8::new(0),
         }
     }
 }
@@ -380,6 +389,23 @@ impl NetActivity {
     /// grows: compare it with an earlier reading to see a new one.
     pub fn shared_rate_limits(&self) -> u64 {
         self.shared_rate_limits.load(Ordering::SeqCst)
+    }
+
+    /// Whether any source is waiting out a used-up request allowance.
+    pub fn quota_paused(&self) -> bool {
+        self.quota_paused.load(Ordering::SeqCst) != 0
+    }
+
+    fn note_quota(&self, source: ApiSource, paused: bool) {
+        let bit = match source {
+            ApiSource::Shared => 1,
+            ApiSource::Personal => 2,
+        };
+        if paused {
+            self.quota_paused.fetch_or(bit, Ordering::SeqCst);
+        } else {
+            self.quota_paused.fetch_and(!bit, Ordering::SeqCst);
+        }
     }
 
     fn note_rate_limit(&self, source: ApiSource) {
@@ -480,6 +506,7 @@ impl ApiClient {
         if provider.is_none() {
             // Signed out: a later sign-in starts with a fresh allowance.
             *self.quota.lock().unwrap_or_else(|p| p.into_inner()) = QuotaPause::default();
+            self.activity.note_quota(self.source, false);
         }
         *self.tokens.lock().unwrap_or_else(|p| p.into_inner()) = provider;
     }
@@ -708,6 +735,7 @@ impl ApiClient {
                         .lock()
                         .unwrap_or_else(|p| p.into_inner())
                         .exhausted(Instant::now(), retry_after);
+                    self.activity.note_quota(self.source, true);
                     log::warn!(
                         "Spotify request allowance used up source={} probe_in_s={}",
                         self.source,
@@ -752,10 +780,15 @@ impl ApiClient {
                 started.elapsed().as_millis()
             );
             if status.is_success() {
-                self.quota
+                let recovered = self
+                    .quota
                     .lock()
                     .unwrap_or_else(|p| p.into_inner())
                     .recovered(sent);
+                if recovered {
+                    log::info!("Spotify request allowance back source={}", self.source);
+                    self.activity.note_quota(self.source, false);
+                }
                 return Ok(text);
             }
             let message = serde_json::from_str::<ApiErrorBody>(&text)
@@ -2217,7 +2250,7 @@ mod tests {
         pause.exhausted(start + Duration::from_secs(1), None);
         assert_eq!(pause.refusals, 1);
         // An answer to a request sent before the refusal changes nothing.
-        pause.recovered(start - Duration::from_secs(1));
+        assert!(!pause.recovered(start - Duration::from_secs(1)));
         assert!(pause.holds(start + Duration::from_secs(60)));
         let probe = start + QUOTA_PROBES[0];
         assert!(!pause.holds(probe));
@@ -2236,7 +2269,7 @@ mod tests {
             pause.exhausted(probe, Some(Duration::from_secs(90))),
             Duration::from_secs(90)
         );
-        pause.recovered(probe + Duration::from_secs(91));
+        assert!(pause.recovered(probe + Duration::from_secs(91)));
         assert!(!pause.holds(probe + Duration::from_secs(91)));
         assert_eq!(pause.refusals, 0);
         assert_eq!(pause.exhausted(probe, None), QUOTA_PROBES[0]);
@@ -2269,9 +2302,10 @@ mod tests {
                 .is_ok()
         });
         let http = crate::http::plain_builder().no_proxy().build().unwrap();
+        let activity = Arc::new(NetActivity::default());
         let mut client = ApiClient::new(
             http.clone(),
-            Arc::new(NetActivity::default()),
+            Arc::clone(&activity),
             10,
             10,
             ApiSource::Personal,
@@ -2298,6 +2332,7 @@ mod tests {
         client.set_token_provider(Some(provider()));
         assert!(matches!(client.me().await, Err(ApiError::QuotaExhausted)));
         assert!(client.quota_exhausted());
+        assert!(activity.quota_paused(), "the interface hears of it");
         let started = Instant::now();
         assert!(matches!(client.me().await, Err(ApiError::QuotaExhausted)));
         assert!(
@@ -2312,6 +2347,7 @@ mod tests {
         assert!(!client.cooling_down().await);
         client.set_token_provider(None);
         assert!(!client.quota_exhausted(), "signing out forgets the pause");
+        assert!(!activity.quota_paused());
         client.set_token_provider(Some(provider()));
         assert!(!client.quota_exhausted());
     }

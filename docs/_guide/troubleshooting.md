@@ -154,7 +154,9 @@ Spotify limits how many requests the app you registered can make, across
 every Client ID registered with your Spotify developer account (its Personal
 tier, formerly Development Mode). When that allowance is used up, Spotify turns
 further requests away until it resets the allowance on its own schedule, and
-Spotifast says "Spotify has paused Spotifast's requests for now."
+Spotifast says "Spotify has paused Spotifast's requests for now." in a banner
+at the top of the page until requests get through again. Closing the banner
+hides it for that pause.
 
 Your sign-in and your music are fine. Playback on this computer, lyrics and
 the queue keep working. What waits is new information from Spotify: pages you
