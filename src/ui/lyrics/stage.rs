@@ -1441,7 +1441,7 @@ pub fn drawn(ctx: &egui::Context) -> Vec<(String, Rect)> {
 
 /// The interlude dots the last frame drew, each row's box with the view it
 /// was drawn in, for tests.
-#[cfg(test)]
+#[cfg(all(test, feature = "demo"))]
 pub fn drawn_dots(ctx: &egui::Context) -> Vec<(Rect, Rect)> {
     ctx.data(|d| d.get_temp(egui::Id::unique("lyrics-dots")))
         .unwrap_or_default()
