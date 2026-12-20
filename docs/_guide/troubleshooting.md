@@ -159,7 +159,11 @@ Spotifast says "Spotify has paused Spotifast's requests for now."
 Your sign-in and your music are fine. Playback on this computer, lyrics and
 the queue keep working. What waits is new information from Spotify: pages you
 have not loaded yet, library changes and searches. Retrying straight away cannot help, so try again later.
-Spotify does not say when the allowance resets.
+Spotify does not say when the allowance resets, so Spotifast holds its
+requests and asks again after 15 minutes, then after an hour, then every six
+hours, or as soon as you sign in again. With playback set up on this computer,
+your own and collaborative playlists still open meanwhile: they are read
+through the music connection, which spends none of the allowance.
 
 Registering another Client ID doesn't help: Spotify counts the allowance per
 developer account, not per Client ID, following its
