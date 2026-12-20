@@ -10663,6 +10663,69 @@ mod tests {
         app.backend.shutdown();
     }
 
+    /// A box still fading on the last song's third line must not reach into
+    /// a shorter song's lines once the lyrics change.
+    #[cfg(feature = "demo")]
+    #[test]
+    fn a_hover_box_does_not_follow_into_shorter_lyrics() {
+        let (ctx, mut app, size) = lyrics_panel_app("lyrics-hover-box");
+        if let Some(remote) = &mut app.remote {
+            remote.state.is_playing = false;
+        }
+        let song = |texts: &[&str]| crate::lyrics::Lyrics {
+            lines: texts
+                .iter()
+                .enumerate()
+                .map(|(i, text)| crate::lyrics::Line::new(Some(80_000 + 2_000 * i as u32), *text))
+                .collect(),
+            synced: true,
+            ..Default::default()
+        };
+        app.lyrics = Loadable::Loaded(Some(std::sync::Arc::new(song(&[
+            "Long one",
+            "Long two",
+            "Long three",
+        ]))));
+        let mut time = ctx.input(|input| input.time);
+        let mut step = |app: &mut App, events| {
+            time += 1.0 / 60.0;
+            let mut output = ctx.run_ui(
+                egui::RawInput {
+                    time: Some(time),
+                    screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, size)),
+                    events,
+                    ..Default::default()
+                },
+                |ui| app.frame_ui(ui),
+            );
+            output.textures_delta.clear();
+            lyric_lines(&ctx)
+        };
+        let lines = step(&mut app, vec![]);
+        let third = lines
+            .iter()
+            .find(|(text, _)| text == "Long three")
+            .expect("the third line is drawn")
+            .1;
+        step(&mut app, vec![egui::Event::PointerMoved(third.center())]);
+        for _ in 0..20 {
+            step(&mut app, vec![]);
+        }
+        // Mid-fade, the song changes to one with a single line.
+        step(&mut app, vec![egui::Event::PointerGone]);
+        app.lyrics = Loadable::Loaded(Some(std::sync::Arc::new(song(&["Short one"]))));
+        for _ in 0..20 {
+            step(&mut app, vec![]);
+        }
+        assert!(
+            step(&mut app, vec![])
+                .iter()
+                .any(|(text, _)| text == "Short one"),
+            "the new song's line is drawn"
+        );
+        app.backend.shutdown();
+    }
+
     /// Turning the retired header setting off leaves the Now Playing panel
     /// unchanged: the song always sits above its lyrics card.
     #[cfg(feature = "demo")]

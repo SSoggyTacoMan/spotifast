@@ -982,10 +982,14 @@ pub fn show(
     // The line under the pointer, and the one it just left: how far each one's
     // box and unblur have faded in, and how far its box has grown.
     let hover_lines = {
-        let lines_id = ui.scope_id().with(("lyrics-hover-lines", id));
+        // Keyed by the lyrics too: a line index kept from the last song would
+        // fade a box onto the wrong line, or past the end of these lines.
+        let lines_id = ui.scope_id().with(("lyrics-hover-lines", id, stage.key));
         let (mut now, mut before) = ctx
             .data(|d| d.get_temp::<(Option<usize>, Option<usize>)>(lines_id))
             .unwrap_or_default();
+        now = now.filter(|&i| i < n);
+        before = before.filter(|&i| i < n);
         if hovered_line != now {
             before = now.or(before);
             now = hovered_line;
