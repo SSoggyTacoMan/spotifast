@@ -119,8 +119,10 @@ mod tests {
         assert_eq!(CAPSULE.frost.blur, 24.0);
         // CSS order: Spicy brightens the capsule first and saturates the
         // round buttons first.
-        assert!(!CAPSULE.frost.saturate_first);
-        assert!(ROUND.frost.saturate_first && ROUND_HOVER.frost.saturate_first);
+        const {
+            assert!(!CAPSULE.frost.saturate_first);
+            assert!(ROUND.frost.saturate_first && ROUND_HOVER.frost.saturate_first);
+        }
         assert_eq!(ROUND.frost.blur, 12.0);
         assert_eq!(ROUND_HOVER.frost.blur, ROUND.frost.blur);
         assert_eq!(ROUND_HOVER.frost.tint[3], 0.12);
