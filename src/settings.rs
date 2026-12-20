@@ -1682,7 +1682,7 @@ mod tests {
     fn lyrics_are_kept_thirty_days_until_chosen() {
         let older: Settings = serde_json::from_str("{}").unwrap();
         assert_eq!(older.lyrics_cache_days, 30);
-        assert!(LYRICS_CACHE_DAYS.contains(&older.lyrics_cache_days));
+        assert!(super::LYRICS_CACHE_DAYS.contains(&older.lyrics_cache_days));
         let mut chosen = Settings {
             lyrics_cache_days: 3,
             ..Settings::default()
