@@ -29,6 +29,7 @@ pub const CAPSULE: Glass = Glass {
         contrast: 0.6,
         brightness: 0.8,
         saturate: 1.8,
+        saturate_first: false,
         tint: [0.08, 0.08, 0.08, 0.08],
         edges: [0.22, 0.10, 0.0],
     },
@@ -47,6 +48,7 @@ pub const ROUND: Glass = Glass {
         contrast: 1.0,
         brightness: 1.05,
         saturate: 1.6,
+        saturate_first: true,
         tint: [0.0, 0.0, 0.0, 0.10],
         edges: [0.36, 0.16, 0.18],
     },
@@ -66,7 +68,7 @@ pub const ROUND_HOVER: Glass = Glass {
 };
 
 /// The solid glass's fill, Spicy's `rgba(30,30,34,0.92)`.
-const SOLID: Color32 = Color32::from_rgba_premultiplied(28, 28, 31, 235);
+pub(super) const SOLID: Color32 = Color32::from_rgba_premultiplied(28, 28, 31, 235);
 
 /// Paints `glass` over `rect` with corners of `radius`, faded with the
 /// painter. `solid` asks for the solid stand-in, as low performance mode
@@ -115,6 +117,10 @@ mod tests {
             (0.6, 0.8, 1.8)
         );
         assert_eq!(CAPSULE.frost.blur, 24.0);
+        // CSS order: Spicy brightens the capsule first and saturates the
+        // round buttons first.
+        assert!(!CAPSULE.frost.saturate_first);
+        assert!(ROUND.frost.saturate_first && ROUND_HOVER.frost.saturate_first);
         assert_eq!(ROUND.frost.blur, 12.0);
         assert_eq!(ROUND_HOVER.frost.blur, ROUND.frost.blur);
         assert_eq!(ROUND_HOVER.frost.tint[3], 0.12);

@@ -416,6 +416,7 @@ const UNIFORM_NAMES: &[&str] = &[
     "u_radius",
     "u_tint",
     "u_edges",
+    "u_order",
 ];
 
 /// One program's uniform locations, looked up once when the renderer is
@@ -649,9 +650,10 @@ void main() {
 }
 ";
 
-/// The glass itself: the blurred scene through CSS's `contrast()`,
-/// `brightness()` and `saturate()`, in that order and clamped after each,
-/// under the tint, with Spicy's inset white edges, cut to a rounded box.
+/// The glass itself: the blurred scene through CSS's `contrast()`, then
+/// `brightness()` and `saturate()` in the recipe's order, clamped after
+/// each, under the tint, with Spicy's inset white edges, cut to a rounded
+/// box.
 const FROST_FS: &str = r"
 uniform sampler2D u_source;
 uniform vec4 u_box;    // capture origin and capture buffer size, in pixels
@@ -661,6 +663,7 @@ uniform vec2 u_radius; // corner radius, and one point, in pixels
 uniform vec4 u_filter; // contrast, brightness, saturate, opacity
 uniform vec4 u_tint;   // premultiplied
 uniform vec4 u_edges;  // top highlight, ring, bottom highlight
+uniform float u_order; // 1 saturates before brightening
 float cover(vec2 p, vec2 half_size, float r) {
     vec2 q = abs(p - u_rect.xy) - half_size + r;
     float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
@@ -675,9 +678,10 @@ void main() {
     vec2 uv = clamp((p - u_box.xy) / u_box.zw, u_clamp.xy, u_clamp.zw);
     vec3 c = TEX(u_source, uv).rgb;
     c = clamp((c - 0.5) * u_filter.x + 0.5, 0.0, 1.0);
-    c = clamp(c * u_filter.y, 0.0, 1.0);
+    if (u_order < 0.5) c = clamp(c * u_filter.y, 0.0, 1.0);
     float gray = dot(c, vec3(0.213, 0.715, 0.072));
     c = clamp(mix(vec3(gray), c, u_filter.z), 0.0, 1.0);
+    if (u_order >= 0.5) c = clamp(c * u_filter.y, 0.0, 1.0);
     c = u_tint.rgb + c * (1.0 - u_tint.a);
     // CSS inset shadows: where the box, moved by a point, no longer covers.
     c = mix(c, vec3(1.0), u_edges.x * (1.0 - cover(p + vec2(0.0, px), u_rect.zw, r)));
@@ -1577,11 +1581,29 @@ impl Renderer {
         look: &Frost,
         opacity: f32,
     ) {
-        let Some(region) = self.frost_region.take() else {
-            return;
-        };
+        let region = self.frost_region.take();
         let Some(frost) = self.frost.as_ref() else {
             return;
+        };
+        // Without a capture (its buffers could not be made this frame), the
+        // glass is drawn solid rather than left out.
+        let solid;
+        let (look, opacity) = if region.is_some() {
+            (look, opacity)
+        } else {
+            let fill = super::glass::SOLID;
+            let alpha = f32::from(fill.a()) / 255.0;
+            let channel = |c: u8| f32::from(c) / 255.0 / alpha;
+            solid = Frost {
+                contrast: 1.0,
+                brightness: 1.0,
+                saturate: 1.0,
+                saturate_first: false,
+                tint: [channel(fill.r()), channel(fill.g()), channel(fill.b()), 1.0],
+                edges: [0.0, look.edges[1], 0.0],
+                ..*look
+            };
+            (&solid, opacity * alpha)
         };
         let [sw, sh] = info.screen_size_px;
         let (sw, sh) = (sw as i32, sh as i32);
@@ -1608,24 +1630,31 @@ impl Renderer {
             gl.blend_func(glow::ONE, glow::ONE_MINUS_SRC_ALPHA);
             self.bind_quad(frost.draw);
             gl.active_texture(glow::TEXTURE0);
-            gl.bind_texture(glow::TEXTURE_2D, Some(self.frost_targets[2].texture));
             gl.uniform_1_i32(locs.get("u_source"), 0);
-            let texture = (region.texture.0 as f32, region.texture.1 as f32);
-            gl.uniform_4_f32(
-                locs.get("u_box"),
-                region.origin.0 as f32,
-                region.origin.1 as f32,
-                texture.0,
-                texture.1,
-            );
-            let quarter = (texture.0 / 4.0, texture.1 / 4.0);
-            gl.uniform_4_f32(
-                locs.get("u_clamp"),
-                0.5 / quarter.0,
-                0.5 / quarter.1,
-                (region.used.0 as f32 - 0.5) / quarter.0,
-                (region.used.1 as f32 - 0.5) / quarter.1,
-            );
+            if let Some(region) = region {
+                gl.bind_texture(glow::TEXTURE_2D, Some(self.frost_targets[2].texture));
+                let texture = (region.texture.0 as f32, region.texture.1 as f32);
+                gl.uniform_4_f32(
+                    locs.get("u_box"),
+                    region.origin.0 as f32,
+                    region.origin.1 as f32,
+                    texture.0,
+                    texture.1,
+                );
+                let quarter = (texture.0 / 4.0, texture.1 / 4.0);
+                gl.uniform_4_f32(
+                    locs.get("u_clamp"),
+                    0.5 / quarter.0,
+                    0.5 / quarter.1,
+                    (region.used.0 as f32 - 0.5) / quarter.0,
+                    (region.used.1 as f32 - 0.5) / quarter.1,
+                );
+            } else {
+                // The opaque tint hides whatever an unbound sampler reads.
+                gl.bind_texture(glow::TEXTURE_2D, None);
+                gl.uniform_4_f32(locs.get("u_box"), 0.0, 0.0, sw as f32, sh as f32);
+                gl.uniform_4_f32(locs.get("u_clamp"), 0.0, 0.0, 1.0, 1.0);
+            }
             let half = (glass.width() * ppp / 2.0, glass.height() * ppp / 2.0);
             gl.uniform_4_f32(
                 locs.get("u_rect"),
@@ -1650,6 +1679,10 @@ impl Renderer {
             gl.uniform_4_f32(locs.get("u_tint"), r, g, b, a);
             let [top, ring, bottom] = look.edges;
             gl.uniform_4_f32(locs.get("u_edges"), top, ring, bottom, 0.0);
+            gl.uniform_1_f32(
+                locs.get("u_order"),
+                if look.saturate_first { 1.0 } else { 0.0 },
+            );
             gl.draw_arrays(glow::TRIANGLE_STRIP, 0, 4);
             gl.disable_vertex_attrib_array(0);
             if self.vao.is_some() {
@@ -1668,6 +1701,9 @@ pub struct Frost {
     pub contrast: f32,
     pub brightness: f32,
     pub saturate: f32,
+    /// Whether `saturate()` comes before `brightness()`, as the recipe's
+    /// CSS lists them; the clamp after each makes the order matter.
+    pub saturate_first: bool,
     /// Laid over the filtered scene, premultiplied.
     pub tint: [f32; 4],
     /// Alpha of the inset white edges: the top highlight, the ring and the
