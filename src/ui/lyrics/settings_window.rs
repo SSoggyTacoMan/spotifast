@@ -55,6 +55,15 @@ pub fn open(ctx: &egui::Context) {
     ctx.data_mut(|data| data.insert_temp(id().with("open"), true));
 }
 
+/// Opens the window on the category at `index` in [`Category::ALL`], in this
+/// context only.
+#[cfg(test)]
+pub fn open_on(ctx: &egui::Context, index: usize) {
+    open(ctx);
+    let category = Category::ALL[index.min(Category::ALL.len() - 1)];
+    ctx.data_mut(|data| data.insert_temp(id(), category));
+}
+
 /// Set by the demo's `lyrics-settings` surfaces: the category to open the
 /// window on, plus one, at the next frame.
 #[cfg(feature = "demo")]
@@ -752,6 +761,37 @@ fn page(app: &mut App, ui: &mut egui::Ui, palette: &theme::Palette, category: Ca
                 ),
                 &mut s.lyrics_low_performance,
             );
+            changed |= toggle(
+                ui,
+                palette,
+                &gettext(locale, "Limit frame rate"),
+                &gettext(
+                    locale,
+                    "Redraw the lyrics, background and scroll less often to save CPU, especially on high refresh rate displays.",
+                ),
+                &mut s.lyrics_fps_cap_enabled,
+            );
+            let mut fps = s
+                .lyrics_fps_cap
+                .clamp(super::frame::MIN_FPS_CAP, super::frame::MAX_FPS_CAP);
+            if ui
+                .add_enabled_ui(s.lyrics_fps_cap_enabled, |ui| {
+                    slider(
+                        ui,
+                        palette,
+                        &gettext(locale, "Frame rate"),
+                        &gettext(locale, "Frames per second while the limit is on."),
+                        &mut fps,
+                        super::frame::MIN_FPS_CAP..=super::frame::MAX_FPS_CAP,
+                        5.0,
+                        " FPS",
+                    )
+                })
+                .inner
+            {
+                s.lyrics_fps_cap = fps;
+                changed = true;
+            }
         }
         Category::Content => {
             subheading(ui, palette, &gettext(locale, "Lines"));

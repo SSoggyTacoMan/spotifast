@@ -422,11 +422,12 @@ pub fn paint(app: &App, ui: &egui::Ui, rect: Rect, filter: (f32, f32)) -> bool {
     );
     let crossfading = backdrop.since.is_some();
     drop(backdrop);
+    let fps_cap = super::frame::cap(&app.settings);
     if crossfading || mixing || (!low && playing && !reduced) {
-        ctx.request_repaint_after(std::time::Duration::from_millis(8));
+        super::frame::request(&ctx, fps_cap, std::time::Duration::from_millis(8));
     } else if !low && !reduced {
         // Paused, a tenth of the speed: 20 frames a second look the same.
-        crate::theme::repaint_after(&ctx, std::time::Duration::from_millis(50));
+        super::frame::request(&ctx, fps_cap, std::time::Duration::from_millis(50));
     }
     true
 }

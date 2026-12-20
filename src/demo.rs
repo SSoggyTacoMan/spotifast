@@ -5072,6 +5072,28 @@ mod tests {
         app.backend.shutdown();
     }
 
+    /// Background > Performance offers Spicy's Limit Frame Rate, off by
+    /// default, and its switch turns the cap on.
+    #[test]
+    fn lyrics_settings_offer_the_frame_rate_limit() {
+        use egui::accesskit::{Action as AccessibleAction, Role};
+        let (ctx, mut app) = accessible_app("lyrics-settings-fps-cap");
+        crate::ui::lyrics::open_settings_window_on_background(&ctx);
+        accessible_frame_height(&ctx, &mut app, vec![], 3000.0);
+        let tree = accessible_frame_height(&ctx, &mut app, vec![], 3000.0);
+        let limit = accessible_node(&tree, "Limit frame rate", Role::Switch);
+        assert!(!app.settings.lyrics_fps_cap_enabled);
+        accessible_frame_height(
+            &ctx,
+            &mut app,
+            vec![accessible_action(limit, AccessibleAction::Click, None)],
+            3000.0,
+        );
+        assert!(app.settings.lyrics_fps_cap_enabled);
+        assert_eq!(app.settings.lyrics_fps_cap, 60);
+        app.backend.shutdown();
+    }
+
     #[test]
     fn settings_search_filters_rows_clearing_and_empty_state() {
         use egui::accesskit::{Action as AccessibleAction, Role};

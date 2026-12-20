@@ -309,7 +309,11 @@ fn frames(app: &App, ui: &egui::Ui) -> Vec<(TextureHandle, f32)> {
         state.held = None;
     }
     if alpha < 1.0 || now_playing.playing {
-        ctx.request_repaint_after(std::time::Duration::from_millis(FRAME_MS));
+        super::frame::request(
+            &ctx,
+            super::frame::cap(&app.settings),
+            std::time::Duration::from_millis(FRAME_MS),
+        );
     }
     shown
 }

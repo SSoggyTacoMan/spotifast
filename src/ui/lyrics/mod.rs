@@ -21,6 +21,7 @@ mod backdrop;
 mod bloom;
 mod canvas_cover;
 mod clock;
+mod frame;
 pub(crate) mod glide;
 mod glyph;
 mod gpu;
@@ -53,6 +54,13 @@ pub fn settings_window(app: &mut App, ctx: &egui::Context) {
 #[cfg(test)]
 pub fn open_settings_window(ctx: &egui::Context) {
     settings_window::open(ctx);
+}
+
+/// Opens the lyrics settings window on its Background category, in `ctx`
+/// only.
+#[cfg(test)]
+pub fn open_settings_window_on_background(ctx: &egui::Context) {
+    settings_window::open_on(ctx, 2);
 }
 
 /// Opens the lyrics settings window on `category` at the next frame.

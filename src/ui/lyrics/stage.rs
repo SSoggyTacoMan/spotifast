@@ -327,6 +327,7 @@ pub fn show(
     let playing = now.playing;
     let settings = &app.settings;
     let low = settings.lyrics_low_performance;
+    let fps_cap = super::frame::cap(settings);
     let hover_highlight = settings.lyrics_hover_highlight;
     let scroll_to_active = settings.lyrics_scroll_to_active;
     let bloom_style = settings.lyrics_style == crate::settings::LyricsStyle::Bloom;
@@ -538,7 +539,9 @@ pub fn show(
     }
 
     let now_s = ui.input(|i| i.time);
-    let dt = ui.input(|i| i.unstable_dt).clamp(0.0, 1.0 / 30.0);
+    let dt = ui
+        .input(|i| i.unstable_dt)
+        .clamp(0.0, super::frame::longest_step(fps_cap));
     let center = match look.anchor {
         Anchor::Center { lift, .. } => height * 0.5 - lift,
         Anchor::Top(top) => top,
@@ -1398,15 +1401,15 @@ pub fn show(
     if playing {
         if low {
             // Low-performance mode has no blur or glow to carry, so half the
-            // display rate is enough; this helper asks for the real 33 ms.
-            theme::repaint_after(&ctx, std::time::Duration::from_millis(33));
+            // display rate is enough; this asks for the real 33 ms.
+            super::frame::request(&ctx, fps_cap, std::time::Duration::from_millis(33));
         } else {
             // Half a 60 Hz interval, so egui's prediction subtraction lands
             // on the next vsync rather than one frame later.
-            ctx.request_repaint_after(std::time::Duration::from_millis(8));
+            super::frame::request(&ctx, fps_cap, std::time::Duration::from_millis(8));
         }
     } else if moving || now_s - stage.still_since < 2.5 {
-        ctx.request_repaint_after(std::time::Duration::from_millis(8));
+        super::frame::request(&ctx, fps_cap, std::time::Duration::from_millis(8));
     }
     stage.offsets = offsets;
     stage.settled = settled;

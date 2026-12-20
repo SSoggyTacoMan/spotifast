@@ -789,6 +789,13 @@ pub struct Settings {
     /// Spicy's Volume Slider: a volume control in full screen's player.
     #[serde(default = "default_true")]
     pub lyrics_volume_slider: bool,
+    /// Spicy's Limit Frame Rate: the lyrics, Kawarp and the Canvas ask for
+    /// frames at most `lyrics_fps_cap` times a second.
+    #[serde(default)]
+    pub lyrics_fps_cap_enabled: bool,
+    /// Spicy's Frame Rate while the limit is on, 15 to 240.
+    #[serde(default = "default_lyrics_fps_cap")]
+    pub lyrics_fps_cap: u32,
     /// Which set of lyrics defaults the file last took. Files from before
     /// the Spicy Lyrics Mobile renderer get its defaults once.
     #[serde(default)]
@@ -969,6 +976,8 @@ impl Default for Settings {
             lyrics_timeline_outside_cover: true,
             lyrics_view_controls_position: ViewControlsPosition::Top,
             lyrics_volume_slider: true,
+            lyrics_fps_cap_enabled: false,
+            lyrics_fps_cap: default_lyrics_fps_cap(),
             lyrics_defaults: LYRICS_DEFAULTS,
             milkdrop_size: crate::milkdrop::DEFAULT_SIZE,
             proxy_mode: ProxyMode::System,
@@ -997,6 +1006,10 @@ fn default_lyrics_font_size() -> u32 {
 
 fn default_lyrics_line_spacing() -> u32 {
     100
+}
+
+fn default_lyrics_fps_cap() -> u32 {
+    60
 }
 
 fn default_true() -> bool {
@@ -1100,6 +1113,8 @@ impl Settings {
         self.lyrics_timeline_outside_cover = fresh.lyrics_timeline_outside_cover;
         self.lyrics_view_controls_position = fresh.lyrics_view_controls_position;
         self.lyrics_volume_slider = fresh.lyrics_volume_slider;
+        self.lyrics_fps_cap_enabled = fresh.lyrics_fps_cap_enabled;
+        self.lyrics_fps_cap = fresh.lyrics_fps_cap;
         self.now_playing_background = fresh.now_playing_background;
         self.cover_ambience = fresh.cover_ambience;
         self.lyrics_defaults = LYRICS_DEFAULTS;
@@ -1881,6 +1896,25 @@ mod tests {
             ViewControlsPosition::Top
         );
         assert!(changed.lyrics_volume_slider);
+    }
+
+    /// Limit Frame Rate starts off at 60, as in Spicy Lyrics, survives
+    /// saving, and reset turns it off again.
+    #[test]
+    fn the_lyrics_frame_rate_limit_defaults_to_spicy() {
+        let older: Settings = serde_json::from_str(r#"{"lyrics_defaults": 3}"#).unwrap();
+        assert!(!older.lyrics_fps_cap_enabled);
+        assert_eq!(older.lyrics_fps_cap, 60);
+        let mut changed: Settings = serde_json::from_str(
+            r#"{"lyrics_defaults": 3, "lyrics_fps_cap_enabled": true, "lyrics_fps_cap": 30}"#,
+        )
+        .unwrap();
+        let saved: Settings = serde_json::from_str(&changed.encode().unwrap()).unwrap();
+        assert!(saved.lyrics_fps_cap_enabled);
+        assert_eq!(saved.lyrics_fps_cap, 30);
+        changed.reset_lyrics_to_defaults();
+        assert!(!changed.lyrics_fps_cap_enabled);
+        assert_eq!(changed.lyrics_fps_cap, 60);
     }
 
     /// The old join-words switch becomes the matching merge mode, and files
