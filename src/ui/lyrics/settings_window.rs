@@ -7,7 +7,10 @@ use egui::{Align, Color32, Frame, Layout, Margin, Sense, vec2};
 use crate::app::App;
 use crate::i18n::gettext;
 use crate::model::Action;
-use crate::settings::{LyricsBackground, LyricsStyle, ReleaseYear, SyllableMerge};
+use crate::settings::{
+    LyricsBackground, LyricsStyle, NowPlayingAlbum, ReleaseYear, SyllableMerge,
+    ViewControlsPosition,
+};
 use crate::theme::{self, Icon};
 
 use super::super::widgets;
@@ -825,6 +828,29 @@ fn page(app: &mut App, ui: &mut egui::Ui, palette: &theme::Palette, category: Ca
                 },
             );
             subheading(ui, palette, &gettext(locale, "Now Playing panel"));
+            row(
+                ui,
+                palette,
+                &gettext(locale, "Album"),
+                &gettext(
+                    locale,
+                    "Show the song's album under its artists, as a link to the album.",
+                ),
+                |ui| {
+                    let labels: Vec<String> = NowPlayingAlbum::ALL
+                        .iter()
+                        .map(|choice| choice.label(locale).to_string())
+                        .collect();
+                    let chosen = NowPlayingAlbum::ALL
+                        .iter()
+                        .position(|choice| *choice == s.lyrics_now_playing_album)
+                        .unwrap_or(0);
+                    if let Some(i) = choice(ui, "lyrics-now-playing-album", &labels, chosen) {
+                        s.lyrics_now_playing_album = NowPlayingAlbum::ALL[i];
+                        changed = true;
+                    }
+                },
+            );
             changed |= toggle(
                 ui,
                 palette,
@@ -1004,6 +1030,39 @@ fn page(app: &mut App, ui: &mut egui::Ui, palette: &theme::Palette, category: Ca
                 ),
                 &mut s.lyrics_windowed_fullscreen,
             );
+            row(
+                ui,
+                palette,
+                &gettext(locale, "View controls position"),
+                &gettext(
+                    locale,
+                    "Where the Lyrics view's buttons sit, above or below the words.",
+                ),
+                |ui| {
+                    let labels: Vec<String> = ViewControlsPosition::ALL
+                        .iter()
+                        .map(|choice| choice.label(locale).to_string())
+                        .collect();
+                    let chosen = ViewControlsPosition::ALL
+                        .iter()
+                        .position(|choice| *choice == s.lyrics_view_controls_position)
+                        .unwrap_or(0);
+                    if let Some(i) = choice(ui, "lyrics-view-controls-position", &labels, chosen) {
+                        s.lyrics_view_controls_position = ViewControlsPosition::ALL[i];
+                        changed = true;
+                    }
+                },
+            );
+            changed |= toggle(
+                ui,
+                palette,
+                &gettext(locale, "Timeline outside the cover"),
+                &gettext(
+                    locale,
+                    "In full screen, keep the progress bar under the cover, always in view, instead of with the controls. Compact mode keeps it with the controls.",
+                ),
+                &mut s.lyrics_timeline_outside_cover,
+            );
             changed |= toggle(
                 ui,
                 palette,
@@ -1013,6 +1072,13 @@ fn page(app: &mut App, ui: &mut egui::Ui, palette: &theme::Palette, category: Ca
                     "In full screen, open Up Next in place of the lyrics. It closes again on the next song with lyrics.",
                 ),
                 &mut s.lyrics_queue_when_no_lyrics,
+            );
+            changed |= toggle(
+                ui,
+                palette,
+                &gettext(locale, "Volume slider"),
+                &gettext(locale, "Show a volume control in full screen's player."),
+                &mut s.lyrics_volume_slider,
             );
             if let Some((key, ms)) = song_offset.take() {
                 app.actions.push(Action::SetLyricsTrackOffset { key, ms });
