@@ -1477,6 +1477,11 @@ impl Renderer {
         if self.frost.is_none() {
             return;
         }
+        // Glass scrolled out of its clip is not drawn: skip the copy and the
+        // blur passes too.
+        if !glass.intersects(info.clip_rect) {
+            return;
+        }
         let [sw, sh] = info.screen_size_px;
         let (sw, sh) = (sw as i32, sh as i32);
         let ppp = info.pixels_per_point;
@@ -1712,14 +1717,25 @@ pub struct Frost {
 }
 
 /// Whether glass can be drawn: the lyrics renderer and its glass shaders
-/// are built. Until a lyrics view has painted once, it cannot be.
+/// are built. Until a lyrics view has painted once, it cannot be; a renderer
+/// queued but not built yet asks for one more frame, so a still view does
+/// not keep its solid stand-in until the next input.
 pub fn frost_ready(ctx: &egui::Context) -> bool {
     let shared: Option<Shared> = ctx.data(|data| data.get_temp(egui::Id::unique("lyrics-gpu")));
-    shared.is_some_and(|shared| {
-        shared
-            .lock()
-            .is_ok_and(|gpu| matches!(&gpu.renderer, Some(Some(r)) if r.frost.is_some()))
-    })
+    let Some(shared) = shared else {
+        return false;
+    };
+    let Ok(gpu) = shared.lock() else {
+        return false;
+    };
+    match &gpu.renderer {
+        Some(Some(renderer)) => renderer.frost.is_some(),
+        Some(None) => false,
+        None => {
+            ctx.request_repaint();
+            false
+        }
+    }
 }
 
 /// Glass over `rect`, cut to `radius`: the scene painted behind it so far,
