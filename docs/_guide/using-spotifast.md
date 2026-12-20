@@ -874,7 +874,10 @@ of the way down. The song's title opens its album and each artist opens their
 page. The card's right-hand button opens the Lyrics view, its gear holds the
 lyrics settings, and the button between them, **Expand lyrics**, spreads the
 card over the whole panel with larger words and its buttons centred at the top;
-**Collapse lyrics** brings the song and Next up back. With
+**Collapse lyrics** brings the song and Next up back. As in Spicy Lyrics, the
+card's buttons and the panel header's buttons stay hidden until the pointer is
+over the panel, dim while it is, and show fully over the buttons themselves or
+while one has keyboard focus or its menu is open. With
 **Spotify Canvas** on (the default), a track that has one plays its loop across
 the panel's top instead, fading into the backdrop under the song. **Next up**
 follows the card with the time left in the queue, then **About the artist**;
