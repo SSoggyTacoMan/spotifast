@@ -18,7 +18,7 @@ import unittest
 sys.dont_write_bytecode = True
 
 WRAPPER = Path(__file__).with_name("update-translations.sh")
-BUGS = "https://github.com/crmne/spotifast/issues/new?template=translation.yml"
+BUGS = "https://github.com/SSoggyTacoMan/spotifast/issues/new?template=translation.yml"
 FIXED_ARGS = ["--package", "Spotifast", "--domain", "spotifast", "--bugs", BUGS, "--keyword", "gettext"]
 
 # msgmerge's output after a message became obsolete: the live entry keeps its

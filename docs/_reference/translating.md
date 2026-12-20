@@ -167,7 +167,7 @@ A maintainer must also register the locale in the app, including how system
 language tags map to it, and preview it before it becomes available. Adding a
 PO alone does not add a language to the Settings list.
 
-Use the [translation problem form](https://github.com/crmne/spotifast/issues/new?template=translation.yml)
+Use the [translation problem form](https://github.com/SSoggyTacoMan/spotifast/issues/new?template=translation.yml)
 for incorrect wording, missing translations or text that does not fit. Each
 report gets its own issue. Include the language, version, affected control, and
 the text you see; a suggested correction is welcome. The catalog headers link

@@ -276,6 +276,9 @@ jobs:
 
   macos:
     name: macOS universal app
+    environment: mac-project-signing
+    permissions:
+      contents: read
     runs-on: macos-latest
     env:
       # Complete Apple credentials enable native-packages signing/notarization.
@@ -318,12 +321,27 @@ jobs:
           bash packaging/macos/bundle.sh universal/spotifast dist/macos-input/Spotifast.app "$version"
           cp README.md LICENSE dist/macos-input/
 
+      - name: Sign the fork with its project certificate
+        if: github.repository == 'SSoggyTacoMan/spotifast' && env.APPLE_CERTIFICATE_P12 == ''
+        env:
+          SPOTIFAST_SIGNING_P12: ${{ secrets.SPOTIFAST_SIGNING_P12 }}
+          SPOTIFAST_SIGNING_PASSWORD: ${{ secrets.SPOTIFAST_SIGNING_PASSWORD }}
+        run: bash packaging/macos/sign-project.sh dist/macos-input/Spotifast.app
+
       - name: Package, sign and notarize macOS app
         run: |
           native-packages build \
             --version "${GITHUB_REF_NAME#v}" --target macos-universal --defer-recipes \
             --output "$RUNNER_TEMP/macos-packages"
           cp "$RUNNER_TEMP/macos-packages/packages/macos-universal/dmg/"*.dmg dist/
+
+      - name: Verify the project signature inside the finished disk image
+        if: github.repository == 'SSoggyTacoMan/spotifast' && env.APPLE_CERTIFICATE_P12 == ''
+        run: |
+          mount=$(mktemp -d "$RUNNER_TEMP/spotifast-dmg.XXXXXXXX")
+          hdiutil attach -readonly -nobrowse -mountpoint "$mount" dist/*.dmg
+          trap 'hdiutil detach "$mount"' EXIT
+          bash packaging/macos/sign-project.sh "$mount/Spotifast.app" --verify
 
       - uses: actions/upload-artifact@v7
         with:
