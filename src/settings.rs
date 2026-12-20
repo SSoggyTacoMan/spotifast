@@ -290,6 +290,51 @@ impl ReleaseYear {
     }
 }
 
+/// Whether the Now Playing panel shows the playing song's album, as a link
+/// to its page, on a line under the artists. Spicy Lyrics' NowBar has no
+/// album line, and the title already opens the album.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum NowPlayingAlbum {
+    #[default]
+    Off,
+    UnderArtist,
+}
+
+impl NowPlayingAlbum {
+    pub const ALL: [Self; 2] = [Self::Off, Self::UnderArtist];
+
+    pub fn label(self, locale: crate::i18n::Locale) -> std::borrow::Cow<'static, str> {
+        use crate::i18n::pgettext;
+        match self {
+            Self::Off => pgettext(locale, "album line", "Off"),
+            Self::UnderArtist => pgettext(locale, "album line", "Under the artists"),
+        }
+    }
+}
+
+/// Where the Lyrics view's buttons sit, Spicy Lyrics' View Controls
+/// Position. Full screen keeps its own place for them, as Spicy's does.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ViewControlsPosition {
+    #[default]
+    Top,
+    Bottom,
+}
+
+impl ViewControlsPosition {
+    pub const ALL: [Self; 2] = [Self::Top, Self::Bottom];
+
+    pub fn label(self, locale: crate::i18n::Locale) -> std::borrow::Cow<'static, str> {
+        use crate::i18n::pgettext;
+        match self {
+            Self::Top => pgettext(locale, "view controls position", "Top"),
+            Self::Bottom => pgettext(locale, "view controls position", "Bottom"),
+        }
+    }
+}
+
 /// The lyrics defaults a settings file has taken.
 const LYRICS_DEFAULTS: u8 = 3;
 
@@ -733,6 +778,21 @@ pub struct Settings {
     /// Leave the Now Playing panel's lyrics card out for a song with none.
     #[serde(default)]
     pub now_playing_hide_empty_card: bool,
+    /// The album line under the artists in the Now Playing panel.
+    #[serde(default)]
+    pub lyrics_now_playing_album: NowPlayingAlbum,
+    /// Spicy's Timeline Outside Media Box: full screen's progress bar sits
+    /// between the cover and the song, always in view, rather than with the
+    /// controls that come and go. Compact mode keeps it with the controls.
+    #[serde(default = "default_true")]
+    pub lyrics_timeline_outside_cover: bool,
+    /// Spicy's View Controls Position: the Lyrics view's buttons at the top
+    /// or the bottom of the words.
+    #[serde(default)]
+    pub lyrics_view_controls_position: ViewControlsPosition,
+    /// Spicy's Volume Slider: a volume control in full screen's player.
+    #[serde(default = "default_true")]
+    pub lyrics_volume_slider: bool,
     /// Which set of lyrics defaults the file last took. Files from before
     /// the Spicy Lyrics Mobile renderer get its defaults once.
     #[serde(default)]
@@ -910,6 +970,10 @@ impl Default for Settings {
             lyrics_no_lyrics_notice: true,
             now_playing_lyrics_card: true,
             now_playing_hide_empty_card: false,
+            lyrics_now_playing_album: NowPlayingAlbum::Off,
+            lyrics_timeline_outside_cover: true,
+            lyrics_view_controls_position: ViewControlsPosition::Top,
+            lyrics_volume_slider: true,
             lyrics_defaults: LYRICS_DEFAULTS,
             milkdrop_size: crate::milkdrop::DEFAULT_SIZE,
             proxy_mode: ProxyMode::System,
@@ -1045,6 +1109,10 @@ impl Settings {
         self.lyrics_no_lyrics_notice = fresh.lyrics_no_lyrics_notice;
         self.now_playing_lyrics_card = fresh.now_playing_lyrics_card;
         self.now_playing_hide_empty_card = fresh.now_playing_hide_empty_card;
+        self.lyrics_now_playing_album = fresh.lyrics_now_playing_album;
+        self.lyrics_timeline_outside_cover = fresh.lyrics_timeline_outside_cover;
+        self.lyrics_view_controls_position = fresh.lyrics_view_controls_position;
+        self.lyrics_volume_slider = fresh.lyrics_volume_slider;
         self.now_playing_background = fresh.now_playing_background;
         self.cover_ambience = fresh.cover_ambience;
         self.lyrics_defaults = LYRICS_DEFAULTS;
@@ -1791,6 +1859,58 @@ mod tests {
         );
         assert_eq!(ReleaseYear::AfterArtists.beside("Bonobo", None), "Bonobo");
         assert_eq!(ReleaseYear::BeforeArtists.beside("", year), "");
+    }
+
+    /// A file from before the album line setting loads without the album
+    /// line, as Spicy's NowBar has none; a choice survives saving, and reset
+    /// takes it away again.
+    #[test]
+    fn the_album_line_is_off_by_default() {
+        use super::NowPlayingAlbum;
+        let older: Settings = serde_json::from_str(r#"{"lyrics_defaults": 3}"#).unwrap();
+        assert_eq!(older.lyrics_now_playing_album, NowPlayingAlbum::Off);
+        let mut changed: Settings = serde_json::from_str(
+            r#"{"lyrics_defaults": 3, "lyrics_now_playing_album": "under_artist"}"#,
+        )
+        .unwrap();
+        let saved: Settings = serde_json::from_str(&changed.encode().unwrap()).unwrap();
+        assert_eq!(saved.lyrics_now_playing_album, NowPlayingAlbum::UnderArtist);
+        changed.reset_lyrics_to_defaults();
+        assert_eq!(changed.lyrics_now_playing_album, NowPlayingAlbum::Off);
+    }
+
+    /// A file from before the full screen and Lyrics view options loads
+    /// with Spicy Lyrics' defaults: the progress bar outside the cover, the
+    /// Lyrics view's buttons at the top and a volume slider. Choices survive
+    /// saving, and reset brings the defaults back.
+    #[test]
+    fn the_lyrics_view_options_default_to_spicy() {
+        use super::ViewControlsPosition;
+        let older: Settings = serde_json::from_str(r#"{"lyrics_defaults": 3}"#).unwrap();
+        assert!(older.lyrics_timeline_outside_cover);
+        assert_eq!(
+            older.lyrics_view_controls_position,
+            ViewControlsPosition::Top
+        );
+        assert!(older.lyrics_volume_slider);
+        let mut changed: Settings = serde_json::from_str(
+            r#"{"lyrics_defaults": 3, "lyrics_timeline_outside_cover": false, "lyrics_view_controls_position": "bottom", "lyrics_volume_slider": false}"#,
+        )
+        .unwrap();
+        let saved: Settings = serde_json::from_str(&changed.encode().unwrap()).unwrap();
+        assert!(!saved.lyrics_timeline_outside_cover);
+        assert_eq!(
+            saved.lyrics_view_controls_position,
+            ViewControlsPosition::Bottom
+        );
+        assert!(!saved.lyrics_volume_slider);
+        changed.reset_lyrics_to_defaults();
+        assert!(changed.lyrics_timeline_outside_cover);
+        assert_eq!(
+            changed.lyrics_view_controls_position,
+            ViewControlsPosition::Top
+        );
+        assert!(changed.lyrics_volume_slider);
     }
 
     /// The old join-words switch becomes the matching merge mode, and files
