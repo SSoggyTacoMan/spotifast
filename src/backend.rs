@@ -1146,6 +1146,9 @@ pub enum Event {
         uri: String,
         result: Result<Option<crate::lyrics::Lyrics>, String>,
         load: crate::lyrics::LyricsLoad,
+        /// The sources the lookup asked. An answer asked under sources since
+        /// changed is stale, even for the same song.
+        sources: crate::lyrics::sources::SourcePolicy,
     },
     /// The account's playlist tree, folders and all, and which of its
     /// playlists take songs from this account.
@@ -5110,6 +5113,7 @@ impl Worker {
                 uri: request.uri,
                 result,
                 load,
+                sources: request.sources,
             });
             waker.wake();
         });
