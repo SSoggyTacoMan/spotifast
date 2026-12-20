@@ -1130,6 +1130,8 @@ pub(crate) struct PlaylistChecks {
     /// The song the menu opened for.
     pub uri: String,
     pub liked: bool,
+    /// Whether the song was in Liked Songs when the menu opened.
+    liked_before: bool,
     /// The playlists known to hold the song when the menu opened.
     holding: std::collections::BTreeSet<String>,
     /// The playlists not read far enough to tell. Done never takes the song
@@ -1151,8 +1153,10 @@ pub(crate) enum Mark {
 }
 
 impl PlaylistChecks {
-    /// A liked song, with a check on each playlist known to hold it.
+    /// A saved song: a check on Liked Songs when it is liked, and on each
+    /// playlist known to hold it.
     pub(crate) fn new(app: &App, item: &PlayableItem) -> Self {
+        let liked = app.is_saved(item.uri()).unwrap_or(false);
         let mut holding = std::collections::BTreeSet::new();
         let mut unread = std::collections::BTreeSet::new();
         for (id, _) in app.editable_playlists() {
@@ -1168,7 +1172,8 @@ impl PlaylistChecks {
         }
         Self {
             uri: item.uri().to_string(),
-            liked: true,
+            liked,
+            liked_before: liked,
             chosen: holding.clone(),
             holding,
             unread,
@@ -1201,6 +1206,11 @@ impl PlaylistChecks {
                 }
             }
         }
+    }
+
+    /// Whether Done should save the song to or remove it from Liked Songs.
+    pub(crate) fn liked_changed(&self) -> bool {
+        self.liked != self.liked_before
     }
 
     pub(crate) fn mark(&self, id: &str) -> Mark {

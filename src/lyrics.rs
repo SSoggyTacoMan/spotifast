@@ -399,6 +399,59 @@ pub const SPOTIFY_SOURCE: &str = "spotify_lyrics";
 pub const LRCLIB_SOURCE: &str = "lrclib";
 pub const LOCAL_SOURCE: &str = "local";
 
+/// How one lookup's answer arrived, for the load stats under the credits.
+/// It lives only while the answer is on screen; cache files never hold it.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct LyricsLoad {
+    /// From the start of the lookup to its answer.
+    pub elapsed: Duration,
+    /// The answer was read from the disk cache instead of asked for.
+    pub from_cache: bool,
+    /// Its source could not be reached, so an older answer stood in.
+    pub stale: bool,
+}
+
+tokio::task_local! {
+    /// The answers the lookup running in this task read from the disk
+    /// cache, each with whether it was an outage's older answer.
+    static CACHE_READS: std::cell::RefCell<Vec<(Lyrics, bool)>>;
+}
+
+/// Records an answer read from the cache for [`timed`]. Outside a timed
+/// lookup it does nothing.
+fn note_cache_read(found: Option<&Lyrics>, stale: bool) {
+    if let Some(lyrics) = found {
+        let _ = CACHE_READS.try_with(|reads| reads.borrow_mut().push((lyrics.clone(), stale)));
+    }
+}
+
+/// Runs a lookup and says how its answer arrived: the time it took and
+/// whether the answer that won is one the cache supplied. Sources are asked
+/// concurrently and the cascade keeps the best answer, so the cache reads
+/// are matched against the answer itself, not counted.
+pub async fn timed<E>(
+    lookup: impl std::future::Future<Output = std::result::Result<Option<Lyrics>, E>>,
+) -> (std::result::Result<Option<Lyrics>, E>, LyricsLoad) {
+    let started = std::time::Instant::now();
+    let (result, reads) = CACHE_READS
+        .scope(std::cell::RefCell::new(Vec::new()), async {
+            let result = lookup.await;
+            (result, CACHE_READS.with(std::cell::RefCell::take))
+        })
+        .await;
+    let read = result
+        .as_ref()
+        .ok()
+        .and_then(Option::as_ref)
+        .and_then(|found| reads.iter().find(|(read, _)| read == found));
+    let load = LyricsLoad {
+        elapsed: started.elapsed(),
+        from_cache: read.is_some(),
+        stale: read.is_some_and(|(_, stale)| *stale),
+    };
+    (result, load)
+}
+
 /// The cached answer at `path`, while it is fresh.
 pub fn cached(path: &Path) -> Option<Option<Lyrics>> {
     let answer = read_cache(&path.to_path_buf())?;
@@ -458,7 +511,40 @@ pub fn store(path: &Path, found: &Option<Lyrics>) {
 /// A previously found transcription still helps during an outage. An old
 /// negative answer must never turn a failed request into "no lyrics".
 pub fn previously_found(path: &Path) -> Option<Lyrics> {
-    read_cache_contents(path).and_then(|cached| cached.found)
+    let found = read_cache_contents(path).and_then(|cached| cached.found);
+    note_cache_read(found.as_ref(), true);
+    found
+}
+
+/// Removes every answer cached for one song, misses included, so its next
+/// fetch asks each source again. `track_id` is the Spotify ID that
+/// Spotify's own answers, and Spicy Lyrics' from before, are filed under.
+/// Other songs' answers stay.
+pub fn forget(cache_dir: &Path, query: &Query, track_id: Option<&str>) {
+    // lrc.red files a query that carries an ISRC apart from the same names
+    // without one, and the ISRC may have arrived after the first lookup.
+    let without_isrc = Query {
+        isrc: None,
+        ..query.clone()
+    };
+    let mut names = vec![
+        cache_key(query),
+        source_key(amll::CACHE_PREFIX, query),
+        source_key(unison::CACHE_PREFIX, query),
+        source_key(netease::CACHE_PREFIX, query),
+        lrc_red::key(query),
+        lrc_red::key(&without_isrc),
+    ];
+    if let Some(id) = track_id {
+        names.extend([
+            format!("spotify-v2-{id}"),
+            format!("spotify-{id}"),
+            format!("spicy-{id}"),
+        ]);
+    }
+    for name in names {
+        let _ = std::fs::remove_file(cache_dir.join(format!("{name}.json")));
+    }
 }
 
 /// Fetches lyrics for `query`, using the disk cache when available.
@@ -1054,6 +1140,11 @@ struct Cached {
     found: Option<Lyrics>,
 }
 
+/// The name a source that files answers under `prefix` caches `query` as.
+pub(crate) fn source_key(prefix: &str, query: &Query) -> String {
+    format!("{prefix}-{}", cache_key(query))
+}
+
 pub(crate) fn cache_key(query: &Query) -> String {
     let digest = Sha1::digest(
         format!(
@@ -1071,7 +1162,9 @@ fn read_cache(path: &PathBuf) -> Option<Option<Lyrics>> {
         return None;
     }
     let cached = read_cache_contents(path)?;
-    (cached.version >= CACHE_VERSION).then_some(cached.found)
+    let found = (cached.version >= CACHE_VERSION).then_some(cached.found)?;
+    note_cache_read(found.as_ref(), false);
+    Some(found)
 }
 
 /// The answer saved at `path`, whatever its age or version.
@@ -1351,6 +1444,85 @@ mod tests {
         std::fs::remove_dir_all(root).unwrap();
     }
 
+    /// Reloading one song removes what every source cached for it, misses
+    /// included, and leaves other songs' answers alone.
+    #[test]
+    fn forgetting_a_song_removes_only_its_cached_answers() {
+        let root =
+            std::env::temp_dir().join(format!("spotifast-lyrics-forget-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        let song = |title: &str| Query {
+            title: title.into(),
+            isrc: Some("usabc2400001".into()),
+            ..outage_query()
+        };
+        let names = |query: &Query, id: &str| {
+            let key = cache_key(query);
+            vec![
+                format!("{key}.json"),
+                format!("amll-{key}.json"),
+                format!("unison-{key}.json"),
+                format!("netease-{key}.json"),
+                format!("lrc-red-{key}.json"),
+                format!("lrc-red-{key}-USABC2400001.json"),
+                format!("spotify-v2-{id}.json"),
+                format!("spotify-{id}.json"),
+                format!("spicy-{id}.json"),
+            ]
+        };
+        let line = from_text("[00:01.00] A test line");
+        let (reloaded, kept) = (song("Song"), song("Other song"));
+        std::fs::create_dir_all(&root).unwrap();
+        for name in names(&reloaded, "a").iter().chain(&names(&kept, "b")) {
+            let path = root.join(name);
+            if name.starts_with("spicy-") {
+                // The cache no longer writes Spicy Lyrics answers, but files
+                // from before that may still be on disk.
+                std::fs::write(&path, r#"{"found":null}"#).unwrap();
+                continue;
+            }
+            let found = if name.starts_with("netease-") {
+                None
+            } else {
+                line.clone()
+            };
+            store(&path, &found);
+        }
+
+        forget(&root, &reloaded, Some("a"));
+
+        for name in names(&reloaded, "a") {
+            assert!(!root.join(&name).exists(), "{name} is forgotten");
+        }
+        for name in names(&kept, "b") {
+            assert!(root.join(&name).exists(), "{name} stays");
+        }
+        std::fs::remove_dir_all(root).unwrap();
+    }
+
+    /// Once forgotten, a cached answer no longer stands in for the source.
+    #[tokio::test]
+    async fn a_forgotten_answer_is_asked_for_again() {
+        let root =
+            std::env::temp_dir().join(format!("spotifast-lyrics-refetch-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        let path = root.join(format!("{}.json", cache_key(&outage_query())));
+        store(&path, &from_text("Old words"));
+        assert!(cached(&path).is_some());
+
+        forget(&root, &outage_query(), None);
+
+        let (api, server) = lrclib(vec![answer(r#"{"plainLyrics":"New words"}"#)]).await;
+        let http = crate::http::plain_builder().no_proxy().build().unwrap();
+        let found = fetch_from(&http, &api, &root, &outage_query())
+            .await
+            .unwrap()
+            .unwrap();
+        assert_eq!(found.lines[0].text, "New words");
+        assert_eq!(server.await.unwrap(), ["/get"]);
+        std::fs::remove_dir_all(root).unwrap();
+    }
+
     /// An answer saved before the cache recorded every source and writer is
     /// asked for again, but still covers an outage until then.
     #[test]
@@ -1387,6 +1559,46 @@ mod tests {
             text.contains(&format!("\"version\":{CACHE_VERSION}")),
             "{text}"
         );
+        std::fs::remove_dir_all(root).unwrap();
+    }
+
+    #[tokio::test]
+    async fn a_timed_lookup_says_whether_the_cache_supplied_its_answer() {
+        let root =
+            std::env::temp_dir().join(format!("spotifast-lyrics-timed-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        std::fs::create_dir_all(&root).unwrap();
+        let stored = from_text("[00:01.00] From the cache").unwrap();
+        let asked = from_text("[00:01.00] From the network").unwrap();
+        let path = root.join("stored.json");
+        store(&path, &Some(stored.clone()));
+
+        let (result, load) = timed(async { Ok::<_, String>(cached(&path).flatten()) }).await;
+        assert_eq!(result.unwrap(), Some(stored.clone()));
+        assert!(load.from_cache && !load.stale);
+
+        // Read from the cache but beaten by another source's answer.
+        let (result, load) = timed(async {
+            let _ = cached(&path);
+            Ok::<_, String>(Some(asked.clone()))
+        })
+        .await;
+        assert_eq!(result.unwrap(), Some(asked));
+        assert!(!load.from_cache && !load.stale);
+
+        let (_, load) = timed(async { Ok::<_, String>(previously_found(&path)) }).await;
+        assert!(load.from_cache && load.stale, "an outage's older answer");
+
+        let (_, load) = timed(async { Ok::<_, String>(None) }).await;
+        assert_eq!(
+            load,
+            LyricsLoad {
+                elapsed: load.elapsed,
+                ..LyricsLoad::default()
+            }
+        );
+        // A cache read outside a timed lookup is not recorded anywhere.
+        assert!(cached(&path).is_some());
         std::fs::remove_dir_all(root).unwrap();
     }
 

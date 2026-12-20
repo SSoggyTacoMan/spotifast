@@ -502,6 +502,17 @@ struct Immersive {
     controls_until: f64,
 }
 
+/// How many recent cache reads the load stats line takes the fastest of.
+const CACHE_READS_KEPT: usize = 20;
+
+/// How the loaded lyrics arrived. Tied to the very answer, so any other
+/// lyrics put in its place show no line.
+struct LyricsLoaded {
+    lyrics: std::sync::Arc<crate::lyrics::Lyrics>,
+    elapsed: Duration,
+    from_cache: bool,
+}
+
 pub struct App {
     pub dirs: AppDirs,
     pub(crate) storage_usage: crate::storage::Usage,
@@ -623,6 +634,8 @@ pub struct App {
     pub custom_themes: theme::Catalog,
 
     pub auth: AuthStatus,
+    #[cfg(target_os = "macos")]
+    pub keychain_unavailable: bool,
     pub user: Option<User>,
     pub local_device_id: Option<String>,
     /// Ignore the previous local song until a Connect transfer reports its track.
@@ -828,6 +841,12 @@ pub struct App {
     playlist_holds_revisions: HashMap<String, u64>,
     /// Failed probes wait this long before the checklist asks again.
     playlist_holds_retry_at: HashMap<(String, String), Instant>,
+    /// What this app's own playlist edits made of a song, kept when the
+    /// edit lands so the save button's check does not fall back to unknown.
+    playlist_edit_holds: HashMap<(String, String), bool>,
+    /// The same for edits still on their way: kept once Spotify confirms
+    /// the write, dropped if it fails.
+    playlist_edit_pending: HashMap<(String, String), bool>,
     cover_request: u64,
     cover_uploads: HashMap<String, u64>,
     /// Successful uploads stay visible while Spotify propagates the new image.
@@ -883,6 +902,12 @@ pub struct App {
     /// `Loaded(None)` when no lyrics are available. Shared, so the views read
     /// the words without cloning them on every frame.
     pub lyrics: Loadable<Option<std::sync::Arc<crate::lyrics::Lyrics>>>,
+    /// How the lyrics above arrived, for the load stats under the credits.
+    lyrics_load: Option<LyricsLoaded>,
+    /// The last cache reads' times, newest last: the line shows the fastest,
+    /// as Spicy Lyrics does, since one read made while a song starts can
+    /// wait behind it.
+    lyrics_cache_reads: std::collections::VecDeque<Duration>,
     /// Whether the panel follows the current line. Manual scrolling disables
     /// it until Follow is used or the track changes.
     pub lyrics_following: bool,
@@ -1678,6 +1703,8 @@ impl App {
             theme_transition: fastframe_theme::Transition::default(),
             reveal_theme_changes: true,
             auth: AuthStatus::Starting,
+            #[cfg(target_os = "macos")]
+            keychain_unavailable: false,
             user: None,
             local_device_id: None,
             local_transfer_sequence: None,
@@ -1809,6 +1836,8 @@ impl App {
             playlist_holds_pending: HashMap::new(),
             playlist_holds_revisions: HashMap::new(),
             playlist_holds_retry_at: HashMap::new(),
+            playlist_edit_holds: HashMap::new(),
+            playlist_edit_pending: HashMap::new(),
             cover_request: 0,
             cover_uploads: HashMap::new(),
             uploaded_covers: Default::default(),
@@ -1837,6 +1866,8 @@ impl App {
             lyrics_retries: 0,
             lyrics_retry_at: None,
             lyrics: Loadable::NotLoaded,
+            lyrics_load: None,
+            lyrics_cache_reads: std::collections::VecDeque::new(),
             lyrics_following: true,
             lyrics_line_shown: None,
             show_devices: false,
@@ -2918,6 +2949,22 @@ impl App {
         }
     }
 
+    /// What a DJ voice clip is doing, for the views that stand in for its
+    /// lyrics: changing sets, paused, or speaking. None while no line plays.
+    pub fn dj_speech_status(&self) -> Option<String> {
+        if !self.dj().speaking {
+            return None;
+        }
+        let status = if self.dj_set_pending().is_some() {
+            gettext(self.locale, "Changing DJ set…")
+        } else if self.frame_now_playing() {
+            gettext(self.locale, "DJ speaking")
+        } else {
+            gettext(self.locale, "DJ paused")
+        };
+        Some(status.into_owned())
+    }
+
     /// Whether a DJ started now plays on this computer's built-in player,
     /// the only player here that can: Soloist loads the DJ as an empty
     /// playlist, and another device is Spotify's to start.
@@ -3791,6 +3838,8 @@ impl App {
                     self.cover_chosen(&id, request, result);
                 }
                 Event::Soloist(update) => self.on_soloist(update),
+                #[cfg(target_os = "macos")]
+                Event::KeychainUnavailable => self.keychain_unavailable = true,
                 Event::Auth(status) => self.handle_auth(status),
                 Event::Playback(status) => self.handle_playback(status),
                 Event::NetworkStatus(reachable) => {
@@ -3913,12 +3962,13 @@ impl App {
                     }
                     Err(error) => log::warn!("rootlist unavailable: {error}"),
                 },
-                Event::Lyrics { uri, result } => {
+                Event::Lyrics { uri, result, load } => {
                     if self.lyrics_uri.as_deref() == Some(uri.as_str()) {
                         self.lyrics = match result {
                             Ok(found) => Loadable::Loaded(found.map(std::sync::Arc::new)),
                             Err(error) => self.lyrics_failed(error, Instant::now()),
                         };
+                        self.note_lyrics_load(load);
                     }
                 }
                 Event::PlaylistCache {
@@ -4667,6 +4717,8 @@ impl App {
         self.playlist_holds_pending.clear();
         self.playlist_holds_revisions.clear();
         self.playlist_holds_retry_at.clear();
+        self.playlist_edit_holds.clear();
+        self.playlist_edit_pending.clear();
         if matches!(self.dialog, Some(Dialog::ConfirmPlaylistDuplicates { .. })) {
             self.dialog = None;
         }
@@ -5430,6 +5482,45 @@ impl App {
         }
     }
 
+    /// Remembers how the lyrics just shown arrived. A cache hit is shown
+    /// as the fastest of the last `CACHE_READS_KEPT` reads.
+    pub(crate) fn note_lyrics_load(&mut self, load: crate::lyrics::LyricsLoad) {
+        let Loadable::Loaded(Some(lyrics)) = &self.lyrics else {
+            self.lyrics_load = None;
+            return;
+        };
+        let mut elapsed = load.elapsed;
+        if load.from_cache {
+            if self.lyrics_cache_reads.len() == CACHE_READS_KEPT {
+                self.lyrics_cache_reads.pop_front();
+            }
+            self.lyrics_cache_reads.push_back(load.elapsed);
+            elapsed = self
+                .lyrics_cache_reads
+                .iter()
+                .copied()
+                .min()
+                .unwrap_or(load.elapsed);
+        }
+        self.lyrics_load = Some(LyricsLoaded {
+            lyrics: std::sync::Arc::clone(lyrics),
+            elapsed,
+            from_cache: load.from_cache,
+        });
+    }
+
+    /// How `lyrics` arrived, while they are still the ones loaded: the time
+    /// to show, and whether the cache supplied them.
+    pub fn lyrics_load_of(
+        &self,
+        lyrics: &std::sync::Arc<crate::lyrics::Lyrics>,
+    ) -> Option<(Duration, bool)> {
+        self.lyrics_load
+            .as_ref()
+            .filter(|load| std::sync::Arc::ptr_eq(&load.lyrics, lyrics))
+            .map(|load| (load.elapsed, load.from_cache))
+    }
+
     /// LRCLIB's outages come in short bursts, so a failure stays "looking"
     /// and is asked again a few times before it is shown.
     fn lyrics_failed(
@@ -5458,9 +5549,33 @@ impl App {
     /// Asks for the playing track's lyrics unless they are here or on the
     /// way. Podcasts have no lyrics to ask for.
     pub fn request_lyrics(&mut self) {
+        self.ask_for_lyrics(false);
+    }
+
+    /// Asks every source again for the playing song's lyrics, past what is
+    /// cached for it. Lyrics that are not here are asked for as by
+    /// [`Self::request_lyrics`].
+    fn reload_lyrics(&mut self) {
+        self.lyrics_retries = 0;
+        let playing = self.now_playing().map(|now| now.uri);
+        let loaded = matches!(self.lyrics, Loadable::Loaded(_))
+            && playing.is_some()
+            && self.lyrics_uri == playing;
+        if loaded {
+            self.lyrics = Loadable::NotLoaded;
+        }
+        self.ask_for_lyrics(loaded);
+    }
+
+    fn ask_for_lyrics(&mut self, reload: bool) {
         let Some(now) = self.now_playing() else {
             return;
         };
+        // The "DJ speaking" card stands in for a song the DJ has not played
+        // yet; there is nothing to look up (ROADMAP 8.4).
+        if now.uri == crate::dj::DJ_CONTEXT_URI {
+            return;
+        }
         if self.lyrics_uri.as_deref() == Some(now.uri.as_str())
             && !matches!(self.lyrics, Loadable::NotLoaded | Loadable::Failed(_))
         {
@@ -5498,6 +5613,7 @@ impl App {
                 isrc,
             },
             local_file,
+            reload,
         })));
     }
 
@@ -10344,6 +10460,9 @@ impl App {
                         if let Some(Dialog::CreatePlaylist { add_uris, .. }) = self.dialog.take()
                             && !add_uris.is_empty()
                         {
+                            for uri in &add_uris {
+                                self.note_playlist_hold(&playlist.id, uri, true);
+                            }
                             self.backend.api(ApiRequest::AddToPlaylist {
                                 playlist_id: playlist.id.clone(),
                                 playlist_name: playlist.name.clone(),
@@ -10514,6 +10633,26 @@ impl App {
                 self.playlist_holds_retry_at
                     .retain(|(playlist, _), _| *playlist != id);
                 *self.playlist_holds_revisions.entry(id.clone()).or_default() += 1;
+                // What this app's own edits made of a song still holds once
+                // Spotify confirms them. A failed write drops only what it
+                // was changing; earlier confirmed edits stay.
+                let pending: Vec<((String, String), bool)> = self
+                    .playlist_edit_pending
+                    .iter()
+                    .filter(|((playlist, _), _)| *playlist == id)
+                    .map(|(key, holds)| (key.clone(), *holds))
+                    .collect();
+                for (key, holds) in pending {
+                    self.playlist_edit_pending.remove(&key);
+                    if result.is_ok() {
+                        self.playlist_edit_holds.insert(key, holds);
+                    }
+                }
+                for (key, holds) in &self.playlist_edit_holds {
+                    if key.0 == id {
+                        self.playlist_holds.insert(key.clone(), *holds);
+                    }
+                }
                 self.playlist_busy = false;
                 if let Some(page) = self.playlist_pages.get_mut(&id) {
                     page.pending_writes = page.pending_writes.saturating_sub(1);
@@ -13654,12 +13793,85 @@ impl App {
     /// Whether playlist `id` holds `item`: from its loaded rows, or from
     /// what Spotify answered the playlist checklist. None while unknown.
     pub(crate) fn playlist_holds(&self, id: &str, item: &PlayableItem) -> Option<bool> {
-        if let Some(found) = self.local_playlist_duplicates(id, std::slice::from_ref(item)) {
-            return Some(!found.is_empty());
+        self.playlist_holds_uri(id, item.uri())
+    }
+
+    /// Whether any playlist the account can add to is known to hold `uri`:
+    /// from its loaded rows, the checklist's answers or an edit made here.
+    /// Playlists never read or asked about do not count.
+    pub(crate) fn in_own_playlist(&self, uri: &str) -> bool {
+        if self.user_id().is_none() {
+            return false;
         }
-        self.playlist_holds
-            .get(&(id.to_string(), item.uri().to_string()))
-            .copied()
+        let Some(playlists) = self.library.playlists.get() else {
+            return false;
+        };
+        // Drawn every frame: the answers are read once, without building
+        // a key per playlist.
+        let answered: HashSet<&str> = self
+            .playlist_holds
+            .iter()
+            .filter(|((_, song), holds)| **holds && song == uri)
+            .map(|((playlist, _), _)| playlist.as_str())
+            .collect();
+        playlists
+            .iter()
+            .filter(|playlist| self.can_edit_playlist(playlist))
+            .any(|playlist| {
+                self.loaded_rows_hold(&playlist.id, uri)
+                    .unwrap_or_else(|| answered.contains(playlist.id.as_str()))
+            })
+    }
+
+    /// `playlist_holds` for a URI.
+    fn playlist_holds_uri(&self, id: &str, uri: &str) -> Option<bool> {
+        self.loaded_rows_hold(id, uri).or_else(|| {
+            self.playlist_holds
+                .get(&(id.to_string(), uri.to_string()))
+                .copied()
+        })
+    }
+
+    /// What playlist `id`'s loaded rows say of `uri`: a found row is
+    /// definitive even in a partial playlist, a missing one only when every
+    /// row is loaded.
+    fn loaded_rows_hold(&self, id: &str, uri: &str) -> Option<bool> {
+        let page = self.playlist_pages.get(id)?;
+        let found = page.local_additions.contains(uri)
+            || page
+                .items
+                .items
+                .iter()
+                .filter_map(PlaylistItem::playable)
+                .any(|item| item.uri() == uri);
+        (found || page.items.is_complete()).then_some(found)
+    }
+
+    /// Records what an edit made here does to `uri` in playlist `id`, held
+    /// until Spotify confirms or refuses the write. A probe still out reads
+    /// from before it, so its answer is dropped.
+    fn note_playlist_hold(&mut self, id: &str, uri: &str, holds: bool) {
+        let key = (id.to_string(), uri.to_string());
+        self.playlist_holds_retry_at.remove(&key);
+        self.playlist_holds.insert(key.clone(), holds);
+        self.playlist_edit_pending.insert(key, holds);
+        *self
+            .playlist_holds_revisions
+            .entry(id.to_string())
+            .or_default() += 1;
+    }
+
+    /// Forgets what this app knew of `uri` in playlist `id`, so its loaded
+    /// rows or a fresh probe tell again.
+    fn forget_playlist_hold(&mut self, id: &str, uri: &str) {
+        let key = (id.to_string(), uri.to_string());
+        self.playlist_holds.remove(&key);
+        self.playlist_edit_pending.remove(&key);
+        self.playlist_edit_holds.remove(&key);
+        *self
+            .playlist_holds_revisions
+            .entry(id.to_string())
+            .or_default() += 1;
     }
 
     /// Asks Spotify whether each playlist in `ids` holds `item`, once per
@@ -13897,6 +14109,20 @@ impl App {
     /// open, such as an earlier question or New playlist, is finished first;
     /// this one follows it.
     fn confirm_duplicates(&mut self, prompt: Dialog) {
+        // The songs found there are there whatever the answer; the rest are
+        // recorded only if the add goes ahead.
+        if let Dialog::ConfirmPlaylistDuplicates {
+            playlist_id,
+            duplicate_uris,
+            ..
+        } = &prompt
+        {
+            for uri in duplicate_uris {
+                let key = (playlist_id.clone(), uri.clone());
+                self.playlist_holds.insert(key.clone(), true);
+                self.playlist_edit_holds.insert(key, true);
+            }
+        }
         if self.dialog.is_some() {
             self.duplicate_prompts.push_back(prompt);
         } else {
@@ -13919,6 +14145,8 @@ impl App {
             if let PlayableItem::Track(track) = item {
                 self.remember_track_recording(track);
             }
+            // The save button turns to its check as the write starts.
+            self.note_playlist_hold(&playlist_id, item.uri(), true);
         }
 
         self.prepare_playlist_mutation(&playlist_id);
@@ -14813,20 +15041,10 @@ impl App {
                 let item = *item;
                 let uris = vec![item.uri().to_string()];
                 for playlist_id in &remove {
-                    self.playlist_holds
-                        .insert((playlist_id.clone(), item.uri().to_string()), false);
-                    *self
-                        .playlist_holds_revisions
-                        .entry(playlist_id.clone())
-                        .or_default() += 1;
+                    self.note_playlist_hold(playlist_id, item.uri(), false);
                 }
                 for (playlist_id, _) in &add {
-                    self.playlist_holds
-                        .insert((playlist_id.clone(), item.uri().to_string()), true);
-                    *self
-                        .playlist_holds_revisions
-                        .entry(playlist_id.clone())
-                        .or_default() += 1;
+                    self.note_playlist_hold(playlist_id, item.uri(), true);
                 }
                 for playlist_id in remove {
                     let removal = Action::RemoveFromPlaylist {
@@ -14846,8 +15064,16 @@ impl App {
                 positions,
             } => {
                 if let Some(rows) = self.repeated_rows_to_remove(&playlist_id, &uris, &positions) {
+                    // Only some copies may go, so the rows left tell.
+                    for uri in &uris {
+                        self.forget_playlist_hold(&playlist_id, uri);
+                    }
                     self.remove_playlist_rows(playlist_id, rows);
                     return;
+                }
+                // Removed by URI, every copy goes.
+                for uri in &uris {
+                    self.note_playlist_hold(&playlist_id, uri, false);
                 }
                 let snapshot_id = self
                     .playlist_pages
@@ -15388,6 +15614,7 @@ impl App {
                 self.lyrics_retries = 0;
                 self.request_lyrics();
             }
+            Action::ReloadLyrics => self.reload_lyrics(),
             Action::ToggleDevicesPopup => {
                 self.show_devices = !self.show_devices;
                 if self.show_devices {
@@ -18201,6 +18428,18 @@ mod tests {
         let held = app.now_playing_live().expect("a DJ card");
         assert_eq!(held.title, "DJ speaking");
         assert_eq!(held.uri, DJ_CONTEXT_URI);
+        // and nothing is looked up for the card, which is no song
+        app.request_lyrics();
+        assert_eq!(app.lyrics_uri, None);
+        assert!(matches!(app.lyrics, Loadable::NotLoaded));
+        assert_eq!(
+            app.dj_speech_status().as_deref(),
+            Some("DJ speaking"),
+            "a playing line speaks"
+        );
+        app.remote.as_mut().expect("a snapshot").state.is_playing = false;
+        assert_eq!(app.dj_speech_status().as_deref(), Some("DJ paused"));
+        app.remote.as_mut().expect("a snapshot").state.is_playing = true;
         // and the queue says it plays from the DJ, linking to no empty page
         let from = app.playing_from().expect("the DJ context");
         assert_eq!((from.name.as_str(), from.page), ("DJ", None));
@@ -19976,6 +20215,50 @@ mod tests {
         app.backend.shutdown();
     }
 
+    /// The load stats line belongs to the answer it measured: a cache hit
+    /// shows the fastest of the recent reads, a network answer its own time,
+    /// and other lyrics put in their place show none.
+    #[test]
+    fn lyrics_load_stats_follow_their_answer() {
+        let mut app = headless_app();
+        let uri = "spotify:track:load";
+        let answer = |app: &mut App, text: &str, millis: u64, from_cache: bool| {
+            app.lyrics_uri = Some(uri.into());
+            app.handle_backend_events(vec![Event::Lyrics {
+                uri: uri.into(),
+                result: Ok(crate::lyrics::from_text(text)),
+                load: crate::lyrics::LyricsLoad {
+                    elapsed: Duration::from_millis(millis),
+                    from_cache,
+                    stale: false,
+                },
+            }]);
+            let Loadable::Loaded(Some(lyrics)) = &app.lyrics else {
+                panic!("the answer is loaded");
+            };
+            let lyrics = lyrics.clone();
+            app.lyrics_load_of(&lyrics)
+        };
+        assert_eq!(
+            answer(&mut app, "First", 9, true),
+            Some((Duration::from_millis(9), true))
+        );
+        assert_eq!(
+            answer(&mut app, "Second", 40, true),
+            Some((Duration::from_millis(9), true)),
+            "the fastest recent cache read"
+        );
+        assert_eq!(
+            answer(&mut app, "Third", 342, false),
+            Some((Duration::from_millis(342), false)),
+            "a request shows its own time"
+        );
+        let other = std::sync::Arc::new(crate::lyrics::from_text("Other").unwrap());
+        app.lyrics = Loadable::Loaded(Some(other.clone()));
+        assert_eq!(app.lyrics_load_of(&other), None);
+        app.backend.shutdown();
+    }
+
     /// Spicy's Show Queue When a Song Has No Lyrics: full screen opens Up
     /// Next for a song whose lyrics came back empty, keeps it through the
     /// next song's load, respects the person switching back, and closes
@@ -20093,6 +20376,45 @@ mod tests {
         app.request_lyrics();
         assert!(app.lyrics_retry_at.is_none(), "the next song starts clean");
         assert_eq!(app.lyrics_retries, 0);
+        app.backend.shutdown();
+    }
+
+    /// Reload lyrics asks every source again for words already shown,
+    /// past their cache. Try again leaves them, and with nothing shown
+    /// Reload lyrics retries as Try again does.
+    #[test]
+    fn reload_lyrics_asks_again_past_the_cache() {
+        let mut app = headless_app();
+        let ctx = egui::Context::default();
+        let playing = || vec![("spotify:track:a".to_string(), false)];
+        app.local.track = Some(crate::player::LocalTrack {
+            uri: "spotify:track:a".into(),
+            ..Default::default()
+        });
+        app.local.playback = Playback::Playing;
+        app.backend.take_lyrics_requests();
+        app.request_lyrics();
+        assert_eq!(app.backend.take_lyrics_requests(), playing());
+
+        app.lyrics = Loadable::Loaded(Some(std::sync::Arc::new(crate::lyrics::Lyrics::default())));
+        app.apply(Action::RetryLyrics, &ctx);
+        assert!(app.lyrics.get().is_some(), "Try again keeps shown words");
+        assert!(app.backend.take_lyrics_requests().is_empty());
+
+        app.lyrics_retries = 2;
+        app.apply(Action::ReloadLyrics, &ctx);
+        assert!(matches!(app.lyrics, Loadable::Loading));
+        assert_eq!(app.lyrics_retries, 0);
+        assert_eq!(
+            app.backend.take_lyrics_requests(),
+            vec![("spotify:track:a".to_string(), true)],
+            "the request forgets the cache"
+        );
+
+        app.lyrics = Loadable::Failed("503".into());
+        app.apply(Action::ReloadLyrics, &ctx);
+        assert!(matches!(app.lyrics, Loadable::Loading));
+        assert_eq!(app.backend.take_lyrics_requests(), playing(), "a retry");
         app.backend.shutdown();
     }
 
@@ -35477,8 +35799,228 @@ mod tests {
         assert!(app.playlist_holds.is_empty());
         assert!(app.playlist_holds_pending.is_empty());
         assert!(app.playlist_holds_retry_at.is_empty());
+        assert!(app.playlist_edit_holds.is_empty());
+        assert!(app.playlist_edit_pending.is_empty());
         app.look_up_playlist_holds(&["mix".to_string()], &item);
         assert_eq!(app.backend.take_playlist_add_requests().len(), 1);
+    }
+
+    /// An app with one playlist the account owns, "mix", and one it
+    /// follows but may not edit, "theirs".
+    fn app_with_own_and_followed_playlists() -> App {
+        let mut app = headless_app();
+        app.backend.set_offline(true);
+        app.user = Some(User {
+            id: "alice".into(),
+            ..Default::default()
+        });
+        let make = |id: &str, owner: &str| Playlist {
+            id: id.into(),
+            uri: format!("spotify:playlist:{id}"),
+            name: id.into(),
+            owner: crate::api::models::Owner {
+                id: Some(owner.into()),
+                ..Default::default()
+            },
+            ..Default::default()
+        };
+        app.library.playlists = Loadable::Loaded(vec![make("mix", "alice"), make("theirs", "bob")]);
+        app
+    }
+
+    /// The save button's check counts a song in any playlist the account
+    /// can add to, known from its loaded rows or the checklist's answers,
+    /// and not one in a playlist it only follows.
+    #[test]
+    fn a_song_in_an_own_playlist_counts_as_saved() {
+        let mut app = app_with_own_and_followed_playlists();
+        let uri = "spotify:track:new";
+        assert!(!app.in_own_playlist(uri), "nothing known yet");
+
+        app.playlist_holds
+            .insert(("theirs".into(), uri.into()), true);
+        assert!(
+            !app.in_own_playlist(uri),
+            "a followed playlist does not count"
+        );
+
+        app.playlist_holds.insert(("mix".into(), uri.into()), true);
+        assert!(app.in_own_playlist(uri), "the checklist's answer counts");
+        app.playlist_holds.clear();
+
+        app.playlist_pages.insert(
+            "mix".into(),
+            PlaylistPage {
+                items: PagedList {
+                    items: vec![cached_playlist_row(uri)],
+                    loaded_once: true,
+                    next_offset: None,
+                    ..Default::default()
+                },
+                ..PlaylistPage::default()
+            },
+        );
+        assert!(app.in_own_playlist(uri), "a loaded row counts");
+        assert!(!app.in_own_playlist("spotify:track:other"));
+
+        let ctx = egui::Context::default();
+        app.apply(
+            Action::RemoveFromPlaylist {
+                playlist_id: "mix".into(),
+                uris: vec![uri.into()],
+                positions: Vec::new(),
+            },
+            &ctx,
+        );
+        assert!(!app.in_own_playlist(uri), "removed, no copy remains");
+    }
+
+    /// Adding a song from here turns the save button to its check at once,
+    /// Spotify's confirmation keeps it, and taking it out turns it back.
+    #[test]
+    fn playlist_edits_flip_the_save_check_at_once_and_keep_it() {
+        let mut app = app_with_own_and_followed_playlists();
+        let ctx = egui::Context::default();
+        let item = cached_playlist_row("spotify:track:new")
+            .playable()
+            .unwrap()
+            .clone();
+        let uri = item.uri().to_string();
+        let changed = |result| ApiResponse::PlaylistItemsChanged {
+            id: "mix".into(),
+            message: String::new(),
+            result,
+        };
+
+        app.apply(
+            Action::UpdatePlaylists {
+                item: Box::new(item.clone()),
+                add: vec![("mix".into(), "mix".into())],
+                remove: Vec::new(),
+            },
+            &ctx,
+        );
+        assert!(app.in_own_playlist(&uri), "added: the check shows at once");
+        app.handle_api(changed(Ok(None)));
+        assert!(app.in_own_playlist(&uri), "Spotify's confirmation keeps it");
+
+        app.apply(
+            Action::UpdatePlaylists {
+                item: Box::new(item.clone()),
+                add: Vec::new(),
+                remove: vec!["mix".into()],
+            },
+            &ctx,
+        );
+        assert!(!app.in_own_playlist(&uri), "removed: the plus is back");
+        app.handle_api(changed(Ok(None)));
+        assert!(!app.in_own_playlist(&uri));
+
+        app.apply(
+            Action::UpdatePlaylists {
+                item: Box::new(item),
+                add: vec![("mix".into(), "mix".into())],
+                remove: Vec::new(),
+            },
+            &ctx,
+        );
+        app.handle_api(changed(Err(crate::api::ApiError::Network(
+            "offline".into(),
+        ))));
+        assert!(
+            !app.in_own_playlist(&uri),
+            "a failed add is not counted as saved"
+        );
+    }
+
+    /// A failed write takes back only its own song: an earlier add that
+    /// Spotify confirmed keeps its check.
+    #[test]
+    fn a_failed_playlist_write_keeps_earlier_confirmed_adds() {
+        let mut app = app_with_own_and_followed_playlists();
+        let ctx = egui::Context::default();
+        let song = |uri: &str| cached_playlist_row(uri).playable().unwrap().clone();
+        let changed = |result| ApiResponse::PlaylistItemsChanged {
+            id: "mix".into(),
+            message: String::new(),
+            result,
+        };
+        let add = |item: PlayableItem| Action::UpdatePlaylists {
+            item: Box::new(item),
+            add: vec![("mix".into(), "mix".into())],
+            remove: Vec::new(),
+        };
+        app.apply(add(song("spotify:track:a")), &ctx);
+        app.handle_api(ApiResponse::PlaylistDuplicatesChecked {
+            playlist_id: "mix".into(),
+            playlist_name: "mix".into(),
+            items: vec![song("spotify:track:a")],
+            position: None,
+            probe: false,
+            result: Ok(Vec::new()),
+        });
+        app.handle_api(changed(Ok(None)));
+        app.apply(add(song("spotify:track:b")), &ctx);
+        app.handle_api(ApiResponse::PlaylistDuplicatesChecked {
+            playlist_id: "mix".into(),
+            playlist_name: "mix".into(),
+            items: vec![song("spotify:track:b")],
+            position: None,
+            probe: false,
+            result: Ok(Vec::new()),
+        });
+        assert!(
+            app.in_own_playlist("spotify:track:b"),
+            "shown as the write starts"
+        );
+        app.handle_api(changed(Err(crate::api::ApiError::Network(
+            "offline".into(),
+        ))));
+        assert!(
+            app.in_own_playlist("spotify:track:a"),
+            "the confirmed add stays"
+        );
+        assert!(
+            !app.in_own_playlist("spotify:track:b"),
+            "the failed add goes"
+        );
+    }
+
+    /// Songs found already there are recorded at once; the others only if
+    /// the add goes ahead, so cancelling the question leaves them unmarked.
+    #[test]
+    fn cancelling_the_duplicate_question_records_only_the_duplicates() {
+        let mut app = app_with_own_and_followed_playlists();
+        let ctx = egui::Context::default();
+        let song = |uri: &str| cached_playlist_row(uri).playable().unwrap().clone();
+        let items = vec![song("spotify:track:a"), song("spotify:track:b")];
+        app.apply(
+            Action::AddToPlaylist {
+                playlist_id: "mix".into(),
+                playlist_name: "mix".into(),
+                items: items.clone(),
+            },
+            &ctx,
+        );
+        assert!(
+            !app.in_own_playlist("spotify:track:b"),
+            "not before the check"
+        );
+        app.handle_api(ApiResponse::PlaylistDuplicatesChecked {
+            playlist_id: "mix".into(),
+            playlist_name: "mix".into(),
+            items,
+            position: None,
+            probe: false,
+            result: Ok(vec!["spotify:track:a".into()]),
+        });
+        assert!(matches!(
+            app.dialog,
+            Some(Dialog::ConfirmPlaylistDuplicates { .. })
+        ));
+        app.apply(Action::CloseDialog, &ctx);
+        assert!(app.in_own_playlist("spotify:track:a"), "already there");
+        assert!(!app.in_own_playlist("spotify:track:b"), "never added");
     }
 
     #[test]

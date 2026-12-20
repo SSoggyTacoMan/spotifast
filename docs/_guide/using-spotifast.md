@@ -867,8 +867,8 @@ use your own Client ID, authorize it again in Settings as well.
 
 The **Now playing** panel opens beside the page when Spotifast starts. Choose
 the cover in the player bar to open or close it: what the song is playing
-from, the cover, the song, the plus that saves it to Liked Songs (a saved song
-shows a green check that opens your playlists), and Spicy Lyrics' frosted
+from, the cover, the song, the plus that saves it to Liked Songs (a song in Liked Songs
+or in one of your playlists shows a green check that opens your playlists), and Spicy Lyrics' frosted
 lyrics card underneath over Kawarp, with the line being sung about a quarter
 of the way down. The song's title opens its album and each artist opens their
 page. The card's first button opens the Lyrics view, and its gear holds the
@@ -923,9 +923,16 @@ NetEase Cloud Music can each answer with word timing, line timing or plain
 words. Word timing wins over line timing, with ties settled in the order
 listed. Spotify and LRCLIB can supply missing line timing. Cached answers from
 these sources can remain available during temporary outages.
+**Reload lyrics**, in the More menu at the top of the Now playing panel,
+removes the playing song's cached answers and asks every source again.
 When a remote source answers, the end of the panel credits the provider and,
 where the source names them, the people who uploaded or made the sync, along
-with the song's writers.
+with the song's writers. Under them, as in Spicy Lyrics, a line says how long
+the lyrics took to load, such as `Loaded in 342ms`, and adds `from cache` when
+Spotifast already had them on disk. For a cached answer it shows the fastest
+of the last 20 cache reads in this session, since one read made while a song
+starts can wait behind it. Turn it off with **Load stats**, under Credits in
+the lyrics settings.
 
 The Lyrics view can sit over Kawarp, Spicy's moving background that blurs and
 warps the cover in time with the music, or over the artist's image, a still
