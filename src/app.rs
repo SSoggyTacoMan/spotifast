@@ -8669,6 +8669,12 @@ impl App {
         if !self.is_connected() {
             return;
         }
+        // While Spotify has paused requests the read would only fail; the
+        // last state stays, and local playback reports its own.
+        if self.backend.activity().quota_paused() {
+            self.remote_polled_at = Instant::now();
+            return;
+        }
         // This read covers every push received before it starts. A push
         // arriving while it is pending remains for a follow-up.
         self.remote_pushed_at = None;
