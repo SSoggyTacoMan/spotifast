@@ -111,7 +111,7 @@ Get-FileHash "$HOME\Downloads\spotifast-v{{ v }}-*-pc-windows-msvc*"
 If Windows Security flags a download, open **Windows Security → Virus &
 threat protection → Protection history** and note the threat name. Include it,
 and the file's hash, when you
-[report the problem](https://github.com/crmne/spotifast/issues/new?template=bug.yml).
+[report the problem](https://github.com/SSoggyTacoMan/spotifast/issues/new?template=bug.yml).
 To ask Microsoft to review the file, send it through
 [Submit a file for malware analysis](https://www.microsoft.com/en-us/wdsi/filesubmission)
 as incorrectly detected.
