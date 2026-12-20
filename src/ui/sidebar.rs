@@ -614,6 +614,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
             super::CARD_RADIUS,
             palette.panel,
         ));
+        capture_rail_switch(ui, app, open_inner);
         if settled_rail {
             rail_contents(app, ui);
         } else if settled_open {
@@ -629,6 +630,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
     if settled_open || settled_rail {
         ui.data_mut(|data| {
             data.remove_temp::<bool>(egui::Id::unique("sidebar-fold-scroll-armed"));
+            data.remove_temp::<f32>(egui::Id::unique("sidebar-fold-applied"));
         });
     }
 }
@@ -1023,8 +1025,16 @@ fn fold_contents(app: &mut App, ui: &mut egui::Ui, fold: f32, open_width: f32) {
     let mut fold_area = egui::ScrollArea::vertical()
         .id_salt("sidebar-fold")
         .auto_shrink([false, false]);
-    if let Some(scroll) = fold_scroll(ui) {
+    if let Some(mut scroll) = fold_scroll(ui) {
+        if let Some(applied) = last_fold_offset(ui) {
+            let actual = scroll_offset(ui, "sidebar-fold");
+            if (actual - applied).abs() > 1.0 {
+                scroll = anchor_from_fold_offset(actual, &items, fold, open_row, grid, pitch);
+                remember_fold_scroll(ui, scroll.clone());
+            }
+        }
         let offset = fold_anchor_offset(&scroll, &items, fold, open_row, grid, pitch);
+        remember_fold_offset(ui, offset);
         fold_area = fold_area.vertical_scroll_offset(offset);
     }
     let output = fold_area.show(ui, |ui| {
@@ -1067,15 +1077,18 @@ fn fold_contents(app: &mut App, ui: &mut egui::Ui, fold: f32, open_width: f32) {
             if cover.width() < 1.0 || opacity <= 0.01 || !ui.is_rect_visible(cover.expand(4.0)) {
                 continue;
             }
-            ui.scope(|ui| {
-                ui.multiply_opacity(opacity);
-                let image = if start.grid && fold < 0.5 {
-                    item.grid_image.as_deref().or(item.image.as_deref())
-                } else {
-                    item.image.as_deref()
-                };
-                paint_library_cover(app, ui, item, image, cover);
-            });
+            let mut painter = ui.new_child(
+                egui::UiBuilder::new()
+                    .max_rect(cover)
+                    .layout(Layout::top_down(Align::Min)),
+            );
+            painter.multiply_opacity(opacity);
+            let image = if start.grid && fold < 0.5 {
+                item.grid_image.as_deref().or(item.image.as_deref())
+            } else {
+                item.image.as_deref()
+            };
+            paint_library_cover(app, &painter, item, image, cover);
             if let Some(index) = item.open_index
                 && fold < 0.85
             {
@@ -1105,6 +1118,83 @@ fn fold_contents(app: &mut App, ui: &mut egui::Ui, fold: f32, open_width: f32) {
         }
     });
     remember_view_offset(ui, "sidebar-fold", output.state.clamped_offset().y);
+}
+
+fn capture_rail_switch(ui: &egui::Ui, app: &mut App, open_width: f32) {
+    let id = egui::Id::unique("sidebar-rail-was");
+    let rail = app.settings.sidebar_rail;
+    let previous = ui.data(|data| data.get_temp::<bool>(id));
+    ui.data_mut(|data| data.insert_temp(id, rail));
+    if previous.is_some_and(|was| was != rail) {
+        let start = fold_start(ui, app);
+        let shelf = collect_library(app, current_library_filter(ui));
+        let rail_entries = rail_entries(app);
+        capture_fold_scroll(ui, app, &start, open_width, &shelf.entries, &rail_entries);
+    }
+}
+
+fn last_fold_offset(ui: &egui::Ui) -> Option<f32> {
+    ui.data(|data| data.get_temp::<f32>(egui::Id::unique("sidebar-fold-applied")))
+}
+
+fn remember_fold_offset(ui: &egui::Ui, offset: f32) {
+    ui.data_mut(|data| data.insert_temp(egui::Id::unique("sidebar-fold-applied"), offset));
+}
+
+fn fold_item_top(
+    item: &FoldItem,
+    fold: f32,
+    open_row: f32,
+    grid: Option<GridLayout>,
+    pitch: f32,
+) -> Option<f32> {
+    let open_top = item
+        .open_index
+        .map(|index| open_entry_top(index, open_row, grid));
+    let rail_top = item.rail_index.map(|index| index as f32 * pitch);
+    match (open_top, rail_top) {
+        (Some(open), Some(rail)) => Some(lerp(open, rail, fold)),
+        (Some(open), None) => Some(open),
+        (None, Some(rail)) => Some(rail),
+        (None, None) => None,
+    }
+}
+
+fn anchor_from_fold_offset(
+    offset: f32,
+    items: &[FoldItem],
+    fold: f32,
+    open_row: f32,
+    grid: Option<GridLayout>,
+    pitch: f32,
+) -> FoldScroll {
+    let mut visible: Vec<_> = items
+        .iter()
+        .filter_map(|item| fold_item_top(item, fold, open_row, grid, pitch).map(|top| (item, top)))
+        .collect();
+    visible.sort_by(|left, right| left.1.total_cmp(&right.1));
+    let first = visible
+        .iter()
+        .position(|(_, top)| *top + 1.0 >= offset)
+        .unwrap_or(0);
+    let anchor = visible
+        .iter()
+        .skip(first)
+        .find(|(item, _)| item.open_index.is_some() && item.rail_index.is_some())
+        .or_else(|| visible.get(first));
+    if let Some((item, top)) = anchor {
+        FoldScroll {
+            page: Some(item.page.clone()),
+            viewport_y: *top - offset,
+            fallback: offset,
+        }
+    } else {
+        FoldScroll {
+            page: None,
+            viewport_y: 0.0,
+            fallback: offset,
+        }
+    }
 }
 
 fn capture_fold_scroll(
@@ -1223,7 +1313,7 @@ fn fold_items(shelf: &[Entry], rail: &[RailEntry]) -> Vec<FoldItem> {
     for (index, entry) in shelf.iter().enumerate() {
         let rail_index = rail.iter().position(|rail| rail.page == entry.page);
         items.push(FoldItem {
-            key: format!("open-{}", entry.ordering_key()),
+            key: format!("open-{index}-{}", entry.ordering_key()),
             page: entry.page.clone(),
             name: entry.name.clone(),
             image: entry.image.clone(),

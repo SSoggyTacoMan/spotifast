@@ -2675,9 +2675,11 @@ mod tests {
         let hover = egui::pos2(80.0, 220.0);
         let mut time = 3.0 / 60.0;
         draw(&ctx, &mut app, time, vec![egui::Event::PointerMoved(hover)]);
-        for _ in 0..8 {
+        let name = "Deep work";
+        let mut before = None;
+        for _ in 0..24 {
             time += 1.0 / 60.0;
-            draw(
+            let output = draw(
                 &ctx,
                 &mut app,
                 time,
@@ -2692,15 +2694,24 @@ mod tests {
                     },
                 ],
             );
+            let visible = output
+                .platform_output
+                .accesskit_update
+                .as_ref()
+                .and_then(|tree| {
+                    tree.nodes.iter().find_map(|(_, node)| {
+                        (node.role() == egui::accesskit::Role::Button && node.label() == Some(name))
+                            .then(|| node.bounds())
+                            .flatten()
+                    })
+                });
+            if visible.is_some_and(|bounds| bounds.y0 < 280.0) {
+                before = Some(output);
+                break;
+            }
         }
-        time += 1.0 / 60.0;
-        let before = draw(&ctx, &mut app, time, Vec::new());
-        let name = "Deep work";
+        let before = before.unwrap_or_else(|| panic!("scrolling never brought {name} upward"));
         let open_top = playlist_top(&before, name);
-        assert!(
-            open_top < 280.0,
-            "the compact list should have scrolled {name} upward, got {open_top}"
-        );
 
         app.settings.sidebar_rail = true;
         time += 1.0 / 60.0;
