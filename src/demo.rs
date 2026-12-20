@@ -2623,6 +2623,111 @@ mod tests {
         app.backend.shutdown();
     }
 
+    /// A scrolled compact shelf keeps the same playlist at the top of the
+    /// rail, even though compact rows and rail covers have different pitches.
+    #[test]
+    fn folding_a_scrolled_compact_list_keeps_the_visible_playlist() {
+        fn draw(
+            ctx: &egui::Context,
+            app: &mut App,
+            time: f64,
+            events: Vec<egui::Event>,
+        ) -> egui::FullOutput {
+            let mut output = ctx.run_ui(
+                egui::RawInput {
+                    screen_rect: Some(egui::Rect::from_min_size(
+                        egui::Pos2::ZERO,
+                        egui::vec2(1280.0, 420.0),
+                    )),
+                    time: Some(time),
+                    predicted_dt: 1.0 / 60.0,
+                    events,
+                    ..Default::default()
+                },
+                |ui| app.frame_ui(ui),
+            );
+            output.textures_delta.clear();
+            output
+        }
+        fn playlist_top(output: &egui::FullOutput, name: &str) -> f32 {
+            let tree = output
+                .platform_output
+                .accesskit_update
+                .as_ref()
+                .expect("accesskit tree");
+            tree.nodes
+                .iter()
+                .find(|(_, node)| {
+                    node.role() == egui::accesskit::Role::Button && node.label() == Some(name)
+                })
+                .and_then(|(_, node)| node.bounds())
+                .unwrap_or_else(|| panic!("missing visible playlist {name}"))
+                .y0 as f32
+        }
+
+        let (ctx, mut app) = accessible_app("sidebar-rail-fold-scroll");
+        app.settings.sidebar_compact = true;
+        app.settings.sidebar_width = 250.0;
+        for step in 0..3 {
+            draw(&ctx, &mut app, step as f64 / 60.0, Vec::new());
+        }
+
+        let hover = egui::pos2(80.0, 220.0);
+        let mut time = 3.0 / 60.0;
+        draw(&ctx, &mut app, time, vec![egui::Event::PointerMoved(hover)]);
+        for _ in 0..8 {
+            time += 1.0 / 60.0;
+            draw(
+                &ctx,
+                &mut app,
+                time,
+                vec![
+                    egui::Event::PointerMoved(hover),
+                    egui::Event::MouseWheel {
+                        unit: egui::MouseWheelUnit::Point,
+                        delta: egui::vec2(0.0, -48.0),
+                        phase: egui::TouchPhase::Move,
+                        source: egui::MouseWheelSource::Unknown,
+                        modifiers: egui::Modifiers::NONE,
+                    },
+                ],
+            );
+        }
+        time += 1.0 / 60.0;
+        let before = draw(&ctx, &mut app, time, Vec::new());
+        let name = "Deep work";
+        let open_top = playlist_top(&before, name);
+        assert!(
+            open_top < 280.0,
+            "the compact list should have scrolled {name} upward, got {open_top}"
+        );
+
+        app.settings.sidebar_rail = true;
+        time += 1.0 / 60.0;
+        draw(&ctx, &mut app, time, Vec::new());
+        time += 0.08;
+        draw(&ctx, &mut app, time, Vec::new());
+        time += 0.40;
+        let rail = draw(&ctx, &mut app, time, Vec::new());
+        let rail_top = playlist_top(&rail, name);
+        assert!(
+            (rail_top - open_top).abs() < 36.0,
+            "folding should keep {name} near {open_top}, got {rail_top}"
+        );
+
+        app.settings.sidebar_rail = false;
+        time += 1.0 / 60.0;
+        draw(&ctx, &mut app, time, Vec::new());
+        time += 0.40;
+        let opened = draw(&ctx, &mut app, time, Vec::new());
+        let opened_top = playlist_top(&opened, name);
+        assert!(
+            (opened_top - open_top).abs() < 36.0,
+            "opening should restore {name} near {open_top}, got {opened_top}"
+        );
+        app.backend.shutdown();
+    }
+
     #[test]
     fn change_cover_button_dispatches_the_native_picker_action() {
         let (ctx, mut app) = accessible_app("cover-button");

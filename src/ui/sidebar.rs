@@ -674,13 +674,16 @@ fn rail_header_height(ui: &egui::Ui) -> f32 {
     4.0 + 44.0 + spacing + 56.0 + spacing + 8.0
 }
 
-fn scroll_area_id(ui: &egui::Ui, salt: &str) -> egui::Id {
-    ui.make_persistent_id(salt)
+fn view_offset_id(salt: &str) -> egui::Id {
+    egui::Id::unique(("sidebar-view-offset", salt))
+}
+
+fn remember_view_offset(ui: &egui::Ui, salt: &str, offset: f32) {
+    ui.data_mut(|data| data.insert_temp(view_offset_id(salt), offset));
 }
 
 fn scroll_offset(ui: &egui::Ui, salt: &str) -> f32 {
-    egui::scroll_area::State::load(ui.ctx(), scroll_area_id(ui, salt))
-        .map(|state| state.clamped_offset().y)
+    ui.data(|data| data.get_temp::<f32>(view_offset_id(salt)))
         .unwrap_or(0.0)
 }
 
@@ -688,12 +691,48 @@ fn pending_scroll_id() -> egui::Id {
     egui::Id::unique("sidebar-fold-scroll")
 }
 
-fn remember_pending_scroll(ui: &egui::Ui, offset: f32) {
-    ui.data_mut(|data| data.insert_temp(pending_scroll_id(), offset));
+#[derive(Clone, Default)]
+struct FoldScroll {
+    page: Option<Page>,
+    viewport_y: f32,
+    fallback: f32,
 }
 
-fn take_pending_scroll(ui: &egui::Ui) -> Option<f32> {
-    ui.data_mut(|data| data.remove_temp::<f32>(pending_scroll_id()))
+fn remember_fold_scroll(ui: &egui::Ui, scroll: FoldScroll) {
+    ui.data_mut(|data| data.insert_temp(pending_scroll_id(), scroll));
+}
+
+fn fold_scroll(ui: &egui::Ui) -> Option<FoldScroll> {
+    ui.data(|data| data.get_temp::<FoldScroll>(pending_scroll_id()))
+}
+
+fn take_fold_scroll(ui: &egui::Ui) -> Option<FoldScroll> {
+    ui.data_mut(|data| data.remove_temp::<FoldScroll>(pending_scroll_id()))
+}
+
+fn anchored_offset(entry_top: f32, viewport_y: f32) -> f32 {
+    (entry_top - viewport_y).max(0.0)
+}
+
+fn open_entry_top(index: usize, row_height: f32, grid: Option<GridLayout>) -> f32 {
+    if let Some(grid) = grid {
+        (index / grid.columns) as f32 * grid.row_height
+    } else {
+        index as f32 * row_height
+    }
+}
+
+fn destination_scroll_offset(
+    scroll: &FoldScroll,
+    pages: &[Page],
+    entry_top: impl Fn(usize) -> f32,
+) -> f32 {
+    scroll
+        .page
+        .as_ref()
+        .and_then(|page| pages.iter().position(|candidate| candidate == page))
+        .map(|index| anchored_offset(entry_top(index), scroll.viewport_y))
+        .unwrap_or(scroll.fallback)
 }
 
 fn remember_library_width(
@@ -841,10 +880,13 @@ fn rail_contents(app: &mut App, ui: &mut egui::Ui) {
     let mut rail_scroll = egui::ScrollArea::vertical()
         .id_salt("sidebar-rail")
         .auto_shrink([false, false]);
-    if let Some(offset) = take_pending_scroll(ui) {
+    if let Some(scroll) = take_fold_scroll(ui) {
+        let pages: Vec<_> = entries.iter().map(|entry| entry.page.clone()).collect();
+        let pitch = rail_pitch(ui);
+        let offset = destination_scroll_offset(&scroll, &pages, |index| index as f32 * pitch);
         rail_scroll = rail_scroll.vertical_scroll_offset(offset);
     }
-    rail_scroll.show(ui, |ui| {
+    let output = rail_scroll.show(ui, |ui| {
         for (index, entry) in entries.iter().enumerate() {
             let (row, _) =
                 ui.allocate_exact_size(vec2(ui.available_width(), 56.0), egui::Sense::hover());
@@ -887,10 +929,14 @@ fn rail_contents(app: &mut App, ui: &mut egui::Ui) {
             if response.clicked() {
                 app.actions.push(Action::Open(entry.page.clone()));
             }
+            response.widget_info(|| {
+                egui::WidgetInfo::labeled(egui::Role::Button, ui.is_enabled(), &entry.label)
+            });
             response.on_hover_text(&entry.label);
             ui.add_space(2.0);
         }
     });
+    remember_view_offset(ui, "sidebar-rail", output.state.clamped_offset().y);
 }
 
 /// The library shelf the sidebar is showing, after search, sort and pins.
@@ -912,14 +958,15 @@ fn fold_contents(app: &mut App, ui: &mut egui::Ui, fold: f32, open_width: f32) {
     let palette = app.palette;
     let locale = app.locale;
     let start = fold_start(ui, app);
-    capture_fold_scroll(ui, app.settings.sidebar_rail);
     let header_h = lerp(start.header, rail_header_height(ui), fold);
     let header_top = ui.cursor().top();
     let header_rect = Rect::from_min_size(
         pos2(ui.max_rect().left(), header_top),
         vec2(ui.available_width(), header_h),
     );
-    ui.allocate_space(vec2(ui.available_width(), header_h));
+    // `add_space` matches the settled chrome: unlike `allocate_space`, it does
+    // not add a second item-spacing gap before the covers.
+    ui.add_space(header_h);
     if fold < 0.98 {
         let mut open = ui.new_child(
             egui::UiBuilder::new()
@@ -963,23 +1010,25 @@ fn fold_contents(app: &mut App, ui: &mut egui::Ui, fold: f32, open_width: f32) {
 
     let shelf = collect_library(app, current_library_filter(ui));
     let rail = rail_entries(app);
+    capture_fold_scroll(ui, app, &start, open_width, &shelf.entries, &rail);
     let items = fold_items(&shelf.entries, &rail);
     let page = app.page().clone();
     let pitch = rail_pitch(ui);
-    let mut fold_scroll = egui::ScrollArea::vertical()
+    let open_row = if start.compact {
+        COMPACT_ROW_HEIGHT
+    } else {
+        DEFAULT_ROW_HEIGHT
+    };
+    let grid = start.grid.then(|| grid_layout(open_width));
+    let mut fold_area = egui::ScrollArea::vertical()
         .id_salt("sidebar-fold")
         .auto_shrink([false, false]);
-    if let Some(offset) = ui.data(|data| data.get_temp::<f32>(pending_scroll_id())) {
-        fold_scroll = fold_scroll.vertical_scroll_offset(offset);
+    if let Some(scroll) = fold_scroll(ui) {
+        let offset = fold_anchor_offset(&scroll, &items, fold, open_row, grid, pitch);
+        fold_area = fold_area.vertical_scroll_offset(offset);
     }
-    let output = fold_scroll.show(ui, |ui| {
+    let output = fold_area.show(ui, |ui| {
         let width = ui.available_width();
-        let open_row = if start.compact {
-            COMPACT_ROW_HEIGHT
-        } else {
-            DEFAULT_ROW_HEIGHT
-        };
-        let grid = start.grid.then(|| grid_layout(open_width));
         let open_count = shelf.entries.len();
         let open_height = if let Some(layout) = grid {
             layout.row_height * open_count.div_ceil(layout.columns) as f32
@@ -1055,22 +1104,105 @@ fn fold_contents(app: &mut App, ui: &mut egui::Ui, fold: f32, open_width: f32) {
             response.on_hover_text(&item.name);
         }
     });
-    remember_pending_scroll(ui, output.state.clamped_offset().y);
+    remember_view_offset(ui, "sidebar-fold", output.state.clamped_offset().y);
 }
 
-fn capture_fold_scroll(ui: &egui::Ui, folding: bool) {
+fn capture_fold_scroll(
+    ui: &egui::Ui,
+    app: &App,
+    start: &FoldStart,
+    open_width: f32,
+    shelf: &[Entry],
+    rail: &[RailEntry],
+) {
     let id = egui::Id::unique("sidebar-fold-scroll-armed");
     let armed = ui.data(|data| data.get_temp::<bool>(id)).unwrap_or(false);
     if armed {
         return;
     }
+    let folding = app.settings.sidebar_rail;
     let source = if folding {
         "sidebar-list"
     } else {
         "sidebar-rail"
     };
-    remember_pending_scroll(ui, scroll_offset(ui, source));
+    let fallback = scroll_offset(ui, source);
+    let grid = start.grid.then(|| grid_layout(open_width));
+    let open_row = if start.compact {
+        COMPACT_ROW_HEIGHT
+    } else {
+        DEFAULT_ROW_HEIGHT
+    };
+    let pitch = rail_pitch(ui);
+    let (pages, entry_top): (Vec<Page>, Box<dyn Fn(usize) -> f32>) = if folding {
+        (
+            shelf.iter().map(|entry| entry.page.clone()).collect(),
+            Box::new(move |index| open_entry_top(index, open_row, grid)),
+        )
+    } else {
+        (
+            rail.iter().map(|entry| entry.page.clone()).collect(),
+            Box::new(move |index| index as f32 * pitch),
+        )
+    };
+    let shared = |page: &Page| {
+        shelf.iter().any(|entry| entry.page == *page)
+            && rail.iter().any(|entry| entry.page == *page)
+    };
+    let first = pages
+        .iter()
+        .enumerate()
+        .find(|(index, _)| entry_top(*index) + 1.0 >= fallback)
+        .map(|(index, _)| index)
+        .unwrap_or(0);
+    let anchor = pages
+        .iter()
+        .enumerate()
+        .skip(first)
+        .find(|(_, page)| shared(page))
+        .or_else(|| pages.iter().enumerate().find(|(_, page)| shared(page)));
+    let scroll = if let Some((index, page)) = anchor {
+        FoldScroll {
+            page: Some(page.clone()),
+            viewport_y: entry_top(index) - fallback,
+            fallback,
+        }
+    } else {
+        FoldScroll {
+            page: None,
+            viewport_y: 0.0,
+            fallback,
+        }
+    };
+    remember_fold_scroll(ui, scroll);
     ui.data_mut(|data| data.insert_temp(id, true));
+}
+
+fn fold_anchor_offset(
+    scroll: &FoldScroll,
+    items: &[FoldItem],
+    fold: f32,
+    open_row: f32,
+    grid: Option<GridLayout>,
+    pitch: f32,
+) -> f32 {
+    let Some(page) = scroll.page.as_ref() else {
+        return scroll.fallback;
+    };
+    let Some(item) = items.iter().find(|item| item.page == *page) else {
+        return scroll.fallback;
+    };
+    let open_top = item
+        .open_index
+        .map(|index| open_entry_top(index, open_row, grid));
+    let rail_top = item.rail_index.map(|index| index as f32 * pitch);
+    let entry_top = match (open_top, rail_top) {
+        (Some(open), Some(rail)) => lerp(open, rail, fold),
+        (Some(open), None) => open,
+        (None, Some(rail)) => rail,
+        (None, None) => return scroll.fallback,
+    };
+    anchored_offset(entry_top, scroll.viewport_y)
 }
 
 struct FoldItem {
@@ -2225,10 +2357,23 @@ fn contents(app: &mut App, ui: &mut egui::Ui, grid_art: Option<Rect>) {
     let current_page = app.page().clone();
 
     let mut list_scroll = egui::ScrollArea::vertical().auto_shrink([false, false]);
-    if let Some(offset) = take_pending_scroll(ui) {
+    if let Some(scroll) = take_fold_scroll(ui) {
+        let pages: Vec<_> = entries.iter().map(|entry| entry.page.clone()).collect();
+        let grid = app
+            .settings
+            .sidebar_grid
+            .then(|| grid_layout(ui.available_width()));
+        let row_height = if app.settings.sidebar_compact {
+            COMPACT_ROW_HEIGHT
+        } else {
+            DEFAULT_ROW_HEIGHT
+        };
+        let offset = destination_scroll_offset(&scroll, &pages, |index| {
+            open_entry_top(index, row_height, grid)
+        });
         list_scroll = list_scroll.vertical_scroll_offset(offset);
     }
-    crate::autoscroll::show(
+    let output = crate::autoscroll::show(
         ui,
         "sidebar-list",
         list_scroll,
@@ -2574,6 +2719,7 @@ fn contents(app: &mut App, ui: &mut egui::Ui, grid_art: Option<Rect>) {
             }
         },
     );
+    remember_view_offset(ui, "sidebar-list", output.state.clamped_offset().y);
 }
 
 const EXPANDED_ART_GAP: f32 = 10.0;
@@ -4074,5 +4220,22 @@ mod fold_tests {
         assert_eq!(lerp(250.0, RAIL_WIDTH, 1.0), RAIL_WIDTH);
         let width = lerp(250.0, RAIL_WIDTH, 0.5);
         assert!(width < 250.0 && width > RAIL_WIDTH);
+    }
+
+    #[test]
+    fn fold_scroll_keeps_a_shared_entry_when_row_heights_differ() {
+        let compact_top = open_entry_top(8, COMPACT_ROW_HEIGHT, None);
+        let rail_top = 8.0 * 64.0;
+        let viewport_y = 0.0;
+        let compact_offset = anchored_offset(compact_top, viewport_y);
+        let rail_offset = anchored_offset(rail_top, viewport_y);
+        assert_eq!(compact_offset, 8.0 * COMPACT_ROW_HEIGHT);
+        assert_eq!(rail_offset, 8.0 * 64.0);
+        assert_ne!(compact_offset, rail_offset);
+        let mid = lerp(compact_top, rail_top, 0.5);
+        assert_eq!(
+            anchored_offset(mid, viewport_y),
+            lerp(compact_offset, rail_offset, 0.5)
+        );
     }
 }
