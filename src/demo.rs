@@ -6142,6 +6142,27 @@ mod tests {
         lines
     }
 
+    /// The lyrics hover boxes a frame painted: Spicy's translucent white
+    /// rows, at most a tenth of white and shorter than the lyrics card.
+    #[cfg(feature = "demo")]
+    fn lyric_hover_boxes(output: &egui::FullOutput) -> Vec<egui::Rect> {
+        output
+            .shapes
+            .iter()
+            .filter_map(|clipped| {
+                let egui::epaint::Shape::Rect(shape) = &clipped.shape else {
+                    return None;
+                };
+                let alpha = shape.fill.a();
+                (alpha > 0
+                    && alpha <= 26
+                    && shape.fill == egui::Color32::from_white_alpha(alpha)
+                    && shape.rect.height() < 100.0)
+                    .then_some(shape.rect)
+            })
+            .collect()
+    }
+
     /// Where a line of lyrics was drawn, in a frame of full screen lyrics.
     #[cfg(feature = "milkdrop")]
     fn lyric_at(ctx: &egui::Context, app: &mut App, line: &str) -> egui::Pos2 {
@@ -10699,9 +10720,9 @@ mod tests {
                 |ui| app.frame_ui(ui),
             );
             output.textures_delta.clear();
-            lyric_lines(&ctx)
+            (lyric_lines(&ctx), lyric_hover_boxes(&output))
         };
-        let lines = step(&mut app, vec![]);
+        let (lines, _) = step(&mut app, vec![]);
         let third = lines
             .iter()
             .find(|(text, _)| text == "Long three")
@@ -10714,15 +10735,90 @@ mod tests {
         // Mid-fade, the song changes to one with a single line.
         step(&mut app, vec![egui::Event::PointerGone]);
         app.lyrics = Loadable::Loaded(Some(std::sync::Arc::new(song(&["Short one"]))));
+        let mut drawn = false;
         for _ in 0..20 {
+            let (lines, boxes) = step(&mut app, vec![]);
+            if let Some((_, short)) = lines.iter().find(|(text, _)| text == "Short one") {
+                drawn = true;
+                // The old song's fading box is dropped, not moved onto the
+                // new song's line.
+                assert!(
+                    !boxes.iter().any(|rect| rect.contains(short.center())),
+                    "{boxes:?} over {short:?}"
+                );
+            }
+        }
+        assert!(drawn, "the new song's line is drawn");
+        app.backend.shutdown();
+    }
+
+    /// A pointer sweeping across several lines leaves every one it crossed
+    /// to fade out on its own, as each Spicy line's CSS transition does.
+    #[cfg(feature = "demo")]
+    #[test]
+    fn every_line_a_sweep_crosses_fades_its_own_box() {
+        let (ctx, mut app, size) = lyrics_panel_app("lyrics-hover-box");
+        if let Some(remote) = &mut app.remote {
+            remote.state.is_playing = false;
+        }
+        app.lyrics = Loadable::Loaded(Some(std::sync::Arc::new(crate::lyrics::Lyrics {
+            lines: ["Sweep one", "Sweep two", "Sweep three"]
+                .iter()
+                .enumerate()
+                .map(|(i, text)| crate::lyrics::Line::new(Some(80_000 + 2_000 * i as u32), *text))
+                .collect(),
+            synced: true,
+            ..Default::default()
+        })));
+        let mut time = ctx.input(|input| input.time);
+        let mut step = |app: &mut App, events| {
+            time += 1.0 / 60.0;
+            let mut output = ctx.run_ui(
+                egui::RawInput {
+                    time: Some(time),
+                    screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, size)),
+                    events,
+                    ..Default::default()
+                },
+                |ui| app.frame_ui(ui),
+            );
+            output.textures_delta.clear();
+            (lyric_lines(&ctx), lyric_hover_boxes(&output))
+        };
+        let (lines, _) = step(&mut app, vec![]);
+        let line = |text: &str| {
+            lines
+                .iter()
+                .find(|(line, _)| line == text)
+                .unwrap_or_else(|| panic!("missing visible lyric: {text}"))
+                .1
+        };
+        let (one, two, three) = (line("Sweep one"), line("Sweep two"), line("Sweep three"));
+        let around = |boxes: &[egui::Rect], line: egui::Rect| {
+            boxes
+                .iter()
+                .any(|rect| (rect.center().y - line.center().y).abs() < 2.0)
+        };
+        step(&mut app, vec![egui::Event::PointerMoved(one.center())]);
+        for _ in 0..30 {
             step(&mut app, vec![]);
         }
+        step(&mut app, vec![egui::Event::PointerMoved(two.center())]);
+        for _ in 0..3 {
+            step(&mut app, vec![]);
+        }
+        let (_, boxes) = step(&mut app, vec![egui::Event::PointerMoved(three.center())]);
+        assert!(around(&boxes, one), "the first line still fades: {boxes:?}");
         assert!(
-            step(&mut app, vec![])
-                .iter()
-                .any(|(text, _)| text == "Short one"),
-            "the new song's line is drawn"
+            around(&boxes, two),
+            "the second line still fades: {boxes:?}"
         );
+        for _ in 0..30 {
+            step(&mut app, vec![]);
+        }
+        let (_, boxes) = step(&mut app, vec![]);
+        assert!(!around(&boxes, one) && !around(&boxes, two), "{boxes:?}");
+        assert!(around(&boxes, three), "{boxes:?}");
         app.backend.shutdown();
     }
 

@@ -979,55 +979,61 @@ pub fn show(
                         && pointer.y <= top + layouts[i].height
                 })
             });
-    // The line under the pointer, and the one it just left: how far each one's
-    // box and unblur have faded in, and how far its box has grown.
+    // The line under the pointer, and every line it left whose box is still
+    // fading out: how far each one's box and unblur have faded in, and how far
+    // its box has grown. A pointer sweeping across several lines leaves each
+    // of them to finish its own fade.
     let hover_lines = {
         // Keyed by the lyrics too: a line index kept from the last song would
         // fade a box onto the wrong line, or past the end of these lines.
         let lines_id = ui.scope_id().with(("lyrics-hover-lines", id, stage.key));
-        let (mut now, mut before) = ctx
-            .data(|d| d.get_temp::<(Option<usize>, Option<usize>)>(lines_id))
+        let (mut now, mut fading) = ctx
+            .data(|d| d.get_temp::<(Option<usize>, Vec<usize>)>(lines_id))
             .unwrap_or_default();
         now = now.filter(|&i| i < n);
-        before = before.filter(|&i| i < n);
+        fading.retain(|&i| i < n);
         if hovered_line != now {
-            before = now.or(before);
+            if let Some(left) = now
+                && !fading.contains(&left)
+            {
+                fading.push(left);
+            }
             now = hovered_line;
         }
+        fading.retain(|&i| Some(i) != now);
         let fade_ms = if reduced_motion { 0 } else { HOVER_FADE_MS };
         let grow_ms = if reduced_motion { 0 } else { HOVER_GROW_MS };
-        let lit = |line: Option<usize>| {
-            line.map(|i| {
-                let on = hovered_line == Some(i);
-                let v = hover_tween(&ctx, lines_id.with(i), on, fade_ms, Ease::Bezier(CSS_EASE));
-                let grow = hover_tween(
-                    &ctx,
-                    lines_id.with((i, "grow")),
-                    on,
-                    grow_ms,
-                    Ease::Stops(HOVER_GROW_STOPS),
-                );
-                (i, v, grow)
-            })
+        let lit = |i: usize| {
+            let on = hovered_line == Some(i);
+            let v = hover_tween(&ctx, lines_id.with(i), on, fade_ms, Ease::Bezier(CSS_EASE));
+            let grow = hover_tween(
+                &ctx,
+                lines_id.with((i, "grow")),
+                on,
+                grow_ms,
+                Ease::Stops(HOVER_GROW_STOPS),
+            );
+            (i, v, grow)
         };
-        let lines = [lit(now), lit(before.filter(|&b| Some(b) != now))];
-        if lines[1].is_some_and(|(_, v, _)| v <= 0.0) {
-            before = None;
-        }
-        ctx.data_mut(|d| d.insert_temp(lines_id, (now, before)));
+        let lines: Vec<(usize, f32, f32)> = now
+            .into_iter()
+            .chain(fading.iter().copied())
+            .map(lit)
+            .collect();
+        fading.retain(|&i| lines.iter().any(|&(line, v, _)| line == i && v > 0.0));
+        ctx.data_mut(|d| d.insert_temp(lines_id, (now, fading)));
         lines
     };
     let hover_of = |i: usize| {
         hover_lines
             .iter()
-            .flatten()
             .filter(|(line, _, _)| *line == i)
             .map(|(_, v, _)| *v)
             .fold(0.0_f32, f32::max)
     };
     {
         let painter = ui.painter().with_clip_rect(ui.clip_rect().intersect(rect));
-        for &(i, lit, grow) in hover_lines.iter().flatten() {
+        for &(i, lit, grow) in &hover_lines {
             if lit <= 0.01 {
                 continue;
             }
