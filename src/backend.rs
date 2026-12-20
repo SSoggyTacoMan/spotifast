@@ -6437,6 +6437,28 @@ async fn handle(
             return (response, Vec::new());
         }
     }
+    if let ApiResponse::Album {
+        id,
+        result: Err(ApiError::QuotaExhausted),
+    } = &response
+        && let Some(engine) = engine
+            .filter(|engine| same_account(&engine.session().username(), api.account().as_ref()))
+        && let Ok(read) = tokio::time::timeout(
+            SESSION_READ_TIMEOUT,
+            session_reads::album_header(engine.session(), id),
+        )
+        .await
+        && let Some(result) = settle(read)
+    {
+        log::debug!("Spotify route operation={operation:?} source=session after quota");
+        return (
+            ApiResponse::Album {
+                id: id.clone(),
+                result,
+            },
+            Vec::new(),
+        );
+    }
     if album_refused_for_quota(&response)
         && let Some(engine) = engine
             .filter(|engine| same_account(&engine.session().username(), api.account().as_ref()))

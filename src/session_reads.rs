@@ -1836,6 +1836,56 @@ pub async fn album_tracks(session: &Session, albums: &[Album]) -> Result<Vec<Tra
 
 /// Each album's songs, by album URI, from an `ALBUM_V4` metadata answer.
 /// An album Spotify no longer has is left out; any other refusal is a retry.
+/// An album's header as the Web API would give it, from the session's album
+/// metadata, which spends none of the Web API allowance: name, artists,
+/// covers, label, type, release date and song count. Its songs are
+/// [`album_tracks`]'s.
+pub async fn album_header(session: &Session, id: &str) -> Result<Album, Failure> {
+    let retry = |reason: String| Failure::Retry(anyhow::anyhow!(reason));
+    let uri = format!("spotify:album:{id}");
+    let mut request = BatchedEntityRequest::new();
+    request.entity_request.push(EntityRequest {
+        entity_uri: uri.clone(),
+        query: vec![ExtensionQuery {
+            extension_kind: EnumOrUnknown::new(ExtensionKind::ALBUM_V4),
+            ..Default::default()
+        }],
+        ..Default::default()
+    });
+    let response = session.spclient().get_extended_metadata(request).await?;
+    let message = response
+        .extended_metadata
+        .iter()
+        .filter(|array| array.extension_kind.enum_value() == Ok(ExtensionKind::ALBUM_V4))
+        .flat_map(|array| &array.extension_data)
+        .find(|data| data.entity_uri == uri)
+        .and_then(|data| data.extension_data.as_ref())
+        .and_then(|any| librespot_protocol::metadata::Album::parse_from_bytes(&any.value).ok())
+        .ok_or_else(|| retry(format!("no album metadata for {uri}")))?;
+    let typed = SessionAlbum::try_from(&message).map_err(|error| retry(error.to_string()))?;
+    Ok(album_from_header(typed))
+}
+
+/// [`album`] with what only the album's own page shows.
+fn album_from_header(header: SessionAlbum) -> Album {
+    use librespot_metadata::album::AlbumType;
+    let album_type = match header.album_type {
+        AlbumType::SINGLE => "single",
+        AlbumType::COMPILATION => "compilation",
+        AlbumType::EP => "ep",
+        _ => "album",
+    };
+    let release_date = iso8601(header.date.as_timestamp_ms())
+        .map(|date| date.chars().take(10).collect::<String>());
+    let total_tracks = u32::try_from(header.tracks().count()).ok();
+    Album {
+        album_type: Some(album_type.to_owned()),
+        release_date,
+        total_tracks,
+        ..album(header)
+    }
+}
+
 fn album_track_lists(
     response: &BatchedExtensionResponse,
 ) -> Result<HashMap<String, Vec<SpotifyUri>>, Failure> {
@@ -2710,6 +2760,35 @@ mod tests {
         image.set_width(width);
         image.set_height(width);
         image
+    }
+
+    /// An album's own header from its metadata: type, release day and song
+    /// count beside what a track's album already carries.
+    #[test]
+    fn an_album_header_maps_its_type_date_and_songs() {
+        let mut message = librespot_protocol::metadata::Album::new();
+        message.set_gid(vec![0x03; 16]);
+        message.set_name("Whenever You Need Somebody".into());
+        message.set_label("RCA".into());
+        message.set_type(librespot_protocol::metadata::album::Type::EP);
+        let date = message.date.mut_or_insert_default();
+        date.set_year(1987);
+        date.set_month(11);
+        date.set_day(12);
+        let mut disc = librespot_protocol::metadata::Disc::new();
+        for gid in [0x04_u8, 0x05] {
+            let mut track = librespot_protocol::metadata::Track::new();
+            track.set_gid(vec![gid; 16]);
+            disc.track.push(track);
+        }
+        message.disc.push(disc);
+        let album = album_from_header(SessionAlbum::try_from(&message).unwrap());
+        assert_eq!(album.name, "Whenever You Need Somebody");
+        assert_eq!(album.album_type.as_deref(), Some("ep"));
+        assert_eq!(album.release_date.as_deref(), Some("1987-11-12"));
+        assert_eq!(album.total_tracks, Some(2));
+        assert_eq!(album.label.as_deref(), Some("RCA"));
+        assert_eq!(album.uri, format!("spotify:album:{}", id_of(&[0x03; 16])));
     }
 
     /// A track as the metadata service describes it, mapped to what the
