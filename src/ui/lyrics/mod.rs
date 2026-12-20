@@ -4827,7 +4827,7 @@ mod tests {
             last = y;
         }
         assert!(card_swap_ease(0.5) > 0.5);
-        assert!(CARD_SWAP < CARD_MORPH);
+        const { assert!(CARD_SWAP < CARD_MORPH) };
     }
 
     /// Spicy's load stats wording: whole milliseconds, `<1` under one, and
