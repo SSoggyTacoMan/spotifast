@@ -5640,12 +5640,16 @@ impl App {
         }
         self.lyrics_sources = sources;
         let playing = self.now_playing().map(|now| now.uri);
-        if playing.is_some()
-            && self.lyrics_uri == playing
-            && !matches!(self.lyrics, Loadable::NotLoaded)
-        {
-            self.lyrics_retries = 0;
-            self.lyrics = Loadable::NotLoaded;
+        if matches!(self.lyrics, Loadable::NotLoaded) {
+            return;
+        }
+        // Lyrics held for a song that is not playing came from the old
+        // sources too, and a lookup still out for it will be dropped: forget
+        // both, so going back to that song asks again.
+        self.lyrics_retries = 0;
+        self.lyrics_retry_at = None;
+        self.lyrics = Loadable::NotLoaded;
+        if playing.is_some() && self.lyrics_uri == playing {
             self.ask_for_lyrics(false);
         }
     }
@@ -20511,6 +20515,19 @@ mod tests {
             panic!("the current answer is loaded");
         };
         assert_eq!(lyrics.lines[0].text, "From LRCLIB");
+
+        // Lyrics held for a song that is no longer playing are forgotten too,
+        // with any retry they had planned, so that song asks again later.
+        app.lyrics_uri = Some("spotify:track:earlier".into());
+        app.lyrics_retry_at = Some(Instant::now());
+        app.settings.lyrics_sources_off.clear();
+        app.apply(Action::SettingsChanged, &ctx);
+        assert!(matches!(app.lyrics, Loadable::NotLoaded));
+        assert_eq!(app.lyrics_retry_at, None);
+        assert!(
+            app.backend.take_lyrics_requests().is_empty(),
+            "nothing is asked for a song that is not playing"
+        );
         app.backend.shutdown();
     }
 

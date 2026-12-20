@@ -1129,71 +1129,75 @@ fn sources_page(
         if !shown(ui, &title, &summary) {
             continue;
         }
-        card(ui, palette, false, |ui| {
-            egui::Sides::new().shrink_left().spacing(20.0).show(
-                ui,
-                |ui| label(ui, palette, &title, &summary),
-                |ui| {
-                    ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                        ui.spacing_mut().item_spacing.x = 6.0;
-                        let mut on = !s.lyrics_sources_off.iter().any(|id| id == source.id());
-                        if widgets::switch(ui, palette, source.name(), &mut on).changed() {
-                            s.lyrics_sources_off.retain(|id| id != source.id());
-                            if !on {
-                                s.lyrics_sources_off.push(source.id().to_owned());
+        // Scoped by source, so a control keeps focus as its card moves.
+        ui.push_id(source.id(), |ui| {
+            card(ui, palette, false, |ui| {
+                egui::Sides::new().shrink_left().spacing(20.0).show(
+                    ui,
+                    |ui| label(ui, palette, &title, &summary),
+                    |ui| {
+                        ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                            ui.spacing_mut().item_spacing.x = 6.0;
+                            let mut on = !s.lyrics_sources_off.iter().any(|id| id == source.id());
+                            if widgets::switch(ui, palette, source.name(), &mut on).changed() {
+                                s.lyrics_sources_off.retain(|id| id != source.id());
+                                if !on {
+                                    s.lyrics_sources_off.push(source.id().to_owned());
+                                }
+                                changed = true;
                             }
-                            changed = true;
-                        }
-                        let down = gettext(locale, "Move down");
-                        if ui
-                            .add_enabled_ui(place < last, |ui| {
-                                round_button(ui, palette, Icon::ChevronDown, &down)
-                            })
-                            .inner
-                            .clicked()
-                        {
-                            order.swap(place, place + 1);
-                            changed = true;
-                        }
-                        let up = gettext(locale, "Move up");
-                        if ui
-                            .add_enabled_ui(place > 0, |ui| {
-                                round_button(ui, palette, Icon::ChevronUp, &up)
-                            })
-                            .inner
-                            .clicked()
-                        {
-                            order.swap(place, place - 1);
-                            changed = true;
+                            let down = gettext(locale, "Move down");
+                            if ui
+                                .add_enabled_ui(place < last, |ui| {
+                                    round_button(ui, palette, Icon::ChevronDown, &down)
+                                })
+                                .inner
+                                .clicked()
+                            {
+                                order.swap(place, place + 1);
+                                changed = true;
+                            }
+                            let up = gettext(locale, "Move up");
+                            if ui
+                                .add_enabled_ui(place > 0, |ui| {
+                                    round_button(ui, palette, Icon::ChevronUp, &up)
+                                })
+                                .inner
+                                .clicked()
+                            {
+                                order.swap(place, place - 1);
+                                changed = true;
+                            }
+                        });
+                    },
+                );
+                if source.kinds().len() > 1 {
+                    ui.add_space(6.0);
+                    ui.horizontal_wrapped(|ui| {
+                        ui.spacing_mut().item_spacing.x = 6.0;
+                        for &kind in source.kinds() {
+                            let on = policy.kinds(source).contains(&kind);
+                            if theme::soft_button(ui, palette, None, &kind.label(locale), on)
+                                .clicked()
+                            {
+                                let off = s
+                                    .lyrics_sync_types_off
+                                    .entry(source.id().to_owned())
+                                    .or_default();
+                                if on {
+                                    off.push(kind);
+                                } else {
+                                    off.retain(|each| *each != kind);
+                                }
+                                if off.is_empty() {
+                                    s.lyrics_sync_types_off.remove(source.id());
+                                }
+                                changed = true;
+                            }
                         }
                     });
-                },
-            );
-            if source.kinds().len() > 1 {
-                ui.add_space(6.0);
-                ui.horizontal_wrapped(|ui| {
-                    ui.spacing_mut().item_spacing.x = 6.0;
-                    for &kind in source.kinds() {
-                        let on = policy.kinds(source).contains(&kind);
-                        if theme::soft_button(ui, palette, None, &kind.label(locale), on).clicked()
-                        {
-                            let off = s
-                                .lyrics_sync_types_off
-                                .entry(source.id().to_owned())
-                                .or_default();
-                            if on {
-                                off.push(kind);
-                            } else {
-                                off.retain(|each| *each != kind);
-                            }
-                            if off.is_empty() {
-                                s.lyrics_sync_types_off.remove(source.id());
-                            }
-                            changed = true;
-                        }
-                    }
-                });
-            }
+                }
+            })
         });
     }
     if changed && order != policy.order() {

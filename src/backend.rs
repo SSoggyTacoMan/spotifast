@@ -5074,19 +5074,27 @@ impl Worker {
                 };
                 let mut best = BestLyrics::default();
                 best.offer(own);
+                // A catalogue's error counts only when no line source is
+                // asked after it: a line source's own "none" settles that
+                // the song has no lyrics, as it did before sources could be
+                // chosen.
+                let mut community_failure = None;
                 if best.timing() < LyricsTiming::Lines
                     && let Ok(client) = http.as_ref()
                 {
-                    remote_lyrics(client, cache_dir, query, sources, &mut best).await;
+                    community_failure =
+                        remote_lyrics(client, cache_dir, query, sources, &mut best).await;
                 }
                 // Spotify and LRCLIB time whole lines at best, so they are only
                 // asked when nothing so far is synced, or when the listener
                 // ranks them above the source of a line-timed answer.
                 let mut failure = None;
+                let mut asked_lines = false;
                 for source in sources.asked().filter(|source| !source.times_words()) {
                     if !best.could_take(sources, source) {
                         continue;
                     }
+                    asked_lines = true;
                     let found = match source {
                         crate::lyrics::sources::Source::Spotify => {
                             Ok(spotify_lyrics(engine.clone(), uri, cache_dir).await)
@@ -5102,6 +5110,9 @@ impl Worker {
                         Ok(found) => best.offer_from(sources, source, found),
                         Err(error) => failure = Some(error),
                     }
+                }
+                if !asked_lines {
+                    failure = failure.or(community_failure);
                 }
                 match failure {
                     Some(error) if best.timing() == LyricsTiming::Missing => Err(error),
@@ -6776,13 +6787,16 @@ fn settle<T>(result: Result<T, session_reads::Failure>) -> Option<ApiResult<T>> 
 /// Asks the sources that can time words, all at once, and takes their
 /// answers in the listener's order. A word-timed answer ends the wait: the
 /// sources after it rank lower.
+/// Asks the word-timing catalogues the policy turns on, all at once, and
+/// offers each answer. Returns the last error one gave, so a lookup that
+/// found nothing anywhere still fails and is retried.
 async fn remote_lyrics(
     http: &reqwest::Client,
     cache_dir: &std::path::Path,
     query: &crate::lyrics::Query,
     sources: &crate::lyrics::sources::SourcePolicy,
     best: &mut BestLyrics,
-) {
+) -> Option<String> {
     use crate::lyrics::sources::Source;
     use futures_util::future::BoxFuture;
     use futures_util::{FutureExt, StreamExt};
@@ -6823,14 +6837,17 @@ async fn remote_lyrics(
             Source::Spotify | Source::Lrclib => continue,
         });
     }
+    let mut failure = None;
     while let Some((source, answer)) = answers.next().await {
-        if let Ok(found) = answer {
-            best.offer_from(sources, source, found);
+        match answer {
+            Ok(found) => best.offer_from(sources, source, found),
+            Err(error) => failure = Some(format!("{error:#}")),
         }
         if best.timing() >= LyricsTiming::Words {
-            return;
+            return None;
         }
     }
+    failure
 }
 
 /// How finely an answer is timed, worst first.
