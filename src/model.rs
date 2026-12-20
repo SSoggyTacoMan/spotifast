@@ -1211,6 +1211,12 @@ pub enum Action {
         key: String,
         ms: i32,
     },
+    /// Choose the lyrics source for one song (`None` for the usual order),
+    /// keyed as [`Action::SetLyricsTrackOffset`].
+    SetLyricsTrackSource {
+        key: String,
+        source: Option<String>,
+    },
     SetVolume(u8),
     /// Preview volume locally during a drag; send it to Spotify on release.
     PreviewVolume(u8),

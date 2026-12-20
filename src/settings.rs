@@ -2661,6 +2661,66 @@ pub struct SessionState {
     /// Sessions saved before it existed read as none.
     #[serde(skip_serializing_if = "TrackOffsets::is_empty")]
     pub lyrics_track_offsets: TrackOffsets,
+    /// The lyrics source chosen for single songs in place of the Sources
+    /// page's order. Sessions saved before it existed read as none.
+    #[serde(default, skip_serializing_if = "TrackSources::is_empty")]
+    pub lyrics_track_sources: TrackSources,
+}
+
+/// The lyrics source chosen per song, by the same keys as
+/// [`TrackOffsets`]: a song with one asks that source only. Oldest first,
+/// capped at [`TrackOffsets::CAP`]; choosing again moves a song to the
+/// newest place.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(transparent)]
+pub struct TrackSources(Vec<(String, String)>);
+
+impl TrackSources {
+    pub fn is_empty(&self) -> bool {
+        self.0.is_empty()
+    }
+
+    /// The source id chosen for `key`, if any.
+    pub fn get(&self, key: &str) -> Option<&str> {
+        self.0
+            .iter()
+            .rev()
+            .find(|(held, _)| held == key)
+            .map(|(_, source)| source.as_str())
+    }
+
+    /// Chooses `source` for `key`; `None` goes back to the usual order.
+    pub fn set(&mut self, key: &str, source: Option<&str>) {
+        self.0.retain(|(held, _)| held != key);
+        if let Some(source) = source {
+            self.0.push((key.to_owned(), source.to_owned()));
+        }
+        let over = self.0.len().saturating_sub(TrackOffsets::CAP);
+        self.0.drain(..over);
+    }
+
+    /// Moves `from`'s choice to `to`, as [`TrackOffsets::rekey`] does: the
+    /// one chosen last wins. Returns whether anything changed.
+    pub fn rekey(&mut self, from: &str, to: &str) -> bool {
+        if from == to {
+            return false;
+        }
+        let Some(at) = self.0.iter().position(|(held, _)| held == from) else {
+            return false;
+        };
+        match self.0.iter().position(|(held, _)| held == to) {
+            Some(own) if own > at => {
+                self.0.remove(at);
+            }
+            own => {
+                to.clone_into(&mut self.0[at].0);
+                if let Some(own) = own {
+                    self.0.remove(own);
+                }
+            }
+        }
+        true
+    }
 }
 
 /// Lyrics timing offsets remembered per recording, in milliseconds, with the
@@ -2941,6 +3001,39 @@ mod session_tests {
         assert!(json.contains(r#""lyrics_track_offsets":[["isrc:USUM71703861",-400]]"#));
         let read = serde_json::from_str::<SessionState>(&json).unwrap();
         assert_eq!(read.lyrics_track_offsets.get("isrc:USUM71703861"), -400);
+    }
+
+    #[test]
+    fn song_sources_round_trip_rekey_and_old_sessions_have_none() {
+        use super::TrackSources;
+        let old: SessionState = serde_json::from_str(r#"{"repeat": "off"}"#).unwrap();
+        assert!(old.lyrics_track_sources.is_empty());
+        let empty = serde_json::to_string(&SessionState::default()).unwrap();
+        assert!(!empty.contains("lyrics_track_sources"));
+
+        let mut state = SessionState::default();
+        state
+            .lyrics_track_sources
+            .set("spotify:track:a", Some("lrclib"));
+        let json = serde_json::to_string(&state).unwrap();
+        assert!(json.contains(r#""lyrics_track_sources":[["spotify:track:a","lrclib"]]"#));
+        let mut read = serde_json::from_str::<SessionState>(&json).unwrap();
+        assert_eq!(
+            read.lyrics_track_sources.get("spotify:track:a"),
+            Some("lrclib")
+        );
+
+        assert!(read.lyrics_track_sources.rekey("spotify:track:a", "isrc:X"));
+        assert_eq!(read.lyrics_track_sources.get("isrc:X"), Some("lrclib"));
+        assert_eq!(read.lyrics_track_sources.get("spotify:track:a"), None);
+        read.lyrics_track_sources.set("isrc:X", None);
+        assert!(read.lyrics_track_sources.is_empty());
+
+        let mut many = TrackSources::default();
+        for i in 0..=super::TrackOffsets::CAP {
+            many.set(&format!("song{i}"), Some("amll"));
+        }
+        assert_eq!(many.get("song0"), None, "the oldest went first");
     }
 
     #[test]

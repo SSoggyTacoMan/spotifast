@@ -468,6 +468,10 @@ fn page(app: &mut App, ui: &mut egui::Ui, palette: &theme::Palette, category: Ca
         (key, ms)
     });
     let mut song_offset = None;
+    let song_source = app
+        .now_playing()
+        .and_then(|now| app.lyrics_track_source(&now).map(str::to_owned));
+    let mut song_source_choice = None;
     let reduced = app.motion.reduced();
     let s = &mut app.settings;
     match category {
@@ -964,6 +968,33 @@ fn page(app: &mut App, ui: &mut egui::Ui, palette: &theme::Palette, category: Ca
                     },
                 );
             }
+            if let Some((key, _)) = &song {
+                use crate::lyrics::sources::Source;
+                row(
+                    ui,
+                    palette,
+                    &gettext(locale, "Source for this song"),
+                    &gettext(
+                        locale,
+                        "Ask only this source for the playing song's lyrics. Auto follows the Sources page.",
+                    ),
+                    |ui| {
+                        let mut labels = vec![gettext(locale, "Auto").into_owned()];
+                        labels.extend(Source::ALL.iter().map(|source| source.name().to_owned()));
+                        let chosen = song_source
+                            .as_deref()
+                            .and_then(Source::from_id)
+                            .and_then(|source| Source::ALL.iter().position(|&each| each == source))
+                            .map_or(0, |at| at + 1);
+                        if let Some(at) = choice(ui, "lyrics-song-source", &labels, chosen) {
+                            song_source_choice = Some((
+                                key.clone(),
+                                at.checked_sub(1).map(|at| Source::ALL[at].id().to_owned()),
+                            ));
+                        }
+                    },
+                );
+            }
             changed |= toggle(
                 ui,
                 palette,
@@ -997,6 +1028,10 @@ fn page(app: &mut App, ui: &mut egui::Ui, palette: &theme::Palette, category: Ca
             );
             if let Some((key, ms)) = song_offset.take() {
                 app.actions.push(Action::SetLyricsTrackOffset { key, ms });
+            }
+            if let Some((key, source)) = song_source_choice.take() {
+                app.actions
+                    .push(Action::SetLyricsTrackSource { key, source });
             }
             end_group(ui, palette);
             if !searching(ui) {

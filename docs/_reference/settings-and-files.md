@@ -242,6 +242,11 @@ no raw network address, adds no
 background request, and is cleared on sign-out. Older session files without
 it remain readable.
 
+A lyrics source chosen for one song (lyrics settings, Timing and window, Source
+for this song) is kept in `session.json` as `lyrics_track_sources`, keyed like
+the per-song lyrics offsets by the song's recording (its ISRC) or URI, for at
+most 500 songs. Older session files without it remain readable.
+
 The last good playlist folder tree is kept in `session.json`, scoped to the
 account that supplied it. This keeps folders visible when local playback is
 temporarily unavailable. Live session data is still required for edit grants.

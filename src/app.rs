@@ -1163,6 +1163,8 @@ pub struct App {
     pub collapsed_folders: Vec<String>,
     /// Lyrics timing set for single songs, saved with the session.
     pub lyrics_track_offsets: crate::settings::TrackOffsets,
+    /// The lyrics source chosen for single songs.
+    pub lyrics_track_sources: crate::settings::TrackSources,
     /// A newer release than this build, once GitHub has said so.
     pub update: Option<crate::updates::Release>,
     last_update_check: Option<Instant>,
@@ -1992,6 +1994,7 @@ impl App {
             pending_pastes: Vec::new(),
             collapsed_folders: session.collapsed_folders.clone(),
             lyrics_track_offsets: session.lyrics_track_offsets.clone(),
+            lyrics_track_sources: session.lyrics_track_sources.clone(),
             update: None,
             last_update_check: None,
             update_checking: false,
@@ -2391,6 +2394,13 @@ impl App {
             let mut changed = self.lyrics_track_offsets.rekey(&track.uri, &key);
             if let Some(linked) = &track.linked_from {
                 changed |= self.lyrics_track_offsets.rekey(&linked.uri, &key);
+            }
+            self.session_dirty |= changed;
+        }
+        if !self.lyrics_track_sources.is_empty() {
+            let mut changed = self.lyrics_track_sources.rekey(&track.uri, &key);
+            if let Some(linked) = &track.linked_from {
+                changed |= self.lyrics_track_sources.rekey(&linked.uri, &key);
             }
             self.session_dirty |= changed;
         }
@@ -3459,6 +3469,7 @@ impl App {
         let mut changed = false;
         for uri in uris {
             changed |= self.lyrics_track_offsets.rekey(&uri, &recording);
+            changed |= self.lyrics_track_sources.rekey(&uri, &recording);
         }
         if changed {
             self.session_dirty = true;
@@ -5603,7 +5614,7 @@ impl App {
             .as_deref()
             .and_then(|id| self.track_cache.get(id))
             .and_then(|track| track.external_ids.isrc.clone());
-        self.lyrics_sources = crate::lyrics::sources::SourcePolicy::from_settings(&self.settings);
+        self.lyrics_sources = self.sources_for_playing();
         self.backend.send(Command::Lyrics(Box::new(LyricsRequest {
             uri: now.uri,
             query: crate::lyrics::Query {
@@ -5623,11 +5634,32 @@ impl App {
         })));
     }
 
+    /// The sources the playing song's lyrics are asked of: the Sources
+    /// page's, or the one source chosen for this song.
+    fn sources_for_playing(&self) -> crate::lyrics::sources::SourcePolicy {
+        use crate::lyrics::sources::{Source, SourcePolicy};
+        let policy = SourcePolicy::from_settings(&self.settings);
+        let chosen = self.now_playing().and_then(|now| {
+            self.lyrics_track_sources
+                .get(&self.lyrics_offset_key(&now))
+                .and_then(Source::from_id)
+        });
+        match chosen {
+            Some(source) => policy.only(source),
+            None => policy,
+        }
+    }
+
+    /// The source id chosen for the playing song, if any.
+    pub fn lyrics_track_source(&self, now: &NowPlaying) -> Option<&str> {
+        self.lyrics_track_sources.get(&self.lyrics_offset_key(now))
+    }
+
     /// Asks for the playing song's lyrics again when the lyrics sources
     /// changed since they were asked, so the order and switches apply at
     /// once. Only memory is dropped: each source's saved answer stays.
     fn ask_sources_again(&mut self) {
-        let sources = crate::lyrics::sources::SourcePolicy::from_settings(&self.settings);
+        let sources = self.sources_for_playing();
         if sources == self.lyrics_sources {
             return;
         }
@@ -15713,6 +15745,11 @@ impl App {
                 self.lyrics_track_offsets.set(&key, ms);
                 self.session_dirty = true;
             }
+            Action::SetLyricsTrackSource { key, source } => {
+                self.lyrics_track_sources.set(&key, source.as_deref());
+                self.session_dirty = true;
+                self.ask_sources_again();
+            }
             Action::ToggleLibraryFolder(id) => {
                 if self.collapsed_folders.contains(&id) {
                     self.collapsed_folders.retain(|held| held != &id);
@@ -17367,6 +17404,7 @@ impl App {
                 last_position_ms: self.resume_position_ms,
                 collapsed_folders: self.collapsed_folders.clone(),
                 lyrics_track_offsets: self.lyrics_track_offsets.clone(),
+                lyrics_track_sources: self.lyrics_track_sources.clone(),
                 rootlist: self.rootlist_cache.clone(),
                 last_added_queue: if self.resume_queue.is_empty() {
                     self.manual_queue.clone()
@@ -20479,6 +20517,44 @@ mod tests {
             app.backend.take_lyrics_requests().is_empty(),
             "once per change"
         );
+        app.backend.shutdown();
+    }
+
+    /// Choosing a source for one song asks that song again of that source
+    /// alone; Auto goes back to the Sources page's order.
+    #[test]
+    fn a_songs_own_source_is_asked_alone() {
+        use crate::lyrics::sources::Source;
+        let mut app = headless_app();
+        let ctx = egui::Context::default();
+        app.local.track = Some(crate::player::LocalTrack {
+            uri: "spotify:track:a".into(),
+            ..Default::default()
+        });
+        app.local.playback = Playback::Playing;
+        app.request_lyrics();
+        app.backend.take_lyrics_requests();
+        app.lyrics = Loadable::Loaded(Some(std::sync::Arc::new(crate::lyrics::Lyrics::default())));
+        let key = app.lyrics_offset_key(&app.now_playing().unwrap());
+        app.apply(
+            Action::SetLyricsTrackSource {
+                key: key.clone(),
+                source: Some("lrclib".into()),
+            },
+            &ctx,
+        );
+        assert_eq!(
+            app.backend.take_lyrics_requests(),
+            vec![("spotify:track:a".to_string(), false)]
+        );
+        assert_eq!(
+            app.lyrics_sources.asked().collect::<Vec<_>>(),
+            [Source::Lrclib]
+        );
+        assert!(app.session_dirty);
+        app.lyrics = Loadable::Loaded(Some(std::sync::Arc::new(crate::lyrics::Lyrics::default())));
+        app.apply(Action::SetLyricsTrackSource { key, source: None }, &ctx);
+        assert_eq!(app.lyrics_sources.asked().count(), Source::ALL.len());
         app.backend.shutdown();
     }
 
