@@ -510,7 +510,22 @@ const CACHE_READS_KEPT: usize = 20;
 struct LyricsLoaded {
     lyrics: std::sync::Arc<crate::lyrics::Lyrics>,
     elapsed: Duration,
+    /// This load's own time; `elapsed` is the usual cache read for a hit.
+    read: Duration,
     from_cache: bool,
+    stale: bool,
+}
+
+/// How the lyrics shown arrived, for the load stats line and its card.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct LyricsLoadStats {
+    /// The time the line shows: the request's, or the usual cache read.
+    pub headline: Duration,
+    /// This load from start to finish.
+    pub read: Duration,
+    pub from_cache: bool,
+    /// The source could not be reached, so an older saved answer stood in.
+    pub stale: bool,
 }
 
 pub struct App {
@@ -5505,7 +5520,9 @@ impl App {
         self.lyrics_load = Some(LyricsLoaded {
             lyrics: std::sync::Arc::clone(lyrics),
             elapsed,
+            read: load.elapsed,
             from_cache: load.from_cache,
+            stale: load.stale,
         });
     }
 
@@ -5515,10 +5532,25 @@ impl App {
         &self,
         lyrics: &std::sync::Arc<crate::lyrics::Lyrics>,
     ) -> Option<(Duration, bool)> {
+        self.lyrics_load_stats(lyrics)
+            .map(|stats| (stats.headline, stats.from_cache))
+    }
+
+    /// Everything the load stats card says about how `lyrics` arrived,
+    /// while they are still the ones loaded.
+    pub fn lyrics_load_stats(
+        &self,
+        lyrics: &std::sync::Arc<crate::lyrics::Lyrics>,
+    ) -> Option<LyricsLoadStats> {
         self.lyrics_load
             .as_ref()
             .filter(|load| std::sync::Arc::ptr_eq(&load.lyrics, lyrics))
-            .map(|load| (load.elapsed, load.from_cache))
+            .map(|load| LyricsLoadStats {
+                headline: load.elapsed,
+                read: load.read,
+                from_cache: load.from_cache,
+                stale: load.stale,
+            })
     }
 
     /// LRCLIB's outages come in short bursts, so a failure stays "looking"
@@ -20252,6 +20284,28 @@ mod tests {
             answer(&mut app, "Third", 342, false),
             Some((Duration::from_millis(342), false)),
             "a request shows its own time"
+        );
+        let Loadable::Loaded(Some(third)) = &app.lyrics else {
+            panic!("the answer is loaded");
+        };
+        assert_eq!(
+            app.lyrics_load_stats(&third.clone()),
+            Some(LyricsLoadStats {
+                headline: Duration::from_millis(342),
+                read: Duration::from_millis(342),
+                from_cache: false,
+                stale: false,
+            })
+        );
+        answer(&mut app, "Fourth", 25, true);
+        let Loadable::Loaded(Some(fourth)) = &app.lyrics else {
+            panic!("the answer is loaded");
+        };
+        let stats = app.lyrics_load_stats(&fourth.clone()).unwrap();
+        assert_eq!(
+            (stats.headline, stats.read),
+            (Duration::from_millis(9), Duration::from_millis(25)),
+            "the card keeps this read's own time"
         );
         let other = std::sync::Arc::new(crate::lyrics::from_text("Other").unwrap());
         app.lyrics = Loadable::Loaded(Some(other.clone()));

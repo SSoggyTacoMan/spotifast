@@ -931,8 +931,11 @@ with the song's writers. Under them, as in Spicy Lyrics, a line says how long
 the lyrics took to load, such as `Loaded in 342ms`, and adds `from cache` when
 Spotifast already had them on disk. For a cached answer it shows the fastest
 of the last 20 cache reads in this session, since one read made while a song
-starts can wait behind it. Turn it off with **Load stats**, under Credits in
-the lyrics settings.
+starts can wait behind it. Click the line for its card: the time, where the
+lyrics came from (this device's cache, the request, or an older saved answer
+while the source could not be reached), this load's own time and **Copy
+stats**, which copies one sentence about it. Turn it off with **Load stats**,
+under Credits in the lyrics settings.
 
 The Lyrics view can sit over Kawarp, Spicy's moving background that blurs and
 warps the cover in time with the music, or over the artist's image, a still

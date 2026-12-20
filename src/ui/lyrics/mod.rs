@@ -297,9 +297,12 @@ fn lyrics_view(app: &mut App, ui: &mut egui::Ui, rect: Rect, id: &str, look: sta
         );
         credits.set_clip_rect(clip);
         let load = app
-            .lyrics_load_of(&lyrics)
+            .lyrics_load_stats(&lyrics)
             .filter(|_| app.settings.lyrics_show_credits && app.settings.lyrics_load_stats)
-            .map(|(elapsed, from_cache)| load_stats_line(app.locale, elapsed, from_cache));
+            .map(|stats| LoadLine {
+                text: load_stats_line(app.locale, stats.headline, stats.from_cache),
+                stats,
+            });
         attribution(
             &mut credits,
             &lyrics,
@@ -308,7 +311,7 @@ fn lyrics_view(app: &mut App, ui: &mut egui::Ui, rect: Rect, id: &str, look: sta
             shown.finished,
             app.settings.lyrics_refined_credits,
             app.settings.lyrics_credits_follow_last_line,
-            load.as_deref(),
+            load.as_ref(),
         );
         stage::set_footer_height(ui.ctx(), id, credits.min_rect().height());
     }
@@ -4150,7 +4153,7 @@ fn attribution(
     finished: bool,
     refined: bool,
     follow_last_line: bool,
-    load: Option<&str>,
+    load: Option<&LoadLine>,
 ) {
     // Every answer is credited: a source, or "Source unknown", even when
     // the provider sent no attribution, and the writers whenever known.
@@ -4181,7 +4184,7 @@ fn attribution(
             ui.add_space(indent);
             ui.vertical(|ui| {
                 attribution_text(ui, attribution, lyrics, palette, locale, fade, false);
-                load_stats(ui, load, palette, fade, false);
+                load_stats(ui, load, attribution, locale, palette, fade, false);
             });
         });
         ui.add_space(14.0);
@@ -4206,7 +4209,7 @@ fn attribution(
         .show(ui, |ui| {
             ui.set_width(ui.available_width());
             attribution_text(ui, attribution, lyrics, palette, locale, 1.0, true);
-            load_stats(ui, load, palette, 1.0, true);
+            load_stats(ui, load, attribution, locale, palette, 1.0, true);
         });
     ui.add_space(14.0);
 }
@@ -4234,16 +4237,24 @@ fn load_stats_line(
     line.replace("{ms}", &millis)
 }
 
+/// The load stats line and what its card shows.
+struct LoadLine {
+    text: String,
+    stats: crate::app::LyricsLoadStats,
+}
+
 /// The load stats line, last under the credits, toned like the provider
-/// row in either look.
+/// row in either look. A click opens Spicy's card with the details.
 fn load_stats(
     ui: &mut egui::Ui,
-    line: Option<&str>,
+    load: Option<&LoadLine>,
+    attribution: &crate::lyrics::Attribution,
+    locale: crate::i18n::Locale,
     palette: &theme::Palette,
     fade: f32,
     card: bool,
 ) {
-    let Some(line) = line else {
+    let Some(load) = load else {
         return;
     };
     ui.add_space(if card { 6.0 } else { 4.0 });
@@ -4252,7 +4263,152 @@ fn load_stats(
     } else {
         (theme::medium(11.0), palette.dim.gamma_multiply(fade))
     };
-    theme::text(ui, line, font, colour);
+    let id = ui.id().with("load-stats");
+    let hovered = ui
+        .ctx()
+        .data(|data| data.get_temp::<bool>(id))
+        .unwrap_or(false);
+    let mut text = egui::RichText::new(&load.text).font(font).color(colour);
+    if hovered {
+        text = text.underline();
+    }
+    let response = ui
+        .add(
+            egui::Label::new(text)
+                .selectable(false)
+                .sense(Sense::click()),
+        )
+        .on_hover_cursor(egui::CursorIcon::PointingHand);
+    response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, &load.text));
+    ui.ctx()
+        .data_mut(|data| data.insert_temp(id, response.hovered()));
+    let source = if attribution.source.is_empty() {
+        gettext(locale, "Source unknown").into_owned()
+    } else {
+        crate::lyrics::attribution_title(attribution, locale)
+    };
+    fastframe_ui::Menu::new()
+        .id(id.with("card"))
+        .close_on_click_outside(true)
+        .show(&response, |menu| {
+            load_card(menu.ui(), &load.stats, &source, locale)
+        });
+}
+
+/// Spicy's load stats card: the time, where the lyrics came from, the
+/// timing and a Copy stats button.
+fn load_card(
+    ui: &mut egui::Ui,
+    stats: &crate::app::LyricsLoadStats,
+    source: &str,
+    locale: crate::i18n::Locale,
+) {
+    let palette = theme::Palette::dark();
+    let ms = |time: std::time::Duration| {
+        let millis = time.as_secs_f64() * 1000.0;
+        if millis < 1.0 {
+            "<1".to_owned()
+        } else {
+            (millis.round() as u64).to_string()
+        }
+    };
+    ui.set_width(240.0);
+    ui.horizontal(|ui| {
+        theme::text(ui, ms(stats.headline), theme::bold(28.0), palette.text);
+        theme::text(ui, "ms", theme::semibold(14.0), palette.secondary);
+    });
+    let caption = if stats.stale {
+        gettext(
+            locale,
+            "From this device's cache, while the source could not be reached",
+        )
+    } else if stats.from_cache {
+        gettext(locale, "From this device's cache, no request needed")
+    } else {
+        gettext(locale, "For the lyrics request")
+    };
+    ui.add(
+        egui::Label::new(
+            egui::RichText::new(caption)
+                .font(theme::regular(12.0))
+                .color(palette.secondary),
+        )
+        .wrap(),
+    );
+    ui.add_space(8.0);
+    let fact = |ui: &mut egui::Ui, label: &str, value: &str| {
+        egui::Sides::new().show(
+            ui,
+            |ui| theme::text(ui, label, theme::regular(12.5), palette.secondary),
+            |ui| theme::text(ui, value, theme::semibold(12.5), palette.text),
+        );
+    };
+    theme::text(
+        ui,
+        gettext(locale, "Timing"),
+        theme::semibold(12.0),
+        palette.dim,
+    );
+    let step = if stats.from_cache {
+        gettext(locale, "This read")
+    } else {
+        gettext(locale, "Request")
+    };
+    fact(ui, &step, &format!("{}ms", ms(stats.read)));
+    if !stats.from_cache {
+        ui.add_space(6.0);
+        theme::text(
+            ui,
+            gettext(locale, "Details"),
+            theme::semibold(12.0),
+            palette.dim,
+        );
+        fact(ui, &gettext(locale, "Source"), source);
+    }
+    ui.add_space(8.0);
+    let copied_id = ui.id().with("copied");
+    let now = ui.input(|input| input.time);
+    let copied = ui
+        .ctx()
+        .data(|data| data.get_temp::<f64>(copied_id))
+        .is_some_and(|at| now - at < 1.6);
+    let label = if copied {
+        gettext(locale, "Copied")
+    } else {
+        gettext(locale, "Copy stats")
+    };
+    if theme::soft_button(ui, &palette, Some(Icon::Copy), &label, false).clicked() {
+        ui.ctx().copy_text(load_stats_copy(stats, source, locale));
+        ui.ctx().data_mut(|data| data.insert_temp(copied_id, now));
+        ui.ctx()
+            .request_repaint_after(std::time::Duration::from_millis(1600));
+    }
+}
+
+/// What Copy stats puts on the clipboard, Spicy's one sentence.
+fn load_stats_copy(
+    stats: &crate::app::LyricsLoadStats,
+    source: &str,
+    locale: crate::i18n::Locale,
+) -> String {
+    let millis = stats.headline.as_secs_f64() * 1000.0;
+    let ms = if millis < 1.0 {
+        "<1".to_owned()
+    } else {
+        (millis.round() as u64).to_string()
+    };
+    let sentence = if stats.from_cache {
+        // Translators: {ms} is a number of milliseconds, or "<1" under one.
+        gettext(
+            locale,
+            "Spotifast loaded these lyrics in {ms}ms from the cache.",
+        )
+    } else {
+        // Translators: {ms} is a number of milliseconds; {source} is where
+        // the lyrics came from, such as "Provided by LRCLIB".
+        gettext(locale, "Spotifast loaded these lyrics in {ms}ms. {source}.")
+    };
+    sentence.replace("{ms}", &ms).replace("{source}", source)
 }
 
 /// Who lyrics credit, in Spicy's order: the maker, then the uploader; an
@@ -4583,6 +4739,26 @@ mod tests {
         near(600.0, 28.0, 36.0);
         near(1000.0, 28.0, 44.8);
         assert_eq!(CARD_TOP, 24.0);
+    }
+
+    /// Copy stats: Spicy's one sentence, with where the lyrics came from.
+    #[test]
+    fn load_stats_copy_like_spicys() {
+        let stats = |from_cache: bool| crate::app::LyricsLoadStats {
+            headline: std::time::Duration::from_millis(342),
+            read: std::time::Duration::from_millis(342),
+            from_cache,
+            stale: false,
+        };
+        let locale = crate::i18n::Locale::English;
+        assert_eq!(
+            load_stats_copy(&stats(true), "Provided by LRCLIB", locale),
+            "Spotifast loaded these lyrics in 342ms from the cache."
+        );
+        assert_eq!(
+            load_stats_copy(&stats(false), "Provided by LRCLIB", locale),
+            "Spotifast loaded these lyrics in 342ms. Provided by LRCLIB."
+        );
     }
 
     /// Spicy's load stats wording: whole milliseconds, `<1` under one, and
