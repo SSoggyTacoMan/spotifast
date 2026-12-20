@@ -5080,8 +5080,7 @@ mod tests {
     fn the_lyrics_advanced_page_offers_spicys_cache_tools() {
         use egui::accesskit::{Action as AccessibleAction, Role};
         let (ctx, mut app) = accessible_app("lyrics-settings-advanced");
-        crate::ui::lyrics::open_settings_window(&ctx);
-        crate::ui::lyrics::demo_open_settings("advanced");
+        crate::ui::lyrics::open_settings_window_on(&ctx, "advanced");
         accessible_frame(&ctx, &mut app, vec![]);
         let tree = accessible_frame(&ctx, &mut app, vec![]);
         for label in [

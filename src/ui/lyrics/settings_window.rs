@@ -76,6 +76,25 @@ pub fn demo_open(category: &str) {
     DEMO_OPEN.store(index + 1, std::sync::atomic::Ordering::Relaxed);
 }
 
+/// Opens the window on the category the demo calls `category`, for this
+/// context only, so tests running side by side do not race.
+#[cfg(all(test, feature = "demo"))]
+pub fn open_on(ctx: &egui::Context, category: &str) {
+    let index = match category {
+        "motion" => 1,
+        "background" => 2,
+        "content" => 3,
+        _ => 0,
+    };
+    let category = Category::ALL
+        .iter()
+        .copied()
+        .find(|each| each.title(crate::i18n::Locale::English).to_lowercase() == category)
+        .unwrap_or(Category::ALL[index]);
+    open(ctx);
+    ctx.data_mut(|data| data.insert_temp(id(), category));
+}
+
 /// Draws the window while it is open.
 pub fn show(app: &mut App, ctx: &egui::Context) {
     #[cfg(feature = "demo")]
