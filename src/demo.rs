@@ -10620,8 +10620,10 @@ mod tests {
         for boxes in [&both, &both2] {
             let (leaving, _) = around(boxes, first).expect("the first box fades in place");
             assert!((leaving.center() - initial.center()).length() < 1.0);
-            assert!(around(boxes, second).is_some(), "{boxes:?}");
         }
+        // The new box starts from nothing, as a CSS transition does, and is
+        // up by the next frame.
+        assert!(around(&both2, second).is_some(), "{both2:?}");
         for _ in 0..30 {
             step(&mut app, vec![]);
         }

@@ -1600,13 +1600,15 @@ mod tests {
         let grow = Ease::Stops(HOVER_GROW_STOPS);
         let at = |time: f64, on: bool| {
             let mut value = 0.0;
-            let _ = ctx.run_ui(
+            let mut output = ctx.run_ui(
                 egui::RawInput {
                     time: Some(time),
                     ..Default::default()
                 },
                 |_| value = hover_tween(&ctx, id, on, 400, grow),
             );
+            // No renderer applies the frame's texture changes here.
+            output.textures_delta.clear();
             value
         };
         assert_eq!(at(0.0, true), 0.0);
