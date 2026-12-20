@@ -16374,6 +16374,12 @@ impl App {
     pub fn toast_error(&mut self, message: impl Into<String>) {
         let message = message.into();
         log::warn!("{message}");
+        // The backend words Spotify's quota answer for the log; say it plainly.
+        let message = if message.contains(crate::api::QUOTA_EXHAUSTED_TEXT) {
+            crate::ui::widgets::quota_headline(self.locale)
+        } else {
+            message
+        };
         if self.toasts.last().is_some_and(|toast| {
             toast.kind == ToastKind::Error
                 && toast.message == message
@@ -17722,6 +17728,9 @@ fn remote_action_label(locale: Locale, action: RemoteAction) -> Cow<'static, str
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum DeviceReadFailure {
     RateLimited,
+    /// Spotify's request allowance is used up, which waiting a moment
+    /// does not fix.
+    QuotaExhausted,
     Status(u16),
     Network,
     Other,
@@ -17730,9 +17739,8 @@ enum DeviceReadFailure {
 impl DeviceReadFailure {
     fn from_error(error: &crate::api::ApiError) -> Self {
         match error {
-            crate::api::ApiError::RateLimited | crate::api::ApiError::QuotaExhausted => {
-                Self::RateLimited
-            }
+            crate::api::ApiError::RateLimited => Self::RateLimited,
+            crate::api::ApiError::QuotaExhausted => Self::QuotaExhausted,
             crate::api::ApiError::Status { status, .. } => Self::Status(*status),
             crate::api::ApiError::Network(_) => Self::Network,
             _ => Self::Other,
@@ -17740,7 +17748,10 @@ impl DeviceReadFailure {
     }
 
     fn explains_outage(self) -> bool {
-        matches!(self, Self::RateLimited | Self::Status(429 | 500..=599))
+        matches!(
+            self,
+            Self::RateLimited | Self::QuotaExhausted | Self::Status(429 | 500..=599)
+        )
     }
 }
 
@@ -17760,10 +17771,14 @@ fn remote_error_hint(
     let device_list_outage = devices_failure.is_some_and(DeviceReadFailure::explains_outage)
         && devices_failed_at.is_some_and(|at| at.elapsed() <= DEVICE_FAILURE_FRESH);
     let hint = if device_list_outage {
-        gettext(
-            locale,
-            "Spotify is rate limiting requests or having an outage; try again in a moment.",
-        )
+        if devices_failure == Some(DeviceReadFailure::QuotaExhausted) {
+            crate::ui::widgets::quota_headline(locale).into()
+        } else {
+            gettext(
+                locale,
+                "Spotify is rate limiting requests or having an outage; try again in a moment.",
+            )
+        }
     } else {
         gettext(locale, "Choose a device from the devices menu first.")
     };
@@ -17827,6 +17842,9 @@ fn friendly_page_error(locale: Locale, error: &crate::api::ApiError) -> String {
     if error.is_network() {
         return gettext(locale, "Network connection error. Check your connection.").into_owned();
     }
+    if matches!(error, crate::api::ApiError::QuotaExhausted) {
+        return crate::ui::widgets::quota_headline(locale);
+    }
     match error.status() {
         Some(403) | Some(404) => gettext(
             locale,
@@ -17840,6 +17858,8 @@ fn friendly_page_error(locale: Locale, error: &crate::api::ApiError) -> String {
 fn friendly_api_error(locale: Locale, error: &crate::api::ApiError) -> String {
     if error.is_network() {
         gettext(locale, "Network connection error. Check your connection.").into_owned()
+    } else if matches!(error, crate::api::ApiError::QuotaExhausted) {
+        crate::ui::widgets::quota_headline(locale)
     } else {
         error.to_string()
     }
@@ -33988,6 +34008,20 @@ mod tests {
             remote_error_hint(Some(404), None, recent, Locale::English),
             device
         );
+        // A used-up allowance is not a passing outage.
+        assert_eq!(
+            DeviceReadFailure::from_error(&crate::api::ApiError::QuotaExhausted),
+            DeviceReadFailure::QuotaExhausted
+        );
+        assert_eq!(
+            remote_error_hint(
+                Some(404),
+                Some(DeviceReadFailure::QuotaExhausted),
+                recent,
+                Locale::English,
+            ),
+            format!(" {}", crate::ui::widgets::quota_headline(Locale::English))
+        );
         assert_eq!(
             remote_error_hint(
                 Some(404),
@@ -42435,5 +42469,54 @@ mod tests {
         let server_err =
             widgets::sanitize_error_message("500 Internal Server Error", Locale::English);
         assert_eq!(server_err.as_ref(), "500 Internal Server Error");
+    }
+
+    /// Spotify's quota answer never reaches the interface as its log text:
+    /// pages, toasts and backend messages all say it plainly, translated.
+    #[test]
+    fn the_quota_error_is_worded_plainly_everywhere() {
+        use crate::api::{ApiError, QUOTA_EXHAUSTED_TEXT};
+        use crate::i18n::Locale;
+        use crate::ui::widgets;
+
+        for locale in [Locale::English, Locale::German] {
+            let headline = widgets::quota_headline(locale);
+            assert!(!headline.contains("Development Mode"));
+            assert!(!headline.contains(QUOTA_EXHAUSTED_TEXT));
+            assert_eq!(
+                friendly_page_error(locale, &ApiError::QuotaExhausted),
+                headline
+            );
+            assert_eq!(
+                friendly_api_error(locale, &ApiError::QuotaExhausted),
+                headline
+            );
+            // A backend message that wraps the error's text.
+            let wrapped = format!("Playback error: {}", ApiError::QuotaExhausted);
+            assert_eq!(
+                widgets::sanitize_error_message(&wrapped, locale).as_ref(),
+                headline
+            );
+            assert!(!widgets::quota_detail(locale).contains("Development Mode"));
+        }
+        assert_ne!(
+            widgets::quota_headline(Locale::German),
+            widgets::quota_headline(Locale::English),
+            "the German catalogue translates it"
+        );
+
+        let mut app = test_app("quota-toast");
+        app.toasts.clear();
+        app.toast_error(ApiError::QuotaExhausted.to_string());
+        app.toast_error(format!("Playback error: {}", ApiError::QuotaExhausted));
+        assert_eq!(app.toasts.len(), 1, "the same news shows once");
+        assert_eq!(app.toasts[0].message, widgets::quota_headline(app.locale));
+
+        // Other errors keep their text, and a rate limit is not a quota.
+        assert_eq!(
+            friendly_api_error(Locale::English, &ApiError::RateLimited),
+            ApiError::RateLimited.to_string()
+        );
+        app.backend.shutdown();
     }
 }

@@ -163,8 +163,10 @@ rejects a saved refresh grant, Spotifast removes that grant and asks for a new
 browser approval. Upgrading to protected storage does not itself require
 signing in again.
 
-Each personal app has its own Development Mode quota; a shared grant shares
-its app's quota with everyone still signed in through it. Playback state is
+Each personal app spends its developer account's request allowance (Spotify's
+Personal tier, formerly Development Mode; see
+[Troubleshooting](/troubleshooting/#request-allowance)); a shared grant
+shares its app's quota with everyone still signed in through it. Playback state is
 checked every 15
 seconds, every 20 while this computer's player is active, every 30 while the
 window cannot be seen and nothing plays, every 4 while the window is visible
@@ -186,7 +188,7 @@ with an error for the failed part. A new query starts a fresh result set; old
 songs never appear under its name. The loading indicator remains until both
 parts finish. A personal app answers
 with ten results for each type where the shared app answers with twenty, because
-Development Mode rejects the larger page. With only one grant, one request
+the Personal tier (formerly Development Mode) rejects the larger page. With only one grant, one request
 asks for all six types. A search page filtered to one type asks
 for the next page of that type, from the next offset, as it scrolls near the
 end, one page at a time and only once both halves have answered, up to

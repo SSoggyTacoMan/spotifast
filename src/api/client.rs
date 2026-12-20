@@ -25,6 +25,11 @@ const MAX_BACKGROUND_IN_FLIGHT: usize = 4;
 const RATE_LIMIT_RETRIES: u32 = 3;
 const MAX_RETRY_AFTER: Duration = Duration::from_secs(30);
 
+/// [`ApiError::QuotaExhausted`]'s text, kept for the log. The interface
+/// never shows it: `widgets::quota_headline` says it plainly instead.
+pub const QUOTA_EXHAUSTED_TEXT: &str =
+    "Spotify's Development Mode quota is exhausted; try again after the quota resets";
+
 #[derive(Clone, Debug, Error)]
 pub enum ApiError {
     #[error("not signed in")]
@@ -1341,6 +1346,13 @@ impl ApiClient {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The interface recognises the quota error by this text, so it must
+    /// stay what the error prints.
+    #[test]
+    fn the_quota_text_is_what_the_error_prints() {
+        assert_eq!(ApiError::QuotaExhausted.to_string(), QUOTA_EXHAUSTED_TEXT);
+    }
 
     /// An unrelated Pathfinder request can finish while another reply is slow.
     #[tokio::test]
