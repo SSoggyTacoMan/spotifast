@@ -4642,7 +4642,7 @@ mod tests {
                     ] {
                         let response = ui.interact(
                             Rect::from_min_size(pos2(at, 0.0), vec2(40.0, 40.0)),
-                            egui::Id::new(("nudge", at as i32)),
+                            egui::Id::unique("nudge").with(at as i32),
                             Sense::click(),
                         );
                         *out = pill_nudge(ui, &response, icon);
