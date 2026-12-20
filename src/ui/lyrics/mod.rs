@@ -11,6 +11,7 @@ use crate::app::App;
 use crate::i18n::gettext;
 use crate::lyrics::Lyrics;
 use crate::model::{Action, Loadable};
+use crate::settings::{NowPlayingAlbum, ViewControlsPosition};
 use crate::theme::{self, Icon};
 
 use super::widgets;
@@ -763,7 +764,7 @@ fn song_block(
     let locale = app.locale;
     let art_side = side * (1.0 - stage);
     if art_side >= 1.0 {
-        now_playing_cover(app, ui, now, palette, locale, side, art_side);
+        now_playing_cover(app, ui, now, palette, side, art_side);
         return;
     }
     let header = ui.cursor().top();
@@ -1535,7 +1536,6 @@ fn now_playing_cover(
     ui: &mut egui::Ui,
     now: &crate::app::NowPlaying,
     palette: &theme::Palette,
-    locale: crate::i18n::Locale,
     art_w: f32,
     art_h: f32,
 ) {
@@ -1578,44 +1578,10 @@ fn now_playing_cover(
         ui.set_clip_rect(clip);
     }
     cover_badge(ui, art, draw, badge, badge_playing);
+    // No play button or other controls over this cover: the player bar
+    // already has them (ROADMAP owner decision 2026-12-19). Full screen keeps
+    // Spicy's controls on its cover.
     let cover = cover.on_hover_cursor(egui::CursorIcon::PointingHand);
-    // Spicy's cover player: a play button over the cover while it is hovered.
-    let hovered = cover.hovered() || ui.rect_contains_pointer(art.expand(4.0));
-    let shown =
-        ui.ctx()
-            .animate_bool_with_time(ui.scope_id().with("now-playing-cover-play"), hovered, 0.2);
-    if shown > 0.01 {
-        ui.painter().rect_filled(
-            art,
-            super::INNER_CARD_RADIUS,
-            Color32::from_black_alpha((100.0 * shown) as u8),
-        );
-        let size = art.width() * 0.3;
-        let cell = Rect::from_center_size(art.center(), vec2(size, size));
-        let mut over = ui.new_child(
-            UiBuilder::new()
-                .max_rect(cell)
-                .layout(Layout::centered_and_justified(egui::Direction::LeftToRight)),
-        );
-        over.multiply_opacity(shown);
-        let (icon, tip) = if now.playing {
-            (Icon::PauseFilled, gettext(locale, "Pause"))
-        } else {
-            (Icon::PlayFilled, gettext(locale, "Play"))
-        };
-        if theme::icon_button(
-            &mut over,
-            icon,
-            size * 0.72,
-            Color32::WHITE,
-            Color32::WHITE,
-            &tip,
-        )
-        .clicked()
-        {
-            app.actions.push(Action::TogglePlay);
-        }
-    }
     cover.on_hover_text(cover_hint(app));
     ui.add_space(12.0);
     song_row(app, ui, now, palette);
@@ -1674,8 +1640,11 @@ fn song_row(
         },
     );
     app.actions.extend(picked);
-    // The album under the artist, as a link to its page.
-    if !now.album_name.is_empty() {
+    // The album under the artist, as a link to its page, when the Album
+    // setting asks for it.
+    if app.settings.lyrics_now_playing_album == NowPlayingAlbum::UnderArtist
+        && !now.album_name.is_empty()
+    {
         ui.add_space(2.0);
         if theme::link(
             ui,
@@ -1752,14 +1721,14 @@ pub fn lyrics_page(app: &mut App, ui: &mut egui::Ui) {
                 }
             }
             let shown = page_pill_shown(ui, body);
-            view_controls(
-                app,
-                ui,
-                body,
-                false,
-                PillAt::Right(body.right() - 20.0),
-                shown,
-            );
+            // At the foot, the pill makes way for the switch in the corner.
+            let right =
+                if app.settings.lyrics_view_controls_position == ViewControlsPosition::Bottom {
+                    body.right() - CARD_SWITCH_INSET - card_switch_size().x - 8.0
+                } else {
+                    body.right() - 20.0
+                };
+            view_controls(app, ui, body, false, PillAt::Right(right), shown);
             round_corners(&ui.painter().with_clip_rect(rect), card, app.palette.window);
         });
 }
@@ -1885,7 +1854,16 @@ fn fullscreen_page(app: &mut App, ui: &mut egui::Ui, rect: Rect) {
         );
         let mut dock_ui = ui.new_child(UiBuilder::new().max_rect(dock_rect));
         dock_ui.multiply_opacity(stage);
-        dock(app, &mut dock_ui, dock_rect, swapped, chrome, Some(rise));
+        let outside = app.settings.lyrics_timeline_outside_cover;
+        dock(
+            app,
+            &mut dock_ui,
+            dock_rect,
+            swapped,
+            chrome,
+            Some(rise),
+            outside,
+        );
         media = media.union(dock_rect);
     }
     // The pill lines up with the player: the dock over a Canvas, the cover
@@ -1898,10 +1876,20 @@ fn fullscreen_page(app: &mut App, ui: &mut egui::Ui, rect: Rect) {
     if stage < 1.0 {
         // The cover, out towards the screen's edge, with the song under it;
         // hovering the cover shows its controls, so the cover is the player.
+        // Spicy's Timeline Outside Media Box puts the progress bar between
+        // the cover and the song, always in view, instead of on the cover.
+        let outside = app.settings.lyrics_timeline_outside_cover;
+        // Room kept for the progress bar under the cover when it is there.
+        let room = if outside { 48.0 } else { 0.0 };
         let bar = (song_half.width() * 0.62)
-            .min(h - DOCK_HEAD - 120.0)
+            .min(h - DOCK_HEAD - 120.0 - room)
             .max(160.0);
-        let block = bar + 24.0 + DOCK_HEAD;
+        let timeline_h = if outside {
+            header_timeline_height(bar)
+        } else {
+            24.0
+        };
+        let block = bar + timeline_h + DOCK_HEAD;
         let art_left = if swapped {
             song_half.right() - inset * 2.0 - bar
         } else {
@@ -1917,13 +1905,16 @@ fn fullscreen_page(app: &mut App, ui: &mut egui::Ui, rect: Rect) {
         let mut still = ui.new_child(UiBuilder::new().max_rect(page));
         still.multiply_opacity(1.0 - stage);
         cover(app, &mut still, art, 0.025, false);
-        cover_controls(app, &mut still, art);
-        let title =
-            Rect::from_min_size(pos2(art.left(), art.bottom() + 24.0), vec2(bar, DOCK_HEAD));
+        cover_controls(app, &mut still, art, !outside);
+        let timeline = Rect::from_min_size(pos2(art.left(), art.bottom()), vec2(bar, timeline_h));
+        if outside {
+            header_timeline(app, &mut still, timeline);
+        }
+        let title = Rect::from_min_size(pos2(art.left(), timeline.bottom()), vec2(bar, DOCK_HEAD));
         let mut title_ui = still.new_child(UiBuilder::new().max_rect(title));
         // The title alone: the controls live on the cover.
-        dock(app, &mut title_ui, title, false, 0.0, None);
-        media = media.union(art).union(title);
+        dock(app, &mut title_ui, title, false, 0.0, None, false);
+        media = media.union(art).union(timeline).union(title);
     }
     remember_media(ui, media);
     // The words' half: the lyrics, or the queue in their place, crossfaded.
@@ -2346,8 +2337,17 @@ fn view_controls(
         count * PILL_BUTTON + (count - 1.0) * 4.0 + 10.0,
         PILL_BUTTON + 10.0,
     );
-    // Spicy fades the pill's opacity only, with no drop.
-    let top = page.top() + if fullscreen { 16.0 } else { 12.0 };
+    // Spicy fades the pill's opacity only, with no drop. The Lyrics view's
+    // sits at the top or, with View controls position on Bottom, level with
+    // the lyrics and Up Next switch at the foot, as Spicy's 24 px from
+    // either edge.
+    let top = if fullscreen {
+        page.top() + 16.0
+    } else if app.settings.lyrics_view_controls_position == ViewControlsPosition::Bottom {
+        page.bottom() - CARD_SWITCH_INSET - size.y
+    } else {
+        page.top() + 12.0
+    };
     let left = match at {
         PillAt::Center => page.center().x - size.x / 2.0,
         PillAt::Left(x) => x,
@@ -2559,9 +2559,20 @@ fn back_out(t: f32) -> f32 {
 /// The Lyrics view's switch between the words and Up Next; returns the
 /// view chosen this frame, if any.
 fn card_switch(app: &App, ui: &mut egui::Ui, card: Rect, queue: bool) -> Option<bool> {
-    let size = vec2(2.0 * PILL_BUTTON + 4.0 + 10.0, PILL_BUTTON + 10.0);
-    let pill = Rect::from_min_size(card.max - size - vec2(20.0, 20.0), size);
+    let size = card_switch_size();
+    let pill = Rect::from_min_size(
+        card.max - size - vec2(CARD_SWITCH_INSET, CARD_SWITCH_INSET),
+        size,
+    );
     switch_pill(app, ui, pill, queue, "card-switch")
+}
+
+/// How far the Lyrics view's switch sits in from the card's corner.
+const CARD_SWITCH_INSET: f32 = 20.0;
+
+/// The lyrics and Up Next switch's size: two buttons in a pill.
+fn card_switch_size() -> egui::Vec2 {
+    vec2(2.0 * PILL_BUTTON + 4.0 + 10.0, PILL_BUTTON + 10.0)
 }
 
 /// Spicy's Up Next page in full screen: big rows of what plays next.
@@ -2795,6 +2806,8 @@ fn pill_control(ui: &mut egui::Ui, icon: Icon, tooltip: &str, on: bool) -> egui:
 /// The player's controls under the song: the progress bar and its times,
 /// then the save heart, the transport and the volume.
 const DOCK_CONTROLS: f32 = 92.0;
+/// The progress bar and its times, at the top of the controls.
+const DOCK_TIMELINE: f32 = 38.0;
 /// The title and artists above the controls.
 const DOCK_HEAD: f32 = 60.0;
 /// The whole dock: the title and artists, then the controls.
@@ -2804,17 +2817,34 @@ const DOCK_HEIGHT: f32 = DOCK_HEAD + DOCK_CONTROLS;
 /// controls, which fade with `chrome`. With `lift` the title settles into
 /// the controls' place while they are away and rises again when they come
 /// back, as Spicy's dock does over a Canvas. `right` aligns the title to the
-/// right, for the swapped side.
-fn dock(app: &mut App, ui: &mut egui::Ui, rect: Rect, right: bool, chrome: f32, lift: Option<f32>) {
+/// right, for the swapped side. With `timeline` the progress bar stays in
+/// view under the title, Spicy's Timeline Outside Media Box, and only the
+/// row of buttons under it comes and goes.
+fn dock(
+    app: &mut App,
+    ui: &mut egui::Ui,
+    rect: Rect,
+    right: bool,
+    chrome: f32,
+    lift: Option<f32>,
+    timeline: bool,
+) {
     let mut now_owned = None;
     let Some(now) = app.frame_now_or_owned(&mut now_owned) else {
         return;
+    };
+    // Where the title settles: over all the controls, or over the row of
+    // buttons alone when the progress bar stays and settles with it.
+    let fall = if timeline {
+        DOCK_CONTROLS - DOCK_TIMELINE - 14.0
+    } else {
+        DOCK_CONTROLS - 18.0
     };
     let drop = if let Some(awake) = lift {
         // Eased, so the title glides rather than tracking the fade; it
         // follows the controls coming and going, not their dimming.
         let t = 1.0 - awake;
-        (t * t * (3.0 - 2.0 * t)) * (DOCK_CONTROLS - 18.0)
+        (t * t * (3.0 - 2.0 * t)) * fall
     } else {
         0.0
     };
@@ -2838,8 +2868,23 @@ fn dock(app: &mut App, ui: &mut egui::Ui, rect: Rect, right: bool, chrome: f32, 
         theme::medium(17.0),
         Color32::from_white_alpha(175),
     );
-    if chrome > 0.01 {
-        let controls = Rect::from_min_max(pos2(rect.left(), rect.top() + DOCK_HEAD), rect.max);
+    let controls = Rect::from_min_max(pos2(rect.left(), rect.top() + DOCK_HEAD), rect.max);
+    if timeline {
+        let bar = Rect::from_min_size(
+            controls.min + vec2(0.0, drop),
+            vec2(controls.width(), DOCK_TIMELINE),
+        );
+        dock_timeline(app, ui, bar);
+        if chrome > 0.01 {
+            let buttons = Rect::from_min_max(
+                pos2(controls.left(), controls.top() + DOCK_TIMELINE),
+                controls.max,
+            );
+            let mut faded = ui.new_child(UiBuilder::new().max_rect(buttons));
+            faded.multiply_opacity(chrome);
+            dock_buttons(app, &mut faded, buttons);
+        }
+    } else if chrome > 0.01 {
         let mut faded = ui.new_child(UiBuilder::new().max_rect(controls));
         faded.multiply_opacity(chrome);
         dock_controls(app, &mut faded, controls);
@@ -2938,39 +2983,35 @@ fn bar_slider(
 /// with its times under it, then the save heart, the transport and the
 /// volume on one row, as Spicy's NowBar lays them out.
 fn dock_controls(app: &mut App, ui: &mut egui::Ui, rect: Rect) {
+    let timeline = Rect::from_min_size(rect.min, vec2(rect.width(), DOCK_TIMELINE));
+    dock_timeline(app, ui, timeline);
+    let buttons = Rect::from_min_max(pos2(rect.left(), timeline.bottom()), rect.max);
+    dock_buttons(app, ui, buttons);
+}
+
+/// Full screen's seek bar in `bar`: drags preview the position, a release
+/// seeks to it.
+fn seek_bar(app: &mut App, ui: &mut egui::Ui, bar: Rect, id: egui::Id, thickness: f32) {
     use super::widgets::SliderEvent;
     let mut now_owned = None;
     let Some(now) = app.frame_now_or_owned(&mut now_owned) else {
         return;
     };
-    let palette = theme::Palette::dark();
-    let locale = app.locale;
-    // Copy out every field read below: the app is mutated (seek preview,
-    // action pushes) while these are used, so the borrowed `now` must end
-    // here. The uri is the one String cloned per frame.
     let (position, duration) = (now.position_ms, now.duration_ms);
     let loading = now.loading;
-    let is_episode = now.is_episode;
-    let uri = now.uri.clone();
-    let shuffle = now.shuffle;
-    let playing = now.playing;
-    let repeat = now.repeat;
-    let can_set_volume = now.can_set_volume;
-    let volume_percent = now.volume_percent;
     let fraction = if duration > 0 {
         position as f32 / duration as f32
     } else {
         0.0
     };
-    let bar = Rect::from_min_size(rect.min, vec2(rect.width(), 16.0));
     match bar_slider(
         ui,
         bar,
-        egui::Id::unique("dock-seek"),
-        &gettext(locale, "Playback position (%)"),
+        id,
+        &gettext(app.locale, "Playback position (%)"),
         app.seek_preview.unwrap_or(fraction),
         None,
-        6.0,
+        thickness,
         loading && !app.motion.reduced(),
         Some(&|f| crate::util::format_duration_ms((f * duration as f32) as u32)),
     ) {
@@ -2984,9 +3025,27 @@ fn dock_controls(app: &mut App, ui: &mut egui::Ui, rect: Rect) {
         }
         SliderEvent::None => {}
     }
+}
+
+/// The time shown at the start of full screen's progress bar: where the
+/// song is, or where a drag would seek it to, and the song's length.
+fn timeline_times(app: &App) -> Option<(u32, u32)> {
+    let mut now_owned = None;
+    let now = app.frame_now_or_owned(&mut now_owned)?;
+    let (position, duration) = (now.position_ms, now.duration_ms);
     let shown = app
         .seek_preview
         .map_or(position, |fraction| (fraction * duration as f32) as u32);
+    Some((shown, duration))
+}
+
+/// The dock's progress bar across `rect` with its times under its ends.
+fn dock_timeline(app: &mut App, ui: &mut egui::Ui, rect: Rect) {
+    let bar = Rect::from_min_size(rect.min, vec2(rect.width(), 16.0));
+    seek_bar(app, ui, bar, egui::Id::unique("dock-seek"), 6.0);
+    let Some((shown, duration)) = timeline_times(app) else {
+        return;
+    };
     let times = rect.top() + 26.0;
     let dim = Color32::from_white_alpha(165);
     ui.painter().text(
@@ -3003,9 +3062,95 @@ fn dock_controls(app: &mut App, ui: &mut egui::Ui, rect: Rect) {
         theme::medium(13.0),
         dim,
     );
-    // One row: the heart at the start, the transport centred on the play
-    // button, the volume at the end.
-    let row_y = rect.top() + 38.0 + (rect.bottom() - rect.top() - 38.0) / 2.0;
+}
+
+/// How tall full screen's progress bar is between the cover and the song,
+/// for a cover `side` wide: Spicy's header timeline, 4.5cqw over the bar
+/// and 3cqw under it.
+fn header_timeline_height(side: f32) -> f32 {
+    side * 0.075 + HEADER_TIMELINE_ROW
+}
+
+/// The row the header timeline's bar and times sit on.
+const HEADER_TIMELINE_ROW: f32 = 18.0;
+
+/// Full screen's progress bar between the cover and the song, in view
+/// whether or not the controls are, Spicy's header timeline: the time at
+/// its start, the bar, then the song's length.
+fn header_timeline(app: &mut App, ui: &mut egui::Ui, rect: Rect) {
+    let side = rect.width();
+    let row = Rect::from_min_size(
+        pos2(rect.left(), rect.top() + side * 0.045),
+        vec2(side, HEADER_TIMELINE_ROW),
+    );
+    let Some((_, duration)) = timeline_times(app) else {
+        return;
+    };
+    let font = theme::medium((side * 0.032).clamp(12.0, 15.0));
+    let dim = Color32::from_white_alpha(165);
+    // Room for the song's length either end, so the bar does not shift as
+    // the position's numbers change.
+    let label = ui
+        .painter()
+        .layout_no_wrap(crate::util::format_duration_ms(duration), font.clone(), dim)
+        .size()
+        .x
+        + side * 0.03;
+    let bar = Rect::from_min_max(
+        pos2(row.left() + label, row.top()),
+        pos2(row.right() - label, row.bottom()),
+    );
+    if bar.width() > 1.0 {
+        seek_bar(
+            app,
+            ui,
+            bar,
+            egui::Id::unique("header-seek"),
+            (side * 0.012).clamp(4.0, 7.0),
+        );
+    }
+    // After the bar, so a drag's time shows in the frame it moves.
+    let Some((shown, duration)) = timeline_times(app) else {
+        return;
+    };
+    ui.painter().text(
+        pos2(row.left(), row.center().y),
+        egui::Align2::LEFT_CENTER,
+        crate::util::format_duration_ms(shown),
+        font.clone(),
+        dim,
+    );
+    ui.painter().text(
+        pos2(row.right(), row.center().y),
+        egui::Align2::RIGHT_CENTER,
+        crate::util::format_duration_ms(duration),
+        font,
+        dim,
+    );
+}
+
+/// The dock's row under the progress bar, filling `rect`: the save heart at
+/// the start, the transport centred on the play button and, with the Volume
+/// slider setting on, the volume at the end.
+fn dock_buttons(app: &mut App, ui: &mut egui::Ui, rect: Rect) {
+    use super::widgets::SliderEvent;
+    let mut now_owned = None;
+    let Some(now) = app.frame_now_or_owned(&mut now_owned) else {
+        return;
+    };
+    let palette = theme::Palette::dark();
+    let locale = app.locale;
+    // Copy out every field read below: the app is mutated (volume preview,
+    // action pushes) while these are used, so the borrowed `now` must end
+    // here. The uri is the one String cloned per frame.
+    let is_episode = now.is_episode;
+    let uri = now.uri.clone();
+    let shuffle = now.shuffle;
+    let playing = now.playing;
+    let repeat = now.repeat;
+    let can_set_volume = now.can_set_volume;
+    let volume_percent = now.volume_percent;
+    let row_y = rect.center().y;
     let w = rect.width();
     let white = Color32::WHITE;
     let soft = Color32::from_white_alpha(225);
@@ -3152,6 +3297,9 @@ fn dock_controls(app: &mut App, ui: &mut egui::Ui, rect: Rect) {
         app.actions.push(Action::CycleRepeat);
     }
     row.end(ui.ctx());
+    if !app.settings.lyrics_volume_slider {
+        return;
+    }
     // The volume: its icon, then a bar to the end of the row.
     let volume_left = rect.left() + w * (0.5 + 2.6 * slot);
     let volume = Rect::from_min_max(
@@ -3218,8 +3366,10 @@ fn dock_controls(app: &mut App, ui: &mut egui::Ui, rect: Rect) {
 
 /// Spicy's controls over the cover: hovering it fades in a veil with a big
 /// save heart, the transport along its foot and a tall volume bar at its
-/// edge, so the cover itself is the player.
-fn cover_controls(app: &mut App, ui: &mut egui::Ui, art: Rect) {
+/// edge, so the cover itself is the player. With `timeline` the progress
+/// bar is on the veil too, under the transport, Spicy's layout with
+/// Timeline Outside Media Box off.
+fn cover_controls(app: &mut App, ui: &mut egui::Ui, art: Rect, timeline: bool) {
     let mut now_owned = None;
     let Some(now) = app.frame_now_or_owned(&mut now_owned) else {
         return;
@@ -3237,7 +3387,8 @@ fn cover_controls(app: &mut App, ui: &mut egui::Ui, art: Rect) {
     let can_set_volume = now.can_set_volume;
     let volume_percent = now.volume_percent;
     // A seek held past the cover's edge keeps the controls up.
-    let hovered = ui.rect_contains_pointer(art.expand(4.0)) || app.seek_preview.is_some();
+    let hovered =
+        ui.rect_contains_pointer(art.expand(4.0)) || (timeline && app.seek_preview.is_some());
     let shown = ui.ctx().animate_bool_with_time(
         egui::Id::unique(("cover-controls", art.left() as i32)),
         hovered,
@@ -3280,8 +3431,10 @@ fn cover_controls(app: &mut App, ui: &mut egui::Ui, art: Rect) {
             app.actions.push(Action::ToggleSaved(uri.clone()));
         }
     }
-    // The transport across the foot.
-    let row_y = art.bottom() - size * 0.19;
+    // The transport across the foot, raised over the progress bar when it
+    // is on the veil too (Spicy's PlaybackControls, 12cqh up rather than
+    // 6.5cqh).
+    let row_y = art.bottom() - size * if timeline { 0.19 } else { 0.115 };
     let slot = size * 0.7 / 5.0;
     let left = art.center().x - size * 0.35;
     let (play_icon, play_tip) = if playing {
@@ -3366,7 +3519,7 @@ fn cover_controls(app: &mut App, ui: &mut egui::Ui, art: Rect) {
     }
     row.end(over.ctx());
     // The seek bar along the foot, its times at either end.
-    {
+    if timeline {
         use super::widgets::SliderEvent;
         let fraction = if duration > 0 {
             position as f32 / duration as f32
@@ -3421,8 +3574,9 @@ fn cover_controls(app: &mut App, ui: &mut egui::Ui, art: Rect) {
             SliderEvent::None => {}
         }
     }
-    // A tall volume bar at the right edge, filling from the foot.
-    if can_set_volume {
+    // A tall volume bar at the right edge, filling from the foot, unless
+    // the Volume slider setting is off.
+    if can_set_volume && app.settings.lyrics_volume_slider {
         let track = Rect::from_min_size(
             pos2(art.right() - size * 0.08, art.top() + size * 0.3),
             vec2(size * 0.035, size * 0.34),
