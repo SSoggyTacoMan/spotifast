@@ -5081,8 +5081,7 @@ mod tests {
     fn the_sources_page_orders_and_switches_sources() {
         use egui::accesskit::{Action as AccessibleAction, Role};
         let (ctx, mut app) = accessible_app("lyrics-settings-sources");
-        crate::ui::lyrics::open_settings_window(&ctx);
-        crate::ui::lyrics::demo_open_settings("sources");
+        crate::ui::lyrics::open_settings_window_on(&ctx, "sources");
         accessible_frame(&ctx, &mut app, vec![]);
         let tree = accessible_frame(&ctx, &mut app, vec![]);
         for name in [
