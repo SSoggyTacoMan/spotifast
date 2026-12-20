@@ -873,7 +873,9 @@ from, the cover, the song, the plus that saves it to Liked Songs (a song in Like
 or in one of your playlists shows a green check that opens your playlists), and Spicy Lyrics' frosted
 lyrics card underneath over Kawarp, with the line being sung about a quarter
 of the way down. The song's title opens its album and each artist opens their
-page. The card's first button opens the Lyrics view, and its gear holds the
+page. Double-click the cover, here or in full screen, to play or pause; with
+**Swipe the cover to skip** on (experimental, under Content in the lyrics
+settings), drag it sideways to skip to the next or previous song. The card's first button opens the Lyrics view, and its gear holds the
 lyrics settings. With
 **Spotify Canvas** on (the default), a track that has one plays its loop across
 the panel's top instead, fading into the backdrop under the song. **Next up**
