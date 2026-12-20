@@ -412,6 +412,19 @@ impl ApiGateway {
         session_serves(operation, self.personal_ready())
     }
 
+    /// Whether a playlist read would go to an app whose request allowance
+    /// Spotify said is used up. The streaming session spends none of it, so
+    /// it reads those playlists instead until the app's next probe.
+    pub fn session_covers_quota(&self, operation: Operation) -> bool {
+        matches!(
+            operation,
+            Operation::PlaylistMetadata(_) | Operation::PlaylistItems(_)
+        ) && self
+            .session(self.route(operation))
+            .client()
+            .quota_exhausted()
+    }
+
     pub fn playlist_access(&self, id: &str) -> PlaylistAccess {
         self.playlist_access
             .lock()
@@ -615,6 +628,44 @@ mod tests {
             .extend_cooldown(std::time::Duration::from_secs(60))
             .await;
         assert!(!gateway.shared_available().await, "rate limited");
+    }
+
+    /// While the personal app's allowance is used up, the account's own and
+    /// collaborative playlists are read over the playback session; other
+    /// reads, and playlists while the allowance lasts, keep their route.
+    #[tokio::test]
+    async fn a_used_up_allowance_sends_own_playlists_over_the_session() {
+        let gateway = ApiGateway::new(
+            crate::http::plain_client(),
+            Arc::new(NetActivity::default()),
+        );
+        gateway.begin_verification(
+            ApiSource::Personal,
+            provider("quota-personal", ApiSource::Personal),
+        );
+        gateway
+            .install(ApiSource::Personal, AccountId::new("me"))
+            .unwrap();
+        let own = [
+            Operation::PlaylistMetadata(PlaylistAccess::Owned),
+            Operation::PlaylistItems(PlaylistAccess::Owned),
+            Operation::PlaylistItems(PlaylistAccess::Collaborative),
+        ];
+        for operation in own {
+            assert!(!gateway.session_serves(operation), "{operation:?}");
+            assert!(!gateway.session_covers_quota(operation), "{operation:?}");
+        }
+        gateway.personal.client().pause_for_quota();
+        for operation in own {
+            assert!(gateway.session_covers_quota(operation), "{operation:?}");
+        }
+        for operation in [
+            Operation::Catalog,
+            Operation::UserData,
+            Operation::PlaylistMutation(PlaylistAccess::Owned),
+        ] {
+            assert!(!gateway.session_covers_quota(operation), "{operation:?}");
+        }
     }
 
     /// Popular tracks use local playback even when a personal Web API app is ready.

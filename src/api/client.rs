@@ -493,6 +493,15 @@ impl ApiClient {
             .holds(Instant::now())
     }
 
+    /// Holds this client's requests as a `QUOTA_EXCEEDED` answer would.
+    #[cfg(test)]
+    pub(crate) fn pause_for_quota(&self) {
+        self.quota
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .exhausted(Instant::now(), None);
+    }
+
     fn fail_fast_on_quota(&self) -> Result<()> {
         if self.quota_exhausted() {
             Err(ApiError::QuotaExhausted)

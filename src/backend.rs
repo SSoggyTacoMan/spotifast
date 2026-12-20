@@ -5909,7 +5909,9 @@ async fn handle(
     // A session whose long-lived connection has dropped still answers over
     // its HTTP client, so the engine's presence is the only liveness test;
     // a read the session truly cannot make falls back to the Web API below.
-    if (api.session_serves(operation) || library_over_session(api, operation).await)
+    if (api.session_serves(operation)
+        || api.session_covers_quota(operation)
+        || library_over_session(api, operation).await)
         && let Some(engine) = engine
             .filter(|engine| same_account(&engine.session().username(), api.account().as_ref()))
     {
@@ -5961,6 +5963,13 @@ async fn handle(
     // Spotify does not always flag a restricted device beforehand (a Sonos
     // another app is steering, say), and then refuses its player commands.
     let retry = command_device(&request).map(|_| request.clone());
+    // A playlist read the Web API turns away for a used-up allowance is
+    // read over the streaming session instead, which spends none of it.
+    let quota_retry = (matches!(
+        operation,
+        Operation::PlaylistMetadata(_) | Operation::PlaylistItems(_)
+    ) && session_read(&request).is_some())
+    .then(|| request.clone());
     let response = match request {
         ApiRequest::Me => ApiResponse::Me(routed!(me())),
         ApiRequest::Devices => ApiResponse::Devices(routed!(devices())),
@@ -6428,8 +6437,34 @@ async fn handle(
             return (response, Vec::new());
         }
     }
+    if let Some(request) = quota_retry
+        && refused_for_quota(&response)
+        && let Some(engine) = engine
+            .filter(|engine| same_account(&engine.session().username(), api.account().as_ref()))
+    {
+        let web = api.prerelease_http_client();
+        if let Some(response) = over_session(engine, web.as_deref(), &request).await {
+            log::debug!("Spotify route operation={operation:?} source=session after quota");
+            observe_playlists(api, &response);
+            return (response, Vec::new());
+        }
+    }
     observe_playlists(api, &response);
     (response, expired.get().into_iter().collect())
+}
+
+/// Whether a playlist read failed because Spotify's request allowance for
+/// the app is used up.
+fn refused_for_quota(response: &ApiResponse) -> bool {
+    match response {
+        ApiResponse::Playlist { result, .. } => {
+            matches!(result, Err(ApiError::QuotaExhausted))
+        }
+        ApiResponse::PlaylistItems { result, .. } | ApiResponse::PlaylistSample { result, .. } => {
+            matches!(result, Err(ApiError::QuotaExhausted))
+        }
+        _ => false,
+    }
 }
 
 /// The device a player command names, for those [`over_connect`] can send:
