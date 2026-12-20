@@ -213,7 +213,7 @@ The complete guide lives at **[spotifast.rocks](https://spotifast.rocks/)**.
 | Understand what is stored and sent | [Privacy](https://spotifast.rocks/privacy/) · [How it connects](https://spotifast.rocks/how-it-connects/) |
 | Check Spotify and librespot limitations | [What Spotify allows](https://spotifast.rocks/what-spotify-allows/) |
 | Is it safe for my account? | [Account safety](https://spotifast.rocks/what-is-spotifast/#account-safety) |
-| Report a bug or propose a feature | Read [Contributing](CONTRIBUTING.md), then use the [issue forms](https://github.com/crmne/spotifast/issues/new/choose). |
+| Report a bug or propose a feature | Read [Contributing](CONTRIBUTING.md), then use the [issue forms](https://github.com/SSoggyTacoMan/spotifast/issues/new/choose). |
 
 ## Contributing
 
