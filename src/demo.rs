@@ -10659,6 +10659,36 @@ mod tests {
         app.backend.shutdown();
     }
 
+    /// The album line under the artists is off by default, as Spicy's
+    /// NowBar has none, and shows with Album set to Under the artists.
+    #[cfg(feature = "demo")]
+    #[test]
+    fn the_now_playing_album_line_follows_its_setting() {
+        let (ctx, mut app, size) = lyrics_panel_app("lyrics-panel-album-line");
+        let album = app
+            .now_playing()
+            .map(|now| now.album_name)
+            .expect("the demo plays a song");
+        assert!(!album.is_empty(), "the demo song names its album");
+        let album_line = |app: &mut App| {
+            let drawn = view_frame_sized(&ctx, app, Vec::new(), App::frame_ui, size);
+            let song = drawn
+                .iter()
+                .find(|(t, r)| t == "Rosewood" && r.left() > 700.0)
+                .expect("the song row shows")
+                .1;
+            // Under the title, so the header's playing-from name does not
+            // count.
+            drawn
+                .iter()
+                .any(|(t, r)| t == &album && r.left() > 700.0 && r.top() > song.bottom())
+        };
+        assert!(!album_line(&mut app), "no album line by default");
+        app.settings.lyrics_now_playing_album = crate::settings::NowPlayingAlbum::UnderArtist;
+        assert!(album_line(&mut app), "the album shows under the artists");
+        app.backend.shutdown();
+    }
+
     /// Full screen keeps a volume in every layout with controls: the dock's
     /// slider, and the bar on the cover's hover veil, which a screen reader
     /// finds under the same name.
@@ -10706,6 +10736,229 @@ mod tests {
             }
         }
         assert!(found, "the cover's volume bar is a named slider");
+        app.backend.shutdown();
+    }
+
+    /// A full-screen app beside the Lyrics view's words, without a Canvas, so
+    /// the song's half shows the cover.
+    #[cfg(feature = "demo")]
+    fn full_screen_cover_app(name: &str) -> (egui::Context, App) {
+        let (ctx, mut app) = accessible_app(name);
+        app.backend.set_offline(true);
+        app.settings.lyrics_canvas = false;
+        app.show_lyrics_panel = true;
+        app.lyrics_uri = app.now_playing().map(|now| now.uri);
+        app.lyrics = Loadable::Loaded(Some(std::sync::Arc::new(word_sample_lyrics())));
+        app.lyrics_fullscreen = Some(false);
+        (ctx, app)
+    }
+
+    /// Where a screen reader finds a node named `label` in `role`, for
+    /// each one in the tree.
+    #[cfg(feature = "demo")]
+    fn accessible_bounds(
+        tree: &egui::accesskit::TreeUpdate,
+        label: &str,
+        role: egui::accesskit::Role,
+    ) -> Vec<egui::Rect> {
+        tree.nodes
+            .iter()
+            .filter(|(_, node)| node.role() == role && node.label() == Some(label))
+            .filter_map(|(_, node)| node.bounds())
+            .map(|b| {
+                egui::Rect::from_min_max(
+                    egui::pos2(b.x0 as f32, b.y0 as f32),
+                    egui::pos2(b.x1 as f32, b.y1 as f32),
+                )
+            })
+            .collect()
+    }
+
+    /// The Now Playing panel's cover has no play button, transport, heart or
+    /// volume under the pointer: the player bar has them (owner decision
+    /// 2026-12-19). Full screen's cover keeps Spicy's controls.
+    #[cfg(feature = "demo")]
+    #[test]
+    fn only_the_full_screen_cover_has_controls() {
+        use egui::accesskit::Role;
+        let (ctx, mut app) = accessible_app("now-playing-cover-controls");
+        app.backend.set_offline(true);
+        app.settings.lyrics_canvas = false;
+        app.show_now_playing_panel = true;
+        app.lyrics = Loadable::Loaded(Some(std::sync::Arc::new(word_sample_lyrics())));
+        let labels: Vec<String> = ["Play", "Pause", "Shuffle", "Next"]
+            .into_iter()
+            .map(|source| crate::i18n::gettext(app.locale, source).into_owned())
+            .collect();
+        let controls_in = |tree: &egui::accesskit::TreeUpdate, area: egui::Rect| {
+            labels.iter().any(|label| {
+                accessible_bounds(tree, label, Role::Button)
+                    .iter()
+                    .any(|rect| area.contains(rect.center()))
+            })
+        };
+        for _ in 0..30 {
+            let _ = accessible_frame_height(&ctx, &mut app, Vec::new(), 900.0);
+        }
+        // The panel is the window's right 360 points; its cover is at the
+        // top, over the song and the lyrics card.
+        let panel = egui::Rect::from_min_max(egui::pos2(880.0, 0.0), egui::pos2(1280.0, 520.0));
+        for x in (920..1260).step_by(60) {
+            for y in (80..480).step_by(60) {
+                let at = egui::pos2(x as f32, y as f32);
+                for _ in 0..3 {
+                    let tree = accessible_frame_height(
+                        &ctx,
+                        &mut app,
+                        vec![egui::Event::PointerMoved(at)],
+                        900.0,
+                    );
+                    assert!(
+                        !controls_in(&tree, panel),
+                        "no controls over the Now Playing cover with the pointer at {at:?}"
+                    );
+                }
+            }
+        }
+        app.backend.shutdown();
+
+        let (ctx, mut app) = full_screen_cover_app("fullscreen-cover-controls");
+        let song_half = egui::Rect::from_min_max(egui::pos2(0.0, 0.0), egui::pos2(640.0, 900.0));
+        let mut found = false;
+        'sweep: for x in (60..620).step_by(40) {
+            for y in (240..620).step_by(60) {
+                let at = egui::pos2(x as f32, y as f32);
+                for _ in 0..12 {
+                    let tree = accessible_frame_height(
+                        &ctx,
+                        &mut app,
+                        vec![egui::Event::PointerMoved(at)],
+                        900.0,
+                    );
+                    if controls_in(&tree, song_half) {
+                        found = true;
+                        break 'sweep;
+                    }
+                }
+            }
+        }
+        assert!(
+            found,
+            "full screen's cover shows its controls under the pointer"
+        );
+        app.backend.shutdown();
+    }
+
+    /// Timeline outside the cover, on by default as Spicy's Timeline Outside
+    /// Media Box: full screen's progress bar shows under the cover with no
+    /// pointer near it. Off, it waits on the cover's controls.
+    #[cfg(feature = "demo")]
+    #[test]
+    fn full_screen_progress_bar_stays_in_view_outside_the_cover() {
+        use egui::accesskit::Role;
+        for outside in [true, false] {
+            let (ctx, mut app) = full_screen_cover_app(&format!("fullscreen-timeline-{outside}"));
+            app.settings.lyrics_timeline_outside_cover = outside;
+            let label = crate::i18n::gettext(app.locale, "Playback position (%)");
+            for _ in 0..60 {
+                let _ = accessible_frame_height(&ctx, &mut app, Vec::new(), 900.0);
+            }
+            let tree = accessible_frame_height(&ctx, &mut app, Vec::new(), 900.0);
+            let bars: Vec<egui::Rect> = accessible_bounds(&tree, &label, Role::Slider)
+                .into_iter()
+                .filter(|rect| rect.right() < 640.0)
+                .collect();
+            if outside {
+                let bar = bars.first().expect("the progress bar shows at rest");
+                // Under the cover, which is centred on the screen's middle.
+                assert!(bar.top() > 450.0, "under the cover: {bar:?}");
+            } else {
+                assert!(bars.is_empty(), "the bar waits on the cover: {bars:?}");
+            }
+            app.backend.shutdown();
+        }
+    }
+
+    /// With the Volume slider setting off, full screen's cover controls
+    /// leave the volume out and keep the transport.
+    #[cfg(feature = "demo")]
+    #[test]
+    fn full_screen_volume_slider_can_be_turned_off() {
+        use egui::accesskit::Role;
+        let (ctx, mut app) = full_screen_cover_app("fullscreen-volume-off");
+        app.settings.lyrics_volume_slider = false;
+        let volume = crate::i18n::gettext(app.locale, "Volume (%)");
+        let shuffle = crate::i18n::gettext(app.locale, "Shuffle");
+        let mut found = false;
+        'sweep: for x in (60..620).step_by(40) {
+            for y in (240..620).step_by(60) {
+                let at = egui::pos2(x as f32, y as f32);
+                for _ in 0..12 {
+                    let tree = accessible_frame_height(
+                        &ctx,
+                        &mut app,
+                        vec![egui::Event::PointerMoved(at)],
+                        900.0,
+                    );
+                    assert!(
+                        !accessible_bounds(&tree, &volume, Role::Slider)
+                            .iter()
+                            .any(|rect| rect.right() < 640.0),
+                        "no volume on the song's half"
+                    );
+                    if accessible_bounds(&tree, &shuffle, Role::Button)
+                        .iter()
+                        .any(|rect| rect.right() < 640.0)
+                    {
+                        found = true;
+                        break 'sweep;
+                    }
+                }
+            }
+        }
+        assert!(found, "the cover's transport still shows");
+        app.backend.shutdown();
+    }
+
+    /// View controls position, Spicy's: the Lyrics view's buttons sit at the
+    /// top, or at the foot beside the lyrics and Up Next switch.
+    #[cfg(feature = "demo")]
+    #[test]
+    fn the_lyrics_view_buttons_follow_the_view_controls_position() {
+        use egui::accesskit::Role;
+        let (ctx, mut app) = accessible_app("lyrics-view-controls-position");
+        app.backend.set_offline(true);
+        app.show_lyrics_panel = true;
+        app.show_now_playing_panel = false;
+        app.lyrics_uri = app.now_playing().map(|now| now.uri);
+        app.lyrics = Loadable::Loaded(Some(std::sync::Arc::new(word_sample_lyrics())));
+        let settings = crate::i18n::gettext(app.locale, "Lyrics settings");
+        let up_next = crate::i18n::gettext(app.locale, "Up next");
+        let find = |app: &mut App, label: &str| {
+            for _ in 0..10 {
+                let _ = accessible_frame_height(&ctx, app, Vec::new(), 900.0);
+            }
+            let tree = accessible_frame_height(&ctx, app, Vec::new(), 900.0);
+            accessible_bounds(&tree, label, Role::Button)
+                .into_iter()
+                .find(|rect| rect.left() > 300.0 && rect.bottom() < 830.0)
+        };
+        let top = find(&mut app, &settings).expect("the pill shows at the top");
+        app.settings.lyrics_view_controls_position = crate::settings::ViewControlsPosition::Bottom;
+        let bottom = find(&mut app, &settings).expect("the pill shows at the foot");
+        let switch = find(&mut app, &up_next).expect("the lyrics and Up Next switch shows");
+        assert!(
+            bottom.top() > top.bottom() + 200.0,
+            "the pill moves down: {top:?} to {bottom:?}"
+        );
+        assert!(
+            (bottom.center().y - switch.center().y).abs() < 4.0,
+            "level with the switch: {bottom:?} and {switch:?}"
+        );
+        assert!(
+            bottom.right() <= switch.left(),
+            "clear of the switch: {bottom:?} and {switch:?}"
+        );
         app.backend.shutdown();
     }
 
