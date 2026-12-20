@@ -6,7 +6,7 @@ msgstr ""
 "Project-Id-Version: Spotifast\n"
 "Report-Msgid-Bugs-To: https://github.com/crmne/spotifast/issues/new?"
 "template=translation.yml\n"
-"POT-Creation-Date: 2026-12-19 20:35+0100\n"
+"POT-Creation-Date: 2026-12-20 11:44+0100\n"
 "PO-Revision-Date: 2026-10-15 12:00+0900\n"
 "Last-Translator: Spotifast contributors\n"
 "Language-Team: Korean\n"
@@ -28,14 +28,14 @@ msgstr "{name} 일시정지"
 msgid "Play {name}"
 msgstr "{name} 재생"
 
-#: src/ui/sidebar.rs:309 src/app.rs:5098 src/app.rs:30441
+#: src/ui/sidebar.rs:309 src/app.rs:5098 src/app.rs:30461
 #: src/ui/collection.rs:3327 src/ui/collection.rs:3556
 #: src/ui/search_dropdown.rs:371 src/ui/search_dropdown.rs:372
 msgid "Playlist"
 msgstr "플레이리스트"
 
 #: src/ui/sidebar.rs:319 src/ui/sidebar.rs:692 src/ui/friends.rs:323
-#: src/ui/widgets.rs:1369 src/app.rs:5072 src/app.rs:30446
+#: src/ui/widgets.rs:1369 src/app.rs:5072 src/app.rs:30466
 #: src/ui/collection.rs:3549 src/ui/home.rs:93 src/ui/keys.rs:373
 #: src/ui/winamp/playlist.rs:658
 msgid "Liked Songs"
@@ -284,7 +284,7 @@ msgid "Previous"
 msgstr "이전"
 
 #: src/ui/player_bar.rs:808 src/ui/widgets.rs:3544 src/ui/widgets.rs:3615
-#: src/ui/widgets.rs:3642 src/app.rs:17555 src/ui/collection.rs:1304
+#: src/ui/widgets.rs:3642 src/app.rs:17561 src/ui/collection.rs:1304
 msgid "Loading…"
 msgstr "불러오는 중…"
 
@@ -459,7 +459,7 @@ msgstr "다음 재생"
 msgid "The next set starts with {song}"
 msgstr "다음 세트는 {song}(으)로 시작합니다"
 
-#: src/ui/queue.rs:755 src/ui/queue.rs:788 src/ui/widgets.rs:3676
+#: src/ui/queue.rs:755 src/ui/queue.rs:788 src/ui/widgets.rs:3702
 #: src/ui/collection.rs:2370 src/ui/prerelease.rs:292
 msgid "Retry"
 msgstr "다시 시도"
@@ -1304,57 +1304,75 @@ msgid "{name} + {count} more"
 msgid_plural "{name} + {count} more"
 msgstr[0] "{name} 외 {count}곡"
 
-#: src/ui/widgets.rs:3653 src/app.rs:17828 src/app.rs:17842
+#: src/ui/widgets.rs:3655 src/app.rs:17843 src/app.rs:17860
 msgid "Network connection error. Check your connection."
 msgstr "네트워크 연결 오류입니다. 연결 상태를 확인하세요."
 
-#: src/ui/widgets.rs:3969
+#: src/ui/widgets.rs:3667
+msgid "Spotify has paused Spotifast's requests for now."
+msgstr "Spotify가 지금은 Spotifast의 요청을 멈췄습니다."
+
+#: src/ui/widgets.rs:3675
+msgid ""
+"Spotify limits how many requests an app can make, and that allowance is used "
+"up. Your sign-in and your music are fine: playback, lyrics and the queue "
+"keep working. Pages load again once Spotify resets the allowance, so try "
+"again later."
+msgstr "Spotify는 앱이 보낼 수 있는 요청 수를 제한하며, 그 한도를 모두 사용했습니다. 로그인과 음악에는 문제가 없습니다. 재생, 가사, 재생목록은 계속 작동합니다. Spotify가 한도를 초기화하면 페이지가 다시 로드되니 나중에 다시 시도하세요."
+
+#. Translators: a button that opens a page explaining why
+#. the banner it sits in appeared.
+#: src/ui/widgets.rs:3739 src/ui/mod.rs:656 src/ui/mod.rs:688
+msgid "Why?"
+msgstr "이유는?"
+
+#: src/ui/widgets.rs:4029
 msgid "Cut"
 msgstr "잘라내기"
 
-#: src/ui/widgets.rs:3974 src/ui/widgets.rs:4469
+#: src/ui/widgets.rs:4034 src/ui/widgets.rs:4529
 msgid "Copy"
 msgstr "복사"
 
-#: src/ui/widgets.rs:3979
+#: src/ui/widgets.rs:4039
 msgid "Paste"
 msgstr "붙여넣기"
 
-#: src/ui/widgets.rs:3996
+#: src/ui/widgets.rs:4056
 msgid "Select all"
 msgstr "모두 선택"
 
-#: src/ui/widgets.rs:4084 src/app.rs:11063 src/app.rs:11112 src/ui/keys.rs:352
+#: src/ui/widgets.rs:4144 src/app.rs:11063 src/app.rs:11112 src/ui/keys.rs:352
 msgid "Search"
 msgstr "검색"
 
-#: src/ui/widgets.rs:4154
+#: src/ui/widgets.rs:4214
 msgid "Clear"
 msgstr "지우기"
 
 #. Translators: {name} is replaced by the author's name, shown as a link.
-#: src/ui/widgets.rs:4184
+#: src/ui/widgets.rs:4244
 #, rust-format
 msgid "Built with love by {name}"
 msgstr "{name}이(가) 정성껏 만들었습니다"
 
-#: src/ui/widgets.rs:4320
+#: src/ui/widgets.rs:4380
 msgid "Host"
 msgstr "호스트"
 
-#: src/ui/widgets.rs:4337
+#: src/ui/widgets.rs:4397
 msgid "Port"
 msgstr "포트"
 
-#: src/ui/widgets.rs:4355
+#: src/ui/widgets.rs:4415
 msgid "Username"
 msgstr "사용자 이름"
 
-#: src/ui/widgets.rs:4366
+#: src/ui/widgets.rs:4426
 msgid "Password"
 msgstr "비밀번호"
 
-#: src/ui/widgets.rs:4384
+#: src/ui/widgets.rs:4444
 msgid ""
 "Proxy login applies to Web requests. Local playback uses this proxy only "
 "without a login."
@@ -1362,7 +1380,7 @@ msgstr ""
 "프록시 로그인은 웹 요청에 적용됩니다. 로컬 재생은 로그인이 없을 때만 이 프록"
 "시를 사용합니다."
 
-#: src/ui/widgets.rs:4388
+#: src/ui/widgets.rs:4448
 msgid ""
 "Spotify hostnames are resolved by the proxy. Local playback connects "
 "directly."
@@ -1370,7 +1388,7 @@ msgstr ""
 "Spotify 호스트 이름은 프록시에서 확인합니다. 로컬 재생은 직접 연결합니다."
 
 #. Translators: shown on the Copy button for a moment after it copied.
-#: src/ui/widgets.rs:4471 src/app.rs:15330
+#: src/ui/widgets.rs:4531 src/app.rs:15330
 msgid "Copied"
 msgstr "복사됨"
 
@@ -1614,7 +1632,7 @@ msgid "Queue cleared"
 msgstr "재생목록을 지웠습니다"
 
 #. Translators: Keep {date} unchanged. It is a date in YYYY-MM-DD form.
-#: src/app.rs:8971 src/app.rs:30431
+#: src/app.rs:8971 src/app.rs:30451
 #, rust-format
 msgid "Queue {date}"
 msgstr "재생목록 {date}"
@@ -1881,57 +1899,57 @@ msgstr "아트워크를 지우지 못했습니다: {error}"
 msgid "Downloading {name} presets"
 msgstr "{name} 프리셋을 다운로드하는 중"
 
-#: src/app.rs:16400
+#: src/app.rs:16406
 msgid "The update is installed. Restart your computer to finish it."
 msgstr "업데이트가 설치되었습니다. 완료하려면 컴퓨터를 다시 시작하세요."
 
-#: src/app.rs:17709
+#: src/app.rs:17715
 msgid "Couldn't start playback"
 msgstr "재생을 시작하지 못했습니다"
 
-#: src/app.rs:17710
+#: src/app.rs:17716
 msgid "Couldn't pause"
 msgstr "일시정지하지 못했습니다"
 
-#: src/app.rs:17711
+#: src/app.rs:17717
 msgid "Couldn't skip"
 msgstr "건너뛰지 못했습니다"
 
-#: src/app.rs:17712
+#: src/app.rs:17718
 msgid "Couldn't go back"
 msgstr "이전으로 돌아가지 못했습니다"
 
-#: src/app.rs:17713
+#: src/app.rs:17719
 msgid "Couldn't seek"
 msgstr "재생 위치를 이동하지 못했습니다"
 
-#: src/app.rs:17714
+#: src/app.rs:17720
 msgid "Couldn't change the volume"
 msgstr "볼륨을 변경하지 못했습니다"
 
-#: src/app.rs:17715
+#: src/app.rs:17721
 msgid "Couldn't change shuffle"
 msgstr "셔플을 변경하지 못했습니다"
 
-#: src/app.rs:17716
+#: src/app.rs:17722
 msgid "Couldn't change repeat"
 msgstr "반복을 변경하지 못했습니다"
 
-#: src/app.rs:17765
+#: src/app.rs:17779
 msgid ""
 "Spotify is rate limiting requests or having an outage; try again in a moment."
 msgstr ""
 "Spotify가 요청을 제한하거나 장애가 발생했습니다. 잠시 후 다시 시도하세요."
 
-#: src/app.rs:17768
+#: src/app.rs:17783
 msgid "Choose a device from the devices menu first."
 msgstr "먼저 기기 메뉴에서 기기를 선택하세요."
 
-#: src/app.rs:17812 src/ui/mod.rs:675
+#: src/app.rs:17827 src/ui/mod.rs:675
 msgid "Spotify won't let this computer play this song right now."
 msgstr "Spotify가 지금 이 컴퓨터에서 이 곡을 재생하지 못하게 하고 있습니다."
 
-#: src/app.rs:17819
+#: src/app.rs:17834
 msgid ""
 "No audio output device was found. Connect or enable one, then press play "
 "again."
@@ -1939,18 +1957,18 @@ msgstr ""
 "오디오 출력 기기를 찾을 수 없습니다. 기기를 연결하거나 활성화한 후 다시 재생"
 "을 누르세요."
 
-#: src/app.rs:17833
+#: src/app.rs:17851
 msgid ""
 "Spotify doesn't make this playlist's songs available to third-party apps."
 msgstr "Spotify에서 이 플레이리스트의 곡을 타사 앱에 제공하지 않습니다."
 
-#: src/app.rs:18044
+#: src/app.rs:18064
 msgid "Spotify sign-in expired. Sign in again, then retry the cover upload."
 msgstr ""
 "Spotify 로그인이 만료되었습니다. 다시 로그인한 후 커버 업로드를 다시 시도하세"
 "요."
 
-#: src/app.rs:18049
+#: src/app.rs:18069
 msgid ""
 "Spotify refused this cover. Check that you own the playlist, then sign in "
 "again to grant image upload permission. If you use your own Client ID, "
@@ -1960,19 +1978,19 @@ msgstr ""
 "그인하여 이미지 업로드 권한을 허용하세요. 자신의 Client ID를 사용 중이라면 설"
 "정에서도 다시 승인하세요."
 
-#: src/app.rs:18053
+#: src/app.rs:18073
 msgid "Spotify rejected the image size. Choose a smaller image."
 msgstr "Spotify에서 이미지 크기를 거부했습니다. 더 작은 이미지를 선택하세요."
 
 #. Translators: {error} is an error message.
-#: src/app.rs:18056
+#: src/app.rs:18076
 #, rust-format
 msgid "Couldn't upload the cover: {error}. Try again."
 msgstr "커버를 업로드하지 못했습니다: {error}. 다시 시도하세요."
 
 #. Translators: Keep {track} unchanged. It is the name of the song,
 #. playlist, album, or artist the radio is based on, not translated.
-#: src/app.rs:30451 src/app/radio.rs:38
+#: src/app.rs:30471 src/app/radio.rs:38
 #, rust-format
 msgid "{track} Radio"
 msgstr "{track} 라디오"
@@ -4462,12 +4480,6 @@ msgid ""
 msgstr ""
 "Spotifast는 더 이상 공유 로그인을 제공하지 않으며, Spotify는 언제든지 이를 허"
 "용하지 않을 수 있습니다. Spotifast를 등록하면 기다릴 필요가 없습니다."
-
-#. Translators: a button that opens a page explaining why
-#. the banner it sits in appeared.
-#: src/ui/mod.rs:656 src/ui/mod.rs:688
-msgid "Why?"
-msgstr "이유는?"
 
 #: src/ui/mod.rs:679
 msgid ""
