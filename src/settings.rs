@@ -1705,6 +1705,7 @@ mod tests {
     /// defaults clears them.
     #[test]
     fn lyrics_sources_start_as_they_were() {
+        use super::LyricsSyncKind;
         let older: Settings = serde_json::from_str("{}").unwrap();
         assert!(older.lyrics_source_order.is_empty());
         assert!(older.lyrics_sources_off.is_empty());
