@@ -10242,17 +10242,17 @@ mod tests {
                 ((cover.x0 + cover.x1) / 2.0) as f32,
                 ((cover.y0 + cover.y1) / 2.0) as f32,
             );
-            app.actions.clear();
+            app.cover_skip = None;
             let press = |pressed: bool, pos: egui::Pos2| egui::Event::PointerButton {
                 pos,
                 button: egui::PointerButton::Primary,
                 pressed,
                 modifiers: egui::Modifiers::NONE,
             };
-            let mut actions = Vec::new();
-            let mut frame = |app: &mut App, events: Vec<egui::Event>| {
+            // The frame applies the actions it emits; a skip shows as the
+            // cover's direction.
+            let frame = |app: &mut App, events: Vec<egui::Event>| {
                 view_frame_sized(&ctx, app, events, App::frame_ui, size);
-                actions.extend(app.actions.drain(..));
             };
             frame(
                 app,
@@ -10267,18 +10267,14 @@ mod tests {
                 );
             }
             frame(app, vec![press(false, from - egui::vec2(200.0, 0.0))]);
-            actions
+            frame(app, vec![]);
+            app.cover_skip.map(|(direction, _)| direction)
         };
-        let off = drag(&mut app);
-        assert!(
-            !off.iter().any(|action| matches!(action, Action::Next)),
-            "off by default: {off:?}"
-        );
+        assert_eq!(drag(&mut app), None, "off by default");
         app.settings.lyrics_cover_swipe = true;
-        let on = drag(&mut app);
-        assert!(
-            on.iter().any(|action| matches!(action, Action::Next)),
-            "{on:?}"
+        assert_eq!(
+            drag(&mut app),
+            Some(crate::ui::lyrics::CoverDirection::Forward)
         );
         app.backend.shutdown();
     }
