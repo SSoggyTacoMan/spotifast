@@ -11244,6 +11244,149 @@ mod tests {
         app.backend.shutdown();
     }
 
+    /// A song that opens on a 4.5 s instrumental intro, then three lines, a
+    /// break of a little over six seconds, and two more.
+    #[cfg(feature = "demo")]
+    fn intro_lyrics() -> crate::lyrics::Lyrics {
+        let lines = [
+            (4_500, 7_000, "First lyric"),
+            (7_000, 9_500, "Second lyric"),
+            (9_500, 12_000, "Third lyric"),
+            (18_000, 20_500, "Fourth lyric"),
+            (20_500, 23_000, "Fifth lyric"),
+        ];
+        crate::lyrics::Lyrics {
+            lines: lines
+                .iter()
+                .map(|&(at, next, text)| demo_word_line(at, next, text))
+                .collect(),
+            synced: true,
+            ..Default::default()
+        }
+    }
+
+    /// Pauses the song at `ms` and lets the words settle there: the lyric
+    /// lines and the interlude dots of the last frame.
+    #[cfg(feature = "demo")]
+    #[allow(clippy::type_complexity)]
+    fn lyrics_paused_at(
+        ctx: &egui::Context,
+        app: &mut App,
+        size: egui::Vec2,
+        ms: u32,
+    ) -> (Vec<(String, egui::Rect)>, Vec<(egui::Rect, egui::Rect)>) {
+        app.local.position_ms = ms;
+        app.local.position_at = None;
+        if let Some(remote) = &mut app.remote {
+            remote.state.progress_ms = Some(ms);
+            remote.state.is_playing = false;
+        }
+        let mut last = (Vec::new(), Vec::new());
+        for _ in 0..45 {
+            let drawn = view_frame_sized(ctx, app, Vec::new(), App::frame_ui, size);
+            let dots = crate::ui::lyrics::drawn_dots(ctx);
+            ctx.data_mut(|d| {
+                d.remove::<Vec<(egui::Rect, egui::Rect)>>(egui::Id::unique("lyrics-dots"))
+            });
+            last = (drawn, dots);
+        }
+        last
+    }
+
+    /// The three lyrics surfaces in turn: the Now Playing card, the Lyrics
+    /// view and full screen, each with the window size it is checked at.
+    #[cfg(feature = "demo")]
+    fn each_lyrics_surface(
+        name: &str,
+        mut check: impl FnMut(&str, &egui::Context, &mut App, egui::Vec2),
+    ) {
+        for surface in ["Now Playing card", "Lyrics view", "full screen"] {
+            let (ctx, mut app, size) = lyrics_panel_app(&format!("{name}-{surface}"));
+            let size = match surface {
+                "Lyrics view" => {
+                    app.show_lyrics_panel = true;
+                    size
+                }
+                "full screen" => {
+                    app.apply(Action::SetLyricsFullscreen(true), &ctx);
+                    egui::vec2(1400.0, 900.0)
+                }
+                _ => size,
+            };
+            // After the view change, which may ask for the song's lyrics again.
+            app.lyrics = Loadable::Loaded(Some(std::sync::Arc::new(intro_lyrics())));
+            check(surface, &ctx, &mut app, size);
+            app.backend.shutdown();
+        }
+    }
+
+    /// At the start of a song with an instrumental intro the dots take the
+    /// first line's place: they sit inside the row the first line rests in
+    /// once it is sung, not below it (ROADMAP 7.4).
+    #[cfg(feature = "demo")]
+    #[test]
+    fn intro_dots_sit_where_the_first_line_rests() {
+        each_lyrics_surface("lyrics-intro-dots", |surface, ctx, app, size| {
+            let (_, dots) = lyrics_paused_at(ctx, app, size, 1_000);
+            let &(dots, view) = dots
+                .first()
+                .unwrap_or_else(|| panic!("{surface}: the intro shows its dots"));
+            let (drawn, after) = lyrics_paused_at(ctx, app, size, 4_800);
+            assert!(after.is_empty(), "{surface}: the dots close: {after:?}");
+            let first = drawn
+                .iter()
+                .find(|(text, _)| text == "First lyric")
+                .unwrap_or_else(|| panic!("{surface}: the first line shows: {drawn:?}"))
+                .1;
+            eprintln!(
+                "{surface}: view {view:?}, dots {dots:?} ({:.3} down), first line {first:?} ({:.3} down)",
+                (dots.center().y - view.top()) / view.height(),
+                (first.top() - view.top()) / view.height(),
+            );
+            assert!(
+                (first.top() - 1.0..=first.bottom() + 1.0).contains(&dots.center().y),
+                "{surface}: the dots at {dots:?} sit in the first line's row {first:?}"
+            );
+        });
+    }
+
+    /// A break in the middle of a song opens the dots between the lines
+    /// around it, and they fold away 500 ms before the next line, which the
+    /// words then move to.
+    #[cfg(feature = "demo")]
+    #[test]
+    fn interlude_dots_open_between_lines_and_close_before_the_next() {
+        each_lyrics_surface("lyrics-interlude-dots", |surface, ctx, app, size| {
+            let (drawn, dots) = lyrics_paused_at(ctx, app, size, 14_000);
+            let &(open, _) = dots
+                .first()
+                .unwrap_or_else(|| panic!("{surface}: the break shows its dots"));
+            let line = |drawn: &[(String, egui::Rect)], text: &str| {
+                drawn
+                    .iter()
+                    .find(|(line, _)| line == text)
+                    .unwrap_or_else(|| panic!("{surface}: {text} shows: {drawn:?}"))
+                    .1
+            };
+            let third = line(&drawn, "Third lyric");
+            let fourth = line(&drawn, "Fourth lyric");
+            assert!(
+                third.bottom() < open.center().y && open.center().y < fourth.top(),
+                "{surface}: the dots {open:?} sit between {third:?} and {fourth:?}"
+            );
+            // Still open just before the last half second.
+            let (_, dots) = lyrics_paused_at(ctx, app, size, 17_400);
+            assert_eq!(dots.len(), 1, "{surface}: open at 17.4 s");
+            let (drawn, dots) = lyrics_paused_at(ctx, app, size, 17_600);
+            assert!(dots.is_empty(), "{surface}: closed at 17.6 s: {dots:?}");
+            let moved = line(&drawn, "Fourth lyric");
+            assert!(
+                moved.top() < fourth.top() - 10.0,
+                "{surface}: the words move up to the next line: {fourth:?} to {moved:?}"
+            );
+        });
+    }
+
     /// The Lyrics section offers Spring and Bloom, with a separate size
     /// choice that survives switching the animation.
     #[test]
