@@ -46,6 +46,52 @@ fn ease(dt: f32, seconds: f32) -> f32 {
     1.0 - (-dt / seconds.max(0.001)).exp()
 }
 
+/// Below this, the flow and its play lift have come to rest.
+const SETTLED: f32 = 0.005;
+
+/// How fast Kawarp flows: not at all when it is still (low performance or
+/// reduced motion) or holding its frame with the paused music, a tenth of
+/// the speed when paused otherwise, and with the music's energy as it plays.
+fn target_speed(still: bool, playing: bool, hold: bool, energy: f32) -> f32 {
+    if still || hold {
+        0.0
+    } else if playing {
+        BASE_RATE + ENERGY_RATE * energy
+    } else {
+        PAUSED_RATE
+    }
+}
+
+/// What Kawarp asks of the next frame.
+#[derive(Debug, PartialEq, Eq)]
+enum Next {
+    /// Something moves: the next display frame, or the cap's beat.
+    Frame,
+    /// Paused, flowing at a tenth of the speed.
+    Drift,
+    /// Still, or holding its frame with the music: no frame at all.
+    Rest,
+}
+
+/// `changing` is a crossfade between pictures, `settling` a held flow still
+/// easing to a stop, `video` a Canvas loop being warped.
+fn next_frame(
+    changing: bool,
+    still: bool,
+    playing: bool,
+    hold: bool,
+    settling: bool,
+    video: bool,
+) -> Next {
+    if changing || (!still && (playing || settling || (video && !hold))) {
+        Next::Frame
+    } else if !still && !hold {
+        Next::Drift
+    } else {
+        Next::Rest
+    }
+}
+
 fn audio_energy(app: &App, now: Option<&crate::app::NowPlaying>) -> Option<f32> {
     if !app.visualizer_sounding(now) {
         return None;
@@ -294,6 +340,7 @@ pub fn paint(app: &App, ui: &egui::Ui, rect: Rect, filter: (f32, f32)) -> bool {
         .id();
     let low = app.settings.lyrics_low_performance;
     let reduced = app.motion.reduced();
+    let first = backdrop.last.is_none();
     let dt = backdrop
         .last
         .map_or(0.0, |last| (now - last).clamp(0.0, 0.1) as f32);
@@ -307,17 +354,21 @@ pub fn paint(app: &App, ui: &egui::Ui, rect: Rect, filter: (f32, f32)) -> bool {
         ENERGY_RELEASE_S
     };
     backdrop.energy += (target_energy - backdrop.energy) * ease(dt, energy_tau);
-    let target = if reduced || low {
-        0.0
-    } else if playing {
-        BASE_RATE + ENERGY_RATE * backdrop.energy
-    } else {
-        PAUSED_RATE
-    };
-    if backdrop.speed == 0.0 {
+    let still = reduced || low;
+    let runs = super::frame::loop_runs(&app.settings, playing);
+    let hold = !runs;
+    let target = target_speed(still, playing, hold, backdrop.energy);
+    if first {
         backdrop.speed = target;
     }
     backdrop.speed += (target - backdrop.speed) * ease(dt, PLAY_EASE_S);
+    // Held with the paused music, the flow eases to a stop and then stays
+    // exactly where it is, so the frame holds and nothing more is drawn.
+    let settling = hold && (backdrop.speed > SETTLED || backdrop.play > SETTLED);
+    if hold && !settling {
+        backdrop.speed = 0.0;
+        backdrop.play = 0.0;
+    }
     if !low && !reduced {
         backdrop.time += dt * backdrop.speed;
     }
@@ -330,7 +381,7 @@ pub fn paint(app: &App, ui: &egui::Ui, rect: Rect, filter: (f32, f32)) -> bool {
         if low || reduced || video.frames.is_empty() {
             return None;
         }
-        if playing {
+        if runs {
             video.clock += f64::from(dt);
             video.index = ((video.clock * f64::from(video.fps)) as usize) % video.frames.len();
             // Kawarp's video smoothing: ease towards the current frame with
@@ -423,11 +474,16 @@ pub fn paint(app: &App, ui: &egui::Ui, rect: Rect, filter: (f32, f32)) -> bool {
     let crossfading = backdrop.since.is_some();
     drop(backdrop);
     let fps_cap = super::frame::cap(&app.settings);
-    if crossfading || mixing || (!low && playing && !reduced) {
-        super::frame::request(&ctx, fps_cap, std::time::Duration::from_millis(8));
-    } else if !low && !reduced {
-        // Paused, a tenth of the speed: 20 frames a second look the same.
-        super::frame::request(&ctx, fps_cap, std::time::Duration::from_millis(50));
+    let video = video_frame.is_some();
+    match next_frame(crossfading || mixing, still, playing, hold, settling, video) {
+        Next::Frame => {
+            super::frame::request(&ctx, fps_cap, std::time::Duration::from_millis(8));
+        }
+        Next::Drift => {
+            // Paused, a tenth of the speed: 20 frames a second look the same.
+            super::frame::request(&ctx, fps_cap, std::time::Duration::from_millis(50));
+        }
+        Next::Rest => {}
     }
     true
 }
@@ -449,5 +505,62 @@ mod tests {
         // while the energy attack is deliberately slower.
         assert!(ease(1.0 / 60.0, PLAY_EASE_S) > ease(1.0 / 60.0, ENERGY_ATTACK_S));
         assert!(ease(0.6, PLAY_EASE_S) > 0.6);
+    }
+
+    #[test]
+    fn paused_with_the_music_the_flow_stops_and_asks_for_no_frames() {
+        assert_eq!(target_speed(false, false, true, 0.5), 0.0);
+        assert_eq!(target_speed(false, false, false, 0.5), PAUSED_RATE);
+        assert!(target_speed(false, true, false, 0.5) >= BASE_RATE);
+        assert_eq!(target_speed(true, true, false, 0.5), 0.0);
+        // Easing to a stop takes frames; once it rests it asks for none.
+        assert_eq!(
+            next_frame(false, false, false, true, true, true),
+            Next::Frame
+        );
+        assert_eq!(
+            next_frame(false, false, false, true, false, true),
+            Next::Rest
+        );
+        assert_eq!(
+            next_frame(false, false, false, true, false, false),
+            Next::Rest
+        );
+        // Without the setting the paused flow drifts on, and a Canvas loops.
+        assert_eq!(
+            next_frame(false, false, false, false, false, false),
+            Next::Drift
+        );
+        assert_eq!(
+            next_frame(false, false, false, false, false, true),
+            Next::Frame
+        );
+        assert_eq!(
+            next_frame(false, false, true, false, false, false),
+            Next::Frame
+        );
+        // A crossfade between pictures still runs to its end.
+        assert_eq!(
+            next_frame(true, false, false, true, false, false),
+            Next::Frame
+        );
+        assert_eq!(
+            next_frame(false, true, true, false, false, false),
+            Next::Rest
+        );
+    }
+
+    #[test]
+    fn a_held_flow_comes_to_rest_within_a_few_seconds() {
+        let dt = 1.0 / 60.0;
+        let mut speed = BASE_RATE + ENERGY_RATE;
+        let mut play = 1.0_f32;
+        let mut frames = 0;
+        while speed > SETTLED || play > SETTLED {
+            speed += (0.0 - speed) * ease(dt, PLAY_EASE_S);
+            play += (0.0 - play) * ease(dt, PLAY_EASE_S);
+            frames += 1;
+            assert!(frames < 60 * 5, "still easing after five seconds");
+        }
     }
 }

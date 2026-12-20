@@ -276,9 +276,10 @@ fn frames(app: &App, ui: &egui::Ui) -> Vec<(TextureHandle, f32)> {
             }
         }
     }
+    let runs = super::frame::loop_runs(&app.settings, now_playing.playing);
     let mut newest = None;
     if let Some(stream) = &state.stream {
-        stream.set_playing(now_playing.playing);
+        stream.set_playing(runs);
         stream.touch();
         while let Some(frame) = stream.next_frame() {
             newest = Some(frame);
@@ -308,7 +309,7 @@ fn frames(app: &App, ui: &egui::Ui) -> Vec<(TextureHandle, f32)> {
     if alpha >= 1.0 {
         state.held = None;
     }
-    if alpha < 1.0 || now_playing.playing {
+    if alpha < 1.0 || runs {
         super::frame::request(
             &ctx,
             super::frame::cap(&app.settings),

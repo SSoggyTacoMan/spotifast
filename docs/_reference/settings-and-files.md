@@ -471,6 +471,7 @@ main fields are:
 | `lyrics_now_playing_header` | `true` | Ignored; the Now Playing panel always shows the song above its lyrics card. Kept so older settings files load |
 | `lyrics_minimal_mode` | `false` | Fade away previous lines: keep the sung line and the lines ahead |
 | `lyrics_low_performance` | `false` | No blur, glow or background motion, and fewer frames, for slower machines |
+| `lyrics_pause_with_music` | `true` | Kawarp and the Canvas hold their frame while the music is paused, and ask for no frames until it plays again. Off, the paused background drifts at a tenth of its speed and the Canvas keeps looping |
 | `lyrics_fps_cap_enabled` | `false` | Limit frame rate: the lyrics, Kawarp background, scroll and Canvas ask for at most `lyrics_fps_cap` frames a second. Pointer and keyboard input still redraw at once |
 | `lyrics_fps_cap` | `60` | Frame rate while the limit is on, 15 to 240 |
 | `lyrics_syllable_merge` | `off` | Fill a split word as one: `off`, `full`, `steady` (only steadily sung words) or `held` (only words held long enough). Older files' `lyrics_join_words` is read as `full` or `off` |

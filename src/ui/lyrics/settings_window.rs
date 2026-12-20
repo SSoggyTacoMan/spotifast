@@ -764,6 +764,16 @@ fn page(app: &mut App, ui: &mut egui::Ui, palette: &theme::Palette, category: Ca
             changed |= toggle(
                 ui,
                 palette,
+                &gettext(locale, "Pause with the music"),
+                &gettext(
+                    locale,
+                    "The background and the Canvas hold their frame while the music is paused.",
+                ),
+                &mut s.lyrics_pause_with_music,
+            );
+            changed |= toggle(
+                ui,
+                palette,
                 &gettext(locale, "Limit frame rate"),
                 &gettext(
                     locale,

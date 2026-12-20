@@ -5094,6 +5094,27 @@ mod tests {
         app.backend.shutdown();
     }
 
+    /// Background > Performance offers Pause with the Music, on by default,
+    /// and its switch turns it off.
+    #[test]
+    fn lyrics_settings_offer_pause_with_the_music() {
+        use egui::accesskit::{Action as AccessibleAction, Role};
+        let (ctx, mut app) = accessible_app("lyrics-settings-pause-with-music");
+        crate::ui::lyrics::open_settings_window_on_background(&ctx);
+        accessible_frame_height(&ctx, &mut app, vec![], 3000.0);
+        let tree = accessible_frame_height(&ctx, &mut app, vec![], 3000.0);
+        let pause = accessible_node(&tree, "Pause with the music", Role::Switch);
+        assert!(app.settings.lyrics_pause_with_music);
+        accessible_frame_height(
+            &ctx,
+            &mut app,
+            vec![accessible_action(pause, AccessibleAction::Click, None)],
+            3000.0,
+        );
+        assert!(!app.settings.lyrics_pause_with_music);
+        app.backend.shutdown();
+    }
+
     #[test]
     fn settings_search_filters_rows_clearing_and_empty_state() {
         use egui::accesskit::{Action as AccessibleAction, Role};

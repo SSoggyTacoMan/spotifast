@@ -47,6 +47,12 @@ pub fn request(ctx: &egui::Context, cap: Option<u32>, uncapped: Duration) {
     }
 }
 
+/// Whether a Canvas loop runs: always while the music plays, and while it
+/// is paused only when Pause with the Music is off.
+pub fn loop_runs(settings: &Settings, playing: bool) -> bool {
+    playing || !settings.lyrics_pause_with_music
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -79,5 +85,15 @@ mod tests {
         assert!((longest_step(None) - 1.0 / 30.0).abs() < 1e-6);
         assert!((longest_step(Some(120)) - 1.0 / 30.0).abs() < 1e-6);
         assert!((longest_step(Some(15)) - 1.0 / 15.0).abs() < 1e-6);
+    }
+
+    #[test]
+    fn a_paused_loop_holds_only_with_the_music() {
+        let mut settings = Settings::default();
+        assert!(settings.lyrics_pause_with_music);
+        assert!(loop_runs(&settings, true));
+        assert!(!loop_runs(&settings, false));
+        settings.lyrics_pause_with_music = false;
+        assert!(loop_runs(&settings, false));
     }
 }
