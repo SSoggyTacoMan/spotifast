@@ -14,6 +14,13 @@ const COMPACT_ROW_HEIGHT: f32 = 32.0;
 /// The cover rail's width, and the least it may be squeezed to.
 pub(crate) const RAIL_WIDTH: f32 = 84.0;
 pub(crate) const RAIL_MIN_WIDTH: f32 = 72.0;
+/// Cover size and row pitch of the settled rail.
+const RAIL_COVER: f32 = 48.0;
+const RAIL_ROW: f32 = 58.0;
+/// How long the library takes to fold into the rail, or open again.
+const RAIL_FOLD_SECONDS: f32 = 0.28;
+/// Rail header: 4 pt pad, 44 pt library button, 56 pt plus, 8 pt gap.
+const RAIL_HEADER: f32 = 112.0;
 
 struct Entry {
     image: Option<String>,
@@ -541,10 +548,12 @@ fn permute<T>(entries: &mut [T], order: &[usize]) {
 
 pub fn show(app: &mut App, ui: &mut egui::Ui) {
     let palette = app.palette;
-    let rail = app.settings.sidebar_rail;
+    let fold = rail_fold(ui, app.settings.sidebar_rail);
+    let settled_rail = fold >= 1.0;
+    let settled_open = fold <= 0.0;
     // Maximizing the library is temporary. Keep the chosen width for Restore.
-    let expanded = !rail && library_expanded(ui);
-    let expanded_art = !rail && has_expanded_art(app);
+    let expanded = settled_open && library_expanded(ui);
+    let expanded_art = fold < 1.0 && has_expanded_art(app);
     // The top bar spans the window above the sidebar and leaves room for
     // the window's buttons, so the first row starts under it.
     let top = 12;
@@ -553,9 +562,14 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
     } else {
         0.0
     };
-    let (range, chosen) = if rail {
-        (RAIL_MIN_WIDTH..=96.0, RAIL_WIDTH)
+    let open_width = if library_expanded(ui) {
+        600.0
     } else {
+        app.settings.sidebar_width
+    };
+    let (range, chosen) = if settled_rail {
+        (RAIL_MIN_WIDTH..=96.0, RAIL_WIDTH)
+    } else if settled_open {
         (
             super::SIDEBAR_MIN_WIDTH..=600.0,
             if expanded {
@@ -563,6 +577,11 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
             } else {
                 app.settings.sidebar_width
             },
+        )
+    } else {
+        (
+            RAIL_MIN_WIDTH..=open_width.max(RAIL_WIDTH).max(96.0),
+            lerp(open_width, RAIL_WIDTH, fold),
         )
     };
     let fit = super::yielding_panel(
@@ -574,13 +593,13 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
     );
     let gap = super::CARD_GAP as i8;
     let margin = Margin {
-        left: if rail { 4 } else { 12 } + gap,
-        right: if rail { 4 } else { 8 },
+        left: lerp_i8(12, 4, fold) + gap,
+        right: lerp_i8(8, 4, fold),
         top: top + gap,
-        bottom: if expanded_art { 0 } else { 8 } + gap,
+        bottom: if expanded_art && settled_open { 0 } else { 8 } + gap,
     };
     let panel = egui::Panel::left("sidebar")
-        .resizable(!rail)
+        .resizable(settled_open)
         .default_size(chosen)
         .size_range(fit.range.clone())
         .show_separator_line(false)
@@ -599,16 +618,39 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
             super::CARD_RADIUS,
             palette.panel,
         ));
-        if rail {
+        if settled_rail {
             rail_contents(app, ui);
-        } else {
+        } else if settled_open {
             let art_rect = expanded_art.then(|| expanded_art_rect(ui));
             show_library(app, ui, art_rect);
+        } else {
+            fold_contents(app, ui, fold);
         }
     });
-    if !rail {
+    if settled_open {
         remember_library_width(app, ui, response.response.rect.width(), expanded, &fit);
     }
+}
+
+/// How far the library has folded into the cover rail: 0 open, 1 folded.
+fn rail_fold(ui: &egui::Ui, rail: bool) -> f32 {
+    ui.ctx().animate_bool_with_time(
+        egui::Id::unique("sidebar-rail-fold"),
+        rail,
+        crate::motion::seconds(ui.ctx(), RAIL_FOLD_SECONDS),
+    )
+}
+
+fn lerp(from: f32, to: f32, t: f32) -> f32 {
+    from + (to - from) * t
+}
+
+fn lerp_i8(from: i8, to: i8, t: f32) -> i8 {
+    lerp(f32::from(from), f32::from(to), t).round() as i8
+}
+
+fn lerp_rect(from: Rect, to: Rect, t: f32) -> Rect {
+    Rect::from_min_max(from.min.lerp(to.min, t), from.max.lerp(to.max, t))
 }
 
 fn remember_library_width(
@@ -803,6 +845,494 @@ fn rail_contents(app: &mut App, ui: &mut egui::Ui) {
                 ui.add_space(2.0);
             }
         });
+}
+
+/// The library shelf the sidebar is showing, after search, sort and pins.
+struct LibraryShelf {
+    entries: Vec<Entry>,
+    loading: bool,
+    error: Option<String>,
+    more_page: Option<Page>,
+}
+
+fn current_library_filter(ui: &egui::Ui) -> Filter {
+    ui.data(|data| data.get_temp::<Filter>(egui::Id::unique("sidebar-filter")))
+        .unwrap_or_default()
+}
+
+/// Load and project the current shelf. Playlist ownership and text filters
+/// are applied before ordering and pin placement.
+fn collect_library(app: &mut App, filter: Filter) -> LibraryShelf {
+    let locale = app.locale;
+    let sort = selected_sort(app, filter);
+    match filter {
+        Filter::Playlists => {}
+        Filter::Albums => {
+            if !app.library.albums.loading
+                && app.library.albums.error.is_none()
+                && (!app.library.albums.loaded_once
+                    || (sort != LibrarySort::Library && app.library.albums.can_load_more()))
+            {
+                app.actions.push(Action::LoadMore(Page::Albums));
+            }
+        }
+        Filter::Artists => {
+            if !app.library.artists.loading
+                && app.library.artists.error.is_none()
+                && (!app.library.artists.loaded_once
+                    || (sort != LibrarySort::Library && app.library.artists.can_load_more()))
+            {
+                app.actions.push(Action::LoadMore(Page::Artists));
+            }
+        }
+        Filter::Podcasts => {
+            if !app.library.shows.loading
+                && app.library.shows.error.is_none()
+                && (!app.library.shows.loaded_once
+                    || (sort != LibrarySort::Library && app.library.shows.can_load_more()))
+            {
+                app.actions.push(Action::LoadMore(Page::Podcasts));
+            }
+        }
+    }
+
+    let needle = app.library.filter.trim().to_lowercase();
+    let mut entries: Vec<Entry> = Vec::new();
+    let art = EntryArt::of(app);
+    let mut loading = false;
+    let mut error: Option<String> = None;
+    let mut more_page: Option<Page> = None;
+    match filter {
+        Filter::Playlists => {
+            playlist_rows(app, sort, &needle, &mut entries);
+            match &app.library.playlists {
+                Loadable::Loaded(_) => {}
+                Loadable::Loading | Loadable::NotLoaded => loading = true,
+                Loadable::Failed(message) => error = Some(message.clone()),
+            }
+        }
+        Filter::Albums => {
+            for saved in &app.library.albums.items {
+                let album = &saved.album;
+                if !needle.is_empty()
+                    && !album.name.to_lowercase().contains(&needle)
+                    && !album
+                        .artists
+                        .iter()
+                        .any(|a| a.name.to_lowercase().contains(&needle))
+                {
+                    continue;
+                }
+                let artists = crate::api::models::join_names(
+                    album.artists.iter().map(|artist| artist.name.as_str()),
+                );
+                entries.push(Entry {
+                    image: pick_image(&album.images, art.row).map(str::to_string),
+                    grid_image: pick_image(&album.images, art.grid).map(str::to_string),
+                    name: album.name.clone(),
+                    subtitle: format!("{} • {artists}", app.album_kind_label(album)),
+                    grid_subtitle: artists,
+                    page: Page::Album(album.id.clone()),
+                    uri: album.uri.clone(),
+                    round: false,
+                    liked: false,
+                    owned: false,
+                    editable: false,
+                    playlist_index: None,
+                    folder: None,
+                    depth: 0,
+                    added_at: saved_time(saved.added_at.as_deref()),
+                });
+            }
+            loading = app.library.albums.loading && app.library.albums.items.is_empty();
+            error = app.library.albums.error.clone();
+            if app.library.albums.error.is_none() && app.library.albums.can_load_more() {
+                more_page = Some(Page::Albums);
+            }
+        }
+        Filter::Artists => {
+            for artist in &app.library.artists.items {
+                if !needle.is_empty() && !artist.name.to_lowercase().contains(&needle) {
+                    continue;
+                }
+                entries.push(Entry {
+                    image: pick_image(&artist.images, art.row).map(str::to_string),
+                    grid_image: pick_image(&artist.images, art.grid).map(str::to_string),
+                    name: artist.name.clone(),
+                    subtitle: gettext(locale, "Artist").into_owned(),
+                    grid_subtitle: String::new(),
+                    page: Page::Artist(artist.id.clone()),
+                    uri: artist.uri.clone(),
+                    round: true,
+                    liked: false,
+                    owned: false,
+                    editable: false,
+                    playlist_index: None,
+                    folder: None,
+                    depth: 0,
+                    added_at: None,
+                });
+            }
+            loading = app.library.artists.loading && app.library.artists.items.is_empty();
+            error = app.library.artists.error.clone();
+            if app.library.artists.error.is_none() && app.library.artists.can_load_more() {
+                more_page = Some(Page::Artists);
+            }
+        }
+        Filter::Podcasts => {
+            for saved in &app.library.shows.items {
+                let show = &saved.show;
+                // Audiobooks arrive as shows, but librespot can't play them.
+                if app.audiobook_shows.contains(&show.uri) {
+                    continue;
+                }
+                if !needle.is_empty() && !show.name.to_lowercase().contains(&needle) {
+                    continue;
+                }
+                entries.push(Entry {
+                    image: pick_image(&show.images, art.row).map(str::to_string),
+                    grid_image: pick_image(&show.images, art.grid).map(str::to_string),
+                    name: show.name.clone(),
+                    // Translators: {publisher} is the podcast's publisher.
+                    subtitle: gettext(locale, "Podcast • {publisher}")
+                        .replace("{publisher}", &show.publisher),
+                    grid_subtitle: show.publisher.clone(),
+                    page: Page::Show(show.id.clone()),
+                    uri: show.uri.clone(),
+                    round: false,
+                    liked: false,
+                    owned: false,
+                    editable: false,
+                    playlist_index: None,
+                    folder: None,
+                    depth: 0,
+                    added_at: saved_time(saved.added_at.as_deref()),
+                });
+            }
+            loading = app.library.shows.loading && app.library.shows.items.is_empty();
+            error = app.library.shows.error.clone();
+            if app.library.shows.error.is_none() && app.library.shows.can_load_more() {
+                more_page = Some(Page::Podcasts);
+            }
+        }
+    }
+
+    order_entries(app, filter, sort, &mut entries);
+    LibraryShelf {
+        entries,
+        loading,
+        error,
+        more_page,
+    }
+}
+
+/// The library mid-fold: covers keep their identity while the panel width,
+/// cover size and labels move between the open shelf and the rail.
+fn fold_contents(app: &mut App, ui: &mut egui::Ui, fold: f32) {
+    let palette = app.palette;
+    let locale = app.locale;
+    let start = fold_start(ui, app);
+    let header_h = lerp(start.header, RAIL_HEADER, fold);
+    let header_top = ui.cursor().top();
+    let header_rect = Rect::from_min_size(
+        pos2(ui.max_rect().left(), header_top),
+        vec2(ui.available_width(), header_h),
+    );
+    ui.allocate_space(vec2(ui.available_width(), header_h));
+    if fold < 0.98 {
+        let mut open = ui.new_child(
+            egui::UiBuilder::new()
+                .max_rect(header_rect)
+                .layout(Layout::top_down(Align::Min)),
+        );
+        open.set_clip_rect(header_rect.intersect(ui.clip_rect()));
+        open.multiply_opacity(1.0 - fold);
+        open.disable();
+        library_chrome(app, &mut open);
+    }
+    if fold > 0.02 {
+        let mut rail = ui.new_child(
+            egui::UiBuilder::new()
+                .max_rect(header_rect)
+                .layout(Layout::top_down(Align::Min)),
+        );
+        rail.set_clip_rect(header_rect.intersect(ui.clip_rect()));
+        rail.multiply_opacity(fold);
+        rail.add_space(4.0);
+        if rail_button(
+            &mut rail,
+            &palette,
+            Icon::Library,
+            false,
+            &gettext(locale, "Open Your Library"),
+        )
+        .clicked()
+        {
+            app.actions.push(Action::SetSidebarRail(false));
+        }
+        if rail_create_button(&mut rail, &palette, &gettext(locale, "Create a playlist")).clicked()
+        {
+            app.actions.push(Action::ShowDialog(Dialog::CreatePlaylist {
+                name: String::new(),
+                public: false,
+                add_uris: Vec::new(),
+            }));
+        }
+    }
+
+    let shelf = collect_library(app, current_library_filter(ui));
+    let page = app.page().clone();
+    let open_width = start.width;
+    egui::ScrollArea::vertical()
+        .id_salt("sidebar-fold")
+        .auto_shrink([false, false])
+        .show(ui, |ui| {
+            let width = ui.available_width();
+            let open_row = if start.compact {
+                COMPACT_ROW_HEIGHT
+            } else {
+                DEFAULT_ROW_HEIGHT
+            };
+            let grid = start.grid.then(|| grid_layout(open_width));
+            let count = shelf.entries.len();
+            let open_height = if let Some(layout) = grid {
+                layout.row_height * count.div_ceil(layout.columns) as f32
+            } else {
+                open_row * count as f32
+            };
+            let rail_height = RAIL_ROW * count as f32;
+            let height = lerp(open_height, rail_height, fold);
+            let origin = ui.cursor().min;
+            ui.allocate_space(vec2(width, height));
+            for (index, entry) in shelf.entries.iter().enumerate() {
+                let layout = FoldLayout {
+                    origin,
+                    open_width,
+                    open_row,
+                    grid,
+                    compact: start.compact,
+                    fold,
+                };
+                let open_cover = open_cover_rect(layout, index, entry);
+                let rail_row = Rect::from_min_size(
+                    pos2(origin.x, origin.y + index as f32 * RAIL_ROW),
+                    vec2(width, 56.0),
+                );
+                let rail_cover = Rect::from_center_size(rail_row.center(), Vec2::splat(RAIL_COVER));
+                let cover = lerp_rect(open_cover, rail_cover, fold);
+                if cover.width() < 1.0 || !ui.is_rect_visible(cover.expand(4.0)) {
+                    continue;
+                }
+                paint_library_cover(app, ui, entry, cover);
+                if fold < 0.85 {
+                    paint_fold_label(ui, &palette, entry, index, layout);
+                }
+                if entry.folder.is_none() && page == entry.page && fold > 0.5 {
+                    ui.painter().rect_stroke(
+                        cover.expand(2.0),
+                        if entry.round {
+                            cover.width() / 2.0 + 2.0
+                        } else {
+                            8.0
+                        },
+                        egui::Stroke::new(2.0, palette.text.gamma_multiply(fold)),
+                        egui::StrokeKind::Outside,
+                    );
+                }
+                let response = ui.interact(
+                    cover,
+                    egui::Id::unique(("sidebar-fold-entry", index)),
+                    Sense::click(),
+                );
+                if response.clicked() && entry.folder.is_none() {
+                    app.actions.push(Action::Open(entry.page.clone()));
+                }
+                response.on_hover_text(&entry.name);
+            }
+        });
+}
+
+#[derive(Clone, Copy)]
+struct FoldStart {
+    grid: bool,
+    compact: bool,
+    width: f32,
+    header: f32,
+}
+
+fn remember_fold_start(ui: &egui::Ui, app: &App) {
+    ui.data_mut(|data| {
+        data.insert_temp(
+            egui::Id::unique("sidebar-fold-start"),
+            FoldStart {
+                grid: app.settings.sidebar_grid,
+                compact: app.settings.sidebar_compact,
+                width: ui.available_width().max(RAIL_WIDTH),
+                header: (ui.cursor().top() - ui.max_rect().top()).max(0.0),
+            },
+        );
+    });
+}
+
+fn fold_start(ui: &egui::Ui, app: &App) -> FoldStart {
+    ui.data(|data| data.get_temp::<FoldStart>(egui::Id::unique("sidebar-fold-start")))
+        .unwrap_or(FoldStart {
+            grid: app.settings.sidebar_grid,
+            compact: app.settings.sidebar_compact,
+            width: app.settings.sidebar_width.max(RAIL_WIDTH),
+            header: 112.0,
+        })
+}
+
+#[derive(Clone, Copy)]
+struct FoldLayout {
+    origin: egui::Pos2,
+    open_width: f32,
+    open_row: f32,
+    grid: Option<GridLayout>,
+    compact: bool,
+    fold: f32,
+}
+
+fn open_cover_rect(layout: FoldLayout, index: usize, entry: &Entry) -> Rect {
+    if let Some(grid) = layout.grid {
+        let col = index % grid.columns;
+        let row = index / grid.columns;
+        let card = Rect::from_min_size(
+            pos2(
+                layout.origin.x + col as f32 * grid.card_width,
+                layout.origin.y + row as f32 * grid.row_height,
+            ),
+            vec2(grid.card_width, grid.card_height),
+        );
+        return Rect::from_min_size(
+            card.min + Vec2::splat(LIBRARY_ITEM_PADDING),
+            Vec2::splat((grid.card_width - LIBRARY_ITEM_PADDING * 2.0).max(1.0)),
+        );
+    }
+    let row = Rect::from_min_size(
+        pos2(
+            layout.origin.x,
+            layout.origin.y + index as f32 * layout.open_row,
+        ),
+        vec2(layout.open_width, layout.open_row),
+    );
+    if layout.compact {
+        let indent = f32::from(entry.depth) * 14.0;
+        return Rect::from_center_size(
+            pos2(
+                row.left() + LIBRARY_ITEM_PADDING + indent + 8.0,
+                row.center().y,
+            ),
+            Vec2::splat(1.0),
+        );
+    }
+    if entry.folder.is_some() {
+        let indent = f32::from(entry.depth) * 14.0;
+        return Rect::from_center_size(
+            pos2(
+                row.left() + LIBRARY_ITEM_PADDING + indent + 30.0,
+                row.center().y,
+            ),
+            Vec2::splat(20.0),
+        );
+    }
+    let indent = f32::from(entry.depth) * 14.0;
+    Rect::from_center_size(
+        pos2(
+            row.left() + LIBRARY_ITEM_PADDING + indent + 22.0,
+            row.center().y,
+        ),
+        Vec2::splat(ROW_ART),
+    )
+}
+
+fn paint_fold_label(
+    ui: &egui::Ui,
+    palette: &Palette,
+    entry: &Entry,
+    index: usize,
+    layout: FoldLayout,
+) {
+    let opacity = (1.0 - layout.fold / 0.85).clamp(0.0, 1.0);
+    if opacity <= 0.01 {
+        return;
+    }
+    let color = palette.text.gamma_multiply(opacity);
+    if let Some(grid) = layout.grid {
+        let col = index % grid.columns;
+        let row = index / grid.columns;
+        let text_left = layout.origin.x + col as f32 * grid.card_width + LIBRARY_ITEM_PADDING;
+        let text_width = (grid.card_width - LIBRARY_ITEM_PADDING * 2.0).max(0.0);
+        let top = layout.origin.y
+            + row as f32 * grid.row_height
+            + LIBRARY_ITEM_PADDING
+            + (grid.card_width - LIBRARY_ITEM_PADDING * 2.0)
+            + 4.0;
+        paint_grid_text(
+            ui,
+            Rect::from_min_size(pos2(text_left, top), vec2(text_width, 18.0)),
+            &entry.name,
+            theme::medium(13.5),
+            color,
+        );
+        return;
+    }
+    let row = Rect::from_min_size(
+        pos2(
+            layout.origin.x,
+            layout.origin.y + index as f32 * layout.open_row,
+        ),
+        vec2(layout.open_width, layout.open_row),
+    );
+    let indent = f32::from(entry.depth) * 14.0;
+    let text_left = if layout.compact {
+        row.left() + LIBRARY_ITEM_PADDING + indent
+    } else if entry.folder.is_some() {
+        row.left() + LIBRARY_ITEM_PADDING + indent + 46.0
+    } else {
+        row.left() + LIBRARY_ITEM_PADDING + indent + 22.0 + ROW_ART / 2.0 + 12.0
+    };
+    let text_right = row.right() - LIBRARY_ITEM_PADDING;
+    crate::bidi::paint_line(
+        ui.painter(),
+        text_left,
+        text_right,
+        row.center().y - if layout.compact { 0.0 } else { 9.0 },
+        &entry.name,
+        theme::medium(if layout.compact { 13.5 } else { 14.0 }),
+        color,
+    );
+}
+
+fn paint_library_cover(app: &App, ui: &egui::Ui, entry: &Entry, rect: Rect) {
+    let palette = app.palette;
+    let radius = if entry.round { rect.width() / 2.0 } else { 6.0 };
+    if entry.liked {
+        liked_cover(ui, rect, radius);
+    } else if entry.folder.is_some() {
+        ui.painter().rect_filled(
+            rect,
+            CornerRadius::same(radius.min(127.0) as u8),
+            palette.surface,
+        );
+        Icon::Library
+            .image(palette.secondary, rect.width() * 0.4)
+            .paint_at(
+                ui,
+                Rect::from_center_size(rect.center(), Vec2::splat(rect.width() * 0.4)),
+            );
+    } else {
+        super::widgets::paint_cover(
+            ui,
+            &palette,
+            entry.image.as_deref(),
+            rect,
+            radius,
+            if entry.round { Icon::User } else { Icon::Music },
+            Some(app.backend.art()),
+        );
+    }
 }
 
 /// The rail's create button: a plus in a grey disc, lighter under the
@@ -1455,9 +1985,8 @@ fn library_filters(app: &mut App, ui: &mut egui::Ui, filter: &mut Filter) {
     }
 }
 
-/// Draw the Library: shelf controls, its search, and the visible rows.
-/// Playlist ownership and text filters are applied before ordering and pin placement.
-fn contents(app: &mut App, ui: &mut egui::Ui, grid_art: Option<Rect>) {
+/// Library heading, shelf filters, sort and search. Returns the shelf now shown.
+fn library_chrome(app: &mut App, ui: &mut egui::Ui) -> Filter {
     let palette = app.palette;
     let locale = app.locale;
     // Home and Search live in the top bar, beside the search field, so the
@@ -1533,161 +2062,24 @@ fn contents(app: &mut App, ui: &mut egui::Ui, grid_art: Option<Rect>) {
         }
     }
     ui.add_space(6.0);
+    filter
+}
 
-    // Make sure the selected shelf is loading.
-    match filter {
-        Filter::Playlists => {}
-        Filter::Albums => {
-            if !app.library.albums.loading
-                && app.library.albums.error.is_none()
-                && (!app.library.albums.loaded_once
-                    || (sort != LibrarySort::Library && app.library.albums.can_load_more()))
-            {
-                app.actions.push(Action::LoadMore(Page::Albums));
-            }
-        }
-        Filter::Artists => {
-            if !app.library.artists.loading
-                && app.library.artists.error.is_none()
-                && (!app.library.artists.loaded_once
-                    || (sort != LibrarySort::Library && app.library.artists.can_load_more()))
-            {
-                app.actions.push(Action::LoadMore(Page::Artists));
-            }
-        }
-        Filter::Podcasts => {
-            if !app.library.shows.loading
-                && app.library.shows.error.is_none()
-                && (!app.library.shows.loaded_once
-                    || (sort != LibrarySort::Library && app.library.shows.can_load_more()))
-            {
-                app.actions.push(Action::LoadMore(Page::Podcasts));
-            }
-        }
-    }
+/// Draw the Library: shelf controls, its search, and the visible rows.
+/// Playlist ownership and text filters are applied before ordering and pin placement.
+fn contents(app: &mut App, ui: &mut egui::Ui, grid_art: Option<Rect>) {
+    let palette = app.palette;
+    let filter = library_chrome(app, ui);
+    remember_fold_start(ui, app);
 
+    let LibraryShelf {
+        entries,
+        loading,
+        error,
+        more_page,
+    } = collect_library(app, filter);
+    let sort = selected_sort(app, filter);
     let needle = app.library.filter.trim().to_lowercase();
-    let mut entries: Vec<Entry> = Vec::new();
-    let art = EntryArt::of(app);
-    let mut loading = false;
-    let mut error: Option<String> = None;
-    let mut more_page: Option<Page> = None;
-    match filter {
-        Filter::Playlists => {
-            playlist_rows(app, sort, &needle, &mut entries);
-            match &app.library.playlists {
-                Loadable::Loaded(_) => {}
-                Loadable::Loading | Loadable::NotLoaded => loading = true,
-                Loadable::Failed(message) => error = Some(message.clone()),
-            }
-        }
-        Filter::Albums => {
-            for saved in &app.library.albums.items {
-                let album = &saved.album;
-                if !needle.is_empty()
-                    && !album.name.to_lowercase().contains(&needle)
-                    && !album
-                        .artists
-                        .iter()
-                        .any(|a| a.name.to_lowercase().contains(&needle))
-                {
-                    continue;
-                }
-                let artists = crate::api::models::join_names(
-                    album.artists.iter().map(|artist| artist.name.as_str()),
-                );
-                entries.push(Entry {
-                    image: pick_image(&album.images, art.row).map(str::to_string),
-                    grid_image: pick_image(&album.images, art.grid).map(str::to_string),
-                    name: album.name.clone(),
-                    subtitle: format!("{} • {artists}", app.album_kind_label(album)),
-                    grid_subtitle: artists,
-                    page: Page::Album(album.id.clone()),
-                    uri: album.uri.clone(),
-                    round: false,
-                    liked: false,
-                    owned: false,
-                    editable: false,
-                    playlist_index: None,
-                    folder: None,
-                    depth: 0,
-                    added_at: saved_time(saved.added_at.as_deref()),
-                });
-            }
-            loading = app.library.albums.loading && app.library.albums.items.is_empty();
-            error = app.library.albums.error.clone();
-            if app.library.albums.error.is_none() && app.library.albums.can_load_more() {
-                more_page = Some(Page::Albums);
-            }
-        }
-        Filter::Artists => {
-            for artist in &app.library.artists.items {
-                if !needle.is_empty() && !artist.name.to_lowercase().contains(&needle) {
-                    continue;
-                }
-                entries.push(Entry {
-                    image: pick_image(&artist.images, art.row).map(str::to_string),
-                    grid_image: pick_image(&artist.images, art.grid).map(str::to_string),
-                    name: artist.name.clone(),
-                    subtitle: gettext(locale, "Artist").into_owned(),
-                    grid_subtitle: String::new(),
-                    page: Page::Artist(artist.id.clone()),
-                    uri: artist.uri.clone(),
-                    round: true,
-                    liked: false,
-                    owned: false,
-                    editable: false,
-                    playlist_index: None,
-                    folder: None,
-                    depth: 0,
-                    added_at: None,
-                });
-            }
-            loading = app.library.artists.loading && app.library.artists.items.is_empty();
-            error = app.library.artists.error.clone();
-            if app.library.artists.error.is_none() && app.library.artists.can_load_more() {
-                more_page = Some(Page::Artists);
-            }
-        }
-        Filter::Podcasts => {
-            for saved in &app.library.shows.items {
-                let show = &saved.show;
-                // Audiobooks arrive as shows, but librespot can't play them.
-                if app.audiobook_shows.contains(&show.uri) {
-                    continue;
-                }
-                if !needle.is_empty() && !show.name.to_lowercase().contains(&needle) {
-                    continue;
-                }
-                entries.push(Entry {
-                    image: pick_image(&show.images, art.row).map(str::to_string),
-                    grid_image: pick_image(&show.images, art.grid).map(str::to_string),
-                    name: show.name.clone(),
-                    // Translators: {publisher} is the podcast's publisher.
-                    subtitle: gettext(locale, "Podcast • {publisher}")
-                        .replace("{publisher}", &show.publisher),
-                    grid_subtitle: show.publisher.clone(),
-                    page: Page::Show(show.id.clone()),
-                    uri: show.uri.clone(),
-                    round: false,
-                    liked: false,
-                    owned: false,
-                    editable: false,
-                    playlist_index: None,
-                    folder: None,
-                    depth: 0,
-                    added_at: saved_time(saved.added_at.as_deref()),
-                });
-            }
-            loading = app.library.shows.loading && app.library.shows.items.is_empty();
-            error = app.library.shows.error.clone();
-            if app.library.shows.error.is_none() && app.library.shows.can_load_more() {
-                more_page = Some(Page::Podcasts);
-            }
-        }
-    }
-
-    order_entries(app, filter, sort, &mut entries);
     let custom_order = filter == Filter::Playlists && sort == LibrarySort::Local;
     let pins = app.settings.library_pins();
     let pinned_rows = entries
@@ -3524,5 +3916,25 @@ mod ordering_tests {
         apply_actions(&mut app);
         assert_eq!(full_playlist_order(&app).last().unwrap(), LIKED_SONGS_KEY);
         app.backend.shutdown();
+    }
+}
+
+#[cfg(test)]
+mod fold_tests {
+    use super::*;
+
+    #[test]
+    fn cover_fold_interpolates_size_and_place_between_row_and_rail() {
+        let open = Rect::from_center_size(pos2(30.0, 30.0), Vec2::splat(ROW_ART));
+        let rail = Rect::from_center_size(pos2(42.0, 29.0), Vec2::splat(RAIL_COVER));
+        assert_eq!(lerp_rect(open, rail, 0.0), open);
+        assert_eq!(lerp_rect(open, rail, 1.0), rail);
+        let mid = lerp_rect(open, rail, 0.5);
+        assert!((mid.width() - 46.0).abs() < 0.01);
+        assert!(mid.center().x > open.center().x && mid.center().x < rail.center().x);
+        assert_eq!(lerp(250.0, RAIL_WIDTH, 0.0), 250.0);
+        assert_eq!(lerp(250.0, RAIL_WIDTH, 1.0), RAIL_WIDTH);
+        let width = lerp(250.0, RAIL_WIDTH, 0.5);
+        assert!(width < 250.0 && width > RAIL_WIDTH);
     }
 }

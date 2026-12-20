@@ -2567,6 +2567,62 @@ mod tests {
         }
     }
 
+    /// Folding the library into the cover rail eases the panel width instead
+    /// of jumping from the open shelf to the rail in one frame.
+    #[test]
+    fn folding_the_library_eases_the_sidebar_width() {
+        fn draw(ctx: &egui::Context, app: &mut App, time: f64) {
+            let mut output = ctx.run_ui(
+                egui::RawInput {
+                    screen_rect: Some(egui::Rect::from_min_size(
+                        egui::Pos2::ZERO,
+                        egui::vec2(1280.0, 800.0),
+                    )),
+                    time: Some(time),
+                    predicted_dt: 1.0 / 60.0,
+                    ..Default::default()
+                },
+                |ui| app.frame_ui(ui),
+            );
+            output.textures_delta.clear();
+        }
+        fn sidebar_width(ctx: &egui::Context) -> f32 {
+            egui::containers::panel::PanelState::load(ctx, crate::ui::root_panel_id("sidebar"))
+                .unwrap()
+                .size()
+                .x
+        }
+
+        let (ctx, mut app) = accessible_app("sidebar-rail-fold");
+        app.settings.sidebar_width = 250.0;
+        for step in 0..3 {
+            draw(&ctx, &mut app, step as f64 / 60.0);
+        }
+        let open = sidebar_width(&ctx);
+        assert!(
+            (open - 250.0).abs() < 1.0,
+            "the open library keeps the chosen width, got {open}"
+        );
+
+        app.settings.sidebar_rail = true;
+        draw(&ctx, &mut app, 3.0 / 60.0);
+        draw(&ctx, &mut app, 3.0 / 60.0 + 0.08);
+        let mid = sidebar_width(&ctx);
+        assert!(
+            mid < open - 8.0 && mid > crate::ui::sidebar::RAIL_WIDTH + 8.0,
+            "mid-fold the sidebar is between open and rail, got {mid} from {open}"
+        );
+
+        draw(&ctx, &mut app, 3.0 / 60.0 + 0.40);
+        let rail = sidebar_width(&ctx);
+        assert!(
+            (rail - crate::ui::sidebar::RAIL_WIDTH).abs() < 1.0,
+            "the settled rail is {} points wide, got {rail}",
+            crate::ui::sidebar::RAIL_WIDTH
+        );
+        app.backend.shutdown();
+    }
+
     #[test]
     fn change_cover_button_dispatches_the_native_picker_action() {
         let (ctx, mut app) = accessible_app("cover-button");
