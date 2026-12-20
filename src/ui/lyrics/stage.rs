@@ -13,6 +13,7 @@ use super::bloom;
 use super::clock::Clock;
 use super::gpu::{Batch, Fill};
 use super::layout::{self, LineLayout, Metrics};
+use super::motion::{Bezier, Ease, Tween};
 use super::scroll::{Manager, Motion, Policy, Ripple};
 use super::timeline::{self, BuildOptions, Kind, Timeline};
 use crate::app::App;
@@ -231,9 +232,9 @@ fn inactive_alpha(config: &Config, anim: &LineAnim, background: bool, dim: f32) 
 
 /// How long the hover box and a hovered line's unblur take to fade, as
 /// Spicy's `opacity .25s ease`.
-const HOVER_FADE_S: f32 = 0.25;
+const HOVER_FADE_MS: u32 = 250;
 /// How long the hover box takes to grow in, as Spicy's `scale .4s`.
-const HOVER_GROW_S: f32 = 0.4;
+const HOVER_GROW_MS: u32 = 400;
 
 /// A hovered line's alpha: an inactive line comes up to the lit one,
 /// unblurred, as Spicy's `.line.NotSung:hover` and `.line.Sung:hover`
@@ -242,14 +243,69 @@ fn hovered_alpha(alpha: f32, lit: f32, hover: f32) -> f32 {
     alpha + (lit - alpha).max(0.0) * hover.clamp(0.0, 1.0)
 }
 
+/// The row a line's hover box covers at rest, Spicy's `.line::before`: the
+/// line's whole row (`width: calc(100% + .5cqw)`, moved `.5cqw` back) and
+/// its height with `.85cqw` above and below, where `cqw` is a hundredth of
+/// the lyrics' width. `top` is where the line is drawn.
+fn hover_row(rect: Rect, layout: &LineLayout, top: f32) -> Rect {
+    let cqw = rect.width() / 100.0;
+    Rect::from_min_size(
+        pos2(
+            rect.left() + layout.content_left - 0.5 * cqw,
+            top - 0.85 * cqw,
+        ),
+        vec2(layout.content_width + 0.5 * cqw, layout.height + 1.7 * cqw),
+    )
+}
+
+/// Spicy's hover box scale easing: the stops of its `linear(...)` curve.
+const HOVER_GROW_STOPS: &[(f32, f32)] = &[
+    (0.0, 0.0),
+    (0.01, 0.013),
+    (0.022, 0.051),
+    (0.098, 0.404),
+    (0.126, 0.51),
+    (0.155, 0.602),
+    (0.187, 0.683),
+    (0.222, 0.754),
+    (0.26, 0.813),
+    (0.302, 0.861),
+    (0.348, 0.9),
+    (0.4, 0.931),
+    (0.527, 0.972),
+    (0.702, 0.992),
+    (1.0, 1.0),
+];
+
+/// CSS's `ease`, Spicy's hover fade.
+const CSS_EASE: Bezier = Bezier(0.25, 0.1, 0.25, 1.0);
+
+/// One line's hover fade or grow, 0..1 toward `on`, run as a CSS
+/// transition: when the goal flips it starts again from where it is.
+fn hover_tween(ctx: &egui::Context, id: egui::Id, on: bool, ms: u32, ease: Ease) -> f32 {
+    let now = ctx.input(|input| input.time);
+    let mut tween = ctx
+        .data(|d| d.get_temp::<Tween>(id))
+        .unwrap_or_else(|| Tween::new(0.0));
+    let goal = if on { 1.0 } else { 0.0 };
+    if tween.target() != goal {
+        tween.animate_to(goal, now, ms, 0, ease);
+        ctx.data_mut(|d| d.insert_temp(id, tween));
+    }
+    if tween.running(now) {
+        ctx.request_repaint();
+    }
+    tween.value(now)
+}
+
 /// Spicy's hover box (`Mixed.css`, `.line::before`): a white tint at a
-/// tenth, 16 px corners on Spicy's 56 px lyric, growing from 90% to 105%
-/// as it comes in. Returns the box, its corner radius and its white alpha
-/// for the fade `lit` and the grow `grow`, both 0..1.
-fn hover_box(rest: Rect, lit: f32, grow: f32, font: f32) -> (Rect, u8, u8) {
-    let scale = 0.9 + 0.15 * grow.clamp(0.0, 1.0);
+/// tenth with 16 px corners, growing from 90% to 105% of its row as it
+/// comes in. Returns the box, its corner radius and its white alpha for
+/// the fade `lit` and the grow `grow`, both 0..1.
+fn hover_box(rest: Rect, lit: f32, grow: f32) -> (Rect, u8, u8) {
+    let scale = 0.9 + 0.15 * grow;
     let shown = Rect::from_center_size(rest.center(), rest.size() * scale);
-    let radius = (16.0 * font / 56.0).max(6.0).min(shown.height() / 2.0);
+    let radius = 16.0_f32.min(shown.height() / 2.0);
     let alpha = (255.0 * 0.1 * lit.clamp(0.0, 1.0)).round() as u8;
     (shown, radius.round() as u8, alpha)
 }
@@ -892,9 +948,10 @@ pub fn show(
             1.0
         }
     };
-    // Spotify's hover: a soft box behind the line under the pointer, gliding
-    // from line to line and fading out as the pointer leaves. Highlight on
-    // hover off leaves the lines plain (no box, no unblur); a click still plays from one.
+    // Spicy's hover (`Mixed.css`, `.line::before`): each line owns a soft box
+    // behind its row that fades and grows in while the pointer is over it and
+    // out once it leaves; nothing glides from line to line. Highlight on hover
+    // off leaves the lines plain (no box, no unblur); a click still plays from one.
     let hovered_line =
         (hover_highlight && response.hovered() && !response.dragged() && kind != Kind::Static)
             .then(|| response.hover_pos())
@@ -908,8 +965,8 @@ pub fn show(
                         && pointer.y <= top + layouts[i].height
                 })
             });
-    // The line under the pointer, and the one it just left, fading their
-    // blur away and back (Spicy's `.line:hover`).
+    // The line under the pointer, and the one it just left: how far each one's
+    // box and unblur have faded in, and how far its box has grown.
     let hover_lines = {
         let lines_id = ui.scope_id().with(("lyrics-hover-lines", id));
         let (mut now, mut before) = ctx
@@ -919,16 +976,24 @@ pub fn show(
             before = now.or(before);
             now = hovered_line;
         }
-        let fade_s = if reduced_motion { 0.0 } else { HOVER_FADE_S };
+        let fade_ms = if reduced_motion { 0 } else { HOVER_FADE_MS };
+        let grow_ms = if reduced_motion { 0 } else { HOVER_GROW_MS };
         let lit = |line: Option<usize>| {
             line.map(|i| {
-                let v =
-                    ctx.animate_bool_with_time(lines_id.with(i), hovered_line == Some(i), fade_s);
-                (i, v)
+                let on = hovered_line == Some(i);
+                let v = hover_tween(&ctx, lines_id.with(i), on, fade_ms, Ease::Bezier(CSS_EASE));
+                let grow = hover_tween(
+                    &ctx,
+                    lines_id.with((i, "grow")),
+                    on,
+                    grow_ms,
+                    Ease::Stops(HOVER_GROW_STOPS),
+                );
+                (i, v, grow)
             })
         };
         let lines = [lit(now), lit(before.filter(|&b| Some(b) != now))];
-        if lines[1].is_some_and(|(_, v)| v <= 0.0) {
+        if lines[1].is_some_and(|(_, v, _)| v <= 0.0) {
             before = None;
         }
         ctx.data_mut(|d| d.insert_temp(lines_id, (now, before)));
@@ -938,63 +1003,19 @@ pub fn show(
         hover_lines
             .iter()
             .flatten()
-            .filter(|(line, _)| *line == i)
-            .map(|(_, v)| *v)
+            .filter(|(line, _, _)| *line == i)
+            .map(|(_, v, _)| *v)
             .fold(0.0_f32, f32::max)
     };
     {
-        let pad = (metrics.font * 0.3).clamp(8.0, 18.0);
-        let box_id = ui.scope_id().with(("lyrics-hover-box", id));
-        // Less motion: the box shows and hides at once and lands where it goes.
-        let fade_s = if reduced_motion { 0.0 } else { HOVER_FADE_S };
-        let lit = ctx.animate_bool_with_time(box_id, hovered_line.is_some(), fade_s);
-        let grow = if reduced_motion {
-            1.0
-        } else {
-            ctx.animate_bool_with_time_and_easing(
-                box_id.with("grow"),
-                hovered_line.is_some(),
-                HOVER_GROW_S,
-                egui::emath::easing::cubic_out,
-            )
-        };
-        let goal = hovered_line.map(|i| {
-            let x = rect.left() + layouts[i].start_x();
-            Rect::from_min_size(
-                pos2(x - pad, line_top(i) - pad * 0.6),
-                vec2(
-                    layouts[i].total_width + pad * 2.0,
-                    layouts[i].height + pad * 1.2,
-                ),
-            )
-        });
-        let remembered = box_id.with("rect");
-        let last = ctx.data(|d| d.get_temp::<Rect>(remembered));
-        if let Some(goal) = goal {
-            // A box that has faded out starts where it lands, not at the
-            // line it left.
-            let start = last.filter(|_| lit > 0.02).unwrap_or(goal);
-            let ease = if reduced_motion {
-                1.0
-            } else {
-                1.0 - (-dt / 0.07).exp()
-            };
-            let shown = Rect::from_min_max(
-                start.min + (goal.min - start.min) * ease,
-                start.max + (goal.max - start.max) * ease,
-            );
-            ctx.data_mut(|d| d.insert_temp(remembered, shown));
-            if (shown.min - goal.min).length() + (shown.max - goal.max).length() > 0.5 {
-                ctx.request_repaint();
+        let painter = ui.painter().with_clip_rect(ui.clip_rect().intersect(rect));
+        for &(i, lit, grow) in hover_lines.iter().flatten() {
+            if lit <= 0.01 {
+                continue;
             }
-        }
-        if lit > 0.01
-            && let Some(shown) = ctx.data(|d| d.get_temp::<Rect>(remembered))
-        {
-            let (shown, radius, alpha) = hover_box(shown, lit, grow, metrics.font);
-            ui.painter()
-                .with_clip_rect(ui.clip_rect().intersect(rect))
-                .rect_filled(shown, radius, egui::Color32::from_white_alpha(alpha));
+            let row = hover_row(rect, &layouts[i], line_top(i));
+            let (shown, radius, alpha) = hover_box(row, lit, grow);
+            painter.rect_filled(shown, radius, egui::Color32::from_white_alpha(alpha));
         }
     }
 
@@ -1497,27 +1518,104 @@ fn paint_notes(
 mod tests {
     use super::*;
 
-    /// Spicy's hover: a tenth of white, 16 px corners on its 56 px lyric,
+    /// Spicy's hover: a tenth of white, 16 px corners,
     /// 90% at rest and 105% once in; a hovered line comes up to the lit
     /// alpha and never goes below where it was.
     #[test]
     fn the_hover_box_and_line_follow_spicy() {
         let rest = Rect::from_min_size(pos2(0.0, 0.0), vec2(200.0, 60.0));
-        let (shown, radius, alpha) = hover_box(rest, 1.0, 1.0, 56.0);
+        let (shown, radius, alpha) = hover_box(rest, 1.0, 1.0);
         assert!((shown.width() - 210.0).abs() < 0.01);
         assert_eq!(shown.center(), rest.center());
         assert_eq!((radius, alpha), (16, 26));
-        let (shown, _, alpha) = hover_box(rest, 0.0, 0.0, 56.0);
+        let (shown, _, alpha) = hover_box(rest, 0.0, 0.0);
         assert!((shown.height() - 54.0).abs() < 0.01);
         assert_eq!(alpha, 0);
         // A short box keeps its corners within half its height.
         let thin = Rect::from_min_size(pos2(0.0, 0.0), vec2(80.0, 8.0));
-        assert!(hover_box(thin, 1.0, 1.0, 120.0).1 <= 4);
+        assert!(hover_box(thin, 1.0, 1.0).1 <= 4);
 
         assert_eq!(hovered_alpha(0.3, 0.9, 0.0), 0.3);
         assert!((hovered_alpha(0.3, 0.9, 1.0) - 0.9).abs() < 1e-6);
         assert!((hovered_alpha(0.3, 0.9, 0.5) - 0.6).abs() < 1e-6);
         assert_eq!(hovered_alpha(0.95, 0.9, 1.0), 0.95);
+    }
+
+    /// The hover box covers its line's whole row plus Spicy's container
+    /// units, and grows on Spicy's curve: fast at first, settled at the end.
+    #[test]
+    fn the_hover_box_covers_the_row_on_spicys_curve() {
+        let rect = Rect::from_min_size(pos2(100.0, 0.0), vec2(800.0, 600.0));
+        let layout = LineLayout {
+            words: Vec::new(),
+            y: 0.0,
+            height: 60.0,
+            lyric_height: 60.0,
+            total_width: 300.0,
+            max_row_width: 300.0,
+            interlude: false,
+            background: false,
+            rtl: false,
+            right_aligned: false,
+            content_left: 40.0,
+            content_width: 700.0,
+            notes: Vec::new(),
+            glued: Vec::new(),
+            font: 56.0,
+        };
+        let row = hover_row(rect, &layout, 200.0);
+        assert_eq!(row.left(), 100.0 + 40.0 - 4.0);
+        assert_eq!(row.width(), 704.0);
+        assert!((row.top() - 193.2).abs() < 1e-3);
+        assert!((row.height() - 73.6).abs() < 1e-3);
+
+        assert_eq!(Ease::Stops(HOVER_GROW_STOPS).at(0.0), 0.0);
+        assert_eq!(Ease::Stops(HOVER_GROW_STOPS).at(1.0), 1.0);
+        assert!((Ease::Stops(HOVER_GROW_STOPS).at(0.098) - 0.404).abs() < 1e-6);
+        assert!((Ease::Stops(HOVER_GROW_STOPS).at(0.5) - 0.963).abs() < 0.01);
+        let samples: Vec<f32> = (0..=20)
+            .map(|i| Ease::Stops(HOVER_GROW_STOPS).at(i as f32 / 20.0))
+            .collect();
+        assert!(
+            samples.windows(2).all(|pair| pair[1] >= pair[0]),
+            "{samples:?}"
+        );
+
+        assert!(Ease::Bezier(CSS_EASE).at(0.0).abs() < 1e-4);
+        assert!((Ease::Bezier(CSS_EASE).at(1.0) - 1.0).abs() < 1e-4);
+        // `ease` is most of the way there by half time.
+        assert!(
+            (Ease::Bezier(CSS_EASE).at(0.5) - 0.8024).abs() < 0.002,
+            "{}",
+            Ease::Bezier(CSS_EASE).at(0.5)
+        );
+    }
+
+    /// The grow runs as a CSS transition: leaving halfway turns it back from
+    /// where it got to, and with no time it lands at once.
+    #[test]
+    fn a_hover_tween_turns_back_from_where_it_is() {
+        let ctx = egui::Context::default();
+        let id = egui::Id::unique("transition");
+        let grow = Ease::Stops(HOVER_GROW_STOPS);
+        let at = |time: f64, on: bool| {
+            let mut value = 0.0;
+            let _ = ctx.run_ui(
+                egui::RawInput {
+                    time: Some(time),
+                    ..Default::default()
+                },
+                |_| value = hover_tween(&ctx, id, on, 400, grow),
+            );
+            value
+        };
+        assert_eq!(at(0.0, true), 0.0);
+        let half = at(0.2, true);
+        assert!((half - grow.at(0.5)).abs() < 1e-4, "{half}");
+        assert!((at(0.2, false) - half).abs() < 1e-4);
+        assert!(at(0.3, false) < half);
+        assert_eq!(at(1.0, false), 0.0);
+        assert_eq!(hover_tween(&ctx, id.with(2), true, 0, grow), 1.0);
     }
 
     #[test]
