@@ -2170,6 +2170,12 @@ pub fn apply_flags(app: &mut App, page: Option<&str>, show: Option<&str>) {
                     word_sample_lyrics()
                 };
                 app.lyrics = Loadable::Loaded(Some(std::sync::Arc::new(lyrics)));
+                // Spicy's screenshot line, under the credits at the end.
+                app.note_lyrics_load(crate::lyrics::LyricsLoad {
+                    elapsed: std::time::Duration::from_millis(4),
+                    from_cache: true,
+                    stale: false,
+                });
                 app.lyrics_following = true;
                 app.show_lyrics_panel = true;
                 // A real track with a Spotify Canvas, for checking the moving
@@ -8252,7 +8258,7 @@ mod tests {
             crate::ui::settings::show,
         );
         assert!(app.actions.iter().any(|action| matches!(action,
-            Action::OpenUrl(url) if url == "https://spotifast.rocks/settings-and-files/#custom-themes")));
+            Action::OpenUrl(url) if url == "https://spotifast.ssoggy.com/settings-and-files/#custom-themes")));
         app.backend.shutdown();
     }
 
@@ -10933,6 +10939,30 @@ mod tests {
                 );
             }
         }
+        app.backend.shutdown();
+    }
+
+    /// The load stats line sits under the credits while credits and load
+    /// stats are on, and is gone when either is off.
+    #[cfg(feature = "demo")]
+    #[test]
+    fn load_stats_follow_their_settings() {
+        let (ctx, mut app) = accessible_app("lyrics-credits");
+        apply_flags(&mut app, None, Some("lyrics-credits"));
+        let label = "Loaded in 4ms \u{b7} from cache";
+        let shown = |app: &mut App| {
+            let mut drawn = Vec::new();
+            for _ in 0..8 {
+                drawn =
+                    view_frame_sized(&ctx, app, vec![], App::frame_ui, egui::vec2(1400.0, 900.0));
+            }
+            drawn.iter().any(|(text, _)| text == label)
+        };
+        assert!(!shown(&mut app), "credits are off in this shot");
+        app.settings.lyrics_show_credits = true;
+        assert!(shown(&mut app));
+        app.settings.lyrics_load_stats = false;
+        assert!(!shown(&mut app));
         app.backend.shutdown();
     }
 
