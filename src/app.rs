@@ -8670,8 +8670,9 @@ impl App {
             return;
         }
         // While Spotify has paused requests the read would only fail; the
-        // last state stays, and local playback reports its own.
-        if self.backend.activity().quota_paused() {
+        // last state stays, and local playback reports its own. Once the
+        // hold runs out, the poll is the probe.
+        if self.backend.activity().quota_holding() {
             self.remote_polled_at = Instant::now();
             return;
         }

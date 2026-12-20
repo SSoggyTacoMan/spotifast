@@ -356,6 +356,9 @@ pub struct NetActivity {
     /// One bit per source whose request allowance Spotify said is used up,
     /// until a request gets through again or the source signs out.
     quota_paused: std::sync::atomic::AtomicU8,
+    /// Milliseconds since `started_at` until which a paused source holds
+    /// its requests; after it, the next request probes Spotify again.
+    quota_hold_ms: AtomicU64,
 }
 
 impl Default for NetActivity {
@@ -366,6 +369,7 @@ impl Default for NetActivity {
             busy_since_ms: AtomicU64::new(0),
             shared_rate_limits: AtomicU64::new(0),
             quota_paused: std::sync::atomic::AtomicU8::new(0),
+            quota_hold_ms: AtomicU64::new(0),
         }
     }
 }
@@ -394,6 +398,18 @@ impl NetActivity {
     /// Whether any source is waiting out a used-up request allowance.
     pub fn quota_paused(&self) -> bool {
         self.quota_paused.load(Ordering::SeqCst) != 0
+    }
+
+    /// Whether a paused source is still holding its requests, so one sent
+    /// now would fail without reaching Spotify. Past the hold, a request
+    /// probes whether the allowance is back.
+    pub fn quota_holding(&self) -> bool {
+        self.quota_paused() && self.now_ms() < self.quota_hold_ms.load(Ordering::SeqCst)
+    }
+
+    fn note_quota_hold(&self, hold: Duration) {
+        let until = self.now_ms().saturating_add(hold.as_millis() as u64);
+        self.quota_hold_ms.fetch_max(until, Ordering::SeqCst);
     }
 
     fn note_quota(&self, source: ApiSource, paused: bool) {
@@ -736,6 +752,7 @@ impl ApiClient {
                         .unwrap_or_else(|p| p.into_inner())
                         .exhausted(Instant::now(), retry_after);
                     self.activity.note_quota(self.source, true);
+                    self.activity.note_quota_hold(hold);
                     log::warn!(
                         "Spotify request allowance used up source={} probe_in_s={}",
                         self.source,
@@ -2333,6 +2350,7 @@ mod tests {
         assert!(matches!(client.me().await, Err(ApiError::QuotaExhausted)));
         assert!(client.quota_exhausted());
         assert!(activity.quota_paused(), "the interface hears of it");
+        assert!(activity.quota_holding());
         let started = Instant::now();
         assert!(matches!(client.me().await, Err(ApiError::QuotaExhausted)));
         assert!(
