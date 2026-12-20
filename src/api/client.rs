@@ -73,6 +73,56 @@ impl From<reqwest::Error> for ApiError {
 
 pub type Result<T> = std::result::Result<T, ApiError>;
 
+/// How long requests wait before probing a used-up allowance again, when
+/// Spotify does not say: Spotify publishes no reset time, so each refusal in
+/// a row waits longer, and nothing loops.
+const QUOTA_PROBES: [Duration; 3] = [
+    Duration::from_secs(15 * 60),
+    Duration::from_secs(60 * 60),
+    Duration::from_secs(6 * 60 * 60),
+];
+
+/// One client's memory of Spotify's `QUOTA_EXCEEDED` answers.
+#[derive(Debug, Default)]
+struct QuotaPause {
+    until: Option<Instant>,
+    /// When Spotify last refused; an answer to a request sent before it
+    /// says nothing about the allowance since.
+    refused_at: Option<Instant>,
+    /// Refusals in a row since the last answer that got through.
+    refusals: usize,
+}
+
+impl QuotaPause {
+    fn holds(&self, now: Instant) -> bool {
+        self.until.is_some_and(|until| until > now)
+    }
+
+    /// Spotify refused a request for the allowance: hold requests for its
+    /// `Retry-After`, or for the next probe's wait. Returns how long.
+    fn exhausted(&mut self, now: Instant, retry_after: Option<Duration>) -> Duration {
+        if let Some(until) = self.until.filter(|&until| until > now) {
+            // Another request already met the refusal: one probe, one step.
+            let hold = retry_after.unwrap_or_default();
+            self.until = Some(until.max(now + hold));
+            return until.max(now + hold) - now;
+        }
+        let probe = QUOTA_PROBES[self.refusals.min(QUOTA_PROBES.len() - 1)];
+        let hold = retry_after.unwrap_or(probe);
+        self.refusals = self.refusals.saturating_add(1);
+        self.until = Some(now + hold);
+        self.refused_at = Some(now);
+        hold
+    }
+
+    /// A request sent at `sent` got through.
+    fn recovered(&mut self, sent: Instant) {
+        if self.refused_at.is_none_or(|refused| sent >= refused) {
+            *self = Self::default();
+        }
+    }
+}
+
 fn is_quota_exhausted(body: &str) -> bool {
     serde_json::from_str::<ApiErrorBody>(body)
         .ok()
@@ -390,6 +440,9 @@ pub struct ApiClient {
     queue_writes: tokio::sync::Mutex<()>,
     cooldown_until: tokio::sync::Mutex<Instant>,
     partner_cooldown_until: tokio::sync::Mutex<Instant>,
+    /// Spotify's answer that this app's request allowance is used up, so
+    /// requests fail at once instead of spending a round trip each.
+    quota: Mutex<QuotaPause>,
     search_limit: u32,
     artist_albums_limit: u32,
     source: ApiSource,
@@ -415,6 +468,7 @@ impl ApiClient {
             queue_writes: tokio::sync::Mutex::new(()),
             cooldown_until: tokio::sync::Mutex::new(Instant::now()),
             partner_cooldown_until: tokio::sync::Mutex::new(Instant::now()),
+            quota: Mutex::new(QuotaPause::default()),
             search_limit,
             artist_albums_limit,
             source,
@@ -423,7 +477,28 @@ impl ApiClient {
     }
 
     pub fn set_token_provider(&self, provider: Option<TokenProvider>) {
+        if provider.is_none() {
+            // Signed out: a later sign-in starts with a fresh allowance.
+            *self.quota.lock().unwrap_or_else(|p| p.into_inner()) = QuotaPause::default();
+        }
         *self.tokens.lock().unwrap_or_else(|p| p.into_inner()) = provider;
+    }
+
+    /// Whether Spotify said this app's request allowance is used up and
+    /// requests are held back until the next probe.
+    pub fn quota_exhausted(&self) -> bool {
+        self.quota
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .holds(Instant::now())
+    }
+
+    fn fail_fast_on_quota(&self) -> Result<()> {
+        if self.quota_exhausted() {
+            Err(ApiError::QuotaExhausted)
+        } else {
+            Ok(())
+        }
     }
 
     /// A throttled shared app must not occupy the personal app's background slots.
@@ -561,6 +636,9 @@ impl ApiClient {
             format!("{base}{path}")
         };
         let provider = self.provider()?;
+        // No traffic, token refresh or queue slot for a request Spotify has
+        // said it will refuse.
+        self.fail_fast_on_quota()?;
         let started = Instant::now();
         // This is one logical request even when it waits for another request
         // or for a Retry-After cooldown. Keep the interface's activity signal
@@ -579,6 +657,7 @@ impl ApiClient {
             // After the permit: a 429 answered while this request queued has
             // extended the cooldown, and sending now would only earn another.
             self.wait_for_cooldown().await;
+            self.fail_fast_on_quota()?;
             let token = provider.access_token().await?;
             let mut request = self
                 .http
@@ -596,6 +675,7 @@ impl ApiClient {
             } else if matches!(method, Method::PUT | Method::POST | Method::DELETE) {
                 request = request.header(reqwest::header::CONTENT_LENGTH, "0");
             }
+            let sent = Instant::now();
             let response = request.send().await?;
             let status = response.status();
 
@@ -605,14 +685,25 @@ impl ApiClient {
                 continue;
             }
             if status == StatusCode::TOO_MANY_REQUESTS {
-                let wait = response
+                let retry_after = response
                     .headers()
                     .get(reqwest::header::RETRY_AFTER)
                     .and_then(|value| value.to_str().ok())
                     .and_then(|value| value.parse::<u64>().ok())
-                    .map_or(Duration::from_secs(1), Duration::from_secs);
+                    .map(Duration::from_secs);
+                let wait = retry_after.unwrap_or(Duration::from_secs(1));
                 let text = response.text().await.unwrap_or_default();
                 if is_quota_exhausted(&text) {
+                    let hold = self
+                        .quota
+                        .lock()
+                        .unwrap_or_else(|p| p.into_inner())
+                        .exhausted(Instant::now(), retry_after);
+                    log::warn!(
+                        "Spotify request allowance used up source={} probe_in_s={}",
+                        self.source,
+                        hold.as_secs()
+                    );
                     return Err(ApiError::QuotaExhausted);
                 }
                 // A rejected queue append is safe to retry. Keep its place
@@ -652,6 +743,10 @@ impl ApiClient {
                 started.elapsed().as_millis()
             );
             if status.is_success() {
+                self.quota
+                    .lock()
+                    .unwrap_or_else(|p| p.into_inner())
+                    .recovered(sent);
                 return Ok(text);
             }
             let message = serde_json::from_str::<ApiErrorBody>(&text)
@@ -2097,6 +2192,119 @@ mod tests {
             resumed.body(),
             json!({ "uris": ["spotify:track:b"], "position_ms": 42_000 })
         );
+    }
+
+    /// Spotify gives no reset time, so each refusal in a row waits longer,
+    /// a burst of refusals counts once, and only a request sent after the
+    /// refusal can end the pause.
+    #[test]
+    fn a_used_up_allowance_is_probed_ever_more_rarely() {
+        let start = Instant::now();
+        let mut pause = QuotaPause::default();
+        assert!(!pause.holds(start));
+        assert_eq!(pause.exhausted(start, None), QUOTA_PROBES[0]);
+        assert!(pause.holds(start + Duration::from_secs(60)));
+        // Requests already in flight meet the same refusal.
+        pause.exhausted(start + Duration::from_secs(1), None);
+        assert_eq!(pause.refusals, 1);
+        // An answer to a request sent before the refusal changes nothing.
+        pause.recovered(start - Duration::from_secs(1));
+        assert!(pause.holds(start + Duration::from_secs(60)));
+        let probe = start + QUOTA_PROBES[0];
+        assert!(!pause.holds(probe));
+        assert_eq!(pause.exhausted(probe, None), QUOTA_PROBES[1]);
+        let probe = probe + QUOTA_PROBES[1];
+        assert_eq!(pause.exhausted(probe, None), QUOTA_PROBES[2]);
+        let probe = probe + QUOTA_PROBES[2];
+        assert_eq!(
+            pause.exhausted(probe, None),
+            QUOTA_PROBES[2],
+            "never longer"
+        );
+        // Spotify's own wait wins when it gives one.
+        let probe = probe + QUOTA_PROBES[2];
+        assert_eq!(
+            pause.exhausted(probe, Some(Duration::from_secs(90))),
+            Duration::from_secs(90)
+        );
+        pause.recovered(probe + Duration::from_secs(91));
+        assert!(!pause.holds(probe + Duration::from_secs(91)));
+        assert_eq!(pause.refusals, 0);
+        assert_eq!(pause.exhausted(probe, None), QUOTA_PROBES[0]);
+    }
+
+    /// After one `QUOTA_EXCEEDED`, the next request fails at once without
+    /// reaching Spotify, and signing out forgets the pause.
+    #[tokio::test]
+    async fn a_used_up_allowance_stops_further_requests() {
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let address = listener.local_addr().unwrap();
+        let server = tokio::spawn(async move {
+            let (mut socket, _) = listener.accept().await.unwrap();
+            let mut bytes = [0u8; 4096];
+            assert!(socket.read(&mut bytes).await.unwrap() > 0);
+            let body = r#"{"error":{"status":429,"reason":"QUOTA_EXCEEDED"}}"#;
+            socket
+                .write_all(
+                    format!(
+                        "HTTP/1.1 429 Too Many Requests\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+                        body.len()
+                    )
+                    .as_bytes(),
+                )
+                .await
+                .unwrap();
+            tokio::time::timeout(Duration::from_millis(300), listener.accept())
+                .await
+                .is_ok()
+        });
+        let http = crate::http::plain_builder().no_proxy().build().unwrap();
+        let mut client = ApiClient::new(
+            http.clone(),
+            Arc::new(NetActivity::default()),
+            10,
+            10,
+            ApiSource::Personal,
+        );
+        client.base_url = Some(format!("http://{address}"));
+        let provider = || {
+            TokenProvider::Web(WebTokens::new(
+                http.clone(),
+                crate::auth::StoredToken {
+                    access_token: "test-only".into(),
+                    expires_at: u64::MAX,
+                    ..Default::default()
+                },
+                crate::credentials::Store::in_memory(crate::paths::AppDirs {
+                    config: std::env::temp_dir().join("unused-quota-token/config"),
+                    state: std::env::temp_dir().join("unused-quota-token/state"),
+                    cache: std::env::temp_dir().join("unused-quota-token/cache"),
+                })
+                .lease(crate::credentials::Slot::Personal),
+                ApiSource::Personal,
+                Arc::new(|_| {}),
+            ))
+        };
+        client.set_token_provider(Some(provider()));
+        assert!(matches!(client.me().await, Err(ApiError::QuotaExhausted)));
+        assert!(client.quota_exhausted());
+        let started = Instant::now();
+        assert!(matches!(client.me().await, Err(ApiError::QuotaExhausted)));
+        assert!(
+            started.elapsed() < Duration::from_millis(100),
+            "no round trip"
+        );
+        assert!(
+            !server.await.unwrap(),
+            "the second request never reached Spotify"
+        );
+        // Rate limits keep their own cooldown.
+        assert!(!client.cooling_down().await);
+        client.set_token_provider(None);
+        assert!(!client.quota_exhausted(), "signing out forgets the pause");
+        client.set_token_provider(Some(provider()));
+        assert!(!client.quota_exhausted());
     }
 
     #[test]
