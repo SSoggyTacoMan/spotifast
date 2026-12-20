@@ -5082,7 +5082,14 @@ mod tests {
         let (ctx, mut app) = accessible_app("lyrics-settings-advanced");
         crate::ui::lyrics::open_settings_window_on(&ctx, "advanced");
         accessible_frame(&ctx, &mut app, vec![]);
-        let tree = accessible_frame(&ctx, &mut app, vec![]);
+        // Row titles are painted text, not named nodes.
+        let painted = view_frame_sized(
+            &ctx,
+            &mut app,
+            vec![],
+            App::frame_ui,
+            egui::vec2(1280.0, 800.0),
+        );
         for label in [
             "Keep lyrics for",
             "Clear this song's cache",
@@ -5091,12 +5098,11 @@ mod tests {
             "Copy debug info",
         ] {
             assert!(
-                tree.nodes
-                    .iter()
-                    .any(|(_, node)| node.label().is_some_and(|text| text.contains(label))),
-                "missing {label}"
+                painted.iter().any(|(text, _)| text == label),
+                "missing {label}: {painted:?}"
             );
         }
+        let tree = accessible_frame(&ctx, &mut app, vec![]);
         let copy = accessible_node(&tree, "Copy", Role::Button);
         app.toasts.clear();
         accessible_frame(
