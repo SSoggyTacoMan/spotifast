@@ -878,6 +878,9 @@ pub fn now_playing_side_panel(app: &mut App, ui: &mut egui::Ui, open: bool) {
                 over.set_clip_rect(back.intersect(ui.clip_rect()));
                 lyrics_card(app, &mut over, place, full, t, expanded, swap);
             }
+            // With the column gone under the expanded card nothing else takes
+            // the panel's width, and the panel would shrink to its content.
+            ui.expand_to_include_rect(ui.max_rect());
             round_corners(
                 &ui.painter().with_clip_rect(outer),
                 back,
