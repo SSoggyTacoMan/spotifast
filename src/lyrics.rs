@@ -399,6 +399,59 @@ pub const SPOTIFY_SOURCE: &str = "spotify_lyrics";
 pub const LRCLIB_SOURCE: &str = "lrclib";
 pub const LOCAL_SOURCE: &str = "local";
 
+/// How one lookup's answer arrived, for the load stats under the credits.
+/// It lives only while the answer is on screen; cache files never hold it.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct LyricsLoad {
+    /// From the start of the lookup to its answer.
+    pub elapsed: Duration,
+    /// The answer was read from the disk cache instead of asked for.
+    pub from_cache: bool,
+    /// Its source could not be reached, so an older answer stood in.
+    pub stale: bool,
+}
+
+tokio::task_local! {
+    /// The answers the lookup running in this task read from the disk
+    /// cache, each with whether it was an outage's older answer.
+    static CACHE_READS: std::cell::RefCell<Vec<(Lyrics, bool)>>;
+}
+
+/// Records an answer read from the cache for [`timed`]. Outside a timed
+/// lookup it does nothing.
+fn note_cache_read(found: Option<&Lyrics>, stale: bool) {
+    if let Some(lyrics) = found {
+        let _ = CACHE_READS.try_with(|reads| reads.borrow_mut().push((lyrics.clone(), stale)));
+    }
+}
+
+/// Runs a lookup and says how its answer arrived: the time it took and
+/// whether the answer that won is one the cache supplied. Sources are asked
+/// concurrently and the cascade keeps the best answer, so the cache reads
+/// are matched against the answer itself, not counted.
+pub async fn timed<E>(
+    lookup: impl std::future::Future<Output = std::result::Result<Option<Lyrics>, E>>,
+) -> (std::result::Result<Option<Lyrics>, E>, LyricsLoad) {
+    let started = std::time::Instant::now();
+    let (result, reads) = CACHE_READS
+        .scope(std::cell::RefCell::new(Vec::new()), async {
+            let result = lookup.await;
+            (result, CACHE_READS.with(std::cell::RefCell::take))
+        })
+        .await;
+    let read = result
+        .as_ref()
+        .ok()
+        .and_then(Option::as_ref)
+        .and_then(|found| reads.iter().find(|(read, _)| read == found));
+    let load = LyricsLoad {
+        elapsed: started.elapsed(),
+        from_cache: read.is_some(),
+        stale: read.is_some_and(|(_, stale)| *stale),
+    };
+    (result, load)
+}
+
 /// The cached answer at `path`, while it is fresh.
 pub fn cached(path: &Path) -> Option<Option<Lyrics>> {
     let answer = read_cache(&path.to_path_buf())?;
@@ -458,7 +511,9 @@ pub fn store(path: &Path, found: &Option<Lyrics>) {
 /// A previously found transcription still helps during an outage. An old
 /// negative answer must never turn a failed request into "no lyrics".
 pub fn previously_found(path: &Path) -> Option<Lyrics> {
-    read_cache_contents(path).and_then(|cached| cached.found)
+    let found = read_cache_contents(path).and_then(|cached| cached.found);
+    note_cache_read(found.as_ref(), true);
+    found
 }
 
 /// Removes every answer cached for one song, misses included, so its next
@@ -1107,7 +1162,9 @@ fn read_cache(path: &PathBuf) -> Option<Option<Lyrics>> {
         return None;
     }
     let cached = read_cache_contents(path)?;
-    (cached.version >= CACHE_VERSION).then_some(cached.found)
+    let found = (cached.version >= CACHE_VERSION).then_some(cached.found)?;
+    note_cache_read(found.as_ref(), false);
+    Some(found)
 }
 
 /// The answer saved at `path`, whatever its age or version.
@@ -1502,6 +1559,46 @@ mod tests {
             text.contains(&format!("\"version\":{CACHE_VERSION}")),
             "{text}"
         );
+        std::fs::remove_dir_all(root).unwrap();
+    }
+
+    #[tokio::test]
+    async fn a_timed_lookup_says_whether_the_cache_supplied_its_answer() {
+        let root =
+            std::env::temp_dir().join(format!("spotifast-lyrics-timed-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        std::fs::create_dir_all(&root).unwrap();
+        let stored = from_text("[00:01.00] From the cache").unwrap();
+        let asked = from_text("[00:01.00] From the network").unwrap();
+        let path = root.join("stored.json");
+        store(&path, &Some(stored.clone()));
+
+        let (result, load) = timed(async { Ok::<_, String>(cached(&path).flatten()) }).await;
+        assert_eq!(result.unwrap(), Some(stored.clone()));
+        assert!(load.from_cache && !load.stale);
+
+        // Read from the cache but beaten by another source's answer.
+        let (result, load) = timed(async {
+            let _ = cached(&path);
+            Ok::<_, String>(Some(asked.clone()))
+        })
+        .await;
+        assert_eq!(result.unwrap(), Some(asked));
+        assert!(!load.from_cache && !load.stale);
+
+        let (_, load) = timed(async { Ok::<_, String>(previously_found(&path)) }).await;
+        assert!(load.from_cache && load.stale, "an outage's older answer");
+
+        let (_, load) = timed(async { Ok::<_, String>(None) }).await;
+        assert_eq!(
+            load,
+            LyricsLoad {
+                elapsed: load.elapsed,
+                ..LyricsLoad::default()
+            }
+        );
+        // A cache read outside a timed lookup is not recorded anywhere.
+        assert!(cached(&path).is_some());
         std::fs::remove_dir_all(root).unwrap();
     }
 

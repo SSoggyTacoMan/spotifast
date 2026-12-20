@@ -927,7 +927,12 @@ these sources can remain available during temporary outages.
 removes the playing song's cached answers and asks every source again.
 When a remote source answers, the end of the panel credits the provider and,
 where the source names them, the people who uploaded or made the sync, along
-with the song's writers.
+with the song's writers. Under them, as in Spicy Lyrics, a line says how long
+the lyrics took to load, such as `Loaded in 342ms`, and adds `from cache` when
+Spotifast already had them on disk. For a cached answer it shows the fastest
+of the last 20 cache reads in this session, since one read made while a song
+starts can wait behind it. Turn it off with **Load stats**, under Credits in
+the lyrics settings.
 
 The Lyrics view can sit over Kawarp, Spicy's moving background that blurs and
 warps the cover in time with the music, or over the artist's image, a still
