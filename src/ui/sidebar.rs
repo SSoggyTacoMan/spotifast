@@ -14,13 +14,13 @@ const COMPACT_ROW_HEIGHT: f32 = 32.0;
 /// The cover rail's width, and the least it may be squeezed to.
 pub(crate) const RAIL_WIDTH: f32 = 84.0;
 pub(crate) const RAIL_MIN_WIDTH: f32 = 72.0;
-/// Cover size and row pitch of the settled rail.
+/// Cover size of the settled rail.
 const RAIL_COVER: f32 = 48.0;
-const RAIL_ROW: f32 = 58.0;
+/// Settled rail row allocation, plus the two-point gap under each cover.
+const RAIL_ROW: f32 = 56.0;
+const RAIL_ROW_GAP: f32 = 2.0;
 /// How long the library takes to fold into the rail, or open again.
 const RAIL_FOLD_SECONDS: f32 = 0.28;
-/// Rail header: 4 pt pad, 44 pt library button, 56 pt plus, 8 pt gap.
-const RAIL_HEADER: f32 = 112.0;
 
 struct Entry {
     image: Option<String>,
@@ -584,13 +584,9 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
             lerp(open_width, RAIL_WIDTH, fold),
         )
     };
-    let fit = super::yielding_panel(
-        ui,
-        "sidebar",
-        range,
-        chosen,
-        ui.available_width() - super::topbar::least_width(ui.ctx()) - beside,
-    );
+    let room = ui.available_width() - super::topbar::least_width(ui.ctx()) - beside;
+    let open_inner = open_inner_width(fit_open_width(open_width, room));
+    let fit = super::yielding_panel(ui, "sidebar", range, chosen, room);
     let gap = super::CARD_GAP as i8;
     let margin = Margin {
         left: lerp_i8(12, 4, fold) + gap,
@@ -624,11 +620,16 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
             let art_rect = expanded_art.then(|| expanded_art_rect(ui));
             show_library(app, ui, art_rect);
         } else {
-            fold_contents(app, ui, fold);
+            fold_contents(app, ui, fold, open_inner);
         }
     });
     if settled_open {
         remember_library_width(app, ui, response.response.rect.width(), expanded, &fit);
+    }
+    if settled_open || settled_rail {
+        ui.data_mut(|data| {
+            data.remove_temp::<bool>(egui::Id::unique("sidebar-fold-scroll-armed"));
+        });
     }
 }
 
@@ -651,6 +652,48 @@ fn lerp_i8(from: i8, to: i8, t: f32) -> i8 {
 
 fn lerp_rect(from: Rect, to: Rect, t: f32) -> Rect {
     Rect::from_min_max(from.min.lerp(to.min, t), from.max.lerp(to.max, t))
+}
+
+/// The open library width after the page has taken the room it needs.
+fn fit_open_width(chosen: f32, room: f32) -> f32 {
+    let max = 600.0_f32.min(room).max(super::SIDEBAR_MIN_WIDTH);
+    chosen.clamp(super::SIDEBAR_MIN_WIDTH, max)
+}
+
+fn open_inner_width(outer: f32) -> f32 {
+    let gap = super::CARD_GAP;
+    (outer - (12.0 + gap) - 8.0).max(RAIL_WIDTH)
+}
+
+fn rail_pitch(ui: &egui::Ui) -> f32 {
+    RAIL_ROW + ui.spacing().item_spacing.y + RAIL_ROW_GAP
+}
+
+fn rail_header_height(ui: &egui::Ui) -> f32 {
+    let spacing = ui.spacing().item_spacing.y;
+    4.0 + 44.0 + spacing + 56.0 + spacing + 8.0
+}
+
+fn scroll_area_id(ui: &egui::Ui, salt: &str) -> egui::Id {
+    ui.make_persistent_id(salt)
+}
+
+fn scroll_offset(ui: &egui::Ui, salt: &str) -> f32 {
+    egui::scroll_area::State::load(ui.ctx(), scroll_area_id(ui, salt))
+        .map(|state| state.clamped_offset().y)
+        .unwrap_or(0.0)
+}
+
+fn pending_scroll_id() -> egui::Id {
+    egui::Id::unique("sidebar-fold-scroll")
+}
+
+fn remember_pending_scroll(ui: &egui::Ui, offset: f32) {
+    ui.data_mut(|data| data.insert_temp(pending_scroll_id(), offset));
+}
+
+fn take_pending_scroll(ui: &egui::Ui) -> Option<f32> {
+    ui.data_mut(|data| data.remove_temp::<f32>(pending_scroll_id()))
 }
 
 fn remember_library_width(
@@ -795,56 +838,59 @@ fn rail_contents(app: &mut App, ui: &mut egui::Ui) {
     }
     ui.add_space(8.0);
     let entries = rail_entries(app);
-    egui::ScrollArea::vertical()
+    let mut rail_scroll = egui::ScrollArea::vertical()
         .id_salt("sidebar-rail")
-        .auto_shrink([false, false])
-        .show(ui, |ui| {
-            for (index, entry) in entries.iter().enumerate() {
-                let (row, _) =
-                    ui.allocate_exact_size(vec2(ui.available_width(), 56.0), egui::Sense::hover());
-                let rect = Rect::from_center_size(row.center(), Vec2::splat(48.0));
-                let response = ui.interact(
-                    rect,
-                    egui::Id::unique(("sidebar-rail-entry", index)),
-                    egui::Sense::click(),
-                );
-                if ui.is_rect_visible(rect) {
-                    if let Some(url) = entry.image.as_deref() {
-                        super::widgets::paint_cover(
-                            ui,
-                            &palette,
-                            Some(url),
-                            rect,
-                            if entry.round { 24.0 } else { 6.0 },
-                            Icon::Music,
-                            Some(app.backend.art()),
-                        );
-                    } else {
-                        ui.painter().rect_filled(
-                            rect,
-                            if entry.round { 24.0 } else { 6.0 },
-                            palette.surface,
-                        );
-                        if let Some(icon) = entry.icon {
-                            theme::paint_icon(ui, icon, rect, 20.0, palette.secondary);
-                        }
-                    }
-                    if page == entry.page {
-                        ui.painter().rect_stroke(
-                            rect.expand(2.0),
-                            if entry.round { 26.0 } else { 8.0 },
-                            egui::Stroke::new(2.0, palette.text),
-                            egui::StrokeKind::Outside,
-                        );
+        .auto_shrink([false, false]);
+    if let Some(offset) = take_pending_scroll(ui) {
+        rail_scroll = rail_scroll.vertical_scroll_offset(offset);
+    }
+    rail_scroll.show(ui, |ui| {
+        for (index, entry) in entries.iter().enumerate() {
+            let (row, _) =
+                ui.allocate_exact_size(vec2(ui.available_width(), 56.0), egui::Sense::hover());
+            let rect = Rect::from_center_size(row.center(), Vec2::splat(48.0));
+            let response = ui.interact(
+                rect,
+                egui::Id::unique(("sidebar-rail-entry", index)),
+                egui::Sense::click(),
+            );
+            if ui.is_rect_visible(rect) {
+                if let Some(url) = entry.image.as_deref() {
+                    super::widgets::paint_cover(
+                        ui,
+                        &palette,
+                        Some(url),
+                        rect,
+                        if entry.round { 24.0 } else { 6.0 },
+                        Icon::Music,
+                        Some(app.backend.art()),
+                    );
+                } else {
+                    ui.painter().rect_filled(
+                        rect,
+                        if entry.round { 24.0 } else { 6.0 },
+                        palette.surface,
+                    );
+                    if let Some(icon) = entry.icon {
+                        theme::paint_icon(ui, icon, rect, 20.0, palette.secondary);
                     }
                 }
-                if response.clicked() {
-                    app.actions.push(Action::Open(entry.page.clone()));
+                if page == entry.page {
+                    ui.painter().rect_stroke(
+                        rect.expand(2.0),
+                        if entry.round { 26.0 } else { 8.0 },
+                        egui::Stroke::new(2.0, palette.text),
+                        egui::StrokeKind::Outside,
+                    );
                 }
-                response.on_hover_text(&entry.label);
-                ui.add_space(2.0);
             }
-        });
+            if response.clicked() {
+                app.actions.push(Action::Open(entry.page.clone()));
+            }
+            response.on_hover_text(&entry.label);
+            ui.add_space(2.0);
+        }
+    });
 }
 
 /// The library shelf the sidebar is showing, after search, sort and pins.
@@ -862,11 +908,12 @@ fn current_library_filter(ui: &egui::Ui) -> Filter {
 
 /// The library mid-fold: covers keep their identity while the panel width,
 /// cover size and labels move between the open shelf and the rail.
-fn fold_contents(app: &mut App, ui: &mut egui::Ui, fold: f32) {
+fn fold_contents(app: &mut App, ui: &mut egui::Ui, fold: f32, open_width: f32) {
     let palette = app.palette;
     let locale = app.locale;
     let start = fold_start(ui, app);
-    let header_h = lerp(start.header, RAIL_HEADER, fold);
+    capture_fold_scroll(ui, app.settings.sidebar_rail);
+    let header_h = lerp(start.header, rail_header_height(ui), fold);
     let header_top = ui.cursor().top();
     let header_rect = Rect::from_min_size(
         pos2(ui.max_rect().left(), header_top),
@@ -915,82 +962,171 @@ fn fold_contents(app: &mut App, ui: &mut egui::Ui, fold: f32) {
     }
 
     let shelf = collect_library(app, current_library_filter(ui));
+    let rail = rail_entries(app);
+    let items = fold_items(&shelf.entries, &rail);
     let page = app.page().clone();
-    let open_width = start.width;
-    egui::ScrollArea::vertical()
+    let pitch = rail_pitch(ui);
+    let mut fold_scroll = egui::ScrollArea::vertical()
         .id_salt("sidebar-fold")
-        .auto_shrink([false, false])
-        .show(ui, |ui| {
-            let width = ui.available_width();
-            let open_row = if start.compact {
-                COMPACT_ROW_HEIGHT
-            } else {
-                DEFAULT_ROW_HEIGHT
+        .auto_shrink([false, false]);
+    if let Some(offset) = ui.data(|data| data.get_temp::<f32>(pending_scroll_id())) {
+        fold_scroll = fold_scroll.vertical_scroll_offset(offset);
+    }
+    let output = fold_scroll.show(ui, |ui| {
+        let width = ui.available_width();
+        let open_row = if start.compact {
+            COMPACT_ROW_HEIGHT
+        } else {
+            DEFAULT_ROW_HEIGHT
+        };
+        let grid = start.grid.then(|| grid_layout(open_width));
+        let open_count = shelf.entries.len();
+        let open_height = if let Some(layout) = grid {
+            layout.row_height * open_count.div_ceil(layout.columns) as f32
+        } else {
+            open_row * open_count as f32
+        };
+        let rail_height = pitch * rail.len() as f32;
+        let height = lerp(open_height, rail_height, fold);
+        let origin = ui.cursor().min;
+        ui.allocate_space(vec2(width, height));
+        for item in &items {
+            let layout = FoldLayout {
+                origin,
+                open_width,
+                open_row,
+                grid,
+                compact: start.compact,
+                fold,
             };
-            let grid = start.grid.then(|| grid_layout(open_width));
-            let count = shelf.entries.len();
-            let open_height = if let Some(layout) = grid {
-                layout.row_height * count.div_ceil(layout.columns) as f32
-            } else {
-                open_row * count as f32
-            };
-            let rail_height = RAIL_ROW * count as f32;
-            let height = lerp(open_height, rail_height, fold);
-            let origin = ui.cursor().min;
-            ui.allocate_space(vec2(width, height));
-            for (index, entry) in shelf.entries.iter().enumerate() {
-                let layout = FoldLayout {
-                    origin,
-                    open_width,
-                    open_row,
-                    grid,
-                    compact: start.compact,
-                    fold,
-                };
-                let open_cover = open_cover_rect(layout, index, entry);
+            let open_cover = item
+                .open_index
+                .map(|index| open_cover_rect(layout, index, &shelf.entries[index]));
+            let rail_cover = item.rail_index.map(|index| {
                 let rail_row = Rect::from_min_size(
-                    pos2(origin.x, origin.y + index as f32 * RAIL_ROW),
-                    vec2(width, 56.0),
+                    pos2(origin.x, origin.y + index as f32 * pitch),
+                    vec2(width, RAIL_ROW),
                 );
-                let rail_cover = Rect::from_center_size(rail_row.center(), Vec2::splat(RAIL_COVER));
-                let cover = lerp_rect(open_cover, rail_cover, fold);
-                if cover.width() < 1.0 || !ui.is_rect_visible(cover.expand(4.0)) {
-                    continue;
-                }
-                paint_library_cover(app, ui, entry, cover);
-                if fold < 0.85 {
-                    paint_fold_label(ui, &palette, entry, index, layout);
-                }
-                if entry.folder.is_none() && page == entry.page && fold > 0.5 {
-                    ui.painter().rect_stroke(
-                        cover.expand(2.0),
-                        if entry.round {
-                            cover.width() / 2.0 + 2.0
-                        } else {
-                            8.0
-                        },
-                        egui::Stroke::new(2.0, palette.text.gamma_multiply(fold)),
-                        egui::StrokeKind::Outside,
-                    );
-                }
-                let response = ui.interact(
-                    cover,
-                    egui::Id::unique(("sidebar-fold-entry", index)),
-                    Sense::click(),
-                );
-                if response.clicked() && entry.folder.is_none() {
-                    app.actions.push(Action::Open(entry.page.clone()));
-                }
-                response.on_hover_text(&entry.name);
+                Rect::from_center_size(rail_row.center(), Vec2::splat(RAIL_COVER))
+            });
+            let (cover, opacity) = match (open_cover, rail_cover) {
+                (Some(open), Some(rail)) => (lerp_rect(open, rail, fold), 1.0),
+                (Some(open), None) => (open, 1.0 - fold),
+                (None, Some(rail)) => (rail, fold),
+                (None, None) => continue,
+            };
+            if cover.width() < 1.0 || opacity <= 0.01 || !ui.is_rect_visible(cover.expand(4.0)) {
+                continue;
             }
+            ui.scope(|ui| {
+                ui.multiply_opacity(opacity);
+                let image = if start.grid && fold < 0.5 {
+                    item.grid_image.as_deref().or(item.image.as_deref())
+                } else {
+                    item.image.as_deref()
+                };
+                paint_library_cover(app, ui, item, image, cover);
+            });
+            if let Some(index) = item.open_index
+                && fold < 0.85
+            {
+                paint_fold_label(ui, &palette, &shelf.entries[index], index, layout);
+            }
+            if item.folder.is_none() && page == item.page && fold > 0.5 {
+                ui.painter().rect_stroke(
+                    cover.expand(2.0),
+                    if item.round {
+                        cover.width() / 2.0 + 2.0
+                    } else {
+                        8.0
+                    },
+                    egui::Stroke::new(2.0, palette.text.gamma_multiply(fold * opacity)),
+                    egui::StrokeKind::Outside,
+                );
+            }
+            let response = ui.interact(
+                cover,
+                egui::Id::unique(("sidebar-fold-entry", item.key.as_str())),
+                Sense::click(),
+            );
+            if response.clicked() && item.folder.is_none() {
+                app.actions.push(Action::Open(item.page.clone()));
+            }
+            response.on_hover_text(&item.name);
+        }
+    });
+    remember_pending_scroll(ui, output.state.clamped_offset().y);
+}
+
+fn capture_fold_scroll(ui: &egui::Ui, folding: bool) {
+    let id = egui::Id::unique("sidebar-fold-scroll-armed");
+    let armed = ui.data(|data| data.get_temp::<bool>(id)).unwrap_or(false);
+    if armed {
+        return;
+    }
+    let source = if folding {
+        "sidebar-list"
+    } else {
+        "sidebar-rail"
+    };
+    remember_pending_scroll(ui, scroll_offset(ui, source));
+    ui.data_mut(|data| data.insert_temp(id, true));
+}
+
+struct FoldItem {
+    key: String,
+    page: Page,
+    name: String,
+    image: Option<String>,
+    grid_image: Option<String>,
+    round: bool,
+    liked: bool,
+    folder: Option<()>,
+    open_index: Option<usize>,
+    rail_index: Option<usize>,
+}
+
+fn fold_items(shelf: &[Entry], rail: &[RailEntry]) -> Vec<FoldItem> {
+    let mut items = Vec::new();
+    for (index, entry) in shelf.iter().enumerate() {
+        let rail_index = rail.iter().position(|rail| rail.page == entry.page);
+        items.push(FoldItem {
+            key: format!("open-{}", entry.ordering_key()),
+            page: entry.page.clone(),
+            name: entry.name.clone(),
+            image: entry.image.clone(),
+            grid_image: entry.grid_image.clone(),
+            round: entry.round,
+            liked: entry.liked,
+            folder: entry.folder.as_ref().map(|_| ()),
+            open_index: Some(index),
+            rail_index,
         });
+    }
+    for (index, entry) in rail.iter().enumerate() {
+        if shelf.iter().any(|shelf| shelf.page == entry.page) {
+            continue;
+        }
+        items.push(FoldItem {
+            key: format!("rail-{index}"),
+            page: entry.page.clone(),
+            name: entry.label.clone(),
+            image: entry.image.clone(),
+            grid_image: entry.image.clone(),
+            round: entry.round,
+            liked: entry.page == Page::LikedSongs,
+            folder: None,
+            open_index: None,
+            rail_index: Some(index),
+        });
+    }
+    items
 }
 
 #[derive(Clone, Copy)]
 struct FoldStart {
     grid: bool,
     compact: bool,
-    width: f32,
     header: f32,
 }
 
@@ -1001,7 +1137,6 @@ fn remember_fold_start(ui: &egui::Ui, app: &App) {
             FoldStart {
                 grid: app.settings.sidebar_grid,
                 compact: app.settings.sidebar_compact,
-                width: ui.available_width().max(RAIL_WIDTH),
                 header: (ui.cursor().top() - ui.max_rect().top()).max(0.0),
             },
         );
@@ -1013,7 +1148,6 @@ fn fold_start(ui: &egui::Ui, app: &App) -> FoldStart {
         .unwrap_or(FoldStart {
             grid: app.settings.sidebar_grid,
             compact: app.settings.sidebar_compact,
-            width: app.settings.sidebar_width.max(RAIL_WIDTH),
             header: 112.0,
         })
 }
@@ -1139,12 +1273,12 @@ fn paint_fold_label(
     );
 }
 
-fn paint_library_cover(app: &App, ui: &egui::Ui, entry: &Entry, rect: Rect) {
+fn paint_library_cover(app: &App, ui: &egui::Ui, item: &FoldItem, image: Option<&str>, rect: Rect) {
     let palette = app.palette;
-    let radius = if entry.round { rect.width() / 2.0 } else { 6.0 };
-    if entry.liked {
+    let radius = if item.round { rect.width() / 2.0 } else { 6.0 };
+    if item.liked {
         liked_cover(ui, rect, radius);
-    } else if entry.folder.is_some() {
+    } else if item.folder.is_some() {
         ui.painter().rect_filled(
             rect,
             CornerRadius::same(radius.min(127.0) as u8),
@@ -1160,10 +1294,10 @@ fn paint_library_cover(app: &App, ui: &egui::Ui, entry: &Entry, rect: Rect) {
         super::widgets::paint_cover(
             ui,
             &palette,
-            entry.image.as_deref(),
+            image,
             rect,
             radius,
-            if entry.round { Icon::User } else { Icon::Music },
+            if item.round { Icon::User } else { Icon::Music },
             Some(app.backend.art()),
         );
     }
@@ -2090,10 +2224,14 @@ fn contents(app: &mut App, ui: &mut egui::Ui, grid_art: Option<Rect>) {
     let context_playing = app.believed_playing();
     let current_page = app.page().clone();
 
+    let mut list_scroll = egui::ScrollArea::vertical().auto_shrink([false, false]);
+    if let Some(offset) = take_pending_scroll(ui) {
+        list_scroll = list_scroll.vertical_scroll_offset(offset);
+    }
     crate::autoscroll::show(
         ui,
         "sidebar-list",
-        egui::ScrollArea::vertical().auto_shrink([false, false]),
+        list_scroll,
         egui::Vec2b::new(false, true),
         |ui| {
             if egui::DragAndDrop::has_payload_of_type::<DragTrack>(ui.ctx())
