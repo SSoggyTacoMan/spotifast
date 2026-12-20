@@ -3659,7 +3659,7 @@ pub fn sanitize_error_message<'a>(message: &'a str, locale: Locale) -> std::borr
 }
 
 /// Where the quota error's "Why?" leads.
-pub const QUOTA_GUIDE: &str = "https://spotifast.rocks/troubleshooting/#request-allowance";
+pub const QUOTA_GUIDE: &str = "https://spotifast.ssoggy.com/troubleshooting/#request-allowance";
 
 /// What a page or a toast says when Spotify answers `QUOTA_EXCEEDED`:
 /// Spotify's request allowance is used up, in plain words.
