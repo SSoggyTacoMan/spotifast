@@ -1042,6 +1042,8 @@ pub struct LyricsRequest {
     /// Forget every answer cached for this song first, so each source is
     /// asked again.
     pub reload: bool,
+    /// The sources to ask, in the lyrics settings' order.
+    pub sources: crate::lyrics::sources::SourcePolicy,
 }
 
 pub enum Event {
@@ -5056,6 +5058,7 @@ impl Worker {
             let local_file = request.local_file;
             let (query, uri) = (&request.query, request.uri.as_str());
             let (http, cache_dir) = (&http, &cache_dir);
+            let sources = &request.sources;
             let (result, load) = crate::lyrics::timed(async move {
                 let own = match local_file {
                     Some(file) => {
@@ -5071,32 +5074,35 @@ impl Worker {
                 if best.timing() < LyricsTiming::Lines
                     && let Ok(client) = http.as_ref()
                 {
-                    remote_lyrics(client, cache_dir, query, &mut best).await;
+                    remote_lyrics(client, cache_dir, query, sources, &mut best).await;
                 }
                 // Spotify and LRCLIB time whole lines at best, so they are only
-                // asked when nothing so far is synced at all.
-                if best.timing() < LyricsTiming::Lines {
-                    best.offer(spotify_lyrics(engine, uri, cache_dir).await);
-                }
-                let lrclib = if best.timing() < LyricsTiming::Lines {
-                    match http.as_ref() {
-                        Ok(client) => Some(
-                            crate::lyrics::fetch(client, cache_dir, query)
+                // asked when nothing so far is synced, or when the listener
+                // ranks them above the source of a line-timed answer.
+                let mut failure = None;
+                for source in sources.asked().filter(|source| !source.times_words()) {
+                    if !best.could_take(sources, source) {
+                        continue;
+                    }
+                    let found = match source {
+                        crate::lyrics::sources::Source::Spotify => {
+                            Ok(spotify_lyrics(engine.clone(), uri, cache_dir).await)
+                        }
+                        _ => match http.as_ref() {
+                            Ok(client) => crate::lyrics::fetch(client, cache_dir, query)
                                 .await
                                 .map_err(|error| format!("{error:#}")),
-                        ),
-                        Err(error) => Some(Err(error.clone())),
+                            Err(error) => Err(error.clone()),
+                        },
+                    };
+                    match found {
+                        Ok(found) => best.offer_from(sources, source, found),
+                        Err(error) => failure = Some(error),
                     }
-                } else {
-                    None
-                };
-                match lrclib {
-                    None => Ok(best.into_inner()),
-                    Some(Ok(found)) => {
-                        best.offer(found);
-                        Ok(best.into_inner())
-                    }
-                    Some(Err(error)) => best.into_inner().map(Some).ok_or(error),
+                }
+                match failure {
+                    Some(error) if best.timing() == LyricsTiming::Missing => Err(error),
+                    _ => Ok(best.into_inner()),
                 }
             })
             .await;
@@ -6763,31 +6769,59 @@ fn settle<T>(result: Result<T, session_reads::Failure>) -> Option<ApiResult<T>> 
 /// time the words; the first word-timed answer does, and returning drops the
 /// requests still in flight. The idea comes from BitChord's
 /// `LyricsRepository`.
+/// Asks the sources that can time words, all at once, and takes their
+/// answers in the listener's order. A word-timed answer ends the wait: the
+/// sources after it rank lower.
 async fn remote_lyrics(
     http: &reqwest::Client,
     cache_dir: &std::path::Path,
     query: &crate::lyrics::Query,
+    sources: &crate::lyrics::sources::SourcePolicy,
     best: &mut BestLyrics,
 ) {
-    use futures_util::StreamExt;
+    use crate::lyrics::sources::Source;
     use futures_util::future::BoxFuture;
+    use futures_util::{FutureExt, StreamExt};
 
-    type Answer = anyhow::Result<Option<crate::lyrics::Lyrics>>;
+    type Answer = (Source, anyhow::Result<Option<crate::lyrics::Lyrics>>);
     let mut answers: futures_util::stream::FuturesOrdered<BoxFuture<'_, Answer>> =
         futures_util::stream::FuturesOrdered::new();
-    answers.push_back(Box::pin(crate::lyrics::fetch_amll(http, cache_dir, query)));
-    answers.push_back(Box::pin(crate::lyrics::fetch_unison(
-        http, cache_dir, query,
-    )));
-    answers.push_back(Box::pin(crate::lyrics::fetch_lrc_red(
-        http, cache_dir, query,
-    )));
-    answers.push_back(Box::pin(crate::lyrics::fetch_netease(
-        http, cache_dir, query,
-    )));
-    while let Some(answer) = answers.next().await {
+    for source in sources.asked().filter(|source| source.times_words()) {
+        answers.push_back(match source {
+            Source::Amll => async move {
+                (
+                    source,
+                    crate::lyrics::fetch_amll(http, cache_dir, query).await,
+                )
+            }
+            .boxed(),
+            Source::Unison => async move {
+                (
+                    source,
+                    crate::lyrics::fetch_unison(http, cache_dir, query).await,
+                )
+            }
+            .boxed(),
+            Source::LrcRed => async move {
+                (
+                    source,
+                    crate::lyrics::fetch_lrc_red(http, cache_dir, query).await,
+                )
+            }
+            .boxed(),
+            Source::NetEase => async move {
+                (
+                    source,
+                    crate::lyrics::fetch_netease(http, cache_dir, query).await,
+                )
+            }
+            .boxed(),
+            Source::Spotify | Source::Lrclib => continue,
+        });
+    }
+    while let Some((source, answer)) = answers.next().await {
         if let Ok(found) = answer {
-            best.offer(found);
+            best.offer_from(sources, source, found);
         }
         if best.timing() >= LyricsTiming::Words {
             return;
@@ -6813,19 +6847,65 @@ impl LyricsTiming {
             Some(_) => Self::Lines,
         }
     }
+
+    /// The sync type an answer timed this way counts as.
+    fn kind(self) -> Option<crate::settings::LyricsSyncKind> {
+        use crate::settings::LyricsSyncKind;
+        match self {
+            Self::Missing => None,
+            Self::Unsynced => Some(LyricsSyncKind::Unsynced),
+            Self::Lines => Some(LyricsSyncKind::Line),
+            Self::Words => Some(LyricsSyncKind::Word),
+        }
+    }
 }
 
 /// The best answer the cascade has seen. A new answer replaces the one held
-/// only when it is timed more finely, so between equals the source asked
-/// first, the more trusted one, keeps its place. A source that found
-/// nothing changes nothing.
+/// when it is timed more finely, or as finely from a source the listener
+/// ranks higher; between equals the one offered first keeps its place. A
+/// source that found nothing, or whose sync type is switched off, changes
+/// nothing. A local file's own lyrics rank 0, above every source.
 #[derive(Default)]
-struct BestLyrics(Option<crate::lyrics::Lyrics>);
+struct BestLyrics(Option<crate::lyrics::Lyrics>, usize);
 
 impl BestLyrics {
     fn offer(&mut self, found: Option<crate::lyrics::Lyrics>) {
-        if LyricsTiming::of(found.as_ref()) > self.timing() {
+        self.offer_ranked(0, found);
+    }
+
+    fn offer_from(
+        &mut self,
+        sources: &crate::lyrics::sources::SourcePolicy,
+        source: crate::lyrics::sources::Source,
+        found: Option<crate::lyrics::Lyrics>,
+    ) {
+        let counts = LyricsTiming::of(found.as_ref())
+            .kind()
+            .is_some_and(|kind| sources.counts(source, kind));
+        if counts {
+            self.offer_ranked(sources.rank(source), found);
+        }
+    }
+
+    fn offer_ranked(&mut self, rank: usize, found: Option<crate::lyrics::Lyrics>) {
+        let timing = LyricsTiming::of(found.as_ref());
+        if timing > self.timing() || (timing == self.timing() && found.is_some() && rank < self.1) {
             self.0 = found;
+            self.1 = rank;
+        }
+    }
+
+    /// Whether a source that times whole lines at best could still win:
+    /// nothing synced yet, or only lines from a source ranked below it.
+    fn could_take(
+        &self,
+        sources: &crate::lyrics::sources::SourcePolicy,
+        source: crate::lyrics::sources::Source,
+    ) -> bool {
+        match self.timing() {
+            LyricsTiming::Missing | LyricsTiming::Unsynced => true,
+            LyricsTiming::Lines => sources.rank(source) < self.1,
+            LyricsTiming::Words => false,
         }
     }
 
@@ -10434,6 +10514,62 @@ mod tests {
         best.offer(crate::lyrics::from_text("Plain words again"));
         assert_eq!(best.timing(), LyricsTiming::Words);
         assert_eq!(best.into_inner(), Some(words));
+    }
+
+    /// Between answers timed alike the source the listener ranks higher
+    /// wins; a switched-off sync type never counts; Spotify and LRCLIB are
+    /// asked past a line-timed answer only when ranked above its source.
+    #[test]
+    fn the_listeners_source_order_breaks_ties() {
+        use crate::lyrics::sources::{Source, SourcePolicy};
+        use crate::settings::LyricsSyncKind;
+        let lines = |text: &str| crate::lyrics::from_text(&format!("[00:01.00] {text}"));
+        let default = SourcePolicy::default();
+        let mut best = BestLyrics::default();
+        best.offer_from(&default, Source::NetEase, lines("NetEase"));
+        best.offer_from(&default, Source::Amll, lines("AMLL"));
+        assert_eq!(
+            best.0.as_ref().unwrap().lines[0].text,
+            "AMLL",
+            "ranked first"
+        );
+        assert!(
+            !best.could_take(&default, Source::Lrclib),
+            "LRCLIB ranks below"
+        );
+
+        let lrclib_first = SourcePolicy::new(
+            &["lrclib".to_owned()],
+            &[],
+            &std::collections::BTreeMap::new(),
+        );
+        let mut best = BestLyrics::default();
+        best.offer_from(&lrclib_first, Source::Amll, lines("AMLL"));
+        assert!(best.could_take(&lrclib_first, Source::Lrclib));
+        best.offer_from(&lrclib_first, Source::Lrclib, lines("LRCLIB"));
+        assert_eq!(best.0.as_ref().unwrap().lines[0].text, "LRCLIB");
+
+        let no_amll_lines = SourcePolicy::new(
+            &[],
+            &[],
+            &[("amll".to_owned(), vec![LyricsSyncKind::Line])].into(),
+        );
+        let mut best = BestLyrics::default();
+        best.offer_from(&no_amll_lines, Source::Amll, lines("AMLL"));
+        assert_eq!(
+            best.timing(),
+            LyricsTiming::Missing,
+            "line sync is off for AMLL"
+        );
+        best.offer_from(&no_amll_lines, Source::Unison, lines("Unison"));
+        assert_eq!(best.0.as_ref().unwrap().lines[0].text, "Unison");
+
+        // A local file's own lyrics outrank every source.
+        let mut best = BestLyrics::default();
+        best.offer(lines("Local"));
+        best.offer_from(&lrclib_first, Source::Lrclib, lines("LRCLIB"));
+        assert_eq!(best.0.as_ref().unwrap().lines[0].text, "Local");
+        assert!(!best.could_take(&lrclib_first, Source::Lrclib));
     }
 
     #[tokio::test]

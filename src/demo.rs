@@ -1927,6 +1927,7 @@ pub fn apply_flags(app: &mut App, page: Option<&str>, show: Option<&str>) {
             | "lyrics-settings-motion"
             | "lyrics-settings-background"
             | "lyrics-settings-content"
+            | "lyrics-settings-sources"
             | "lyrics-settings-timing" => {
                 crate::ui::lyrics::demo_open_settings(
                     surface.strip_prefix("lyrics-settings-").unwrap_or("look"),
@@ -5069,6 +5070,58 @@ mod tests {
             vec![accessible_action(glow, AccessibleAction::Click, None)],
         );
         assert_ne!(app.settings.lyrics_glow, before);
+        app.backend.shutdown();
+    }
+
+    /// The Sources page lists every source in order with its switch and
+    /// moves; moving one up saves the new order and switching one off
+    /// saves that.
+    #[cfg(feature = "demo")]
+    #[test]
+    fn the_sources_page_orders_and_switches_sources() {
+        use egui::accesskit::{Action as AccessibleAction, Role};
+        let (ctx, mut app) = accessible_app("lyrics-settings-sources");
+        crate::ui::lyrics::open_settings_window(&ctx);
+        crate::ui::lyrics::demo_open_settings("sources");
+        accessible_frame(&ctx, &mut app, vec![]);
+        let tree = accessible_frame(&ctx, &mut app, vec![]);
+        for name in [
+            "AMLL TTML DB",
+            "Unison",
+            "lrc.red",
+            "NetEase Cloud Music",
+            "Spotify",
+            "LRCLIB",
+        ] {
+            accessible_node(&tree, name, Role::Switch);
+        }
+        let up = tree
+            .nodes
+            .iter()
+            .filter(|(_, node)| node.label() == Some("Move up") && node.role() == Role::Button)
+            .max_by(|(_, a), (_, b)| {
+                let y = |node: &egui::accesskit::Node| node.bounds().map_or(0.0, |rect| rect.y0);
+                y(a).total_cmp(&y(b))
+            })
+            .map(|(id, _)| *id)
+            .expect("LRCLIB's move up, the lowest");
+        accessible_frame(
+            &ctx,
+            &mut app,
+            vec![accessible_action(up, AccessibleAction::Click, None)],
+        );
+        assert_eq!(
+            app.settings.lyrics_source_order,
+            ["amll", "unison", "lrc_red", "netease", "lrclib", "spotify"]
+        );
+        let tree = accessible_frame(&ctx, &mut app, vec![]);
+        let netease = accessible_node(&tree, "NetEase Cloud Music", Role::Switch);
+        accessible_frame(
+            &ctx,
+            &mut app,
+            vec![accessible_action(netease, AccessibleAction::Click, None)],
+        );
+        assert_eq!(app.settings.lyrics_sources_off, ["netease"]);
         app.backend.shutdown();
     }
 

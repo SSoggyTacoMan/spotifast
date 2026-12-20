@@ -324,6 +324,27 @@ impl SyllableMerge {
     }
 }
 
+/// How finely a lyrics answer is timed, as the Sources page switches sync
+/// types per source.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum LyricsSyncKind {
+    Word,
+    Line,
+    Unsynced,
+}
+
+impl LyricsSyncKind {
+    pub fn label(self, locale: crate::i18n::Locale) -> std::borrow::Cow<'static, str> {
+        use crate::i18n::gettext;
+        match self {
+            Self::Word => gettext(locale, "Word synced"),
+            Self::Line => gettext(locale, "Line synced"),
+            Self::Unsynced => gettext(locale, "Unsynced"),
+        }
+    }
+}
+
 impl ProxyMode {
     pub const ALL: [ProxyMode; 4] = [Self::Off, Self::System, Self::Http, Self::Socks];
 
@@ -689,6 +710,16 @@ pub struct Settings {
     /// the cache supplied them, as Spicy Lyrics' load stats do.
     #[serde(default = "default_true")]
     pub lyrics_load_stats: bool,
+    /// The lyrics sources by id, first asked first; sources left out follow
+    /// in their default order (`lyrics::sources`).
+    #[serde(default)]
+    pub lyrics_source_order: Vec<String>,
+    /// Lyrics sources switched off, by id.
+    #[serde(default)]
+    pub lyrics_sources_off: Vec<String>,
+    /// Sync types that do not count from a source, by source id.
+    #[serde(default)]
+    pub lyrics_sync_types_off: std::collections::BTreeMap<String, Vec<LyricsSyncKind>>,
     /// Keep a line that ends while the one above it is still being sung.
     #[serde(default = "default_true")]
     pub lyrics_keep_overlapping_lines: bool,
@@ -892,6 +923,9 @@ impl Default for Settings {
             lyrics_refined_credits: true,
             lyrics_credits_follow_last_line: false,
             lyrics_load_stats: true,
+            lyrics_source_order: Vec::new(),
+            lyrics_sources_off: Vec::new(),
+            lyrics_sync_types_off: std::collections::BTreeMap::new(),
             lyrics_keep_overlapping_lines: true,
             lyrics_duet_padding: true,
             lyrics_show_translations: true,
@@ -1019,6 +1053,9 @@ impl Settings {
         self.lyrics_refined_credits = fresh.lyrics_refined_credits;
         self.lyrics_credits_follow_last_line = fresh.lyrics_credits_follow_last_line;
         self.lyrics_load_stats = fresh.lyrics_load_stats;
+        self.lyrics_source_order = fresh.lyrics_source_order;
+        self.lyrics_sources_off = fresh.lyrics_sources_off;
+        self.lyrics_sync_types_off = fresh.lyrics_sync_types_off;
         self.lyrics_keep_overlapping_lines = fresh.lyrics_keep_overlapping_lines;
         self.lyrics_duet_padding = fresh.lyrics_duet_padding;
         self.lyrics_show_translations = fresh.lyrics_show_translations;
@@ -1661,6 +1698,31 @@ mod tests {
         assert!(!loaded.lyrics_load_stats, "a choice is kept");
         chosen.reset_lyrics_to_defaults();
         assert!(chosen.lyrics_load_stats);
+    }
+
+    /// Files from before the Sources page ask every source in the old order;
+    /// a chosen order, switch and sync type survive a save, and Reset to
+    /// defaults clears them.
+    #[test]
+    fn lyrics_sources_start_as_they_were() {
+        let older: Settings = serde_json::from_str("{}").unwrap();
+        assert!(older.lyrics_source_order.is_empty());
+        assert!(older.lyrics_sources_off.is_empty());
+        assert!(older.lyrics_sync_types_off.is_empty());
+        let mut chosen = Settings {
+            lyrics_source_order: vec!["lrclib".into()],
+            lyrics_sources_off: vec!["netease".into()],
+            lyrics_sync_types_off: [("amll".to_owned(), vec![LyricsSyncKind::Line])].into(),
+            ..Settings::default()
+        };
+        let loaded: Settings = serde_json::from_str(&chosen.encode().unwrap()).unwrap();
+        assert_eq!(loaded.lyrics_source_order, ["lrclib"]);
+        assert_eq!(loaded.lyrics_sources_off, ["netease"]);
+        assert_eq!(loaded.lyrics_sync_types_off["amll"], [LyricsSyncKind::Line]);
+        chosen.reset_lyrics_to_defaults();
+        assert!(chosen.lyrics_source_order.is_empty());
+        assert!(chosen.lyrics_sources_off.is_empty());
+        assert!(chosen.lyrics_sync_types_off.is_empty());
     }
 
     /// A profile from before full screen became the system's own takes the

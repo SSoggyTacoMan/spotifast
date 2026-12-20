@@ -19,15 +19,17 @@ enum Category {
     Motion,
     Background,
     Content,
+    Sources,
     Playback,
 }
 
 impl Category {
-    const ALL: [Self; 5] = [
+    const ALL: [Self; 6] = [
         Self::Look,
         Self::Motion,
         Self::Background,
         Self::Content,
+        Self::Sources,
         Self::Playback,
     ];
 
@@ -37,6 +39,7 @@ impl Category {
             Self::Motion => gettext(locale, "Motion"),
             Self::Background => gettext(locale, "Background"),
             Self::Content => gettext(locale, "Content"),
+            Self::Sources => gettext(locale, "Sources"),
             Self::Playback => gettext(locale, "Timing"),
         }
         .to_string()
@@ -64,7 +67,8 @@ pub fn demo_open(category: &str) {
         "motion" => 1,
         "background" => 2,
         "content" => 3,
-        "timing" => 4,
+        "sources" => 4,
+        "timing" => 5,
         _ => 0,
     };
     DEMO_OPEN.store(index + 1, std::sync::atomic::Ordering::Relaxed);
@@ -211,6 +215,11 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
                     gettext(locale, "Background"),
                 ),
                 (Category::Content, Icon::Mic, gettext(locale, "Content")),
+                (
+                    Category::Sources,
+                    Icon::ListMusic,
+                    gettext(locale, "Sources"),
+                ),
                 (Category::Playback, Icon::Clock, gettext(locale, "Timing")),
             ] {
                 if nav_item(
@@ -854,6 +863,24 @@ fn page(app: &mut App, ui: &mut egui::Ui, palette: &theme::Palette, category: Ca
                 );
             });
         }
+        Category::Sources => {
+            subheading(ui, palette, &gettext(locale, "Sources"));
+            if !searching(ui) {
+                ui.add(
+                    egui::Label::new(
+                        egui::RichText::new(gettext(
+                            locale,
+                            "Each source is where lyrics come from. The most finely timed answer wins; between answers timed alike, the higher source wins. A song's own file always comes first.",
+                        ))
+                        .font(theme::regular(12.5))
+                        .color(palette.secondary),
+                    )
+                    .wrap(),
+                );
+                ui.add_space(8.0);
+            }
+            changed |= sources_page(ui, palette, locale, s);
+        }
         Category::Playback => {
             subheading(ui, palette, &gettext(locale, "Timing"));
             let mut offset = s.lyrics_offset_ms.clamp(-500, 500);
@@ -985,6 +1012,108 @@ fn page(app: &mut App, ui: &mut egui::Ui, palette: &theme::Palette, category: Ca
         }
     }
     end_group(ui, palette);
+    changed
+}
+
+/// The Sources page's cards, one per source in the listener's order: its
+/// place, name and sync types on, its switch, a move up and down, and a
+/// chip per sync type it can give.
+fn sources_page(
+    ui: &mut egui::Ui,
+    palette: &theme::Palette,
+    locale: crate::i18n::Locale,
+    s: &mut crate::settings::Settings,
+) -> bool {
+    use crate::lyrics::sources::{SourcePolicy, order_ids};
+    let policy = SourcePolicy::from_settings(s);
+    let mut order = policy.order().to_vec();
+    let mut changed = false;
+    let last = order.len().saturating_sub(1);
+    for (place, &source) in policy.order().iter().enumerate() {
+        let kinds = policy.kinds(source);
+        let summary = if kinds.is_empty() {
+            gettext(locale, "No sync type on").into_owned()
+        } else {
+            kinds
+                .iter()
+                .map(|kind| kind.label(locale).into_owned())
+                .collect::<Vec<_>>()
+                .join(" · ")
+        };
+        let title = format!("{}. {}", place + 1, source.name());
+        if !shown(ui, &title, &summary) {
+            continue;
+        }
+        card(ui, palette, false, |ui| {
+            egui::Sides::new().shrink_left().spacing(20.0).show(
+                ui,
+                |ui| label(ui, palette, &title, &summary),
+                |ui| {
+                    ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                        ui.spacing_mut().item_spacing.x = 6.0;
+                        let mut on = !s.lyrics_sources_off.iter().any(|id| id == source.id());
+                        if widgets::switch(ui, palette, source.name(), &mut on).changed() {
+                            s.lyrics_sources_off.retain(|id| id != source.id());
+                            if !on {
+                                s.lyrics_sources_off.push(source.id().to_owned());
+                            }
+                            changed = true;
+                        }
+                        let down = gettext(locale, "Move down");
+                        if ui
+                            .add_enabled_ui(place < last, |ui| {
+                                round_button(ui, palette, Icon::ChevronDown, &down)
+                            })
+                            .inner
+                            .clicked()
+                        {
+                            order.swap(place, place + 1);
+                            changed = true;
+                        }
+                        let up = gettext(locale, "Move up");
+                        if ui
+                            .add_enabled_ui(place > 0, |ui| {
+                                round_button(ui, palette, Icon::ChevronUp, &up)
+                            })
+                            .inner
+                            .clicked()
+                        {
+                            order.swap(place, place - 1);
+                            changed = true;
+                        }
+                    });
+                },
+            );
+            if source.kinds().len() > 1 {
+                ui.add_space(6.0);
+                ui.horizontal_wrapped(|ui| {
+                    ui.spacing_mut().item_spacing.x = 6.0;
+                    for &kind in source.kinds() {
+                        let on = policy.kinds(source).contains(&kind);
+                        if theme::soft_button(ui, palette, None, &kind.label(locale), on).clicked()
+                        {
+                            let off = s
+                                .lyrics_sync_types_off
+                                .entry(source.id().to_owned())
+                                .or_default();
+                            if on {
+                                off.push(kind);
+                            } else {
+                                off.retain(|each| *each != kind);
+                            }
+                            if off.is_empty() {
+                                s.lyrics_sync_types_off.remove(source.id());
+                            }
+                            changed = true;
+                        }
+                    }
+                });
+            }
+        });
+    }
+    if changed && order != policy.order() {
+        s.lyrics_source_order = order_ids(&order);
+    }
     changed
 }
 

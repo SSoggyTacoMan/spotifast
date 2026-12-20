@@ -904,6 +904,9 @@ pub struct App {
     pub lyrics: Loadable<Option<std::sync::Arc<crate::lyrics::Lyrics>>>,
     /// How the lyrics above arrived, for the load stats under the credits.
     lyrics_load: Option<LyricsLoaded>,
+    /// The sources the shown lyrics were asked of. Changing them in the
+    /// lyrics settings asks again.
+    lyrics_sources: crate::lyrics::sources::SourcePolicy,
     /// The last cache reads' times, newest last: the line shows the fastest,
     /// as Spicy Lyrics does, since one read made while a song starts can
     /// wait behind it.
@@ -1867,6 +1870,7 @@ impl App {
             lyrics_retry_at: None,
             lyrics: Loadable::NotLoaded,
             lyrics_load: None,
+            lyrics_sources: crate::lyrics::sources::SourcePolicy::default(),
             lyrics_cache_reads: std::collections::VecDeque::new(),
             lyrics_following: true,
             lyrics_line_shown: None,
@@ -5599,6 +5603,7 @@ impl App {
             .as_deref()
             .and_then(|id| self.track_cache.get(id))
             .and_then(|track| track.external_ids.isrc.clone());
+        self.lyrics_sources = crate::lyrics::sources::SourcePolicy::from_settings(&self.settings);
         self.backend.send(Command::Lyrics(Box::new(LyricsRequest {
             uri: now.uri,
             query: crate::lyrics::Query {
@@ -5614,7 +5619,28 @@ impl App {
             },
             local_file,
             reload,
+            sources: self.lyrics_sources.clone(),
         })));
+    }
+
+    /// Asks for the playing song's lyrics again when the lyrics sources
+    /// changed since they were asked, so the order and switches apply at
+    /// once. Only memory is dropped: each source's saved answer stays.
+    fn ask_sources_again(&mut self) {
+        let sources = crate::lyrics::sources::SourcePolicy::from_settings(&self.settings);
+        if sources == self.lyrics_sources {
+            return;
+        }
+        self.lyrics_sources = sources;
+        let playing = self.now_playing().map(|now| now.uri);
+        if playing.is_some()
+            && self.lyrics_uri == playing
+            && !matches!(self.lyrics, Loadable::NotLoaded)
+        {
+            self.lyrics_retries = 0;
+            self.lyrics = Loadable::NotLoaded;
+            self.ask_for_lyrics(false);
+        }
     }
 
     /// Pushes the Winamp window's always-on-top level to the live window.
@@ -15773,6 +15799,7 @@ impl App {
             Action::SettingsChanged => {
                 self.settings_dirty = true;
                 ctx.set_theme(self.theme_preference());
+                self.ask_sources_again();
             }
             Action::SetStartWithComputer(start) => {
                 self.autostart_wanted = Some(start);
@@ -20415,6 +20442,43 @@ mod tests {
         app.apply(Action::ReloadLyrics, &ctx);
         assert!(matches!(app.lyrics, Loadable::Loading));
         assert_eq!(app.backend.take_lyrics_requests(), playing(), "a retry");
+        app.backend.shutdown();
+    }
+
+    /// Reordering or switching off a lyrics source asks for the playing
+    /// song's lyrics again, from memory only; other settings do not.
+    #[test]
+    fn changing_lyrics_sources_asks_again() {
+        let mut app = headless_app();
+        let ctx = egui::Context::default();
+        app.local.track = Some(crate::player::LocalTrack {
+            uri: "spotify:track:a".into(),
+            ..Default::default()
+        });
+        app.local.playback = Playback::Playing;
+        app.request_lyrics();
+        app.backend.take_lyrics_requests();
+        app.lyrics = Loadable::Loaded(Some(std::sync::Arc::new(crate::lyrics::Lyrics::default())));
+        app.settings.lyrics_glow = !app.settings.lyrics_glow;
+        app.apply(Action::SettingsChanged, &ctx);
+        assert!(app.backend.take_lyrics_requests().is_empty());
+        assert!(app.lyrics.get().is_some());
+
+        app.settings.lyrics_sources_off = vec!["amll".into()];
+        app.apply(Action::SettingsChanged, &ctx);
+        assert_eq!(
+            app.backend.take_lyrics_requests(),
+            vec![("spotify:track:a".to_string(), false)]
+        );
+        assert!(
+            !app.lyrics_sources
+                .is_on(crate::lyrics::sources::Source::Amll)
+        );
+        app.apply(Action::SettingsChanged, &ctx);
+        assert!(
+            app.backend.take_lyrics_requests().is_empty(),
+            "once per change"
+        );
         app.backend.shutdown();
     }
 

@@ -20,6 +20,7 @@ mod amll;
 mod lrc_red;
 mod netease;
 mod remote;
+pub mod sources;
 mod spicy;
 mod ttml;
 mod unison;
