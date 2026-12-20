@@ -4263,7 +4263,7 @@ fn load_stats(
     } else {
         (theme::medium(11.0), palette.dim.gamma_multiply(fade))
     };
-    let id = ui.id().with("load-stats");
+    let id = ui.scope_id().with("load-stats");
     let hovered = ui
         .ctx()
         .data(|data| data.get_temp::<bool>(id))
@@ -4366,7 +4366,7 @@ fn load_card(
         fact(ui, &gettext(locale, "Source"), source);
     }
     ui.add_space(8.0);
-    let copied_id = ui.id().with("copied");
+    let copied_id = ui.scope_id().with("copied");
     let now = ui.input(|input| input.time);
     let copied = ui
         .ctx()
