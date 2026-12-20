@@ -685,6 +685,10 @@ pub struct Settings {
     /// Put the credits on the side of the last duet line.
     #[serde(default)]
     pub lyrics_credits_follow_last_line: bool,
+    /// Say under the credits how long the lyrics took to load and whether
+    /// the cache supplied them, as Spicy Lyrics' load stats do.
+    #[serde(default = "default_true")]
+    pub lyrics_load_stats: bool,
     /// Keep a line that ends while the one above it is still being sung.
     #[serde(default = "default_true")]
     pub lyrics_keep_overlapping_lines: bool,
@@ -887,6 +891,7 @@ impl Default for Settings {
             lyrics_seek_fade_compensation: true,
             lyrics_refined_credits: true,
             lyrics_credits_follow_last_line: false,
+            lyrics_load_stats: true,
             lyrics_keep_overlapping_lines: true,
             lyrics_duet_padding: true,
             lyrics_show_translations: true,
@@ -1013,6 +1018,7 @@ impl Settings {
         self.lyrics_seek_fade_compensation = fresh.lyrics_seek_fade_compensation;
         self.lyrics_refined_credits = fresh.lyrics_refined_credits;
         self.lyrics_credits_follow_last_line = fresh.lyrics_credits_follow_last_line;
+        self.lyrics_load_stats = fresh.lyrics_load_stats;
         self.lyrics_keep_overlapping_lines = fresh.lyrics_keep_overlapping_lines;
         self.lyrics_duet_padding = fresh.lyrics_duet_padding;
         self.lyrics_show_translations = fresh.lyrics_show_translations;
@@ -1639,6 +1645,22 @@ mod tests {
         assert!(loaded.lyrics_queue_when_no_lyrics, "a choice is kept");
         chosen.reset_lyrics_to_defaults();
         assert!(!chosen.lyrics_queue_when_no_lyrics);
+    }
+
+    /// Load stats are on in files from before them, as Spicy's experiment
+    /// is, and Reset to defaults turns them back on.
+    #[test]
+    fn load_stats_start_on() {
+        let older: Settings = serde_json::from_str("{}").unwrap();
+        assert!(older.lyrics_load_stats);
+        let mut chosen = Settings {
+            lyrics_load_stats: false,
+            ..Settings::default()
+        };
+        let loaded: Settings = serde_json::from_str(&chosen.encode().unwrap()).unwrap();
+        assert!(!loaded.lyrics_load_stats, "a choice is kept");
+        chosen.reset_lyrics_to_defaults();
+        assert!(chosen.lyrics_load_stats);
     }
 
     /// A profile from before full screen became the system's own takes the

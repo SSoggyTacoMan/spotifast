@@ -1435,6 +1435,9 @@ pub enum Action {
     FollowLyrics,
     PauseLyricsFollow,
     RetryLyrics,
+    /// Drop the playing song's lyrics and what is cached for it, and ask
+    /// every source again.
+    ReloadLyrics,
     ToggleDevicesPopup,
     /// Ask GitHub for the latest release and report the result to the user.
     CheckForUpdates,
