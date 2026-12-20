@@ -10649,6 +10649,7 @@ mod tests {
     /// A frame of the window at `size`: the screen reader's buttons by
     /// label, and the text drawn, lyrics included.
     #[cfg(feature = "demo")]
+    #[allow(clippy::type_complexity)]
     fn card_frame(
         ctx: &egui::Context,
         app: &mut App,
@@ -10740,6 +10741,8 @@ mod tests {
         };
         let (buttons, drawn) = settle(&mut app);
         let docked = *find(&buttons, "Expand lyrics", 800.0).expect("the card offers Expand");
+        let before =
+            ["Rosewood", "Lyrics", "Next up"].map(|text| find(&drawn, text, 800.0).copied());
         let compact_line = *find(&drawn, sung, 800.0).expect("the sung line shows");
         assert!(find(&drawn, "Rosewood", 800.0).is_some(), "{drawn:?}");
 
@@ -10812,7 +10815,8 @@ mod tests {
         let back = *find(&buttons, "Expand lyrics", 800.0).expect("expand is back");
         assert!(
             (back.center() - docked.center()).length() < 1.0,
-            "{back:?} back at {docked:?}"
+            "{back:?} back at {docked:?}; before {before:?}; after {:?}",
+            ["Rosewood", "Lyrics", "Next up"].map(|text| find(&drawn, text, 800.0).copied())
         );
         for text in ["Rosewood", "Lyrics"] {
             assert!(find(&drawn, text, 800.0).is_some(), "{text}: {drawn:?}");
