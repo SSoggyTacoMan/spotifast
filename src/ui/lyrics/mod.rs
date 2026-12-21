@@ -342,13 +342,23 @@ fn view_control(ui: &mut egui::Ui, icon: Icon, size: f32, tooltip: &str) -> egui
         radius - 0.5,
         egui::Stroke::new(1.0, Color32::from_white_alpha(41)),
     );
-    theme::paint_icon(
-        ui,
-        icon,
-        Rect::from_center_size(rect.center(), vec2(18.0, 18.0) * scale),
-        18.0 * scale,
-        Color32::WHITE,
-    );
+    let (turn, shift) = pill_nudge(ui, &response, icon);
+    if turn == 0.0 && shift == egui::Vec2::ZERO {
+        theme::paint_icon(
+            ui,
+            icon,
+            Rect::from_center_size(rect.center(), vec2(18.0, 18.0) * scale),
+            18.0 * scale,
+            Color32::WHITE,
+        );
+    } else {
+        icon.image(Color32::WHITE, 18.0 * scale)
+            .rotate(turn, vec2(0.5, 0.5))
+            .paint_at(
+                ui,
+                Rect::from_center_size(rect.center() + shift, vec2(18.0, 18.0) * scale),
+            );
+    }
     response
         .on_hover_text(tooltip)
         .on_hover_cursor(egui::CursorIcon::PointingHand)
@@ -2797,10 +2807,51 @@ fn pill_control(ui: &mut egui::Ui, icon: Icon, tooltip: &str, on: bool) -> egui:
         );
     }
     let color = Color32::WHITE.lerp_to_gamma(Color32::BLACK, pressed);
-    theme::paint_icon(ui, icon, rect, 16.0 * scale, color);
+    let (turn, shift) = pill_nudge(ui, &response, icon);
+    let size = 16.0 * scale;
+    if turn == 0.0 && shift == egui::Vec2::ZERO {
+        theme::paint_icon(ui, icon, rect, size, color);
+    } else {
+        let glyph = Rect::from_center_size(rect.center() + shift, vec2(size, size));
+        icon.image(color, size)
+            .rotate(turn, vec2(0.5, 0.5))
+            .paint_at(ui, glyph);
+    }
     response
         .on_hover_text(tooltip)
         .on_hover_cursor(egui::CursorIcon::PointingHand)
+}
+
+/// Spicy's hover nudges for its view controls (`default.css`): the gear
+/// turns 45° and the swap arrows lean a point, over 0.3 s and 0.2 s on its
+/// ease-out. Returns the turn in radians and the shift in points. Reduced
+/// motion keeps the glyph still.
+fn pill_nudge(ui: &egui::Ui, response: &egui::Response, icon: Icon) -> (f32, egui::Vec2) {
+    if crate::motion::reduced(ui.ctx()) || !matches!(icon, Icon::Settings | Icon::ArrowLeftRight) {
+        return (0.0, egui::Vec2::ZERO);
+    }
+    let ease = |x: f32| PILL_PRESS_EASE.ease(x);
+    let hovered = response.hovered();
+    match icon {
+        Icon::Settings => {
+            let t = ui.ctx().animate_bool_with_time_and_easing(
+                response.id.with("nudge"),
+                hovered,
+                0.3,
+                ease,
+            );
+            (std::f32::consts::FRAC_PI_4 * t, egui::Vec2::ZERO)
+        }
+        _ => {
+            let t = ui.ctx().animate_bool_with_time_and_easing(
+                response.id.with("nudge"),
+                hovered,
+                0.2,
+                ease,
+            );
+            (0.0, vec2(t, 0.0))
+        }
+    }
 }
 
 /// The player's controls under the song: the progress bar and its times,
@@ -4765,6 +4816,48 @@ fn cover_opens_immersive(app: &mut App, response: &egui::Response, art: bool, ca
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Spicy's gear turns 45° and the swap arrows lean a point under the
+    /// pointer; other glyphs stay put.
+    #[test]
+    fn view_controls_nudge_like_spicy() {
+        let ctx = egui::Context::default();
+        let mut last = (0.0, egui::Vec2::ZERO, 0.0);
+        for frame in 0..40 {
+            let mut output = ctx.run_ui(
+                egui::RawInput {
+                    time: Some(f64::from(frame) / 60.0),
+                    events: vec![egui::Event::PointerMoved(egui::pos2(20.0, 20.0))],
+                    ..Default::default()
+                },
+                |ui| {
+                    let mut gear = (0.0, egui::Vec2::ZERO);
+                    let mut swap = (0.0, egui::Vec2::ZERO);
+                    let mut other = (0.0, egui::Vec2::ZERO);
+                    for (icon, at, out) in [
+                        (Icon::Settings, 0.0, &mut gear),
+                        (Icon::ArrowLeftRight, 100.0, &mut swap),
+                        (Icon::X, 200.0, &mut other),
+                    ] {
+                        let response = ui.interact(
+                            Rect::from_min_size(pos2(at, 0.0), vec2(40.0, 40.0)),
+                            egui::Id::unique("nudge").with(at as i32),
+                            Sense::click(),
+                        );
+                        *out = pill_nudge(ui, &response, icon);
+                    }
+                    last = (gear.0, swap.1, other.0);
+                },
+            );
+            output.textures_delta.clear();
+        }
+        assert!(
+            (last.0 - std::f32::consts::FRAC_PI_4).abs() < 1e-3,
+            "{last:?}"
+        );
+        assert_eq!(last.1, egui::Vec2::ZERO, "the swap button is not hovered");
+        assert_eq!(last.2, 0.0);
+    }
 
     /// The Now Playing card takes Spicy's compact sizes: 6% of its width
     /// for the sides (12 to 28) and the words (29.6 to 44.8).
