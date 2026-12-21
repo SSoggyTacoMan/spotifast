@@ -742,47 +742,8 @@ pub fn now_playing_side_panel(app: &mut App, ui: &mut egui::Ui, open: bool) {
             // header, the song and Next up fading out under it.
             let card_open = card && now.is_some() && card_shown(app);
             let expanded = card_open && app.now_playing_lyrics_expanded;
-            let reduced = app.motion.reduced();
-            let t = ui.ctx().animate_bool_with_time_and_easing(
-                egui::Id::unique("now-playing-lyrics-expand"),
-                expanded,
-                if reduced { 0.0 } else { CARD_MORPH },
-                card_morph_ease,
-            );
-            let swap = ui.ctx().animate_bool_with_time_and_easing(
-                egui::Id::unique("now-playing-lyrics-swap"),
-                expanded,
-                if reduced { 0.0 } else { CARD_SWAP },
-                card_swap_ease,
-            );
-            // The Canvas stage: the loop fills the panel's top, fading into
-            // the backdrop under the song, with the header over it.
-            let stage_shown = ui.ctx().animate_value_with_time(
-                egui::Id::unique("now-playing-canvas-stage"),
-                if canvas_cover::ready(app, ui.ctx()) {
-                    1.0
-                } else {
-                    0.0
-                },
-                0.35,
-            );
-            // Beside a page the lyrics card needs room under the song.
-            let reach = if card { 0.5 } else { 0.72 };
-            let stage_h = (back.width() * 16.0 / 9.0).min(back.height() * reach);
-            let stage = Rect::from_min_size(back.min, vec2(back.width(), stage_h));
-            if now.is_some() && t < 1.0 {
-                let shapes = canvas_cover::stage_shapes(app, ui, stage, stage_shown, |_, y| {
-                    1.0 - canvas_cover::smoothstep(0.6, 1.0, y)
-                });
-                if !shapes.is_empty() {
-                    let mut painter = ui.painter().with_clip_rect(back);
-                    painter.multiply_opacity(1.0 - t);
-                    painter.extend(shapes);
-                    // A scrim keeps the header readable over a bright loop.
-                    let scrim = Rect::from_min_size(stage.min, vec2(stage.width(), 96.0));
-                    gradient(&painter, scrim, Color32::from_black_alpha(110), 0.0);
-                }
-            }
+            let (t, swap) = panel_card_motion(app, ui, expanded);
+            let (stage, stage_shown) = panel_canvas_stage(app, ui, back, card, now.is_some(), t);
             let window_controls = super::window_controls_reservation(
                 ui.ctx(),
                 app.show_queue_panel || app.show_friends_panel,
@@ -795,7 +756,7 @@ pub fn now_playing_side_panel(app: &mut App, ui: &mut egui::Ui, open: bool) {
                 pos2(back.left(), back.top() + window_controls.now_playing_top),
                 back.max,
             );
-            let place_id = egui::Id::unique("now-playing-lyrics-card-place");
+            let place_id = panel_card_place_id();
             // Fully expanded, only the card is drawn; until then the panel
             // fades out from under it, keeping its scroll.
             if t < 1.0 {
@@ -830,23 +791,16 @@ pub fn now_playing_side_panel(app: &mut App, ui: &mut egui::Ui, open: bool) {
                         .show(ui, |ui| {
                             let top = ui.cursor().top();
                             let width = ui.available_width();
-                            if card_open {
-                                let side = width.min((viewport - 76.0 - 240.0).max(96.0));
-                                song_block(app, ui, now, &palette, side, stage_shown, song_top);
-                                ui.add_space(14.0);
-                                // A little of Next up peeks out under the card.
-                                let used = ui.cursor().top() - top;
-                                let place = card_place(ui, viewport - used - 28.0);
-                                ui.ctx().data_mut(|data| data.insert_temp(place_id, place));
-                                // Moving, the card is drawn over the whole
-                                // panel instead, below.
-                                if t == 0.0 {
-                                    lyrics_card(app, ui, place, full, 0.0, false, 0.0);
-                                }
+                            let side = if card_open {
+                                width.min((viewport - 76.0 - 240.0).max(96.0))
                             } else {
-                                // The album and the progress sit under the
-                                // song in song_row already.
-                                song_block(app, ui, now, &palette, width, stage_shown, song_top);
+                                width
+                            };
+                            song_block(app, ui, now, &palette, side, stage_shown, song_top);
+                            if card_open {
+                                ui.add_space(14.0);
+                                let used = ui.cursor().top() - top;
+                                panel_inline_lyrics(app, ui, viewport - used, full, t);
                             }
                             ui.add_space(18.0);
                             next_up_card(app, ui, now, &palette, locale);
@@ -886,6 +840,77 @@ pub fn now_playing_side_panel(app: &mut App, ui: &mut egui::Ui, open: bool) {
     {
         app.settings.lyrics_width = current_width;
         app.actions.push(Action::SettingsChanged);
+    }
+}
+
+fn panel_card_motion(app: &App, ui: &egui::Ui, expanded: bool) -> (f32, f32) {
+    let reduced = app.motion.reduced();
+    let t = ui.ctx().animate_bool_with_time_and_easing(
+        egui::Id::unique("now-playing-lyrics-expand"),
+        expanded,
+        if reduced { 0.0 } else { CARD_MORPH },
+        card_morph_ease,
+    );
+    let swap = ui.ctx().animate_bool_with_time_and_easing(
+        egui::Id::unique("now-playing-lyrics-swap"),
+        expanded,
+        if reduced { 0.0 } else { CARD_SWAP },
+        card_swap_ease,
+    );
+    (t, swap)
+}
+
+fn panel_canvas_stage(
+    app: &App,
+    ui: &egui::Ui,
+    back: Rect,
+    card: bool,
+    playing: bool,
+    t: f32,
+) -> (Rect, f32) {
+    // The Canvas stage: the loop fills the panel's top, fading into
+    // the backdrop under the song, with the header over it.
+    let stage_shown = ui.ctx().animate_value_with_time(
+        egui::Id::unique("now-playing-canvas-stage"),
+        if canvas_cover::ready(app, ui.ctx()) {
+            1.0
+        } else {
+            0.0
+        },
+        0.35,
+    );
+    // Beside a page the lyrics card needs room under the song.
+    let reach = if card { 0.5 } else { 0.72 };
+    let stage_h = (back.width() * 16.0 / 9.0).min(back.height() * reach);
+    let stage = Rect::from_min_size(back.min, vec2(back.width(), stage_h));
+    if playing && t < 1.0 {
+        let shapes = canvas_cover::stage_shapes(app, ui, stage, stage_shown, |_, y| {
+            1.0 - canvas_cover::smoothstep(0.6, 1.0, y)
+        });
+        if !shapes.is_empty() {
+            let mut painter = ui.painter().with_clip_rect(back);
+            painter.multiply_opacity(1.0 - t);
+            painter.extend(shapes);
+            // A scrim keeps the header readable over a bright loop.
+            let scrim = Rect::from_min_size(stage.min, vec2(stage.width(), 96.0));
+            gradient(&painter, scrim, Color32::from_black_alpha(110), 0.0);
+        }
+    }
+    (stage, stage_shown)
+}
+
+fn panel_card_place_id() -> egui::Id {
+    egui::Id::unique("now-playing-lyrics-card-place")
+}
+
+fn panel_inline_lyrics(app: &mut App, ui: &mut egui::Ui, remaining: f32, full: Rect, t: f32) {
+    // Leave a little of Next up visible under the card.
+    let place = card_place(ui, remaining - 28.0);
+    let place_id = panel_card_place_id();
+    ui.ctx().data_mut(|data| data.insert_temp(place_id, place));
+    // During the transition the card is drawn over the whole panel.
+    if t == 0.0 {
+        lyrics_card(app, ui, place, full, 0.0, false, 0.0);
     }
 }
 
