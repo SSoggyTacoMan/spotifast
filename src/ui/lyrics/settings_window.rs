@@ -929,7 +929,7 @@ fn page(app: &mut App, ui: &mut egui::Ui, palette: &theme::Palette, category: Ca
                     egui::Label::new(
                         egui::RichText::new(gettext(
                             locale,
-                            "Each source is where lyrics come from. The most finely timed answer wins; between answers timed alike, the higher source wins. A song's own file always comes first.",
+                            "Synced local lyrics take priority. Otherwise, the most precise timing wins. For equal timing, the higher source wins.",
                         ))
                         .font(theme::regular(12.5))
                         .color(palette.secondary),

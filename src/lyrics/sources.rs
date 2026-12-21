@@ -58,12 +58,12 @@ impl Source {
         }
     }
 
-    /// The sync types its answers can have, finest first.
+    /// The sync types its answers can have, finest first. The TTML
+    /// catalogues and Unison also hand back plain, untimed documents.
     pub fn kinds(self) -> &'static [LyricsSyncKind] {
         use LyricsSyncKind::{Line, Unsynced, Word};
         match self {
-            Self::Amll | Self::Unison | Self::LrcRed => &[Word, Line],
-            Self::NetEase => &[Word, Line, Unsynced],
+            Self::Amll | Self::Unison | Self::LrcRed | Self::NetEase => &[Word, Line, Unsynced],
             Self::Spotify | Self::Lrclib => &[Line, Unsynced],
         }
     }
@@ -224,6 +224,11 @@ mod tests {
                 assert!(policy.counts(source, kind), "{source:?} {kind:?}");
             }
             assert_eq!(Source::from_id(source.id()), Some(source));
+        }
+        // A plain answer from any source still counts by default, as it did
+        // before sync types could be chosen.
+        for source in Source::ALL {
+            assert!(policy.counts(source, Unsynced), "{source:?}");
         }
     }
 

@@ -3981,8 +3981,15 @@ impl App {
                     }
                     Err(error) => log::warn!("rootlist unavailable: {error}"),
                 },
-                Event::Lyrics { uri, result, load } => {
-                    if self.lyrics_uri.as_deref() == Some(uri.as_str()) {
+                Event::Lyrics {
+                    uri,
+                    result,
+                    load,
+                    sources,
+                } => {
+                    if self.lyrics_uri.as_deref() == Some(uri.as_str())
+                        && sources == self.lyrics_sources
+                    {
                         self.lyrics = match result {
                             Ok(found) => Loadable::Loaded(found.map(std::sync::Arc::new)),
                             Err(error) => self.lyrics_failed(error, Instant::now()),
@@ -5669,12 +5676,16 @@ impl App {
         }
         self.lyrics_sources = sources;
         let playing = self.now_playing().map(|now| now.uri);
-        if playing.is_some()
-            && self.lyrics_uri == playing
-            && !matches!(self.lyrics, Loadable::NotLoaded)
-        {
-            self.lyrics_retries = 0;
-            self.lyrics = Loadable::NotLoaded;
+        if matches!(self.lyrics, Loadable::NotLoaded) {
+            return;
+        }
+        // Lyrics held for a song that is not playing came from the old
+        // sources too, and a lookup still out for it will be dropped: forget
+        // both, so going back to that song asks again.
+        self.lyrics_retries = 0;
+        self.lyrics_retry_at = None;
+        self.lyrics = Loadable::NotLoaded;
+        if playing.is_some() && self.lyrics_uri == playing {
             self.ask_for_lyrics(false);
         }
     }
@@ -20312,6 +20323,7 @@ mod tests {
                     from_cache,
                     stale: false,
                 },
+                sources: app.lyrics_sources.clone(),
             }]);
             let Loadable::Loaded(Some(lyrics)) = &app.lyrics else {
                 panic!("the answer is loaded");
@@ -20518,6 +20530,7 @@ mod tests {
         assert!(app.lyrics.get().is_some());
 
         app.settings.lyrics_sources_off = vec!["amll".into()];
+        let asked_before = app.lyrics_sources.clone();
         app.apply(Action::SettingsChanged, &ctx);
         assert_eq!(
             app.backend.take_lyrics_requests(),
@@ -20531,6 +20544,42 @@ mod tests {
         assert!(
             app.backend.take_lyrics_requests().is_empty(),
             "once per change"
+        );
+
+        // The lookup asked before the change answers late: it may hold words
+        // from the source just switched off, so it is dropped.
+        let answer = |sources, text: &str| Event::Lyrics {
+            uri: "spotify:track:a".into(),
+            result: Ok(crate::lyrics::from_text(text)),
+            load: crate::lyrics::LyricsLoad {
+                elapsed: Duration::from_millis(5),
+                from_cache: false,
+                stale: false,
+            },
+            sources,
+        };
+        app.handle_backend_events(vec![answer(asked_before, "From AMLL")]);
+        assert!(
+            matches!(app.lyrics, Loadable::Loading),
+            "the stale answer is dropped"
+        );
+        app.handle_backend_events(vec![answer(app.lyrics_sources.clone(), "From LRCLIB")]);
+        let Loadable::Loaded(Some(lyrics)) = &app.lyrics else {
+            panic!("the current answer is loaded");
+        };
+        assert_eq!(lyrics.lines[0].text, "From LRCLIB");
+
+        // Lyrics held for a song that is no longer playing are forgotten too,
+        // with any retry they had planned, so that song asks again later.
+        app.lyrics_uri = Some("spotify:track:earlier".into());
+        app.lyrics_retry_at = Some(Instant::now());
+        app.settings.lyrics_sources_off.clear();
+        app.apply(Action::SettingsChanged, &ctx);
+        assert!(matches!(app.lyrics, Loadable::NotLoaded));
+        assert_eq!(app.lyrics_retry_at, None);
+        assert!(
+            app.backend.take_lyrics_requests().is_empty(),
+            "nothing is asked for a song that is not playing"
         );
         app.backend.shutdown();
     }
