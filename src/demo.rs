@@ -1649,6 +1649,16 @@ pub fn apply_flags(app: &mut App, page: Option<&str>, show: Option<&str>) {
                 app.recents.error =
                     (surface == "recents-error").then(|| "Connection interrupted".into());
             }
+            "collection-quota" => {
+                let message = crate::api::ApiError::QuotaExhausted.to_string();
+                match app.page().clone() {
+                    Page::Playlist(id) => {
+                        app.playlist_pages.get_mut(&id).unwrap().items.fail(message)
+                    }
+                    Page::Album(id) => app.album_pages.get_mut(&id).unwrap().tracks.fail(message),
+                    _ => {}
+                }
+            }
             "collection-loading" => match app.page().clone() {
                 Page::Playlist(id) => {
                     app.playlist_pages.get_mut(&id).unwrap().playlist = Loadable::Loading
