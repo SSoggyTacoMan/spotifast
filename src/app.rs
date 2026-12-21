@@ -908,6 +908,9 @@ pub struct App {
     lyrics_restore_maximized: bool,
     pub lyrics_backdrop: crate::images::LyricsBackdrop,
     pub softened_covers: crate::images::SoftenedCovers,
+    /// The last press of Next or Previous and when, for which way the
+    /// cover changes.
+    pub(crate) cover_skip: Option<(crate::ui::lyrics::CoverDirection, Instant)>,
     /// The track the lyrics below are for.
     pub lyrics_uri: Option<String>,
     /// How many of `LYRICS_RETRIES` this song has used.
@@ -1877,6 +1880,7 @@ impl App {
             lyrics_restore_maximized: false,
             lyrics_backdrop: Default::default(),
             softened_covers: Default::default(),
+            cover_skip: None,
             lyrics_uri: None,
             lyrics_retries: 0,
             lyrics_retry_at: None,
@@ -14630,6 +14634,17 @@ impl App {
             Action::TogglePlay | Action::Next | Action::Previous
         ) {
             self.supersede_play_search();
+        }
+        match &action {
+            Action::Next => {
+                self.cover_skip =
+                    Some((crate::ui::lyrics::CoverDirection::Forward, Instant::now()));
+            }
+            Action::Previous => {
+                self.cover_skip =
+                    Some((crate::ui::lyrics::CoverDirection::Backward, Instant::now()));
+            }
+            _ => {}
         }
         // Pausing, skipping or choosing a device is a newer choice than a
         // Liked Songs play still waiting for its songs: it must not start

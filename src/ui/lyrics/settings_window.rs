@@ -839,6 +839,16 @@ fn page(app: &mut App, ui: &mut egui::Ui, palette: &theme::Palette, category: Ca
                     &mut s.now_playing_hide_empty_card,
                 );
             });
+            changed |= toggle(
+                ui,
+                palette,
+                &gettext(locale, "Swipe the cover to skip"),
+                &gettext(
+                    locale,
+                    "Experimental. Drag the cover sideways to skip to the next or previous song, in Now Playing and full screen.",
+                ),
+                &mut s.lyrics_cover_swipe,
+            );
             subheading(ui, palette, &gettext(locale, "Credits"));
             changed |= toggle(
                 ui,

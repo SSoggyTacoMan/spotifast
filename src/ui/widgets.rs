@@ -105,20 +105,56 @@ pub(super) fn paint_cover_with_thumbnail(
             .thumbnail
             .is_some_and(|url| paint_cover_url(ui, at(url), art, sources.align_thumbnail));
     if !loaded {
-        let painter = ui.painter();
-        let fill = if palette.dark {
-            palette.surface_hover
-        } else {
-            palette.surface_active
-        };
-        if radius >= rect.width() / 2.0 - 0.5 {
-            painter.circle_filled(rect.center(), rect.width() / 2.0, fill);
-        } else {
-            painter.rect_filled(rect, corner, fill);
-        }
-        let icon_size = (rect.width() * 0.42).clamp(12.0, 64.0);
-        theme::paint_icon(ui, fallback, rect, icon_size, palette.dim);
+        paint_cover_placeholder(ui, palette, rect, radius, fallback);
     }
+}
+
+/// The stand-in for a cover there is no artwork for yet: a tinted square,
+/// or disc, with `fallback`'s icon.
+pub(super) fn paint_cover_placeholder(
+    ui: &Ui,
+    palette: &Palette,
+    rect: Rect,
+    radius: f32,
+    fallback: Icon,
+) {
+    let painter = ui.painter();
+    let fill = if palette.dark {
+        palette.surface_hover
+    } else {
+        palette.surface_active
+    };
+    if radius >= rect.width() / 2.0 - 0.5 {
+        painter.circle_filled(rect.center(), rect.width() / 2.0, fill);
+    } else {
+        painter.rect_filled(rect, CornerRadius::same(radius.min(127.0) as u8), fill);
+    }
+    let icon_size = (rect.width() * 0.42).clamp(12.0, 64.0);
+    theme::paint_icon(ui, fallback, rect, icon_size, palette.dim);
+}
+
+/// The texture `url`'s artwork is drawn with at `rect`: a copy at this
+/// size, or while it is made, the nearest copy already on the GPU.
+pub(super) fn cover_copy(
+    ui: &Ui,
+    url: &str,
+    rect: Rect,
+    art: &crate::images::ArtLoader,
+) -> Option<egui::load::SizedTexture> {
+    cover_url_copy(ui, url, rect, Some(art)).or_else(|| nearest_copy(ui, url, rect, Some(art)))
+}
+
+/// [`cover_copy`], but only if it needs no wait on the network.
+pub(super) fn ready_cover_copy(
+    ui: &Ui,
+    url: &str,
+    rect: Rect,
+    art: &crate::images::ArtLoader,
+) -> Option<egui::load::SizedTexture> {
+    art.is_ready(url)
+        .then(|| cover_url_copy(ui, url, rect, Some(art)))
+        .flatten()
+        .or_else(|| nearest_copy(ui, url, rect, Some(art)))
 }
 
 /// Paints `url`'s artwork into `rect`, square-cornered, only once a copy is
@@ -167,25 +203,31 @@ fn cover_copy_pixels(ui: &Ui, rect: Rect) -> u32 {
 /// loader's bytes may be on their way back from the disk for another size
 /// meanwhile; the copy is the texture egui already holds.
 fn paint_nearest_copy(ui: &Ui, cover: CoverAt<'_>, art: Option<&crate::images::ArtLoader>) -> bool {
-    let Some(art) = art else {
-        return false;
-    };
-    let Some(uri) = art.nearest_copy(cover.url, cover_copy_pixels(ui, cover.rect)) else {
-        return false;
-    };
+    nearest_copy(ui, cover.url, cover.rect, art)
+        .map(|texture| paint_cover_texture(ui, texture, cover.rect, cover.corner, false))
+        .is_some()
+}
+
+/// The copy [`paint_nearest_copy`] paints.
+fn nearest_copy(
+    ui: &Ui,
+    url: &str,
+    rect: Rect,
+    art: Option<&crate::images::ArtLoader>,
+) -> Option<egui::load::SizedTexture> {
+    let art = art?;
+    let uri = art.nearest_copy(url, cover_copy_pixels(ui, rect))?;
     let image = egui::Image::new(uri.as_str())
         .texture_options(crate::images::COVER_TEXTURE)
         .show_loading_spinner(false);
-    let Ok(egui::load::TexturePoll::Ready { texture }) =
-        image.load_for_size(ui.ctx(), cover.rect.size())
+    let Ok(egui::load::TexturePoll::Ready { texture }) = image.load_for_size(ui.ctx(), rect.size())
     else {
-        return false;
+        return None;
     };
-    art.touch(cover.url);
+    art.touch(url);
     let [width, height] = [texture.size.x, texture.size.y].map(|side| side.round() as usize);
-    art.note_texture(cover.url, &uri, width, height);
-    paint_cover_texture(ui, texture, cover.rect, cover.corner, false);
-    true
+    art.note_texture(url, &uri, width, height);
+    Some(texture)
 }
 
 /// How long after it was last the playing song's the last song's cover may
@@ -266,6 +308,18 @@ fn paint_cover_url(
     shift_thumbnail: bool,
 ) -> bool {
     let CoverAt { url, rect, corner } = cover;
+    cover_url_copy(ui, url, rect, art)
+        .map(|texture| paint_cover_texture(ui, texture, rect, corner, shift_thumbnail))
+        .is_some()
+}
+
+/// The copy [`paint_cover_url`] paints.
+fn cover_url_copy(
+    ui: &Ui,
+    url: &str,
+    rect: Rect,
+    art: Option<&crate::images::ArtLoader>,
+) -> Option<egui::load::SizedTexture> {
     if let Some(art) = art {
         art.touch(url);
     }
@@ -277,7 +331,7 @@ fn paint_cover_url(
         .show_loading_spinner(false);
     let Ok(egui::load::TexturePoll::Ready { texture }) = image.load_for_size(ui.ctx(), rect.size())
     else {
-        return false;
+        return None;
     };
     match art {
         Some(art) => {
@@ -297,8 +351,7 @@ fn paint_cover_url(
         // as soon as egui holds the texture.
         None => crate::images::forget_decoded(ui.ctx(), uri),
     }
-    paint_cover_texture(ui, texture, rect, corner, shift_thumbnail);
-    true
+    Some(texture)
 }
 
 fn paint_cover_texture(
@@ -308,17 +361,7 @@ fn paint_cover_texture(
     corner: CornerRadius,
     shift_thumbnail: bool,
 ) {
-    let image_aspect = texture.size.x / texture.size.y;
-    let rect_aspect = rect.width() / rect.height();
-    let mut uv = if image_aspect > rect_aspect {
-        let visible_width = rect_aspect / image_aspect;
-        let inset = (1.0 - visible_width) / 2.0;
-        Rect::from_min_max(pos2(inset, 0.0), pos2(1.0 - inset, 1.0))
-    } else {
-        let visible_height = image_aspect / rect_aspect;
-        let inset = (1.0 - visible_height) / 2.0;
-        Rect::from_min_max(pos2(0.0, inset), pos2(1.0, 1.0 - inset))
-    };
+    let mut uv = cover_uv(texture, rect);
     if shift_thumbnail {
         // Spotify's larger rendition lands about one thumbnail texel down
         // and right. Crop the preview's last row and column so it starts in
@@ -329,6 +372,22 @@ fn paint_cover_texture(
         .uv(uv)
         .corner_radius(corner)
         .paint_at(ui, rect);
+}
+
+/// The part of `texture` a cover filling `rect` shows: all of a square
+/// one, the middle of any other.
+pub(super) fn cover_uv(texture: egui::load::SizedTexture, rect: Rect) -> Rect {
+    let image_aspect = texture.size.x / texture.size.y;
+    let rect_aspect = rect.width() / rect.height();
+    if image_aspect > rect_aspect {
+        let visible_width = rect_aspect / image_aspect;
+        let inset = (1.0 - visible_width) / 2.0;
+        Rect::from_min_max(pos2(inset, 0.0), pos2(1.0 - inset, 1.0))
+    } else {
+        let visible_height = image_aspect / rect_aspect;
+        let inset = (1.0 - visible_height) / 2.0;
+        Rect::from_min_max(pos2(0.0, inset), pos2(1.0, 1.0 - inset))
+    }
 }
 
 /// A soft drop shadow under a cover or card.
