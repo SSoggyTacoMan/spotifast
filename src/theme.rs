@@ -1122,9 +1122,8 @@ pub fn visualiser_frame(ctx: &egui::Context, rate: Option<u32>) {
     frame_on_beat(ctx, egui::Id::unique("visualiser-frame-due"), rate);
 }
 
-/// Asks for the next frame on a beat of `rate` frames a second kept under
-/// `id`, so every surface that shares the beat is drawn on the same frames
-/// rather than on the union of their own. See [`next_beat`].
+/// Requests frames at `rate` frames per second. Surfaces sharing the same
+/// `id` share a schedule, so their repaint requests fall on the same frames.
 pub fn frame_on_beat(ctx: &egui::Context, id: egui::Id, rate: u32) {
     let interval = 1.0 / f64::from(rate.max(1));
     let now = ctx.input(|input| input.time);
