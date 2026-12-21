@@ -765,6 +765,10 @@ pub struct Settings {
     /// Sync types that do not count from a source, by source id.
     #[serde(default)]
     pub lyrics_sync_types_off: std::collections::BTreeMap<String, Vec<LyricsSyncKind>>,
+    /// Experimental: drag the Now Playing or full-screen cover sideways to
+    /// skip, as Spicy Lyrics Mobile does.
+    #[serde(default)]
+    pub lyrics_cover_swipe: bool,
     /// Keep a line that ends while the one above it is still being sung.
     #[serde(default = "default_true")]
     pub lyrics_keep_overlapping_lines: bool,
@@ -986,6 +990,7 @@ impl Default for Settings {
             lyrics_source_order: Vec::new(),
             lyrics_sources_off: Vec::new(),
             lyrics_sync_types_off: std::collections::BTreeMap::new(),
+            lyrics_cover_swipe: false,
             lyrics_keep_overlapping_lines: true,
             lyrics_duet_padding: true,
             lyrics_show_translations: true,
@@ -1120,6 +1125,7 @@ impl Settings {
         self.lyrics_source_order = fresh.lyrics_source_order;
         self.lyrics_sources_off = fresh.lyrics_sources_off;
         self.lyrics_sync_types_off = fresh.lyrics_sync_types_off;
+        self.lyrics_cover_swipe = fresh.lyrics_cover_swipe;
         self.lyrics_keep_overlapping_lines = fresh.lyrics_keep_overlapping_lines;
         self.lyrics_duet_padding = fresh.lyrics_duet_padding;
         self.lyrics_show_translations = fresh.lyrics_show_translations;
@@ -1750,6 +1756,21 @@ mod tests {
         assert!(loaded.lyrics_queue_when_no_lyrics, "a choice is kept");
         chosen.reset_lyrics_to_defaults();
         assert!(!chosen.lyrics_queue_when_no_lyrics);
+    }
+
+    /// Swiping the cover is experimental and off in files from before it.
+    #[test]
+    fn cover_swipe_starts_off() {
+        let older: Settings = serde_json::from_str("{}").unwrap();
+        assert!(!older.lyrics_cover_swipe);
+        let mut chosen = Settings {
+            lyrics_cover_swipe: true,
+            ..Settings::default()
+        };
+        let loaded: Settings = serde_json::from_str(&chosen.encode().unwrap()).unwrap();
+        assert!(loaded.lyrics_cover_swipe, "a choice is kept");
+        chosen.reset_lyrics_to_defaults();
+        assert!(!chosen.lyrics_cover_swipe);
     }
 
     /// Load stats are on in files from before them, as Spicy's experiment

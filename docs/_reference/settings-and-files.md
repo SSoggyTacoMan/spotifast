@@ -486,6 +486,7 @@ main fields are:
 | `lyrics_source_order` | `[]` | Lyrics source ids, first asked first: `amll`, `unison`, `lrc_red`, `netease`, `spotify`, `lrclib`. Empty, unknown and missing ids fall back to that default order |
 | `lyrics_sources_off` | `[]` | Lyrics source ids that are never asked |
 | `lyrics_sync_types_off` | `{}` | Per source id, the sync types (`word`, `line`, `unsynced`) whose answers do not count |
+| `lyrics_cover_swipe` | `false` | Experimental: drag the Now Playing or full-screen cover sideways to skip to the next or previous song |
 | `lyrics_keep_overlapping_lines` | `true` | Keep a line that ends while the one above it is still being sung |
 | `lyrics_duet_padding` | `true` | Step duet lines in from the singer's side |
 | `lyrics_show_translations` | `true` | Show translations and romanisations under the words |
