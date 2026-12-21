@@ -10659,6 +10659,33 @@ mod tests {
         app.backend.shutdown();
     }
 
+    /// Previous sends the next change of cover in from the left; Next, like
+    /// a song that ends, from the right. The Now Playing panel draws its
+    /// cover through the change either way.
+    #[cfg(feature = "demo")]
+    #[test]
+    fn skips_say_which_way_the_cover_changes() {
+        use crate::ui::lyrics::CoverDirection;
+        let (ctx, mut app) = accessible_app("cover-direction");
+        app.show_now_playing_panel = true;
+        frame(&ctx, &mut app);
+        assert_eq!(app.cover_skip, None);
+        app.actions.push(Action::Previous);
+        frame(&ctx, &mut app);
+        assert_eq!(
+            app.cover_skip.map(|(direction, _)| direction),
+            Some(CoverDirection::Backward)
+        );
+        app.actions.push(Action::Next);
+        frame(&ctx, &mut app);
+        frame(&ctx, &mut app);
+        assert_eq!(
+            app.cover_skip.map(|(direction, _)| direction),
+            Some(CoverDirection::Forward)
+        );
+        app.backend.shutdown();
+    }
+
     /// The album line under the artists is off by default, as Spicy's
     /// NowBar has none, and shows with Album set to Under the artists.
     #[cfg(feature = "demo")]
