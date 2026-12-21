@@ -910,6 +910,8 @@ pub struct App {
     /// The sources the shown lyrics were asked of. Changing them in the
     /// lyrics settings asks again.
     lyrics_sources: crate::lyrics::sources::SourcePolicy,
+    /// Stop a superseded lookup before it can ask another provider.
+    lyrics_lookup: Option<futures_util::future::AbortHandle>,
     /// The last cache reads' times, newest last: the line shows the fastest,
     /// as Spicy Lyrics does, since one read made while a song starts can
     /// wait behind it.
@@ -1877,6 +1879,7 @@ impl App {
             lyrics: Loadable::NotLoaded,
             lyrics_load: None,
             lyrics_sources: crate::lyrics::sources::SourcePolicy::default(),
+            lyrics_lookup: None,
             lyrics_cache_reads: std::collections::VecDeque::new(),
             lyrics_following: true,
             lyrics_line_shown: None,
@@ -5593,6 +5596,12 @@ impl App {
         self.ask_for_lyrics(loaded);
     }
 
+    fn cancel_lyrics_lookup(&mut self) {
+        if let Some(handle) = self.lyrics_lookup.take() {
+            handle.abort();
+        }
+    }
+
     fn ask_for_lyrics(&mut self, reload: bool) {
         let Some(now) = self.now_playing() else {
             return;
@@ -5611,6 +5620,7 @@ impl App {
             self.lyrics_retries = 0;
             self.lyrics_retry_at = None;
         }
+        self.cancel_lyrics_lookup();
         self.lyrics_uri = Some(now.uri.clone());
         self.lyrics_following = true;
         self.lyrics_line_shown = None;
@@ -5626,7 +5636,10 @@ impl App {
             .and_then(|id| self.track_cache.get(id))
             .and_then(|track| track.external_ids.isrc.clone());
         self.lyrics_sources = self.sources_for_playing();
+        let (handle, cancellation) = futures_util::future::AbortHandle::new_pair();
+        self.lyrics_lookup = Some(handle);
         self.backend.send(Command::Lyrics(Box::new(LyricsRequest {
+            cancellation,
             uri: now.uri,
             query: crate::lyrics::Query {
                 artist: now
@@ -5674,6 +5687,7 @@ impl App {
         if sources == self.lyrics_sources {
             return;
         }
+        self.cancel_lyrics_lookup();
         self.lyrics_sources = sources;
         let playing = self.now_playing().map(|now| now.uri);
         if matches!(self.lyrics, Loadable::NotLoaded) {
@@ -20531,7 +20545,11 @@ mod tests {
 
         app.settings.lyrics_sources_off = vec!["amll".into()];
         let asked_before = app.lyrics_sources.clone();
+        let pending = app.lyrics_lookup.clone().expect("first lookup");
+        assert!(!pending.is_aborted());
         app.apply(Action::SettingsChanged, &ctx);
+        assert!(pending.is_aborted());
+        assert!(!app.lyrics_lookup.as_ref().expect("new lookup").is_aborted());
         assert_eq!(
             app.backend.take_lyrics_requests(),
             vec![("spotify:track:a".to_string(), false)]
