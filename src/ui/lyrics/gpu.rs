@@ -459,6 +459,9 @@ struct Renderer {
     quad: glow::Buffer,
     targets: Vec<Target>,
     canvas: Option<Target>,
+    ambient_programs: Option<AmbientPrograms>,
+    /// The Canvas ambient's two buffers, drawn into and blurred between.
+    ambient: Option<(Target, Target)>,
     /// GLES before 3.1 cannot ask a texture its size.
     atlas_size_query: bool,
 }
@@ -582,6 +585,69 @@ void main() {
     FRAG = vec4(TEX(u_source, mix(u_rect.xy, u_rect.zw, v_uv)).rgb, 1.0);
 }
 ";
+
+/// [`BLUR_FS`] for a picture: the same kernel over all four channels, for
+/// the Canvas played behind the lyrics below full Canvas Blur.
+const AMBIENT_BLUR_FS: &str = r"
+uniform sampler2D u_source;
+uniform vec2 u_step;
+uniform float u_offsets[25];
+uniform float u_weights[25];
+uniform int u_count;
+VIN vec2 v_uv;
+void main() {
+    vec4 sum = TEX(u_source, v_uv) * u_weights[0];
+    for (int i = 1; i < 25; i++) {
+        if (i >= u_count) break;
+        vec2 d = u_step * u_offsets[i];
+        sum += (TEX(u_source, v_uv + d) + TEX(u_source, v_uv - d)) * u_weights[i];
+    }
+    FRAG = sum;
+}
+";
+
+/// The blurred Canvas onto the screen: the CSS `saturate() brightness()`
+/// grade, at `u_blend` opacity (premultiplied, as egui blends).
+const AMBIENT_GRADE_FS: &str = r"
+uniform sampler2D u_source;
+uniform vec2 u_filter; // CSS saturate, brightness
+uniform float u_blend;
+VIN vec2 v_uv;
+void main() {
+    vec3 color = TEX(u_source, v_uv).rgb;
+    float gray = dot(color, vec3(0.213, 0.715, 0.072));
+    color = clamp(mix(vec3(gray), color, u_filter.x), 0.0, 1.0) * u_filter.y;
+    FRAG = vec4(color * u_blend, u_blend);
+}
+";
+
+/// The Canvas played behind the lyrics below full Canvas Blur, as Spicy
+/// Lyrics Mobile's `CanvasBackdrop` draws it.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Ambient {
+    /// The part of the frame shown, in the frame's uv (y down).
+    pub uv: Rect,
+    /// The buffer the frame is drawn into and blurred in.
+    pub buffer: (i32, i32),
+    /// The Gaussian of each pass, in buffer texels.
+    pub sigma: f32,
+    /// How many times the separable blur runs; each run's Gaussians add up.
+    pub passes: u32,
+    /// The CSS `saturate()` and `brightness()` over it.
+    pub filter: (f32, f32),
+    /// Its opacity over what is behind it.
+    pub alpha: f32,
+}
+
+/// The ambient pictures' programs, made apart from the lyrics' own: a
+/// driver that refuses them leaves the lyrics and Kawarp drawing, with the
+/// Canvas simply not played behind them.
+struct AmbientPrograms {
+    blur: glow::Program,
+    grade: glow::Program,
+    blur_locs: ProgramLocations,
+    grade_locs: ProgramLocations,
+}
 
 /// The blurred shadow, upscaled onto the screen: one tap per pixel where the
 /// second blur pass used to run its whole kernel at screen resolution.
@@ -800,6 +866,24 @@ impl Renderer {
             gl.buffer_data_u8_slice(glow::ARRAY_BUFFER, bytes_of(&corners), glow::STATIC_DRAW);
             gl.bind_buffer(glow::ARRAY_BUFFER, None);
             let atlas_size_query = !egui_glow::ShaderVersion::get(&gl).is_embedded();
+            let ambient_programs = match (
+                program(&gl, QUAD_VS, AMBIENT_BLUR_FS, &["a_pos"]),
+                program(&gl, QUAD_VS, AMBIENT_GRADE_FS, &["a_pos"]),
+            ) {
+                (Some(blur), Some(grade)) => Some(AmbientPrograms {
+                    blur,
+                    grade,
+                    blur_locs: ProgramLocations::new(&gl, blur),
+                    grade_locs: ProgramLocations::new(&gl, grade),
+                }),
+                (blur, grade) => {
+                    for made in [blur, grade].into_iter().flatten() {
+                        gl.delete_program(made);
+                    }
+                    log::warn!("lyrics: the graphics card would not build the Canvas blur");
+                    None
+                }
+            };
             Some(Self {
                 gl,
                 text,
@@ -814,6 +898,8 @@ impl Renderer {
                 quad,
                 targets: Vec::new(),
                 canvas: None,
+                ambient_programs,
+                ambient: None,
                 atlas_size_query,
             })
         }
@@ -845,6 +931,16 @@ impl Renderer {
             if let Some(canvas) = &self.canvas {
                 gl.delete_texture(canvas.texture);
                 gl.delete_framebuffer(canvas.framebuffer);
+            }
+            if let Some(programs) = &self.ambient_programs {
+                gl.delete_program(programs.blur);
+                gl.delete_program(programs.grade);
+            }
+            if let Some((a, b)) = &self.ambient {
+                for target in [a, b] {
+                    gl.delete_texture(target.texture);
+                    gl.delete_framebuffer(target.framebuffer);
+                }
             }
         }
     }
@@ -1286,6 +1382,159 @@ impl Renderer {
             }
         }
     }
+
+    /// Draws a Canvas frame into the ambient buffer, blurs it there and
+    /// lays it over the screen graded, as [`canvas_ambient`] asks.
+    fn draw_ambient(
+        &mut self,
+        painter: &egui_glow::Painter,
+        info: &egui::PaintCallbackInfo,
+        source: glow::Texture,
+        ambient: Ambient,
+    ) {
+        let gl = self.gl.clone();
+        let size = (ambient.buffer.0.max(1), ambient.buffer.1.max(1));
+        // SAFETY: as in `draw`.
+        unsafe {
+            let Some(programs) = self.ambient_programs.as_ref() else {
+                return;
+            };
+            let (blur, grade) = (programs.blur, programs.grade);
+            if self.ambient.as_ref().is_none_or(|(a, _)| a.size != size) {
+                let made = match (
+                    Self::target(&gl, size, glow::LINEAR),
+                    Self::target(&gl, size, glow::LINEAR),
+                ) {
+                    (Some(a), Some(b)) => (a, b),
+                    (a, b) => {
+                        for target in [a, b].into_iter().flatten() {
+                            gl.delete_texture(target.texture);
+                            gl.delete_framebuffer(target.framebuffer);
+                        }
+                        log::warn!(
+                            "lyrics: the graphics card would not make a {size:?} Canvas buffer"
+                        );
+                        return;
+                    }
+                };
+                if let Some((old_a, old_b)) = self.ambient.replace(made) {
+                    for target in [old_a, old_b] {
+                        gl.delete_texture(target.texture);
+                        gl.delete_framebuffer(target.framebuffer);
+                    }
+                }
+            }
+            let Some((a, b)) = self.ambient.as_ref() else {
+                return;
+            };
+            let (a_fb, a_tex, b_fb, b_tex) = (a.framebuffer, a.texture, b.framebuffer, b.texture);
+            gl.disable(glow::SCISSOR_TEST);
+            gl.disable(glow::BLEND);
+            gl.viewport(0, 0, size.0, size.1);
+            // The frame's shown part into the buffer. egui's uv runs down
+            // from the top and the buffer's rows up from the bottom, so the
+            // area is read bottom first.
+            gl.bind_framebuffer(glow::FRAMEBUFFER, Some(a_fb));
+            self.bind_quad(self.blit);
+            gl.active_texture(glow::TEXTURE0);
+            gl.bind_texture(glow::TEXTURE_2D, Some(source));
+            gl.uniform_1_i32(self.locs.blit.get("u_source"), 0);
+            let uv = ambient.uv;
+            gl.uniform_4_f32(
+                self.locs.blit.get("u_rect"),
+                uv.left(),
+                uv.bottom(),
+                uv.right(),
+                uv.top(),
+            );
+            self.set_mask(&self.locs.blit, self.blit, None, 1.0, 1.0);
+            gl.draw_arrays(glow::TRIANGLE_STRIP, 0, 4);
+            if ambient.passes > 0 {
+                let (offsets, weights, count) = kernel(ambient.sigma);
+                let locs = &self
+                    .ambient_programs
+                    .as_ref()
+                    .expect("checked above")
+                    .blur_locs;
+                self.bind_quad(blur);
+                gl.uniform_1_i32(locs.get("u_source"), 0);
+                gl.uniform_1_f32_slice(locs.get("u_offsets"), &offsets);
+                gl.uniform_1_f32_slice(locs.get("u_weights"), &weights);
+                gl.uniform_1_i32(locs.get("u_count"), count as i32);
+                self.set_mask(locs, blur, None, 1.0, 1.0);
+                for _ in 0..ambient.passes {
+                    for (into, from, step) in [
+                        (b_fb, a_tex, (1.0 / size.0 as f32, 0.0)),
+                        (a_fb, b_tex, (0.0, 1.0 / size.1 as f32)),
+                    ] {
+                        gl.bind_framebuffer(glow::FRAMEBUFFER, Some(into));
+                        gl.bind_texture(glow::TEXTURE_2D, Some(from));
+                        gl.uniform_2_f32(locs.get("u_step"), step.0, step.1);
+                        gl.draw_arrays(glow::TRIANGLE_STRIP, 0, 4);
+                    }
+                }
+            }
+            // Stretched over the area, graded, over the Kawarp beneath.
+            gl.bind_framebuffer(glow::FRAMEBUFFER, painter.intermediate_fbo());
+            let viewport = info.viewport_in_pixels();
+            gl.viewport(
+                viewport.left_px,
+                viewport.from_bottom_px,
+                viewport.width_px,
+                viewport.height_px,
+            );
+            let clip = info.clip_rect_in_pixels();
+            gl.enable(glow::SCISSOR_TEST);
+            gl.scissor(
+                clip.left_px,
+                clip.from_bottom_px,
+                clip.width_px,
+                clip.height_px,
+            );
+            gl.enable(glow::BLEND);
+            gl.blend_func(glow::ONE, glow::ONE_MINUS_SRC_ALPHA);
+            let locs = &self
+                .ambient_programs
+                .as_ref()
+                .expect("checked above")
+                .grade_locs;
+            self.bind_quad(grade);
+            gl.bind_texture(glow::TEXTURE_2D, Some(a_tex));
+            gl.uniform_1_i32(locs.get("u_source"), 0);
+            gl.uniform_2_f32(locs.get("u_filter"), ambient.filter.0, ambient.filter.1);
+            gl.uniform_1_f32(locs.get("u_blend"), ambient.alpha.clamp(0.0, 1.0));
+            self.set_mask(locs, grade, None, 1.0, 1.0);
+            gl.draw_arrays(glow::TRIANGLE_STRIP, 0, 4);
+            gl.disable_vertex_attrib_array(0);
+            if self.vao.is_some() {
+                gl.bind_vertex_array(None);
+            }
+        }
+    }
+}
+
+/// The Canvas loop's frame `texture` over `rect`, cropped, blurred and
+/// graded as `ambient` says, over what is already painted there.
+pub fn canvas_ambient(
+    painter: &egui::Painter,
+    rect: Rect,
+    texture: egui::TextureId,
+    ambient: Ambient,
+) {
+    let gpu = gpu(painter.ctx());
+    let callback = egui_glow::CallbackFn::new(move |info, glow_painter| {
+        let Some(source) = glow_painter.texture(texture) else {
+            return;
+        };
+        let mut gpu = gpu.lock().expect("lyrics renderer");
+        if let Some(renderer) = gpu.renderer(glow_painter.gl()) {
+            renderer.draw_ambient(glow_painter, &info, source, ambient);
+        }
+    });
+    painter.add(egui::PaintCallback {
+        rect,
+        callback: Arc::new(callback),
+    });
 }
 
 /// One frame of the Kawarp background over `rect`.

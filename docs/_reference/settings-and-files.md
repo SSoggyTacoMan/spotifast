@@ -457,6 +457,7 @@ main fields are:
 | `lyrics_glow` | `true` | Soft glow around the sung word, letters and interlude dots |
 | `lyrics_distance_blur` | `true` | Fade lines away from the sung line |
 | `lyrics_canvas` | `true` | Use the song's Spotify Canvas in the Now Playing panel and in the song's half of full screen; asked of Spotify, or Spicy Lyrics' Canvas service when Spotify does not answer |
+| `lyrics_canvas_blur` | `100` | Canvas blur, 0 to 100 percent of the soft glow. At 100 the Canvas behind the lyrics is the warped glow; below it the video itself plays there with a real blur that much of the glow's, sharp at 0. Unused in low performance |
 | `cover_ambience` | `true` | The cover's colour glowing in from the left of the player bar |
 | `lyrics_background` | `dynamic` | Behind the lyrics views: `dynamic` (Kawarp), `artist`, `cover`, `colors` or `none` |
 | `lyrics_background_blur` | `0` | Veil over the `artist` and `cover` backgrounds, 0 to 40 |

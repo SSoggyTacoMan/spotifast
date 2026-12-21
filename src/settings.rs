@@ -800,6 +800,11 @@ pub struct Settings {
     /// hold their frame while the music is paused.
     #[serde(default = "default_true")]
     pub lyrics_pause_with_music: bool,
+    /// Spicy Lyrics Mobile's Canvas Blur, 0 to 100 percent of the soft
+    /// glow. At 100 the Canvas is the warped glow; below it the loop itself
+    /// plays behind the lyrics with a real blur that much of the glow's.
+    #[serde(default = "default_lyrics_canvas_blur")]
+    pub lyrics_canvas_blur: u32,
     /// Which set of lyrics defaults the file last took. Files from before
     /// the Spicy Lyrics Mobile renderer get its defaults once.
     #[serde(default)]
@@ -983,6 +988,7 @@ impl Default for Settings {
             lyrics_fps_cap_enabled: false,
             lyrics_fps_cap: default_lyrics_fps_cap(),
             lyrics_pause_with_music: true,
+            lyrics_canvas_blur: default_lyrics_canvas_blur(),
             lyrics_defaults: LYRICS_DEFAULTS,
             milkdrop_size: crate::milkdrop::DEFAULT_SIZE,
             proxy_mode: ProxyMode::System,
@@ -1015,6 +1021,10 @@ fn default_lyrics_line_spacing() -> u32 {
 
 fn default_lyrics_fps_cap() -> u32 {
     60
+}
+
+fn default_lyrics_canvas_blur() -> u32 {
+    100
 }
 
 fn default_true() -> bool {
@@ -1121,6 +1131,7 @@ impl Settings {
         self.lyrics_fps_cap_enabled = fresh.lyrics_fps_cap_enabled;
         self.lyrics_fps_cap = fresh.lyrics_fps_cap;
         self.lyrics_pause_with_music = fresh.lyrics_pause_with_music;
+        self.lyrics_canvas_blur = fresh.lyrics_canvas_blur;
         self.now_playing_background = fresh.now_playing_background;
         self.cover_ambience = fresh.cover_ambience;
         self.lyrics_defaults = LYRICS_DEFAULTS;
@@ -1921,6 +1932,20 @@ mod tests {
         changed.reset_lyrics_to_defaults();
         assert!(!changed.lyrics_fps_cap_enabled);
         assert_eq!(changed.lyrics_fps_cap, 60);
+    }
+
+    /// Canvas Blur starts at Spicy Lyrics Mobile's 100%, the soft glow,
+    /// survives saving lower, and reset brings it back.
+    #[test]
+    fn canvas_blur_defaults_to_the_glow() {
+        let older: Settings = serde_json::from_str(r#"{"lyrics_defaults": 3}"#).unwrap();
+        assert_eq!(older.lyrics_canvas_blur, 100);
+        let mut changed: Settings =
+            serde_json::from_str(r#"{"lyrics_defaults": 3, "lyrics_canvas_blur": 30}"#).unwrap();
+        let saved: Settings = serde_json::from_str(&changed.encode().unwrap()).unwrap();
+        assert_eq!(saved.lyrics_canvas_blur, 30);
+        changed.reset_lyrics_to_defaults();
+        assert_eq!(changed.lyrics_canvas_blur, 100);
     }
 
     /// Pause with the Music starts on, as in Spicy Lyrics Mobile, survives

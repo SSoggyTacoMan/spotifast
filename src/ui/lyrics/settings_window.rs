@@ -730,6 +730,28 @@ fn page(app: &mut App, ui: &mut egui::Ui, palette: &theme::Palette, category: Ca
                 ),
                 &mut s.lyrics_canvas,
             );
+            let mut canvas_blur = s.lyrics_canvas_blur.min(100);
+            if ui
+                .add_enabled_ui(s.lyrics_canvas && !s.lyrics_low_performance, |ui| {
+                    slider(
+                        ui,
+                        palette,
+                        &gettext(locale, "Canvas blur"),
+                        &gettext(
+                            locale,
+                            "How soft the Canvas is. Below 100% the video itself plays behind the lyrics.",
+                        ),
+                        &mut canvas_blur,
+                        0..=100,
+                        1.0,
+                        "%",
+                    )
+                })
+                .inner
+            {
+                s.lyrics_canvas_blur = canvas_blur;
+                changed = true;
+            }
             changed |= toggle(
                 ui,
                 palette,

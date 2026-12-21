@@ -105,6 +105,86 @@ fn audio_energy(app: &App, now: Option<&crate::app::NowPlaying>) -> Option<f32> 
     Some(energy_from_rms(rms))
 }
 
+/// The Canvas ambient below full Canvas Blur, as Spicy Lyrics Mobile's
+/// `CanvasBackdrop`: the buffer's width, its zoom at full blur, and the
+/// widest Gaussian one pass of the kernel reaches.
+const AMBIENT_WIDTH: f32 = 256.0;
+const AMBIENT_OVERSCAN: f32 = 1.3;
+const AMBIENT_MAX_SIGMA: f32 = 16.0;
+
+/// How far the glow softens, as a share of the page's width: the Kawase
+/// passes' Gaussian (each pass averages texels ±i and ±(i + 1), a variance of
+/// ((i + 1)² + i²) / 2) across the glow's 128 texels.
+fn glow_sigma() -> f32 {
+    let variance: f32 = (0..BLUR_PASSES)
+        .map(|i| {
+            let i = i as f32;
+            ((i + 1.0).powi(2) + i * i) / 2.0
+        })
+        .sum();
+    variance.sqrt() / 128.0
+}
+
+/// Canvas Blur (0 to 100) as a share of the glow. At 1 the warped glow
+/// shows; below it, the loop itself.
+fn canvas_share(blur: u32) -> f32 {
+    blur.min(100) as f32 / 100.0
+}
+
+/// How the loop is drawn behind the lyrics at `share` of the glow, over
+/// `rect`, from a frame `source` pixels big: covering the page from its
+/// middle, zoomed, blurred and saturated towards the glow as `share` grows,
+/// and at the page's brightness throughout, as Mobile grades it.
+fn ambient_plan(
+    share: f32,
+    rect: Rect,
+    source: [usize; 2],
+    filter: (f32, f32),
+    alpha: f32,
+) -> super::gpu::Ambient {
+    let share = share.clamp(0.0, 1.0);
+    let page = rect.width().max(1.0) / rect.height().max(1.0);
+    let frame = if source[1] == 0 {
+        9.0 / 16.0
+    } else {
+        source[0] as f32 / source[1] as f32
+    };
+    let (mut width, mut height) = if frame > page {
+        (page / frame, 1.0)
+    } else {
+        (1.0, frame / page)
+    };
+    let zoom = 1.0 + (AMBIENT_OVERSCAN - 1.0) * share;
+    width /= zoom;
+    height /= zoom;
+    let uv = Rect::from_center_size(egui::pos2(0.5, 0.5), egui::vec2(width, height));
+    let buffer = (
+        AMBIENT_WIDTH as i32,
+        ((AMBIENT_WIDTH / page).round() as i32).clamp(1, 1024),
+    );
+    // The page's Gaussian in buffer texels, split over enough passes that
+    // each stays within the kernel's reach: n passes of σ/√n make σ.
+    let sigma = glow_sigma() * share * AMBIENT_WIDTH;
+    let passes = if sigma < 0.5 {
+        0
+    } else {
+        ((sigma / AMBIENT_MAX_SIGMA).powi(2).ceil() as u32).max(1)
+    };
+    let per_pass = if passes == 0 {
+        0.0
+    } else {
+        sigma / (passes as f32).sqrt()
+    };
+    super::gpu::Ambient {
+        uv,
+        buffer,
+        sigma: per_pass,
+        passes,
+        filter: (1.0 + (filter.0 - 1.0) * share, filter.1),
+        alpha,
+    }
+}
+
 fn blur(image: &image::RgbaImage) -> egui::ColorImage {
     crate::canvas::blur_frame(image, BLUR_PASSES)
 }
@@ -147,6 +227,12 @@ struct VideoFrames {
 
 type Shared = Arc<Mutex<Backdrop>>;
 
+/// Whether the Canvas becomes Kawarp's warped glow: at full Canvas Blur.
+/// Below it the loop plays over Kawarp instead, from the cover's player.
+fn glow_canvas(app: &App) -> bool {
+    app.settings.lyrics_canvas && canvas_share(app.settings.lyrics_canvas_blur) >= 1.0
+}
+
 fn shared(ctx: &egui::Context) -> Shared {
     ctx.data_mut(|d| {
         d.get_temp_mut_or_insert_with(egui::Id::unique("lyrics-kawarp"), || {
@@ -187,7 +273,7 @@ impl Backdrop {
                 self.clear_video();
                 return;
             };
-            if !app.settings.lyrics_canvas {
+            if !glow_canvas(app) {
                 self.clear_video();
                 return;
             }
@@ -323,7 +409,7 @@ pub fn paint(app: &App, ui: &egui::Ui, rect: Rect, filter: (f32, f32)) -> bool {
     let track_id = now_playing.and_then(|now| now.id.as_deref());
     backdrop.want(&ctx, app, uri, track, track_id);
     backdrop.receive(&ctx, now);
-    if !app.settings.lyrics_canvas {
+    if !glow_canvas(app) {
         backdrop.clear_video();
         backdrop.canvas_pending = None;
         backdrop.canvas_track = None;
@@ -473,6 +559,17 @@ pub fn paint(app: &App, ui: &egui::Ui, rect: Rect, filter: (f32, f32)) -> bool {
     );
     let crossfading = backdrop.since.is_some();
     drop(backdrop);
+    // Below full Canvas Blur the loop itself plays over Kawarp's cover,
+    // really blurred; the cover's player gives its frames, or none in low
+    // performance and reduced motion.
+    let share = canvas_share(app.settings.lyrics_canvas_blur);
+    if app.settings.lyrics_canvas && share < 1.0 {
+        let painter = ui.painter().with_clip_rect(rect);
+        for (texture, alpha) in super::canvas_cover::backdrop_frames(app, ui) {
+            let plan = ambient_plan(share, rect, texture.resolution(), filter, alpha);
+            super::gpu::canvas_ambient(&painter, rect, texture.id(), plan);
+        }
+    }
     let fps_cap = super::frame::cap(&app.settings);
     let video = video_frame.is_some();
     match next_frame(crossfading || mixing, still, playing, hold, settling, video) {
@@ -548,6 +645,52 @@ mod tests {
             next_frame(false, true, true, false, false, false),
             Next::Rest
         );
+    }
+
+    #[test]
+    fn the_glow_softens_by_a_tenth_of_the_page() {
+        // Eight Kawase passes: a variance of 172 texels² across 128.
+        assert!((glow_sigma() - 172.0_f32.sqrt() / 128.0).abs() < 1e-6);
+        assert!((0.10..0.11).contains(&glow_sigma()));
+    }
+
+    #[test]
+    fn canvas_blur_below_full_plays_the_loop_itself() {
+        let page = Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1600.0, 900.0));
+        let portrait = [720, 1280];
+        // At 0% the loop is sharp, unzoomed, ungraded but for brightness,
+        // and covers the wide page from its middle.
+        let sharp = ambient_plan(0.0, page, portrait, (2.5, 0.65), 1.0);
+        assert_eq!(sharp.passes, 0);
+        assert_eq!(sharp.filter, (1.0, 0.65));
+        assert!((sharp.uv.width() - 1.0).abs() < 1e-5);
+        let shown = (720.0 / 1280.0) / (1600.0 / 900.0);
+        assert!((sharp.uv.height() - shown).abs() < 1e-5);
+        assert!((sharp.uv.center().y - 0.5).abs() < 1e-5);
+        assert_eq!(sharp.buffer, (256, 144));
+        // Towards 100% it softens, zooms and saturates like the glow, every
+        // pass within the kernel's reach.
+        let soft = ambient_plan(0.99, page, portrait, (2.5, 0.65), 0.5);
+        let total = soft.sigma * (soft.passes as f32).sqrt();
+        assert!((total - glow_sigma() * 0.99 * AMBIENT_WIDTH).abs() < 1e-3);
+        assert!(soft.sigma <= AMBIENT_MAX_SIGMA);
+        assert!(soft.passes >= 2);
+        assert!((soft.uv.width() - 1.0 / (1.0 + 0.3 * 0.99)).abs() < 1e-4);
+        assert!((soft.filter.0 - (1.0 + 1.5 * 0.99)).abs() < 1e-5);
+        assert_eq!(soft.alpha, 0.5);
+        // A tall page shows the loop's full height and crops its sides.
+        let tall = Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(400.0, 900.0));
+        let narrow = ambient_plan(0.0, tall, portrait, (2.5, 0.65), 1.0);
+        assert!((narrow.uv.height() - 1.0).abs() < 1e-5);
+        assert!(narrow.uv.width() < 1.0);
+    }
+
+    #[test]
+    fn canvas_blur_maps_its_percent_to_the_glow() {
+        assert_eq!(canvas_share(100), 1.0);
+        assert_eq!(canvas_share(250), 1.0);
+        assert_eq!(canvas_share(0), 0.0);
+        assert!((canvas_share(40) - 0.4).abs() < 1e-6);
     }
 
     #[test]

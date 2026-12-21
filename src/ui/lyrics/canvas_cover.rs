@@ -172,6 +172,13 @@ pub fn smoothstep(from: f32, to: f32, x: f32) -> f32 {
     t * t * (3.0 - 2.0 * t)
 }
 
+/// The loop's frames for the lyrics background below full Canvas Blur, as
+/// [`frames`] gives them: the same player the cover uses, so the loop is
+/// decoded once however many places show it.
+pub(super) fn backdrop_frames(app: &App, ui: &egui::Ui) -> Vec<(TextureHandle, f32)> {
+    frames(app, ui)
+}
+
 /// Moves the lookup and the loop along, and returns what to paint this
 /// frame: the held loop under the current one, each with its opacity.
 fn frames(app: &App, ui: &egui::Ui) -> Vec<(TextureHandle, f32)> {
