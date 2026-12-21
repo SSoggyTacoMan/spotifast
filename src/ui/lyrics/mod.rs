@@ -4537,6 +4537,11 @@ fn load_stats(
     } else {
         crate::lyrics::attribution_title(attribution, locale)
     };
+    // Capture the same popup a click on the visible stats line opens.
+    #[cfg(feature = "demo")]
+    if ui.is_rect_visible(response.rect) {
+        egui::Popup::open_id(ui.ctx(), id.with("card"));
+    }
     fastframe_ui::Menu::new()
         .id(id.with("card"))
         .close_on_click_outside(true)
