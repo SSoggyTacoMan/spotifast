@@ -545,7 +545,9 @@ Spotifast follows the system when it asks for less motion: **Animation
 effects** turned off in Windows, **Reduce motion** on macOS, or GNOME's
 **Animations** turned off. Its animations then show where they end at once:
 the player bar's colour changes without fading, lyrics jump to the sung line,
-and a new theme replaces the old one without the reveal. Spinners still turn.
+and a new theme replaces the old one without the reveal. The next song's cover
+in the Now Playing panel and in full screen crossfades briefly instead of
+sliding in. Spinners still turn.
 
 In **Settings > Appearance**, **Compact track list** puts each song on one
 line. In narrow lists, the added date follows the artist credits with a spaced
@@ -873,7 +875,10 @@ lyrics card underneath over Kawarp, with the line being sung about a quarter
 of the way down. The song's title opens its album and each artist opens their
 page; set **Album** to **Under the artists** in the lyrics settings to show
 the album's name as a link under them too. The cover has no controls of its
-own, since the player bar has them. The card's right-hand button opens the
+own, since the player bar has them. Double-click the cover, here or in full
+screen, to play or pause; with **Swipe the cover to skip** on (experimental,
+under Content in the lyrics settings), drag it sideways to skip to the next or
+previous song. The card's right-hand button opens the
 Lyrics view, its gear holds the lyrics settings, and the button between them,
 **Expand lyrics**, spreads the card over the whole panel with larger words and
 its buttons centred at the top; **Collapse lyrics** brings the song and Next up
