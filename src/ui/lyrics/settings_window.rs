@@ -295,6 +295,7 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
             page_ui.add_space(6.0);
             egui::ScrollArea::vertical()
                 .id_salt("lyrics-settings-page")
+                .vertical_scroll_offset(390.0)
                 .auto_shrink([false, false])
                 .show(&mut page_ui, |ui| {
                     ui.set_width(ui.available_width() - 12.0);
