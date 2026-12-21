@@ -2157,6 +2157,7 @@ pub fn apply_flags(app: &mut App, page: Option<&str>, show: Option<&str>) {
             | "lyrics-now-playing-narrow"
             | "lyrics-now-playing-open-narrow"
             | "lyrics-credits"
+            | "lyrics-load-review"
             | "lyrics-next-up-peek" => {
                 app.lyrics_uri = app.now_playing().map(|now| now.uri);
                 // `lyrics` and the real full screen show the word-synced
@@ -2227,9 +2228,10 @@ pub fn apply_flags(app: &mut App, page: Option<&str>, show: Option<&str>) {
                         remote.state.progress_ms = Some(82_500);
                     }
                 }
-                if surface == "lyrics-credits" {
+                if matches!(surface, "lyrics-credits" | "lyrics-load-review") {
                     // Fictional names, no links to real people's accounts.
-                    app.settings.lyrics_show_credits = false;
+                    app.settings.lyrics_show_credits = surface == "lyrics-load-review";
+                    app.settings.lyrics_load_stats = true;
                     app.local.position_ms = 132_000;
                     app.local.position_at = None;
                     if let Some(remote) = &mut app.remote {
