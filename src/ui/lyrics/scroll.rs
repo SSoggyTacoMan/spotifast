@@ -22,7 +22,6 @@ const MAX_GLIDE_FRAMES: f32 = 90.0;
 const GLIDE_EASE: Bezier = Bezier(0.4, 0.0, 0.0, 1.0);
 const SMOOTH_SETTLE: f32 = 0.25;
 const SMOOTH_SETTLE_SPEED: f32 = 0.05;
-const MAX_SPRING_STEP: f32 = 0.05;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Motion {
@@ -374,7 +373,9 @@ impl Manager {
             self.spring_last = y;
         }
         self.spring.set_goal(goal);
-        let position = self.spring.step(dt.min(MAX_SPRING_STEP));
+        // The stage already limits dt to one animation step. The analytic
+        // spring can consume that whole step even at the 15 FPS cap.
+        let position = self.spring.step(dt);
         let moved = (position - self.spring_last).abs();
         self.spring_last = position;
         if (position - goal).abs() < SMOOTH_SETTLE && moved < SMOOTH_SETTLE_SPEED {
@@ -564,6 +565,17 @@ impl Ripple {
 mod tests {
     use super::*;
     use crate::ui::lyrics::timeline::Word;
+
+    #[test]
+    fn smooth_scroll_advances_the_whole_capped_frame() {
+        let mut slow = Manager::default();
+        let mut fast = Manager::default();
+        let step = crate::ui::lyrics::frame::longest_step(Some(15));
+        let one = slow.spring_glide(0.0, 100.0, step);
+        let halfway = fast.spring_glide(0.0, 100.0, step / 2.0);
+        let two = fast.spring_glide(halfway, 100.0, step / 2.0);
+        assert!((one - two).abs() < 0.001);
+    }
 
     fn line(start: f64, end: f64, role: Role) -> TLine {
         TLine {

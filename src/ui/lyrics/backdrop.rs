@@ -177,7 +177,7 @@ fn ambient_plan(
     };
     super::gpu::Ambient {
         uv,
-        buffer,
+        buffer: (passes > 0).then_some(buffer),
         sigma: per_pass,
         passes,
         filter: (1.0 + (filter.0 - 1.0) * share, filter.1),
@@ -667,7 +667,7 @@ mod tests {
         let shown = (720.0 / 1280.0) / (1600.0 / 900.0);
         assert!((sharp.uv.height() - shown).abs() < 1e-5);
         assert!((sharp.uv.center().y - 0.5).abs() < 1e-5);
-        assert_eq!(sharp.buffer, (256, 144));
+        assert_eq!(sharp.buffer, None);
         // Towards 100% it softens, zooms and saturates like the glow, every
         // pass within the kernel's reach.
         let soft = ambient_plan(0.99, page, portrait, (2.5, 0.65), 0.5);
@@ -675,6 +675,7 @@ mod tests {
         assert!((total - glow_sigma() * 0.99 * AMBIENT_WIDTH).abs() < 1e-3);
         assert!(soft.sigma <= AMBIENT_MAX_SIGMA);
         assert!(soft.passes >= 2);
+        assert_eq!(soft.buffer, Some((256, 144)));
         assert!((soft.uv.width() - 1.0 / (1.0 + 0.3 * 0.99)).abs() < 1e-4);
         assert!((soft.filter.0 - (1.0 + 1.5 * 0.99)).abs() < 1e-5);
         assert_eq!(soft.alpha, 0.5);

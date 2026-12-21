@@ -610,11 +610,12 @@ void main() {
 /// grade, at `u_blend` opacity (premultiplied, as egui blends).
 const AMBIENT_GRADE_FS: &str = r"
 uniform sampler2D u_source;
+uniform vec4 u_rect;
 uniform vec2 u_filter; // CSS saturate, brightness
 uniform float u_blend;
 VIN vec2 v_uv;
 void main() {
-    vec3 color = TEX(u_source, v_uv).rgb;
+    vec3 color = TEX(u_source, mix(u_rect.xy, u_rect.zw, v_uv)).rgb;
     float gray = dot(color, vec3(0.213, 0.715, 0.072));
     color = clamp(mix(vec3(gray), color, u_filter.x), 0.0, 1.0) * u_filter.y;
     FRAG = vec4(color * u_blend, u_blend);
@@ -627,8 +628,8 @@ void main() {
 pub struct Ambient {
     /// The part of the frame shown, in the frame's uv (y down).
     pub uv: Rect,
-    /// The buffer the frame is drawn into and blurred in.
-    pub buffer: (i32, i32),
+    /// Sharp frames sample the original texture without a blur buffer.
+    pub buffer: Option<(i32, i32)>,
     /// The Gaussian of each pass, in buffer texels.
     pub sigma: f32,
     /// How many times the separable blur runs; each run's Gaussians add up.
@@ -1383,23 +1384,16 @@ impl Renderer {
         }
     }
 
-    /// Draws a Canvas frame into the ambient buffer, blurs it there and
-    /// lays it over the screen graded, as [`canvas_ambient`] asks.
-    fn draw_ambient(
+    fn blur_ambient(
         &mut self,
-        painter: &egui_glow::Painter,
-        info: &egui::PaintCallbackInfo,
         source: glow::Texture,
         ambient: Ambient,
-    ) {
+        size: (i32, i32),
+        blur: glow::Program,
+    ) -> Option<glow::Texture> {
         let gl = self.gl.clone();
-        let size = (ambient.buffer.0.max(1), ambient.buffer.1.max(1));
-        // SAFETY: as in `draw`.
+        // SAFETY: as in draw_ambient, the GL context is current.
         unsafe {
-            let Some(programs) = self.ambient_programs.as_ref() else {
-                return;
-            };
-            let (blur, grade) = (programs.blur, programs.grade);
             if self.ambient.as_ref().is_none_or(|(a, _)| a.size != size) {
                 let made = match (
                     Self::target(&gl, size, glow::LINEAR),
@@ -1414,7 +1408,7 @@ impl Renderer {
                         log::warn!(
                             "lyrics: the graphics card would not make a {size:?} Canvas buffer"
                         );
-                        return;
+                        return None;
                     }
                 };
                 if let Some((old_a, old_b)) = self.ambient.replace(made) {
@@ -1424,9 +1418,7 @@ impl Renderer {
                     }
                 }
             }
-            let Some((a, b)) = self.ambient.as_ref() else {
-                return;
-            };
+            let (a, b) = self.ambient.as_ref()?;
             let (a_fb, a_tex, b_fb, b_tex) = (a.framebuffer, a.texture, b.framebuffer, b.texture);
             gl.disable(glow::SCISSOR_TEST);
             gl.disable(glow::BLEND);
@@ -1449,7 +1441,7 @@ impl Renderer {
             );
             self.set_mask(&self.locs.blit, self.blit, None, 1.0, 1.0);
             gl.draw_arrays(glow::TRIANGLE_STRIP, 0, 4);
-            if ambient.passes > 0 {
+            {
                 let (offsets, weights, count) = kernel(ambient.sigma);
                 let locs = &self
                     .ambient_programs
@@ -1474,6 +1466,35 @@ impl Renderer {
                     }
                 }
             }
+            Some(a_tex)
+        }
+    }
+
+    /// Grade the original frame directly when no blur is needed. The blur
+    /// pass already applies the crop and flips the texture vertically.
+    fn draw_ambient(
+        &mut self,
+        painter: &egui_glow::Painter,
+        info: &egui::PaintCallbackInfo,
+        source: glow::Texture,
+        ambient: Ambient,
+    ) {
+        let Some(programs) = self.ambient_programs.as_ref() else {
+            return;
+        };
+        let (blur, grade) = (programs.blur, programs.grade);
+        let (texture, crop) = if let Some(size) = ambient.buffer {
+            let Some(texture) = self.blur_ambient(source, ambient, size, blur) else {
+                return;
+            };
+            (texture, [0.0, 0.0, 1.0, 1.0])
+        } else {
+            let uv = ambient.uv;
+            (source, [uv.left(), uv.bottom(), uv.right(), uv.top()])
+        };
+        let gl = &self.gl;
+        // SAFETY: as in `draw`.
+        unsafe {
             // Stretched over the area, graded, over the Kawarp beneath.
             gl.bind_framebuffer(glow::FRAMEBUFFER, painter.intermediate_fbo());
             let viewport = info.viewport_in_pixels();
@@ -1499,7 +1520,9 @@ impl Renderer {
                 .expect("checked above")
                 .grade_locs;
             self.bind_quad(grade);
-            gl.bind_texture(glow::TEXTURE_2D, Some(a_tex));
+            gl.active_texture(glow::TEXTURE0);
+            gl.bind_texture(glow::TEXTURE_2D, Some(texture));
+            gl.uniform_4_f32(locs.get("u_rect"), crop[0], crop[1], crop[2], crop[3]);
             gl.uniform_1_i32(locs.get("u_source"), 0);
             gl.uniform_2_f32(locs.get("u_filter"), ambient.filter.0, ambient.filter.1);
             gl.uniform_1_f32(locs.get("u_blend"), ambient.alpha.clamp(0.0, 1.0));
