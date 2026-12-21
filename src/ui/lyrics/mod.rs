@@ -21,6 +21,7 @@ mod backdrop;
 mod bloom;
 mod canvas_cover;
 mod clock;
+mod cover_change;
 pub(crate) mod glide;
 mod glyph;
 mod gpu;
@@ -35,6 +36,7 @@ mod stage;
 mod timeline;
 pub(crate) mod transport;
 
+pub(crate) use cover_change::CoverDirection;
 /// Shows the lyrics frame-time readout in a demo build, for performance work.
 #[cfg(feature = "demo")]
 pub fn enable_frame_hud() {
@@ -346,13 +348,23 @@ fn view_control(ui: &mut egui::Ui, icon: Icon, size: f32, tooltip: &str) -> egui
         radius - 0.5,
         egui::Stroke::new(1.0, Color32::from_white_alpha(41)),
     );
-    theme::paint_icon(
-        ui,
-        icon,
-        Rect::from_center_size(rect.center(), vec2(18.0, 18.0) * scale),
-        18.0 * scale,
-        Color32::WHITE,
-    );
+    let (turn, shift) = pill_nudge(ui, &response, icon);
+    if turn == 0.0 && shift == egui::Vec2::ZERO {
+        theme::paint_icon(
+            ui,
+            icon,
+            Rect::from_center_size(rect.center(), vec2(18.0, 18.0) * scale),
+            18.0 * scale,
+            Color32::WHITE,
+        );
+    } else {
+        icon.image(Color32::WHITE, 18.0 * scale)
+            .rotate(turn, vec2(0.5, 0.5))
+            .paint_at(
+                ui,
+                Rect::from_center_size(rect.center() + shift, vec2(18.0, 18.0) * scale),
+            );
+    }
     response
         .on_hover_text(tooltip)
         .on_hover_cursor(egui::CursorIcon::PointingHand)
@@ -768,7 +780,7 @@ fn song_block(
     let locale = app.locale;
     let art_side = side * (1.0 - stage);
     if art_side >= 1.0 {
-        now_playing_cover(app, ui, now, palette, locale, side, art_side);
+        now_playing_cover(app, ui, now, palette, side, art_side);
         return;
     }
     let header = ui.cursor().top();
@@ -1540,7 +1552,6 @@ fn now_playing_cover(
     ui: &mut egui::Ui,
     now: &crate::app::NowPlaying,
     palette: &theme::Palette,
-    locale: crate::i18n::Locale,
     art_w: f32,
     art_h: f32,
 ) {
@@ -1552,7 +1563,8 @@ fn now_playing_cover(
     // Spicy's cover gestures: drag sideways to skip, double-tap to play or
     // pause. While dragged the cover follows the pointer, cut off at its
     // place's sides.
-    let (cover, swipe, badge, badge_playing, _) = cover_gestures(app, ui, art, now.playing);
+    let (cover, swipe, badge, badge_playing, _) =
+        cover_gestures(app, ui, art, now.playing, &now.uri);
     let draw = if swipe == 0.0 {
         art
     } else {
@@ -1565,12 +1577,16 @@ fn now_playing_cover(
             pos2(art.right(), art.bottom() + art.height()),
         ));
     }
-    widgets::playing_cover(
+    cover_change::paint(
         ui,
         palette,
         app.backend.art(),
-        "now-playing-panel",
-        art_url,
+        cover_change::Cover {
+            key: "now-playing-panel",
+            track: &now.uri,
+            url: art_url,
+            direction: cover_change::direction(app.cover_skip, std::time::Instant::now()),
+        },
         draw,
         super::INNER_CARD_RADIUS,
     );
@@ -1582,10 +1598,7 @@ fn now_playing_cover(
     // already has them (ROADMAP owner decision 2026-12-19). Full screen keeps
     // Spicy's controls on its cover.
     let cover = cover.on_hover_cursor(egui::CursorIcon::PointingHand);
-    cover.on_hover_text(gettext(
-        locale,
-        "Drag sideways to skip, double-click to play or pause",
-    ));
+    cover.on_hover_text(cover_hint(app));
     ui.add_space(12.0);
     song_row(app, ui, now, palette);
 }
@@ -2800,10 +2813,51 @@ fn pill_control(ui: &mut egui::Ui, icon: Icon, tooltip: &str, on: bool) -> egui:
         );
     }
     let color = Color32::WHITE.lerp_to_gamma(Color32::BLACK, pressed);
-    theme::paint_icon(ui, icon, rect, 16.0 * scale, color);
+    let (turn, shift) = pill_nudge(ui, &response, icon);
+    let size = 16.0 * scale;
+    if turn == 0.0 && shift == egui::Vec2::ZERO {
+        theme::paint_icon(ui, icon, rect, size, color);
+    } else {
+        let glyph = Rect::from_center_size(rect.center() + shift, vec2(size, size));
+        icon.image(color, size)
+            .rotate(turn, vec2(0.5, 0.5))
+            .paint_at(ui, glyph);
+    }
     response
         .on_hover_text(tooltip)
         .on_hover_cursor(egui::CursorIcon::PointingHand)
+}
+
+/// Spicy's hover nudges for its view controls (`default.css`): the gear
+/// turns 45° and the swap arrows lean a point, over 0.3 s and 0.2 s on its
+/// ease-out. Returns the turn in radians and the shift in points. Reduced
+/// motion keeps the glyph still.
+fn pill_nudge(ui: &egui::Ui, response: &egui::Response, icon: Icon) -> (f32, egui::Vec2) {
+    if crate::motion::reduced(ui.ctx()) || !matches!(icon, Icon::Settings | Icon::ArrowLeftRight) {
+        return (0.0, egui::Vec2::ZERO);
+    }
+    let ease = |x: f32| PILL_PRESS_EASE.ease(x);
+    let hovered = response.hovered();
+    match icon {
+        Icon::Settings => {
+            let t = ui.ctx().animate_bool_with_time_and_easing(
+                response.id.with("nudge"),
+                hovered,
+                0.3,
+                ease,
+            );
+            (std::f32::consts::FRAC_PI_4 * t, egui::Vec2::ZERO)
+        }
+        _ => {
+            let t = ui.ctx().animate_bool_with_time_and_easing(
+                response.id.with("nudge"),
+                hovered,
+                0.2,
+                ease,
+            );
+            (0.0, vec2(t, 0.0))
+        }
+    }
 }
 
 /// The player's controls under the song: the progress bar and its times,
@@ -3636,11 +3690,10 @@ fn cover(app: &mut App, ui: &mut egui::Ui, rect: Rect, corner: f32, canvas: bool
     let art_url = now.art_url.clone().or(now.art_small.clone());
     let has_art = now.art_url.is_some() || now.art_small.is_some();
     let playing = now.playing;
-    let (response, swipe, badge, badge_playing, tapped) = cover_gestures(app, ui, rect, playing);
-    let response = response.on_hover_text(gettext(
-        app.locale,
-        "Drag sideways to skip, double-click to play or pause",
-    ));
+    let track = now.uri.clone();
+    let (response, swipe, badge, badge_playing, tapped) =
+        cover_gestures(app, ui, rect, playing, &track);
+    let response = response.on_hover_text(cover_hint(app));
     // While dragged, the cover follows the pointer but never shows past its
     // place's sides, as Spicy's does.
     let draw = if swipe == 0.0 {
@@ -3665,12 +3718,16 @@ fn cover(app: &mut App, ui: &mut egui::Ui, rect: Rect, corner: f32, canvas: bool
         }
         .as_shape(draw, radius),
     );
-    widgets::playing_cover(
+    cover_change::paint(
         ui,
         &theme::Palette::dark(),
         app.backend.art(),
-        "fullscreen-lyrics",
-        art_url.as_deref(),
+        cover_change::Cover {
+            key: "fullscreen-lyrics",
+            track: &track,
+            url: art_url.as_deref(),
+            direction: cover_change::direction(app.cover_skip, std::time::Instant::now()),
+        },
         draw,
         radius,
     );
@@ -3716,7 +3773,8 @@ fn cover_badge(ui: &egui::Ui, rect: Rect, draw: Rect, badge: f32, badge_playing:
 /// Spicy's cover gestures: drag the cover sideways and it follows the
 /// pointer; let go past a third of its width, or fling it, and the song
 /// skips that way, left for next and right for previous. A double tap
-/// plays or pauses. Returns the response, the drag offset, the badge's
+/// plays or pauses. A new `track` lets go of any drag, so its cover never
+/// comes in half swiped. Returns the response, the drag offset, the badge's
 /// strength and whether it shows play, and whether a double tap landed
 /// this frame.
 fn cover_gestures(
@@ -3724,15 +3782,40 @@ fn cover_gestures(
     ui: &egui::Ui,
     rect: Rect,
     playing: bool,
+    track: &str,
 ) -> (egui::Response, f32, f32, bool, bool) {
     let id = ui.scope_id().with("cover-gestures");
-    let label = gettext(
-        app.locale,
-        "Album cover: drag sideways to skip, double-click to play or pause",
-    );
-    let response = ui.interact(rect, id, Sense::click_and_drag());
+    // Swiping to skip is experimental and off unless chosen.
+    let swipes = app.settings.lyrics_cover_swipe;
+    let label = if swipes {
+        gettext(
+            app.locale,
+            "Album cover: drag sideways to skip, double-click to play or pause",
+        )
+    } else {
+        gettext(app.locale, "Album cover: double-click to play or pause")
+    };
+    let sense = if swipes {
+        Sense::click_and_drag()
+    } else {
+        Sense::click()
+    };
+    let response = ui.interact(rect, id, sense);
     response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, &label));
     let width = rect.width().max(1.0);
+    let changed = ui.ctx().data_mut(|data| {
+        let shown = data.get_temp_mut_or_default::<String>(id.with("track"));
+        let changed = *shown != *track;
+        if changed {
+            track.clone_into(shown);
+        }
+        changed
+    });
+    if changed {
+        ui.ctx()
+            .data_mut(|data| data.insert_temp(id.with("offset"), 0.0_f32));
+        ui.ctx().animate_value_with_time(id.with("swipe"), 0.0, 0.0);
+    }
     let mut offset = ui
         .ctx()
         .data(|data| data.get_temp::<f32>(id.with("offset")))
@@ -3794,6 +3877,18 @@ fn cover_gestures(
         .data(|data| data.get_temp::<bool>(id.with("badge-playing")))
         .unwrap_or(true);
     (response, swipe, badge, badge_playing, tapped)
+}
+
+/// The cover's tooltip: its gestures, with swiping only when it is on.
+fn cover_hint(app: &App) -> std::borrow::Cow<'static, str> {
+    if app.settings.lyrics_cover_swipe {
+        gettext(
+            app.locale,
+            "Drag sideways to skip, double-click to play or pause",
+        )
+    } else {
+        gettext(app.locale, "Double-click to play or pause")
+    }
 }
 
 /// The song's name (weight 900 on desktop; the heaviest here) at 0.95 and
@@ -4727,6 +4822,48 @@ fn cover_opens_immersive(app: &mut App, response: &egui::Response, art: bool, ca
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Spicy's gear turns 45° and the swap arrows lean a point under the
+    /// pointer; other glyphs stay put.
+    #[test]
+    fn view_controls_nudge_like_spicy() {
+        let ctx = egui::Context::default();
+        let mut last = (0.0, egui::Vec2::ZERO, 0.0);
+        for frame in 0..40 {
+            let mut output = ctx.run_ui(
+                egui::RawInput {
+                    time: Some(f64::from(frame) / 60.0),
+                    events: vec![egui::Event::PointerMoved(egui::pos2(20.0, 20.0))],
+                    ..Default::default()
+                },
+                |ui| {
+                    let mut gear = (0.0, egui::Vec2::ZERO);
+                    let mut swap = (0.0, egui::Vec2::ZERO);
+                    let mut other = (0.0, egui::Vec2::ZERO);
+                    for (icon, at, out) in [
+                        (Icon::Settings, 0.0, &mut gear),
+                        (Icon::ArrowLeftRight, 100.0, &mut swap),
+                        (Icon::X, 200.0, &mut other),
+                    ] {
+                        let response = ui.interact(
+                            Rect::from_min_size(pos2(at, 0.0), vec2(40.0, 40.0)),
+                            egui::Id::unique("nudge").with(at as i32),
+                            Sense::click(),
+                        );
+                        *out = pill_nudge(ui, &response, icon);
+                    }
+                    last = (gear.0, swap.1, other.0);
+                },
+            );
+            output.textures_delta.clear();
+        }
+        assert!(
+            (last.0 - std::f32::consts::FRAC_PI_4).abs() < 1e-3,
+            "{last:?}"
+        );
+        assert_eq!(last.1, egui::Vec2::ZERO, "the swap button is not hovered");
+        assert_eq!(last.2, 0.0);
+    }
 
     /// The Now Playing card takes Spicy's compact sizes: 6% of its width
     /// for the sides (12 to 28) and the words (29.6 to 44.8).
