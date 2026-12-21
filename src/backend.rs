@@ -1033,6 +1033,8 @@ pub enum Command {
 }
 
 pub struct LyricsRequest {
+    /// Cancel queued or suspended work when the source policy changes.
+    pub cancellation: futures_util::future::AbortRegistration,
     /// The track the answer is for, so a stale one is ignored.
     pub uri: String,
     pub query: crate::lyrics::Query,
@@ -5036,7 +5038,8 @@ impl Worker {
         let waker = self.waker.clone();
         let cache_dir = self.dirs.lyrics_cache_dir();
         let engine = self.engine.clone();
-        tokio::spawn(async move {
+        let cancellation = request.cancellation;
+        let lookup = async move {
             if request.reload {
                 let cache_dir = cache_dir.clone();
                 let query = request.query.clone();
@@ -5127,7 +5130,8 @@ impl Worker {
                 sources: request.sources,
             });
             waker.wake();
-        });
+        };
+        tokio::spawn(futures_util::future::Abortable::new(lookup, cancellation));
     }
 
     /// Loads cached playlist items. The UI compares the cached snapshot with
