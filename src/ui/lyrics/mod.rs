@@ -764,7 +764,7 @@ fn song_block(
     let locale = app.locale;
     let art_side = side * (1.0 - stage);
     if art_side >= 1.0 {
-        now_playing_cover(app, ui, now, palette, locale, side, art_side);
+        now_playing_cover(app, ui, now, palette, side, art_side);
         return;
     }
     let header = ui.cursor().top();
@@ -1536,7 +1536,6 @@ fn now_playing_cover(
     ui: &mut egui::Ui,
     now: &crate::app::NowPlaying,
     palette: &theme::Palette,
-    locale: crate::i18n::Locale,
     art_w: f32,
     art_h: f32,
 ) {
@@ -1583,10 +1582,7 @@ fn now_playing_cover(
     // already has them (ROADMAP owner decision 2026-12-19). Full screen keeps
     // Spicy's controls on its cover.
     let cover = cover.on_hover_cursor(egui::CursorIcon::PointingHand);
-    cover.on_hover_text(gettext(
-        locale,
-        "Drag sideways to skip, double-click to play or pause",
-    ));
+    cover.on_hover_text(cover_hint(app));
     ui.add_space(12.0);
     song_row(app, ui, now, palette);
 }
@@ -3640,10 +3636,7 @@ fn cover(app: &mut App, ui: &mut egui::Ui, rect: Rect, corner: f32, canvas: bool
     let track = now.uri.clone();
     let (response, swipe, badge, badge_playing, tapped) =
         cover_gestures(app, ui, rect, playing, &track);
-    let response = response.on_hover_text(gettext(
-        app.locale,
-        "Drag sideways to skip, double-click to play or pause",
-    ));
+    let response = response.on_hover_text(cover_hint(app));
     // While dragged, the cover follows the pointer but never shows past its
     // place's sides, as Spicy's does.
     let draw = if swipe == 0.0 {
@@ -3735,11 +3728,22 @@ fn cover_gestures(
     track: &str,
 ) -> (egui::Response, f32, f32, bool, bool) {
     let id = ui.scope_id().with("cover-gestures");
-    let label = gettext(
-        app.locale,
-        "Album cover: drag sideways to skip, double-click to play or pause",
-    );
-    let response = ui.interact(rect, id, Sense::click_and_drag());
+    // Swiping to skip is experimental and off unless chosen.
+    let swipes = app.settings.lyrics_cover_swipe;
+    let label = if swipes {
+        gettext(
+            app.locale,
+            "Album cover: drag sideways to skip, double-click to play or pause",
+        )
+    } else {
+        gettext(app.locale, "Album cover: double-click to play or pause")
+    };
+    let sense = if swipes {
+        Sense::click_and_drag()
+    } else {
+        Sense::click()
+    };
+    let response = ui.interact(rect, id, sense);
     response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, &label));
     let width = rect.width().max(1.0);
     let changed = ui.ctx().data_mut(|data| {
@@ -3816,6 +3820,18 @@ fn cover_gestures(
         .data(|data| data.get_temp::<bool>(id.with("badge-playing")))
         .unwrap_or(true);
     (response, swipe, badge, badge_playing, tapped)
+}
+
+/// The cover's tooltip: its gestures, with swiping only when it is on.
+fn cover_hint(app: &App) -> std::borrow::Cow<'static, str> {
+    if app.settings.lyrics_cover_swipe {
+        gettext(
+            app.locale,
+            "Drag sideways to skip, double-click to play or pause",
+        )
+    } else {
+        gettext(app.locale, "Double-click to play or pause")
+    }
 }
 
 /// The song's name (weight 900 on desktop; the heaviest here) at 0.95 and

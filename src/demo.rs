@@ -10221,6 +10221,64 @@ mod tests {
         (ctx, app, size)
     }
 
+    /// Swiping the Now Playing cover skips only with the experimental
+    /// setting on; off, a drag across it does nothing.
+    #[cfg(feature = "demo")]
+    #[test]
+    fn swiping_the_cover_skips_only_when_turned_on() {
+        let (ctx, mut app, size) = lyrics_panel_app("lyrics-cover-swipe");
+        let drag = |app: &mut App| {
+            let tree = accessible_frame_height(&ctx, app, vec![], size.y);
+            let cover = tree
+                .nodes
+                .iter()
+                .find(|(_, node)| {
+                    node.label()
+                        .is_some_and(|label| label.starts_with("Album cover"))
+                })
+                .and_then(|(_, node)| node.bounds())
+                .expect("the cover is named");
+            let from = egui::pos2(
+                ((cover.x0 + cover.x1) / 2.0) as f32,
+                ((cover.y0 + cover.y1) / 2.0) as f32,
+            );
+            app.cover_skip = None;
+            let press = |pressed: bool, pos: egui::Pos2| egui::Event::PointerButton {
+                pos,
+                button: egui::PointerButton::Primary,
+                pressed,
+                modifiers: egui::Modifiers::NONE,
+            };
+            // The frame applies the actions it emits; a skip shows as the
+            // cover's direction.
+            let frame = |app: &mut App, events: Vec<egui::Event>| {
+                view_frame_sized(&ctx, app, events, App::frame_ui, size);
+            };
+            frame(
+                app,
+                vec![egui::Event::PointerMoved(from), press(true, from)],
+            );
+            for step in 1..=10 {
+                frame(
+                    app,
+                    vec![egui::Event::PointerMoved(
+                        from - egui::vec2(20.0 * step as f32, 0.0),
+                    )],
+                );
+            }
+            frame(app, vec![press(false, from - egui::vec2(200.0, 0.0))]);
+            frame(app, vec![]);
+            app.cover_skip.map(|(direction, _)| direction)
+        };
+        assert_eq!(drag(&mut app), None, "off by default");
+        app.settings.lyrics_cover_swipe = true;
+        assert_eq!(
+            drag(&mut app),
+            Some(crate::ui::lyrics::CoverDirection::Forward)
+        );
+        app.backend.shutdown();
+    }
+
     /// The Now Playing panel's title links its album, as Spicy's NowBar
     /// does (ROADMAP 7.2), its artist line links the artist, and its lyrics
     /// card opens the Lyrics view.

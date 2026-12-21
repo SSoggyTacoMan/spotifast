@@ -875,7 +875,10 @@ lyrics card underneath over Kawarp, with the line being sung about a quarter
 of the way down. The song's title opens its album and each artist opens their
 page; set **Album** to **Under the artists** in the lyrics settings to show
 the album's name as a link under them too. The cover has no controls of its
-own, since the player bar has them. The card's first button opens the Lyrics view, and its gear holds the
+own, since the player bar has them. Double-click the cover, here or in full
+screen, to play or pause; with **Swipe the cover to skip** on (experimental,
+under Content in the lyrics settings), drag it sideways to skip to the next or
+previous song. The card's first button opens the Lyrics view, and its gear holds the
 lyrics settings. With
 **Spotify Canvas** on (the default), a track that has one plays its loop across
 the panel's top instead, fading into the backdrop under the song. **Next up**
