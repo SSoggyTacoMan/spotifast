@@ -608,7 +608,7 @@ async fn fetch_from(
     query: &Query,
 ) -> Result<Option<Lyrics>> {
     let cache_path = cache_dir.join(format!("{}.json", cache_key(query)));
-    if let Some(cached) = read_cache(&cache_path) {
+    if let Some(cached) = cached(&cache_path) {
         return Ok(cached);
     }
     let result = tokio::time::timeout(LOOKUP_TIMEOUT, lookup(http, api, query))
