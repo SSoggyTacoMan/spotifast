@@ -631,7 +631,14 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
         ui.data_mut(|data| {
             data.remove_temp::<bool>(egui::Id::unique("sidebar-fold-scroll-armed"));
             data.remove_temp::<f32>(egui::Id::unique("sidebar-fold-applied"));
+            data.remove_temp::<bool>(fold_user_scroll_id());
         });
+        let _ = note_fold_scroll_input(ui);
+        if !fold_residual_scroll(ui) {
+            ui.data_mut(|data| {
+                data.remove_temp::<bool>(fold_residual_scroll_id());
+            });
+        }
     }
 }
 
@@ -687,6 +694,18 @@ fn remember_view_offset(ui: &egui::Ui, salt: &str, offset: f32) {
 fn scroll_offset(ui: &egui::Ui, salt: &str) -> f32 {
     ui.data(|data| data.get_temp::<f32>(view_offset_id(salt)))
         .unwrap_or(0.0)
+}
+
+/// The offset this frame paints. Smooth scrolling can advance the stored
+/// offset after that paint, so the next fold must not capture the later value.
+fn painted_scroll_offset(ui: &egui::Ui, salt: &str, forced: Option<f32>) -> f32 {
+    if let Some(offset) = forced {
+        return offset;
+    }
+    let id = ui.make_persistent_id(egui::IdSalt::new(salt));
+    egui::scroll_area::State::load(ui.ctx(), id)
+        .map(|state| state.clamped_offset().y)
+        .unwrap_or_else(|| scroll_offset(ui, salt))
 }
 
 fn pending_scroll_id() -> egui::Id {
@@ -882,13 +901,22 @@ fn rail_contents(app: &mut App, ui: &mut egui::Ui) {
     let mut rail_scroll = egui::ScrollArea::vertical()
         .id_salt("sidebar-rail")
         .auto_shrink([false, false]);
+    if ignore_residual_scroll(ui) {
+        rail_scroll = rail_scroll.scroll_source(egui::scroll_area::ScrollSource {
+            mouse_wheel: false,
+            ..Default::default()
+        });
+    }
+    let mut forced = None;
     if let Some(scroll) = take_fold_scroll(ui) {
         let pages: Vec<_> = entries.iter().map(|entry| entry.page.clone()).collect();
         let pitch = rail_pitch(ui);
         let offset = destination_scroll_offset(&scroll, &pages, |index| index as f32 * pitch);
+        forced = Some(offset);
         rail_scroll = rail_scroll.vertical_scroll_offset(offset);
     }
-    let output = rail_scroll.show(ui, |ui| {
+    let painted = painted_scroll_offset(ui, "sidebar-rail", forced);
+    rail_scroll.show(ui, |ui| {
         for (index, entry) in entries.iter().enumerate() {
             let (row, _) =
                 ui.allocate_exact_size(vec2(ui.available_width(), 56.0), egui::Sense::hover());
@@ -938,7 +966,7 @@ fn rail_contents(app: &mut App, ui: &mut egui::Ui) {
             ui.add_space(2.0);
         }
     });
-    remember_view_offset(ui, "sidebar-rail", output.state.clamped_offset().y);
+    remember_view_offset(ui, "sidebar-rail", painted);
 }
 
 /// The library shelf the sidebar is showing, after search, sort and pins.
@@ -1025,8 +1053,17 @@ fn fold_contents(app: &mut App, ui: &mut egui::Ui, fold: f32, open_width: f32) {
     let mut fold_area = egui::ScrollArea::vertical()
         .id_salt("sidebar-fold")
         .auto_shrink([false, false]);
+    if ignore_residual_scroll(ui) {
+        // A wheel gesture that started before the fold keeps emitting smooth
+        // deltas. Those must not move this new scroll area or rewrite the anchor.
+        fold_area = fold_area.scroll_source(egui::scroll_area::ScrollSource {
+            mouse_wheel: false,
+            ..Default::default()
+        });
+    }
+    let user_scrolled = fold_user_scrolled(ui);
     if let Some(mut scroll) = fold_scroll(ui) {
-        if let Some(applied) = last_fold_offset(ui) {
+        if user_scrolled && let Some(applied) = last_fold_offset(ui) {
             let actual = scroll_offset(ui, "sidebar-fold");
             if (actual - applied).abs() > 1.0 {
                 scroll = anchor_from_fold_offset(actual, &items, fold, open_row, grid, pitch);
@@ -1118,6 +1155,19 @@ fn fold_contents(app: &mut App, ui: &mut egui::Ui, fold: f32, open_width: f32) {
         }
     });
     remember_view_offset(ui, "sidebar-fold", output.state.clamped_offset().y);
+    // The last fold frame can still receive a wheel event. Capture that offset
+    // now so settlement restores the scrolled place rather than the fold start.
+    if fold_user_scrolled(ui)
+        && let Some(applied) = last_fold_offset(ui)
+    {
+        let actual = output.state.clamped_offset().y;
+        if (actual - applied).abs() > 1.0 {
+            remember_fold_scroll(
+                ui,
+                anchor_from_fold_offset(actual, &items, fold, open_row, grid, pitch),
+            );
+        }
+    }
 }
 
 fn capture_rail_switch(ui: &egui::Ui, app: &mut App, open_width: f32) {
@@ -1130,7 +1180,67 @@ fn capture_rail_switch(ui: &egui::Ui, app: &mut App, open_width: f32) {
         let shelf = collect_library(app, current_library_filter(ui));
         let rail_entries = rail_entries(app);
         capture_fold_scroll(ui, app, &start, open_width, &shelf.entries, &rail_entries);
+        begin_fold_scroll(ui);
     }
+}
+
+fn fold_residual_scroll_id() -> egui::Id {
+    egui::Id::unique("sidebar-fold-residual-scroll")
+}
+
+fn fold_user_scroll_id() -> egui::Id {
+    egui::Id::unique("sidebar-fold-user-scroll")
+}
+
+fn begin_fold_scroll(ui: &egui::Ui) {
+    let residual =
+        ui.input(|input| input.is_scrolling() || input.smooth_scroll_delta.y.abs() > 0.0);
+    ui.data_mut(|data| {
+        data.insert_temp(fold_residual_scroll_id(), residual);
+        data.insert_temp(fold_user_scroll_id(), false);
+    });
+}
+
+fn fold_residual_scroll(ui: &egui::Ui) -> bool {
+    ui.data(|data| data.get_temp::<bool>(fold_residual_scroll_id()))
+        .unwrap_or(false)
+}
+
+fn fold_user_scrolled(ui: &egui::Ui) -> bool {
+    ui.data(|data| data.get_temp::<bool>(fold_user_scroll_id()))
+        .unwrap_or(false)
+}
+
+fn ignore_residual_scroll(ui: &egui::Ui) -> bool {
+    note_fold_scroll_input(ui)
+}
+
+/// Note wheel or drag input that belongs to this fold, and report whether a
+/// gesture from before the fold is still coasting.
+fn note_fold_scroll_input(ui: &egui::Ui) -> bool {
+    let fresh_wheel = ui.input(|input| {
+        input.events.iter().any(|event| {
+            matches!(
+                event,
+                egui::Event::MouseWheel { delta, .. } if delta.y != 0.0
+            )
+        })
+    });
+    let dragging = ui.input(|input| input.pointer.is_decidedly_dragging());
+    let mut residual = fold_residual_scroll(ui);
+    if fresh_wheel || dragging {
+        residual = false;
+        ui.data_mut(|data| {
+            data.insert_temp(fold_residual_scroll_id(), false);
+            data.insert_temp(fold_user_scroll_id(), true);
+        });
+    } else if residual
+        && !ui.input(|input| input.is_scrolling() || input.smooth_scroll_delta.y.abs() > 0.0)
+    {
+        residual = false;
+        ui.data_mut(|data| data.insert_temp(fold_residual_scroll_id(), false));
+    }
+    residual
 }
 
 fn last_fold_offset(ui: &egui::Ui) -> Option<f32> {
@@ -2447,6 +2557,13 @@ fn contents(app: &mut App, ui: &mut egui::Ui, grid_art: Option<Rect>) {
     let current_page = app.page().clone();
 
     let mut list_scroll = egui::ScrollArea::vertical().auto_shrink([false, false]);
+    if ignore_residual_scroll(ui) {
+        list_scroll = list_scroll.scroll_source(egui::scroll_area::ScrollSource {
+            mouse_wheel: false,
+            ..Default::default()
+        });
+    }
+    let mut forced = None;
     if let Some(scroll) = take_fold_scroll(ui) {
         let pages: Vec<_> = entries.iter().map(|entry| entry.page.clone()).collect();
         let grid = app
@@ -2461,9 +2578,11 @@ fn contents(app: &mut App, ui: &mut egui::Ui, grid_art: Option<Rect>) {
         let offset = destination_scroll_offset(&scroll, &pages, |index| {
             open_entry_top(index, row_height, grid)
         });
+        forced = Some(offset);
         list_scroll = list_scroll.vertical_scroll_offset(offset);
     }
-    let output = crate::autoscroll::show(
+    let painted = painted_scroll_offset(ui, "sidebar-list", forced);
+    crate::autoscroll::show(
         ui,
         "sidebar-list",
         list_scroll,
@@ -2809,7 +2928,7 @@ fn contents(app: &mut App, ui: &mut egui::Ui, grid_art: Option<Rect>) {
             }
         },
     );
-    remember_view_offset(ui, "sidebar-list", output.state.clamped_offset().y);
+    remember_view_offset(ui, "sidebar-list", painted);
 }
 
 const EXPANDED_ART_GAP: f32 = 10.0;
