@@ -464,7 +464,10 @@ impl CardTween {
     /// `dt` is this frame's length: a retarget counts the current frame,
     /// as egui's bool animation does, so the first frame already moves.
     fn step(&mut self, on: bool, now: f64, dt: f64, seconds: f32, ease: fn(f32) -> f32) -> f32 {
-        if self.to != on {
+        if seconds <= 0.0 {
+            // Landed for good: turning motion back on must not resume an old morph.
+            *self = Self::at_rest(on);
+        } else if self.to != on {
             *self = Self {
                 from: self.shown(now, seconds, ease),
                 to: on,
@@ -515,6 +518,17 @@ fn card_controls(compact: Rect, full: Rect, t: f32) -> [Rect; 3] {
             vec2(CARD_CONTROL, CARD_CONTROL),
         )
     })
+}
+
+/// Where the expanded card's words go: the whole panel, under the floating
+/// controls. A notice in their place starts below the controls, which would
+/// otherwise cover it.
+fn expanded_card_body(full: Rect, notice: bool) -> Rect {
+    let mut body = full;
+    if notice {
+        body.min.y += EXPANDED_CONTROLS_TOP + CARD_CONTROL;
+    }
+    body
 }
 
 /// Where the compact card's words go: under its header, the card's width.
@@ -597,7 +611,7 @@ fn lyrics_card(
         }
     }
     let body = if expanded {
-        full
+        expanded_card_body(full, shown_lyrics(app).is_err())
     } else {
         compact_card_body(compact)
     };
@@ -5229,6 +5243,24 @@ mod tests {
         }
         assert!(card_swap_ease(0.5) > 0.5);
         const { assert!(CARD_SWAP < CARD_MORPH) };
+    }
+
+    /// A morph cut short by reduced motion stays landed when motion returns.
+    #[test]
+    fn a_zero_length_morph_stays_at_rest() {
+        let mut tween = CardTween::at_rest(false);
+        tween.step(true, 0.0, 0.0, CARD_MORPH, card_morph_ease);
+        assert_eq!(tween.step(true, 0.1, 0.0, 0.0, card_morph_ease), 1.0);
+        assert_eq!(tween.step(true, 0.2, 0.0, CARD_MORPH, card_morph_ease), 1.0);
+    }
+
+    /// Loading and failure notices start under the expanded card's controls.
+    #[test]
+    fn an_expanded_notice_clears_the_controls() {
+        let full = Rect::from_min_size(pos2(0.0, 40.0), vec2(280.0, 600.0));
+        let controls = card_controls(full, full, 1.0);
+        assert!(expanded_card_body(full, true).top() >= controls[0].bottom());
+        assert_eq!(expanded_card_body(full, false), full);
     }
 
     /// Reversing mid-morph keeps the value on screen, instead of jumping to
