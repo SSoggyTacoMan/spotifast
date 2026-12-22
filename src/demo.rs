@@ -2711,19 +2711,33 @@ mod tests {
             }
         }
         let before = before.unwrap_or_else(|| panic!("scrolling never brought {name} upward"));
-        let open_top = playlist_top(&before, name);
-
         app.settings.sidebar_rail = true;
         time += 1.0 / 60.0;
         draw(&ctx, &mut app, time, Vec::new());
         time += 0.08;
         draw(&ctx, &mut app, time, Vec::new());
+        // The fold keeps the row crossing the top of the list. Rail rows are
+        // taller, so the rows under it move further down.
+        let anchor = match crate::ui::sidebar::fold_anchor(&ctx).expect("a fold anchor") {
+            Page::LikedSongs => "Liked Songs".to_owned(),
+            Page::Playlist(id) => match &app.library.playlists {
+                Loadable::Loaded(playlists) => playlists
+                    .iter()
+                    .find(|playlist| playlist.id == id)
+                    .expect("the anchored playlist")
+                    .name
+                    .clone(),
+                _ => panic!("the demo's playlists are loaded"),
+            },
+            other => panic!("unexpected anchor {other:?}"),
+        };
+        let open_top = playlist_top(&before, &anchor);
         time += 0.40;
         let rail = draw(&ctx, &mut app, time, Vec::new());
-        let rail_top = playlist_top(&rail, name);
+        let rail_top = playlist_top(&rail, &anchor);
         assert!(
             (rail_top - open_top).abs() < 36.0,
-            "folding should keep {name} near {open_top}, got {rail_top}"
+            "folding should keep {anchor} near {open_top}, got {rail_top}"
         );
 
         app.settings.sidebar_rail = false;
@@ -2731,10 +2745,10 @@ mod tests {
         draw(&ctx, &mut app, time, Vec::new());
         time += 0.40;
         let opened = draw(&ctx, &mut app, time, Vec::new());
-        let opened_top = playlist_top(&opened, name);
+        let opened_top = playlist_top(&opened, &anchor);
         assert!(
             (opened_top - open_top).abs() < 36.0,
-            "opening should restore {name} near {open_top}, got {opened_top}"
+            "opening should restore {anchor} near {open_top}, got {opened_top}"
         );
         app.backend.shutdown();
     }
