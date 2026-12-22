@@ -5963,6 +5963,16 @@ async fn handle(
     // Spotify does not always flag a restricted device beforehand (a Sonos
     // another app is steering, say), and then refuses its player commands.
     let retry = command_device(&request).map(|_| request.clone());
+    // The queue's album read names no album in its answer, so the session
+    // fallback needs the request that asked.
+    let album_queue = match &request {
+        ApiRequest::AlbumQueueTracks {
+            id,
+            offset,
+            request,
+        } => Some((id.clone(), *offset, *request)),
+        _ => None,
+    };
     // A playlist read the Web API turns away for a used-up allowance is
     // read over the streaming session instead, which spends none of it.
     let quota_retry = (matches!(
@@ -6466,6 +6476,28 @@ async fn handle(
     {
         log::debug!("Spotify route operation={operation:?} source=session after quota");
         return (response, Vec::new());
+    }
+    if let (
+        ApiResponse::AlbumQueueTracks {
+            result: Err(ApiError::QuotaExhausted),
+            ..
+        },
+        Some((id, offset, request)),
+    ) = (&response, album_queue)
+        && let Some(engine) = engine
+            .filter(|engine| same_account(&engine.session().username(), api.account().as_ref()))
+        && let Some(ApiResponse::AlbumTracks { result, offset, .. }) =
+            album_tracks_over_session(engine, Some((id, offset, 0))).await
+    {
+        log::debug!("Spotify route operation={operation:?} source=session after quota");
+        return (
+            ApiResponse::AlbumQueueTracks {
+                request,
+                offset,
+                result,
+            },
+            Vec::new(),
+        );
     }
     if let Some(request) = quota_retry
         && refused_for_quota(&response)
