@@ -958,7 +958,9 @@ can be blurred. With **Spotify Canvas** on (the default), the loop fills the
 top of the Now playing panel and the song's half of full screen instead, while
 the panel's card keeps its square cover. Canvas is asked of Spotify over the
 playback session and falls back to Spicy Lyrics' Canvas service; turn it off in
-the lyrics settings. **Cover ambience** glows the cover's colour in from the
+the lyrics settings. Behind the lyrics the Canvas is a soft glow at **Canvas
+blur** 100% (the default); below that the video itself plays there, blurred
+that much of the way to the glow, and at 0% it is sharp. **Cover ambience** glows the cover's colour in from the
 left of the player bar.
 
 The gear beside the words, in the Now playing card, the Lyrics view or full
@@ -968,7 +970,7 @@ their settings on the right: Spring or Bloom, size, line spacing, glow,
 distance blur, fade away previous lines, duet padding; smooth scrolling, early
 scroll, syllable merging and its pace, background vocal pop-out, original word
 motion, overlapping lines; the background and its image blur, the Now Playing
-panel's animated background, Spotify Canvas, Cover ambience, low performance
+panel's animated background, Spotify Canvas and its blur, Cover ambience, low performance
 mode; translations, the Now Playing panel's album line and credits; the
 lyrics sources in the order they are asked, each with its switch, a move up and
 down, and the sync types that count from it (the most finely timed answer

@@ -172,6 +172,13 @@ pub fn smoothstep(from: f32, to: f32, x: f32) -> f32 {
     t * t * (3.0 - 2.0 * t)
 }
 
+/// The loop's frames for the lyrics background below full Canvas Blur, as
+/// [`frames`] gives them: the same player the cover uses, so the loop is
+/// decoded once however many places show it.
+pub(super) fn backdrop_frames(app: &App, ui: &egui::Ui) -> Vec<(TextureHandle, f32)> {
+    frames(app, ui)
+}
+
 /// Moves the lookup and the loop along, and returns what to paint this
 /// frame: the held loop under the current one, each with its opacity.
 fn frames(app: &App, ui: &egui::Ui) -> Vec<(TextureHandle, f32)> {
@@ -276,9 +283,10 @@ fn frames(app: &App, ui: &egui::Ui) -> Vec<(TextureHandle, f32)> {
             }
         }
     }
+    let runs = super::frame::loop_runs(&app.settings, now_playing.playing);
     let mut newest = None;
     if let Some(stream) = &state.stream {
-        stream.set_playing(now_playing.playing);
+        stream.set_playing(runs);
         stream.touch();
         while let Some(frame) = stream.next_frame() {
             newest = Some(frame);
@@ -308,8 +316,12 @@ fn frames(app: &App, ui: &egui::Ui) -> Vec<(TextureHandle, f32)> {
     if alpha >= 1.0 {
         state.held = None;
     }
-    if alpha < 1.0 || now_playing.playing {
-        ctx.request_repaint_after(std::time::Duration::from_millis(FRAME_MS));
+    if alpha < 1.0 || runs {
+        super::frame::request(
+            &ctx,
+            super::frame::cap(&app.settings),
+            std::time::Duration::from_millis(FRAME_MS),
+        );
     }
     shown
 }

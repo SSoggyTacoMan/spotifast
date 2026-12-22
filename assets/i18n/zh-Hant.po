@@ -5298,3 +5298,35 @@ msgstr "Spotifast 從快取中用 {ms} 毫秒載入了這段歌詞。"
 #, rust-format
 msgid "Spotifast loaded these lyrics in {ms}ms. {source}."
 msgstr "Spotifast 用 {ms} 毫秒載入了這段歌詞。{source}。"
+
+#: src/ui/lyrics/settings_window.rs:739
+msgid "Canvas blur"
+msgstr "Canvas 模糊"
+
+#: src/ui/lyrics/settings_window.rs:742
+msgid ""
+"How soft the Canvas is. Below 100% the video itself plays behind the lyrics."
+msgstr "Canvas 的柔和程度。低於 100% 時，歌詞後方播放的是影片本身。"
+
+#: src/ui/lyrics/settings_window.rs:789
+msgid "Pause with the music"
+msgstr "隨音樂暫停"
+
+#: src/ui/lyrics/settings_window.rs:792
+msgid ""
+"The background and the Canvas hold their frame while the music is paused."
+msgstr "音樂暫停時，背景與 Canvas 停在目前的畫面。"
+
+#: src/ui/lyrics/settings_window.rs:799
+msgid "Limit frame rate"
+msgstr "限制影格速率"
+
+#: src/ui/lyrics/settings_window.rs:802
+msgid ""
+"Redraw the lyrics, background and scroll less often to save CPU, especially "
+"on high refresh rate displays."
+msgstr "降低歌詞、背景與捲動的重繪頻率以節省 CPU，在高更新率顯示器上尤其明顯。"
+
+#: src/ui/lyrics/settings_window.rs:815
+msgid "Frames per second while the limit is on."
+msgstr "開啟限制時每秒的影格數。"

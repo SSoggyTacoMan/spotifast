@@ -22,6 +22,7 @@ mod bloom;
 mod canvas_cover;
 mod clock;
 mod cover_change;
+mod frame;
 mod glass;
 pub(crate) mod glide;
 mod glyph;
@@ -61,7 +62,7 @@ pub fn open_settings_window(ctx: &egui::Context) {
 }
 
 /// Opens the lyrics settings window on `category` in this context.
-#[cfg(all(test, feature = "demo"))]
+#[cfg(test)]
 pub fn open_settings_window_on(ctx: &egui::Context, category: &str) {
     settings_window::open_on(ctx, category);
 }

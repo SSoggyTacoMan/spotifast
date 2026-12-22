@@ -828,6 +828,22 @@ pub struct Settings {
     /// Spicy's Volume Slider: a volume control in full screen's player.
     #[serde(default = "default_true")]
     pub lyrics_volume_slider: bool,
+    /// Spicy's Limit Frame Rate: the lyrics, Kawarp and the Canvas ask for
+    /// frames at most `lyrics_fps_cap` times a second.
+    #[serde(default)]
+    pub lyrics_fps_cap_enabled: bool,
+    /// Spicy's Frame Rate while the limit is on, 15 to 240.
+    #[serde(default = "default_lyrics_fps_cap")]
+    pub lyrics_fps_cap: u32,
+    /// Spicy Lyrics Mobile's Pause with the Music: Kawarp and the Canvas
+    /// hold their frame while the music is paused.
+    #[serde(default = "default_true")]
+    pub lyrics_pause_with_music: bool,
+    /// Spicy Lyrics Mobile's Canvas Blur, 0 to 100 percent of the soft
+    /// glow. At 100 the Canvas is the warped glow; below it the loop itself
+    /// plays behind the lyrics with a real blur that much of the glow's.
+    #[serde(default = "default_lyrics_canvas_blur")]
+    pub lyrics_canvas_blur: u32,
     /// Which set of lyrics defaults the file last took. Files from before
     /// the Spicy Lyrics Mobile renderer get its defaults once.
     #[serde(default)]
@@ -1013,6 +1029,10 @@ impl Default for Settings {
             lyrics_timeline_outside_cover: true,
             lyrics_view_controls_position: ViewControlsPosition::Top,
             lyrics_volume_slider: true,
+            lyrics_fps_cap_enabled: false,
+            lyrics_fps_cap: default_lyrics_fps_cap(),
+            lyrics_pause_with_music: true,
+            lyrics_canvas_blur: default_lyrics_canvas_blur(),
             lyrics_defaults: LYRICS_DEFAULTS,
             milkdrop_size: crate::milkdrop::DEFAULT_SIZE,
             proxy_mode: ProxyMode::System,
@@ -1040,6 +1060,14 @@ fn default_lyrics_font_size() -> u32 {
 }
 
 fn default_lyrics_line_spacing() -> u32 {
+    100
+}
+
+fn default_lyrics_fps_cap() -> u32 {
+    60
+}
+
+fn default_lyrics_canvas_blur() -> u32 {
     100
 }
 
@@ -1156,6 +1184,10 @@ impl Settings {
         self.lyrics_timeline_outside_cover = fresh.lyrics_timeline_outside_cover;
         self.lyrics_view_controls_position = fresh.lyrics_view_controls_position;
         self.lyrics_volume_slider = fresh.lyrics_volume_slider;
+        self.lyrics_fps_cap_enabled = fresh.lyrics_fps_cap_enabled;
+        self.lyrics_fps_cap = fresh.lyrics_fps_cap;
+        self.lyrics_pause_with_music = fresh.lyrics_pause_with_music;
+        self.lyrics_canvas_blur = fresh.lyrics_canvas_blur;
         self.now_playing_background = fresh.now_playing_background;
         self.cover_ambience = fresh.cover_ambience;
         self.lyrics_defaults = LYRICS_DEFAULTS;
@@ -1995,6 +2027,54 @@ mod tests {
             ViewControlsPosition::Top
         );
         assert!(changed.lyrics_volume_slider);
+    }
+
+    /// Limit Frame Rate starts off at 60, as in Spicy Lyrics, survives
+    /// saving, and reset turns it off again.
+    #[test]
+    fn the_lyrics_frame_rate_limit_defaults_to_spicy() {
+        let older: Settings = serde_json::from_str(r#"{"lyrics_defaults": 3}"#).unwrap();
+        assert!(!older.lyrics_fps_cap_enabled);
+        assert_eq!(older.lyrics_fps_cap, 60);
+        let mut changed: Settings = serde_json::from_str(
+            r#"{"lyrics_defaults": 3, "lyrics_fps_cap_enabled": true, "lyrics_fps_cap": 30}"#,
+        )
+        .unwrap();
+        let saved: Settings = serde_json::from_str(&changed.encode().unwrap()).unwrap();
+        assert!(saved.lyrics_fps_cap_enabled);
+        assert_eq!(saved.lyrics_fps_cap, 30);
+        changed.reset_lyrics_to_defaults();
+        assert!(!changed.lyrics_fps_cap_enabled);
+        assert_eq!(changed.lyrics_fps_cap, 60);
+    }
+
+    /// Canvas Blur starts at Spicy Lyrics Mobile's 100%, the soft glow,
+    /// survives saving lower, and reset brings it back.
+    #[test]
+    fn canvas_blur_defaults_to_the_glow() {
+        let older: Settings = serde_json::from_str(r#"{"lyrics_defaults": 3}"#).unwrap();
+        assert_eq!(older.lyrics_canvas_blur, 100);
+        let mut changed: Settings =
+            serde_json::from_str(r#"{"lyrics_defaults": 3, "lyrics_canvas_blur": 30}"#).unwrap();
+        let saved: Settings = serde_json::from_str(&changed.encode().unwrap()).unwrap();
+        assert_eq!(saved.lyrics_canvas_blur, 30);
+        changed.reset_lyrics_to_defaults();
+        assert_eq!(changed.lyrics_canvas_blur, 100);
+    }
+
+    /// Pause with the Music starts on, as in Spicy Lyrics Mobile, survives
+    /// saving off, and reset turns it back on.
+    #[test]
+    fn pause_with_the_music_defaults_to_spicy() {
+        let older: Settings = serde_json::from_str(r#"{"lyrics_defaults": 3}"#).unwrap();
+        assert!(older.lyrics_pause_with_music);
+        let mut changed: Settings =
+            serde_json::from_str(r#"{"lyrics_defaults": 3, "lyrics_pause_with_music": false}"#)
+                .unwrap();
+        let saved: Settings = serde_json::from_str(&changed.encode().unwrap()).unwrap();
+        assert!(!saved.lyrics_pause_with_music);
+        changed.reset_lyrics_to_defaults();
+        assert!(changed.lyrics_pause_with_music);
     }
 
     /// The old join-words switch becomes the matching merge mode, and files

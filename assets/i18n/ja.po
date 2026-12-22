@@ -5484,3 +5484,38 @@ msgstr "Spotifast はこの歌詞をキャッシュから {ms} ms で読み込�
 #, rust-format
 msgid "Spotifast loaded these lyrics in {ms}ms. {source}."
 msgstr "Spotifast はこの歌詞を {ms} ms で読み込みました。{source}。"
+
+#: src/ui/lyrics/settings_window.rs:739
+msgid "Canvas blur"
+msgstr "Canvas のぼかし"
+
+#: src/ui/lyrics/settings_window.rs:742
+msgid ""
+"How soft the Canvas is. Below 100% the video itself plays behind the lyrics."
+msgstr ""
+"Canvas のやわらかさ。100% 未満では動画そのものが歌詞の後ろで再生されます。"
+
+#: src/ui/lyrics/settings_window.rs:789
+msgid "Pause with the music"
+msgstr "音楽と一緒に一時停止"
+
+#: src/ui/lyrics/settings_window.rs:792
+msgid ""
+"The background and the Canvas hold their frame while the music is paused."
+msgstr "音楽が一時停止している間、背景と Canvas はそのフレームで止まります。"
+
+#: src/ui/lyrics/settings_window.rs:799
+msgid "Limit frame rate"
+msgstr "フレームレートを制限"
+
+#: src/ui/lyrics/settings_window.rs:802
+msgid ""
+"Redraw the lyrics, background and scroll less often to save CPU, especially "
+"on high refresh rate displays."
+msgstr ""
+"歌詞、背景、スクロールの再描画回数を減らして CPU を節約します。特に高リフレッ"
+"シュレートのディスプレイで効果があります。"
+
+#: src/ui/lyrics/settings_window.rs:815
+msgid "Frames per second while the limit is on."
+msgstr "制限がオンのときの 1 秒あたりのフレーム数。"

@@ -462,6 +462,7 @@ main fields are:
 | `lyrics_glow` | `true` | Soft glow around the sung word, letters and interlude dots |
 | `lyrics_distance_blur` | `true` | Fade lines away from the sung line |
 | `lyrics_canvas` | `true` | Use the song's Spotify Canvas in the Now Playing panel and in the song's half of full screen; asked of Spotify, or Spicy Lyrics' Canvas service when Spotify does not answer |
+| `lyrics_canvas_blur` | `100` | Canvas blur, 0 to 100 percent of the soft glow. At 100 the Canvas behind the lyrics is the warped glow; below it the video itself plays there with a real blur that much of the glow's, sharp at 0. Unused in low performance |
 | `cover_ambience` | `true` | The cover's colour glowing in from the left of the player bar |
 | `lyrics_background` | `dynamic` | Behind the lyrics views: `dynamic` (Kawarp), `artist`, `cover`, `colors` or `none` |
 | `lyrics_background_blur` | `0` | Veil over the `artist` and `cover` backgrounds, 0 to 40 |
@@ -476,6 +477,9 @@ main fields are:
 | `lyrics_now_playing_header` | `true` | Ignored; the Now Playing panel always shows the song above its lyrics card. Kept so older settings files load |
 | `lyrics_minimal_mode` | `false` | Fade away previous lines: keep the sung line and the lines ahead |
 | `lyrics_low_performance` | `false` | No blur, glow or background motion, and fewer frames, for slower machines |
+| `lyrics_pause_with_music` | `true` | Kawarp and the Canvas hold their frame while the music is paused, and ask for no frames until it plays again. Off, the paused background drifts at a tenth of its speed and the Canvas keeps looping |
+| `lyrics_fps_cap_enabled` | `false` | Limit frame rate: the lyrics, Kawarp background, scroll and Canvas ask for at most `lyrics_fps_cap` frames a second. Pointer and keyboard input still redraw at once |
+| `lyrics_fps_cap` | `60` | Frame rate while the limit is on, 15 to 240 |
 | `lyrics_syllable_merge` | `off` | Fill a split word as one: `off`, `full`, `steady` (only steadily sung words) or `held` (only words held long enough). Older files' `lyrics_join_words` is read as `full` or `off` |
 | `lyrics_syllable_pace` | `false` | A merged held word's letters keep each syllable's own pace |
 | `lyrics_original_word_motion` | `false` | Use Spicy Lyrics desktop's word motion instead of mobile's stronger motion |

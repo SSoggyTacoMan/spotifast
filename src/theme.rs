@@ -1121,14 +1121,19 @@ pub fn visualiser_frame(ctx: &egui::Context, rate: Option<u32>) {
         ctx.request_repaint();
         return;
     }
-    let interval = 1.0 / f64::from(rate);
-    let id = egui::Id::unique("visualiser-frame-due");
+    frame_on_beat(ctx, egui::Id::unique("visualiser-frame-due"), rate);
+}
+
+/// Requests frames at `rate` frames per second. Surfaces sharing the same
+/// `id` share a schedule, so their repaint requests fall on the same frames.
+pub fn frame_on_beat(ctx: &egui::Context, id: egui::Id, rate: u32) {
+    let interval = 1.0 / f64::from(rate.max(1));
     let now = ctx.input(|input| input.time);
     let pass = ctx.cumulative_pass_nr();
     let (mut due, seen) = ctx
         .data(|data| data.get_temp::<(f64, u64)>(id))
         .unwrap_or((now, u64::MAX));
-    // Count each pass once, however many visualisers it draws.
+    // Count each pass once, however many surfaces it draws.
     if seen != pass {
         due = next_beat(due, now, interval);
     }

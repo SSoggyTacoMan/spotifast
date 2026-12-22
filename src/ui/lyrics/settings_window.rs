@@ -83,7 +83,7 @@ pub fn demo_open(category: &str) {
 
 /// Opens the window on the category the demo calls `category`, for this
 /// context only, so tests running side by side do not race.
-#[cfg(all(test, feature = "demo"))]
+#[cfg(test)]
 pub fn open_on(ctx: &egui::Context, category: &str) {
     let index = match category {
         "motion" => 1,
@@ -766,6 +766,28 @@ fn page(app: &mut App, ui: &mut egui::Ui, palette: &theme::Palette, category: Ca
                 ),
                 &mut s.lyrics_canvas,
             );
+            let mut canvas_blur = s.lyrics_canvas_blur.min(100);
+            if ui
+                .add_enabled_ui(s.lyrics_canvas && !s.lyrics_low_performance, |ui| {
+                    slider(
+                        ui,
+                        palette,
+                        &gettext(locale, "Canvas blur"),
+                        &gettext(
+                            locale,
+                            "How soft the Canvas is. Below 100% the video itself plays behind the lyrics.",
+                        ),
+                        &mut canvas_blur,
+                        0..=100,
+                        1.0,
+                        "%",
+                    )
+                })
+                .inner
+            {
+                s.lyrics_canvas_blur = canvas_blur;
+                changed = true;
+            }
             changed |= toggle(
                 ui,
                 palette,
@@ -797,6 +819,47 @@ fn page(app: &mut App, ui: &mut egui::Ui, palette: &theme::Palette, category: Ca
                 ),
                 &mut s.lyrics_low_performance,
             );
+            changed |= toggle(
+                ui,
+                palette,
+                &gettext(locale, "Pause with the music"),
+                &gettext(
+                    locale,
+                    "The background and the Canvas hold their frame while the music is paused.",
+                ),
+                &mut s.lyrics_pause_with_music,
+            );
+            changed |= toggle(
+                ui,
+                palette,
+                &gettext(locale, "Limit frame rate"),
+                &gettext(
+                    locale,
+                    "Redraw the lyrics, background and scroll less often to save CPU, especially on high refresh rate displays.",
+                ),
+                &mut s.lyrics_fps_cap_enabled,
+            );
+            let mut fps = s
+                .lyrics_fps_cap
+                .clamp(super::frame::MIN_FPS_CAP, super::frame::MAX_FPS_CAP);
+            if ui
+                .add_enabled_ui(s.lyrics_fps_cap_enabled, |ui| {
+                    slider(
+                        ui,
+                        palette,
+                        &gettext(locale, "Frame rate"),
+                        &gettext(locale, "Frames per second while the limit is on."),
+                        &mut fps,
+                        super::frame::MIN_FPS_CAP..=super::frame::MAX_FPS_CAP,
+                        5.0,
+                        " FPS",
+                    )
+                })
+                .inner
+            {
+                s.lyrics_fps_cap = fps;
+                changed = true;
+            }
         }
         Category::Content => {
             subheading(ui, palette, &gettext(locale, "Lines"));
