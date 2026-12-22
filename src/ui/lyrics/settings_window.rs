@@ -227,11 +227,11 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
                 &mut query,
             );
             list.add_space(10.0);
+            let searching = !query.trim().is_empty();
             // Scrolls, so Reset stays reachable in the smallest window.
             egui::ScrollArea::vertical()
                 .id_salt("lyrics-settings-nav")
                 .show(&mut list, |list| {
-                    let searching = !query.trim().is_empty();
                     for (choice, icon, label) in [
                         (Category::Look, Icon::Sparkles, gettext(locale, "Look")),
                         (

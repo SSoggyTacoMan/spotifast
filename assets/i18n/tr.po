@@ -6,7 +6,7 @@ msgstr ""
 "Project-Id-Version: Spotifast\n"
 "Report-Msgid-Bugs-To: https://github.com/SSoggyTacoMan/spotifast/issues/new?"
 "template=translation.yml\n"
-"POT-Creation-Date: 2026-12-22 17:43+0100\n"
+"POT-Creation-Date: 2026-12-22 17:47+0100\n"
 "PO-Revision-Date: 2026-10-02 20:30+0300\n"
 "Last-Translator: Barış Berke Çetin <brsberkectn@gmail.com>\n"
 "Language-Team: Turkish\n"
@@ -28,14 +28,14 @@ msgstr "{name} duraklat"
 msgid "Play {name}"
 msgstr "{name} çal"
 
-#: src/ui/sidebar.rs:316 src/app.rs:5176 src/app.rs:31070
+#: src/ui/sidebar.rs:316 src/app.rs:5181 src/app.rs:31102
 #: src/ui/collection.rs:3327 src/ui/collection.rs:3556
 #: src/ui/search_dropdown.rs:371 src/ui/search_dropdown.rs:372
 msgid "Playlist"
 msgstr "Çalma listesi"
 
 #: src/ui/sidebar.rs:326 src/ui/sidebar.rs:848 src/ui/friends.rs:323
-#: src/ui/widgets.rs:1428 src/app.rs:5150 src/app.rs:31075
+#: src/ui/widgets.rs:1428 src/app.rs:5155 src/app.rs:31107
 #: src/ui/collection.rs:3549 src/ui/home.rs:93 src/ui/keys.rs:373
 #: src/ui/winamp/playlist.rs:658
 msgid "Liked Songs"
@@ -108,7 +108,7 @@ msgstr "Kitaplık genişliğini geri yükle"
 msgid "Expand library"
 msgstr "Kitaplığı genişlet"
 
-#: src/ui/sidebar.rs:2214 src/app.rs:11316 src/model.rs:811
+#: src/ui/sidebar.rs:2214 src/app.rs:11321 src/model.rs:811
 #: src/ui/search.rs:681
 msgid "Playlists"
 msgstr "Çalma listeleri"
@@ -157,7 +157,7 @@ msgstr "Izgara olarak göster"
 msgid "Search in Your Library"
 msgstr "Kitaplığında ara"
 
-#: src/ui/sidebar.rs:2469 src/ui/widgets.rs:1857 src/app.rs:5211
+#: src/ui/sidebar.rs:2469 src/ui/widgets.rs:1857 src/app.rs:5216
 #: src/ui/artist.rs:267 src/ui/artist.rs:461 src/ui/home.rs:830
 #: src/ui/library.rs:102 src/ui/search.rs:176 src/ui/search.rs:507
 #: src/ui/winamp/playlist.rs:751 src/ui/search_dropdown.rs:358
@@ -170,7 +170,7 @@ msgstr "Sanatçı"
 msgid "Podcast • {publisher}"
 msgstr "Podcast • {publisher}"
 
-#: src/ui/sidebar.rs:2610 src/app.rs:12702
+#: src/ui/sidebar.rs:2610 src/app.rs:12707
 msgid "Nothing here yet."
 msgstr "Burada henüz bir şey yok."
 
@@ -250,7 +250,7 @@ msgstr "Ana Sayfa"
 msgid "Nothing playing"
 msgstr "Hiçbir şey çalmıyor"
 
-#: src/ui/player_bar.rs:259 src/ui/lyrics/mod.rs:905 src/app.rs:13120
+#: src/ui/player_bar.rs:259 src/ui/lyrics/mod.rs:905 src/app.rs:13125
 msgid "Pick a song, album, or playlist"
 msgstr "Bir şarkı, albüm veya çalma listesi seçin"
 
@@ -259,7 +259,7 @@ msgstr "Bir şarkı, albüm veya çalma listesi seçin"
 msgid "Now playing"
 msgstr "Şu an çalıyor"
 
-#: src/ui/player_bar.rs:479 src/ui/player_bar.rs:492 src/app.rs:5144
+#: src/ui/player_bar.rs:479 src/ui/player_bar.rs:492 src/app.rs:5149
 msgid "DJ"
 msgstr "DJ"
 
@@ -287,7 +287,7 @@ msgid "Previous"
 msgstr "Önceki"
 
 #: src/ui/player_bar.rs:808 src/ui/widgets.rs:3603 src/ui/widgets.rs:3674
-#: src/ui/widgets.rs:3701 src/app.rs:17883 src/ui/collection.rs:1304
+#: src/ui/widgets.rs:3701 src/app.rs:17897 src/ui/collection.rs:1304
 msgid "Loading…"
 msgstr "Yükleniyor…"
 
@@ -776,7 +776,7 @@ msgid "Source"
 msgstr "Kaynak"
 
 #. Translators: shown on the Copy button for a moment after it copied.
-#: src/ui/lyrics/mod.rs:4991 src/ui/widgets.rs:4590 src/app.rs:15635
+#: src/ui/lyrics/mod.rs:4991 src/ui/widgets.rs:4590 src/app.rs:15640
 msgid "Copied"
 msgstr "Kopyalandı"
 
@@ -1147,7 +1147,7 @@ msgstr "Çıkış yılı"
 msgid "Show the year the song came out beside its artists."
 msgstr "Şarkının çıktığı yılı sanatçıların yanında gösterir."
 
-#: src/ui/lyrics/settings_window.rs:919 src/app.rs:5192 src/api/models.rs:324
+#: src/ui/lyrics/settings_window.rs:919 src/app.rs:5197 src/api/models.rs:324
 #: src/ui/artist.rs:378 src/ui/prerelease.rs:81 src/ui/search_dropdown.rs:364
 msgid "Album"
 msgstr "Albüm"
@@ -1597,7 +1597,7 @@ msgid_plural "{name} + {count} more"
 msgstr[0] "{name} + {count} tane daha"
 msgstr[1] "{name} + {count} tane daha"
 
-#: src/ui/widgets.rs:3714 src/app.rs:18165 src/app.rs:18182
+#: src/ui/widgets.rs:3714 src/app.rs:18179 src/app.rs:18196
 msgid "Network connection error. Check your connection."
 msgstr "Ağ bağlantısı hatası. Bağlantınızı kontrol edin."
 
@@ -1635,7 +1635,7 @@ msgstr "Yapıştır"
 msgid "Select all"
 msgstr "Tümünü seç"
 
-#: src/ui/widgets.rs:4203 src/app.rs:11351 src/app.rs:11400 src/ui/keys.rs:352
+#: src/ui/widgets.rs:4203 src/app.rs:11356 src/app.rs:11405 src/ui/keys.rs:352
 msgid "Search"
 msgstr "Ara"
 
@@ -1726,51 +1726,51 @@ msgstr "DJ'in sonraki seti henüz hazır değil"
 msgid "Switch to the DJ's next set"
 msgstr "DJ'in sonraki setine geç"
 
-#: src/app.rs:3830
+#: src/app.rs:3831
 msgid "Stored lyrics cleared"
 msgstr "Kaydedilen şarkı sözleri temizlendi"
 
-#: src/app.rs:3832
+#: src/app.rs:3833
 #, rust-format
 msgid "Couldn't clear stored lyrics: {error}"
 msgstr "Kaydedilen şarkı sözleri temizlenemedi: {error}"
 
 #. Translators: {size} includes its unit, such as 12.5 MB.
-#: src/app.rs:3843
+#: src/app.rs:3848
 #, rust-format
 msgid "Cleared {size} of audio"
 msgstr "{size} ses verisi temizlendi"
 
 #. Translators: Files in the audio cache that Spotifast did not put there, such as .DS_Store. They were not deleted.
-#: src/app.rs:3853
+#: src/app.rs:3858
 #, rust-format
 msgid "{count} unrecognized file was left in place."
 msgid_plural "{count} unrecognized files were left in place."
 msgstr[0] "Tanınmayan {count} dosya yerinde bırakıldı."
 msgstr[1] "Tanınmayan {count} dosya yerinde bırakıldı."
 
-#: src/app.rs:3866
+#: src/app.rs:3871
 msgid "Playback is reconnecting. Try again once it is ready."
 msgstr "Oynatma yeniden bağlanıyor. Hazır olduğunda tekrar deneyin."
 
-#: src/app.rs:3871
+#: src/app.rs:3876
 msgid "The audio cache folder is a symbolic link."
 msgstr "Ses önbelleği klasörü sembolik bir bağlantı."
 
 #. Translators: {error} describes a filesystem or playback error.
-#: src/app.rs:3878
+#: src/app.rs:3883
 #, rust-format
 msgid "Couldn't clear audio cache: {error}"
 msgstr "Ses önbelleği temizlenemedi: {error}"
 
 #. Translators: {name} is the name of a speaker or other playback device.
-#: src/app.rs:3944
+#: src/app.rs:3949
 #, rust-format
 msgid "{name} is ready"
 msgstr "{name} hazır"
 
 #. Translators: {error} is a sentence saying why the proxy password could not be stored.
-#: src/app.rs:3999
+#: src/app.rs:4004
 #, rust-format
 msgid ""
 "{error} The original settings file is kept intact; changed preferences are "
@@ -1780,22 +1780,22 @@ msgstr ""
 "kaydedilmedi."
 
 #. Translators: {version} is a version number such as 1.4.0.
-#: src/app.rs:4195
+#: src/app.rs:4200
 #, rust-format
 msgid "Spotifast {version} is available"
 msgstr "Spotifast {version} sürümü hazır"
 
-#: src/app.rs:4206
+#: src/app.rs:4211
 msgid "Spotifast is up to date"
 msgstr "Spotifast güncel"
 
 #. Translators: {error} is an error message.
-#: src/app.rs:4214
+#: src/app.rs:4219
 #, rust-format
 msgid "Couldn't check for updates: {error}"
 msgstr "Güncellemeler denetlenemedi: {error}"
 
-#: src/app.rs:4288
+#: src/app.rs:4293
 msgid ""
 "Soloist could not download its renewal. It will retry tomorrow; the current "
 "build is still installed."
@@ -1803,7 +1803,7 @@ msgstr ""
 "Soloist yeni sürümü indiremedi. Yarın tekrar deneyecek; mevcut sürüm hâlâ "
 "yüklü."
 
-#: src/app.rs:4289
+#: src/app.rs:4294
 msgid ""
 "Spotify's new Soloist build kept crashing on this computer, so Spotifast "
 "went back to the previous one."
@@ -1811,7 +1811,7 @@ msgstr ""
 "Spotify'ın yeni Soloist sürümü bu bilgisayarda sürekli çöktüğü için "
 "Spotifast önceki sürüme geri döndü."
 
-#: src/app.rs:4300
+#: src/app.rs:4305
 msgid ""
 "Soloist will use this key until Spotifast quits, but can't save it: no "
 "Secret portal backend answered. Enable one, such as GNOME Keyring or "
@@ -1821,7 +1821,7 @@ msgstr ""
 "Hiçbir Secret portal arka ucu yanıt vermedi. Anahtarı saklamak için GNOME "
 "Keyring veya KWallet gibi birini etkinleştirin."
 
-#: src/app.rs:4302
+#: src/app.rs:4307
 msgid ""
 "Soloist will use this key until Spotifast quits, but can't save it: the "
 "system credential store is unavailable. Unlock or enable it to keep the key."
@@ -1830,42 +1830,42 @@ msgstr ""
 "Sistemin kimlik bilgisi deposu kullanılamıyor. Anahtarı saklamak için depoyu "
 "açın veya etkinleştirin."
 
-#: src/app.rs:4585
+#: src/app.rs:4590
 #, rust-format
 msgid "Spotify connection: {error}"
 msgstr "Spotify bağlantısı: {error}"
 
-#: src/app.rs:4587
+#: src/app.rs:4592
 #, rust-format
 msgid "Local playback: {error}"
 msgstr "Yerel çalma: {error}"
 
-#: src/app.rs:4595
+#: src/app.rs:4600
 msgid "Opening your browser to connect Spotify"
 msgstr "Spotify'a bağlanmak için tarayıcınız açılıyor"
 
-#: src/app.rs:4597
+#: src/app.rs:4602
 msgid "Opening your browser to set up local playback"
 msgstr "Yerel çalmayı ayarlamak için tarayıcınız açılıyor"
 
-#: src/app.rs:4997
+#: src/app.rs:5002
 msgid "The DJ moved on before the set changed. Try again."
 msgstr "Set değişmeden önce DJ devam etti. Yeniden deneyin."
 
-#: src/app.rs:5030
+#: src/app.rs:5035
 msgid "Spotify audio disconnected. Reconnecting local playback"
 msgstr "Spotify ses bağlantısı kesildi. Yerel çalma yeniden bağlanıyor"
 
-#: src/app.rs:5158 src/app/radio.rs:191 src/ui/radio.rs:35 src/ui/radio.rs:77
+#: src/app.rs:5163 src/app/radio.rs:191 src/ui/radio.rs:35 src/ui/radio.rs:77
 msgid "Radio"
 msgstr "Radyo"
 
-#: src/app.rs:5230 src/ui/show.rs:189
+#: src/app.rs:5235 src/ui/show.rs:189
 msgid "Podcast"
 msgstr "Podcast"
 
 #. Translators: {count} is the number of visualizer presets added.
-#: src/app.rs:6205
+#: src/app.rs:6210
 #, rust-format
 msgid "Added {count} MilkDrop preset"
 msgid_plural "Added {count} MilkDrop presets"
@@ -1873,37 +1873,37 @@ msgstr[0] "{count} MilkDrop hazır ayarı eklendi"
 msgstr[1] "{count} MilkDrop hazır ayarı eklendi"
 
 #. Translators: {error} is an error message.
-#: src/app.rs:6226
+#: src/app.rs:6231
 #, rust-format
 msgid "Couldn't fetch presets: {error}"
 msgstr "Hazır ayarlar alınamadı: {error}"
 
-#: src/app.rs:6320
+#: src/app.rs:6325
 msgid "Downloading MilkDrop preset packs"
 msgstr "MilkDrop hazır ayar paketleri indiriliyor"
 
 #. Translators: {folder} is a folder path and {error} is an error message.
-#: src/app.rs:6523
+#: src/app.rs:6528
 #, rust-format
 msgid "Couldn't open {folder}: {error}"
 msgstr "{folder} açılamadı: {error}"
 
 #. Translators: {skin} is the name of a Winamp skin.
-#: src/app.rs:6815
+#: src/app.rs:6820
 #, rust-format
 msgid "Added {skin} skin"
 msgstr "{skin} kaplaması eklendi"
 
-#: src/app.rs:6919
+#: src/app.rs:6924
 msgid "Proxy applied. Restarting local playback."
 msgstr "Proxy uygulandı. Yerel çalma yeniden başlatılıyor."
 
-#: src/app.rs:6921
+#: src/app.rs:6926
 msgid "Proxy settings applied"
 msgstr "Proxy ayarları uygulandı"
 
 #. Translators: {error} is an error message.
-#: src/app.rs:6928
+#: src/app.rs:6933
 #, rust-format
 msgid ""
 "Proxy could not be applied: {error}. Previous connection settings are still "
@@ -1912,201 +1912,201 @@ msgstr ""
 "Proxy uygulanamadı: {error}. Önceki bağlantı ayarları kullanılmaya devam "
 "ediyor."
 
-#: src/app.rs:8705
+#: src/app.rs:8710
 msgid ""
 "Spotify hasn't confirmed your playlist changes yet. Try refreshing again."
 msgstr ""
 "Spotify çalma listesi değişikliklerinizi henüz onaylamadı. Tekrar yenilemeyi "
 "deneyin."
 
-#: src/app.rs:9220
+#: src/app.rs:9225
 msgid "Queue cleared"
 msgstr "Sıra temizlendi"
 
 #. Translators: Keep {date} unchanged. It is a date in YYYY-MM-DD form.
-#: src/app.rs:9250 src/app.rs:31060
+#: src/app.rs:9255 src/app.rs:31092
 #, rust-format
 msgid "Queue {date}"
 msgstr "Sıra {date}"
 
-#: src/app.rs:9916 src/ui/login.rs:185
+#: src/app.rs:9921 src/ui/login.rs:185
 msgid "Your Spotify sign-in expired. Please sign in again."
 msgstr "Spotify oturumunuzun süresi doldu. Lütfen yeniden giriş yapın."
 
 #. Translators: {error} is an error message.
-#: src/app.rs:9923
+#: src/app.rs:9928
 #, rust-format
 msgid "Couldn't load your profile: {error}"
 msgstr "Profiliniz yüklenemedi: {error}"
 
 #. Translators: {error} is an error message.
-#: src/app.rs:9987
+#: src/app.rs:9992
 #, rust-format
 msgid "Couldn't list devices: {error}"
 msgstr "Cihazlar listelenemedi: {error}"
 
 #. Translators: {error} is an error message.
-#: src/app.rs:10489
+#: src/app.rs:10494
 #, rust-format
 msgid "Couldn't load more playlists: {error}"
 msgstr "Daha fazla çalma listesi yüklenemedi: {error}"
 
 #. Translators: {name} is a playlist name.
-#: src/app.rs:10737
+#: src/app.rs:10742
 #, rust-format
 msgid "Created {name}"
 msgstr "{name} oluşturuldu"
 
 #. Translators: {error} is an error message.
-#: src/app.rs:10766
+#: src/app.rs:10771
 #, rust-format
 msgid "Couldn't create the playlist: {error}"
 msgstr "Çalma listesi oluşturulamadı: {error}"
 
-#: src/app.rs:10820
+#: src/app.rs:10825
 msgid "Playlist cover updated"
 msgstr "Çalma listesi kapağı güncellendi"
 
-#: src/app.rs:10829
+#: src/app.rs:10834
 msgid "Playlist updated"
 msgstr "Çalma listesi güncellendi"
 
 #. Translators: {error} is an error message.
-#: src/app.rs:10839 src/app.rs:11025
+#: src/app.rs:10844 src/app.rs:11030
 #, rust-format
 msgid "Couldn't update the playlist: {error}"
 msgstr "Çalma listesi güncellenemedi: {error}"
 
 #. Translators: {error} is an error message.
-#: src/app.rs:10981
+#: src/app.rs:10986
 #, rust-format
 msgid "Playlist change failed: {error}"
 msgstr "Çalma listesi değişikliği başarısız oldu: {error}"
 
-#: src/app.rs:11009
+#: src/app.rs:11014
 msgid "Added to Your Library"
 msgstr "Kitaplığına eklendi"
 
-#: src/app.rs:11011 src/app.rs:11220
+#: src/app.rs:11016 src/app.rs:11225
 msgid "Removed from Your Library"
 msgstr "Kitaplığından kaldırıldı"
 
-#: src/app.rs:11213
+#: src/app.rs:11218
 msgid "Added to Liked Songs"
 msgstr "Beğenilenler'e eklendi"
 
-#: src/app.rs:11215
+#: src/app.rs:11220
 msgid "Removed from Liked Songs"
 msgstr "Beğenilenler'den kaldırıldı"
 
-#: src/app.rs:11217
+#: src/app.rs:11222
 msgid "Following artist"
 msgstr "Sanatçı takip ediliyor"
 
-#: src/app.rs:11218
+#: src/app.rs:11223
 msgid "Unfollowed artist"
 msgstr "Sanatçı takipten çıkarıldı"
 
-#: src/app.rs:11219
+#: src/app.rs:11224
 msgid "Saved to Your Library"
 msgstr "Kitaplığına kaydedildi"
 
 #. Translators: {error} is an error message.
-#: src/app.rs:11234
+#: src/app.rs:11239
 #, rust-format
 msgid "Couldn't update your library: {error}"
 msgstr "Kitaplığınız güncellenemedi: {error}"
 
 #. Translators: {query} is the words someone searched for.
-#: src/app.rs:11286
+#: src/app.rs:11291
 #, rust-format
 msgid "Nothing on Spotify matches “{query}”"
 msgstr "Spotify'da “{query}” ile eşleşen bir şey yok"
 
 #. Translators: {query} is the words someone searched for; {error} is an error message.
-#: src/app.rs:11294
+#: src/app.rs:11299
 #, rust-format
 msgid "Couldn't search for “{query}”: {error}"
 msgstr "“{query}” aranamadı: {error}"
 
 #. Translators: {error} is an error message.
-#: src/app.rs:11639
+#: src/app.rs:11644
 #, rust-format
 msgid "Cannot open this song: {error}"
 msgstr "Bu şarkı açılamıyor: {error}"
 
-#: src/app.rs:11653
+#: src/app.rs:11658
 msgid "This episode's podcast is not on Spotify"
 msgstr "Bu bölümün podcast'i Spotify'da bulunmuyor"
 
 #. Translators: {error} is an error message.
-#: src/app.rs:11658
+#: src/app.rs:11663
 #, rust-format
 msgid "Cannot open this episode: {error}"
 msgstr "Bu bölüm açılamıyor: {error}"
 
 #. Translators: {error} is an error message.
-#: src/app.rs:11731
+#: src/app.rs:11736
 #, rust-format
 msgid "Couldn't switch device: {error}"
 msgstr "Cihaz değiştirilemedi: {error}"
 
 #. Translators: {error} is an error message.
-#: src/app.rs:11742 src/app.rs:11766
+#: src/app.rs:11747 src/app.rs:11771
 #, rust-format
 msgid "Couldn't add to queue: {error}"
 msgstr "Sıraya eklenemedi: {error}"
 
-#: src/app.rs:11950
+#: src/app.rs:11955
 msgid "This song's album is not on Spotify"
 msgstr "Bu şarkının albümü Spotify'da bulunmuyor"
 
-#: src/app.rs:11967
+#: src/app.rs:11972
 msgid "Spotifast cannot open this kind of Spotify link"
 msgstr "Spotifast bu tür bir Spotify bağlantısını açamaz"
 
-#: src/app.rs:12216
+#: src/app.rs:12221
 msgid "Nothing is playing. Pick something first"
 msgstr "Hiçbir şey çalmıyor. Önce bir şey seçin"
 
-#: src/app.rs:12667
+#: src/app.rs:12672
 msgid "Choose a device, or enable playback on this computer"
 msgstr "Bir cihaz seçin veya bu bilgisayarda çalmayı etkinleştirin"
 
-#: src/app.rs:12699 src/ui/collection.rs:1302
+#: src/app.rs:12704 src/ui/collection.rs:1302
 msgid "You're offline. Reconnect to load more songs."
 msgstr "Çevrimdışısınız. Daha fazla şarkı yüklemek için yeniden bağlanın."
 
-#: src/app.rs:13103 src/app.rs:13108
+#: src/app.rs:13108 src/app.rs:13113
 msgid "Pick something to play"
 msgstr "Çalmak için bir şey seçin"
 
 #. Translators: {name} is an album name.
-#: src/app.rs:13602
+#: src/app.rs:13607
 #, rust-format
 msgid "Loading {name} to queue…"
 msgstr "{name} sıraya ekleniyor…"
 
-#: src/app.rs:13621
+#: src/app.rs:13626
 msgid "Playback device changed. Add the album to queue again"
 msgstr "Çalma cihazı değişti. Albümü sıraya tekrar ekleyin"
 
-#: src/app.rs:13630 src/app.rs:13648 src/app.rs:13657
+#: src/app.rs:13635 src/app.rs:13653 src/app.rs:13662
 msgid "Couldn't load the album's songs in order. Try again"
 msgstr "Albümün şarkıları sırayla yüklenemedi. Yeniden deneyin"
 
 #. Translators: {name} is an album name and {error} is an error message.
-#: src/app.rs:13637
+#: src/app.rs:13642
 #, rust-format
 msgid "Couldn't add {name} to queue: {error}"
 msgstr "{name} sıraya eklenemedi: {error}"
 
-#: src/app.rs:13695
+#: src/app.rs:13700
 msgid "This album has no playable songs to queue"
 msgstr "Bu albümde sıraya eklenebilecek çalınabilir şarkı yok"
 
 #. Translators: {count} is a number of songs and {name} is an album name.
-#: src/app.rs:13704
+#: src/app.rs:13709
 #, rust-format
 msgid "{count} song from {name} added to queue"
 msgid_plural "{count} songs from {name} added to queue"
@@ -2114,7 +2114,7 @@ msgstr[0] "{count} şarkı ({name}) sıraya eklendi"
 msgstr[1] "{count} şarkı ({name}) sıraya eklendi"
 
 #. Translators: {count} is a number of songs.
-#: src/app.rs:13752
+#: src/app.rs:13757
 #, rust-format
 msgid "{count} song added to queue"
 msgid_plural "{count} songs added to queue"
@@ -2122,42 +2122,42 @@ msgstr[0] "{count} şarkı sıraya eklendi"
 msgstr[1] "{count} şarkı sıraya eklendi"
 
 #. Translators: {name} is a song, episode, album, or playlist name.
-#: src/app.rs:13792
+#: src/app.rs:13797
 #, rust-format
 msgid "{name} added to queue"
 msgstr "{name} sıraya eklendi"
 
-#: src/app.rs:14526
+#: src/app.rs:14531
 msgid "The clipboard has no Spotify song links"
 msgstr "Panoda Spotify şarkı bağlantısı yok"
 
 #. Translators: {count} is the number of pasted links that failed.
-#: src/app.rs:14607
+#: src/app.rs:14612
 #, rust-format
 msgid "{count} pasted link could not be added"
 msgid_plural "{count} pasted links could not be added"
 msgstr[0] "Yapıştırılan {count} bağlantı eklenemedi"
 msgstr[1] "Yapıştırılan {count} bağlantı eklenemedi"
 
-#: src/app.rs:15563
+#: src/app.rs:15568
 msgid "Spotify doesn't let apps remove a playlist description, so it was kept"
 msgstr ""
 "Spotify uygulamaların çalma listesi açıklamasını silmesine izin vermiyor, bu "
 "nedenle korundu"
 
-#: src/app.rs:15629 src/app.rs:15648
+#: src/app.rs:15634 src/app.rs:15653
 msgid "Link copied"
 msgstr "Bağlantı kopyalandı"
 
 #. Translators: {count} is a number of song links, always more than one.
-#: src/app.rs:15652
+#: src/app.rs:15657
 #, rust-format
 msgid "{count} link copied"
 msgid_plural "{count} links copied"
 msgstr[0] "{count} bağlantı kopyalandı"
 msgstr[1] "{count} bağlantı kopyalandı"
 
-#: src/app.rs:16031
+#: src/app.rs:16045
 msgid ""
 "Spotify doesn't let apps reorder your playlists, so this order is saved on "
 "this computer"
@@ -2165,88 +2165,88 @@ msgstr ""
 "Spotify uygulamaların çalma listelerinizi yeniden sıralamasına izin "
 "vermiyor, bu nedenle bu sıra bu bilgisayara kaydedildi"
 
-#: src/app.rs:16208
+#: src/app.rs:16222
 msgid "Restarting local playback"
 msgstr "Yerel çalma yeniden başlatılıyor"
 
-#: src/app.rs:16244
+#: src/app.rs:16258
 msgid "Local playback needs Spotify Premium"
 msgstr "Yerel çalma için Spotify Premium gerekir"
 
-#: src/app.rs:16303
+#: src/app.rs:16317
 msgid "Play history cleared"
 msgstr "Çalma geçmişi temizlendi"
 
 #. Translators: {size} is a size in megabytes, such as 12.5.
-#: src/app.rs:16322
+#: src/app.rs:16336
 #, rust-format
 msgid "Cleared {size} MB of artwork"
 msgstr "{size} MB albüm kapağı temizlendi"
 
 #. Translators: {error} is an error message.
-#: src/app.rs:16328
+#: src/app.rs:16342
 #, rust-format
 msgid "Couldn't clear artwork: {error}"
 msgstr "Albüm kapakları temizlenemedi: {error}"
 
 #. Translators: {name} is the name of a visualizer preset pack.
-#: src/app.rs:16630
+#: src/app.rs:16644
 #, rust-format
 msgid "Downloading {name} presets"
 msgstr "{name} hazır ayarları indiriliyor"
 
-#: src/app.rs:16727
+#: src/app.rs:16741
 msgid "The update is installed. Restart your computer to finish it."
 msgstr "Güncelleme yüklendi. Tamamlamak için bilgisayarınızı yeniden başlatın."
 
-#: src/app.rs:18037
+#: src/app.rs:18051
 msgid "Couldn't start playback"
 msgstr "Çalma başlatılamadı"
 
-#: src/app.rs:18038
+#: src/app.rs:18052
 msgid "Couldn't pause"
 msgstr "Duraklatılamadı"
 
-#: src/app.rs:18039
+#: src/app.rs:18053
 msgid "Couldn't skip"
 msgstr "Atlanamadı"
 
-#: src/app.rs:18040
+#: src/app.rs:18054
 msgid "Couldn't go back"
 msgstr "Geri gidilemedi"
 
-#: src/app.rs:18041
+#: src/app.rs:18055
 msgid "Couldn't seek"
 msgstr "Konum değiştirilemedi"
 
-#: src/app.rs:18042
+#: src/app.rs:18056
 msgid "Couldn't change the volume"
 msgstr "Ses düzeyi değiştirilemedi"
 
-#: src/app.rs:18043
+#: src/app.rs:18057
 msgid "Couldn't change shuffle"
 msgstr "Karışık çalma modu değiştirilemedi"
 
-#: src/app.rs:18044
+#: src/app.rs:18058
 msgid "Couldn't change repeat"
 msgstr "Tekrarlama modu değiştirilemedi"
 
-#: src/app.rs:18101
+#: src/app.rs:18115
 msgid ""
 "Spotify is rate limiting requests or having an outage; try again in a moment."
 msgstr ""
 "Spotify istekleri sınırlıyor veya bir kesinti yaşıyor. Biraz sonra yeniden "
 "deneyin."
 
-#: src/app.rs:18105
+#: src/app.rs:18119
 msgid "Choose a device from the devices menu first."
 msgstr "Önce cihazlar menüsünden bir cihaz seçin."
 
-#: src/app.rs:18149 src/ui/mod.rs:677
+#: src/app.rs:18163 src/ui/mod.rs:677
 msgid "Spotify won't let this computer play this song right now."
 msgstr "Spotify şu anda bu bilgisayarın bu şarkıyı çalmasına izin vermiyor."
 
-#: src/app.rs:18156
+#: src/app.rs:18170
 msgid ""
 "No audio output device was found. Connect or enable one, then press play "
 "again."
@@ -2254,20 +2254,20 @@ msgstr ""
 "Hiçbir ses çıkış cihazı bulunamadı. Bir cihaz bağlayın veya etkinleştirin, "
 "ardından tekrar çala basın."
 
-#: src/app.rs:18173
+#: src/app.rs:18187
 msgid ""
 "Spotify doesn't make this playlist's songs available to third-party apps."
 msgstr ""
 "Spotify bu çalma listesindeki şarkıları üçüncü taraf uygulamaların erişimine "
 "açmıyor."
 
-#: src/app.rs:18386
+#: src/app.rs:18400
 msgid "Spotify sign-in expired. Sign in again, then retry the cover upload."
 msgstr ""
 "Spotify oturumunuzun süresi doldu. Tekrar giriş yapın ve kapak yüklemeyi "
 "yeniden deneyin."
 
-#: src/app.rs:18391
+#: src/app.rs:18405
 msgid ""
 "Spotify refused this cover. Check that you own the playlist, then sign in "
 "again to grant image upload permission. If you use your own Client ID, "
@@ -2277,19 +2277,19 @@ msgstr ""
 "ve görsel yükleme izni vermek için yeniden giriş yapın. Kendi Client ID'nizi "
 "kullanıyorsanız Ayarlar'dan da yeniden yetkilendirin."
 
-#: src/app.rs:18395
+#: src/app.rs:18409
 msgid "Spotify rejected the image size. Choose a smaller image."
 msgstr "Spotify görsel boyutunu reddetti. Daha küçük bir görsel seçin."
 
 #. Translators: {error} is an error message.
-#: src/app.rs:18398
+#: src/app.rs:18412
 #, rust-format
 msgid "Couldn't upload the cover: {error}. Try again."
 msgstr "Kapak yüklenemedi: {error}. Yeniden deneyin."
 
 #. Translators: Keep {track} unchanged. It is the name of the song,
 #. playlist, album, or artist the radio is based on, not translated.
-#: src/app.rs:31080 src/app/radio.rs:38
+#: src/app.rs:31112 src/app/radio.rs:38
 #, rust-format
 msgid "{track} Radio"
 msgstr "{track} Radyosu"

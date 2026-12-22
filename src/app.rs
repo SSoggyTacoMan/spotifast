@@ -3826,13 +3826,18 @@ impl App {
                 continue;
             }
             match event {
-                Event::LyricsCacheCleared(result) => match result {
-                    Ok(_) => self.toast(gettext(self.locale, "Stored lyrics cleared")),
-                    Err(error) => self.toast_error(
-                        gettext(self.locale, "Couldn't clear stored lyrics: {error}")
-                            .replace("{error}", &error),
-                    ),
-                },
+                Event::LyricsCacheCleared(result) => {
+                    match result {
+                        Ok(_) => self.toast(gettext(self.locale, "Stored lyrics cleared")),
+                        Err(error) => self.toast_error(
+                            gettext(self.locale, "Couldn't clear stored lyrics: {error}")
+                                .replace("{error}", &error),
+                        ),
+                    }
+                    if matches!(self.lyrics, Loadable::NotLoaded) && self.lyrics_on_screen() {
+                        self.request_lyrics();
+                    }
+                }
                 Event::AudioCacheCleared(result) => {
                     self.clearing_audio_cache = false;
                     self.storage_usage.invalidate();
@@ -15924,7 +15929,16 @@ impl App {
             }
             Action::ReloadLyrics => self.reload_lyrics(),
             Action::ResetLyrics => self.reset_lyrics(),
-            Action::ClearLyricsCache => self.backend.send(Command::ClearLyricsCache),
+            Action::ClearLyricsCache => {
+                // A lookup still out could save its answer after the clear:
+                // stop it, and ask again once the files are gone.
+                if matches!(self.lyrics, Loadable::Loading) {
+                    self.cancel_lyrics_lookup();
+                    self.lyrics_retry_at = None;
+                    self.lyrics = Loadable::NotLoaded;
+                }
+                self.backend.send(Command::ClearLyricsCache);
+            }
             Action::ToggleDevicesPopup => {
                 self.show_devices = !self.show_devices;
                 if self.show_devices {
@@ -20807,6 +20821,24 @@ mod tests {
             app.toasts.last().unwrap().message,
             "Couldn't clear stored lyrics: denied"
         );
+        app.backend.shutdown();
+    }
+
+    /// Clearing stored lyrics stops a lookup that could save over the clear.
+    #[test]
+    fn clearing_stored_lyrics_cancels_the_pending_lookup() {
+        let mut app = headless_app();
+        let ctx = egui::Context::default();
+        app.local.track = Some(crate::player::LocalTrack {
+            uri: "spotify:track:a".into(),
+            ..Default::default()
+        });
+        app.local.playback = Playback::Playing;
+        app.request_lyrics();
+        let pending = app.lyrics_lookup.clone().expect("a lookup");
+        app.apply(Action::ClearLyricsCache, &ctx);
+        assert!(pending.is_aborted());
+        assert!(matches!(app.lyrics, Loadable::NotLoaded));
         app.backend.shutdown();
     }
 
