@@ -6,7 +6,7 @@ msgstr ""
 "Project-Id-Version: Spotifast\n"
 "Report-Msgid-Bugs-To: https://github.com/SSoggyTacoMan/spotifast/issues/new?"
 "template=translation.yml\n"
-"POT-Creation-Date: 2026-12-22 17:47+0100\n"
+"POT-Creation-Date: 2026-12-22 22:14+0100\n"
 "PO-Revision-Date: 2026-09-09 13:30+0000\n"
 "Last-Translator: Spotifast contributors\n"
 "Language-Team: Spanish\n"
@@ -352,7 +352,7 @@ msgid "Queue"
 msgstr "Cola"
 
 #: src/ui/player_bar.rs:1160 src/ui/lyrics/mod.rs:620 src/ui/lyrics/mod.rs:2889
-#: src/ui/settings.rs:186 src/ui/settings.rs:1760
+#: src/ui/settings.rs:190 src/ui/settings.rs:1764
 msgid "Lyrics"
 msgstr "Letra"
 
@@ -392,7 +392,7 @@ msgstr "Decodificado como"
 msgid "Output"
 msgstr "Salida"
 
-#: src/ui/player_bar.rs:1280 src/ui/settings.rs:1563 src/settings.rs:364
+#: src/ui/player_bar.rs:1280 src/ui/settings.rs:1567 src/settings.rs:364
 msgid "Off"
 msgstr "Desactivado"
 
@@ -509,7 +509,7 @@ msgstr ""
 msgid "Couldn't fetch the lyrics: {error}"
 msgstr "No se pudo obtener la letra: {error}"
 
-#: src/ui/lyrics/mod.rs:162 src/ui/settings.rs:481 src/ui/settings.rs:782
+#: src/ui/lyrics/mod.rs:162 src/ui/settings.rs:485 src/ui/settings.rs:786
 #: src/ui/soloist.rs:481 src/ui/soloist.rs:712 src/ui/soloist.rs:722
 #: src/ui/soloist.rs:766 src/ui/soloist.rs:774 src/ui/soloist.rs:1046
 msgid "Try again"
@@ -576,12 +576,12 @@ msgid "Lyrics view"
 msgstr "Vista de letra"
 
 #: src/ui/lyrics/mod.rs:765 src/ui/lyrics/settings_window.rs:523
-#: src/ui/settings.rs:1770
+#: src/ui/settings.rs:1774
 msgid "Lyrics size"
 msgstr "Tamaño de la letra"
 
 #: src/ui/lyrics/mod.rs:778 src/ui/lyrics/settings_window.rs:533
-#: src/ui/settings.rs:1895
+#: src/ui/settings.rs:1899
 msgid "Line spacing"
 msgstr "Interlineado"
 
@@ -838,12 +838,12 @@ msgstr "Fuentes"
 msgid "Advanced"
 msgstr "Avanzado"
 
-#: src/ui/lyrics/settings_window.rs:217 src/ui/settings.rs:516
+#: src/ui/lyrics/settings_window.rs:217 src/ui/settings.rs:520
 #: src/ui/keys.rs:405 src/ui/topbar.rs:663 src/ui/topbar.rs:723
 msgid "Settings"
 msgstr "Ajustes"
 
-#: src/ui/lyrics/settings_window.rs:226 src/ui/settings.rs:534
+#: src/ui/lyrics/settings_window.rs:226 src/ui/settings.rs:538
 msgid "Search settings"
 msgstr "Buscar en los ajustes"
 
@@ -867,16 +867,16 @@ msgstr "Ningún ajuste coincide con tu búsqueda."
 msgid "Text"
 msgstr "Texto"
 
-#: src/ui/lyrics/settings_window.rs:524 src/ui/settings.rs:1771
+#: src/ui/lyrics/settings_window.rs:524 src/ui/settings.rs:1775
 msgid "Relative size of lyrics text."
 msgstr "Tamaño relativo del texto de la letra."
 
-#: src/ui/lyrics/settings_window.rs:534 src/ui/settings.rs:1896
+#: src/ui/lyrics/settings_window.rs:534 src/ui/settings.rs:1900
 msgid "Gap between lines as a percentage of the default."
 msgstr "Espacio entre líneas como porcentaje del predeterminado."
 
 #: src/ui/lyrics/settings_window.rs:540 src/ui/lyrics/settings_window.rs:544
-#: src/ui/settings.rs:1763
+#: src/ui/settings.rs:1767
 msgid "Style"
 msgstr "Estilo"
 
@@ -884,16 +884,16 @@ msgstr "Estilo"
 msgid "Spring bounces each word; Bloom glows them in."
 msgstr "Spring hace rebotar cada palabra; Bloom las hace brillar."
 
-#: src/ui/lyrics/settings_window.rs:571 src/ui/settings.rs:1827
+#: src/ui/lyrics/settings_window.rs:571 src/ui/settings.rs:1831
 msgid "Glow"
 msgstr "Brillo"
 
-#: src/ui/lyrics/settings_window.rs:572 src/ui/settings.rs:1828
+#: src/ui/lyrics/settings_window.rs:572 src/ui/settings.rs:1832
 msgid "Soft light around sung words and interlude dots."
 msgstr ""
 "Luz suave alrededor de las palabras cantadas y los puntos de interludio."
 
-#: src/ui/lyrics/settings_window.rs:578 src/ui/settings.rs:1820
+#: src/ui/lyrics/settings_window.rs:578 src/ui/settings.rs:1824
 msgid "Distance blur"
 msgstr "Desenfoque por distancia"
 
@@ -901,7 +901,7 @@ msgstr "Desenfoque por distancia"
 msgid "Blur lines more the further they are from the sung one."
 msgstr "Desenfocar más las líneas cuanto más lejos estén de la que se canta."
 
-#: src/ui/lyrics/settings_window.rs:588 src/ui/settings.rs:1774
+#: src/ui/lyrics/settings_window.rs:588 src/ui/settings.rs:1778
 msgid "Fade away previous lines"
 msgstr "Desvanecer líneas anteriores"
 
@@ -914,11 +914,11 @@ msgstr "Las líneas cantadas se desvanecen en pantalla completa."
 msgid "Lines"
 msgstr "Líneas"
 
-#: src/ui/lyrics/settings_window.rs:596 src/ui/settings.rs:1795
+#: src/ui/lyrics/settings_window.rs:596 src/ui/settings.rs:1799
 msgid "Duet padding"
 msgstr "Sangría de dúo"
 
-#: src/ui/lyrics/settings_window.rs:597 src/ui/settings.rs:1796
+#: src/ui/lyrics/settings_window.rs:597 src/ui/settings.rs:1800
 msgid "Step duet lines in from the singer's side."
 msgstr "Escalonar las líneas de dúo desde el lado de quien canta."
 
@@ -935,7 +935,7 @@ msgstr ""
 msgid "Scrolling"
 msgstr "Desplazamiento"
 
-#: src/ui/lyrics/settings_window.rs:616 src/ui/settings.rs:1831
+#: src/ui/lyrics/settings_window.rs:616 src/ui/settings.rs:1835
 msgid "Smooth scrolling"
 msgstr "Desplazamiento suave"
 
@@ -953,11 +953,11 @@ msgstr ""
 "Muestra un botón para volver a la línea que suena cuando te desplazas fuera "
 "de ella."
 
-#: src/ui/lyrics/settings_window.rs:634 src/ui/settings.rs:1838
+#: src/ui/lyrics/settings_window.rs:634 src/ui/settings.rs:1842
 msgid "Early scroll"
 msgstr "Desplazamiento anticipado"
 
-#: src/ui/lyrics/settings_window.rs:635 src/ui/settings.rs:1839
+#: src/ui/lyrics/settings_window.rs:635 src/ui/settings.rs:1843
 msgid "Move to the next line before it starts sounding."
 msgstr "Pasar a la siguiente línea antes de que empiece a sonar."
 
@@ -965,7 +965,7 @@ msgstr "Pasar a la siguiente línea antes de que empiece a sonar."
 msgid "Words"
 msgstr "Palabras"
 
-#: src/ui/lyrics/settings_window.rs:648 src/ui/settings.rs:1781
+#: src/ui/lyrics/settings_window.rs:648 src/ui/settings.rs:1785
 msgid "Merge syllables"
 msgstr "Unir sílabas"
 
@@ -973,7 +973,7 @@ msgstr "Unir sílabas"
 msgid "Animate whole words instead of each syllable."
 msgstr "Animar palabras completas en lugar de cada sílaba."
 
-#: src/ui/lyrics/settings_window.rs:671 src/ui/settings.rs:1788
+#: src/ui/lyrics/settings_window.rs:671 src/ui/settings.rs:1792
 msgid "Syllable pace"
 msgstr "Ritmo de sílabas"
 
@@ -981,7 +981,7 @@ msgstr "Ritmo de sílabas"
 msgid "Stretch each syllable's motion over its own length."
 msgstr "Estirar el movimiento de cada sílaba a lo largo de su propia duración."
 
-#: src/ui/lyrics/settings_window.rs:681 src/ui/settings.rs:1813
+#: src/ui/lyrics/settings_window.rs:681 src/ui/settings.rs:1817
 msgid "Original word motion"
 msgstr "Movimiento de palabras original"
 
@@ -989,7 +989,7 @@ msgstr "Movimiento de palabras original"
 msgid "Spicy's original, gentler word lift."
 msgstr "La elevación de palabras original y más suave de Spicy."
 
-#: src/ui/lyrics/settings_window.rs:688 src/ui/settings.rs:1806
+#: src/ui/lyrics/settings_window.rs:688 src/ui/settings.rs:1810
 msgid "Background vocal pop-out"
 msgstr "Resaltar voces de fondo"
 
@@ -997,7 +997,7 @@ msgstr "Resaltar voces de fondo"
 msgid "Background vocals rise as they are sung."
 msgstr "Las voces de fondo se elevan mientras se cantan."
 
-#: src/ui/lyrics/settings_window.rs:696 src/ui/settings.rs:1799
+#: src/ui/lyrics/settings_window.rs:696 src/ui/settings.rs:1803
 msgid "Keep overlapping lines"
 msgstr "Mantener líneas superpuestas"
 
@@ -1039,7 +1039,7 @@ msgstr "Mostrar el fondo de la letra detrás del panel Sonando ahora."
 msgid "Canvas and cover"
 msgstr "Canvas y portada"
 
-#: src/ui/lyrics/settings_window.rs:767 src/ui/settings.rs:1899
+#: src/ui/lyrics/settings_window.rs:767 src/ui/settings.rs:1903
 msgid "Spotify Canvas"
 msgstr "Spotify Canvas"
 
@@ -1061,11 +1061,11 @@ msgstr ""
 "Lo suave que se ve el Canvas. Por debajo del 100 % el propio vídeo se "
 "reproduce detrás de la letra."
 
-#: src/ui/lyrics/settings_window.rs:799 src/ui/settings.rs:1906
+#: src/ui/lyrics/settings_window.rs:799 src/ui/settings.rs:1910
 msgid "MilkDrop backdrop"
 msgstr "Fondo de MilkDrop"
 
-#: src/ui/lyrics/settings_window.rs:802 src/ui/settings.rs:1909
+#: src/ui/lyrics/settings_window.rs:802 src/ui/settings.rs:1913
 msgid ""
 "Show MilkDrop instead of the Spicy background behind full-screen lyrics."
 msgstr ""
@@ -1086,11 +1086,11 @@ msgstr ""
 msgid "Performance"
 msgstr "Rendimiento"
 
-#: src/ui/lyrics/settings_window.rs:820 src/ui/settings.rs:1874
+#: src/ui/lyrics/settings_window.rs:820 src/ui/settings.rs:1878
 msgid "Low performance"
 msgstr "Bajo rendimiento"
 
-#: src/ui/lyrics/settings_window.rs:823 src/ui/settings.rs:1877
+#: src/ui/lyrics/settings_window.rs:823 src/ui/settings.rs:1881
 msgid "No blur, glow or background motion, for slower machines."
 msgstr ""
 "Sin desenfoque, brillo ni movimiento de fondo, para equipos más lentos."
@@ -1119,8 +1119,8 @@ msgstr ""
 "para ahorrar CPU, sobre todo en pantallas de alta frecuencia de "
 "actualización."
 
-#: src/ui/lyrics/settings_window.rs:855 src/ui/settings.rs:1410
-#: src/ui/settings.rs:2603
+#: src/ui/lyrics/settings_window.rs:855 src/ui/settings.rs:1414
+#: src/ui/settings.rs:2607
 msgid "Frame rate"
 msgstr "Cuadros por segundo"
 
@@ -1128,11 +1128,11 @@ msgstr "Cuadros por segundo"
 msgid "Frames per second while the limit is on."
 msgstr "Cuadros por segundo mientras el límite está activado."
 
-#: src/ui/lyrics/settings_window.rs:874 src/ui/settings.rs:1849
+#: src/ui/lyrics/settings_window.rs:874 src/ui/settings.rs:1853
 msgid "Translations"
 msgstr "Traducciones"
 
-#: src/ui/lyrics/settings_window.rs:877 src/ui/settings.rs:1852
+#: src/ui/lyrics/settings_window.rs:877 src/ui/settings.rs:1856
 msgid "Show translations and romanisations under the words."
 msgstr "Mostrar traducciones y romanizaciones bajo las palabras."
 
@@ -1196,19 +1196,19 @@ msgstr ""
 "siguiente o anterior, en Reproduciendo y en pantalla completa."
 
 #: src/ui/lyrics/settings_window.rs:965 src/ui/lyrics/settings_window.rs:969
-#: src/ui/settings.rs:1856
+#: src/ui/settings.rs:1860
 msgid "Credits"
 msgstr "Créditos"
 
-#: src/ui/lyrics/settings_window.rs:970 src/ui/settings.rs:1857
+#: src/ui/lyrics/settings_window.rs:970 src/ui/settings.rs:1861
 msgid "Show the lyrics source and credits at the end."
 msgstr "Mostrar la fuente de la letra y los créditos al final."
 
-#: src/ui/lyrics/settings_window.rs:977 src/ui/settings.rs:1860
+#: src/ui/lyrics/settings_window.rs:977 src/ui/settings.rs:1864
 msgid "Refined credits"
 msgstr "Créditos discretos"
 
-#: src/ui/lyrics/settings_window.rs:980 src/ui/settings.rs:1863
+#: src/ui/lyrics/settings_window.rs:980 src/ui/settings.rs:1867
 msgid ""
 "Show the credits as quiet type close under the last line, dim until the song "
 "is sung."
@@ -1216,11 +1216,11 @@ msgstr ""
 "Mostrar los créditos en texto discreto justo debajo de la última línea, "
 "atenuados hasta que se cante la canción."
 
-#: src/ui/lyrics/settings_window.rs:987 src/ui/settings.rs:1867
+#: src/ui/lyrics/settings_window.rs:987 src/ui/settings.rs:1871
 msgid "Credits follow the last singer"
 msgstr "Los créditos siguen al último cantante"
 
-#: src/ui/lyrics/settings_window.rs:990 src/ui/settings.rs:1870
+#: src/ui/lyrics/settings_window.rs:990 src/ui/settings.rs:1874
 msgid "Place the credits on the side of the last duet line."
 msgstr "Colocar los créditos en el lado de la última línea del dúo."
 
@@ -1245,11 +1245,11 @@ msgstr ""
 "la sincronización más precisa. En caso de empate, gana la fuente situada más "
 "arriba."
 
-#: src/ui/lyrics/settings_window.rs:1034 src/ui/settings.rs:1881
+#: src/ui/lyrics/settings_window.rs:1034 src/ui/settings.rs:1885
 msgid "Timing offset"
 msgstr "Desfase de sincronización"
 
-#: src/ui/lyrics/settings_window.rs:1037 src/ui/settings.rs:1884
+#: src/ui/lyrics/settings_window.rs:1037 src/ui/settings.rs:1888
 msgid "Shift lyrics timing earlier or later to match audio."
 msgstr "Adelantar o retrasar la letra para que coincida con el audio."
 
@@ -1285,7 +1285,7 @@ msgstr ""
 msgid "Auto"
 msgstr "Automático"
 
-#: src/ui/lyrics/settings_window.rs:1141 src/ui/settings.rs:1842
+#: src/ui/lyrics/settings_window.rs:1141 src/ui/settings.rs:1846
 msgid "Seek fade compensation"
 msgstr "Compensación de fundido al buscar"
 
@@ -1299,7 +1299,7 @@ msgstr ""
 msgid "Window"
 msgstr "Ventana"
 
-#: src/ui/lyrics/settings_window.rs:1152 src/ui/settings.rs:1888
+#: src/ui/lyrics/settings_window.rs:1152 src/ui/settings.rs:1892
 msgid "In-window full screen"
 msgstr "Pantalla completa en la ventana"
 
@@ -1710,7 +1710,7 @@ msgstr "Descargando Soloist de Spotify…"
 msgid "Verifying Soloist…"
 msgstr "Verificando Soloist…"
 
-#: src/app.rs:2608 src/ui/settings.rs:478 src/ui/settings.rs:768
+#: src/app.rs:2608 src/ui/settings.rs:482 src/ui/settings.rs:772
 #: src/ui/login.rs:273
 msgid "Connecting to Spotify…"
 msgstr "Conectando con Spotify…"
@@ -2316,7 +2316,7 @@ msgid "Preset name"
 msgstr "Nombre del preajuste"
 
 #. Translators: a search keyword for saving equalizer presets.
-#: src/ui/settings.rs:101 src/ui/settings.rs:2766
+#: src/ui/settings.rs:101 src/ui/settings.rs:2770
 msgid "Save preset"
 msgstr "Guardar preajuste"
 
@@ -2326,7 +2326,7 @@ msgstr "Guardar preajuste"
 msgid "Delete “{name}”"
 msgstr "Eliminar “{name}”"
 
-#: src/ui/settings.rs:445
+#: src/ui/settings.rs:449
 msgid ""
 "Play the local files your playlists list from a folder on this computer."
 msgstr ""
@@ -2334,7 +2334,7 @@ msgstr ""
 "computadora."
 
 #. Translators: {count} is a number of songs, {folder} a folder on this computer.
-#: src/ui/settings.rs:454
+#: src/ui/settings.rs:458
 #, rust-format
 msgid "{count} song in {folder}"
 msgid_plural "{count} songs in {folder}"
@@ -2342,52 +2342,52 @@ msgstr[0] "{count} canción en {folder}"
 msgstr[1] "{count} canciones en {folder}"
 
 #. Translators: {folder} is a folder on this computer.
-#: src/ui/settings.rs:461
+#: src/ui/settings.rs:465
 #, rust-format
 msgid "Looking for songs in {folder}…"
 msgstr "Buscando canciones en {folder}…"
 
-#: src/ui/settings.rs:472
+#: src/ui/settings.rs:476
 msgid "Connected"
 msgstr "Conectado"
 
-#: src/ui/settings.rs:474 src/ui/settings.rs:763
+#: src/ui/settings.rs:478 src/ui/settings.rs:767
 msgid "Finish authorizing in your browser."
 msgstr "Termina la autorización en tu navegador."
 
-#: src/ui/settings.rs:479
+#: src/ui/settings.rs:483
 msgid "Waiting for network…"
 msgstr "Esperando la red…"
 
-#: src/ui/settings.rs:480 src/ui/settings.rs:745
+#: src/ui/settings.rs:484 src/ui/settings.rs:749
 msgid "Authorize"
 msgstr "Autorizar"
 
-#: src/ui/settings.rs:550
+#: src/ui/settings.rs:554
 msgid "Spotify Soloist"
 msgstr "Spotify Soloist"
 
-#: src/ui/settings.rs:555
+#: src/ui/settings.rs:559
 msgid "Playback lossless setup key download updates"
 msgstr "Reproducción sin pérdida configuración clave descarga actualizaciones"
 
-#: src/ui/settings.rs:570
+#: src/ui/settings.rs:574
 msgid "Open folder"
 msgstr "Abrir carpeta"
 
-#: src/ui/settings.rs:582 src/ui/topbar.rs:584
+#: src/ui/settings.rs:586 src/ui/topbar.rs:584
 msgid "Account"
 msgstr "Cuenta"
 
-#: src/ui/settings.rs:583 src/ui/topbar.rs:681
+#: src/ui/settings.rs:587 src/ui/topbar.rs:681
 msgid "Sign out"
 msgstr "Cerrar sesión"
 
-#: src/ui/settings.rs:586
+#: src/ui/settings.rs:590
 msgid "Spotify registration"
 msgstr "Registro en Spotify"
 
-#: src/ui/settings.rs:590
+#: src/ui/settings.rs:594
 msgid ""
 "You're still on the shared sign-in Spotifast used before, which Spotify can "
 "stop accepting at any time. Register Spotifast to keep listening."
@@ -2396,211 +2396,211 @@ msgstr ""
 "Spotify puede dejar de aceptarlo en cualquier momento. Registra Spotifast "
 "para seguir escuchando."
 
-#: src/ui/settings.rs:595
+#: src/ui/settings.rs:599
 msgid "Spotifast connects with the Client ID you registered with Spotify."
 msgstr "Spotifast se conecta con el Client ID que registraste en Spotify."
 
-#: src/ui/settings.rs:600 src/ui/dialogs.rs:54 src/ui/login.rs:469
+#: src/ui/settings.rs:604 src/ui/dialogs.rs:54 src/ui/login.rs:469
 #: src/ui/mod.rs:652
 msgid "Register Spotifast"
 msgstr "Registrar Spotifast"
 
-#: src/ui/settings.rs:603
+#: src/ui/settings.rs:607
 msgid "It takes about two minutes in Spotify's developer dashboard."
 msgstr "Lleva unos dos minutos en el panel de desarrolladores de Spotify."
 
-#: src/ui/settings.rs:608
+#: src/ui/settings.rs:612
 msgid "Spotifast registered"
 msgstr "Spotifast registrado"
 
-#: src/ui/settings.rs:612
+#: src/ui/settings.rs:616
 msgid ""
 "Supported requests use your Client ID. Other requests use the shared sign-in."
 msgstr ""
 "Las solicitudes compatibles usan tu Client ID. Las demás usan el inicio de "
 "sesión compartido."
 
-#: src/ui/settings.rs:617
+#: src/ui/settings.rs:621
 msgid "Spotifast uses your Client ID for Spotify's Web API."
 msgstr "Spotifast usa tu Client ID para la Web API de Spotify."
 
-#: src/ui/settings.rs:623
+#: src/ui/settings.rs:627
 msgid "Authorize your Client ID"
 msgstr "Autorizar tu Client ID"
 
-#: src/ui/settings.rs:626
+#: src/ui/settings.rs:630
 msgid "Spotify opens in your browser to verify the account."
 msgstr "Spotify se abre en tu navegador para verificar la cuenta."
 
-#: src/ui/settings.rs:656
+#: src/ui/settings.rs:660
 msgid "Spotify Free, local playback needs Premium"
 msgstr "Spotify Free, la reproducción local necesita Premium"
 
 #. Translators: {username} is the Spotify account's user name.
-#: src/ui/settings.rs:670
+#: src/ui/settings.rs:674
 #, rust-format
 msgid "Connected as {username}"
 msgstr "Conectado como {username}"
 
-#: src/ui/settings.rs:703 src/ui/login.rs:399
+#: src/ui/settings.rs:707 src/ui/login.rs:399
 msgid "Client ID"
 msgstr "Client ID"
 
-#: src/ui/settings.rs:733
+#: src/ui/settings.rs:737
 msgid "Setup guide"
 msgstr "Guía de configuración"
 
-#: src/ui/settings.rs:757
+#: src/ui/settings.rs:761
 msgctxt "playback status"
 msgid "Ready"
 msgstr "Listo"
 
-#: src/ui/settings.rs:758
+#: src/ui/settings.rs:762
 msgid "This computer is a Spotify Connect device."
 msgstr "Esta computadora es un dispositivo de Spotify Connect."
 
-#: src/ui/settings.rs:762
+#: src/ui/settings.rs:766
 msgctxt "playback status"
 msgid "Setting up"
 msgstr "Configurando"
 
-#: src/ui/settings.rs:767
+#: src/ui/settings.rs:771
 msgctxt "playback status"
 msgid "Connecting"
 msgstr "Conectando"
 
-#: src/ui/settings.rs:772
+#: src/ui/settings.rs:776
 msgctxt "playback status"
 msgid "Waiting for network"
 msgstr "Esperando la red"
 
-#: src/ui/settings.rs:775
+#: src/ui/settings.rs:779
 msgid "Waiting for network connectivity to resume playback."
 msgstr "Esperando la conexión de red para reanudar la reproducción."
 
-#: src/ui/settings.rs:780
+#: src/ui/settings.rs:784
 msgctxt "playback status"
 msgid "Unavailable"
 msgstr "No disponible"
 
-#: src/ui/settings.rs:785
+#: src/ui/settings.rs:789
 msgctxt "playback status"
 msgid "Not set up"
 msgstr "Sin configurar"
 
-#: src/ui/settings.rs:788
+#: src/ui/settings.rs:792
 msgid "Requires Spotify Premium and a one-time browser sign-in."
 msgstr "Requiere Spotify Premium y un inicio de sesión único en el navegador."
 
-#: src/ui/settings.rs:790
+#: src/ui/settings.rs:794
 msgid "Enable playback here"
 msgstr "Activar la reproducción aquí"
 
-#: src/ui/settings.rs:797
+#: src/ui/settings.rs:801
 msgid "Playback on this computer"
 msgstr "Reproducción en esta computadora"
 
-#: src/ui/settings.rs:799
+#: src/ui/settings.rs:803
 msgid "Application"
 msgstr "Aplicación"
 
-#: src/ui/settings.rs:801 src/ui/soloist.rs:861 src/ui/soloist.rs:970
+#: src/ui/settings.rs:805 src/ui/soloist.rs:861 src/ui/soloist.rs:970
 msgid "Normalize volume"
 msgstr "Normalizar el volumen"
 
-#: src/ui/settings.rs:802
+#: src/ui/settings.rs:806
 msgid "Autoplay"
 msgstr "Reproducción automática"
 
-#: src/ui/settings.rs:803
+#: src/ui/settings.rs:807
 msgid "Gapless playback"
 msgstr "Reproducción sin pausas"
 
-#: src/ui/settings.rs:804
+#: src/ui/settings.rs:808
 msgid "Restore shuffle after DJ"
 msgstr "Restaurar Aleatorio después del DJ"
 
-#: src/ui/settings.rs:805
+#: src/ui/settings.rs:809
 msgid "Play DJ without narration"
 msgstr "Reproducir el DJ sin narración"
 
-#: src/ui/settings.rs:806
+#: src/ui/settings.rs:810
 msgid "Keep music playing when the window closes"
 msgstr "Seguir reproduciendo al cerrar la ventana"
 
-#: src/ui/settings.rs:807
+#: src/ui/settings.rs:811
 msgid "Audio cache"
 msgstr "Caché de audio"
 
-#: src/ui/settings.rs:808
+#: src/ui/settings.rs:812
 msgid "Apply and restart playback"
 msgstr "Aplicar y reiniciar la reproducción"
 
-#: src/ui/settings.rs:809
+#: src/ui/settings.rs:813
 msgid "Restart local playback to apply these settings."
 msgstr "Reinicia la reproducción local para aplicar estos ajustes."
 
-#: src/ui/settings.rs:810
+#: src/ui/settings.rs:814
 msgid "Show in Dock"
 msgstr "Mostrar en el Dock"
 
-#: src/ui/settings.rs:811
+#: src/ui/settings.rs:815
 msgid "Start with your computer"
 msgstr "Iniciar con la computadora"
 
 #. Translators: {status} is a playback state such as Ready or Not set up.
-#: src/ui/settings.rs:825
+#: src/ui/settings.rs:829
 #, rust-format
 msgid "Status: {status}"
 msgstr "Estado: {status}"
 
-#: src/ui/settings.rs:829
+#: src/ui/settings.rs:833
 msgid "Device name"
 msgstr "Nombre del dispositivo"
 
-#: src/ui/settings.rs:830
+#: src/ui/settings.rs:834
 msgid "How this computer appears in Spotify Connect."
 msgstr "Cómo aparece esta computadora en Spotify Connect."
 
-#: src/ui/settings.rs:833 src/ui/soloist.rs:856 src/ui/soloist.rs:1031
+#: src/ui/settings.rs:837 src/ui/soloist.rs:856 src/ui/soloist.rs:1031
 msgid "Audio quality"
 msgstr "Calidad de audio"
 
-#: src/ui/settings.rs:834
+#: src/ui/settings.rs:838
 msgid "Higher bitrates use more data and cache space."
 msgstr "Más bitrate consume más datos y más espacio de caché."
 
-#: src/ui/settings.rs:838
+#: src/ui/settings.rs:842
 msgid "Keep loud and quiet tracks at a similar level."
 msgstr "Mantiene las canciones fuertes y suaves a un nivel parecido."
 
-#: src/ui/settings.rs:842
+#: src/ui/settings.rs:846
 msgid "Keep playing similar songs when your music ends."
 msgstr "Sigue con canciones parecidas cuando se termina tu música."
 
-#: src/ui/settings.rs:846
+#: src/ui/settings.rs:850
 msgid "Play tracks without silence between them."
 msgstr "Reproduce las canciones sin silencio entre una y otra."
 
-#: src/ui/settings.rs:853
+#: src/ui/settings.rs:857
 msgid ""
 "Spotifast hides to the system tray. Quit from the tray menu or with Ctrl+Q."
 msgstr ""
 "Spotifast se oculta en la bandeja del sistema. Sal desde el menú de la "
 "bandeja o con Ctrl+Q."
 
-#: src/ui/settings.rs:858
+#: src/ui/settings.rs:862
 msgid ""
 "Spotifast hides to the menu bar. Quit from its menu-bar icon or with Cmd+Q."
 msgstr ""
 "Spotifast se oculta en la barra de menús. Sal desde su icono en la barra de "
 "menús o con Cmd+Q."
 
-#: src/ui/settings.rs:864
+#: src/ui/settings.rs:868
 msgid "Output buffer"
 msgstr "Búfer de salida"
 
-#: src/ui/settings.rs:867
+#: src/ui/settings.rs:871
 msgid ""
 "More buffering can prevent clicks on busy computers. Less buffering makes "
 "controls respond sooner."
@@ -2608,29 +2608,29 @@ msgstr ""
 "Más búfer puede evitar chasquidos en equipos cargados. Menos búfer hace que "
 "los controles respondan antes."
 
-#: src/ui/settings.rs:873
+#: src/ui/settings.rs:877
 msgid "Save downloaded audio for later playback."
 msgstr "Guarda el audio descargado para reproducirlo después."
 
-#: src/ui/settings.rs:876
+#: src/ui/settings.rs:880
 msgid "Playback settings applied"
 msgstr "Ajustes de reproducción aplicados"
 
-#: src/ui/settings.rs:878 src/ui/settings.rs:1166
+#: src/ui/settings.rs:882 src/ui/settings.rs:1170
 msgid "MacBook notch widget"
 msgstr "Widget de la muesca del MacBook"
 
-#: src/ui/settings.rs:881
+#: src/ui/settings.rs:885
 msgid "Show interactive Now Playing widget when hovering over the notch."
 msgstr ""
 "Mostrar un widget interactivo de Sonando ahora al pasar el cursor sobre la "
 "muesca."
 
-#: src/ui/settings.rs:885
+#: src/ui/settings.rs:889
 msgid "Local files"
 msgstr "Archivos locales"
 
-#: src/ui/settings.rs:890
+#: src/ui/settings.rs:894
 msgid ""
 "When off, Spotifast lives in the menu bar and leaves Cmd+Tab. Open it from "
 "its menu-bar icon."
@@ -2638,15 +2638,15 @@ msgstr ""
 "Si está desactivado, Spotifast vive en la barra de menús y no aparece en "
 "Cmd+Tab. Ábrelo desde su icono en la barra de menús."
 
-#: src/ui/settings.rs:896
+#: src/ui/settings.rs:900
 msgid "Tray icon"
 msgstr "Icono de la bandeja"
 
-#: src/ui/settings.rs:897
+#: src/ui/settings.rs:901
 msgid "White or black can match your panel or taskbar."
 msgstr "El blanco o el negro pueden combinar con tu panel o barra de tareas."
 
-#: src/ui/settings.rs:905
+#: src/ui/settings.rs:909
 msgid ""
 "Experimental. Spotify DJ always plays in order; afterwards, shuffle comes "
 "back on if it was on before."
@@ -2654,7 +2654,7 @@ msgstr ""
 "Experimental. El DJ de Spotify siempre reproduce en orden; después, "
 "Aleatorio vuelve a activarse si estaba activado antes."
 
-#: src/ui/settings.rs:912
+#: src/ui/settings.rs:916
 msgid ""
 "Experimental. Play the DJ's music and set changes on this computer without "
 "its spoken lines. Applies from the next song."
@@ -2663,160 +2663,160 @@ msgstr ""
 "computadora sin sus intervenciones habladas. Se aplica desde la siguiente "
 "canción."
 
-#: src/ui/settings.rs:932
+#: src/ui/settings.rs:936
 msgid "Reconnect"
 msgstr "Reconectar"
 
-#: src/ui/settings.rs:964
+#: src/ui/settings.rs:968
 msgid "Normal · 96 kbps"
 msgstr "Normal · 96 kbps"
 
-#: src/ui/settings.rs:965
+#: src/ui/settings.rs:969
 msgid "High · 160 kbps"
 msgstr "Alta · 160 kbps"
 
-#: src/ui/settings.rs:966
+#: src/ui/settings.rs:970
 msgid "Very high · 320 kbps"
 msgstr "Muy alta · 320 kbps"
 
-#: src/ui/settings.rs:1098
+#: src/ui/settings.rs:1102
 msgctxt "tray icon"
 msgid "Colour"
 msgstr "En color"
 
-#: src/ui/settings.rs:1099
+#: src/ui/settings.rs:1103
 msgctxt "tray icon"
 msgid "White"
 msgstr "Blanco"
 
-#: src/ui/settings.rs:1100
+#: src/ui/settings.rs:1104
 msgctxt "tray icon"
 msgid "Black"
 msgstr "Negro"
 
-#: src/ui/settings.rs:1193
+#: src/ui/settings.rs:1197
 msgid "Choose folder"
 msgstr "Elegir carpeta"
 
-#: src/ui/settings.rs:1194 src/ui/dialogs.rs:100
+#: src/ui/settings.rs:1198 src/ui/dialogs.rs:100
 msgid "Remove"
 msgstr "Quitar"
 
-#: src/ui/settings.rs:1284
+#: src/ui/settings.rs:1288
 msgid "Playback settings applied."
 msgstr "Ajustes de reproducción aplicados."
 
-#: src/ui/settings.rs:1291
+#: src/ui/settings.rs:1295
 msgid "Appearance"
 msgstr "Apariencia"
 
-#: src/ui/settings.rs:1292
+#: src/ui/settings.rs:1296
 msgid "Theme"
 msgstr "Tema"
 
-#: src/ui/settings.rs:1293
+#: src/ui/settings.rs:1297
 msgid "How to make a theme"
 msgstr "Cómo crear un tema"
 
-#: src/ui/settings.rs:1294
+#: src/ui/settings.rs:1298
 msgid "Open themes folder"
 msgstr "Abrir la carpeta de temas"
 
-#: src/ui/settings.rs:1295
+#: src/ui/settings.rs:1299
 msgid "Colour from album art"
 msgstr "Color de la portada"
 
-#: src/ui/settings.rs:1296
+#: src/ui/settings.rs:1300
 msgid "Compact library sidebar"
 msgstr "Barra lateral compacta"
 
-#: src/ui/settings.rs:1297
+#: src/ui/settings.rs:1301
 msgid "Compact track list"
 msgstr "Lista de canciones compacta"
 
-#: src/ui/settings.rs:1298
+#: src/ui/settings.rs:1302
 msgid "Middle-click autoscroll"
 msgstr "Desplazamiento con clic central"
 
-#: src/ui/settings.rs:1299
+#: src/ui/settings.rs:1303
 msgid "Custom title bar"
 msgstr "Barra de título personalizada"
 
-#: src/ui/settings.rs:1301
+#: src/ui/settings.rs:1305
 msgid "Player bar visualizer"
 msgstr "Visualizador en la barra de reproducción"
 
-#: src/ui/settings.rs:1302
+#: src/ui/settings.rs:1306
 msgid "Click player bar to change visualizer"
 msgstr "Hacer clic en la barra de reproducción para cambiar el visualizador"
 
-#: src/ui/settings.rs:1311
+#: src/ui/settings.rs:1315
 msgid "Light mode theme"
 msgstr "Tema del modo claro"
 
-#: src/ui/settings.rs:1314
+#: src/ui/settings.rs:1318
 msgid ""
 "Used while your computer is in light mode. Only light themes are listed."
 msgstr ""
 "Se usa mientras tu computadora está en modo claro. Solo se muestran temas "
 "claros."
 
-#: src/ui/settings.rs:1318
+#: src/ui/settings.rs:1322
 msgid "Dark mode theme"
 msgstr "Tema del modo oscuro"
 
-#: src/ui/settings.rs:1321
+#: src/ui/settings.rs:1325
 msgid "Used while your computer is in dark mode. Only dark themes are listed."
 msgstr ""
 "Se usa mientras tu computadora está en modo oscuro. Solo se muestran temas "
 "oscuros."
 
-#: src/ui/settings.rs:1338
+#: src/ui/settings.rs:1342
 msgid "Follow system uses your Omarchy colours."
 msgstr "Seguir el sistema usa tus colores de Omarchy."
 
-#: src/ui/settings.rs:1342
+#: src/ui/settings.rs:1346
 msgid "Follow system uses your desktop's light or dark appearance."
 msgstr "Seguir el sistema usa la apariencia clara u oscura de tu escritorio."
 
-#: src/ui/settings.rs:1347 src/ui/settings.rs:3313
+#: src/ui/settings.rs:1351 src/ui/settings.rs:3323
 msgid "Language"
 msgstr "Idioma"
 
-#: src/ui/settings.rs:1350
+#: src/ui/settings.rs:1354
 msgid ""
 "System follows your computer's language. Untranslated text stays in English."
 msgstr ""
 "Sistema sigue el idioma de tu computadora. El texto sin traducir se muestra "
 "en inglés."
 
-#: src/ui/settings.rs:1357
+#: src/ui/settings.rs:1361
 msgid "Use the current cover's colour on pages and the player bar."
 msgstr ""
 "Usa el color de la portada actual en las páginas y en la barra de "
 "reproducción."
 
-#: src/ui/settings.rs:1362
+#: src/ui/settings.rs:1366
 msgid "Show names without covers in the sidebar."
 msgstr "Muestra los nombres sin portadas en la barra lateral."
 
-#: src/ui/settings.rs:1366
+#: src/ui/settings.rs:1370
 msgid "Show each track on one line without a cover."
 msgstr "Muestra cada canción en una línea, sin portada."
 
-#: src/ui/settings.rs:1369
+#: src/ui/settings.rs:1373
 msgid "Interface zoom"
 msgstr "Zoom de la interfaz"
 
-#: src/ui/settings.rs:1373
+#: src/ui/settings.rs:1377
 msgid "Ctrl+Plus and Ctrl+Minus work anywhere; Ctrl+0 resets."
 msgstr "Ctrl+Más y Ctrl+Menos funcionan en cualquier lado; Ctrl+0 restablece."
 
-#: src/ui/settings.rs:1377
+#: src/ui/settings.rs:1381
 msgid "Cmd+Plus and Cmd+Minus work anywhere; Cmd+0 resets."
 msgstr "Cmd+Más y Cmd+Menos funcionan en cualquier lado; Cmd+0 restablece."
 
-#: src/ui/settings.rs:1386
+#: src/ui/settings.rs:1390
 msgid ""
 "Middle-click a list, then move the pointer to scroll it. Off by default, "
 "because a middle click usually pastes on Linux."
@@ -2824,27 +2824,27 @@ msgstr ""
 "Haz clic central en una lista y mueve el puntero para desplazarla. "
 "Desactivado por defecto, porque en Linux el clic central suele pegar."
 
-#: src/ui/settings.rs:1394
+#: src/ui/settings.rs:1398
 msgid ""
 "Draw Spotifast's own title bar and window buttons instead of the desktop's."
 msgstr ""
 "Dibuja la barra de título y los botones de ventana propios de Spotifast en "
 "lugar de los del escritorio."
 
-#: src/ui/settings.rs:1402
+#: src/ui/settings.rs:1406
 msgid ""
 "Show the song moving behind the player bar's controls while it plays here."
 msgstr ""
 "Muestra la canción en movimiento detrás de los controles de la barra de "
 "reproducción mientras suena aquí."
 
-#: src/ui/settings.rs:1407
+#: src/ui/settings.rs:1411
 msgid "Allow clicks on empty player bar space to cycle the visualizer."
 msgstr ""
 "Permitir que los clics en el espacio vacío de la barra de reproducción "
 "alternen el visualizador."
 
-#: src/ui/settings.rs:1413
+#: src/ui/settings.rs:1417
 msgid ""
 "How often the player bar and mini player visualizers draw. Lower rates use "
 "fewer resources. MilkDrop has its own."
@@ -2853,27 +2853,27 @@ msgstr ""
 "del minirreproductor. Las tasas más bajas usan menos recursos. MilkDrop "
 "tiene la suya."
 
-#: src/ui/settings.rs:1564
+#: src/ui/settings.rs:1568
 msgid "Spectrum"
 msgstr "Espectro"
 
-#: src/ui/settings.rs:1565
+#: src/ui/settings.rs:1569
 msgid "Waveform"
 msgstr "Forma de onda"
 
-#: src/ui/settings.rs:1766
+#: src/ui/settings.rs:1770
 msgid "Spring is Spicy Lyrics' own look. Bloom is softer, like Apple Music."
 msgstr ""
 "Spring es el aspecto propio de Spicy Lyrics. Bloom es más suave, como Apple "
 "Music."
 
-#: src/ui/settings.rs:1777
+#: src/ui/settings.rs:1781
 msgid "In full screen, sung lines fade out and the next ones wait dimmed."
 msgstr ""
 "En pantalla completa, las líneas cantadas se desvanecen y las siguientes "
 "esperan atenuadas."
 
-#: src/ui/settings.rs:1784
+#: src/ui/settings.rs:1788
 msgid ""
 "Draw a word split into syllables as one word, filling evenly from its first "
 "syllable to its last."
@@ -2881,12 +2881,12 @@ msgstr ""
 "Dibujar una palabra dividida en sílabas como una sola palabra, que se llena "
 "de forma uniforme de la primera sílaba a la última."
 
-#: src/ui/settings.rs:1791
+#: src/ui/settings.rs:1795
 msgid "A merged held word's letters keep each syllable's own pace."
 msgstr ""
 "Las letras de una palabra sostenida unida mantienen el ritmo de cada sílaba."
 
-#: src/ui/settings.rs:1802
+#: src/ui/settings.rs:1806
 msgid ""
 "Keep a line that ends while the one above it is still being sung on screen, "
 "dimmed."
@@ -2894,25 +2894,25 @@ msgstr ""
 "Mantener en pantalla, atenuada, una línea que termina mientras la de arriba "
 "aún se canta."
 
-#: src/ui/settings.rs:1809
+#: src/ui/settings.rs:1813
 msgid "Keep background vocals tucked under their line until it is sung."
 msgstr "Mantener las voces de fondo bajo su línea hasta que se canten."
 
-#: src/ui/settings.rs:1816
+#: src/ui/settings.rs:1820
 msgid "Words grow and lift as much as on the desktop, not a quarter more."
 msgstr ""
 "Las palabras crecen y se elevan tanto como en el escritorio, no un cuarto "
 "más."
 
-#: src/ui/settings.rs:1823
+#: src/ui/settings.rs:1827
 msgid "Blur lines by their distance from the one being sung."
 msgstr "Desenfocar las líneas según su distancia de la que se canta."
 
-#: src/ui/settings.rs:1834
+#: src/ui/settings.rs:1838
 msgid "A spring moves the lyrics, carrying its speed into the next line."
 msgstr "Un muelle mueve la letra y lleva su velocidad a la siguiente línea."
 
-#: src/ui/settings.rs:1845
+#: src/ui/settings.rs:1849
 msgid ""
 "Start a little before a line you tap, so the player's fade-in does not "
 "swallow its first word."
@@ -2920,14 +2920,14 @@ msgstr ""
 "Empezar un poco antes de la línea que tocas, para que el fundido de entrada "
 "del reproductor no se coma su primera palabra."
 
-#: src/ui/settings.rs:1891
+#: src/ui/settings.rs:1895
 msgid ""
 "Fill the application window instead of entering macOS system full screen."
 msgstr ""
 "Llenar la ventana de la aplicación en lugar de usar la pantalla completa del "
 "sistema de macOS."
 
-#: src/ui/settings.rs:1902
+#: src/ui/settings.rs:1906
 msgid ""
 "Play the song's Canvas behind the lyrics, in the Now Playing column, and in "
 "fullscreen. The track ID is sent to Spicy Lyrics' Canvas service."
@@ -2936,25 +2936,25 @@ msgstr ""
 "ahora y en pantalla completa. El ID de la canción se envía al servicio de "
 "Canvas de Spicy Lyrics."
 
-#: src/ui/settings.rs:2129
+#: src/ui/settings.rs:2133
 msgid "Proxy"
 msgstr "Proxy"
 
-#: src/ui/settings.rs:2131
+#: src/ui/settings.rs:2135
 msgid "Mode, host, port, username and password"
 msgstr "Modo, host, puerto, usuario y contraseña"
 
-#: src/ui/settings.rs:2134
+#: src/ui/settings.rs:2138
 msgid "Off, System, HTTP or SOCKS5 proxy for network requests."
 msgstr ""
 "Proxy desactivado, del sistema, HTTP o SOCKS5 para las peticiones de red."
 
-#: src/ui/settings.rs:2144
+#: src/ui/settings.rs:2148
 msgctxt "proxy"
 msgid "Mode"
 msgstr "Modo"
 
-#: src/ui/settings.rs:2147
+#: src/ui/settings.rs:2151
 msgid ""
 "Off ignores environment variables. System uses them, and the OS proxy on "
 "macOS and Windows."
@@ -2962,47 +2962,47 @@ msgstr ""
 "Desactivado ignora las variables de entorno. Sistema las usa, junto con el "
 "proxy del sistema operativo en macOS y Windows."
 
-#: src/ui/settings.rs:2199 src/ui/login.rs:622
+#: src/ui/settings.rs:2203 src/ui/login.rs:622
 msgid "Apply settings"
 msgstr "Aplicar ajustes"
 
-#: src/ui/settings.rs:2211
+#: src/ui/settings.rs:2215
 msgid "Not using a proxy."
 msgstr "No se usa ningún proxy."
 
-#: src/ui/settings.rs:2212
+#: src/ui/settings.rs:2216
 msgid "Using the system proxy."
 msgstr "Se usa el proxy del sistema."
 
-#: src/ui/settings.rs:2224 src/ui/keys.rs:383
+#: src/ui/settings.rs:2228 src/ui/keys.rs:383
 msgid "Mini player"
 msgstr "Minirreproductor"
 
-#: src/ui/settings.rs:2225 src/ui/winamp/mod.rs:874 src/ui/winamp/mod.rs:1022
+#: src/ui/settings.rs:2229 src/ui/winamp/mod.rs:874 src/ui/winamp/mod.rs:1022
 msgid "Always on top"
 msgstr "Siempre visible"
 
-#: src/ui/settings.rs:2226
+#: src/ui/settings.rs:2230
 msgid "Show the mini player in taskbar"
 msgstr "Mostrar el minirreproductor en la barra de tareas"
 
-#: src/ui/settings.rs:2227
+#: src/ui/settings.rs:2231
 msgid "Random skin"
 msgstr "Skin aleatoria"
 
-#: src/ui/settings.rs:2228
+#: src/ui/settings.rs:2232
 msgid "Winamp"
 msgstr "Winamp"
 
-#: src/ui/settings.rs:2229
+#: src/ui/settings.rs:2233
 msgid "Windows Media Player"
 msgstr "Windows Media Player"
 
-#: src/ui/settings.rs:2241
+#: src/ui/settings.rs:2245
 msgid "Show the mini player"
 msgstr "Mostrar el minirreproductor"
 
-#: src/ui/settings.rs:2245
+#: src/ui/settings.rs:2249
 msgid ""
 "Use a Winamp or Windows Media Player skin. Press Ctrl+M to return. Drop a "
 "skin on either window to add it."
@@ -3010,7 +3010,7 @@ msgstr ""
 "Usa una skin de Winamp o de Windows Media Player. Pulsa Ctrl+M para volver. "
 "Suelta una skin sobre cualquiera de las ventanas para añadirla."
 
-#: src/ui/settings.rs:2249
+#: src/ui/settings.rs:2253
 msgid ""
 "Use a Winamp or Windows Media Player skin. Press Cmd+Shift+M to return. Drop "
 "a skin on either window to add it."
@@ -3018,11 +3018,11 @@ msgstr ""
 "Usa una skin de Winamp o de Windows Media Player. Pulsa Cmd+Mayús+M para "
 "volver. Suelta una skin sobre cualquiera de las ventanas para añadirla."
 
-#: src/ui/settings.rs:2260 src/ui/settings.rs:2379
+#: src/ui/settings.rs:2264 src/ui/settings.rs:2383
 msgid "Classic .wsz skins. Find more at the Winamp Skin Museum."
 msgstr "Skins clásicas .wsz. Encuentra más en el Winamp Skin Museum."
 
-#: src/ui/settings.rs:2271 src/ui/settings.rs:2432
+#: src/ui/settings.rs:2275 src/ui/settings.rs:2436
 msgid ""
 "Windows Media Player .wmz skins. Find more in the Internet Archive's "
 "collection."
@@ -3030,27 +3030,27 @@ msgstr ""
 "Skins .wmz de Windows Media Player. Encuentra más en la colección de "
 "Internet Archive."
 
-#: src/ui/settings.rs:2278
+#: src/ui/settings.rs:2282
 msgid "Pick another skin each time the mini player opens."
 msgstr "Elige otra skin cada vez que se abre el minirreproductor."
 
-#: src/ui/settings.rs:2281 src/ui/winamp/mod.rs:861
+#: src/ui/settings.rs:2285 src/ui/winamp/mod.rs:861
 msgid "Size"
 msgstr "Tamaño"
 
-#: src/ui/settings.rs:2282
+#: src/ui/settings.rs:2286
 msgid "Whole-number scaling keeps skin pixels sharp."
 msgstr "Escalar por números enteros mantiene nítidos los píxeles de la skin."
 
-#: src/ui/settings.rs:2287
+#: src/ui/settings.rs:2291
 msgid "Keep the mini player above everything else."
 msgstr "Mantiene el minirreproductor por encima de todo lo demás."
 
-#: src/ui/settings.rs:2293 src/ui/winamp/mod.rs:884
+#: src/ui/settings.rs:2297 src/ui/winamp/mod.rs:884
 msgid "Show in taskbar"
 msgstr "Mostrar en la barra de tareas"
 
-#: src/ui/settings.rs:2296
+#: src/ui/settings.rs:2300
 msgid ""
 "Keep a taskbar button for the mini player. The tray icon stays available "
 "when hidden."
@@ -3058,19 +3058,19 @@ msgstr ""
 "Mantiene un botón del minirreproductor en la barra de tareas. El icono de la "
 "bandeja sigue disponible cuando está oculto."
 
-#: src/ui/settings.rs:2301
+#: src/ui/settings.rs:2305
 msgid "Skins folder"
 msgstr "Carpeta de skins"
 
-#: src/ui/settings.rs:2304
+#: src/ui/settings.rs:2308
 msgid "Winamp and Windows Media Player skins are both kept here."
 msgstr "Aquí se guardan las skins de Winamp y de Windows Media Player."
 
-#: src/ui/settings.rs:2308 src/ui/winamp/mod.rs:1080
+#: src/ui/settings.rs:2312 src/ui/winamp/mod.rs:1080
 msgid "Visualisation"
 msgstr "Visualización"
 
-#: src/ui/settings.rs:2311
+#: src/ui/settings.rs:2315
 msgid ""
 "The spectrum analyser, oscilloscope, or nothing, in the mini player's "
 "display."
@@ -3078,42 +3078,42 @@ msgstr ""
 "El analizador de espectro, el osciloscopio o nada, en la pantalla del "
 "minirreproductor."
 
-#: src/ui/settings.rs:2319
+#: src/ui/settings.rs:2323
 msgid "Switch to it"
 msgstr "Cambiar a él"
 
-#: src/ui/settings.rs:2335 src/ui/winamp/mod.rs:1084
+#: src/ui/settings.rs:2339 src/ui/winamp/mod.rs:1084
 msgid "Spectrum analyser"
 msgstr "Analizador de espectro"
 
-#: src/ui/settings.rs:2336 src/ui/winamp/mod.rs:1085
+#: src/ui/settings.rs:2340 src/ui/winamp/mod.rs:1085
 msgid "Oscilloscope"
 msgstr "Osciloscopio"
 
 #. Translators: The visualiser choice that shows no visualisation.
-#: src/ui/settings.rs:2337 src/ui/winamp/mod.rs:1087
+#: src/ui/settings.rs:2341 src/ui/winamp/mod.rs:1087
 msgctxt "visualiser"
 msgid "Nothing"
 msgstr "Nada"
 
-#: src/ui/settings.rs:2388
+#: src/ui/settings.rs:2392
 msgid "Skin Museum"
 msgstr "Skin Museum"
 
-#: src/ui/settings.rs:2440
+#: src/ui/settings.rs:2444
 msgid "Windows Media Player Skins Collection"
 msgstr "Colección de skins de Windows Media Player"
 
-#: src/ui/settings.rs:2463
+#: src/ui/settings.rs:2467
 #, rust-format
 msgid "Installed skins are in {folder}. None of this kind yet."
 msgstr "Las skins instaladas están en {folder}. Todavía ninguna de este tipo."
 
-#: src/ui/settings.rs:2552
+#: src/ui/settings.rs:2556
 msgid "MilkDrop window"
 msgstr "Ventana de MilkDrop"
 
-#: src/ui/settings.rs:2560
+#: src/ui/settings.rs:2564
 msgid ""
 "A projectM visualiser for local playback. Open it here, from the top bar, "
 "with Ctrl+Shift+K, or from the mini player's V menu. Press ? or F1 for its "
@@ -3123,7 +3123,7 @@ msgstr ""
 "barra superior, con Ctrl+Mayús+K, o desde el menú V del minirreproductor. "
 "Pulsa ? o F1 para ver sus atajos."
 
-#: src/ui/settings.rs:2564
+#: src/ui/settings.rs:2568
 msgid ""
 "A projectM visualiser for local playback. Open it here, from the top bar, "
 "with Cmd+Shift+K, or from the mini player's V menu. Press ? or F1 for its "
@@ -3133,12 +3133,12 @@ msgstr ""
 "barra superior, con Cmd+Mayús+K, o desde el menú V del minirreproductor. "
 "Pulsa ? o F1 para ver sus atajos."
 
-#: src/ui/settings.rs:2570 src/ui/settings.rs:2749
+#: src/ui/settings.rs:2574 src/ui/settings.rs:2753
 msgid "Presets"
 msgstr "Presets"
 
 #. Translators: {folder} is the path of the MilkDrop presets folder.
-#: src/ui/settings.rs:2575
+#: src/ui/settings.rs:2579
 #, rust-format
 msgid ""
 "None yet in {folder}. Add .milk files here. Spotifast downloads presets when "
@@ -3148,7 +3148,7 @@ msgstr ""
 "descarga presets la primera vez que MilkDrop se abre con la carpeta vacía."
 
 #. Translators: {folder} is the path of the MilkDrop presets folder.
-#: src/ui/settings.rs:2581
+#: src/ui/settings.rs:2585
 #, rust-format
 msgid ""
 "One preset in {folder}. Add .milk files here. Spotifast downloads presets "
@@ -3158,7 +3158,7 @@ msgstr ""
 "la primera vez que MilkDrop se abre con la carpeta vacía."
 
 #. Translators: {count} is the number of presets, {folder} the path of the MilkDrop presets folder.
-#: src/ui/settings.rs:2587
+#: src/ui/settings.rs:2591
 #, rust-format
 msgid ""
 "{count} preset in {folder}. Add .milk files here. Spotifast downloads "
@@ -3173,22 +3173,22 @@ msgstr[1] ""
 "{count} presets en {folder}. Añade archivos .milk aquí. Spotifast descarga "
 "presets la primera vez que MilkDrop se abre con la carpeta vacía."
 
-#: src/ui/settings.rs:2596
+#: src/ui/settings.rs:2600
 msgid "Time per preset"
 msgstr "Tiempo por preset"
 
-#: src/ui/settings.rs:2599
+#: src/ui/settings.rs:2603
 msgid "How long each preset plays before the next fades in."
 msgstr "Cuánto dura cada preset antes de que entre el siguiente."
 
-#: src/ui/settings.rs:2607
+#: src/ui/settings.rs:2611
 msgid "Lower rates use fewer resources. Uncapped draws as fast as possible."
 msgstr ""
 "Las tasas más bajas usan menos recursos. Sin límite dibuja lo más rápido "
 "posible."
 
 #. Translators: {hz} is the screen's refresh rate in hertz.
-#: src/ui/settings.rs:2612
+#: src/ui/settings.rs:2616
 #, rust-format
 msgid ""
 "Your screen refreshes at {hz} Hz. Higher rates do not add visible frames. "
@@ -3197,49 +3197,49 @@ msgstr ""
 "Tu pantalla se actualiza a {hz} Hz. Las tasas más altas no añaden cuadros "
 "visibles. Sin límite dibuja lo más rápido posible."
 
-#: src/ui/settings.rs:2619
+#: src/ui/settings.rs:2623
 msgid "Resolution"
 msgstr "Resolución"
 
-#: src/ui/settings.rs:2622
+#: src/ui/settings.rs:2626
 msgid "Half and Quarter use fewer resources and scale the image back up."
 msgstr "Mitad y Cuarto consumen menos recursos y reescalan la imagen."
 
 #. Translators: search keywords for the MilkDrop preset download buttons.
-#: src/ui/settings.rs:2629
+#: src/ui/settings.rs:2633
 msgid "Get presets"
 msgstr "Obtener presets"
 
-#: src/ui/settings.rs:2667
+#: src/ui/settings.rs:2671
 msgid "Fetching..."
 msgstr "Obteniendo..."
 
 #. Translators: {pack} is the name of a MilkDrop preset pack.
-#: src/ui/settings.rs:2670
+#: src/ui/settings.rs:2674
 #, rust-format
 msgid "Get {pack}"
 msgstr "Obtener {pack}"
 
-#: src/ui/settings.rs:2721
+#: src/ui/settings.rs:2725
 msgctxt "resolution"
 msgid "Full"
 msgstr "Completa"
 
-#: src/ui/settings.rs:2722
+#: src/ui/settings.rs:2726
 msgctxt "resolution"
 msgid "Half"
 msgstr "Mitad"
 
-#: src/ui/settings.rs:2723
+#: src/ui/settings.rs:2727
 msgctxt "resolution"
 msgid "Quarter"
 msgstr "Cuarto"
 
-#: src/ui/settings.rs:2737
+#: src/ui/settings.rs:2741
 msgid "Equalizer"
 msgstr "Ecualizador"
 
-#: src/ui/settings.rs:2743
+#: src/ui/settings.rs:2747
 msgid ""
 "A ten-band equalizer for playback on this computer. It does not affect other "
 "devices."
@@ -3248,97 +3248,97 @@ msgstr ""
 "afecta a otros dispositivos."
 
 #. Translators: a search keyword for the equalizer's preamplifier slider.
-#: src/ui/settings.rs:2751
+#: src/ui/settings.rs:2755
 msgid "Preamp"
 msgstr "Preamplificador"
 
 #. Translators: a search keyword for the equalizer's frequency band sliders.
-#: src/ui/settings.rs:2753
+#: src/ui/settings.rs:2757
 msgid "Bands"
 msgstr "Bandas"
 
 #. Translators: short label under the equalizer's preamplifier slider.
-#: src/ui/settings.rs:2835
+#: src/ui/settings.rs:2839
 msgctxt "equalizer"
 msgid "Pre"
 msgstr "Pre"
 
-#: src/ui/settings.rs:2852
+#: src/ui/settings.rs:2856
 msgid "Storage"
 msgstr "Almacenamiento"
 
-#: src/ui/settings.rs:2855
+#: src/ui/settings.rs:2859
 msgid "Artwork cache"
 msgstr "Caché de portadas"
 
 #. Translators: {folder} is the path of a cache folder.
-#: src/ui/settings.rs:2857 src/ui/settings.rs:2863
+#: src/ui/settings.rs:2861 src/ui/settings.rs:2867
 #, rust-format
 msgid "Stored in {folder}"
 msgstr "Guardado en {folder}"
 
-#: src/ui/settings.rs:2870
+#: src/ui/settings.rs:2874
 msgid "Play history"
 msgstr "Historial de reproducción"
 
 #. Translators: {file} is the path of the play history file.
-#: src/ui/settings.rs:2874
+#: src/ui/settings.rs:2878
 #, rust-format
 msgid "Tracks played here are stored in {file}. This file is never uploaded."
 msgstr ""
 "Las canciones reproducidas aquí se guardan en {file}. Este archivo nunca se "
 "sube."
 
-#: src/ui/settings.rs:2879
+#: src/ui/settings.rs:2883
 msgid "Sign-in"
 msgstr "Inicio de sesión"
 
-#: src/ui/settings.rs:2882
+#: src/ui/settings.rs:2886
 msgid "Sign-ins are saved in the system credential store when available."
 msgstr ""
 "Las sesiones se guardan en el llavero del sistema cuando está disponible."
 
-#: src/ui/settings.rs:2891 src/ui/settings.rs:2999
+#: src/ui/settings.rs:2895 src/ui/settings.rs:3003
 msgid "Checking…"
 msgstr "Comprobando…"
 
-#: src/ui/settings.rs:2893 src/ui/collection.rs:1296 src/ui/collection.rs:1328
+#: src/ui/settings.rs:2897 src/ui/collection.rs:1296 src/ui/collection.rs:1328
 msgid "Unavailable"
 msgstr "No disponible"
 
-#: src/ui/settings.rs:2903
+#: src/ui/settings.rs:2907
 msgid "Clear artwork"
 msgstr "Borrar portadas"
 
-#: src/ui/settings.rs:2913
+#: src/ui/settings.rs:2917
 msgid "Clearing…"
 msgstr "Borrando…"
 
-#: src/ui/settings.rs:2915
+#: src/ui/settings.rs:2919
 msgid "Clear audio"
 msgstr "Borrar audio"
 
-#: src/ui/settings.rs:2932
+#: src/ui/settings.rs:2936
 msgid "Clear history"
 msgstr "Borrar historial"
 
-#: src/ui/settings.rs:2944
+#: src/ui/settings.rs:2948
 msgid "Updates"
 msgstr "Actualizaciones"
 
-#: src/ui/settings.rs:2945
+#: src/ui/settings.rs:2949
 msgid "Automatic update checks"
 msgstr "Buscar actualizaciones automáticamente"
 
-#: src/ui/settings.rs:2946
+#: src/ui/settings.rs:2950
 msgid "Update automatically"
 msgstr "Actualizar automáticamente"
 
-#: src/ui/settings.rs:2952
+#: src/ui/settings.rs:2956
 msgid "Checks GitHub once a day. No personal data is sent."
 msgstr "Consulta GitHub una vez por día. No se envía ningún dato personal."
 
-#: src/ui/settings.rs:2959
+#: src/ui/settings.rs:2963
 msgid ""
 "Downloads new releases in the background and installs them the next time "
 "Spotifast starts."
@@ -3346,36 +3346,37 @@ msgstr ""
 "Descarga las nuevas versiones en segundo plano y las instala la próxima vez "
 "que se inicie Spotifast."
 
-#: src/ui/settings.rs:2993 src/ui/show.rs:42
+#: src/ui/settings.rs:2997 src/ui/show.rs:42
 msgid "About"
 msgstr "Acerca de"
 
-#: src/ui/settings.rs:2996
-msgid "Built with Rust, egui, and librespot. Not affiliated with Spotify."
-msgstr "Hecho con Rust, egui y librespot. Sin relación con Spotify."
+#: src/ui/settings.rs:3000
+msgid ""
+"Built with Rust, egui, fastframe, and librespot. Not affiliated with Spotify."
+msgstr "Hecho con Rust, egui, fastframe y librespot. Sin relación con Spotify."
 
-#: src/ui/settings.rs:2998
+#: src/ui/settings.rs:3002
 msgid "Check for updates"
 msgstr "Buscar actualizaciones"
 
-#: src/ui/settings.rs:3000 src/ui/dialogs.rs:157 src/ui/keys.rs:415
+#: src/ui/settings.rs:3004 src/ui/dialogs.rs:157 src/ui/keys.rs:415
 #: src/ui/topbar.rs:671
 msgid "Keyboard shortcuts"
 msgstr "Atajos de teclado"
 
-#: src/ui/settings.rs:3001 src/ui/update.rs:67
+#: src/ui/settings.rs:3005 src/ui/update.rs:67
 msgid "Release notes"
 msgstr "Notas de la versión"
 
-#: src/ui/settings.rs:3002
+#: src/ui/settings.rs:3006
 msgid "Source code"
 msgstr "Código fuente"
 
-#: src/ui/settings.rs:3003
+#: src/ui/settings.rs:3007
 msgid "Licenses"
 msgstr "Licencias"
 
-#: src/ui/settings.rs:3006
+#: src/ui/settings.rs:3010
 msgid ""
 "Free software under the GNU AGPL v3.0. Upstream Spotifast code keeps its MIT "
 "permission. Lyrics rendering is adapted from Spicy Lyrics Mobile."
@@ -3385,37 +3386,37 @@ msgstr ""
 "Lyrics Mobile."
 
 #. Translators: {query} is the text typed into the settings search field.
-#: src/ui/settings.rs:3110
+#: src/ui/settings.rs:3120
 #, rust-format
 msgid "No settings for “{query}”"
 msgstr "No hay ajustes para “{query}”"
 
-#: src/ui/settings.rs:3111
+#: src/ui/settings.rs:3121
 msgid "Try fewer words, or check the spelling."
 msgstr "Prueba con menos palabras o revisa la ortografía."
 
-#: src/ui/settings.rs:3132
+#: src/ui/settings.rs:3142
 msgctxt "start with your computer"
 msgid "Off"
 msgstr "Desactivado"
 
-#: src/ui/settings.rs:3133
+#: src/ui/settings.rs:3143
 msgid "With the window"
 msgstr "Con la ventana"
 
-#: src/ui/settings.rs:3137
+#: src/ui/settings.rs:3147
 msgid "In the menu bar"
 msgstr "En la barra de menús"
 
-#: src/ui/settings.rs:3139
+#: src/ui/settings.rs:3149
 msgid "In the tray"
 msgstr "En la bandeja"
 
-#: src/ui/settings.rs:3158
+#: src/ui/settings.rs:3168
 msgid "Allow Spotifast in System Settings, General, Login Items."
 msgstr "Permite Spotifast en Ajustes del Sistema, General, Ítems de inicio."
 
-#: src/ui/settings.rs:3164
+#: src/ui/settings.rs:3174
 msgid ""
 "Starting in the menu bar needs Keep music playing when the window closes. "
 "Until then, the window opens."
@@ -3423,7 +3424,7 @@ msgstr ""
 "Para iniciar en la barra de menús hace falta «Seguir reproduciendo al cerrar "
 "la ventana». Mientras tanto, se abre la ventana."
 
-#: src/ui/settings.rs:3169
+#: src/ui/settings.rs:3179
 msgid ""
 "Starting in the tray needs Keep music playing when the window closes. Until "
 "then, the window opens."
@@ -3431,16 +3432,16 @@ msgstr ""
 "Para iniciar en la bandeja hace falta «Seguir reproduciendo al cerrar la "
 "ventana». Mientras tanto, se abre la ventana."
 
-#: src/ui/settings.rs:3175
+#: src/ui/settings.rs:3185
 msgid "Open Spotifast when you log in, with its window or in the menu bar."
 msgstr ""
 "Abre Spotifast al iniciar sesión, con su ventana o en la barra de menús."
 
-#: src/ui/settings.rs:3180
+#: src/ui/settings.rs:3190
 msgid "Open Spotifast when you log in, with its window or in the tray."
 msgstr "Abre Spotifast al iniciar sesión, con su ventana o en la bandeja."
 
-#: src/ui/settings.rs:3286
+#: src/ui/settings.rs:3296
 msgctxt "language"
 msgid "System"
 msgstr "Sistema"
@@ -5235,26 +5236,25 @@ msgid "Installed from the AUR. Update it with this command:"
 msgstr "Instalado desde el AUR. Actualízalo con este comando:"
 
 #. Translators: COPR is Fedora's community package service. A command to copy follows.
-#: src/ui/update.rs:290
-msgid "Installed from the Fedora COPR. Update it with this command:"
-msgstr "Instalado desde el COPR de Fedora. Actualízalo con este comando:"
-
-#. Translators: a command to copy follows.
-#: src/ui/update.rs:296
+#: src/ui/update.rs:291
 msgid ""
-"Installed from a DEB package. Download the new one, then install it with "
-"this command:"
+"Installed from the Fedora COPR, which no longer gets new versions. Move to "
+"Spotifast's package repository with this command:"
 msgstr ""
-"Instalado desde un paquete DEB. Descarga el nuevo y luego instálalo con este "
-"comando:"
+"Instalado desde el COPR de Fedora, que ya no recibe versiones nuevas. Pásate "
+"al repositorio de paquetes de Spotifast con este comando:"
 
 #. Translators: a command to copy follows.
-#: src/ui/update.rs:301
-msgid "Installed from an RPM package. Install the new one with this command:"
-msgstr "Instalado desde un paquete RPM. Instala el nuevo con este comando:"
+#: src/ui/update.rs:298
+msgid ""
+"Installed from a downloaded package. Add Spotifast's package repository, "
+"which updates it with the rest of your system, with this command:"
+msgstr ""
+"Instalado desde un paquete descargado. Añade el repositorio de paquetes de "
+"Spotifast, que lo actualiza junto con el resto del sistema, con este comando:"
 
 #. Translators: a command to copy follows.
-#: src/ui/update.rs:306
+#: src/ui/update.rs:303
 msgid ""
 "Installed from a Flatpak bundle. Download the new one, then install it with "
 "this command:"
@@ -5585,3 +5585,48 @@ msgstr "Canción"
 #: src/ui/winamp/milkdrop.rs:87 src/ui/winamp/wmp.rs:291
 msgid "Full screen with lyrics"
 msgstr "Pantalla completa con letra"
+
+#~ msgid "Built with Rust, egui, and librespot. Not affiliated with Spotify."
+#~ msgstr "Hecho con Rust, egui y librespot. Sin relación con Spotify."
+
+#~ msgid "Installed from the Fedora COPR. Update it with this command:"
+#~ msgstr "Instalado desde el COPR de Fedora. Actualízalo con este comando:"
+
+#~ msgid ""
+#~ "Installed from a DEB package. Download the new one, then install it with "
+#~ "this command:"
+#~ msgstr ""
+#~ "Instalado desde un paquete DEB. Descarga el nuevo y luego instálalo con "
+#~ "este comando:"
+
+#~ msgid ""
+#~ "Installed from an RPM package. Install the new one with this command:"
+#~ msgstr "Instalado desde un paquete RPM. Instala el nuevo con este comando:"
+
+#~ msgid "Hide sidebar (Ctrl+B)"
+#~ msgstr "Ocultar barra lateral (Ctrl+B)"
+
+#~ msgid "Hide sidebar (Cmd+B)"
+#~ msgstr "Ocultar barra lateral (Cmd+B)"
+
+#~ msgid "Library"
+#~ msgstr "Biblioteca"
+
+#~ msgid "Click to change the visualizer"
+#~ msgstr "Haz clic para cambiar el visualizador"
+
+#~ msgctxt "lyrics"
+#~ msgid "Follow"
+#~ msgstr "Seguir"
+
+#~ msgid "No lyrics"
+#~ msgstr "Sin letra"
+
+#~ msgid "No lyrics found for this track."
+#~ msgstr "No se encontró la letra de esta canción."
+
+#~ msgid "Full screen lyrics: MilkDrop behind the words"
+#~ msgstr "Letra a pantalla completa: MilkDrop detrás del texto"
+
+#~ msgid "Full screen lyrics: next or previous preset"
+#~ msgstr "Letra a pantalla completa: preajuste siguiente o anterior"

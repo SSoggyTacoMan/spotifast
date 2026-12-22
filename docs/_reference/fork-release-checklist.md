@@ -34,8 +34,8 @@ on one says so.
 - [x] Create a `release-signing` environment in `SSoggyTacoMan/spotifast`
   with a required reviewer and deployments limited to `v*` tags. Store the
   private key there as `SPOTIFAST_UPDATE_SIGNING_KEY`. Done 2026-12-19.
-- [ ] Leave `PUBLISH_AUR`, `PUBLISH_HOMEBREW`, `PUBLISH_HOSTED` and
-  `PUBLISH_COPR` unset, so the packaging job never publishes to a feed.
+- [ ] Leave `PUBLISH_AUR`, `PUBLISH_HOMEBREW` and `PUBLISH_HOSTED` unset, so
+  the packaging job never publishes to a feed.
 - [ ] The `windows` job names a `windows-signing` environment. GitHub creates
   it empty on first use, and the job then builds unsigned packages.
 
