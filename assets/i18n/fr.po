@@ -5444,3 +5444,90 @@ msgstr ""
 #: src/ui/lyrics/settings_window.rs:1037
 msgid "Auto"
 msgstr "Automatique"
+
+#: src/ui/lyrics/settings_window.rs:46 src/ui/lyrics/settings_window.rs:244
+msgid "Advanced"
+msgstr "Avancé"
+
+#: src/ui/lyrics/settings_window.rs:1092
+msgid "Lyrics cache"
+msgstr "Cache des paroles"
+
+#: src/ui/lyrics/settings_window.rs:1096
+msgid "Keep lyrics for"
+msgstr "Garder les paroles pendant"
+
+#: src/ui/lyrics/settings_window.rs:1099
+msgid ""
+"How long saved lyrics are used before Spotifast looks them up again. Older "
+"ones still fill in while a source is down."
+msgstr ""
+"Durée pendant laquelle les paroles enregistrées servent avant que Spotifast "
+"ne les recherche à nouveau. Les plus anciennes prennent encore le relais "
+"quand une source est indisponible."
+
+#: src/ui/lyrics/settings_window.rs:1105
+#, rust-format
+msgid "{count} day"
+msgid_plural "{count} days"
+msgstr[0] "{count} jour"
+msgstr[1] "{count} jours"
+
+#: src/ui/lyrics/settings_window.rs:1129
+msgid "Clear this song's cache"
+msgstr "Vider le cache de ce titre"
+
+#: src/ui/lyrics/settings_window.rs:1132
+msgid ""
+"Remove everything saved for the song that's playing now, and look its lyrics "
+"up again."
+msgstr ""
+"Supprime tout ce qui est enregistré pour le titre en cours et recherche à "
+"nouveau ses paroles."
+
+#: src/ui/lyrics/settings_window.rs:1143
+msgid "Reset this song's lyrics"
+msgstr "Réinitialiser les paroles de ce titre"
+
+#: src/ui/lyrics/settings_window.rs:1146
+msgid "Drop the playing song's lyrics from memory only, so they load again."
+msgstr ""
+"Retire les paroles du titre en cours de la mémoire seulement, pour qu’elles "
+"se rechargent."
+
+#: src/ui/lyrics/settings_window.rs:1157
+msgid "Clear stored lyrics"
+msgstr "Effacer les paroles enregistrées"
+
+#: src/ui/lyrics/settings_window.rs:1160
+msgid ""
+"Delete all saved lyrics. Each song looks its lyrics up again the next time "
+"it plays."
+msgstr ""
+"Supprime toutes les paroles enregistrées. Chaque titre recherchera ses "
+"paroles à sa prochaine lecture."
+
+#: src/ui/lyrics/settings_window.rs:1168
+msgid "Developer"
+msgstr "Développeur"
+
+#: src/ui/lyrics/settings_window.rs:1172
+msgid "Copy debug info"
+msgstr "Copier les infos de débogage"
+
+#: src/ui/lyrics/settings_window.rs:1175
+msgid ""
+"Copy the version, the song, where its lyrics came from and these settings, "
+"for a bug report. No account details are included."
+msgstr ""
+"Copie la version, le titre, la provenance de ses paroles et ces réglages, "
+"pour un rapport de bug. Aucune information de compte n’est incluse."
+
+#: src/app.rs:3777
+msgid "Stored lyrics cleared"
+msgstr "Paroles enregistrées effacées"
+
+#: src/app.rs:3779
+#, rust-format
+msgid "Couldn't clear stored lyrics: {error}"
+msgstr "Impossible d’effacer les paroles enregistrées : {error}"

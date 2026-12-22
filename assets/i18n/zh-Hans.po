@@ -5164,3 +5164,80 @@ msgstr "只向这个来源查询当前歌曲的歌词。“自动”按照来源
 #: src/ui/lyrics/settings_window.rs:1037
 msgid "Auto"
 msgstr "自动"
+
+#: src/ui/lyrics/settings_window.rs:46 src/ui/lyrics/settings_window.rs:244
+msgid "Advanced"
+msgstr "高级"
+
+#: src/ui/lyrics/settings_window.rs:1092
+msgid "Lyrics cache"
+msgstr "歌词缓存"
+
+#: src/ui/lyrics/settings_window.rs:1096
+msgid "Keep lyrics for"
+msgstr "歌词保留时长"
+
+#: src/ui/lyrics/settings_window.rs:1099
+msgid ""
+"How long saved lyrics are used before Spotifast looks them up again. Older "
+"ones still fill in while a source is down."
+msgstr ""
+"已保存的歌词在 Spotifast 重新查找前可使用的时长。来源不可用时，更早的歌词仍会"
+"顶上。"
+
+#: src/ui/lyrics/settings_window.rs:1105
+#, rust-format
+msgid "{count} day"
+msgid_plural "{count} days"
+msgstr[0] "{count} 天"
+
+#: src/ui/lyrics/settings_window.rs:1129
+msgid "Clear this song's cache"
+msgstr "清除这首歌的缓存"
+
+#: src/ui/lyrics/settings_window.rs:1132
+msgid ""
+"Remove everything saved for the song that's playing now, and look its lyrics "
+"up again."
+msgstr "删除为当前播放歌曲保存的所有内容，并重新查找歌词。"
+
+#: src/ui/lyrics/settings_window.rs:1143
+msgid "Reset this song's lyrics"
+msgstr "重置这首歌的歌词"
+
+#: src/ui/lyrics/settings_window.rs:1146
+msgid "Drop the playing song's lyrics from memory only, so they load again."
+msgstr "仅从内存中移除当前歌曲的歌词，让它重新加载。"
+
+#: src/ui/lyrics/settings_window.rs:1157
+msgid "Clear stored lyrics"
+msgstr "清除已保存的歌词"
+
+#: src/ui/lyrics/settings_window.rs:1160
+msgid ""
+"Delete all saved lyrics. Each song looks its lyrics up again the next time "
+"it plays."
+msgstr "删除所有已保存的歌词。每首歌下次播放时会重新查找歌词。"
+
+#: src/ui/lyrics/settings_window.rs:1168
+msgid "Developer"
+msgstr "开发者"
+
+#: src/ui/lyrics/settings_window.rs:1172
+msgid "Copy debug info"
+msgstr "复制调试信息"
+
+#: src/ui/lyrics/settings_window.rs:1175
+msgid ""
+"Copy the version, the song, where its lyrics came from and these settings, "
+"for a bug report. No account details are included."
+msgstr "复制版本、歌曲、歌词来源和这些设置，用于报告问题。不包含任何账号信息。"
+
+#: src/app.rs:3777
+msgid "Stored lyrics cleared"
+msgstr "已清除保存的歌词"
+
+#: src/app.rs:3779
+#, rust-format
+msgid "Couldn't clear stored lyrics: {error}"
+msgstr "无法清除已保存的歌词：{error}"

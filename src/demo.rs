@@ -1938,7 +1938,8 @@ pub fn apply_flags(app: &mut App, page: Option<&str>, show: Option<&str>) {
             | "lyrics-settings-background"
             | "lyrics-settings-content"
             | "lyrics-settings-sources"
-            | "lyrics-settings-timing" => {
+            | "lyrics-settings-timing"
+            | "lyrics-settings-advanced" => {
                 crate::ui::lyrics::demo_open_settings(
                     surface.strip_prefix("lyrics-settings-").unwrap_or("look"),
                 );
@@ -5186,6 +5187,54 @@ mod tests {
             vec![accessible_action(netease, AccessibleAction::Click, None)],
         );
         assert_eq!(app.settings.lyrics_sources_off, ["netease"]);
+        app.backend.shutdown();
+    }
+
+    /// The lyrics settings' Advanced page, Spicy's: the cache tools and
+    /// Copy debug info, which puts the report on the clipboard.
+    #[cfg(feature = "demo")]
+    #[test]
+    fn the_lyrics_advanced_page_offers_spicys_cache_tools() {
+        use egui::accesskit::{Action as AccessibleAction, Role};
+        let (ctx, mut app) = accessible_app("lyrics-settings-advanced");
+        crate::ui::lyrics::open_settings_window_on(&ctx, "advanced");
+        accessible_frame(&ctx, &mut app, vec![]);
+        // Row titles are painted text, not named nodes.
+        let painted = view_frame_sized(
+            &ctx,
+            &mut app,
+            vec![],
+            App::frame_ui,
+            egui::vec2(1280.0, 800.0),
+        );
+        for label in [
+            "Keep lyrics for",
+            "Clear this song's cache",
+            "Reset this song's lyrics",
+            "Clear stored lyrics",
+            "Copy debug info",
+        ] {
+            assert!(
+                painted.iter().any(|(text, _)| text == label),
+                "missing {label}: {painted:?}"
+            );
+        }
+        let tree = accessible_frame(&ctx, &mut app, vec![]);
+        let copy = accessible_node(&tree, "Copy", Role::Button);
+        app.toasts.clear();
+        accessible_frame(
+            &ctx,
+            &mut app,
+            vec![accessible_action(copy, AccessibleAction::Click, None)],
+        );
+        assert!(
+            app.toasts.iter().any(|toast| toast.message == "Copied"),
+            "{:?}",
+            app.toasts
+                .iter()
+                .map(|toast| &toast.message)
+                .collect::<Vec<_>>()
+        );
         app.backend.shutdown();
     }
 

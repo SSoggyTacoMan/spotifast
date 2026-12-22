@@ -955,7 +955,7 @@ left of the player bar.
 
 The gear beside the words, in the Now playing card, the Lyrics view or full
 screen, opens the lyrics settings window. **Look**, **Motion**,
-**Background**, **Content**, **Sources** and **Timing and window** sit on the left and
+**Background**, **Content**, **Sources**, **Timing and window** and **Advanced** sit on the left and
 their settings on the right: Spring or Bloom, size, line spacing, glow,
 distance blur, fade away previous lines, duet padding; smooth scrolling, early
 scroll, syllable merging and its pace, background vocal pop-out, original word
@@ -967,7 +967,11 @@ down, and the sync types that count from it (the most finely timed answer
 always wins; between answers timed alike, the higher source does, and a song's
 own file comes first); **Source for this song**, timing offset, seek fade compensation, In-window full
 screen, the view controls' position, the progress bar outside the cover and the
-volume slider. The window opens on the category you used last, and
+volume slider; and, under
+Advanced, how long saved lyrics are kept, clearing the playing song's saved
+lyrics or only reloading them, clearing all stored lyrics, and **Copy debug
+info**, which copies the version, the song, where its lyrics came from and these
+settings for a bug report, without any account details. The window opens on the category you used last, and
 **All settings…** opens the complete Settings window. The renderer is a native
 port of Spicy Lyrics Mobile. Required provider credits remain visible at the end
 of the lyrics even when optional credits are off.

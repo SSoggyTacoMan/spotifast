@@ -5397,3 +5397,89 @@ msgstr ""
 #: src/ui/lyrics/settings_window.rs:1037
 msgid "Auto"
 msgstr "Automatico"
+
+#: src/ui/lyrics/settings_window.rs:46 src/ui/lyrics/settings_window.rs:244
+msgid "Advanced"
+msgstr "Avanzate"
+
+#: src/ui/lyrics/settings_window.rs:1092
+msgid "Lyrics cache"
+msgstr "Cache dei testi"
+
+#: src/ui/lyrics/settings_window.rs:1096
+msgid "Keep lyrics for"
+msgstr "Conserva i testi per"
+
+#: src/ui/lyrics/settings_window.rs:1099
+msgid ""
+"How long saved lyrics are used before Spotifast looks them up again. Older "
+"ones still fill in while a source is down."
+msgstr ""
+"Per quanto tempo i testi salvati vengono usati prima che Spotifast li cerchi "
+"di nuovo. Quelli più vecchi suppliscono ancora quando una fonte non risponde."
+
+#: src/ui/lyrics/settings_window.rs:1105
+#, rust-format
+msgid "{count} day"
+msgid_plural "{count} days"
+msgstr[0] "{count} giorno"
+msgstr[1] "{count} giorni"
+
+#: src/ui/lyrics/settings_window.rs:1129
+msgid "Clear this song's cache"
+msgstr "Svuota la cache di questo brano"
+
+#: src/ui/lyrics/settings_window.rs:1132
+msgid ""
+"Remove everything saved for the song that's playing now, and look its lyrics "
+"up again."
+msgstr ""
+"Rimuove tutto ciò che è salvato per il brano in riproduzione e ne cerca di "
+"nuovo il testo."
+
+#: src/ui/lyrics/settings_window.rs:1143
+msgid "Reset this song's lyrics"
+msgstr "Reimposta il testo di questo brano"
+
+#: src/ui/lyrics/settings_window.rs:1146
+msgid "Drop the playing song's lyrics from memory only, so they load again."
+msgstr ""
+"Rimuove il testo del brano in riproduzione solo dalla memoria, così si "
+"ricarica."
+
+#: src/ui/lyrics/settings_window.rs:1157
+msgid "Clear stored lyrics"
+msgstr "Cancella i testi salvati"
+
+#: src/ui/lyrics/settings_window.rs:1160
+msgid ""
+"Delete all saved lyrics. Each song looks its lyrics up again the next time "
+"it plays."
+msgstr ""
+"Elimina tutti i testi salvati. Ogni brano cercherà di nuovo il suo testo "
+"alla prossima riproduzione."
+
+#: src/ui/lyrics/settings_window.rs:1168
+msgid "Developer"
+msgstr "Sviluppatore"
+
+#: src/ui/lyrics/settings_window.rs:1172
+msgid "Copy debug info"
+msgstr "Copia info di debug"
+
+#: src/ui/lyrics/settings_window.rs:1175
+msgid ""
+"Copy the version, the song, where its lyrics came from and these settings, "
+"for a bug report. No account details are included."
+msgstr ""
+"Copia la versione, il brano, la provenienza del testo e queste impostazioni, "
+"per una segnalazione di bug. Non include dati dell’account."
+
+#: src/app.rs:3777
+msgid "Stored lyrics cleared"
+msgstr "Testi salvati cancellati"
+
+#: src/app.rs:3779
+#, rust-format
+msgid "Couldn't clear stored lyrics: {error}"
+msgstr "Impossibile cancellare i testi salvati: {error}"

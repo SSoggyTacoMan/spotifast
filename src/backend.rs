@@ -815,6 +815,8 @@ pub enum Command {
     RestartEngine(EngineConfig),
     /// Remove cached audio on the disk worker, keeping the active cache's accounting.
     ClearAudioCache,
+    /// Delete every saved lyrics answer, so each song asks its sources again.
+    ClearLyricsCache,
     /// The disk worker finished clearing cached audio.
     AudioCacheClearFinished(Result<crate::storage::AudioCleared, crate::storage::ClearAudioError>),
     /// Rebuild the HTTP client. Restart local playback only when its HTTP
@@ -1037,6 +1039,8 @@ pub struct LyricsRequest {
     pub cancellation: futures_util::future::AbortRegistration,
     /// The track the answer is for, so a stale one is ignored.
     pub uri: String,
+    /// Which ask this is, so a late answer from an earlier one is dropped.
+    pub ask: u64,
     pub query: crate::lyrics::Query,
     /// The local file a `spotify:local:` track plays from, whose own
     /// lyrics come before LRCLIB's.
@@ -1053,6 +1057,8 @@ pub enum Event {
     KeychainUnavailable,
     Soloist(crate::soloist::Update),
     AudioCacheCleared(Result<crate::storage::AudioCleared, crate::storage::ClearAudioError>),
+    /// Saved lyrics were deleted: how many answers, or why not.
+    LyricsCacheCleared(Result<usize, String>),
     /// The folder picked in the local files dialog; `None` when cancelled.
     LocalFilesFolderChosen(Option<std::path::PathBuf>),
     /// The songs in `folder`, by the `spotify:local:` URIs they play for.
@@ -1146,6 +1152,7 @@ pub enum Event {
     /// Track lyrics, or `None` when unavailable, and how they arrived.
     Lyrics {
         uri: String,
+        ask: u64,
         result: Result<Option<crate::lyrics::Lyrics>, String>,
         load: crate::lyrics::LyricsLoad,
         /// The sources the lookup asked. An answer asked under sources since
@@ -1477,6 +1484,7 @@ impl Backend {
                 command,
                 Command::Accent { .. }
                     | Command::ClearAudioCache
+                    | Command::ClearLyricsCache
                     | Command::Shutdown
                     | Command::CheckForUpdates { .. }
                     | Command::DownloadUpdate { .. }
@@ -2597,6 +2605,7 @@ impl Worker {
                     self.replace_engine();
                 }
                 Command::ClearAudioCache => self.start_audio_cache_clear(),
+                Command::ClearLyricsCache => self.clear_lyrics_cache(),
                 Command::AudioCacheClearFinished(result) => {
                     self.audio_cache_clearing = false;
                     self.emit(Event::AudioCacheCleared(result));
@@ -5032,6 +5041,20 @@ impl Worker {
         self.start_album_type_lookup();
     }
 
+    /// Deletes the saved lyrics on the disk worker.
+    fn clear_lyrics_cache(&self) {
+        let dir = self.dirs.lyrics_cache_dir();
+        let events = self.events.clone();
+        let waker = self.waker.clone();
+        tokio::spawn(async move {
+            let result = tokio::task::spawn_blocking(move || crate::lyrics::clear(&dir))
+                .await
+                .unwrap_or_else(|error| Err(error.to_string()));
+            let _ = events.send(Event::LyricsCacheCleared(result));
+            waker.wake();
+        });
+    }
+
     fn fetch_lyrics(&self, request: LyricsRequest) {
         let http = self.http.client();
         let events = self.events.clone();
@@ -5143,6 +5166,7 @@ impl Worker {
             .await;
             let _ = events.send(Event::Lyrics {
                 uri: request.uri,
+                ask: request.ask,
                 result,
                 load,
                 sources: request.sources,
@@ -7155,10 +7179,13 @@ async fn spotify_lyrics(
     let Some(engine) = engine else {
         return Ok(found_before());
     };
+    let generation = crate::lyrics::cache_generation();
     match engine.lyrics_json(uri).await {
         Ok(json) => {
             let found = json.as_ref().and_then(crate::lyrics::from_spotify);
-            crate::lyrics::store(&path, &found);
+            if crate::lyrics::cache_generation() == generation {
+                crate::lyrics::store(&path, &found);
+            }
             Ok(found)
         }
         Err(error) => {

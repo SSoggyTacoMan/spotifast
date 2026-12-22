@@ -5334,3 +5334,89 @@ msgstr ""
 #: src/ui/lyrics/settings_window.rs:1037
 msgid "Auto"
 msgstr "Automatiskt"
+
+#: src/ui/lyrics/settings_window.rs:46 src/ui/lyrics/settings_window.rs:244
+msgid "Advanced"
+msgstr "Avancerat"
+
+#: src/ui/lyrics/settings_window.rs:1092
+msgid "Lyrics cache"
+msgstr "Låttextcache"
+
+#: src/ui/lyrics/settings_window.rs:1096
+msgid "Keep lyrics for"
+msgstr "Behåll låttexter i"
+
+#: src/ui/lyrics/settings_window.rs:1099
+msgid ""
+"How long saved lyrics are used before Spotifast looks them up again. Older "
+"ones still fill in while a source is down."
+msgstr ""
+"Hur länge sparade låttexter används innan Spotifast letar upp dem igen. "
+"Äldre fyller fortfarande i när en källa ligger nere."
+
+#: src/ui/lyrics/settings_window.rs:1105
+#, rust-format
+msgid "{count} day"
+msgid_plural "{count} days"
+msgstr[0] "{count} dag"
+msgstr[1] "{count} dagar"
+
+#: src/ui/lyrics/settings_window.rs:1129
+msgid "Clear this song's cache"
+msgstr "Rensa cachen för den här låten"
+
+#: src/ui/lyrics/settings_window.rs:1132
+msgid ""
+"Remove everything saved for the song that's playing now, and look its lyrics "
+"up again."
+msgstr ""
+"Tar bort allt som sparats för låten som spelas nu och letar upp låttexten "
+"igen."
+
+#: src/ui/lyrics/settings_window.rs:1143
+msgid "Reset this song's lyrics"
+msgstr "Återställ låttexten för den här låten"
+
+#: src/ui/lyrics/settings_window.rs:1146
+msgid "Drop the playing song's lyrics from memory only, so they load again."
+msgstr ""
+"Tar bort den spelande låtens låttext bara ur minnet, så att den läses in "
+"igen."
+
+#: src/ui/lyrics/settings_window.rs:1157
+msgid "Clear stored lyrics"
+msgstr "Rensa sparade låttexter"
+
+#: src/ui/lyrics/settings_window.rs:1160
+msgid ""
+"Delete all saved lyrics. Each song looks its lyrics up again the next time "
+"it plays."
+msgstr ""
+"Tar bort alla sparade låttexter. Varje låt letar upp sin låttext igen nästa "
+"gång den spelas."
+
+#: src/ui/lyrics/settings_window.rs:1168
+msgid "Developer"
+msgstr "Utvecklare"
+
+#: src/ui/lyrics/settings_window.rs:1172
+msgid "Copy debug info"
+msgstr "Kopiera felsökningsinfo"
+
+#: src/ui/lyrics/settings_window.rs:1175
+msgid ""
+"Copy the version, the song, where its lyrics came from and these settings, "
+"for a bug report. No account details are included."
+msgstr ""
+"Kopierar version, låt, var låttexten kom ifrån och de här inställningarna, "
+"för en felrapport. Inga kontouppgifter ingår."
+
+#: src/app.rs:3777
+msgid "Stored lyrics cleared"
+msgstr "Sparade låttexter rensade"
+
+#: src/app.rs:3779
+#, rust-format
+msgid "Couldn't clear stored lyrics: {error}"
+msgstr "Det gick inte att rensa sparade låttexter: {error}"

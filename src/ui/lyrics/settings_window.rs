@@ -5,10 +5,10 @@
 use egui::{Align, Color32, Frame, Layout, Margin, Sense, vec2};
 
 use crate::app::App;
-use crate::i18n::gettext;
+use crate::i18n::{gettext, ngettext};
 use crate::model::Action;
 use crate::settings::{
-    LyricsBackground, LyricsStyle, NowPlayingAlbum, ReleaseYear, SyllableMerge,
+    LYRICS_CACHE_DAYS, LyricsBackground, LyricsStyle, NowPlayingAlbum, ReleaseYear, SyllableMerge,
     ViewControlsPosition,
 };
 use crate::theme::{self, Icon};
@@ -24,6 +24,7 @@ enum Category {
     Content,
     Sources,
     Playback,
+    Advanced,
 }
 
 impl Category {
@@ -34,6 +35,7 @@ impl Category {
         Self::Content,
         Self::Sources,
         Self::Playback,
+        Self::Advanced,
     ];
 
     fn title(self, locale: crate::i18n::Locale) -> String {
@@ -44,6 +46,7 @@ impl Category {
             Self::Content => gettext(locale, "Content"),
             Self::Sources => gettext(locale, "Sources"),
             Self::Playback => gettext(locale, "Timing"),
+            Self::Advanced => gettext(locale, "Advanced"),
         }
         .to_string()
     }
@@ -72,6 +75,7 @@ pub fn demo_open(category: &str) {
         "content" => 3,
         "sources" => 4,
         "timing" => 5,
+        "advanced" => 6,
         _ => 0,
     };
     DEMO_OPEN.store(index + 1, std::sync::atomic::Ordering::Relaxed);
@@ -243,6 +247,11 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
                     gettext(locale, "Sources"),
                 ),
                 (Category::Playback, Icon::Clock, gettext(locale, "Timing")),
+                (
+                    Category::Advanced,
+                    Icon::Settings,
+                    gettext(locale, "Advanced"),
+                ),
             ] {
                 if nav_item(
                     &mut list,
@@ -495,6 +504,10 @@ fn page(app: &mut App, ui: &mut egui::Ui, palette: &theme::Palette, category: Ca
         .and_then(|now| app.lyrics_track_source(&now).map(str::to_owned));
     let mut song_source_choice = None;
     let reduced = app.motion.reduced();
+    let lyrics_shown = song.is_some() && app.lyrics_uri == app.now_playing().map(|now| now.uri);
+    // Clear forgets a saved answer, which `ReloadLyrics` only does once one
+    // is showing; during a load or after a failure it would do nothing.
+    let lyrics_loaded = lyrics_shown && matches!(app.lyrics, crate::model::Loadable::Loaded(_));
     let s = &mut app.settings;
     match category {
         Category::Look => {
@@ -1139,6 +1152,100 @@ fn page(app: &mut App, ui: &mut egui::Ui, palette: &theme::Palette, category: Ca
                     app.actions.push(Action::Open(crate::model::Page::Settings));
                 }
             }
+        }
+        Category::Advanced => {
+            subheading(ui, palette, &gettext(locale, "Lyrics cache"));
+            row(
+                ui,
+                palette,
+                &gettext(locale, "Keep lyrics for"),
+                &gettext(
+                    locale,
+                    "How long saved lyrics are used before Spotifast looks them up again. Older ones still fill in while a source is down.",
+                ),
+                |ui| {
+                    let labels: Vec<String> = LYRICS_CACHE_DAYS
+                        .iter()
+                        .map(|&days| {
+                            ngettext(locale, "{count} day", "{count} days", days)
+                                .replace("{count}", &days.to_string())
+                        })
+                        .collect();
+                    let chosen = LYRICS_CACHE_DAYS
+                        .iter()
+                        .position(|&days| days == s.lyrics_cache_days)
+                        .unwrap_or(2);
+                    if let Some(i) = choice(ui, "lyrics-cache-days", &labels, chosen) {
+                        s.lyrics_cache_days = LYRICS_CACHE_DAYS[i];
+                        changed = true;
+                    }
+                },
+            );
+            let button = |ui: &mut egui::Ui, label: &str, enabled: bool| {
+                ui.add_enabled_ui(enabled, |ui| {
+                    theme::soft_button(ui, palette, None, label, false)
+                })
+                .inner
+                .clicked()
+            };
+            row(
+                ui,
+                palette,
+                &gettext(locale, "Clear this song's cache"),
+                &gettext(
+                    locale,
+                    "Remove everything saved for the song that's playing now, and look its lyrics up again.",
+                ),
+                |ui| {
+                    if button(ui, &gettext(locale, "Clear"), lyrics_loaded) {
+                        app.actions.push(Action::ReloadLyrics);
+                    }
+                },
+            );
+            row(
+                ui,
+                palette,
+                &gettext(locale, "Reset this song's lyrics"),
+                &gettext(
+                    locale,
+                    "Drop the playing song's lyrics from memory only, so they load again.",
+                ),
+                |ui| {
+                    if button(ui, &gettext(locale, "Reset"), lyrics_shown) {
+                        app.actions.push(Action::ResetLyrics);
+                    }
+                },
+            );
+            row(
+                ui,
+                palette,
+                &gettext(locale, "Clear stored lyrics"),
+                &gettext(
+                    locale,
+                    "Delete all saved lyrics. Each song looks its lyrics up again the next time it plays.",
+                ),
+                |ui| {
+                    if button(ui, &gettext(locale, "Clear"), true) {
+                        app.actions.push(Action::ClearLyricsCache);
+                    }
+                },
+            );
+            subheading(ui, palette, &gettext(locale, "Developer"));
+            row(
+                ui,
+                palette,
+                &gettext(locale, "Copy debug info"),
+                &gettext(
+                    locale,
+                    "Copy the version, the song, where its lyrics came from and these settings, for a bug report. No account details are included.",
+                ),
+                |ui| {
+                    if button(ui, &gettext(locale, "Copy"), true) {
+                        let info = app.lyrics_debug_info();
+                        app.actions.push(Action::CopyText(info));
+                    }
+                },
+            );
         }
     }
     end_group(ui, palette);

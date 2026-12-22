@@ -765,6 +765,10 @@ pub struct Settings {
     /// Sync types that do not count from a source, by source id.
     #[serde(default)]
     pub lyrics_sync_types_off: std::collections::BTreeMap<String, Vec<LyricsSyncKind>>,
+    /// How many days saved lyrics are used before their sources are asked
+    /// again, one of `LYRICS_CACHE_DAYS`.
+    #[serde(default = "default_lyrics_cache_days")]
+    pub lyrics_cache_days: u32,
     /// Experimental: drag the Now Playing or full-screen cover sideways to
     /// skip, as Spicy Lyrics Mobile does.
     #[serde(default)]
@@ -990,6 +994,7 @@ impl Default for Settings {
             lyrics_source_order: Vec::new(),
             lyrics_sources_off: Vec::new(),
             lyrics_sync_types_off: std::collections::BTreeMap::new(),
+            lyrics_cache_days: default_lyrics_cache_days(),
             lyrics_cover_swipe: false,
             lyrics_keep_overlapping_lines: true,
             lyrics_duet_padding: true,
@@ -1040,6 +1045,13 @@ fn default_lyrics_line_spacing() -> u32 {
 
 fn default_true() -> bool {
     true
+}
+
+/// The choices for how long saved lyrics are kept, in days.
+pub const LYRICS_CACHE_DAYS: [u32; 4] = [3, 7, 30, 90];
+
+fn default_lyrics_cache_days() -> u32 {
+    30
 }
 
 /// The old file stored a switch: joining split words is `Full`, leaving them
@@ -1125,6 +1137,7 @@ impl Settings {
         self.lyrics_source_order = fresh.lyrics_source_order;
         self.lyrics_sources_off = fresh.lyrics_sources_off;
         self.lyrics_sync_types_off = fresh.lyrics_sync_types_off;
+        self.lyrics_cache_days = fresh.lyrics_cache_days;
         self.lyrics_cover_swipe = fresh.lyrics_cover_swipe;
         self.lyrics_keep_overlapping_lines = fresh.lyrics_keep_overlapping_lines;
         self.lyrics_duet_padding = fresh.lyrics_duet_padding;
@@ -1813,6 +1826,23 @@ mod tests {
         assert!(chosen.lyrics_source_order.is_empty());
         assert!(chosen.lyrics_sources_off.is_empty());
         assert!(chosen.lyrics_sync_types_off.is_empty());
+    }
+
+    /// Saved lyrics are kept 30 days in files from before the choice, as
+    /// they always were, and Reset to defaults brings that back.
+    #[test]
+    fn lyrics_are_kept_thirty_days_until_chosen() {
+        let older: Settings = serde_json::from_str("{}").unwrap();
+        assert_eq!(older.lyrics_cache_days, 30);
+        assert!(super::LYRICS_CACHE_DAYS.contains(&older.lyrics_cache_days));
+        let mut chosen = Settings {
+            lyrics_cache_days: 3,
+            ..Settings::default()
+        };
+        let loaded: Settings = serde_json::from_str(&chosen.encode().unwrap()).unwrap();
+        assert_eq!(loaded.lyrics_cache_days, 3, "a choice is kept");
+        chosen.reset_lyrics_to_defaults();
+        assert_eq!(chosen.lyrics_cache_days, 30);
     }
 
     /// A profile from before full screen became the system's own takes the

@@ -898,6 +898,9 @@ pub struct App {
     pub(crate) cover_skip: Option<(crate::ui::lyrics::CoverDirection, Instant)>,
     /// The track the lyrics below are for.
     pub lyrics_uri: Option<String>,
+    /// Which lyrics ask the playing song is waiting on. A late answer from
+    /// an earlier ask is dropped.
+    lyrics_ask: u64,
     /// How many of `LYRICS_RETRIES` this song has used.
     lyrics_retries: usize,
     /// When to ask again for lyrics a busy service didn't answer for.
@@ -1880,6 +1883,7 @@ impl App {
             softened_covers: Default::default(),
             cover_skip: None,
             lyrics_uri: None,
+            lyrics_ask: 0,
             lyrics_retries: 0,
             lyrics_retry_at: None,
             lyrics: Loadable::NotLoaded,
@@ -3784,7 +3788,12 @@ impl App {
             // Offline, as in demo mode, disk-only audio clearing, colours
             // read from cover art and local update checks still come through.
             if self.offline
-                && !matches!(&event, Event::Accent { .. } | Event::AudioCacheCleared(_))
+                && !matches!(
+                    &event,
+                    Event::Accent { .. }
+                        | Event::AudioCacheCleared(_)
+                        | Event::LyricsCacheCleared(_)
+                )
                 && (self.update_source.is_github()
                     || !matches!(
                         &event,
@@ -3798,6 +3807,13 @@ impl App {
                 continue;
             }
             match event {
+                Event::LyricsCacheCleared(result) => match result {
+                    Ok(_) => self.toast(gettext(self.locale, "Stored lyrics cleared")),
+                    Err(error) => self.toast_error(
+                        gettext(self.locale, "Couldn't clear stored lyrics: {error}")
+                            .replace("{error}", &error),
+                    ),
+                },
                 Event::AudioCacheCleared(result) => {
                     self.clearing_audio_cache = false;
                     self.storage_usage.invalidate();
@@ -3998,11 +4014,13 @@ impl App {
                 },
                 Event::Lyrics {
                     uri,
+                    ask,
                     result,
                     load,
                     sources,
                 } => {
                     if self.lyrics_uri.as_deref() == Some(uri.as_str())
+                        && ask == self.lyrics_ask
                         && sources == self.lyrics_sources
                     {
                         self.lyrics = match result {
@@ -5628,7 +5646,93 @@ impl App {
         }
     }
 
+    /// Spicy's Reset This Song's Lyrics: the playing song's lyrics leave
+    /// memory and load again, from the disk cache when it holds them.
+    fn reset_lyrics(&mut self) {
+        let playing = self.now_playing().map(|now| now.uri);
+        if playing.is_some() && self.lyrics_uri == playing {
+            self.lyrics_retries = 0;
+            self.lyrics = Loadable::NotLoaded;
+            self.ask_for_lyrics(false);
+        }
+    }
+
+    /// What the lyrics settings' Copy debug info puts on the clipboard: the
+    /// version, the song, where its lyrics came from and how they are
+    /// timed and shown. Never an account, a token or a file path.
+    pub fn lyrics_debug_info(&self) -> String {
+        use std::fmt::Write as _;
+        let s = &self.settings;
+        let mut out = format!(
+            "Spotifast {} ({} {})\n",
+            env!("CARGO_PKG_VERSION"),
+            std::env::consts::OS,
+            std::env::consts::ARCH
+        );
+        let now = self.now_playing();
+        let _ = writeln!(
+            out,
+            "Song: {}",
+            now.as_ref().map_or("none", |now| now.uri.as_str())
+        );
+        let lyrics = match &self.lyrics {
+            Loadable::NotLoaded => "not loaded".to_owned(),
+            Loadable::Loading => "loading".to_owned(),
+            Loadable::Failed(error) => format!("failed: {error}"),
+            Loadable::Loaded(None) => "none found".to_owned(),
+            Loadable::Loaded(Some(lyrics)) => {
+                let timing = if lyrics.instrumental {
+                    "instrumental"
+                } else if lyrics.word_synced() {
+                    "word-synced"
+                } else if lyrics.synced {
+                    "line-synced"
+                } else {
+                    "unsynced"
+                };
+                let source = lyrics
+                    .attribution
+                    .as_ref()
+                    .map_or("unknown", |attribution| attribution.source.as_str());
+                let mut line = format!("{source}, {timing}, {} lines", lyrics.lines.len());
+                if let Some((elapsed, from_cache)) = self.lyrics_load_of(lyrics) {
+                    let _ = write!(
+                        line,
+                        ", loaded in {} ms{}",
+                        elapsed.as_millis(),
+                        if from_cache { " from the cache" } else { "" }
+                    );
+                }
+                line
+            }
+        };
+        let _ = writeln!(out, "Lyrics: {lyrics}");
+        let song_offset = now.as_ref().map_or(0, |now| {
+            self.lyrics_track_offsets.get(&self.lyrics_offset_key(now))
+        });
+        let _ = writeln!(
+            out,
+            "Offset: {} ms, this song {song_offset} ms",
+            s.lyrics_offset_ms
+        );
+        let _ = writeln!(
+            out,
+            "Settings: style {:?}, size {}%, spacing {}%, background {:?}, merge {:?}, translations {}, canvas {}, low performance {}, kept {} days",
+            s.lyrics_style,
+            s.lyrics_font_size,
+            s.lyrics_line_spacing,
+            s.lyrics_background,
+            s.lyrics_syllable_merge,
+            s.lyrics_show_translations,
+            s.lyrics_canvas,
+            s.lyrics_low_performance,
+            s.lyrics_cache_days,
+        );
+        out
+    }
+
     fn ask_for_lyrics(&mut self, reload: bool) {
+        crate::lyrics::keep_for(self.settings.lyrics_cache_days);
         let Some(now) = self.now_playing() else {
             return;
         };
@@ -5648,6 +5752,7 @@ impl App {
         }
         self.cancel_lyrics_lookup();
         self.lyrics_uri = Some(now.uri.clone());
+        self.lyrics_ask = self.lyrics_ask.wrapping_add(1);
         self.lyrics_following = true;
         self.lyrics_line_shown = None;
         if now.is_episode || self.offline {
@@ -5667,6 +5772,7 @@ impl App {
         self.backend.send(Command::Lyrics(Box::new(LyricsRequest {
             cancellation,
             uri: now.uri,
+            ask: self.lyrics_ask,
             query: crate::lyrics::Query {
                 artist: now
                     .artists
@@ -15768,6 +15874,8 @@ impl App {
                 self.request_lyrics();
             }
             Action::ReloadLyrics => self.reload_lyrics(),
+            Action::ResetLyrics => self.reset_lyrics(),
+            Action::ClearLyricsCache => self.backend.send(Command::ClearLyricsCache),
             Action::ToggleDevicesPopup => {
                 self.show_devices = !self.show_devices;
                 if self.show_devices {
@@ -20411,6 +20519,7 @@ mod tests {
             app.lyrics_uri = Some(uri.into());
             app.handle_backend_events(vec![Event::Lyrics {
                 uri: uri.into(),
+                ask: app.lyrics_ask,
                 result: Ok(crate::lyrics::from_text(text)),
                 load: crate::lyrics::LyricsLoad {
                     elapsed: Duration::from_millis(millis),
@@ -20442,6 +20551,29 @@ mod tests {
         let other = std::sync::Arc::new(crate::lyrics::from_text("Other").unwrap());
         app.lyrics = Loadable::Loaded(Some(other.clone()));
         assert_eq!(app.lyrics_load_of(&other), None);
+        app.backend.shutdown();
+    }
+
+    /// Asking again for the same song drops the earlier ask's answer, so a
+    /// slow lookup cannot bring back lyrics that were cleared or re-asked.
+    #[test]
+    fn a_late_lyrics_answer_from_an_earlier_ask_is_dropped() {
+        let mut app = headless_app();
+        let uri = "spotify:track:late";
+        app.lyrics_uri = Some(uri.into());
+        app.lyrics = Loadable::Loading;
+        app.lyrics_ask = 2;
+        app.handle_backend_events(vec![Event::Lyrics {
+            uri: uri.into(),
+            ask: 1,
+            result: Ok(crate::lyrics::from_text("Old")),
+            load: crate::lyrics::LyricsLoad {
+                elapsed: Duration::from_millis(5),
+                from_cache: false,
+                stale: false,
+            },
+        }]);
+        assert!(matches!(app.lyrics, Loadable::Loading));
         app.backend.shutdown();
     }
 
@@ -20568,6 +20700,44 @@ mod tests {
     /// Reload lyrics asks every source again for words already shown,
     /// past their cache. Try again leaves them, and with nothing shown
     /// Reload lyrics retries as Try again does.
+    /// Copy debug info names the version, the song and where its lyrics
+    /// came from, and never the account.
+    #[test]
+    fn lyrics_debug_info_describes_the_song_without_the_account() {
+        let mut app = headless_app();
+        let empty = app.lyrics_debug_info();
+        assert!(empty.starts_with(&format!("Spotifast {}", env!("CARGO_PKG_VERSION"))));
+        assert!(empty.contains("Lyrics: not loaded"), "{empty}");
+        assert!(empty.contains("kept 30 days"), "{empty}");
+        let mut lyrics = crate::lyrics::from_text("[00:01.00] A test line").unwrap();
+        lyrics = lyrics.with_source("lrclib");
+        app.lyrics = Loadable::Loaded(Some(std::sync::Arc::new(lyrics)));
+        let report = app.lyrics_debug_info();
+        assert!(
+            report.contains("Lyrics: lrclib, line-synced, 1 lines"),
+            "{report}"
+        );
+        for secret in ["token", "password", "@"] {
+            assert!(!report.to_lowercase().contains(secret), "{report}");
+        }
+        app.backend.shutdown();
+    }
+
+    /// Clear stored lyrics says when it is done, or why it could not.
+    #[test]
+    fn clearing_stored_lyrics_reports_back() {
+        let mut app = headless_app();
+        app.toasts.clear();
+        app.handle_backend_events(vec![Event::LyricsCacheCleared(Ok(4))]);
+        assert_eq!(app.toasts.last().unwrap().message, "Stored lyrics cleared");
+        app.handle_backend_events(vec![Event::LyricsCacheCleared(Err("denied".into()))]);
+        assert_eq!(
+            app.toasts.last().unwrap().message,
+            "Couldn't clear stored lyrics: denied"
+        );
+        app.backend.shutdown();
+    }
+
     #[test]
     fn reload_lyrics_asks_again_past_the_cache() {
         let mut app = headless_app();

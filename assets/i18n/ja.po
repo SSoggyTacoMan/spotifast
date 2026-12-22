@@ -5349,3 +5349,86 @@ msgstr ""
 #: src/ui/lyrics/settings_window.rs:1037
 msgid "Auto"
 msgstr "自動"
+
+#: src/ui/lyrics/settings_window.rs:46 src/ui/lyrics/settings_window.rs:244
+msgid "Advanced"
+msgstr "詳細"
+
+#: src/ui/lyrics/settings_window.rs:1092
+msgid "Lyrics cache"
+msgstr "歌詞のキャッシュ"
+
+#: src/ui/lyrics/settings_window.rs:1096
+msgid "Keep lyrics for"
+msgstr "歌詞の保存期間"
+
+#: src/ui/lyrics/settings_window.rs:1099
+msgid ""
+"How long saved lyrics are used before Spotifast looks them up again. Older "
+"ones still fill in while a source is down."
+msgstr ""
+"保存した歌詞を Spotifast が再検索するまで使い続ける期間です。古い歌詞も、取得"
+"元がダウンしている間は引き続き使われます。"
+
+#: src/ui/lyrics/settings_window.rs:1105
+#, rust-format
+msgid "{count} day"
+msgid_plural "{count} days"
+msgstr[0] "{count} 日"
+
+#: src/ui/lyrics/settings_window.rs:1129
+msgid "Clear this song's cache"
+msgstr "この曲のキャッシュを消去"
+
+#: src/ui/lyrics/settings_window.rs:1132
+msgid ""
+"Remove everything saved for the song that's playing now, and look its lyrics "
+"up again."
+msgstr ""
+"再生中の曲について保存されているものをすべて削除し、歌詞をもう一度検索しま"
+"す。"
+
+#: src/ui/lyrics/settings_window.rs:1143
+msgid "Reset this song's lyrics"
+msgstr "この曲の歌詞をリセット"
+
+#: src/ui/lyrics/settings_window.rs:1146
+msgid "Drop the playing song's lyrics from memory only, so they load again."
+msgstr "再生中の曲の歌詞をメモリからだけ取り除き、もう一度読み込みます。"
+
+#: src/ui/lyrics/settings_window.rs:1157
+msgid "Clear stored lyrics"
+msgstr "保存した歌詞を消去"
+
+#: src/ui/lyrics/settings_window.rs:1160
+msgid ""
+"Delete all saved lyrics. Each song looks its lyrics up again the next time "
+"it plays."
+msgstr ""
+"保存したすべての歌詞を削除します。各曲は次に再生したときに歌詞をもう一度検索"
+"します。"
+
+#: src/ui/lyrics/settings_window.rs:1168
+msgid "Developer"
+msgstr "開発者"
+
+#: src/ui/lyrics/settings_window.rs:1172
+msgid "Copy debug info"
+msgstr "デバッグ情報をコピー"
+
+#: src/ui/lyrics/settings_window.rs:1175
+msgid ""
+"Copy the version, the song, where its lyrics came from and these settings, "
+"for a bug report. No account details are included."
+msgstr ""
+"バージョン、曲、歌詞の取得元、これらの設定をバグ報告用にコピーします。アカウ"
+"ント情報は含まれません。"
+
+#: src/app.rs:3777
+msgid "Stored lyrics cleared"
+msgstr "保存した歌詞を消去しました"
+
+#: src/app.rs:3779
+#, rust-format
+msgid "Couldn't clear stored lyrics: {error}"
+msgstr "保存した歌詞を消去できませんでした: {error}"
