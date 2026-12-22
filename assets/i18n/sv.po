@@ -6,7 +6,7 @@ msgstr ""
 "Project-Id-Version: Spotifast\n"
 "Report-Msgid-Bugs-To: https://github.com/SSoggyTacoMan/spotifast/issues/new?"
 "template=translation.yml\n"
-"POT-Creation-Date: 2026-12-22 17:15+0100\n"
+"POT-Creation-Date: 2026-12-22 17:16+0100\n"
 "PO-Revision-Date: 2026-09-09 13:30+0000\n"
 "Last-Translator: Spotifast contributors\n"
 "Language-Team: Swedish\n"
@@ -17,147 +17,147 @@ msgstr ""
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
 #. Translators: The play button on a Library card. {name} is the playlist, album, artist, or podcast.
-#: src/ui/sidebar.rs:181
+#: src/ui/sidebar.rs:188
 #, rust-format
 msgid "Pause {name}"
 msgstr "Pausa {name}"
 
 #. Translators: The play button on a Library card. {name} is the playlist, album, artist, or podcast.
-#: src/ui/sidebar.rs:184
+#: src/ui/sidebar.rs:191
 #, rust-format
 msgid "Play {name}"
 msgstr "Spela {name}"
 
-#: src/ui/sidebar.rs:309 src/app.rs:5176 src/app.rs:31031
+#: src/ui/sidebar.rs:316 src/app.rs:5176 src/app.rs:31031
 #: src/ui/collection.rs:3327 src/ui/collection.rs:3556
 #: src/ui/search_dropdown.rs:371 src/ui/search_dropdown.rs:372
 msgid "Playlist"
 msgstr "Spellista"
 
-#: src/ui/sidebar.rs:319 src/ui/sidebar.rs:692 src/ui/friends.rs:323
+#: src/ui/sidebar.rs:326 src/ui/sidebar.rs:848 src/ui/friends.rs:323
 #: src/ui/widgets.rs:1428 src/app.rs:5150 src/app.rs:31036
 #: src/ui/collection.rs:3549 src/ui/home.rs:93 src/ui/keys.rs:373
 #: src/ui/winamp/playlist.rs:658
 msgid "Liked Songs"
 msgstr "Gillade låtar"
 
-#: src/ui/sidebar.rs:360
+#: src/ui/sidebar.rs:367
 msgid "Library order"
 msgstr "Biblioteksordning"
 
-#: src/ui/sidebar.rs:363 src/ui/home.rs:558 src/ui/home.rs:568
+#: src/ui/sidebar.rs:370 src/ui/home.rs:558 src/ui/home.rs:568
 #: src/ui/home.rs:595
 msgid "Recently played"
 msgstr "Nyligen spelade"
 
-#: src/ui/sidebar.rs:365 src/ui/dialogs.rs:367 src/ui/dialogs.rs:524
+#: src/ui/sidebar.rs:372 src/ui/dialogs.rs:367 src/ui/dialogs.rs:524
 msgid "Name"
 msgstr "Namn"
 
-#: src/ui/sidebar.rs:368
+#: src/ui/sidebar.rs:375
 msgid "Recently added"
 msgstr "Nyligen tillagda"
 
-#: src/ui/sidebar.rs:370
+#: src/ui/sidebar.rs:377
 msgid "Local custom order"
 msgstr "Lokal egen ordning"
 
-#: src/ui/sidebar.rs:373
+#: src/ui/sidebar.rs:380
 msgid "Spotify custom order"
 msgstr "Egen Spotify-ordning"
 
-#: src/ui/sidebar.rs:382
+#: src/ui/sidebar.rs:389
 msgid "Recents"
 msgstr "Senaste"
 
-#: src/ui/sidebar.rs:739
+#: src/ui/sidebar.rs:895 src/ui/sidebar.rs:1036
 msgid "Open Your Library"
 msgstr "Öppna Ditt bibliotek"
 
-#: src/ui/sidebar.rs:747 src/ui/sidebar.rs:1301
+#: src/ui/sidebar.rs:903 src/ui/sidebar.rs:1042 src/ui/sidebar.rs:2133
 msgid "Create a playlist"
 msgstr "Skapa spellista"
 
-#: src/ui/sidebar.rs:1092
+#: src/ui/sidebar.rs:1924
 msgid "Folder"
 msgstr "Mapp"
 
 #. Translators: {owner} is the name of the playlist's owner.
-#: src/ui/sidebar.rs:1272 src/ui/search.rs:245
+#: src/ui/sidebar.rs:2104 src/ui/search.rs:245
 #, rust-format
 msgid "Playlist • {owner}"
 msgstr "Spellista • {owner}"
 
-#: src/ui/sidebar.rs:1299
+#: src/ui/sidebar.rs:2131
 msgid "Your Library"
 msgstr "Ditt bibliotek"
 
-#: src/ui/sidebar.rs:1300 src/ui/dialogs.rs:416
+#: src/ui/sidebar.rs:2132 src/ui/dialogs.rs:416
 msgid "Create"
 msgstr "Skapa"
 
-#: src/ui/sidebar.rs:1310
+#: src/ui/sidebar.rs:2142
 msgid "Collapse to cover rail"
 msgstr "Fäll ihop till omslagsfält"
 
-#: src/ui/sidebar.rs:1319
+#: src/ui/sidebar.rs:2151
 msgid "Restore library width"
 msgstr "Återställ bibliotekets bredd"
 
-#: src/ui/sidebar.rs:1321
+#: src/ui/sidebar.rs:2153
 msgid "Expand library"
 msgstr "Expandera biblioteket"
 
-#: src/ui/sidebar.rs:1382 src/app.rs:11306 src/model.rs:811
+#: src/ui/sidebar.rs:2214 src/app.rs:11306 src/model.rs:811
 #: src/ui/search.rs:681
 msgid "Playlists"
 msgstr "Spellistor"
 
-#: src/ui/sidebar.rs:1383 src/model.rs:812 src/ui/library.rs:27
+#: src/ui/sidebar.rs:2215 src/model.rs:812 src/ui/library.rs:27
 #: src/ui/search.rs:731
 msgid "Podcasts"
 msgstr "Poddar"
 
-#: src/ui/sidebar.rs:1384 src/model.rs:810 src/model.rs:964
+#: src/ui/sidebar.rs:2216 src/model.rs:810 src/model.rs:964
 #: src/ui/library.rs:17 src/ui/search.rs:609
 msgid "Albums"
 msgstr "Album"
 
-#: src/ui/sidebar.rs:1385 src/model.rs:809 src/ui/library.rs:22
+#: src/ui/sidebar.rs:2217 src/model.rs:809 src/ui/library.rs:22
 #: src/ui/search.rs:542
 msgid "Artists"
 msgstr "Artister"
 
 #. Translators: Library filter for playlists created by the signed-in user.
-#: src/ui/sidebar.rs:1397
+#: src/ui/sidebar.rs:2229
 msgid "By You"
 msgstr "Av dig"
 
-#: src/ui/sidebar.rs:1418
+#: src/ui/sidebar.rs:2250
 msgid "Previous filters"
 msgstr "Föregående filter"
 
-#: src/ui/sidebar.rs:1425
+#: src/ui/sidebar.rs:2257
 msgid "More filters"
 msgstr "Fler filter"
 
-#: src/ui/sidebar.rs:1491
+#: src/ui/sidebar.rs:2322
 msgid "Search Your Library"
 msgstr "Sök i biblioteket"
 
-#: src/ui/sidebar.rs:1505
+#: src/ui/sidebar.rs:2336
 msgid "Show as list"
 msgstr "Visa som lista"
 
-#: src/ui/sidebar.rs:1507
+#: src/ui/sidebar.rs:2338
 msgid "Show as grid"
 msgstr "Visa som rutnät"
 
-#: src/ui/sidebar.rs:1528
+#: src/ui/sidebar.rs:2359
 msgid "Search in Your Library"
 msgstr "Sök i ditt bibliotek"
 
-#: src/ui/sidebar.rs:1632 src/ui/widgets.rs:1857 src/app.rs:5211
+#: src/ui/sidebar.rs:2469 src/ui/widgets.rs:1857 src/app.rs:5211
 #: src/ui/artist.rs:267 src/ui/artist.rs:461 src/ui/home.rs:830
 #: src/ui/library.rs:102 src/ui/search.rs:176 src/ui/search.rs:507
 #: src/ui/winamp/playlist.rs:751 src/ui/search_dropdown.rs:358
@@ -165,24 +165,24 @@ msgid "Artist"
 msgstr "Artist"
 
 #. Translators: {publisher} is the podcast's publisher.
-#: src/ui/sidebar.rs:1667 src/ui/search.rs:270
+#: src/ui/sidebar.rs:2504 src/ui/search.rs:270
 #, rust-format
 msgid "Podcast • {publisher}"
 msgstr "Podd • {publisher}"
 
-#: src/ui/sidebar.rs:1724 src/app.rs:12692
+#: src/ui/sidebar.rs:2610 src/app.rs:12692
 msgid "Nothing here yet."
 msgstr "Här finns inget än."
 
-#: src/ui/sidebar.rs:1726
+#: src/ui/sidebar.rs:2612
 msgid "No matches."
 msgstr "Inga träffar."
 
-#: src/ui/sidebar.rs:2371
+#: src/ui/sidebar.rs:3258
 msgid "Sort by recently played"
 msgstr "Sortera efter nyligen spelade"
 
-#: src/ui/sidebar.rs:2390 src/ui/player_bar.rs:836 src/ui/lyrics/mod.rs:1756
+#: src/ui/sidebar.rs:3277 src/ui/player_bar.rs:836 src/ui/lyrics/mod.rs:1756
 #: src/ui/lyrics/mod.rs:3116 src/ui/lyrics/mod.rs:3665
 #: src/ui/lyrics/mod.rs:3862 src/ui/widgets.rs:1899 src/ui/artist.rs:543
 #: src/ui/collection.rs:417 src/ui/new_releases.rs:117 src/ui/prerelease.rs:374
@@ -190,11 +190,11 @@ msgstr "Sortera efter nyligen spelade"
 msgid "Play"
 msgstr "Spela"
 
-#: src/ui/sidebar.rs:2408
+#: src/ui/sidebar.rs:3295
 msgid "Unpin"
 msgstr "Lossa"
 
-#: src/ui/sidebar.rs:2410
+#: src/ui/sidebar.rs:3297
 msgid "Pin to top"
 msgstr "Fäst överst"
 
