@@ -5539,3 +5539,47 @@ msgstr "Réduire les paroles"
 #: src/ui/lyrics/mod.rs:580
 msgid "Expand lyrics"
 msgstr "Agrandir les paroles"
+
+#: src/ui/lyrics/mod.rs:4573
+msgid "From this device's cache, while the source could not be reached"
+msgstr "Depuis le cache de cet appareil, faute de pouvoir joindre la source"
+
+#: src/ui/lyrics/mod.rs:4576
+msgid "From this device's cache, no request needed"
+msgstr "Depuis le cache de cet appareil, sans requête"
+
+#: src/ui/lyrics/mod.rs:4578
+msgid "For the lyrics request"
+msgstr "Pour la requête des paroles"
+
+#: src/ui/lyrics/mod.rs:4603
+msgid "This read"
+msgstr "Cette lecture"
+
+#: src/ui/lyrics/mod.rs:4605
+msgid "Request"
+msgstr "Requête"
+
+#: src/ui/lyrics/mod.rs:4612
+msgid "Details"
+msgstr "Détails"
+
+#: src/ui/lyrics/mod.rs:4616
+msgid "Source"
+msgstr "Source"
+
+#: src/ui/lyrics/mod.rs:4628
+msgid "Copy stats"
+msgstr "Copier les stats"
+
+#: src/ui/lyrics/mod.rs:4654
+#, rust-format
+msgid "Spotifast loaded these lyrics in {ms}ms from the cache."
+msgstr "Spotifast a chargé ces paroles en {ms} ms depuis le cache."
+
+#. Translators: {ms} is a number of milliseconds; {source} is where
+#. the lyrics came from, such as "Provided by LRCLIB".
+#: src/ui/lyrics/mod.rs:4659
+#, rust-format
+msgid "Spotifast loaded these lyrics in {ms}ms. {source}."
+msgstr "Spotifast a chargé ces paroles en {ms} ms. {source}."

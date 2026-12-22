@@ -5440,3 +5440,47 @@ msgstr "歌詞を折りたたむ"
 #: src/ui/lyrics/mod.rs:580
 msgid "Expand lyrics"
 msgstr "歌詞を展開"
+
+#: src/ui/lyrics/mod.rs:4573
+msgid "From this device's cache, while the source could not be reached"
+msgstr "取得元に接続できなかったため、このデバイスのキャッシュから"
+
+#: src/ui/lyrics/mod.rs:4576
+msgid "From this device's cache, no request needed"
+msgstr "このデバイスのキャッシュから（リクエストなし）"
+
+#: src/ui/lyrics/mod.rs:4578
+msgid "For the lyrics request"
+msgstr "歌詞のリクエスト"
+
+#: src/ui/lyrics/mod.rs:4603
+msgid "This read"
+msgstr "今回の読み込み"
+
+#: src/ui/lyrics/mod.rs:4605
+msgid "Request"
+msgstr "リクエスト"
+
+#: src/ui/lyrics/mod.rs:4612
+msgid "Details"
+msgstr "詳細"
+
+#: src/ui/lyrics/mod.rs:4616
+msgid "Source"
+msgstr "ソース"
+
+#: src/ui/lyrics/mod.rs:4628
+msgid "Copy stats"
+msgstr "統計をコピー"
+
+#: src/ui/lyrics/mod.rs:4654
+#, rust-format
+msgid "Spotifast loaded these lyrics in {ms}ms from the cache."
+msgstr "Spotifast はこの歌詞をキャッシュから {ms} ms で読み込みました。"
+
+#. Translators: {ms} is a number of milliseconds; {source} is where
+#. the lyrics came from, such as "Provided by LRCLIB".
+#: src/ui/lyrics/mod.rs:4659
+#, rust-format
+msgid "Spotifast loaded these lyrics in {ms}ms. {source}."
+msgstr "Spotifast はこの歌詞を {ms} ms で読み込みました。{source}。"

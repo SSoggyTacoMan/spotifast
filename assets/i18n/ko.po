@@ -5367,3 +5367,47 @@ msgstr "가사 접기"
 #: src/ui/lyrics/mod.rs:580
 msgid "Expand lyrics"
 msgstr "가사 펼치기"
+
+#: src/ui/lyrics/mod.rs:4573
+msgid "From this device's cache, while the source could not be reached"
+msgstr "출처에 연결할 수 없어 이 기기의 캐시에서"
+
+#: src/ui/lyrics/mod.rs:4576
+msgid "From this device's cache, no request needed"
+msgstr "이 기기의 캐시에서, 요청 없음"
+
+#: src/ui/lyrics/mod.rs:4578
+msgid "For the lyrics request"
+msgstr "가사 요청"
+
+#: src/ui/lyrics/mod.rs:4603
+msgid "This read"
+msgstr "이번 읽기"
+
+#: src/ui/lyrics/mod.rs:4605
+msgid "Request"
+msgstr "요청"
+
+#: src/ui/lyrics/mod.rs:4612
+msgid "Details"
+msgstr "세부 정보"
+
+#: src/ui/lyrics/mod.rs:4616
+msgid "Source"
+msgstr "출처"
+
+#: src/ui/lyrics/mod.rs:4628
+msgid "Copy stats"
+msgstr "통계 복사"
+
+#: src/ui/lyrics/mod.rs:4654
+#, rust-format
+msgid "Spotifast loaded these lyrics in {ms}ms from the cache."
+msgstr "Spotifast가 이 가사를 캐시에서 {ms}ms 만에 불러왔습니다."
+
+#. Translators: {ms} is a number of milliseconds; {source} is where
+#. the lyrics came from, such as "Provided by LRCLIB".
+#: src/ui/lyrics/mod.rs:4659
+#, rust-format
+msgid "Spotifast loaded these lyrics in {ms}ms. {source}."
+msgstr "Spotifast가 이 가사를 {ms}ms 만에 불러왔습니다. {source}."

@@ -5249,3 +5249,47 @@ msgstr "收起歌词"
 #: src/ui/lyrics/mod.rs:580
 msgid "Expand lyrics"
 msgstr "展开歌词"
+
+#: src/ui/lyrics/mod.rs:4573
+msgid "From this device's cache, while the source could not be reached"
+msgstr "来源无法访问时，从本设备的缓存读取"
+
+#: src/ui/lyrics/mod.rs:4576
+msgid "From this device's cache, no request needed"
+msgstr "从本设备的缓存读取，无需请求"
+
+#: src/ui/lyrics/mod.rs:4578
+msgid "For the lyrics request"
+msgstr "歌词请求"
+
+#: src/ui/lyrics/mod.rs:4603
+msgid "This read"
+msgstr "本次读取"
+
+#: src/ui/lyrics/mod.rs:4605
+msgid "Request"
+msgstr "请求"
+
+#: src/ui/lyrics/mod.rs:4612
+msgid "Details"
+msgstr "详细信息"
+
+#: src/ui/lyrics/mod.rs:4616
+msgid "Source"
+msgstr "来源"
+
+#: src/ui/lyrics/mod.rs:4628
+msgid "Copy stats"
+msgstr "复制统计"
+
+#: src/ui/lyrics/mod.rs:4654
+#, rust-format
+msgid "Spotifast loaded these lyrics in {ms}ms from the cache."
+msgstr "Spotifast 从缓存中用 {ms} 毫秒加载了这段歌词。"
+
+#. Translators: {ms} is a number of milliseconds; {source} is where
+#. the lyrics came from, such as "Provided by LRCLIB".
+#: src/ui/lyrics/mod.rs:4659
+#, rust-format
+msgid "Spotifast loaded these lyrics in {ms}ms. {source}."
+msgstr "Spotifast 用 {ms} 毫秒加载了这段歌词。{source}。"

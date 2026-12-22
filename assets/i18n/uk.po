@@ -5493,3 +5493,47 @@ msgstr "Згорнути текст пісні"
 #: src/ui/lyrics/mod.rs:580
 msgid "Expand lyrics"
 msgstr "Розгорнути текст пісні"
+
+#: src/ui/lyrics/mod.rs:4573
+msgid "From this device's cache, while the source could not be reached"
+msgstr "З кешу цього пристрою, поки джерело було недоступне"
+
+#: src/ui/lyrics/mod.rs:4576
+msgid "From this device's cache, no request needed"
+msgstr "З кешу цього пристрою, без запиту"
+
+#: src/ui/lyrics/mod.rs:4578
+msgid "For the lyrics request"
+msgstr "Для запиту тексту"
+
+#: src/ui/lyrics/mod.rs:4603
+msgid "This read"
+msgstr "Це читання"
+
+#: src/ui/lyrics/mod.rs:4605
+msgid "Request"
+msgstr "Запит"
+
+#: src/ui/lyrics/mod.rs:4612
+msgid "Details"
+msgstr "Докладніше"
+
+#: src/ui/lyrics/mod.rs:4616
+msgid "Source"
+msgstr "Джерело"
+
+#: src/ui/lyrics/mod.rs:4628
+msgid "Copy stats"
+msgstr "Скопіювати статистику"
+
+#: src/ui/lyrics/mod.rs:4654
+#, rust-format
+msgid "Spotifast loaded these lyrics in {ms}ms from the cache."
+msgstr "Spotifast завантажив цей текст за {ms} мс із кешу."
+
+#. Translators: {ms} is a number of milliseconds; {source} is where
+#. the lyrics came from, such as "Provided by LRCLIB".
+#: src/ui/lyrics/mod.rs:4659
+#, rust-format
+msgid "Spotifast loaded these lyrics in {ms}ms. {source}."
+msgstr "Spotifast завантажив цей текст за {ms} мс. {source}."

@@ -5254,3 +5254,47 @@ msgstr "收合歌詞"
 #: src/ui/lyrics/mod.rs:580
 msgid "Expand lyrics"
 msgstr "展開歌詞"
+
+#: src/ui/lyrics/mod.rs:4573
+msgid "From this device's cache, while the source could not be reached"
+msgstr "來源無法連線時，從本裝置的快取讀取"
+
+#: src/ui/lyrics/mod.rs:4576
+msgid "From this device's cache, no request needed"
+msgstr "從本裝置的快取讀取，無需請求"
+
+#: src/ui/lyrics/mod.rs:4578
+msgid "For the lyrics request"
+msgstr "歌詞請求"
+
+#: src/ui/lyrics/mod.rs:4603
+msgid "This read"
+msgstr "本次讀取"
+
+#: src/ui/lyrics/mod.rs:4605
+msgid "Request"
+msgstr "請求"
+
+#: src/ui/lyrics/mod.rs:4612
+msgid "Details"
+msgstr "詳細資訊"
+
+#: src/ui/lyrics/mod.rs:4616
+msgid "Source"
+msgstr "來源"
+
+#: src/ui/lyrics/mod.rs:4628
+msgid "Copy stats"
+msgstr "複製統計"
+
+#: src/ui/lyrics/mod.rs:4654
+#, rust-format
+msgid "Spotifast loaded these lyrics in {ms}ms from the cache."
+msgstr "Spotifast 從快取中用 {ms} 毫秒載入了這段歌詞。"
+
+#. Translators: {ms} is a number of milliseconds; {source} is where
+#. the lyrics came from, such as "Provided by LRCLIB".
+#: src/ui/lyrics/mod.rs:4659
+#, rust-format
+msgid "Spotifast loaded these lyrics in {ms}ms. {source}."
+msgstr "Spotifast 用 {ms} 毫秒載入了這段歌詞。{source}。"
