@@ -326,15 +326,17 @@ fn lyrics_view(app: &mut App, ui: &mut egui::Ui, rect: Rect, id: &str, look: sta
     }
 }
 
-/// A round, frosted button, as Spicy's view controls are.
+/// A round, frosted button in `rect`, as Spicy's view controls are.
 fn view_control(
     ui: &mut egui::Ui,
+    rect: Rect,
+    id: egui::Id,
     icon: Icon,
-    size: f32,
     tooltip: &str,
     solid: bool,
 ) -> egui::Response {
-    let (rect, response) = ui.allocate_exact_size(vec2(size, size), Sense::click());
+    let response = ui.interact(rect, id, Sense::click());
+    let size = rect.width();
     response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, tooltip));
     let hovered = response.hovered();
     let pressed = response.is_pointer_button_down_on();
@@ -404,83 +406,300 @@ fn card_metrics(w: f32) -> (f32, f32) {
     ((w * 0.06).clamp(12.0, 28.0), (w * 0.06).clamp(29.6, 44.8))
 }
 
-/// The words in Spicy Lyrics' frosted card, filling the rest of the Now Playing
-/// panel.
-fn lyrics_card(app: &mut App, ui: &mut egui::Ui, rest: f32) {
-    let locale = app.locale;
-    let width = ui.available_width();
+/// The expanded lyrics card's side padding and lyric size for a body `w`
+/// points wide, before the Lyrics size setting: Spicy's `.Expanded`
+/// `clamp(1rem, 8cqw, 2.25rem)` and `clamp(2.2rem, 7.5cqw, 3.6rem)`.
+fn expanded_card_metrics(w: f32) -> (f32, f32) {
+    ((w * 0.08).clamp(16.0, 36.0), (w * 0.075).clamp(35.2, 57.6))
+}
 
-    // The card: rgba(255,255,255,0.07) with the panel's continuous corners
-    // one level in, the header's 38-point controls, the words `rest` points
-    // tall.
-    let card_top = ui.cursor().top();
-    let rest = rest.max(120.0);
-    let card = Rect::from_min_size(pos2(ui.max_rect().left(), card_top), vec2(width, rest));
-    ui.advance_cursor_after_rect(card);
-    ui.painter().add(super::shape::filled(
-        card,
-        super::INNER_CARD_RADIUS,
-        Color32::from_white_alpha(18),
-    ));
-    let header = Rect::from_min_size(card.min + vec2(16.0, 8.0), vec2(card.width() - 32.0, 38.0));
-    let mut title = ui.new_child(
-        UiBuilder::new()
-            .max_rect(header)
-            .layout(Layout::left_to_right(Align::Center)),
-    );
-    theme::text(
-        &mut title,
-        gettext(locale, "Lyrics"),
-        theme::bold(16.0),
-        Color32::WHITE,
-    );
-    let mut buttons = ui.new_child(
-        UiBuilder::new()
-            .max_rect(header)
-            .layout(Layout::right_to_left(Align::Center)),
-    );
-    buttons.spacing_mut().item_spacing.x = 4.0;
-    // Spicy's card opens its lyrics page here (`NPVCardExpand`, OpenPage):
-    // the Lyrics view, with Now Playing beside it. Full screen stays on `F`
-    // and the view's own controls.
-    let open_view = view_control(
-        &mut buttons,
-        Icon::PanelRightOpen,
-        38.0,
-        &gettext(locale, "Lyrics view"),
-        app.settings.lyrics_low_performance,
-    );
-    let settings = view_control(
-        &mut buttons,
-        Icon::Settings,
-        38.0,
-        &gettext(locale, "Lyrics settings"),
-        app.settings.lyrics_low_performance,
-    );
-    lyrics_settings_popup(app, &settings);
-    if open_view.clicked() {
-        app.actions.push(Action::ToggleLyricsPanel);
+/// The card's round controls and the room between them (`.CardControl`
+/// 38 px, `gap: var(--space-1)`).
+const CARD_CONTROL: f32 = 38.0;
+const CARD_CONTROL_GAP: f32 = 4.0;
+/// The compact card's header inset, `padding: 8px 16px 0`.
+const CARD_HEADER_INSET: egui::Vec2 = vec2(16.0, 8.0);
+/// How far under the panel's top the expanded card floats its controls,
+/// `top: var(--space-4)`.
+const EXPANDED_CONTROLS_TOP: f32 = 16.0;
+/// Spicy's expand and collapse: its view transition's 450 ms, on
+/// `cubic-bezier(0.22, 1, 0.36, 1)` (`NPVLyrics.css`).
+const CARD_MORPH: f32 = 0.45;
+/// The words swap at once, the new layout fading in over 260 ms, so the
+/// two layouts never ghost over each other.
+const CARD_SWAP: f32 = 0.26;
+
+fn card_morph_ease(x: f32) -> f32 {
+    motion::Bezier(0.22, 1.0, 0.36, 1.0).ease(x)
+}
+
+/// CSS `ease-out`, the swapped words' fade.
+fn card_swap_ease(x: f32) -> f32 {
+    motion::Bezier(0.0, 0.0, 0.58, 1.0).ease(x)
+}
+
+/// A card morph in flight: where it set out from, where it is going and
+/// since when. Reversed part-way, it sets out again from the value it shows,
+/// as a CSS transition does, instead of jumping to the mirrored curve.
+#[derive(Clone, Copy, Debug)]
+struct CardTween {
+    from: f32,
+    to: bool,
+    since: f64,
+}
+
+impl CardTween {
+    fn at_rest(on: bool) -> Self {
+        Self {
+            from: if on { 1.0 } else { 0.0 },
+            to: on,
+            since: f64::NEG_INFINITY,
+        }
     }
-    let body = Rect::from_min_max(pos2(card.left(), header.bottom()), card.max);
-    let (side, size) = card_metrics(body.width());
+
+    fn shown(&self, now: f64, seconds: f32, ease: fn(f32) -> f32) -> f32 {
+        let goal = if self.to { 1.0 } else { 0.0 };
+        let p = if seconds <= 0.0 {
+            1.0
+        } else {
+            ((now - self.since) as f32 / seconds).clamp(0.0, 1.0)
+        };
+        if p >= 1.0 {
+            goal
+        } else {
+            self.from + (goal - self.from) * ease(p)
+        }
+    }
+
+    /// Heads for `on` at `now`, and returns the value to show.
+    /// `dt` is this frame's length: a retarget counts the current frame,
+    /// as egui's bool animation does, so the first frame already moves.
+    fn step(&mut self, on: bool, now: f64, dt: f64, seconds: f32, ease: fn(f32) -> f32) -> f32 {
+        if seconds <= 0.0 {
+            // Landed for good: turning motion back on must not resume an old morph.
+            *self = Self::at_rest(on);
+        } else if self.to != on {
+            *self = Self {
+                from: self.shown(now, seconds, ease),
+                to: on,
+                since: now - dt.max(0.0),
+            };
+        }
+        self.shown(now, seconds, ease)
+    }
+}
+
+/// The card morph's value this frame, `0.0` compact to `1.0` expanded,
+/// asking for frames while it moves. A zero `seconds` lands at once.
+fn card_tween(
+    ctx: &egui::Context,
+    id: egui::Id,
+    on: bool,
+    seconds: f32,
+    ease: fn(f32) -> f32,
+) -> f32 {
+    let (now, dt) = ctx.input(|input| (input.time, f64::from(input.stable_dt)));
+    let mut tween = ctx
+        .data(|data| data.get_temp::<CardTween>(id))
+        .unwrap_or_else(|| CardTween::at_rest(on));
+    let value = tween.step(on, now, dt, seconds, ease);
+    ctx.data_mut(|data| data.insert_temp(id, tween));
+    if value != if on { 1.0 } else { 0.0 } {
+        ctx.request_repaint();
+    }
+    value
+}
+
+/// The card's controls, left to right, `t` of the way from the compact
+/// card's header, flush right, to a row centred over the expanded card.
+fn card_controls(compact: Rect, full: Rect, t: f32) -> [Rect; 3] {
+    let row = 3.0 * CARD_CONTROL + 2.0 * CARD_CONTROL_GAP;
+    let docked = pos2(
+        compact.right() - CARD_HEADER_INSET.x - row,
+        compact.top() + CARD_HEADER_INSET.y,
+    );
+    let centred = pos2(
+        full.center().x - row / 2.0,
+        full.top() + EXPANDED_CONTROLS_TOP,
+    );
+    let left = docked.lerp(centred, t);
+    std::array::from_fn(|i| {
+        Rect::from_min_size(
+            left + vec2(i as f32 * (CARD_CONTROL + CARD_CONTROL_GAP), 0.0),
+            vec2(CARD_CONTROL, CARD_CONTROL),
+        )
+    })
+}
+
+/// Where the expanded card's words go: the whole panel, under the floating
+/// controls. A notice in their place starts below the controls, which would
+/// otherwise cover it.
+fn expanded_card_body(full: Rect, notice: bool) -> Rect {
+    let mut body = full;
+    if notice {
+        body.min.y += EXPANDED_CONTROLS_TOP + CARD_CONTROL;
+    }
+    body
+}
+
+/// Where the compact card's words go: under its header, the card's width.
+fn compact_card_body(compact: Rect) -> Rect {
+    Rect::from_min_max(
+        pos2(
+            compact.left(),
+            compact.top() + CARD_HEADER_INSET.y + CARD_CONTROL,
+        ),
+        compact.max,
+    )
+}
+
+/// The room the compact card takes in the panel's column: its width, and
+/// `rest` points tall but never under 120.
+fn card_place(ui: &mut egui::Ui, rest: f32) -> Rect {
+    let card = Rect::from_min_size(
+        pos2(ui.max_rect().left(), ui.cursor().top()),
+        vec2(ui.available_width(), rest.max(120.0)),
+    );
+    ui.advance_cursor_after_rect(card);
+    card
+}
+
+/// The words in Spicy Lyrics' frosted card, `t` of the way from its
+/// `compact` place under the song to filling the panel (`full`), Spicy's
+/// Expand Lyrics. The words are laid out once for where the card is going
+/// (`expanded`) and clipped to the card as it grows or shrinks, fading in
+/// by `swap`; the controls glide between the header and a centred row.
+fn lyrics_card(
+    app: &mut App,
+    ui: &mut egui::Ui,
+    compact: Rect,
+    full: Rect,
+    t: f32,
+    expanded: bool,
+    swap: f32,
+) {
+    let locale = app.locale;
+    let card = compact.lerp_towards(&full, t);
+    let clip = card.intersect(ui.clip_rect());
+    let painter = ui.painter().with_clip_rect(clip);
+    // The card: rgba(255,255,255,0.07) with the panel's continuous corners
+    // one level in. Expanded, it has no plate of its own: the panel's
+    // backdrop shows through, as Spicy's `background: transparent`.
+    if t < 1.0 {
+        painter.add(super::shape::filled(
+            card,
+            super::INNER_CARD_RADIUS * (1.0 - t),
+            Color32::from_white_alpha(18).gamma_multiply(1.0 - t),
+        ));
+    }
+    let controls = card_controls(compact, full, t);
+    // The title takes what the controls leave, so a narrow panel or a long
+    // translation ends in an ellipsis rather than under the buttons.
+    if t < 1.0 {
+        let header = Rect::from_min_max(
+            card.min + CARD_HEADER_INSET,
+            pos2(
+                controls[0].left() - 8.0,
+                card.top() + CARD_HEADER_INSET.y + CARD_CONTROL,
+            ),
+        );
+        if header.width() > 0.0 {
+            let mut title = ui.new_child(
+                UiBuilder::new()
+                    .max_rect(header)
+                    .layout(Layout::left_to_right(Align::Center)),
+            );
+            title.set_clip_rect(header.intersect(clip));
+            title.multiply_opacity(1.0 - t);
+            title.add(
+                egui::Label::new(
+                    egui::RichText::new(gettext(locale, "Lyrics"))
+                        .font(theme::bold(16.0))
+                        .color(Color32::WHITE),
+                )
+                .truncate(),
+            );
+        }
+    }
+    let body = if expanded {
+        expanded_card_body(full, shown_lyrics(app).is_err())
+    } else {
+        compact_card_body(compact)
+    };
+    let (side, size, anchor) = if expanded {
+        let (side, size) = expanded_card_metrics(body.width());
+        // Spicy's expanded card starts its words 26.7% down
+        // (`padding-top: 26.7cqh`), under the floating controls.
+        (side, size, stage::Anchor::Top(body.height() * 0.267))
+    } else {
+        let (side, size) = card_metrics(body.width());
+        // Spicy's compact card starts its words 24 px under the header; the
+        // 26.7% drop is its expanded card's, so a song that opens on the
+        // interlude dots no longer leaves a quarter of the card empty
+        // (ROADMAP 7.4).
+        (side, size, stage::Anchor::Top(CARD_TOP))
+    };
     let look = stage::Look {
         font: size * app.settings.lyrics_font_size as f32 / 100.0,
         pad_left: side,
         pad_right: side,
         line_end_pad: 0.0,
-        // Spicy's compact card starts its words 24 px under the header; the
-        // 26.7% drop is its expanded card's, so a song that opens on the
-        // interlude dots no longer leaves a quarter of the card empty
-        // (ROADMAP 7.4).
-        anchor: stage::Anchor::Top(CARD_TOP),
+        anchor,
         // `mask-image` 8 px -> 28 px at top and bottom.
         mask: (8.0, 28.0),
         minimal: false,
-        wheel: false,
+        // The compact card leaves the wheel to the panel, which scrolls past
+        // it; expanded, nothing else scrolls.
+        wheel: expanded,
     };
-    let mut clipped = ui.new_child(UiBuilder::new().max_rect(body));
-    clipped.set_clip_rect(body.intersect(ui.clip_rect()));
-    lyrics_view(app, &mut clipped, body, PANEL_VIEW, look);
+    let mut words = ui.new_child(UiBuilder::new().max_rect(body));
+    words.set_clip_rect(body.intersect(clip));
+    words.multiply_opacity(if expanded { swap } else { 1.0 - swap });
+    lyrics_view(app, &mut words, body, PANEL_VIEW, look);
+
+    // Over the words, which run under them once the card is expanded.
+    let id = egui::Id::unique("now-playing-lyrics-card");
+    let mut buttons = ui.new_child(UiBuilder::new().max_rect(card));
+    buttons.set_clip_rect(clip);
+    let settings = view_control(
+        &mut buttons,
+        controls[0],
+        id.with("settings"),
+        Icon::Settings,
+        &gettext(locale, "Lyrics settings"),
+        app.settings.lyrics_low_performance,
+    );
+    lyrics_settings_popup(app, &settings);
+    let (icon, tip) = if expanded {
+        (Icon::ChevronsDownUp, gettext(locale, "Collapse lyrics"))
+    } else {
+        (Icon::ChevronsUpDown, gettext(locale, "Expand lyrics"))
+    };
+    let grow = view_control(
+        &mut buttons,
+        controls[1],
+        id.with("expand"),
+        icon,
+        &tip,
+        app.settings.lyrics_low_performance,
+    );
+    // Spicy's card opens its lyrics page here (`NPVCardExpand`, OpenPage):
+    // the Lyrics view, with Now Playing beside it. Full screen stays on `F`
+    // and the view's own controls.
+    let open_view = view_control(
+        &mut buttons,
+        controls[2],
+        id.with("open-view"),
+        Icon::PanelRightOpen,
+        &gettext(locale, "Lyrics view"),
+        app.settings.lyrics_low_performance,
+    );
+    if grow.clicked() {
+        app.actions.push(Action::ToggleNowPlayingLyricsExpanded);
+    }
+    if open_view.clicked() {
+        app.actions.push(Action::ToggleLyricsPanel);
+    }
 }
 
 /// The gear's quick popup: style, size, line spacing and credits, plus
@@ -623,33 +842,12 @@ pub fn now_playing_side_panel(app: &mut App, ui: &mut egui::Ui, open: bool) {
                 ui.painter().rect_filled(back, 0, app.palette.panel);
             }
             let card = !app.show_lyrics_panel;
-            // The Canvas stage: the loop fills the panel's top, fading into
-            // the backdrop under the song, with the header over it.
-            let stage_shown = ui.ctx().animate_value_with_time(
-                egui::Id::unique("now-playing-canvas-stage"),
-                if canvas_cover::ready(app, ui.ctx()) {
-                    1.0
-                } else {
-                    0.0
-                },
-                0.35,
-            );
-            // Beside a page the lyrics card needs room under the song.
-            let reach = if card { 0.5 } else { 0.72 };
-            let stage_h = (back.width() * 16.0 / 9.0).min(back.height() * reach);
-            let stage = Rect::from_min_size(back.min, vec2(back.width(), stage_h));
-            if now.is_some() {
-                let shapes = canvas_cover::stage_shapes(app, ui, stage, stage_shown, |_, y| {
-                    1.0 - canvas_cover::smoothstep(0.6, 1.0, y)
-                });
-                if !shapes.is_empty() {
-                    let painter = ui.painter().with_clip_rect(back);
-                    painter.extend(shapes);
-                    // A scrim keeps the header readable over a bright loop.
-                    let scrim = Rect::from_min_size(stage.min, vec2(stage.width(), 96.0));
-                    gradient(&painter, scrim, Color32::from_black_alpha(110), 0.0);
-                }
-            }
+            // Spicy's Expand Lyrics: the card grows over the whole panel, the
+            // header, the song and Next up fading out under it.
+            let card_open = card && now.is_some() && card_shown(app);
+            let expanded = card_open && app.now_playing_lyrics_expanded;
+            let (t, swap) = panel_card_motion(app, ui, expanded, card_open);
+            let (stage, stage_shown) = panel_canvas_stage(app, ui, back, card, now.is_some(), t);
             let window_controls = super::window_controls_reservation(
                 ui.ctx(),
                 app.show_queue_panel || app.show_friends_panel,
@@ -657,57 +855,79 @@ pub fn now_playing_side_panel(app: &mut App, ui: &mut egui::Ui, open: bool) {
                 ui.available_width(),
             );
             ui.add_space(window_controls.now_playing_top);
-            panel_header(app, ui, &palette, card);
-            ui.add_space(12.0);
-            let Some(now) = now else {
-                widgets::empty_state(
-                    ui,
-                    &palette,
-                    Icon::Music,
-                    &gettext(locale, "Nothing playing"),
-                    &gettext(locale, "Pick a song, album, or playlist"),
-                );
-                round_corners(
-                    &ui.painter().with_clip_rect(outer),
-                    back,
-                    app.palette.window,
-                );
-                return;
-            };
-            let viewport = ui.available_height();
-            let song_top = stage.bottom() - 64.0;
-            // The column scrolls under its header: beside a page the lyrics
-            // card fills the first screen with Next up and the artist under
-            // it, and a tall Canvas never pushes Next up out of reach. egui's
-            // edge fade paints a flat colour, which shows as a grey band over
-            // Kawarp, so it is off here. The column scrolls by wheel and
-            // trackpad without a bar, as Spicy's and Spotify's do: egui
-            // draws its bar over the cover and the song's title.
-            ui.spacing_mut().scroll.fade.strength = 0.0;
-            egui::ScrollArea::vertical()
-                .auto_shrink([false, false])
-                .scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::AlwaysHidden)
-                .show(ui, |ui| {
-                    let top = ui.cursor().top();
-                    let width = ui.available_width();
-                    if card && card_shown(app) {
-                        let side = width.min((viewport - 76.0 - 240.0).max(96.0));
-                        song_block(app, ui, &now, &palette, side, stage_shown, song_top);
-                        ui.add_space(14.0);
-                        // A little of Next up peeks out under the card.
-                        let used = ui.cursor().top() - top;
-                        lyrics_card(app, ui, viewport - used - 28.0);
-                    } else {
-                        // The album and the progress sit under the song in
-                        // song_row already.
-                        song_block(app, ui, &now, &palette, width, stage_shown, song_top);
-                    }
-                    ui.add_space(18.0);
-                    next_up_card(app, ui, &now, &palette, locale);
+            // The expanded card fills the panel under the window's controls.
+            let full = Rect::from_min_max(
+                pos2(back.left(), back.top() + window_controls.now_playing_top),
+                back.max,
+            );
+            let place_id = panel_card_place_id();
+            // Fully expanded, only the card is drawn; until then the panel
+            // fades out from under it, keeping its scroll.
+            if t < 1.0 {
+                ui.scope(|ui| {
+                    ui.multiply_opacity(1.0 - t);
+                    panel_header(app, ui, &palette, card);
                     ui.add_space(12.0);
-                    artist_card(app, ui, &now, &palette, locale);
-                    ui.add_space(8.0 + PANEL_BOTTOM_MARGIN);
+                    let Some(now) = &now else {
+                        widgets::empty_state(
+                            ui,
+                            &palette,
+                            Icon::Music,
+                            &gettext(locale, "Nothing playing"),
+                            &gettext(locale, "Pick a song, album, or playlist"),
+                        );
+                        return;
+                    };
+                    let viewport = ui.available_height();
+                    let song_top = stage.bottom() - 64.0;
+                    // The column scrolls under its header: beside a page the
+                    // lyrics card fills the first screen with Next up and the
+                    // artist under it, and a tall Canvas never pushes Next up
+                    // out of reach. egui's edge fade paints a flat colour,
+                    // which shows as a grey band over Kawarp, so it is off
+                    // here. The column scrolls by wheel and trackpad without a
+                    // bar, as Spicy's and Spotify's do: egui draws its bar over
+                    // the cover and the song's title.
+                    ui.spacing_mut().scroll.fade.strength = 0.0;
+                    egui::ScrollArea::vertical()
+                        .auto_shrink([false, false])
+                        .scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::AlwaysHidden)
+                        .show(ui, |ui| {
+                            let top = ui.cursor().top();
+                            let width = ui.available_width();
+                            let side = if card_open {
+                                width.min((viewport - 76.0 - 240.0).max(96.0))
+                            } else {
+                                width
+                            };
+                            song_block(app, ui, now, &palette, side, stage_shown, song_top);
+                            if card_open {
+                                ui.add_space(14.0);
+                                let used = ui.cursor().top() - top;
+                                panel_inline_lyrics(app, ui, viewport - used, full, t, expanded);
+                            }
+                            ui.add_space(18.0);
+                            next_up_card(app, ui, now, &palette, locale);
+                            ui.add_space(12.0);
+                            artist_card(app, ui, now, &palette, locale);
+                            ui.add_space(8.0 + PANEL_BOTTOM_MARGIN);
+                        });
                 });
+            }
+            if card_open && (expanded || t > 0.0) {
+                // Before the column first lays the card out, it grows from
+                // the panel itself.
+                let place = ui
+                    .ctx()
+                    .data(|data| data.get_temp::<Rect>(place_id))
+                    .unwrap_or(full);
+                let mut over = ui.new_child(UiBuilder::new().max_rect(back));
+                over.set_clip_rect(back.intersect(ui.clip_rect()));
+                lyrics_card(app, &mut over, place, full, t, expanded, swap);
+            }
+            // With the column gone under the expanded card nothing else takes
+            // the panel's width, and the panel would shrink to its content.
+            ui.expand_to_include_rect(ui.max_rect());
             round_corners(
                 &ui.painter().with_clip_rect(outer),
                 back,
@@ -724,6 +944,89 @@ pub fn now_playing_side_panel(app: &mut App, ui: &mut egui::Ui, open: bool) {
     {
         app.settings.lyrics_width = current_width;
         app.actions.push(Action::SettingsChanged);
+    }
+}
+
+fn panel_card_motion(app: &App, ui: &egui::Ui, expanded: bool, card_open: bool) -> (f32, f32) {
+    let reduced = app.motion.reduced();
+    // Closed under another view, the card rests at once, so the column it
+    // covered comes straight back.
+    let still = reduced || !card_open;
+    let t = card_tween(
+        ui.ctx(),
+        egui::Id::unique("now-playing-lyrics-expand"),
+        expanded,
+        if still { 0.0 } else { CARD_MORPH },
+        card_morph_ease,
+    );
+    let swap = card_tween(
+        ui.ctx(),
+        egui::Id::unique("now-playing-lyrics-swap"),
+        expanded,
+        if still { 0.0 } else { CARD_SWAP },
+        card_swap_ease,
+    );
+    (t, swap)
+}
+
+fn panel_canvas_stage(
+    app: &App,
+    ui: &egui::Ui,
+    back: Rect,
+    card: bool,
+    playing: bool,
+    t: f32,
+) -> (Rect, f32) {
+    // The Canvas stage: the loop fills the panel's top, fading into
+    // the backdrop under the song, with the header over it.
+    let stage_shown = ui.ctx().animate_value_with_time(
+        egui::Id::unique("now-playing-canvas-stage"),
+        if canvas_cover::ready(app, ui.ctx()) {
+            1.0
+        } else {
+            0.0
+        },
+        0.35,
+    );
+    // Beside a page the lyrics card needs room under the song.
+    let reach = if card { 0.5 } else { 0.72 };
+    let stage_h = (back.width() * 16.0 / 9.0).min(back.height() * reach);
+    let stage = Rect::from_min_size(back.min, vec2(back.width(), stage_h));
+    if playing && t < 1.0 {
+        let shapes = canvas_cover::stage_shapes(app, ui, stage, stage_shown, |_, y| {
+            1.0 - canvas_cover::smoothstep(0.6, 1.0, y)
+        });
+        if !shapes.is_empty() {
+            let mut painter = ui.painter().with_clip_rect(back);
+            painter.multiply_opacity(1.0 - t);
+            painter.extend(shapes);
+            // A scrim keeps the header readable over a bright loop.
+            let scrim = Rect::from_min_size(stage.min, vec2(stage.width(), 96.0));
+            gradient(&painter, scrim, Color32::from_black_alpha(110), 0.0);
+        }
+    }
+    (stage, stage_shown)
+}
+
+fn panel_card_place_id() -> egui::Id {
+    egui::Id::unique("now-playing-lyrics-card-place")
+}
+
+fn panel_inline_lyrics(
+    app: &mut App,
+    ui: &mut egui::Ui,
+    remaining: f32,
+    full: Rect,
+    t: f32,
+    expanded: bool,
+) {
+    // Leave a little of Next up visible under the card.
+    let place = card_place(ui, remaining - 28.0);
+    let place_id = panel_card_place_id();
+    ui.ctx().data_mut(|data| data.insert_temp(place_id, place));
+    // During the transition the card is drawn over the whole panel.
+    if t == 0.0 && !expanded {
+        lyrics_card(app, ui, place, full, 0.0, false, 0.0);
     }
 }
 
@@ -4901,6 +5204,126 @@ mod tests {
         near(600.0, 28.0, 36.0);
         near(1000.0, 28.0, 44.8);
         assert_eq!(CARD_TOP, 24.0);
+    }
+
+    /// Across the Now Playing panel's widths the card follows Spicy's
+    /// clamps, compact and expanded, and the expanded card is never the
+    /// smaller of the two.
+    #[test]
+    fn the_lyrics_card_scales_from_narrow_to_wide_panels() {
+        let near = |(a, b): (f32, f32), (x, y): (f32, f32), what: &str| {
+            assert!(
+                (a - x).abs() < 1e-3 && (b - y).abs() < 1e-3,
+                "{what}: {a}, {b}"
+            );
+        };
+        near(card_metrics(220.0), (13.2, 29.6), "compact 220");
+        near(card_metrics(360.0), (21.6, 29.6), "compact 360");
+        near(card_metrics(640.0), (28.0, 38.4), "compact 640");
+        near(expanded_card_metrics(220.0), (17.6, 35.2), "expanded 220");
+        near(expanded_card_metrics(360.0), (28.8, 35.2), "expanded 360");
+        near(expanded_card_metrics(640.0), (36.0, 48.0), "expanded 640");
+        for w in (200..=700).step_by(10) {
+            let w = w as f32;
+            let (side, size) = card_metrics(w);
+            let (wide_side, wide_size) = expanded_card_metrics(w);
+            assert!(wide_side >= side && wide_size >= size, "{w}");
+            // The words keep at least two thirds of the card.
+            assert!(w - 2.0 * side >= w * 0.66, "{w}: {side}");
+        }
+    }
+
+    /// The card's controls sit flush right in its header, then glide as one
+    /// row to the centre of the panel's top, Spicy's expanded header.
+    #[test]
+    fn the_lyrics_card_controls_glide_to_the_centre() {
+        let compact = Rect::from_min_size(pos2(30.0, 500.0), vec2(220.0, 300.0));
+        let full = Rect::from_min_size(pos2(14.0, 14.0), vec2(252.0, 860.0));
+        let docked = card_controls(compact, full, 0.0);
+        assert_eq!(docked[2].right(), compact.right() - 16.0);
+        assert_eq!(docked[0].top(), compact.top() + 8.0);
+        for pair in docked.windows(2) {
+            assert_eq!(pair[1].left() - pair[0].right(), CARD_CONTROL_GAP);
+            assert_eq!(pair[0].size(), vec2(38.0, 38.0));
+        }
+        let centred = card_controls(compact, full, 1.0);
+        let row = centred[0].union(centred[2]);
+        assert!((row.center().x - full.center().x).abs() < 1e-3, "{row:?}");
+        assert_eq!(row.top(), full.top() + 16.0);
+        let half = card_controls(compact, full, 0.5);
+        assert!(half[0].top() < docked[0].top() && half[0].top() > centred[0].top());
+        // Above the compact card's words, which start under its header.
+        assert!(compact_card_body(compact).top() >= docked[0].bottom());
+    }
+
+    /// The morph eases like Spicy's `cubic-bezier(0.22, 1, 0.36, 1)`: most
+    /// of the way there early, landing softly, never overshooting.
+    #[test]
+    fn the_card_morph_eases_out() {
+        assert_eq!(card_morph_ease(0.0), 0.0);
+        assert_eq!(card_morph_ease(1.0), 1.0);
+        assert!(card_morph_ease(0.3) > 0.6, "{}", card_morph_ease(0.3));
+        let mut last = 0.0;
+        for i in 1..=100 {
+            let y = card_morph_ease(i as f32 / 100.0);
+            assert!((last..=1.0).contains(&y), "{i}: {y}");
+            last = y;
+        }
+        assert!(card_swap_ease(0.5) > 0.5);
+        const { assert!(CARD_SWAP < CARD_MORPH) };
+    }
+
+    /// A morph cut short by reduced motion stays landed when motion returns.
+    #[test]
+    fn a_zero_length_morph_stays_at_rest() {
+        let mut tween = CardTween::at_rest(false);
+        tween.step(true, 0.0, 0.0, CARD_MORPH, card_morph_ease);
+        assert_eq!(tween.step(true, 0.1, 0.0, 0.0, card_morph_ease), 1.0);
+        assert_eq!(tween.step(true, 0.2, 0.0, CARD_MORPH, card_morph_ease), 1.0);
+    }
+
+    /// Loading and failure notices start under the expanded card's controls.
+    #[test]
+    fn an_expanded_notice_clears_the_controls() {
+        let full = Rect::from_min_size(pos2(0.0, 40.0), vec2(280.0, 600.0));
+        let controls = card_controls(full, full, 1.0);
+        assert!(expanded_card_body(full, true).top() >= controls[0].bottom());
+        assert_eq!(expanded_card_body(full, false), full);
+    }
+
+    /// Reversing mid-morph keeps the value on screen, instead of jumping to
+    /// the mirrored ease egui uses for a bool animation.
+    #[test]
+    fn reversing_the_card_morph_keeps_the_shown_value() {
+        let mut tween = CardTween::at_rest(false);
+        tween.step(true, 0.0, 0.0, CARD_MORPH, card_morph_ease);
+        let mid = tween.step(true, 0.15, 0.0, CARD_MORPH, card_morph_ease);
+        let reversed = tween.step(false, 0.15, 0.0, CARD_MORPH, card_morph_ease);
+        assert!(
+            (reversed - mid).abs() < 1e-5,
+            "jumped from {mid} to {reversed}"
+        );
+        let mirrored = 1.0 - card_morph_ease(1.0 - 0.15 / CARD_MORPH);
+        assert!(
+            (mid - mirrored).abs() > 0.05,
+            "the ease is asymmetric, so a mirrored reverse would jump: {mid} vs {mirrored}"
+        );
+        let later = tween.step(false, 0.20, 0.0, CARD_MORPH, card_morph_ease);
+        assert!(
+            later < reversed,
+            "collapse continues from {reversed} to {later}"
+        );
+        assert_eq!(
+            tween.step(false, 1.0, 0.0, CARD_MORPH, card_morph_ease),
+            0.0
+        );
+        let mut started = CardTween::at_rest(false);
+        let first = started.step(true, 1.0, 1.0 / 60.0, CARD_MORPH, card_morph_ease);
+        assert!(first > 0.0, "the morph starts on the frame it is asked for");
+        assert_eq!(
+            CardTween::at_rest(true).shown(0.0, 0.0, card_morph_ease),
+            1.0
+        );
     }
 
     /// Spicy's load stats wording: whole milliseconds, `<1` under one, and
