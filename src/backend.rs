@@ -5082,11 +5082,17 @@ impl Worker {
                 // the song has no lyrics, as it did before sources could be
                 // chosen.
                 let mut community_failure = None;
-                if best.timing() < LyricsTiming::Lines
-                    && let Ok(client) = http.as_ref()
-                {
-                    community_failure =
-                        remote_lyrics(client, cache_dir, query, sources, &mut best).await;
+                if best.timing() < LyricsTiming::Lines {
+                    match http.as_ref() {
+                        Ok(client) => {
+                            community_failure =
+                                remote_lyrics(client, cache_dir, query, sources, &mut best).await;
+                        }
+                        Err(error) if sources.asked().any(|source| source.times_words()) => {
+                            community_failure = Some(error.clone());
+                        }
+                        Err(_) => {}
+                    }
                 }
                 // Spotify and LRCLIB time whole lines at best, so they are only
                 // asked when nothing so far is synced, or when the listener
