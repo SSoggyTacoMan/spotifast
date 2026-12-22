@@ -1033,6 +1033,8 @@ pub enum Command {
 }
 
 pub struct LyricsRequest {
+    /// Cancel queued or suspended work when the source policy changes.
+    pub cancellation: futures_util::future::AbortRegistration,
     /// The track the answer is for, so a stale one is ignored.
     pub uri: String,
     pub query: crate::lyrics::Query,
@@ -1042,6 +1044,8 @@ pub struct LyricsRequest {
     /// Forget every answer cached for this song first, so each source is
     /// asked again.
     pub reload: bool,
+    /// The sources to ask, in the lyrics settings' order.
+    pub sources: crate::lyrics::sources::SourcePolicy,
 }
 
 pub enum Event {
@@ -1144,6 +1148,9 @@ pub enum Event {
         uri: String,
         result: Result<Option<crate::lyrics::Lyrics>, String>,
         load: crate::lyrics::LyricsLoad,
+        /// The sources the lookup asked. An answer asked under sources since
+        /// changed is stale, even for the same song.
+        sources: crate::lyrics::sources::SourcePolicy,
     },
     /// The account's playlist tree, folders and all, and which of its
     /// playlists take songs from this account.
@@ -5031,7 +5038,8 @@ impl Worker {
         let waker = self.waker.clone();
         let cache_dir = self.dirs.lyrics_cache_dir();
         let engine = self.engine.clone();
-        tokio::spawn(async move {
+        let cancellation = request.cancellation;
+        let lookup = async move {
             if request.reload {
                 let cache_dir = cache_dir.clone();
                 let query = request.query.clone();
@@ -5056,6 +5064,7 @@ impl Worker {
             let local_file = request.local_file;
             let (query, uri) = (&request.query, request.uri.as_str());
             let (http, cache_dir) = (&http, &cache_dir);
+            let sources = &request.sources;
             let (result, load) = crate::lyrics::timed(async move {
                 let own = match local_file {
                     Some(file) => {
@@ -5068,35 +5077,67 @@ impl Worker {
                 };
                 let mut best = BestLyrics::default();
                 best.offer(own);
-                if best.timing() < LyricsTiming::Lines
-                    && let Ok(client) = http.as_ref()
-                {
-                    remote_lyrics(client, cache_dir, query, &mut best).await;
+                // A catalogue's error counts only when no line source is
+                // asked after it: a line source's own "none" settles that
+                // the song has no lyrics, as it did before sources could be
+                // chosen.
+                let mut community_failure = None;
+                if best.timing() < LyricsTiming::Lines {
+                    match http.as_ref() {
+                        Ok(client) => {
+                            community_failure =
+                                remote_lyrics(client, cache_dir, query, sources, &mut best).await;
+                        }
+                        Err(error) if sources.asked().any(|source| source.times_words()) => {
+                            community_failure = Some(error.clone());
+                        }
+                        Err(_) => {}
+                    }
                 }
                 // Spotify and LRCLIB time whole lines at best, so they are only
-                // asked when nothing so far is synced at all.
-                if best.timing() < LyricsTiming::Lines {
-                    best.offer(spotify_lyrics(engine, uri, cache_dir).await);
-                }
-                let lrclib = if best.timing() < LyricsTiming::Lines {
-                    match http.as_ref() {
-                        Ok(client) => Some(
-                            crate::lyrics::fetch(client, cache_dir, query)
+                // asked when nothing so far is synced, or when the listener
+                // ranks them above the source of a line-timed answer.
+                let mut failure = None;
+                let mut asked_lines = false;
+                // Spotify's failure counts only when no line source answered,
+                // so LRCLIB's "none" still settles it.
+                let mut spotify_failure = None;
+                let mut answered_lines = false;
+                for source in sources.asked().filter(|source| !source.times_words()) {
+                    if !best.could_take(sources, source) {
+                        continue;
+                    }
+                    asked_lines = true;
+                    let spotify = source == crate::lyrics::sources::Source::Spotify;
+                    let found = match source {
+                        crate::lyrics::sources::Source::Spotify => {
+                            spotify_lyrics(engine.clone(), uri, cache_dir).await
+                        }
+                        _ => match http.as_ref() {
+                            Ok(client) => crate::lyrics::fetch(client, cache_dir, query)
                                 .await
                                 .map_err(|error| format!("{error:#}")),
-                        ),
-                        Err(error) => Some(Err(error.clone())),
+                            Err(error) => Err(error.clone()),
+                        },
+                    };
+                    match found {
+                        Ok(found) => {
+                            answered_lines = true;
+                            best.offer_from(sources, source, found);
+                        }
+                        Err(error) if spotify => spotify_failure = Some(error),
+                        Err(error) => failure = Some(error),
                     }
-                } else {
-                    None
-                };
-                match lrclib {
-                    None => Ok(best.into_inner()),
-                    Some(Ok(found)) => {
-                        best.offer(found);
-                        Ok(best.into_inner())
-                    }
-                    Some(Err(error)) => best.into_inner().map(Some).ok_or(error),
+                }
+                if !asked_lines {
+                    failure = failure.or(community_failure);
+                }
+                if !answered_lines {
+                    failure = failure.or(spotify_failure);
+                }
+                match failure {
+                    Some(error) if best.timing() == LyricsTiming::Missing => Err(error),
+                    _ => Ok(best.into_inner()),
                 }
             })
             .await;
@@ -5104,9 +5145,11 @@ impl Worker {
                 uri: request.uri,
                 result,
                 load,
+                sources: request.sources,
             });
             waker.wake();
-        });
+        };
+        tokio::spawn(futures_util::future::Abortable::new(lookup, cancellation));
     }
 
     /// Loads cached playlist items. The UI compares the cached snapshot with
@@ -6930,36 +6973,70 @@ fn settle<T>(result: Result<T, session_reads::Failure>) -> Option<ApiResult<T>> 
 /// time the words; the first word-timed answer does, and returning drops the
 /// requests still in flight. The idea comes from BitChord's
 /// `LyricsRepository`.
+/// Asks the sources that can time words, all at once, and takes their
+/// answers in the listener's order. A word-timed answer ends the wait: the
+/// sources after it rank lower.
+/// Asks the word-timing catalogues the policy turns on, all at once, and
+/// offers each answer. Returns the last error one gave, so a lookup that
+/// found nothing anywhere still fails and is retried.
 async fn remote_lyrics(
     http: &reqwest::Client,
     cache_dir: &std::path::Path,
     query: &crate::lyrics::Query,
+    sources: &crate::lyrics::sources::SourcePolicy,
     best: &mut BestLyrics,
-) {
-    use futures_util::StreamExt;
+) -> Option<String> {
+    use crate::lyrics::sources::Source;
     use futures_util::future::BoxFuture;
+    use futures_util::{FutureExt, StreamExt};
 
-    type Answer = anyhow::Result<Option<crate::lyrics::Lyrics>>;
+    type Answer = (Source, anyhow::Result<Option<crate::lyrics::Lyrics>>);
     let mut answers: futures_util::stream::FuturesOrdered<BoxFuture<'_, Answer>> =
         futures_util::stream::FuturesOrdered::new();
-    answers.push_back(Box::pin(crate::lyrics::fetch_amll(http, cache_dir, query)));
-    answers.push_back(Box::pin(crate::lyrics::fetch_unison(
-        http, cache_dir, query,
-    )));
-    answers.push_back(Box::pin(crate::lyrics::fetch_lrc_red(
-        http, cache_dir, query,
-    )));
-    answers.push_back(Box::pin(crate::lyrics::fetch_netease(
-        http, cache_dir, query,
-    )));
-    while let Some(answer) = answers.next().await {
-        if let Ok(found) = answer {
-            best.offer(found);
+    for source in sources.asked().filter(|source| source.times_words()) {
+        answers.push_back(match source {
+            Source::Amll => async move {
+                (
+                    source,
+                    crate::lyrics::fetch_amll(http, cache_dir, query).await,
+                )
+            }
+            .boxed(),
+            Source::Unison => async move {
+                (
+                    source,
+                    crate::lyrics::fetch_unison(http, cache_dir, query).await,
+                )
+            }
+            .boxed(),
+            Source::LrcRed => async move {
+                (
+                    source,
+                    crate::lyrics::fetch_lrc_red(http, cache_dir, query).await,
+                )
+            }
+            .boxed(),
+            Source::NetEase => async move {
+                (
+                    source,
+                    crate::lyrics::fetch_netease(http, cache_dir, query).await,
+                )
+            }
+            .boxed(),
+            Source::Spotify | Source::Lrclib => continue,
+        });
+    }
+    let mut failure = None;
+    while let Some((source, answer)) = answers.next().await {
+        match answer {
+            Ok(found) => best.offer_from(sources, source, found),
+            Err(error) => failure = Some(format!("{error:#}")),
         }
         if best.timing() >= LyricsTiming::Words {
-            return;
+            return None;
         }
     }
+    failure
 }
 
 /// How finely an answer is timed, worst first.
@@ -6980,19 +7057,65 @@ impl LyricsTiming {
             Some(_) => Self::Lines,
         }
     }
+
+    /// The sync type an answer timed this way counts as.
+    fn kind(self) -> Option<crate::settings::LyricsSyncKind> {
+        use crate::settings::LyricsSyncKind;
+        match self {
+            Self::Missing => None,
+            Self::Unsynced => Some(LyricsSyncKind::Unsynced),
+            Self::Lines => Some(LyricsSyncKind::Line),
+            Self::Words => Some(LyricsSyncKind::Word),
+        }
+    }
 }
 
 /// The best answer the cascade has seen. A new answer replaces the one held
-/// only when it is timed more finely, so between equals the source asked
-/// first, the more trusted one, keeps its place. A source that found
-/// nothing changes nothing.
+/// when it is timed more finely, or as finely from a source the listener
+/// ranks higher; between equals the one offered first keeps its place. A
+/// source that found nothing, or whose sync type is switched off, changes
+/// nothing. A local file's own lyrics rank 0, above every source.
 #[derive(Default)]
-struct BestLyrics(Option<crate::lyrics::Lyrics>);
+struct BestLyrics(Option<crate::lyrics::Lyrics>, usize);
 
 impl BestLyrics {
     fn offer(&mut self, found: Option<crate::lyrics::Lyrics>) {
-        if LyricsTiming::of(found.as_ref()) > self.timing() {
+        self.offer_ranked(0, found);
+    }
+
+    fn offer_from(
+        &mut self,
+        sources: &crate::lyrics::sources::SourcePolicy,
+        source: crate::lyrics::sources::Source,
+        found: Option<crate::lyrics::Lyrics>,
+    ) {
+        let counts = LyricsTiming::of(found.as_ref())
+            .kind()
+            .is_some_and(|kind| sources.counts(source, kind));
+        if counts {
+            self.offer_ranked(sources.rank(source), found);
+        }
+    }
+
+    fn offer_ranked(&mut self, rank: usize, found: Option<crate::lyrics::Lyrics>) {
+        let timing = LyricsTiming::of(found.as_ref());
+        if timing > self.timing() || (timing == self.timing() && found.is_some() && rank < self.1) {
             self.0 = found;
+            self.1 = rank;
+        }
+    }
+
+    /// Whether a source that times whole lines at best could still win:
+    /// nothing synced yet, or only lines from a source ranked below it.
+    fn could_take(
+        &self,
+        sources: &crate::lyrics::sources::SourcePolicy,
+        source: crate::lyrics::sources::Source,
+    ) -> bool {
+        match self.timing() {
+            LyricsTiming::Missing | LyricsTiming::Unsynced => true,
+            LyricsTiming::Lines => sources.rank(source) < self.1,
+            LyricsTiming::Words => false,
         }
     }
 
@@ -7006,39 +7129,41 @@ impl BestLyrics {
 }
 
 /// Spotify's transcription of the track, when the local session can ask for
-/// one. Answers are cached like LRCLIB's, "none" included; `None` lets the
-/// cascade fall through to LRCLIB.
+/// one. Answers are cached like LRCLIB's, "none" included. An error means the
+/// request failed and nothing was found before.
 async fn spotify_lyrics(
     engine: Option<Arc<Engine>>,
     uri: &str,
     cache_dir: &std::path::Path,
-) -> Option<crate::lyrics::Lyrics> {
-    let id = uri.strip_prefix("spotify:track:")?;
+) -> Result<Option<crate::lyrics::Lyrics>, String> {
+    let Some(id) = uri.strip_prefix("spotify:track:") else {
+        return Ok(None);
+    };
     // Answers from before the request named the cover are kept only for what
     // they found: nearly all their "none"s were the request's doing.
     let path = cache_dir.join(format!("spotify-v2-{id}.json"));
     let before = cache_dir.join(format!("spotify-{id}.json"));
     if let Some(cached) = crate::lyrics::cached(&path) {
-        return cached;
+        return Ok(cached);
     }
     if let Some(Some(found)) = crate::lyrics::cached(&before) {
-        return Some(found);
+        return Ok(Some(found));
     }
     let found_before = || {
         crate::lyrics::previously_found(&path).or_else(|| crate::lyrics::previously_found(&before))
     };
     let Some(engine) = engine else {
-        return found_before();
+        return Ok(found_before());
     };
     match engine.lyrics_json(uri).await {
         Ok(json) => {
             let found = json.as_ref().and_then(crate::lyrics::from_spotify);
             crate::lyrics::store(&path, &found);
-            found
+            Ok(found)
         }
         Err(error) => {
             log::debug!("spotify lyrics unavailable: {error:#}");
-            found_before()
+            found_before().map(Some).ok_or_else(|| format!("{error:#}"))
         }
     }
 }
@@ -10629,6 +10754,62 @@ mod tests {
         assert_eq!(best.into_inner(), Some(words));
     }
 
+    /// Between answers timed alike the source the listener ranks higher
+    /// wins; a switched-off sync type never counts; Spotify and LRCLIB are
+    /// asked past a line-timed answer only when ranked above its source.
+    #[test]
+    fn the_listeners_source_order_breaks_ties() {
+        use crate::lyrics::sources::{Source, SourcePolicy};
+        use crate::settings::LyricsSyncKind;
+        let lines = |text: &str| crate::lyrics::from_text(&format!("[00:01.00] {text}"));
+        let default = SourcePolicy::default();
+        let mut best = BestLyrics::default();
+        best.offer_from(&default, Source::NetEase, lines("NetEase"));
+        best.offer_from(&default, Source::Amll, lines("AMLL"));
+        assert_eq!(
+            best.0.as_ref().unwrap().lines[0].text,
+            "AMLL",
+            "ranked first"
+        );
+        assert!(
+            !best.could_take(&default, Source::Lrclib),
+            "LRCLIB ranks below"
+        );
+
+        let lrclib_first = SourcePolicy::new(
+            &["lrclib".to_owned()],
+            &[],
+            &std::collections::BTreeMap::new(),
+        );
+        let mut best = BestLyrics::default();
+        best.offer_from(&lrclib_first, Source::Amll, lines("AMLL"));
+        assert!(best.could_take(&lrclib_first, Source::Lrclib));
+        best.offer_from(&lrclib_first, Source::Lrclib, lines("LRCLIB"));
+        assert_eq!(best.0.as_ref().unwrap().lines[0].text, "LRCLIB");
+
+        let no_amll_lines = SourcePolicy::new(
+            &[],
+            &[],
+            &[("amll".to_owned(), vec![LyricsSyncKind::Line])].into(),
+        );
+        let mut best = BestLyrics::default();
+        best.offer_from(&no_amll_lines, Source::Amll, lines("AMLL"));
+        assert_eq!(
+            best.timing(),
+            LyricsTiming::Missing,
+            "line sync is off for AMLL"
+        );
+        best.offer_from(&no_amll_lines, Source::Unison, lines("Unison"));
+        assert_eq!(best.0.as_ref().unwrap().lines[0].text, "Unison");
+
+        // A local file's own lyrics outrank every source.
+        let mut best = BestLyrics::default();
+        best.offer(lines("Local"));
+        best.offer_from(&lrclib_first, Source::Lrclib, lines("LRCLIB"));
+        assert_eq!(best.0.as_ref().unwrap().lines[0].text, "Local");
+        assert!(!best.could_take(&lrclib_first, Source::Lrclib));
+    }
+
     #[tokio::test]
     async fn soloist_without_a_playback_login_can_still_use_old_spotify_lyrics() {
         let root =
@@ -10645,7 +10826,9 @@ mod tests {
             .unwrap();
         assert!(crate::lyrics::cached(&path).is_none());
         assert_eq!(
-            spotify_lyrics(None, "spotify:track:test", &root).await,
+            spotify_lyrics(None, "spotify:track:test", &root)
+                .await
+                .unwrap(),
             found
         );
         assert!(
@@ -10660,6 +10843,7 @@ mod tests {
         assert!(
             spotify_lyrics(None, "spotify:track:other", &root)
                 .await
+                .unwrap()
                 .is_none()
         );
         std::fs::remove_dir_all(root).unwrap();
@@ -10678,7 +10862,9 @@ mod tests {
 
         crate::lyrics::store(&root.join("spotify-kept.json"), &found);
         assert_eq!(
-            spotify_lyrics(None, "spotify:track:kept", &root).await,
+            spotify_lyrics(None, "spotify:track:kept", &root)
+                .await
+                .unwrap(),
             found
         );
 
@@ -10688,6 +10874,7 @@ mod tests {
         assert!(
             spotify_lyrics(None, "spotify:track:gone", &root)
                 .await
+                .unwrap()
                 .is_none()
         );
 

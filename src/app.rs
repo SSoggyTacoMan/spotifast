@@ -907,6 +907,11 @@ pub struct App {
     pub lyrics: Loadable<Option<std::sync::Arc<crate::lyrics::Lyrics>>>,
     /// How the lyrics above arrived, for the load stats under the credits.
     lyrics_load: Option<LyricsLoaded>,
+    /// The sources the shown lyrics were asked of. Changing them in the
+    /// lyrics settings asks again.
+    lyrics_sources: crate::lyrics::sources::SourcePolicy,
+    /// Stop a superseded lookup before it can ask another provider.
+    lyrics_lookup: Option<futures_util::future::AbortHandle>,
     /// The last cache reads' times, newest last: the line shows the fastest,
     /// as Spicy Lyrics does, since one read made while a song starts can
     /// wait behind it.
@@ -1877,6 +1882,8 @@ impl App {
             lyrics_retry_at: None,
             lyrics: Loadable::NotLoaded,
             lyrics_load: None,
+            lyrics_sources: crate::lyrics::sources::SourcePolicy::default(),
+            lyrics_lookup: None,
             lyrics_cache_reads: std::collections::VecDeque::new(),
             lyrics_following: true,
             lyrics_line_shown: None,
@@ -3974,8 +3981,15 @@ impl App {
                     }
                     Err(error) => log::warn!("rootlist unavailable: {error}"),
                 },
-                Event::Lyrics { uri, result, load } => {
-                    if self.lyrics_uri.as_deref() == Some(uri.as_str()) {
+                Event::Lyrics {
+                    uri,
+                    result,
+                    load,
+                    sources,
+                } => {
+                    if self.lyrics_uri.as_deref() == Some(uri.as_str())
+                        && sources == self.lyrics_sources
+                    {
                         self.lyrics = match result {
                             Ok(found) => Loadable::Loaded(found.map(std::sync::Arc::new)),
                             Err(error) => self.lyrics_failed(error, Instant::now()),
@@ -5591,6 +5605,12 @@ impl App {
         }
     }
 
+    fn cancel_lyrics_lookup(&mut self) {
+        if let Some(handle) = self.lyrics_lookup.take() {
+            handle.abort();
+        }
+    }
+
     fn ask_for_lyrics(&mut self, reload: bool) {
         let Some(now) = self.now_playing() else {
             return;
@@ -5609,6 +5629,7 @@ impl App {
             self.lyrics_retries = 0;
             self.lyrics_retry_at = None;
         }
+        self.cancel_lyrics_lookup();
         self.lyrics_uri = Some(now.uri.clone());
         self.lyrics_following = true;
         self.lyrics_line_shown = None;
@@ -5623,7 +5644,11 @@ impl App {
             .as_deref()
             .and_then(|id| self.track_cache.get(id))
             .and_then(|track| track.external_ids.isrc.clone());
+        self.lyrics_sources = crate::lyrics::sources::SourcePolicy::from_settings(&self.settings);
+        let (handle, cancellation) = futures_util::future::AbortHandle::new_pair();
+        self.lyrics_lookup = Some(handle);
         self.backend.send(Command::Lyrics(Box::new(LyricsRequest {
+            cancellation,
             uri: now.uri,
             query: crate::lyrics::Query {
                 artist: now
@@ -5638,7 +5663,33 @@ impl App {
             },
             local_file,
             reload,
+            sources: self.lyrics_sources.clone(),
         })));
+    }
+
+    /// Asks for the playing song's lyrics again when the lyrics sources
+    /// changed since they were asked, so the order and switches apply at
+    /// once. Only memory is dropped: each source's saved answer stays.
+    fn ask_sources_again(&mut self) {
+        let sources = crate::lyrics::sources::SourcePolicy::from_settings(&self.settings);
+        if sources == self.lyrics_sources {
+            return;
+        }
+        self.cancel_lyrics_lookup();
+        self.lyrics_sources = sources;
+        let playing = self.now_playing().map(|now| now.uri);
+        if matches!(self.lyrics, Loadable::NotLoaded) {
+            return;
+        }
+        // Lyrics held for a song that is not playing came from the old
+        // sources too, and a lookup still out for it will be dropped: forget
+        // both, so going back to that song asks again.
+        self.lyrics_retries = 0;
+        self.lyrics_retry_at = None;
+        self.lyrics = Loadable::NotLoaded;
+        if playing.is_some() && self.lyrics_uri == playing {
+            self.ask_for_lyrics(false);
+        }
     }
 
     /// Pushes the Winamp window's always-on-top level to the live window.
@@ -15835,6 +15886,7 @@ impl App {
             Action::SettingsChanged => {
                 self.settings_dirty = true;
                 ctx.set_theme(self.theme_preference());
+                self.ask_sources_again();
             }
             Action::SetStartWithComputer(start) => {
                 self.autostart_wanted = Some(start);
@@ -20319,6 +20371,7 @@ mod tests {
                     from_cache,
                     stale: false,
                 },
+                sources: app.lyrics_sources.clone(),
             }]);
             let Loadable::Loaded(Some(lyrics)) = &app.lyrics else {
                 panic!("the answer is loaded");
@@ -20502,6 +20555,84 @@ mod tests {
         app.apply(Action::ReloadLyrics, &ctx);
         assert!(matches!(app.lyrics, Loadable::Loading));
         assert_eq!(app.backend.take_lyrics_requests(), playing(), "a retry");
+        app.backend.shutdown();
+    }
+
+    /// Reordering or switching off a lyrics source asks for the playing
+    /// song's lyrics again, from memory only; other settings do not.
+    #[test]
+    fn changing_lyrics_sources_asks_again() {
+        let mut app = headless_app();
+        let ctx = egui::Context::default();
+        app.local.track = Some(crate::player::LocalTrack {
+            uri: "spotify:track:a".into(),
+            ..Default::default()
+        });
+        app.local.playback = Playback::Playing;
+        app.request_lyrics();
+        app.backend.take_lyrics_requests();
+        app.lyrics = Loadable::Loaded(Some(std::sync::Arc::new(crate::lyrics::Lyrics::default())));
+        app.settings.lyrics_glow = !app.settings.lyrics_glow;
+        app.apply(Action::SettingsChanged, &ctx);
+        assert!(app.backend.take_lyrics_requests().is_empty());
+        assert!(app.lyrics.get().is_some());
+
+        app.settings.lyrics_sources_off = vec!["amll".into()];
+        let asked_before = app.lyrics_sources.clone();
+        let pending = app.lyrics_lookup.clone().expect("first lookup");
+        assert!(!pending.is_aborted());
+        app.apply(Action::SettingsChanged, &ctx);
+        assert!(pending.is_aborted());
+        assert!(!app.lyrics_lookup.as_ref().expect("new lookup").is_aborted());
+        assert_eq!(
+            app.backend.take_lyrics_requests(),
+            vec![("spotify:track:a".to_string(), false)]
+        );
+        assert!(
+            !app.lyrics_sources
+                .is_on(crate::lyrics::sources::Source::Amll)
+        );
+        app.apply(Action::SettingsChanged, &ctx);
+        assert!(
+            app.backend.take_lyrics_requests().is_empty(),
+            "once per change"
+        );
+
+        // The lookup asked before the change answers late: it may hold words
+        // from the source just switched off, so it is dropped.
+        let answer = |sources, text: &str| Event::Lyrics {
+            uri: "spotify:track:a".into(),
+            result: Ok(crate::lyrics::from_text(text)),
+            load: crate::lyrics::LyricsLoad {
+                elapsed: Duration::from_millis(5),
+                from_cache: false,
+                stale: false,
+            },
+            sources,
+        };
+        app.handle_backend_events(vec![answer(asked_before, "From AMLL")]);
+        assert!(
+            matches!(app.lyrics, Loadable::Loading),
+            "the stale answer is dropped"
+        );
+        app.handle_backend_events(vec![answer(app.lyrics_sources.clone(), "From LRCLIB")]);
+        let Loadable::Loaded(Some(lyrics)) = &app.lyrics else {
+            panic!("the current answer is loaded");
+        };
+        assert_eq!(lyrics.lines[0].text, "From LRCLIB");
+
+        // Lyrics held for a song that is no longer playing are forgotten too,
+        // with any retry they had planned, so that song asks again later.
+        app.lyrics_uri = Some("spotify:track:earlier".into());
+        app.lyrics_retry_at = Some(Instant::now());
+        app.settings.lyrics_sources_off.clear();
+        app.apply(Action::SettingsChanged, &ctx);
+        assert!(matches!(app.lyrics, Loadable::NotLoaded));
+        assert_eq!(app.lyrics_retry_at, None);
+        assert!(
+            app.backend.take_lyrics_requests().is_empty(),
+            "nothing is asked for a song that is not playing"
+        );
         app.backend.shutdown();
     }
 
