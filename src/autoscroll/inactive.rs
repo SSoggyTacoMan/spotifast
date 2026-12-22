@@ -29,6 +29,10 @@ impl Autoscroll {
 
 pub fn row(_ui: &Ui, _response: &Response) {}
 
+pub fn pending_scroll_offset(_ui: &Ui, _id_salt: impl AsIdSalt) -> Option<f32> {
+    None
+}
+
 pub fn show<R>(
     ui: &mut Ui,
     id_salt: impl AsIdSalt,

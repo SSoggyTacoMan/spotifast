@@ -702,6 +702,10 @@ fn painted_scroll_offset(ui: &egui::Ui, salt: &str, forced: Option<f32>) -> f32 
     if let Some(offset) = forced {
         return offset;
     }
+    // A middle-click scroll step is applied by this frame's `show`.
+    if let Some(offset) = crate::autoscroll::pending_scroll_offset(ui, salt) {
+        return offset;
+    }
     let id = ui.make_persistent_id(egui::IdSalt::new(salt));
     egui::scroll_area::State::load(ui.ctx(), id)
         .map(|state| state.clamped_offset().y)
