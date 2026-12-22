@@ -5528,6 +5528,8 @@ impl App {
         {
             // Nothing shows the old song's lookup: stop it asking sources.
             self.cancel_lyrics_lookup();
+            self.lyrics_retries = 0;
+            self.lyrics_retry_at = None;
             self.lyrics = Loadable::NotLoaded;
         }
     }
@@ -20856,10 +20858,12 @@ mod tests {
         play(&mut app, "spotify:track:a");
         app.request_lyrics();
         let pending = app.lyrics_lookup.clone().expect("a lookup");
+        app.lyrics_retry_at = Some(Instant::now());
         play(&mut app, "spotify:track:b");
         app.on_now_playing_changed();
         assert!(pending.is_aborted());
         assert!(matches!(app.lyrics, Loadable::NotLoaded));
+        assert_eq!(app.lyrics_retry_at, None, "no retry for a hidden song");
         app.backend.shutdown();
     }
 
