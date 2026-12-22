@@ -5099,14 +5099,19 @@ impl Worker {
                 // ranks them above the source of a line-timed answer.
                 let mut failure = None;
                 let mut asked_lines = false;
+                // Spotify's failure counts only when no line source answered,
+                // so LRCLIB's "none" still settles it.
+                let mut spotify_failure = None;
+                let mut answered_lines = false;
                 for source in sources.asked().filter(|source| !source.times_words()) {
                     if !best.could_take(sources, source) {
                         continue;
                     }
                     asked_lines = true;
+                    let spotify = source == crate::lyrics::sources::Source::Spotify;
                     let found = match source {
                         crate::lyrics::sources::Source::Spotify => {
-                            Ok(spotify_lyrics(engine.clone(), uri, cache_dir).await)
+                            spotify_lyrics(engine.clone(), uri, cache_dir).await
                         }
                         _ => match http.as_ref() {
                             Ok(client) => crate::lyrics::fetch(client, cache_dir, query)
@@ -5116,12 +5121,19 @@ impl Worker {
                         },
                     };
                     match found {
-                        Ok(found) => best.offer_from(sources, source, found),
+                        Ok(found) => {
+                            answered_lines = true;
+                            best.offer_from(sources, source, found);
+                        }
+                        Err(error) if spotify => spotify_failure = Some(error),
                         Err(error) => failure = Some(error),
                     }
                 }
                 if !asked_lines {
                     failure = failure.or(community_failure);
+                }
+                if !answered_lines {
+                    failure = failure.or(spotify_failure);
                 }
                 match failure {
                     Some(error) if best.timing() == LyricsTiming::Missing => Err(error),
@@ -6950,39 +6962,41 @@ impl BestLyrics {
 }
 
 /// Spotify's transcription of the track, when the local session can ask for
-/// one. Answers are cached like LRCLIB's, "none" included; `None` lets the
-/// cascade fall through to LRCLIB.
+/// one. Answers are cached like LRCLIB's, "none" included. An error means the
+/// request failed and nothing was found before.
 async fn spotify_lyrics(
     engine: Option<Arc<Engine>>,
     uri: &str,
     cache_dir: &std::path::Path,
-) -> Option<crate::lyrics::Lyrics> {
-    let id = uri.strip_prefix("spotify:track:")?;
+) -> Result<Option<crate::lyrics::Lyrics>, String> {
+    let Some(id) = uri.strip_prefix("spotify:track:") else {
+        return Ok(None);
+    };
     // Answers from before the request named the cover are kept only for what
     // they found: nearly all their "none"s were the request's doing.
     let path = cache_dir.join(format!("spotify-v2-{id}.json"));
     let before = cache_dir.join(format!("spotify-{id}.json"));
     if let Some(cached) = crate::lyrics::cached(&path) {
-        return cached;
+        return Ok(cached);
     }
     if let Some(Some(found)) = crate::lyrics::cached(&before) {
-        return Some(found);
+        return Ok(Some(found));
     }
     let found_before = || {
         crate::lyrics::previously_found(&path).or_else(|| crate::lyrics::previously_found(&before))
     };
     let Some(engine) = engine else {
-        return found_before();
+        return Ok(found_before());
     };
     match engine.lyrics_json(uri).await {
         Ok(json) => {
             let found = json.as_ref().and_then(crate::lyrics::from_spotify);
             crate::lyrics::store(&path, &found);
-            found
+            Ok(found)
         }
         Err(error) => {
             log::debug!("spotify lyrics unavailable: {error:#}");
-            found_before()
+            found_before().map(Some).ok_or_else(|| format!("{error:#}"))
         }
     }
 }
@@ -10619,7 +10633,9 @@ mod tests {
             .unwrap();
         assert!(crate::lyrics::cached(&path).is_none());
         assert_eq!(
-            spotify_lyrics(None, "spotify:track:test", &root).await,
+            spotify_lyrics(None, "spotify:track:test", &root)
+                .await
+                .unwrap(),
             found
         );
         assert!(
@@ -10634,6 +10650,7 @@ mod tests {
         assert!(
             spotify_lyrics(None, "spotify:track:other", &root)
                 .await
+                .unwrap()
                 .is_none()
         );
         std::fs::remove_dir_all(root).unwrap();
@@ -10652,7 +10669,9 @@ mod tests {
 
         crate::lyrics::store(&root.join("spotify-kept.json"), &found);
         assert_eq!(
-            spotify_lyrics(None, "spotify:track:kept", &root).await,
+            spotify_lyrics(None, "spotify:track:kept", &root)
+                .await
+                .unwrap(),
             found
         );
 
@@ -10662,6 +10681,7 @@ mod tests {
         assert!(
             spotify_lyrics(None, "spotify:track:gone", &root)
                 .await
+                .unwrap()
                 .is_none()
         );
 
