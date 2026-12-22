@@ -142,6 +142,17 @@ impl SourcePolicy {
         )
     }
 
+    /// Asks `source` alone, with every sync type it can give, as a song's
+    /// own choice of source does.
+    pub fn only(mut self, source: Source) -> Self {
+        self.off = Source::ALL
+            .into_iter()
+            .filter(|&each| each != source)
+            .collect();
+        self.kinds_off.remove(&source);
+        self
+    }
+
     /// Every source in the user's order, on or not.
     pub fn order(&self) -> &[Source] {
         &self.order
@@ -257,6 +268,20 @@ mod tests {
             order_ids(policy.order()),
             ids(&["lrclib", "spotify", "amll", "unison", "lrc_red", "netease"])
         );
+    }
+
+    /// A song's own source is asked alone, even one switched off.
+    #[test]
+    fn a_songs_own_source_is_asked_alone() {
+        let policy = SourcePolicy::new(
+            &[],
+            &ids(&["lrclib"]),
+            &BTreeMap::from([("lrclib".to_owned(), vec![Line])]),
+        )
+        .only(Source::Lrclib);
+        assert_eq!(policy.asked().collect::<Vec<_>>(), [Source::Lrclib]);
+        assert!(policy.counts(Source::Lrclib, Line));
+        assert!(!policy.counts(Source::Amll, Word));
     }
 
     /// A sync type switched off never counts; one a source cannot give is

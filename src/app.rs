@@ -1174,6 +1174,8 @@ pub struct App {
     pub collapsed_folders: Vec<String>,
     /// Lyrics timing set for single songs, saved with the session.
     pub lyrics_track_offsets: crate::settings::TrackOffsets,
+    /// The lyrics source chosen for single songs.
+    pub lyrics_track_sources: crate::settings::TrackSources,
     /// A newer release than this build, once GitHub has said so.
     pub update: Option<crate::updates::Release>,
     last_update_check: Option<Instant>,
@@ -2007,6 +2009,7 @@ impl App {
             pending_pastes: Vec::new(),
             collapsed_folders: session.collapsed_folders.clone(),
             lyrics_track_offsets: session.lyrics_track_offsets.clone(),
+            lyrics_track_sources: session.lyrics_track_sources.clone(),
             update: None,
             last_update_check: None,
             update_checking: false,
@@ -2409,9 +2412,19 @@ impl App {
             }
             self.session_dirty |= changed;
         }
+        if !self.lyrics_track_sources.is_empty() {
+            let mut changed = self.lyrics_track_sources.rekey(&track.uri, &key);
+            if let Some(linked) = &track.linked_from {
+                changed |= self.lyrics_track_sources.rekey(&linked.uri, &key);
+            }
+            self.session_dirty |= changed;
+        }
         if self.recording_saved(&key) {
             self.saved_recordings.insert(key);
         }
+        // A saved source lives under the recording. Lyrics asked before it
+        // was known used Auto, so ask again now that the choice can apply.
+        self.ask_sources_again();
     }
 
     fn set_saved_state(&mut self, uri: String, saved: bool) {
@@ -3474,10 +3487,12 @@ impl App {
         let mut changed = false;
         for uri in uris {
             changed |= self.lyrics_track_offsets.rekey(&uri, &recording);
+            changed |= self.lyrics_track_sources.rekey(&uri, &recording);
         }
         if changed {
             self.session_dirty = true;
         }
+        self.ask_sources_again();
     }
 
     /// `now`'s own lyrics offset, without the global one.
@@ -5446,11 +5461,13 @@ impl App {
             && !now.is_episode
             && let Some(id) = &now.id
             // A song cached without its album still needs its details, or
-            // the title has no album to open.
-            && self
-                .track_cache
-                .get(id)
-                .is_none_or(lacks_album)
+            // the title has no album to open. With per-song sources saved,
+            // one cached without a recording key needs them too, or a
+            // choice saved under its recording cannot apply.
+            && self.track_cache.get(id).is_none_or(|track| {
+                lacks_album(track)
+                    || (!self.lyrics_track_sources.is_empty() && track.recording_key().is_none())
+            })
             && self.track_requests.insert(id.clone())
         {
             self.backend.api(ApiRequest::Track { id: id.clone() });
@@ -5644,7 +5661,7 @@ impl App {
             .as_deref()
             .and_then(|id| self.track_cache.get(id))
             .and_then(|track| track.external_ids.isrc.clone());
-        self.lyrics_sources = crate::lyrics::sources::SourcePolicy::from_settings(&self.settings);
+        self.lyrics_sources = self.sources_for_playing();
         let (handle, cancellation) = futures_util::future::AbortHandle::new_pair();
         self.lyrics_lookup = Some(handle);
         self.backend.send(Command::Lyrics(Box::new(LyricsRequest {
@@ -5667,11 +5684,32 @@ impl App {
         })));
     }
 
+    /// The sources the playing song's lyrics are asked of: the Sources
+    /// page's, or the one source chosen for this song.
+    fn sources_for_playing(&self) -> crate::lyrics::sources::SourcePolicy {
+        use crate::lyrics::sources::{Source, SourcePolicy};
+        let policy = SourcePolicy::from_settings(&self.settings);
+        let chosen = self.now_playing().and_then(|now| {
+            self.lyrics_track_sources
+                .get(&self.lyrics_offset_key(&now))
+                .and_then(Source::from_id)
+        });
+        match chosen {
+            Some(source) => policy.only(source),
+            None => policy,
+        }
+    }
+
+    /// The source id chosen for the playing song, if any.
+    pub fn lyrics_track_source(&self, now: &NowPlaying) -> Option<&str> {
+        self.lyrics_track_sources.get(&self.lyrics_offset_key(now))
+    }
+
     /// Asks for the playing song's lyrics again when the lyrics sources
     /// changed since they were asked, so the order and switches apply at
     /// once. Only memory is dropped: each source's saved answer stays.
     fn ask_sources_again(&mut self) {
-        let sources = crate::lyrics::sources::SourcePolicy::from_settings(&self.settings);
+        let sources = self.sources_for_playing();
         if sources == self.lyrics_sources {
             return;
         }
@@ -11415,6 +11453,18 @@ impl App {
                 self.track_requests.remove(&id);
                 match result {
                     Ok(track) => {
+                        // Cached first: recording the track asks for its lyrics
+                        // again, and that request reads the ISRC from here.
+                        // A relinked answer names another market's copy;
+                        // file it under that id too, so the copy that plays
+                        // finds its recording.
+                        if let Some(returned) = track.id.clone().filter(|returned| *returned != id)
+                        {
+                            self.track_cache.insert(returned.clone(), track.clone());
+                            self.track_used.insert(returned, Instant::now());
+                        }
+                        self.track_cache.insert(id.clone(), track.clone());
+                        self.track_used.insert(id.clone(), Instant::now());
                         self.remember_track_recording(&track);
                         self.request_recording_candidates(&track);
                         self.rekey_lyrics_offset(&id, &track);
@@ -11425,16 +11475,6 @@ impl App {
                             &format!("spotify:track:{id}"),
                             Some(PlayableItem::Track(track.clone())),
                         );
-                        // A relinked answer names another market's copy;
-                        // file it under that id too, so the copy that plays
-                        // finds its recording.
-                        if let Some(returned) = track.id.clone().filter(|returned| *returned != id)
-                        {
-                            self.track_cache.insert(returned.clone(), track.clone());
-                            self.track_used.insert(returned, Instant::now());
-                        }
-                        self.track_cache.insert(id.clone(), track);
-                        self.track_used.insert(id, Instant::now());
                     }
                     Err(error) => {
                         self.resolve_pasted_song(&format!("spotify:track:{id}"), None);
@@ -15800,6 +15840,11 @@ impl App {
                 self.lyrics_track_offsets.set(&key, ms);
                 self.session_dirty = true;
             }
+            Action::SetLyricsTrackSource { key, source } => {
+                self.lyrics_track_sources.set(&key, source.as_deref());
+                self.session_dirty = true;
+                self.ask_sources_again();
+            }
             Action::ToggleLibraryFolder(id) => {
                 if self.collapsed_folders.contains(&id) {
                     self.collapsed_folders.retain(|held| held != &id);
@@ -17465,6 +17510,7 @@ impl App {
                 last_position_ms: self.resume_position_ms,
                 collapsed_folders: self.collapsed_folders.clone(),
                 lyrics_track_offsets: self.lyrics_track_offsets.clone(),
+                lyrics_track_sources: self.lyrics_track_sources.clone(),
                 rootlist: self.rootlist_cache.clone(),
                 last_added_queue: if self.resume_queue.is_empty() {
                     self.manual_queue.clone()
@@ -20632,6 +20678,80 @@ mod tests {
         assert!(
             app.backend.take_lyrics_requests().is_empty(),
             "nothing is asked for a song that is not playing"
+        );
+        app.backend.shutdown();
+    }
+
+    /// Choosing a source for one song asks that song again of that source
+    /// alone; Auto goes back to the Sources page's order.
+    #[test]
+    fn a_songs_own_source_is_asked_alone() {
+        use crate::lyrics::sources::Source;
+        let mut app = headless_app();
+        let ctx = egui::Context::default();
+        app.local.track = Some(crate::player::LocalTrack {
+            uri: "spotify:track:a".into(),
+            ..Default::default()
+        });
+        app.local.playback = Playback::Playing;
+        app.request_lyrics();
+        app.backend.take_lyrics_requests();
+        app.lyrics = Loadable::Loaded(Some(std::sync::Arc::new(crate::lyrics::Lyrics::default())));
+        let key = app.lyrics_offset_key(&app.now_playing().unwrap());
+        app.apply(
+            Action::SetLyricsTrackSource {
+                key: key.clone(),
+                source: Some("lrclib".into()),
+            },
+            &ctx,
+        );
+        assert_eq!(
+            app.backend.take_lyrics_requests(),
+            vec![("spotify:track:a".to_string(), false)]
+        );
+        assert_eq!(
+            app.lyrics_sources.asked().collect::<Vec<_>>(),
+            [Source::Lrclib]
+        );
+        assert!(app.session_dirty);
+        app.lyrics = Loadable::Loaded(Some(std::sync::Arc::new(crate::lyrics::Lyrics::default())));
+        app.apply(Action::SetLyricsTrackSource { key, source: None }, &ctx);
+        assert_eq!(app.lyrics_sources.asked().count(), Source::ALL.len());
+        app.backend.shutdown();
+    }
+
+    /// A source saved under the recording is missed while only the URI is
+    /// known. Once the recording arrives, that song is asked again of it.
+    #[test]
+    fn a_saved_source_applies_once_the_recording_is_known() {
+        use crate::lyrics::sources::Source;
+        let mut app = headless_app();
+        app.local.track = Some(crate::player::LocalTrack {
+            uri: "spotify:track:a".into(),
+            ..Default::default()
+        });
+        app.local.playback = Playback::Playing;
+        app.lyrics_track_sources
+            .set("isrc:GBUM71029604", Some("lrclib"));
+        app.request_lyrics();
+        app.backend.take_lyrics_requests();
+        app.lyrics = Loadable::Loaded(Some(std::sync::Arc::new(crate::lyrics::Lyrics::default())));
+        assert_eq!(app.lyrics_sources.asked().count(), Source::ALL.len());
+        app.remember_track_recording(&Track {
+            uri: "spotify:track:a".into(),
+            id: Some("a".into()),
+            external_ids: crate::api::models::ExternalIds {
+                isrc: Some("GBUM71029604".into()),
+            },
+            ..Default::default()
+        });
+        assert_eq!(
+            app.lyrics_sources.asked().collect::<Vec<_>>(),
+            [Source::Lrclib]
+        );
+        assert_eq!(
+            app.backend.take_lyrics_requests(),
+            vec![("spotify:track:a".to_string(), false)]
         );
         app.backend.shutdown();
     }
@@ -39240,6 +39360,32 @@ mod tests {
         );
         play_locally(&mut app, "spotify:track:bars");
         assert!(!app.track_requests.contains("bars"));
+        app.backend.shutdown();
+    }
+
+    /// A saved per-song source may sit under the recording, so a song cached
+    /// without its recording key is asked for again.
+    #[test]
+    fn a_saved_source_asks_for_a_cached_songs_recording() {
+        use crate::api::models::Track;
+        let mut app = headless_app();
+        app.lyrics_track_sources
+            .set("isrc:GBUM71029604", Some("lrclib"));
+        app.track_cache.insert(
+            "bars".into(),
+            Track {
+                id: Some("bars".into()),
+                uri: "spotify:track:bars".into(),
+                album: Some(Album {
+                    id: "either-or".into(),
+                    name: "Either/Or".into(),
+                    ..Default::default()
+                }),
+                ..Default::default()
+            },
+        );
+        play_locally(&mut app, "spotify:track:bars");
+        assert!(app.track_requests.contains("bars"));
         app.backend.shutdown();
     }
 

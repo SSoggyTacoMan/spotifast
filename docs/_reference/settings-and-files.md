@@ -242,6 +242,11 @@ no raw network address, adds no
 background request, and is cleared on sign-out. Older session files without
 it remain readable.
 
+A lyrics source chosen for one song (lyrics settings, Timing and window, Source
+for this song) is kept in `session.json` as `lyrics_track_sources`, keyed like
+the per-song lyrics offsets by the song's recording (its ISRC) or URI, for at
+most 500 songs. Older session files without it remain readable.
+
 The last good playlist folder tree is kept in `session.json`, scoped to the
 account that supplied it. This keeps folders visible when local playback is
 temporarily unavailable. Live session data is still required for edit grants.
@@ -479,7 +484,7 @@ main fields are:
 | `lyrics_credits_follow_last_line` | `false` | Put the credits on the side of the last duet line |
 | `lyrics_load_stats` | `true` | Say under the credits how long the lyrics took to load, and when they came from the cache |
 | `lyrics_source_order` | `[]` | Lyrics source ids, most preferred first: `amll`, `unison`, `lrc_red`, `netease`, `spotify`, `lrclib`. The most finely timed answer still wins; between answers timed alike, the earlier source's does. Empty, unknown and missing ids fall back to that default order |
-| `lyrics_sources_off` | `[]` | Lyrics source ids that are never asked |
+| `lyrics_sources_off` | `[]` | Lyrics source ids that Auto never asks. Choosing one under Source for this song still asks it for that song |
 | `lyrics_sync_types_off` | `{}` | Per source id, the sync types (`word`, `line`, `unsynced`) whose answers do not count |
 | `lyrics_cover_swipe` | `false` | Experimental: drag the Now Playing or full-screen cover sideways to skip to the next or previous song |
 | `lyrics_keep_overlapping_lines` | `true` | Keep a line that ends while the one above it is still being sung |
