@@ -4627,7 +4627,13 @@ fn load_card(
     } else {
         gettext(locale, "Copy stats")
     };
-    if theme::soft_button(ui, &palette, Some(Icon::Copy), &label, false).clicked() {
+    let copy = theme::soft_button(ui, &palette, Some(Icon::Copy), &label, false);
+    // The card is a menu with no rows, so Tab never reaches this button
+    // unless it already has the focus.
+    if ui.memory(|memory| memory.focused().is_none()) {
+        copy.request_focus();
+    }
+    if copy.clicked() {
         ui.ctx().copy_text(load_stats_copy(stats, source, locale));
         ui.ctx().data_mut(|data| data.insert_temp(copied_id, now));
         ui.ctx()
