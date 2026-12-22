@@ -158,10 +158,19 @@ fn ambient_plan(
     width /= zoom;
     height /= zoom;
     let uv = Rect::from_center_size(egui::pos2(0.5, 0.5), egui::vec2(width, height));
-    let buffer = (
-        AMBIENT_WIDTH as i32,
-        ((AMBIENT_WIDTH / page).round() as i32).clamp(1, 1024),
-    );
+    // A light blur keeps the loop's own pixels. The 256-wide glow buffer
+    // is only for a heavy blur, where that size is enough.
+    let buffer = if share < 0.5 {
+        (
+            (source[0] as i32).clamp(1, 1920),
+            (source[1] as i32).clamp(1, 1920),
+        )
+    } else {
+        (
+            AMBIENT_WIDTH as i32,
+            ((AMBIENT_WIDTH / page).round() as i32).clamp(1, 1024),
+        )
+    };
     // The page's Gaussian in buffer texels, split over enough passes that
     // each stays within the kernel's reach: n passes of σ/√n make σ.
     let sigma = glow_sigma() * share * AMBIENT_WIDTH;
@@ -668,6 +677,10 @@ mod tests {
         assert!((sharp.uv.height() - shown).abs() < 1e-5);
         assert!((sharp.uv.center().y - 0.5).abs() < 1e-5);
         assert_eq!(sharp.buffer, None);
+        // A light blur keeps the loop's own size instead of crushing it to
+        // the glow's 256-wide buffer.
+        let light = ambient_plan(0.10, page, portrait, (2.5, 0.65), 1.0);
+        assert_eq!(light.buffer, Some((720, 1280)));
         // Towards 100% it softens, zooms and saturates like the glow, every
         // pass within the kernel's reach.
         let soft = ambient_plan(0.99, page, portrait, (2.5, 0.65), 0.5);
