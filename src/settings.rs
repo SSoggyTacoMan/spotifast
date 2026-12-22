@@ -369,6 +369,27 @@ impl SyllableMerge {
     }
 }
 
+/// How finely a lyrics answer is timed, as the Sources page switches sync
+/// types per source.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum LyricsSyncKind {
+    Word,
+    Line,
+    Unsynced,
+}
+
+impl LyricsSyncKind {
+    pub fn label(self, locale: crate::i18n::Locale) -> std::borrow::Cow<'static, str> {
+        use crate::i18n::gettext;
+        match self {
+            Self::Word => gettext(locale, "Word synced"),
+            Self::Line => gettext(locale, "Line synced"),
+            Self::Unsynced => gettext(locale, "Unsynced"),
+        }
+    }
+}
+
 impl ProxyMode {
     pub const ALL: [ProxyMode; 4] = [Self::Off, Self::System, Self::Http, Self::Socks];
 
@@ -734,6 +755,20 @@ pub struct Settings {
     /// the cache supplied them, as Spicy Lyrics' load stats do.
     #[serde(default = "default_true")]
     pub lyrics_load_stats: bool,
+    /// The lyrics sources by id, first asked first; sources left out follow
+    /// in their default order (`lyrics::sources`).
+    #[serde(default)]
+    pub lyrics_source_order: Vec<String>,
+    /// Lyrics sources switched off, by id.
+    #[serde(default)]
+    pub lyrics_sources_off: Vec<String>,
+    /// Sync types that do not count from a source, by source id.
+    #[serde(default)]
+    pub lyrics_sync_types_off: std::collections::BTreeMap<String, Vec<LyricsSyncKind>>,
+    /// How many days saved lyrics are used before their sources are asked
+    /// again, one of `LYRICS_CACHE_DAYS`.
+    #[serde(default = "default_lyrics_cache_days")]
+    pub lyrics_cache_days: u32,
     /// Experimental: drag the Now Playing or full-screen cover sideways to
     /// skip, as Spicy Lyrics Mobile does.
     #[serde(default)]
@@ -793,6 +828,22 @@ pub struct Settings {
     /// Spicy's Volume Slider: a volume control in full screen's player.
     #[serde(default = "default_true")]
     pub lyrics_volume_slider: bool,
+    /// Spicy's Limit Frame Rate: the lyrics, Kawarp and the Canvas ask for
+    /// frames at most `lyrics_fps_cap` times a second.
+    #[serde(default)]
+    pub lyrics_fps_cap_enabled: bool,
+    /// Spicy's Frame Rate while the limit is on, 15 to 240.
+    #[serde(default = "default_lyrics_fps_cap")]
+    pub lyrics_fps_cap: u32,
+    /// Spicy Lyrics Mobile's Pause with the Music: Kawarp and the Canvas
+    /// hold their frame while the music is paused.
+    #[serde(default = "default_true")]
+    pub lyrics_pause_with_music: bool,
+    /// Spicy Lyrics Mobile's Canvas Blur, 0 to 100 percent of the soft
+    /// glow. At 100 the Canvas is the warped glow; below it the loop itself
+    /// plays behind the lyrics with a real blur that much of the glow's.
+    #[serde(default = "default_lyrics_canvas_blur")]
+    pub lyrics_canvas_blur: u32,
     /// Which set of lyrics defaults the file last took. Files from before
     /// the Spicy Lyrics Mobile renderer get its defaults once.
     #[serde(default)]
@@ -956,6 +1007,10 @@ impl Default for Settings {
             lyrics_refined_credits: true,
             lyrics_credits_follow_last_line: false,
             lyrics_load_stats: true,
+            lyrics_source_order: Vec::new(),
+            lyrics_sources_off: Vec::new(),
+            lyrics_sync_types_off: std::collections::BTreeMap::new(),
+            lyrics_cache_days: default_lyrics_cache_days(),
             lyrics_cover_swipe: false,
             lyrics_keep_overlapping_lines: true,
             lyrics_duet_padding: true,
@@ -974,6 +1029,10 @@ impl Default for Settings {
             lyrics_timeline_outside_cover: true,
             lyrics_view_controls_position: ViewControlsPosition::Top,
             lyrics_volume_slider: true,
+            lyrics_fps_cap_enabled: false,
+            lyrics_fps_cap: default_lyrics_fps_cap(),
+            lyrics_pause_with_music: true,
+            lyrics_canvas_blur: default_lyrics_canvas_blur(),
             lyrics_defaults: LYRICS_DEFAULTS,
             milkdrop_size: crate::milkdrop::DEFAULT_SIZE,
             proxy_mode: ProxyMode::System,
@@ -1004,8 +1063,23 @@ fn default_lyrics_line_spacing() -> u32 {
     100
 }
 
+fn default_lyrics_fps_cap() -> u32 {
+    60
+}
+
+fn default_lyrics_canvas_blur() -> u32 {
+    100
+}
+
 fn default_true() -> bool {
     true
+}
+
+/// The choices for how long saved lyrics are kept, in days.
+pub const LYRICS_CACHE_DAYS: [u32; 4] = [3, 7, 30, 90];
+
+fn default_lyrics_cache_days() -> u32 {
+    30
 }
 
 /// The old file stored a switch: joining split words is `Full`, leaving them
@@ -1088,6 +1162,10 @@ impl Settings {
         self.lyrics_refined_credits = fresh.lyrics_refined_credits;
         self.lyrics_credits_follow_last_line = fresh.lyrics_credits_follow_last_line;
         self.lyrics_load_stats = fresh.lyrics_load_stats;
+        self.lyrics_source_order = fresh.lyrics_source_order;
+        self.lyrics_sources_off = fresh.lyrics_sources_off;
+        self.lyrics_sync_types_off = fresh.lyrics_sync_types_off;
+        self.lyrics_cache_days = fresh.lyrics_cache_days;
         self.lyrics_cover_swipe = fresh.lyrics_cover_swipe;
         self.lyrics_keep_overlapping_lines = fresh.lyrics_keep_overlapping_lines;
         self.lyrics_duet_padding = fresh.lyrics_duet_padding;
@@ -1106,6 +1184,10 @@ impl Settings {
         self.lyrics_timeline_outside_cover = fresh.lyrics_timeline_outside_cover;
         self.lyrics_view_controls_position = fresh.lyrics_view_controls_position;
         self.lyrics_volume_slider = fresh.lyrics_volume_slider;
+        self.lyrics_fps_cap_enabled = fresh.lyrics_fps_cap_enabled;
+        self.lyrics_fps_cap = fresh.lyrics_fps_cap;
+        self.lyrics_pause_with_music = fresh.lyrics_pause_with_music;
+        self.lyrics_canvas_blur = fresh.lyrics_canvas_blur;
         self.now_playing_background = fresh.now_playing_background;
         self.cover_ambience = fresh.cover_ambience;
         self.lyrics_defaults = LYRICS_DEFAULTS;
@@ -1752,6 +1834,49 @@ mod tests {
         assert!(chosen.lyrics_load_stats);
     }
 
+    /// Files from before the Sources page ask every source in the old order;
+    /// a chosen order, switch and sync type survive a save, and Reset to
+    /// defaults clears them.
+    #[test]
+    fn lyrics_sources_start_as_they_were() {
+        use super::LyricsSyncKind;
+        let older: Settings = serde_json::from_str("{}").unwrap();
+        assert!(older.lyrics_source_order.is_empty());
+        assert!(older.lyrics_sources_off.is_empty());
+        assert!(older.lyrics_sync_types_off.is_empty());
+        let mut chosen = Settings {
+            lyrics_source_order: vec!["lrclib".into()],
+            lyrics_sources_off: vec!["netease".into()],
+            lyrics_sync_types_off: [("amll".to_owned(), vec![LyricsSyncKind::Line])].into(),
+            ..Settings::default()
+        };
+        let loaded: Settings = serde_json::from_str(&chosen.encode().unwrap()).unwrap();
+        assert_eq!(loaded.lyrics_source_order, ["lrclib"]);
+        assert_eq!(loaded.lyrics_sources_off, ["netease"]);
+        assert_eq!(loaded.lyrics_sync_types_off["amll"], [LyricsSyncKind::Line]);
+        chosen.reset_lyrics_to_defaults();
+        assert!(chosen.lyrics_source_order.is_empty());
+        assert!(chosen.lyrics_sources_off.is_empty());
+        assert!(chosen.lyrics_sync_types_off.is_empty());
+    }
+
+    /// Saved lyrics are kept 30 days in files from before the choice, as
+    /// they always were, and Reset to defaults brings that back.
+    #[test]
+    fn lyrics_are_kept_thirty_days_until_chosen() {
+        let older: Settings = serde_json::from_str("{}").unwrap();
+        assert_eq!(older.lyrics_cache_days, 30);
+        assert!(super::LYRICS_CACHE_DAYS.contains(&older.lyrics_cache_days));
+        let mut chosen = Settings {
+            lyrics_cache_days: 3,
+            ..Settings::default()
+        };
+        let loaded: Settings = serde_json::from_str(&chosen.encode().unwrap()).unwrap();
+        assert_eq!(loaded.lyrics_cache_days, 3, "a choice is kept");
+        chosen.reset_lyrics_to_defaults();
+        assert_eq!(chosen.lyrics_cache_days, 30);
+    }
+
     /// A profile from before full screen became the system's own takes the
     /// new default once, keeping everything else it chose.
     #[test]
@@ -1902,6 +2027,54 @@ mod tests {
             ViewControlsPosition::Top
         );
         assert!(changed.lyrics_volume_slider);
+    }
+
+    /// Limit Frame Rate starts off at 60, as in Spicy Lyrics, survives
+    /// saving, and reset turns it off again.
+    #[test]
+    fn the_lyrics_frame_rate_limit_defaults_to_spicy() {
+        let older: Settings = serde_json::from_str(r#"{"lyrics_defaults": 3}"#).unwrap();
+        assert!(!older.lyrics_fps_cap_enabled);
+        assert_eq!(older.lyrics_fps_cap, 60);
+        let mut changed: Settings = serde_json::from_str(
+            r#"{"lyrics_defaults": 3, "lyrics_fps_cap_enabled": true, "lyrics_fps_cap": 30}"#,
+        )
+        .unwrap();
+        let saved: Settings = serde_json::from_str(&changed.encode().unwrap()).unwrap();
+        assert!(saved.lyrics_fps_cap_enabled);
+        assert_eq!(saved.lyrics_fps_cap, 30);
+        changed.reset_lyrics_to_defaults();
+        assert!(!changed.lyrics_fps_cap_enabled);
+        assert_eq!(changed.lyrics_fps_cap, 60);
+    }
+
+    /// Canvas Blur starts at Spicy Lyrics Mobile's 100%, the soft glow,
+    /// survives saving lower, and reset brings it back.
+    #[test]
+    fn canvas_blur_defaults_to_the_glow() {
+        let older: Settings = serde_json::from_str(r#"{"lyrics_defaults": 3}"#).unwrap();
+        assert_eq!(older.lyrics_canvas_blur, 100);
+        let mut changed: Settings =
+            serde_json::from_str(r#"{"lyrics_defaults": 3, "lyrics_canvas_blur": 30}"#).unwrap();
+        let saved: Settings = serde_json::from_str(&changed.encode().unwrap()).unwrap();
+        assert_eq!(saved.lyrics_canvas_blur, 30);
+        changed.reset_lyrics_to_defaults();
+        assert_eq!(changed.lyrics_canvas_blur, 100);
+    }
+
+    /// Pause with the Music starts on, as in Spicy Lyrics Mobile, survives
+    /// saving off, and reset turns it back on.
+    #[test]
+    fn pause_with_the_music_defaults_to_spicy() {
+        let older: Settings = serde_json::from_str(r#"{"lyrics_defaults": 3}"#).unwrap();
+        assert!(older.lyrics_pause_with_music);
+        let mut changed: Settings =
+            serde_json::from_str(r#"{"lyrics_defaults": 3, "lyrics_pause_with_music": false}"#)
+                .unwrap();
+        let saved: Settings = serde_json::from_str(&changed.encode().unwrap()).unwrap();
+        assert!(!saved.lyrics_pause_with_music);
+        changed.reset_lyrics_to_defaults();
+        assert!(changed.lyrics_pause_with_music);
     }
 
     /// The old join-words switch becomes the matching merge mode, and files
@@ -2739,6 +2912,66 @@ pub struct SessionState {
     /// Sessions saved before it existed read as none.
     #[serde(skip_serializing_if = "TrackOffsets::is_empty")]
     pub lyrics_track_offsets: TrackOffsets,
+    /// The lyrics source chosen for single songs in place of the Sources
+    /// page's order. Sessions saved before it existed read as none.
+    #[serde(default, skip_serializing_if = "TrackSources::is_empty")]
+    pub lyrics_track_sources: TrackSources,
+}
+
+/// The lyrics source chosen per song, by the same keys as
+/// [`TrackOffsets`]: a song with one asks that source only. Oldest first,
+/// capped at [`TrackOffsets::CAP`]; choosing again moves a song to the
+/// newest place.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(transparent)]
+pub struct TrackSources(Vec<(String, String)>);
+
+impl TrackSources {
+    pub fn is_empty(&self) -> bool {
+        self.0.is_empty()
+    }
+
+    /// The source id chosen for `key`, if any.
+    pub fn get(&self, key: &str) -> Option<&str> {
+        self.0
+            .iter()
+            .rev()
+            .find(|(held, _)| held == key)
+            .map(|(_, source)| source.as_str())
+    }
+
+    /// Chooses `source` for `key`; `None` goes back to the usual order.
+    pub fn set(&mut self, key: &str, source: Option<&str>) {
+        self.0.retain(|(held, _)| held != key);
+        if let Some(source) = source {
+            self.0.push((key.to_owned(), source.to_owned()));
+        }
+        let over = self.0.len().saturating_sub(TrackOffsets::CAP);
+        self.0.drain(..over);
+    }
+
+    /// Moves `from`'s choice to `to`, as [`TrackOffsets::rekey`] does: the
+    /// one chosen last wins. Returns whether anything changed.
+    pub fn rekey(&mut self, from: &str, to: &str) -> bool {
+        if from == to {
+            return false;
+        }
+        let Some(at) = self.0.iter().position(|(held, _)| held == from) else {
+            return false;
+        };
+        match self.0.iter().position(|(held, _)| held == to) {
+            Some(own) if own > at => {
+                self.0.remove(at);
+            }
+            own => {
+                to.clone_into(&mut self.0[at].0);
+                if let Some(own) = own {
+                    self.0.remove(own);
+                }
+            }
+        }
+        true
+    }
 }
 
 /// Lyrics timing offsets remembered per recording, in milliseconds, with the
@@ -3019,6 +3252,39 @@ mod session_tests {
         assert!(json.contains(r#""lyrics_track_offsets":[["isrc:USUM71703861",-400]]"#));
         let read = serde_json::from_str::<SessionState>(&json).unwrap();
         assert_eq!(read.lyrics_track_offsets.get("isrc:USUM71703861"), -400);
+    }
+
+    #[test]
+    fn song_sources_round_trip_rekey_and_old_sessions_have_none() {
+        use super::TrackSources;
+        let old: SessionState = serde_json::from_str(r#"{"repeat": "off"}"#).unwrap();
+        assert!(old.lyrics_track_sources.is_empty());
+        let empty = serde_json::to_string(&SessionState::default()).unwrap();
+        assert!(!empty.contains("lyrics_track_sources"));
+
+        let mut state = SessionState::default();
+        state
+            .lyrics_track_sources
+            .set("spotify:track:a", Some("lrclib"));
+        let json = serde_json::to_string(&state).unwrap();
+        assert!(json.contains(r#""lyrics_track_sources":[["spotify:track:a","lrclib"]]"#));
+        let mut read = serde_json::from_str::<SessionState>(&json).unwrap();
+        assert_eq!(
+            read.lyrics_track_sources.get("spotify:track:a"),
+            Some("lrclib")
+        );
+
+        assert!(read.lyrics_track_sources.rekey("spotify:track:a", "isrc:X"));
+        assert_eq!(read.lyrics_track_sources.get("isrc:X"), Some("lrclib"));
+        assert_eq!(read.lyrics_track_sources.get("spotify:track:a"), None);
+        read.lyrics_track_sources.set("isrc:X", None);
+        assert!(read.lyrics_track_sources.is_empty());
+
+        let mut many = TrackSources::default();
+        for i in 0..=super::TrackOffsets::CAP {
+            many.set(&format!("song{i}"), Some("amll"));
+        }
+        assert_eq!(many.get("song0"), None, "the oldest went first");
     }
 
     #[test]

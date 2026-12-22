@@ -5,10 +5,10 @@
 use egui::{Align, Color32, Frame, Layout, Margin, Sense, vec2};
 
 use crate::app::App;
-use crate::i18n::gettext;
+use crate::i18n::{gettext, ngettext};
 use crate::model::Action;
 use crate::settings::{
-    LyricsBackground, LyricsStyle, NowPlayingAlbum, ReleaseYear, SyllableMerge,
+    LYRICS_CACHE_DAYS, LyricsBackground, LyricsStyle, NowPlayingAlbum, ReleaseYear, SyllableMerge,
     ViewControlsPosition,
 };
 use crate::theme::{self, Icon};
@@ -22,16 +22,20 @@ enum Category {
     Motion,
     Background,
     Content,
+    Sources,
     Playback,
+    Advanced,
 }
 
 impl Category {
-    const ALL: [Self; 5] = [
+    const ALL: [Self; 7] = [
         Self::Look,
         Self::Motion,
         Self::Background,
         Self::Content,
+        Self::Sources,
         Self::Playback,
+        Self::Advanced,
     ];
 
     fn title(self, locale: crate::i18n::Locale) -> String {
@@ -40,7 +44,9 @@ impl Category {
             Self::Motion => gettext(locale, "Motion"),
             Self::Background => gettext(locale, "Background"),
             Self::Content => gettext(locale, "Content"),
+            Self::Sources => gettext(locale, "Sources"),
             Self::Playback => gettext(locale, "Timing"),
+            Self::Advanced => gettext(locale, "Advanced"),
         }
         .to_string()
     }
@@ -67,10 +73,31 @@ pub fn demo_open(category: &str) {
         "motion" => 1,
         "background" => 2,
         "content" => 3,
-        "timing" => 4,
+        "sources" => 4,
+        "timing" => 5,
+        "advanced" => 6,
         _ => 0,
     };
     DEMO_OPEN.store(index + 1, std::sync::atomic::Ordering::Relaxed);
+}
+
+/// Opens the window on the category the demo calls `category`, for this
+/// context only, so tests running side by side do not race.
+#[cfg(test)]
+pub fn open_on(ctx: &egui::Context, category: &str) {
+    let index = match category {
+        "motion" => 1,
+        "background" => 2,
+        "content" => 3,
+        _ => 0,
+    };
+    let category = Category::ALL
+        .iter()
+        .copied()
+        .find(|each| each.title(crate::i18n::Locale::English).to_lowercase() == category)
+        .unwrap_or(Category::ALL[index]);
+    open(ctx);
+    ctx.data_mut(|data| data.insert_temp(id(), category));
 }
 
 /// Draws the window while it is open.
@@ -201,52 +228,67 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
             );
             list.add_space(10.0);
             let searching = !query.trim().is_empty();
-            for (choice, icon, label) in [
-                (Category::Look, Icon::Sparkles, gettext(locale, "Look")),
-                (
-                    Category::Motion,
-                    Icon::AudioLines,
-                    gettext(locale, "Motion"),
-                ),
-                (
-                    Category::Background,
-                    Icon::Monitor,
-                    gettext(locale, "Background"),
-                ),
-                (Category::Content, Icon::Mic, gettext(locale, "Content")),
-                (Category::Playback, Icon::Clock, gettext(locale, "Timing")),
-            ] {
-                if nav_item(
-                    &mut list,
-                    &palette,
-                    icon,
-                    &label,
-                    !searching && category == choice,
-                ) {
-                    category = choice;
-                    query.clear();
-                }
-            }
-            // Under the categories, apart from them: back to Spicy Lyrics'
-            // defaults in one tap.
-            list.add_space(8.0);
-            let divider = list.cursor().top();
-            list.painter().hline(
-                list.max_rect().x_range(),
-                divider,
-                egui::Stroke::new(1.0, line),
-            );
-            list.add_space(10.0);
-            if nav_item(
-                &mut list,
-                &palette,
-                Icon::Refresh,
-                &gettext(locale, "Reset to defaults"),
-                false,
-            ) {
-                app.settings.reset_lyrics_to_defaults();
-                app.actions.push(Action::SettingsChanged);
-            }
+            // Scrolls, so Reset stays reachable in the smallest window.
+            egui::ScrollArea::vertical()
+                .id_salt("lyrics-settings-nav")
+                .show(&mut list, |list| {
+                    for (choice, icon, label) in [
+                        (Category::Look, Icon::Sparkles, gettext(locale, "Look")),
+                        (
+                            Category::Motion,
+                            Icon::AudioLines,
+                            gettext(locale, "Motion"),
+                        ),
+                        (
+                            Category::Background,
+                            Icon::Monitor,
+                            gettext(locale, "Background"),
+                        ),
+                        (Category::Content, Icon::Mic, gettext(locale, "Content")),
+                        (
+                            Category::Sources,
+                            Icon::ListMusic,
+                            gettext(locale, "Sources"),
+                        ),
+                        (Category::Playback, Icon::Clock, gettext(locale, "Timing")),
+                        (
+                            Category::Advanced,
+                            Icon::Settings,
+                            gettext(locale, "Advanced"),
+                        ),
+                    ] {
+                        if nav_item(
+                            list,
+                            &palette,
+                            icon,
+                            &label,
+                            !searching && category == choice,
+                        ) {
+                            category = choice;
+                            query.clear();
+                        }
+                    }
+                    // Under the categories, apart from them: back to Spicy Lyrics'
+                    // defaults in one tap.
+                    list.add_space(8.0);
+                    let divider = list.cursor().top();
+                    list.painter().hline(
+                        list.max_rect().x_range(),
+                        divider,
+                        egui::Stroke::new(1.0, line),
+                    );
+                    list.add_space(10.0);
+                    if nav_item(
+                        list,
+                        &palette,
+                        Icon::Refresh,
+                        &gettext(locale, "Reset to defaults"),
+                        false,
+                    ) {
+                        app.settings.reset_lyrics_to_defaults();
+                        app.actions.push(Action::SettingsChanged);
+                    }
+                });
             // The eye and the close button, at the body's top right.
             let close = egui::Rect::from_min_size(
                 egui::pos2(body.right() - 54.0, body.top() + 20.0),
@@ -462,7 +504,15 @@ fn page(app: &mut App, ui: &mut egui::Ui, palette: &theme::Palette, category: Ca
         (key, ms)
     });
     let mut song_offset = None;
+    let song_source = app
+        .now_playing()
+        .and_then(|now| app.lyrics_track_source(&now).map(str::to_owned));
+    let mut song_source_choice = None;
     let reduced = app.motion.reduced();
+    let lyrics_shown = song.is_some() && app.lyrics_uri == app.now_playing().map(|now| now.uri);
+    // Clear forgets a saved answer, which `ReloadLyrics` only does once one
+    // is showing; during a load or after a failure it would do nothing.
+    let lyrics_loaded = lyrics_shown && matches!(app.lyrics, crate::model::Loadable::Loaded(_));
     let s = &mut app.settings;
     match category {
         Category::Look => {
@@ -721,6 +771,28 @@ fn page(app: &mut App, ui: &mut egui::Ui, palette: &theme::Palette, category: Ca
                 ),
                 &mut s.lyrics_canvas,
             );
+            let mut canvas_blur = s.lyrics_canvas_blur.min(100);
+            if ui
+                .add_enabled_ui(s.lyrics_canvas && !s.lyrics_low_performance, |ui| {
+                    slider(
+                        ui,
+                        palette,
+                        &gettext(locale, "Canvas blur"),
+                        &gettext(
+                            locale,
+                            "How soft the Canvas is. Below 100% the video itself plays behind the lyrics.",
+                        ),
+                        &mut canvas_blur,
+                        0..=100,
+                        1.0,
+                        "%",
+                    )
+                })
+                .inner
+            {
+                s.lyrics_canvas_blur = canvas_blur;
+                changed = true;
+            }
             changed |= toggle(
                 ui,
                 palette,
@@ -752,6 +824,47 @@ fn page(app: &mut App, ui: &mut egui::Ui, palette: &theme::Palette, category: Ca
                 ),
                 &mut s.lyrics_low_performance,
             );
+            changed |= toggle(
+                ui,
+                palette,
+                &gettext(locale, "Pause with the music"),
+                &gettext(
+                    locale,
+                    "The background and the Canvas hold their frame while the music is paused.",
+                ),
+                &mut s.lyrics_pause_with_music,
+            );
+            changed |= toggle(
+                ui,
+                palette,
+                &gettext(locale, "Limit frame rate"),
+                &gettext(
+                    locale,
+                    "Redraw the lyrics, background and scroll less often to save CPU, especially on high refresh rate displays.",
+                ),
+                &mut s.lyrics_fps_cap_enabled,
+            );
+            let mut fps = s
+                .lyrics_fps_cap
+                .clamp(super::frame::MIN_FPS_CAP, super::frame::MAX_FPS_CAP);
+            if ui
+                .add_enabled_ui(s.lyrics_fps_cap_enabled, |ui| {
+                    slider(
+                        ui,
+                        palette,
+                        &gettext(locale, "Frame rate"),
+                        &gettext(locale, "Frames per second while the limit is on."),
+                        &mut fps,
+                        super::frame::MIN_FPS_CAP..=super::frame::MAX_FPS_CAP,
+                        5.0,
+                        " FPS",
+                    )
+                })
+                .inner
+            {
+                s.lyrics_fps_cap = fps;
+                changed = true;
+            }
         }
         Category::Content => {
             subheading(ui, palette, &gettext(locale, "Lines"));
@@ -890,6 +1003,28 @@ fn page(app: &mut App, ui: &mut egui::Ui, palette: &theme::Palette, category: Ca
                 );
             });
         }
+        Category::Sources => {
+            subheading(ui, palette, &gettext(locale, "Sources"));
+            if !searching(ui) {
+                // The group's card starts here, so the note takes a row's padding.
+                Frame::new()
+                    .inner_margin(Margin::symmetric(18, 12))
+                    .show(ui, |ui| {
+                        ui.add(
+                            egui::Label::new(
+                                egui::RichText::new(gettext(
+                                    locale,
+                                    "Synced local lyrics take priority. Otherwise, the most precise timing wins. For equal timing, the higher source wins.",
+                                ))
+                                .font(theme::regular(12.5))
+                                .color(palette.secondary),
+                            )
+                            .wrap(),
+                        );
+                    });
+            }
+            changed |= sources_page(ui, palette, locale, s);
+        }
         Category::Playback => {
             subheading(ui, palette, &gettext(locale, "Timing"));
             let mut offset = s.lyrics_offset_ms.clamp(-500, 500);
@@ -973,6 +1108,33 @@ fn page(app: &mut App, ui: &mut egui::Ui, palette: &theme::Palette, category: Ca
                     },
                 );
             }
+            if let Some((key, _)) = &song {
+                use crate::lyrics::sources::Source;
+                row(
+                    ui,
+                    palette,
+                    &gettext(locale, "Source for this song"),
+                    &gettext(
+                        locale,
+                        "Ask only this source for the playing song's lyrics. Auto follows the Sources page.",
+                    ),
+                    |ui| {
+                        let mut labels = vec![gettext(locale, "Auto").into_owned()];
+                        labels.extend(Source::ALL.iter().map(|source| source.name().to_owned()));
+                        let chosen = song_source
+                            .as_deref()
+                            .and_then(Source::from_id)
+                            .and_then(|source| Source::ALL.iter().position(|&each| each == source))
+                            .map_or(0, |at| at + 1);
+                        if let Some(at) = choice(ui, "lyrics-song-source", &labels, chosen) {
+                            song_source_choice = Some((
+                                key.clone(),
+                                at.checked_sub(1).map(|at| Source::ALL[at].id().to_owned()),
+                            ));
+                        }
+                    },
+                );
+            }
             changed |= toggle(
                 ui,
                 palette,
@@ -1047,6 +1209,10 @@ fn page(app: &mut App, ui: &mut egui::Ui, palette: &theme::Palette, category: Ca
             if let Some((key, ms)) = song_offset.take() {
                 app.actions.push(Action::SetLyricsTrackOffset { key, ms });
             }
+            if let Some((key, source)) = song_source_choice.take() {
+                app.actions
+                    .push(Action::SetLyricsTrackSource { key, source });
+            }
             end_group(ui, palette);
             if !searching(ui) {
                 ui.add_space(6.0);
@@ -1059,8 +1225,238 @@ fn page(app: &mut App, ui: &mut egui::Ui, palette: &theme::Palette, category: Ca
                 }
             }
         }
+        Category::Advanced => {
+            subheading(ui, palette, &gettext(locale, "Lyrics cache"));
+            row(
+                ui,
+                palette,
+                &gettext(locale, "Keep lyrics for"),
+                &gettext(
+                    locale,
+                    "How long saved lyrics are used before Spotifast looks them up again. Older ones still fill in while a source is down.",
+                ),
+                |ui| {
+                    let labels: Vec<String> = LYRICS_CACHE_DAYS
+                        .iter()
+                        .map(|&days| {
+                            ngettext(locale, "{count} day", "{count} days", days)
+                                .replace("{count}", &days.to_string())
+                        })
+                        .collect();
+                    let chosen = LYRICS_CACHE_DAYS
+                        .iter()
+                        .position(|&days| days == s.lyrics_cache_days)
+                        .unwrap_or(2);
+                    if let Some(i) = choice(ui, "lyrics-cache-days", &labels, chosen) {
+                        s.lyrics_cache_days = LYRICS_CACHE_DAYS[i];
+                        changed = true;
+                    }
+                },
+            );
+            let button = |ui: &mut egui::Ui, label: &str, enabled: bool| {
+                ui.add_enabled_ui(enabled, |ui| {
+                    theme::soft_button(ui, palette, None, label, false)
+                })
+                .inner
+                .clicked()
+            };
+            row(
+                ui,
+                palette,
+                &gettext(locale, "Clear this song's cache"),
+                &gettext(
+                    locale,
+                    "Remove everything saved for the song that's playing now, and look its lyrics up again.",
+                ),
+                |ui| {
+                    if button(ui, &gettext(locale, "Clear"), lyrics_loaded) {
+                        app.actions.push(Action::ReloadLyrics);
+                    }
+                },
+            );
+            row(
+                ui,
+                palette,
+                &gettext(locale, "Reset this song's lyrics"),
+                &gettext(
+                    locale,
+                    "Drop the playing song's lyrics from memory only, so they load again.",
+                ),
+                |ui| {
+                    if button(ui, &gettext(locale, "Reset"), lyrics_shown) {
+                        app.actions.push(Action::ResetLyrics);
+                    }
+                },
+            );
+            row(
+                ui,
+                palette,
+                &gettext(locale, "Clear stored lyrics"),
+                &gettext(
+                    locale,
+                    "Delete all saved lyrics. Each song looks its lyrics up again the next time it plays.",
+                ),
+                |ui| {
+                    if button(ui, &gettext(locale, "Clear"), true) {
+                        app.actions.push(Action::ClearLyricsCache);
+                    }
+                },
+            );
+            subheading(ui, palette, &gettext(locale, "Developer"));
+            row(
+                ui,
+                palette,
+                &gettext(locale, "Copy debug info"),
+                &gettext(
+                    locale,
+                    "Copy the version, the song, where its lyrics came from and these settings, for a bug report. No account details are included.",
+                ),
+                |ui| {
+                    if button(ui, &gettext(locale, "Copy"), true) {
+                        let info = app.lyrics_debug_info();
+                        app.actions.push(Action::CopyText(info));
+                    }
+                },
+            );
+        }
     }
     end_group(ui, palette);
+    changed
+}
+
+/// The Sources page's cards, one per source in the listener's order: its
+/// place, name and sync types on, its switch, a move up and down, and a
+/// chip per sync type it can give.
+fn sources_page(
+    ui: &mut egui::Ui,
+    palette: &theme::Palette,
+    locale: crate::i18n::Locale,
+    s: &mut crate::settings::Settings,
+) -> bool {
+    use crate::lyrics::sources::{SourcePolicy, order_ids};
+    let policy = SourcePolicy::from_settings(s);
+    let mut order = policy.order().to_vec();
+    let mut changed = false;
+    for (place, &source) in policy.order().iter().enumerate() {
+        let kinds = policy.kinds(source);
+        let summary = if kinds.is_empty() {
+            gettext(locale, "No sync type on").into_owned()
+        } else {
+            kinds
+                .iter()
+                .map(|kind| kind.label(locale).into_owned())
+                .collect::<Vec<_>>()
+                .join(" · ")
+        };
+        let title = format!("{}. {}", place + 1, source.name());
+        // Search finds a sync type that is switched off too: its chip is here.
+        let searched = source.kinds().iter().fold(summary.clone(), |text, kind| {
+            format!("{text} {}", kind.label(locale))
+        });
+        if !shown(ui, &title, &searched) {
+            continue;
+        }
+        // Scoped by source, so a control keeps focus as its card moves.
+        ui.push_id(source.id(), |ui| {
+            card(ui, palette, false, |ui| {
+                egui::Sides::new().shrink_left().spacing(20.0).show(
+                    ui,
+                    |ui| label(ui, palette, &title, &summary),
+                    |ui| {
+                        ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                            ui.spacing_mut().item_spacing.x = 6.0;
+                            changed |=
+                                source_controls(ui, palette, locale, s, source, &mut order, place);
+                        });
+                    },
+                );
+                changed |= source_sync_types(ui, palette, locale, s, source, &kinds);
+            })
+        });
+    }
+    if changed && order != policy.order() {
+        s.lyrics_source_order = order_ids(&order);
+    }
+    changed
+}
+
+fn source_controls(
+    ui: &mut egui::Ui,
+    palette: &theme::Palette,
+    locale: crate::i18n::Locale,
+    s: &mut crate::settings::Settings,
+    source: crate::lyrics::sources::Source,
+    order: &mut [crate::lyrics::sources::Source],
+    place: usize,
+) -> bool {
+    let last = order.len().saturating_sub(1);
+    let mut changed = false;
+    let mut on = !s.lyrics_sources_off.iter().any(|id| id == source.id());
+    if widgets::switch(ui, palette, source.name(), &mut on).changed() {
+        s.lyrics_sources_off.retain(|id| id != source.id());
+        if !on {
+            s.lyrics_sources_off.push(source.id().to_owned());
+        }
+        changed = true;
+    }
+    let down = gettext(locale, "Move down");
+    if ui
+        .add_enabled_ui(place < last, |ui| {
+            round_button(ui, palette, Icon::ChevronDown, &down)
+        })
+        .inner
+        .clicked()
+    {
+        order.swap(place, place + 1);
+        changed = true;
+    }
+    let up = gettext(locale, "Move up");
+    if ui
+        .add_enabled_ui(place > 0, |ui| {
+            round_button(ui, palette, Icon::ChevronUp, &up)
+        })
+        .inner
+        .clicked()
+    {
+        order.swap(place, place - 1);
+        changed = true;
+    }
+    changed
+}
+
+fn source_sync_types(
+    ui: &mut egui::Ui,
+    palette: &theme::Palette,
+    locale: crate::i18n::Locale,
+    s: &mut crate::settings::Settings,
+    source: crate::lyrics::sources::Source,
+    kinds: &[crate::settings::LyricsSyncKind],
+) -> bool {
+    let mut changed = false;
+    if source.kinds().len() > 1 {
+        ui.add_space(6.0);
+        ui.horizontal_wrapped(|ui| {
+            ui.spacing_mut().item_spacing.x = 6.0;
+            for &kind in source.kinds() {
+                let on = kinds.contains(&kind);
+                if theme::soft_button(ui, palette, None, &kind.label(locale), on).clicked() {
+                    let off = s
+                        .lyrics_sync_types_off
+                        .entry(source.id().to_owned())
+                        .or_default();
+                    if on {
+                        off.push(kind);
+                    } else {
+                        off.retain(|each| *each != kind);
+                    }
+                    if off.is_empty() {
+                        s.lyrics_sync_types_off.remove(source.id());
+                    }
+                    changed = true;
+                }
+            }
+        });
+    }
     changed
 }
 

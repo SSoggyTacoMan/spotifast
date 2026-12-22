@@ -1211,6 +1211,12 @@ pub enum Action {
         key: String,
         ms: i32,
     },
+    /// Choose the lyrics source for one song (`None` for the usual order),
+    /// keyed as [`Action::SetLyricsTrackOffset`].
+    SetLyricsTrackSource {
+        key: String,
+        source: Option<String>,
+    },
     SetVolume(u8),
     /// Preview volume locally during a drag; send it to Spotify on release.
     PreviewVolume(u8),
@@ -1417,6 +1423,9 @@ pub enum Action {
     OpenNowPlayingPanel,
     /// Fold the Now Playing panel to a strip at the window's edge.
     CollapseNowPlayingPanel,
+    /// Grow the Now Playing panel's lyrics card over the whole panel, or
+    /// shrink it back under the song: Spicy's Expand Lyrics.
+    ToggleNowPlayingLyricsExpanded,
     /// Set or clear the sleep timer.
     SetSleepTimer(Option<crate::app::SleepTimer>),
     /// Move full screen's song to the other side of the words.
@@ -1437,6 +1446,11 @@ pub enum Action {
     /// Drop the playing song's lyrics and what is cached for it, and ask
     /// every source again.
     ReloadLyrics,
+    /// Drop the playing song's lyrics from memory only, so they load again,
+    /// from the disk cache when it has them.
+    ResetLyrics,
+    /// Delete every saved lyrics answer.
+    ClearLyricsCache,
     ToggleDevicesPopup,
     /// Ask GitHub for the latest release and report the result to the user.
     CheckForUpdates,

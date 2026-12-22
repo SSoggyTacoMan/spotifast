@@ -878,8 +878,13 @@ the album's name as a link under them too. The cover has no controls of its
 own, since the player bar has them. Double-click the cover, here or in full
 screen, to play or pause; with **Swipe the cover to skip** on (experimental,
 under Content in the lyrics settings), drag it sideways to skip to the next or
-previous song. The card's first button opens the Lyrics view, and its gear holds the
-lyrics settings. With
+previous song. The card's right-hand button opens the
+Lyrics view, its gear holds the lyrics settings, and the button between them,
+**Expand lyrics**, spreads the card over the whole panel with larger words and
+its buttons centred at the top; **Collapse lyrics** brings the song and Next up
+back. As in Spicy Lyrics, the card's buttons and the panel header's buttons stay
+hidden until the pointer is over the panel, dim while it is, and show fully over
+the buttons themselves or while one has keyboard focus or its menu is open. With
 **Spotify Canvas** on (the default), a track that has one plays its loop across
 the panel's top instead, fading into the backdrop under the song. **Next up**
 follows the card with the time left in the queue, then **About the artist**;
@@ -940,8 +945,11 @@ with the song's writers. Under them, as in Spicy Lyrics, a line says how long
 the lyrics took to load, such as `Loaded in 342ms`, and adds `from cache` when
 Spotifast already had them on disk. For a cached answer it shows the fastest
 of the last 20 cache reads in this session, since one read made while a song
-starts can wait behind it. Turn it off with **Load stats**, under Credits in
-the lyrics settings.
+starts can wait behind it. Click the line for its card: the time, where the
+lyrics came from (this device's cache, the request, or an older saved answer
+while the source could not be reached), this load's own time and **Copy
+stats**, which copies one sentence about it. Turn it off with **Load stats**,
+under Credits in the lyrics settings.
 
 The Lyrics view can sit over Kawarp, Spicy's moving background that blurs and
 warps the cover in time with the music, or over the artist's image, a still
@@ -950,20 +958,31 @@ can be blurred. With **Spotify Canvas** on (the default), the loop fills the
 top of the Now playing panel and the song's half of full screen instead, while
 the panel's card keeps its square cover. Canvas is asked of Spotify over the
 playback session and falls back to Spicy Lyrics' Canvas service; turn it off in
-the lyrics settings. **Cover ambience** glows the cover's colour in from the
+the lyrics settings. Behind the lyrics the Canvas is a soft glow at **Canvas
+blur** 100% (the default); below that the video itself plays there, blurred
+that much of the way to the glow, and at 0% it is sharp. **Cover ambience** glows the cover's colour in from the
 left of the player bar.
 
 The gear beside the words, in the Now playing card, the Lyrics view or full
 screen, opens the lyrics settings window. **Look**, **Motion**,
-**Background**, **Content** and **Timing and window** sit on the left and
+**Background**, **Content**, **Sources**, **Timing and window** and **Advanced** sit on the left and
 their settings on the right: Spring or Bloom, size, line spacing, glow,
 distance blur, fade away previous lines, duet padding; smooth scrolling, early
 scroll, syllable merging and its pace, background vocal pop-out, original word
 motion, overlapping lines; the background and its image blur, the Now Playing
-panel's animated background, Spotify Canvas, Cover ambience, low performance
-mode; translations, the Now Playing panel's album line and credits; timing
-offset, seek fade compensation, In-window full screen, the view controls'
-position, the progress bar outside the cover and the volume slider. The window opens on the category you used last, and
+panel's animated background, Spotify Canvas and its blur, Cover ambience, low performance
+mode; translations, the Now Playing panel's album line and credits; the
+lyrics sources in your order of preference, each with its switch, a move up and
+down, and the sync types that count from it (the most finely timed answer
+always wins; between answers timed alike, the higher source does, and a song's
+own file comes first; switch a source off to stop Auto asking it, though one chosen under
+**Source for this song** is still asked, with every sync type it offers); **Source for this song**, timing offset, seek fade compensation, In-window full
+screen, the view controls' position, the progress bar outside the cover and the
+volume slider; and, under
+Advanced, how long saved lyrics are kept, clearing the playing song's saved
+lyrics or only reloading them, clearing all stored lyrics, and **Copy debug
+info**, which copies the version, the song, where its lyrics came from and these
+settings for a bug report, without any account details. The window opens on the category you used last, and
 **All settings…** opens the complete Settings window. The renderer is a native
 port of Spicy Lyrics Mobile. Required provider credits remain visible at the end
 of the lyrics even when optional credits are off.

@@ -510,7 +510,22 @@ const CACHE_READS_KEPT: usize = 20;
 struct LyricsLoaded {
     lyrics: std::sync::Arc<crate::lyrics::Lyrics>,
     elapsed: Duration,
+    /// This load's own time; `elapsed` is the usual cache read for a hit.
+    read: Duration,
     from_cache: bool,
+    stale: bool,
+}
+
+/// How the lyrics shown arrived, for the load stats line and its card.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct LyricsLoadStats {
+    /// The time the line shows: the request's, or the usual cache read.
+    pub headline: Duration,
+    /// This load from start to finish.
+    pub read: Duration,
+    pub from_cache: bool,
+    /// The source could not be reached, so an older saved answer stood in.
+    pub stale: bool,
 }
 
 pub struct App {
@@ -866,6 +881,9 @@ pub struct App {
     /// took its place: `Some(true)` open, `Some(false)` folded. Closing that
     /// panel brings Now Playing back as it was.
     pub now_playing_displaced: Option<bool>,
+    /// The Now Playing panel's lyrics card fills the whole panel, Spicy's
+    /// Expand Lyrics. Lives only as long as the session.
+    pub now_playing_lyrics_expanded: bool,
     /// When playback pauses by itself, if a sleep timer is set. Lives only
     /// as long as the session, as Spotify's own does.
     pub sleep_timer: Option<SleepTimer>,
@@ -898,6 +916,9 @@ pub struct App {
     pub(crate) cover_skip: Option<(crate::ui::lyrics::CoverDirection, Instant)>,
     /// The track the lyrics below are for.
     pub lyrics_uri: Option<String>,
+    /// Which lyrics ask the playing song is waiting on. A late answer from
+    /// an earlier ask is dropped.
+    lyrics_ask: u64,
     /// How many of `LYRICS_RETRIES` this song has used.
     lyrics_retries: usize,
     /// When to ask again for lyrics a busy service didn't answer for.
@@ -907,6 +928,11 @@ pub struct App {
     pub lyrics: Loadable<Option<std::sync::Arc<crate::lyrics::Lyrics>>>,
     /// How the lyrics above arrived, for the load stats under the credits.
     lyrics_load: Option<LyricsLoaded>,
+    /// The sources the shown lyrics were asked of. Changing them in the
+    /// lyrics settings asks again.
+    lyrics_sources: crate::lyrics::sources::SourcePolicy,
+    /// Stop a superseded lookup before it can ask another provider.
+    lyrics_lookup: Option<futures_util::future::AbortHandle>,
     /// The last cache reads' times, newest last: the line shows the fastest,
     /// as Spicy Lyrics does, since one read made while a song starts can
     /// wait behind it.
@@ -1169,6 +1195,8 @@ pub struct App {
     pub collapsed_folders: Vec<String>,
     /// Lyrics timing set for single songs, saved with the session.
     pub lyrics_track_offsets: crate::settings::TrackOffsets,
+    /// The lyrics source chosen for single songs.
+    pub lyrics_track_sources: crate::settings::TrackSources,
     /// A newer release than this build, once GitHub has said so.
     pub update: Option<crate::updates::Release>,
     last_update_check: Option<Instant>,
@@ -1856,6 +1884,7 @@ impl App {
             show_now_playing_panel: false,
             now_playing_collapsed: false,
             now_playing_displaced: None,
+            now_playing_lyrics_expanded: false,
             sleep_timer: None,
             fullscreen_swapped: false,
             fullscreen_compact: false,
@@ -1873,10 +1902,13 @@ impl App {
             softened_covers: Default::default(),
             cover_skip: None,
             lyrics_uri: None,
+            lyrics_ask: 0,
             lyrics_retries: 0,
             lyrics_retry_at: None,
             lyrics: Loadable::NotLoaded,
             lyrics_load: None,
+            lyrics_sources: crate::lyrics::sources::SourcePolicy::default(),
+            lyrics_lookup: None,
             lyrics_cache_reads: std::collections::VecDeque::new(),
             lyrics_following: true,
             lyrics_line_shown: None,
@@ -2000,6 +2032,7 @@ impl App {
             pending_pastes: Vec::new(),
             collapsed_folders: session.collapsed_folders.clone(),
             lyrics_track_offsets: session.lyrics_track_offsets.clone(),
+            lyrics_track_sources: session.lyrics_track_sources.clone(),
             update: None,
             last_update_check: None,
             update_checking: false,
@@ -2402,9 +2435,19 @@ impl App {
             }
             self.session_dirty |= changed;
         }
+        if !self.lyrics_track_sources.is_empty() {
+            let mut changed = self.lyrics_track_sources.rekey(&track.uri, &key);
+            if let Some(linked) = &track.linked_from {
+                changed |= self.lyrics_track_sources.rekey(&linked.uri, &key);
+            }
+            self.session_dirty |= changed;
+        }
         if self.recording_saved(&key) {
             self.saved_recordings.insert(key);
         }
+        // A saved source lives under the recording. Lyrics asked before it
+        // was known used Auto, so ask again now that the choice can apply.
+        self.ask_sources_again();
     }
 
     fn set_saved_state(&mut self, uri: String, saved: bool) {
@@ -3467,10 +3510,12 @@ impl App {
         let mut changed = false;
         for uri in uris {
             changed |= self.lyrics_track_offsets.rekey(&uri, &recording);
+            changed |= self.lyrics_track_sources.rekey(&uri, &recording);
         }
         if changed {
             self.session_dirty = true;
         }
+        self.ask_sources_again();
     }
 
     /// `now`'s own lyrics offset, without the global one.
@@ -3762,7 +3807,12 @@ impl App {
             // Offline, as in demo mode, disk-only audio clearing, colours
             // read from cover art and local update checks still come through.
             if self.offline
-                && !matches!(&event, Event::Accent { .. } | Event::AudioCacheCleared(_))
+                && !matches!(
+                    &event,
+                    Event::Accent { .. }
+                        | Event::AudioCacheCleared(_)
+                        | Event::LyricsCacheCleared(_)
+                )
                 && (self.update_source.is_github()
                     || !matches!(
                         &event,
@@ -3776,6 +3826,18 @@ impl App {
                 continue;
             }
             match event {
+                Event::LyricsCacheCleared(result) => {
+                    match result {
+                        Ok(_) => self.toast(gettext(self.locale, "Stored lyrics cleared")),
+                        Err(error) => self.toast_error(
+                            gettext(self.locale, "Couldn't clear stored lyrics: {error}")
+                                .replace("{error}", &error),
+                        ),
+                    }
+                    if matches!(self.lyrics, Loadable::NotLoaded) && self.lyrics_on_screen() {
+                        self.request_lyrics();
+                    }
+                }
                 Event::AudioCacheCleared(result) => {
                     self.clearing_audio_cache = false;
                     self.storage_usage.invalidate();
@@ -3974,8 +4036,17 @@ impl App {
                     }
                     Err(error) => log::warn!("rootlist unavailable: {error}"),
                 },
-                Event::Lyrics { uri, result, load } => {
-                    if self.lyrics_uri.as_deref() == Some(uri.as_str()) {
+                Event::Lyrics {
+                    uri,
+                    ask,
+                    result,
+                    load,
+                    sources,
+                } => {
+                    if self.lyrics_uri.as_deref() == Some(uri.as_str())
+                        && ask == self.lyrics_ask
+                        && sources == self.lyrics_sources
+                    {
                         self.lyrics = match result {
                             Ok(found) => Loadable::Loaded(found.map(std::sync::Arc::new)),
                             Err(error) => self.lyrics_failed(error, Instant::now()),
@@ -5432,11 +5503,13 @@ impl App {
             && !now.is_episode
             && let Some(id) = &now.id
             // A song cached without its album still needs its details, or
-            // the title has no album to open.
-            && self
-                .track_cache
-                .get(id)
-                .is_none_or(lacks_album)
+            // the title has no album to open. With per-song sources saved,
+            // one cached without a recording key needs them too, or a
+            // choice saved under its recording cannot apply.
+            && self.track_cache.get(id).is_none_or(|track| {
+                lacks_album(track)
+                    || (!self.lyrics_track_sources.is_empty() && track.recording_key().is_none())
+            })
             && self.track_requests.insert(id.clone())
         {
             self.backend.api(ApiRequest::Track { id: id.clone() });
@@ -5455,6 +5528,14 @@ impl App {
             // Any view showing the words—the Lyrics view, Now Playing's card,
             // or full screen—needs the new track's lyrics on a track change.
             self.request_lyrics();
+        } else if self.lyrics_uri.as_deref() != Some(now.uri.as_str())
+            && matches!(self.lyrics, Loadable::Loading)
+        {
+            // Nothing shows the old song's lookup: stop it asking sources.
+            self.cancel_lyrics_lookup();
+            self.lyrics_retries = 0;
+            self.lyrics_retry_at = None;
+            self.lyrics = Loadable::NotLoaded;
         }
     }
 
@@ -5517,7 +5598,9 @@ impl App {
         self.lyrics_load = Some(LyricsLoaded {
             lyrics: std::sync::Arc::clone(lyrics),
             elapsed,
+            read: load.elapsed,
             from_cache: load.from_cache,
+            stale: load.stale,
         });
     }
 
@@ -5527,10 +5610,25 @@ impl App {
         &self,
         lyrics: &std::sync::Arc<crate::lyrics::Lyrics>,
     ) -> Option<(Duration, bool)> {
+        self.lyrics_load_stats(lyrics)
+            .map(|stats| (stats.headline, stats.from_cache))
+    }
+
+    /// Everything the load stats card says about how `lyrics` arrived,
+    /// while they are still the ones loaded.
+    pub fn lyrics_load_stats(
+        &self,
+        lyrics: &std::sync::Arc<crate::lyrics::Lyrics>,
+    ) -> Option<LyricsLoadStats> {
         self.lyrics_load
             .as_ref()
             .filter(|load| std::sync::Arc::ptr_eq(&load.lyrics, lyrics))
-            .map(|load| (load.elapsed, load.from_cache))
+            .map(|load| LyricsLoadStats {
+                headline: load.elapsed,
+                read: load.read,
+                from_cache: load.from_cache,
+                stale: load.stale,
+            })
     }
 
     /// LRCLIB's outages come in short bursts, so a failure stays "looking"
@@ -5591,7 +5689,99 @@ impl App {
         }
     }
 
+    fn cancel_lyrics_lookup(&mut self) {
+        if let Some(handle) = self.lyrics_lookup.take() {
+            handle.abort();
+        }
+    }
+
+    /// Spicy's Reset This Song's Lyrics: the playing song's lyrics leave
+    /// memory and load again, from the disk cache when it holds them.
+    fn reset_lyrics(&mut self) {
+        let playing = self.now_playing().map(|now| now.uri);
+        if playing.is_some() && self.lyrics_uri == playing {
+            self.lyrics_retries = 0;
+            self.lyrics = Loadable::NotLoaded;
+            self.ask_for_lyrics(false);
+        }
+    }
+
+    /// What the lyrics settings' Copy debug info puts on the clipboard: the
+    /// version, the song, where its lyrics came from and how they are
+    /// timed and shown. Never an account, a token or a file path.
+    pub fn lyrics_debug_info(&self) -> String {
+        use std::fmt::Write as _;
+        let s = &self.settings;
+        let mut out = format!(
+            "Spotifast {} ({} {})\n",
+            env!("CARGO_PKG_VERSION"),
+            std::env::consts::OS,
+            std::env::consts::ARCH
+        );
+        let now = self.now_playing();
+        let _ = writeln!(
+            out,
+            "Song: {}",
+            now.as_ref().map_or("none", |now| now.uri.as_str())
+        );
+        let lyrics = match &self.lyrics {
+            Loadable::NotLoaded => "not loaded".to_owned(),
+            Loadable::Loading => "loading".to_owned(),
+            Loadable::Failed(error) => format!("failed: {error}"),
+            Loadable::Loaded(None) => "none found".to_owned(),
+            Loadable::Loaded(Some(lyrics)) => {
+                let timing = if lyrics.instrumental {
+                    "instrumental"
+                } else if lyrics.word_synced() {
+                    "word-synced"
+                } else if lyrics.synced {
+                    "line-synced"
+                } else {
+                    "unsynced"
+                };
+                let source = lyrics
+                    .attribution
+                    .as_ref()
+                    .map_or("unknown", |attribution| attribution.source.as_str());
+                let mut line = format!("{source}, {timing}, {} lines", lyrics.lines.len());
+                if let Some((elapsed, from_cache)) = self.lyrics_load_of(lyrics) {
+                    let _ = write!(
+                        line,
+                        ", loaded in {} ms{}",
+                        elapsed.as_millis(),
+                        if from_cache { " from the cache" } else { "" }
+                    );
+                }
+                line
+            }
+        };
+        let _ = writeln!(out, "Lyrics: {lyrics}");
+        let song_offset = now.as_ref().map_or(0, |now| {
+            self.lyrics_track_offsets.get(&self.lyrics_offset_key(now))
+        });
+        let _ = writeln!(
+            out,
+            "Offset: {} ms, this song {song_offset} ms",
+            s.lyrics_offset_ms
+        );
+        let _ = writeln!(
+            out,
+            "Settings: style {:?}, size {}%, spacing {}%, background {:?}, merge {:?}, translations {}, canvas {}, low performance {}, kept {} days",
+            s.lyrics_style,
+            s.lyrics_font_size,
+            s.lyrics_line_spacing,
+            s.lyrics_background,
+            s.lyrics_syllable_merge,
+            s.lyrics_show_translations,
+            s.lyrics_canvas,
+            s.lyrics_low_performance,
+            s.lyrics_cache_days,
+        );
+        out
+    }
+
     fn ask_for_lyrics(&mut self, reload: bool) {
+        crate::lyrics::keep_for(self.settings.lyrics_cache_days);
         let Some(now) = self.now_playing() else {
             return;
         };
@@ -5609,7 +5799,11 @@ impl App {
             self.lyrics_retries = 0;
             self.lyrics_retry_at = None;
         }
+        self.cancel_lyrics_lookup();
+        // This ask replaces any planned one.
+        self.lyrics_retry_at = None;
         self.lyrics_uri = Some(now.uri.clone());
+        self.lyrics_ask = self.lyrics_ask.wrapping_add(1);
         self.lyrics_following = true;
         self.lyrics_line_shown = None;
         if now.is_episode || self.offline {
@@ -5623,8 +5817,13 @@ impl App {
             .as_deref()
             .and_then(|id| self.track_cache.get(id))
             .and_then(|track| track.external_ids.isrc.clone());
+        self.lyrics_sources = self.sources_for_playing();
+        let (handle, cancellation) = futures_util::future::AbortHandle::new_pair();
+        self.lyrics_lookup = Some(handle);
         self.backend.send(Command::Lyrics(Box::new(LyricsRequest {
+            cancellation,
             uri: now.uri,
+            ask: self.lyrics_ask,
             query: crate::lyrics::Query {
                 artist: now
                     .artists
@@ -5638,7 +5837,54 @@ impl App {
             },
             local_file,
             reload,
+            sources: self.lyrics_sources.clone(),
         })));
+    }
+
+    /// The sources the playing song's lyrics are asked of: the Sources
+    /// page's, or the one source chosen for this song.
+    fn sources_for_playing(&self) -> crate::lyrics::sources::SourcePolicy {
+        use crate::lyrics::sources::{Source, SourcePolicy};
+        let policy = SourcePolicy::from_settings(&self.settings);
+        let chosen = self.now_playing().and_then(|now| {
+            self.lyrics_track_sources
+                .get(&self.lyrics_offset_key(&now))
+                .and_then(Source::from_id)
+        });
+        match chosen {
+            Some(source) => policy.only(source),
+            None => policy,
+        }
+    }
+
+    /// The source id chosen for the playing song, if any.
+    pub fn lyrics_track_source(&self, now: &NowPlaying) -> Option<&str> {
+        self.lyrics_track_sources.get(&self.lyrics_offset_key(now))
+    }
+
+    /// Asks for the playing song's lyrics again when the lyrics sources
+    /// changed since they were asked, so the order and switches apply at
+    /// once. Only memory is dropped: each source's saved answer stays.
+    fn ask_sources_again(&mut self) {
+        let sources = self.sources_for_playing();
+        if sources == self.lyrics_sources {
+            return;
+        }
+        self.cancel_lyrics_lookup();
+        self.lyrics_sources = sources;
+        let playing = self.now_playing().map(|now| now.uri);
+        if matches!(self.lyrics, Loadable::NotLoaded) {
+            return;
+        }
+        // Lyrics held for a song that is not playing came from the old
+        // sources too, and a lookup still out for it will be dropped: forget
+        // both, so going back to that song asks again.
+        self.lyrics_retries = 0;
+        self.lyrics_retry_at = None;
+        self.lyrics = Loadable::NotLoaded;
+        if playing.is_some() && self.lyrics_uri == playing {
+            self.ask_for_lyrics(false);
+        }
     }
 
     /// Pushes the Winamp window's always-on-top level to the live window.
@@ -11364,6 +11610,18 @@ impl App {
                 self.track_requests.remove(&id);
                 match result {
                     Ok(track) => {
+                        // Cached first: recording the track asks for its lyrics
+                        // again, and that request reads the ISRC from here.
+                        // A relinked answer names another market's copy;
+                        // file it under that id too, so the copy that plays
+                        // finds its recording.
+                        if let Some(returned) = track.id.clone().filter(|returned| *returned != id)
+                        {
+                            self.track_cache.insert(returned.clone(), track.clone());
+                            self.track_used.insert(returned, Instant::now());
+                        }
+                        self.track_cache.insert(id.clone(), track.clone());
+                        self.track_used.insert(id.clone(), Instant::now());
                         self.remember_track_recording(&track);
                         self.request_recording_candidates(&track);
                         self.rekey_lyrics_offset(&id, &track);
@@ -11374,16 +11632,6 @@ impl App {
                             &format!("spotify:track:{id}"),
                             Some(PlayableItem::Track(track.clone())),
                         );
-                        // A relinked answer names another market's copy;
-                        // file it under that id too, so the copy that plays
-                        // finds its recording.
-                        if let Some(returned) = track.id.clone().filter(|returned| *returned != id)
-                        {
-                            self.track_cache.insert(returned.clone(), track.clone());
-                            self.track_used.insert(returned, Instant::now());
-                        }
-                        self.track_cache.insert(id.clone(), track);
-                        self.track_used.insert(id, Instant::now());
                     }
                     Err(error) => {
                         self.resolve_pasted_song(&format!("spotify:track:{id}"), None);
@@ -15583,6 +15831,9 @@ impl App {
             }
             Action::SetSleepTimer(timer) => self.sleep_timer = timer,
             Action::SwapFullscreenSides => self.fullscreen_swapped = !self.fullscreen_swapped,
+            Action::ToggleNowPlayingLyricsExpanded => {
+                self.now_playing_lyrics_expanded = !self.now_playing_lyrics_expanded;
+            }
             Action::ToggleFullscreenNowBar => {
                 self.fullscreen_nowbar_hidden = !self.fullscreen_nowbar_hidden;
             }
@@ -15677,6 +15928,17 @@ impl App {
                 self.request_lyrics();
             }
             Action::ReloadLyrics => self.reload_lyrics(),
+            Action::ResetLyrics => self.reset_lyrics(),
+            Action::ClearLyricsCache => {
+                // A lookup still out could save its answer after the clear:
+                // stop it, and ask again once the files are gone.
+                if matches!(self.lyrics, Loadable::Loading) {
+                    self.cancel_lyrics_lookup();
+                    self.lyrics_retry_at = None;
+                    self.lyrics = Loadable::NotLoaded;
+                }
+                self.backend.send(Command::ClearLyricsCache);
+            }
             Action::ToggleDevicesPopup => {
                 self.show_devices = !self.show_devices;
                 if self.show_devices {
@@ -15748,6 +16010,11 @@ impl App {
             Action::SetLyricsTrackOffset { key, ms } => {
                 self.lyrics_track_offsets.set(&key, ms);
                 self.session_dirty = true;
+            }
+            Action::SetLyricsTrackSource { key, source } => {
+                self.lyrics_track_sources.set(&key, source.as_deref());
+                self.session_dirty = true;
+                self.ask_sources_again();
             }
             Action::ToggleLibraryFolder(id) => {
                 if self.collapsed_folders.contains(&id) {
@@ -15835,6 +16102,7 @@ impl App {
             Action::SettingsChanged => {
                 self.settings_dirty = true;
                 ctx.set_theme(self.theme_preference());
+                self.ask_sources_again();
             }
             Action::SetStartWithComputer(start) => {
                 self.autostart_wanted = Some(start);
@@ -17413,6 +17681,7 @@ impl App {
                 last_position_ms: self.resume_position_ms,
                 collapsed_folders: self.collapsed_folders.clone(),
                 lyrics_track_offsets: self.lyrics_track_offsets.clone(),
+                lyrics_track_sources: self.lyrics_track_sources.clone(),
                 rootlist: self.rootlist_cache.clone(),
                 last_added_queue: if self.resume_queue.is_empty() {
                     self.manual_queue.clone()
@@ -20313,12 +20582,14 @@ mod tests {
             app.lyrics_uri = Some(uri.into());
             app.handle_backend_events(vec![Event::Lyrics {
                 uri: uri.into(),
+                ask: app.lyrics_ask,
                 result: Ok(crate::lyrics::from_text(text)),
                 load: crate::lyrics::LyricsLoad {
                     elapsed: Duration::from_millis(millis),
                     from_cache,
                     stale: false,
                 },
+                sources: app.lyrics_sources.clone(),
             }]);
             let Loadable::Loaded(Some(lyrics)) = &app.lyrics else {
                 panic!("the answer is loaded");
@@ -20340,9 +20611,55 @@ mod tests {
             Some((Duration::from_millis(342), false)),
             "a request shows its own time"
         );
+        let Loadable::Loaded(Some(third)) = &app.lyrics else {
+            panic!("the answer is loaded");
+        };
+        assert_eq!(
+            app.lyrics_load_stats(&third.clone()),
+            Some(LyricsLoadStats {
+                headline: Duration::from_millis(342),
+                read: Duration::from_millis(342),
+                from_cache: false,
+                stale: false,
+            })
+        );
+        answer(&mut app, "Fourth", 25, true);
+        let Loadable::Loaded(Some(fourth)) = &app.lyrics else {
+            panic!("the answer is loaded");
+        };
+        let stats = app.lyrics_load_stats(&fourth.clone()).unwrap();
+        assert_eq!(
+            (stats.headline, stats.read),
+            (Duration::from_millis(9), Duration::from_millis(25)),
+            "the card keeps this read's own time"
+        );
         let other = std::sync::Arc::new(crate::lyrics::from_text("Other").unwrap());
         app.lyrics = Loadable::Loaded(Some(other.clone()));
         assert_eq!(app.lyrics_load_of(&other), None);
+        app.backend.shutdown();
+    }
+
+    /// Asking again for the same song drops the earlier ask's answer, so a
+    /// slow lookup cannot bring back lyrics that were cleared or re-asked.
+    #[test]
+    fn a_late_lyrics_answer_from_an_earlier_ask_is_dropped() {
+        let mut app = headless_app();
+        let uri = "spotify:track:late";
+        app.lyrics_uri = Some(uri.into());
+        app.lyrics = Loadable::Loading;
+        app.lyrics_ask = 2;
+        app.handle_backend_events(vec![Event::Lyrics {
+            uri: uri.into(),
+            ask: 1,
+            result: Ok(crate::lyrics::from_text("Old")),
+            load: crate::lyrics::LyricsLoad {
+                elapsed: Duration::from_millis(5),
+                from_cache: false,
+                stale: false,
+            },
+            sources: app.lyrics_sources.clone(),
+        }]);
+        assert!(matches!(app.lyrics, Loadable::Loading));
         app.backend.shutdown();
     }
 
@@ -20469,6 +20786,62 @@ mod tests {
     /// Reload lyrics asks every source again for words already shown,
     /// past their cache. Try again leaves them, and with nothing shown
     /// Reload lyrics retries as Try again does.
+    /// Copy debug info names the version, the song and where its lyrics
+    /// came from, and never the account.
+    #[test]
+    fn lyrics_debug_info_describes_the_song_without_the_account() {
+        let mut app = headless_app();
+        let empty = app.lyrics_debug_info();
+        assert!(empty.starts_with(&format!("Spotifast {}", env!("CARGO_PKG_VERSION"))));
+        assert!(empty.contains("Lyrics: not loaded"), "{empty}");
+        assert!(empty.contains("kept 30 days"), "{empty}");
+        let mut lyrics = crate::lyrics::from_text("[00:01.00] A test line").unwrap();
+        lyrics = lyrics.with_source("lrclib");
+        app.lyrics = Loadable::Loaded(Some(std::sync::Arc::new(lyrics)));
+        let report = app.lyrics_debug_info();
+        assert!(
+            report.contains("Lyrics: lrclib, line-synced, 1 lines"),
+            "{report}"
+        );
+        for secret in ["token", "password", "@"] {
+            assert!(!report.to_lowercase().contains(secret), "{report}");
+        }
+        app.backend.shutdown();
+    }
+
+    /// Clear stored lyrics says when it is done, or why it could not.
+    #[test]
+    fn clearing_stored_lyrics_reports_back() {
+        let mut app = headless_app();
+        app.toasts.clear();
+        app.handle_backend_events(vec![Event::LyricsCacheCleared(Ok(4))]);
+        assert_eq!(app.toasts.last().unwrap().message, "Stored lyrics cleared");
+        app.handle_backend_events(vec![Event::LyricsCacheCleared(Err("denied".into()))]);
+        assert_eq!(
+            app.toasts.last().unwrap().message,
+            "Couldn't clear stored lyrics: denied"
+        );
+        app.backend.shutdown();
+    }
+
+    /// Clearing stored lyrics stops a lookup that could save over the clear.
+    #[test]
+    fn clearing_stored_lyrics_cancels_the_pending_lookup() {
+        let mut app = headless_app();
+        let ctx = egui::Context::default();
+        app.local.track = Some(crate::player::LocalTrack {
+            uri: "spotify:track:a".into(),
+            ..Default::default()
+        });
+        app.local.playback = Playback::Playing;
+        app.request_lyrics();
+        let pending = app.lyrics_lookup.clone().expect("a lookup");
+        app.apply(Action::ClearLyricsCache, &ctx);
+        assert!(pending.is_aborted());
+        assert!(matches!(app.lyrics, Loadable::NotLoaded));
+        app.backend.shutdown();
+    }
+
     #[test]
     fn reload_lyrics_asks_again_past_the_cache() {
         let mut app = headless_app();
@@ -20502,6 +20875,186 @@ mod tests {
         app.apply(Action::ReloadLyrics, &ctx);
         assert!(matches!(app.lyrics, Loadable::Loading));
         assert_eq!(app.backend.take_lyrics_requests(), playing(), "a retry");
+        app.backend.shutdown();
+    }
+
+    /// A song change with no lyrics on screen stops the old song's lookup.
+    #[test]
+    fn a_hidden_song_change_cancels_the_old_lyrics_lookup() {
+        let mut app = headless_app();
+        let play = |app: &mut App, uri: &str| {
+            app.local.track = Some(crate::player::LocalTrack {
+                uri: uri.into(),
+                ..Default::default()
+            });
+            app.local.playback = Playback::Playing;
+        };
+        play(&mut app, "spotify:track:a");
+        app.request_lyrics();
+        let pending = app.lyrics_lookup.clone().expect("a lookup");
+        app.lyrics_retry_at = Some(Instant::now());
+        play(&mut app, "spotify:track:b");
+        app.on_now_playing_changed();
+        assert!(pending.is_aborted());
+        assert!(matches!(app.lyrics, Loadable::NotLoaded));
+        assert_eq!(app.lyrics_retry_at, None, "no retry for a hidden song");
+        app.backend.shutdown();
+    }
+
+    /// Reordering or switching off a lyrics source asks for the playing
+    /// song's lyrics again, from memory only; other settings do not.
+    #[test]
+    fn changing_lyrics_sources_asks_again() {
+        let mut app = headless_app();
+        let ctx = egui::Context::default();
+        app.local.track = Some(crate::player::LocalTrack {
+            uri: "spotify:track:a".into(),
+            ..Default::default()
+        });
+        app.local.playback = Playback::Playing;
+        app.request_lyrics();
+        app.backend.take_lyrics_requests();
+        app.lyrics = Loadable::Loaded(Some(std::sync::Arc::new(crate::lyrics::Lyrics::default())));
+        app.settings.lyrics_glow = !app.settings.lyrics_glow;
+        app.apply(Action::SettingsChanged, &ctx);
+        assert!(app.backend.take_lyrics_requests().is_empty());
+        assert!(app.lyrics.get().is_some());
+
+        app.settings.lyrics_sources_off = vec!["amll".into()];
+        let asked_before = app.lyrics_sources.clone();
+        let pending = app.lyrics_lookup.clone().expect("first lookup");
+        assert!(!pending.is_aborted());
+        app.apply(Action::SettingsChanged, &ctx);
+        assert!(pending.is_aborted());
+        assert!(!app.lyrics_lookup.as_ref().expect("new lookup").is_aborted());
+        assert_eq!(
+            app.backend.take_lyrics_requests(),
+            vec![("spotify:track:a".to_string(), false)]
+        );
+        assert!(
+            !app.lyrics_sources
+                .is_on(crate::lyrics::sources::Source::Amll)
+        );
+        app.apply(Action::SettingsChanged, &ctx);
+        assert!(
+            app.backend.take_lyrics_requests().is_empty(),
+            "once per change"
+        );
+
+        // The lookup asked before the change answers late: it may hold words
+        // from the source just switched off, so it is dropped.
+        let answer = |ask, sources, text: &str| Event::Lyrics {
+            uri: "spotify:track:a".into(),
+            ask,
+            result: Ok(crate::lyrics::from_text(text)),
+            load: crate::lyrics::LyricsLoad {
+                elapsed: Duration::from_millis(5),
+                from_cache: false,
+                stale: false,
+            },
+            sources,
+        };
+        app.handle_backend_events(vec![answer(app.lyrics_ask, asked_before, "From AMLL")]);
+        assert!(
+            matches!(app.lyrics, Loadable::Loading),
+            "the stale answer is dropped"
+        );
+        app.handle_backend_events(vec![answer(
+            app.lyrics_ask,
+            app.lyrics_sources.clone(),
+            "From LRCLIB",
+        )]);
+        let Loadable::Loaded(Some(lyrics)) = &app.lyrics else {
+            panic!("the current answer is loaded");
+        };
+        assert_eq!(lyrics.lines[0].text, "From LRCLIB");
+
+        // Lyrics held for a song that is no longer playing are forgotten too,
+        // with any retry they had planned, so that song asks again later.
+        app.lyrics_uri = Some("spotify:track:earlier".into());
+        app.lyrics_retry_at = Some(Instant::now());
+        app.settings.lyrics_sources_off.clear();
+        app.apply(Action::SettingsChanged, &ctx);
+        assert!(matches!(app.lyrics, Loadable::NotLoaded));
+        assert_eq!(app.lyrics_retry_at, None);
+        assert!(
+            app.backend.take_lyrics_requests().is_empty(),
+            "nothing is asked for a song that is not playing"
+        );
+        app.backend.shutdown();
+    }
+
+    /// Choosing a source for one song asks that song again of that source
+    /// alone; Auto goes back to the Sources page's order.
+    #[test]
+    fn a_songs_own_source_is_asked_alone() {
+        use crate::lyrics::sources::Source;
+        let mut app = headless_app();
+        let ctx = egui::Context::default();
+        app.local.track = Some(crate::player::LocalTrack {
+            uri: "spotify:track:a".into(),
+            ..Default::default()
+        });
+        app.local.playback = Playback::Playing;
+        app.request_lyrics();
+        app.backend.take_lyrics_requests();
+        app.lyrics = Loadable::Loaded(Some(std::sync::Arc::new(crate::lyrics::Lyrics::default())));
+        let key = app.lyrics_offset_key(&app.now_playing().unwrap());
+        app.apply(
+            Action::SetLyricsTrackSource {
+                key: key.clone(),
+                source: Some("lrclib".into()),
+            },
+            &ctx,
+        );
+        assert_eq!(
+            app.backend.take_lyrics_requests(),
+            vec![("spotify:track:a".to_string(), false)]
+        );
+        assert_eq!(
+            app.lyrics_sources.asked().collect::<Vec<_>>(),
+            [Source::Lrclib]
+        );
+        assert!(app.session_dirty);
+        app.lyrics = Loadable::Loaded(Some(std::sync::Arc::new(crate::lyrics::Lyrics::default())));
+        app.apply(Action::SetLyricsTrackSource { key, source: None }, &ctx);
+        assert_eq!(app.lyrics_sources.asked().count(), Source::ALL.len());
+        app.backend.shutdown();
+    }
+
+    /// A source saved under the recording is missed while only the URI is
+    /// known. Once the recording arrives, that song is asked again of it.
+    #[test]
+    fn a_saved_source_applies_once_the_recording_is_known() {
+        use crate::lyrics::sources::Source;
+        let mut app = headless_app();
+        app.local.track = Some(crate::player::LocalTrack {
+            uri: "spotify:track:a".into(),
+            ..Default::default()
+        });
+        app.local.playback = Playback::Playing;
+        app.lyrics_track_sources
+            .set("isrc:GBUM71029604", Some("lrclib"));
+        app.request_lyrics();
+        app.backend.take_lyrics_requests();
+        app.lyrics = Loadable::Loaded(Some(std::sync::Arc::new(crate::lyrics::Lyrics::default())));
+        assert_eq!(app.lyrics_sources.asked().count(), Source::ALL.len());
+        app.remember_track_recording(&Track {
+            uri: "spotify:track:a".into(),
+            id: Some("a".into()),
+            external_ids: crate::api::models::ExternalIds {
+                isrc: Some("GBUM71029604".into()),
+            },
+            ..Default::default()
+        });
+        assert_eq!(
+            app.lyrics_sources.asked().collect::<Vec<_>>(),
+            [Source::Lrclib]
+        );
+        assert_eq!(
+            app.backend.take_lyrics_requests(),
+            vec![("spotify:track:a".to_string(), false)]
+        );
         app.backend.shutdown();
     }
 
@@ -39109,6 +39662,32 @@ mod tests {
         );
         play_locally(&mut app, "spotify:track:bars");
         assert!(!app.track_requests.contains("bars"));
+        app.backend.shutdown();
+    }
+
+    /// A saved per-song source may sit under the recording, so a song cached
+    /// without its recording key is asked for again.
+    #[test]
+    fn a_saved_source_asks_for_a_cached_songs_recording() {
+        use crate::api::models::Track;
+        let mut app = headless_app();
+        app.lyrics_track_sources
+            .set("isrc:GBUM71029604", Some("lrclib"));
+        app.track_cache.insert(
+            "bars".into(),
+            Track {
+                id: Some("bars".into()),
+                uri: "spotify:track:bars".into(),
+                album: Some(Album {
+                    id: "either-or".into(),
+                    name: "Either/Or".into(),
+                    ..Default::default()
+                }),
+                ..Default::default()
+            },
+        );
+        play_locally(&mut app, "spotify:track:bars");
+        assert!(app.track_requests.contains("bars"));
         app.backend.shutdown();
     }
 

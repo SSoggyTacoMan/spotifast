@@ -242,6 +242,11 @@ no raw network address, adds no
 background request, and is cleared on sign-out. Older session files without
 it remain readable.
 
+A lyrics source chosen for one song (lyrics settings, Timing and window, Source
+for this song) is kept in `session.json` as `lyrics_track_sources`, keyed like
+the per-song lyrics offsets by the song's recording (its ISRC) or URI, for at
+most 500 songs. Older session files without it remain readable.
+
 The last good playlist folder tree is kept in `session.json`, scoped to the
 account that supplied it. This keeps folders visible when local playback is
 temporarily unavailable. Live session data is still required for edit grants.
@@ -457,6 +462,7 @@ main fields are:
 | `lyrics_glow` | `true` | Soft glow around the sung word, letters and interlude dots |
 | `lyrics_distance_blur` | `true` | Fade lines away from the sung line |
 | `lyrics_canvas` | `true` | Use the song's Spotify Canvas in the Now Playing panel and in the song's half of full screen; asked of Spotify, or Spicy Lyrics' Canvas service when Spotify does not answer |
+| `lyrics_canvas_blur` | `100` | Canvas blur, 0 to 100 percent of the soft glow. At 100 the Canvas behind the lyrics is the warped glow; below it the video itself plays there with a real blur that much of the glow's, sharp at 0. Unused in low performance |
 | `cover_ambience` | `true` | The cover's colour glowing in from the left of the player bar |
 | `lyrics_background` | `dynamic` | Behind the lyrics views: `dynamic` (Kawarp), `artist`, `cover`, `colors` or `none` |
 | `lyrics_background_blur` | `0` | Veil over the `artist` and `cover` backgrounds, 0 to 40 |
@@ -471,6 +477,9 @@ main fields are:
 | `lyrics_now_playing_header` | `true` | Ignored; the Now Playing panel always shows the song above its lyrics card. Kept so older settings files load |
 | `lyrics_minimal_mode` | `false` | Fade away previous lines: keep the sung line and the lines ahead |
 | `lyrics_low_performance` | `false` | No blur, glow or background motion, and fewer frames, for slower machines |
+| `lyrics_pause_with_music` | `true` | Kawarp and the Canvas hold their frame while the music is paused, and ask for no frames until it plays again. Off, the paused background drifts at a tenth of its speed and the Canvas keeps looping |
+| `lyrics_fps_cap_enabled` | `false` | Limit frame rate: the lyrics, Kawarp background, scroll and Canvas ask for at most `lyrics_fps_cap` frames a second. Pointer and keyboard input still redraw at once |
+| `lyrics_fps_cap` | `60` | Frame rate while the limit is on, 15 to 240 |
 | `lyrics_syllable_merge` | `off` | Fill a split word as one: `off`, `full`, `steady` (only steadily sung words) or `held` (only words held long enough). Older files' `lyrics_join_words` is read as `full` or `off` |
 | `lyrics_syllable_pace` | `false` | A merged held word's letters keep each syllable's own pace |
 | `lyrics_original_word_motion` | `false` | Use Spicy Lyrics desktop's word motion instead of mobile's stronger motion |
@@ -478,6 +487,10 @@ main fields are:
 | `lyrics_refined_credits` | `true` | Show the credits as quiet type under the last line, dim until the song is sung |
 | `lyrics_credits_follow_last_line` | `false` | Put the credits on the side of the last duet line |
 | `lyrics_load_stats` | `true` | Say under the credits how long the lyrics took to load, and when they came from the cache |
+| `lyrics_source_order` | `[]` | Lyrics source ids, most preferred first: `amll`, `unison`, `lrc_red`, `netease`, `spotify`, `lrclib`. The most finely timed answer still wins; between answers timed alike, the earlier source's does. Empty, unknown and missing ids fall back to that default order |
+| `lyrics_sources_off` | `[]` | Lyrics source ids that Auto never asks. Choosing one under Source for this song still asks it for that song, with every sync type it offers |
+| `lyrics_sync_types_off` | `{}` | Per source id, the sync types (`word`, `line`, `unsynced`) whose answers do not count |
+| `lyrics_cache_days` | `30` | Days saved lyrics are used before their sources are asked again: 3, 7, 30 or 90. A saved "none found" is used for at most 7 days, and older found lyrics still fill in while a source is down |
 | `lyrics_cover_swipe` | `false` | Experimental: drag the Now Playing or full-screen cover sideways to skip to the next or previous song |
 | `lyrics_keep_overlapping_lines` | `true` | Keep a line that ends while the one above it is still being sung |
 | `lyrics_duet_padding` | `true` | Step duet lines in from the singer's side |
@@ -548,7 +561,8 @@ and `--demo-show` adds surfaces on top of it: a comma separated list of
 `library-list-narrow`, `library-list-wide`, `library-grid`, `library-grid-narrow`,
 `library-grid-wide`, `eq-user-presets`, `start-in-tray`, `rtl`,
 `lyrics-now-playing`, `lyrics-now-playing-open`, `lyrics-now-playing-narrow`,
-`lyrics-now-playing-open-narrow`, `lyrics-fullscreen-view`, `lyrics-fullscreen-instrumental`, `lyrics-words-fullscreen-view`, `signed-out`, `connecting`,
+`lyrics-now-playing-open-narrow`, `lyrics-now-playing-expanded`,
+`lyrics-now-playing-expanded-narrow`, `lyrics-fullscreen-view`, `lyrics-fullscreen-instrumental`, `lyrics-words-fullscreen-view`, `signed-out`, `connecting`,
 `waiting-for-browser`, `sign-in-returning`, `sign-in-malformed`, `sign-in-shared-retired`,
 `sign-in-unknown-client`, `sign-in-not-allowed`, `shared-grant`, and `own-app`. The Library variants show the list or cover grid with
 a normal, narrow, or wide sidebar and collapsed artwork for matching captures.
@@ -579,8 +593,9 @@ explicit `--demo-data` directory, its `config/settings.json` and
 `lyrics-fullscreen-view` and `lyrics-fullscreen-instrumental` draw full-screen
 lyrics, with words or without, at the window's own size.
 `lyrics-now-playing` opens the Now Playing panel with its lyrics card, and
-`lyrics-now-playing-open` puts the Lyrics view beside it; the `-narrow`
-variants show the panel at 280 points.
+`lyrics-now-playing-open` puts the Lyrics view beside it, and
+`lyrics-now-playing-expanded` expands the card over the whole panel; the
+`-narrow` variants show the panel at 280 points.
 `lyrics` opens the Lyrics view with word-synced words, filling each word as it
 is sung; `lyrics-lines` shows the older line-synced panel instead.
 `lyrics-words-fullscreen-view` draws the word-synced lyrics full screen in the

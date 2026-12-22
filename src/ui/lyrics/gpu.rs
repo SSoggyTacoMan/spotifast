@@ -411,6 +411,12 @@ const UNIFORM_NAMES: &[&str] = &[
     "u_blend",
     "u_scale",
     "u_filter",
+    "u_clamp",
+    "u_box",
+    "u_radius",
+    "u_tint",
+    "u_edges",
+    "u_order",
 ];
 
 /// One program's uniform locations, looked up once when the renderer is
@@ -445,6 +451,27 @@ struct Locations {
     composite: ProgramLocations,
 }
 
+/// The glass's two programs, built apart from the lyrics' own.
+struct FrostPrograms {
+    blur: glow::Program,
+    draw: glow::Program,
+    blur_locs: ProgramLocations,
+    draw_locs: ProgramLocations,
+}
+
+/// The scene behind one piece of glass, captured and blurred by
+/// [`Renderer::frost_capture`] for [`Renderer::frost_draw`] to lay down.
+#[derive(Clone, Copy)]
+struct FrostRegion {
+    /// Where the capture starts on the screen, in framebuffer pixels.
+    origin: (i32, i32),
+    /// The capture buffer's size; the half and quarter buffers are a half
+    /// and a quarter of it.
+    texture: (i32, i32),
+    /// The blurred part of the quarter buffer, in its texels.
+    used: (i32, i32),
+}
+
 struct Renderer {
     gl: Arc<glow::Context>,
     text: glow::Program,
@@ -452,6 +479,7 @@ struct Renderer {
     kawarp: glow::Program,
     blit: glow::Program,
     composite: glow::Program,
+    frost: Option<FrostPrograms>,
     locs: Locations,
     vao: Option<glow::VertexArray>,
     vbo: glow::Buffer,
@@ -459,6 +487,13 @@ struct Renderer {
     quad: glow::Buffer,
     targets: Vec<Target>,
     canvas: Option<Target>,
+    /// The frost's capture, half, and two quarter buffers, grown as needed.
+    frost_targets: Vec<Target>,
+    /// The last capture, waiting for its glass to be drawn.
+    frost_region: Option<FrostRegion>,
+    ambient_programs: Option<AmbientPrograms>,
+    /// The Canvas ambient's two buffers, drawn into and blurred between.
+    ambient: Vec<(Target, Target)>,
     /// GLES before 3.1 cannot ask a texture its size.
     atlas_size_query: bool,
 }
@@ -583,6 +618,70 @@ void main() {
 }
 ";
 
+/// [`BLUR_FS`] for a picture: the same kernel over all four channels, for
+/// the Canvas played behind the lyrics below full Canvas Blur.
+const AMBIENT_BLUR_FS: &str = r"
+uniform sampler2D u_source;
+uniform vec2 u_step;
+uniform float u_offsets[25];
+uniform float u_weights[25];
+uniform int u_count;
+VIN vec2 v_uv;
+void main() {
+    vec4 sum = TEX(u_source, v_uv) * u_weights[0];
+    for (int i = 1; i < 25; i++) {
+        if (i >= u_count) break;
+        vec2 d = u_step * u_offsets[i];
+        sum += (TEX(u_source, v_uv + d) + TEX(u_source, v_uv - d)) * u_weights[i];
+    }
+    FRAG = sum;
+}
+";
+
+/// The blurred Canvas onto the screen: the CSS `saturate() brightness()`
+/// grade, at `u_blend` opacity (premultiplied, as egui blends).
+const AMBIENT_GRADE_FS: &str = r"
+uniform sampler2D u_source;
+uniform vec4 u_rect;
+uniform vec2 u_filter; // CSS saturate, brightness
+uniform float u_blend;
+VIN vec2 v_uv;
+void main() {
+    vec3 color = TEX(u_source, mix(u_rect.xy, u_rect.zw, v_uv)).rgb;
+    float gray = dot(color, vec3(0.213, 0.715, 0.072));
+    color = clamp(mix(vec3(gray), color, u_filter.x), 0.0, 1.0) * u_filter.y;
+    FRAG = vec4(color * u_blend, u_blend);
+}
+";
+
+/// The Canvas played behind the lyrics below full Canvas Blur, as Spicy
+/// Lyrics Mobile's `CanvasBackdrop` draws it.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Ambient {
+    /// The part of the frame shown, in the frame's uv (y down).
+    pub uv: Rect,
+    /// Sharp frames sample the original texture without a blur buffer.
+    pub buffer: Option<(i32, i32)>,
+    /// The Gaussian of each pass, in buffer texels.
+    pub sigma: f32,
+    /// How many times the separable blur runs; each run's Gaussians add up.
+    pub passes: u32,
+    /// The CSS `saturate()` and `brightness()` over it.
+    pub filter: (f32, f32),
+    /// Its opacity over what is behind it.
+    pub alpha: f32,
+}
+
+/// The ambient pictures' programs, made apart from the lyrics' own: a
+/// driver that refuses them leaves the lyrics and Kawarp drawing, with the
+/// Canvas simply not played behind them.
+struct AmbientPrograms {
+    blur: glow::Program,
+    grade: glow::Program,
+    blur_locs: ProgramLocations,
+    grade_locs: ProgramLocations,
+}
+
 /// The blurred shadow, upscaled onto the screen: one tap per pixel where the
 /// second blur pass used to run its whole kernel at screen resolution.
 const COMPOSITE_FS: &str = r"
@@ -591,6 +690,72 @@ VIN vec2 v_uv;
 void main() {
     float a = TEX(u_source, v_uv).a;
     FRAG = vec4(a * mask_at(gl_FragCoord.y));
+}
+";
+
+/// One direction of a colour Gaussian for the frost, [`BLUR_FS`]'s kernel
+/// over all four channels. Taps stay inside the captured area (`u_clamp`, in
+/// uv), so the buffer's stale pixels past it never bleed in. With one tap
+/// it is the 2×2 box that halves the capture.
+const FROST_BLUR_FS: &str = r"
+uniform sampler2D u_source;
+uniform vec2 u_step;
+uniform float u_offsets[25];
+uniform float u_weights[25];
+uniform int u_count;
+uniform vec4 u_clamp;
+VIN vec2 v_uv;
+vec4 tap(vec2 uv) { return TEX(u_source, clamp(uv, u_clamp.xy, u_clamp.zw)); }
+void main() {
+    vec4 sum = tap(v_uv) * u_weights[0];
+    for (int i = 1; i < 25; i++) {
+        if (i >= u_count) break;
+        vec2 d = u_step * u_offsets[i];
+        sum += (tap(v_uv + d) + tap(v_uv - d)) * u_weights[i];
+    }
+    FRAG = sum;
+}
+";
+
+/// The glass itself: the blurred scene through CSS's `contrast()`, then
+/// `brightness()` and `saturate()` in the recipe's order, clamped after
+/// each, under the tint, with Spicy's inset white edges, cut to a rounded
+/// box.
+const FROST_FS: &str = r"
+uniform sampler2D u_source;
+uniform vec4 u_box;    // capture origin and capture buffer size, in pixels
+uniform vec4 u_clamp;  // the blurred area, in the quarter buffer's uv
+uniform vec4 u_rect;   // the glass's centre and half size, in pixels
+uniform vec2 u_radius; // corner radius, and one point, in pixels
+uniform vec4 u_filter; // contrast, brightness, saturate, opacity
+uniform vec4 u_tint;   // premultiplied
+uniform vec4 u_edges;  // top highlight, ring, bottom highlight
+uniform float u_order; // 1 saturates before brightening
+float cover(vec2 p, vec2 half_size, float r) {
+    vec2 q = abs(p - u_rect.xy) - half_size + r;
+    float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
+    return clamp(0.5 - d, 0.0, 1.0);
+}
+void main() {
+    vec2 p = gl_FragCoord.xy;
+    float r = u_radius.x;
+    float px = u_radius.y;
+    float inside = cover(p, u_rect.zw, r);
+    if (inside <= 0.0) discard;
+    vec2 uv = clamp((p - u_box.xy) / u_box.zw, u_clamp.xy, u_clamp.zw);
+    vec3 c = TEX(u_source, uv).rgb;
+    c = clamp((c - 0.5) * u_filter.x + 0.5, 0.0, 1.0);
+    if (u_order < 0.5) c = clamp(c * u_filter.y, 0.0, 1.0);
+    float gray = dot(c, vec3(0.213, 0.715, 0.072));
+    c = clamp(mix(vec3(gray), c, u_filter.z), 0.0, 1.0);
+    if (u_order >= 0.5) c = clamp(c * u_filter.y, 0.0, 1.0);
+    c = u_tint.rgb + c * (1.0 - u_tint.a);
+    // CSS inset shadows: where the box, moved by a point, no longer covers.
+    c = mix(c, vec3(1.0), u_edges.x * (1.0 - cover(p + vec2(0.0, px), u_rect.zw, r)));
+    c = mix(c, vec3(1.0), u_edges.y * (1.0 - cover(p, u_rect.zw - px, max(r - px, 0.0))));
+    c = mix(c, vec3(1.0), u_edges.z * (1.0 - cover(p - vec2(0.0, px), u_rect.zw, r)));
+    float a = inside * u_filter.w;
+    FRAG = vec4(c * a, a);
 }
 ";
 
@@ -770,6 +935,26 @@ impl Renderer {
                 programs[3],
                 programs[4],
             ];
+            // The glass is extra: a driver that rejects its shaders keeps the
+            // lyrics, and the glass falls back to its solid look.
+            let frost = match (
+                program(&gl, QUAD_VS, FROST_BLUR_FS, &["a_pos"]),
+                program(&gl, QUAD_VS, FROST_FS, &["a_pos"]),
+            ) {
+                (Some(blur), Some(draw)) => Some(FrostPrograms {
+                    blur,
+                    draw,
+                    blur_locs: ProgramLocations::new(&gl, blur),
+                    draw_locs: ProgramLocations::new(&gl, draw),
+                }),
+                (blur, draw) => {
+                    for program in [blur, draw].into_iter().flatten() {
+                        gl.delete_program(program);
+                    }
+                    log::warn!("lyrics: the graphics card would not build the glass shaders");
+                    None
+                }
+            };
             let locs = Locations {
                 text: ProgramLocations::new(&gl, text),
                 blur: ProgramLocations::new(&gl, blur),
@@ -790,6 +975,10 @@ impl Renderer {
                     for program in programs {
                         gl.delete_program(program);
                     }
+                    if let Some(frost) = &frost {
+                        gl.delete_program(frost.blur);
+                        gl.delete_program(frost.draw);
+                    }
                     return None;
                 };
                 buffers.push(buffer);
@@ -800,6 +989,24 @@ impl Renderer {
             gl.buffer_data_u8_slice(glow::ARRAY_BUFFER, bytes_of(&corners), glow::STATIC_DRAW);
             gl.bind_buffer(glow::ARRAY_BUFFER, None);
             let atlas_size_query = !egui_glow::ShaderVersion::get(&gl).is_embedded();
+            let ambient_programs = match (
+                program(&gl, QUAD_VS, AMBIENT_BLUR_FS, &["a_pos"]),
+                program(&gl, QUAD_VS, AMBIENT_GRADE_FS, &["a_pos"]),
+            ) {
+                (Some(blur), Some(grade)) => Some(AmbientPrograms {
+                    blur,
+                    grade,
+                    blur_locs: ProgramLocations::new(&gl, blur),
+                    grade_locs: ProgramLocations::new(&gl, grade),
+                }),
+                (blur, grade) => {
+                    for made in [blur, grade].into_iter().flatten() {
+                        gl.delete_program(made);
+                    }
+                    log::warn!("lyrics: the graphics card would not build the Canvas blur");
+                    None
+                }
+            };
             Some(Self {
                 gl,
                 text,
@@ -807,6 +1014,7 @@ impl Renderer {
                 kawarp,
                 blit,
                 composite,
+                frost,
                 locs,
                 vao,
                 vbo,
@@ -814,6 +1022,10 @@ impl Renderer {
                 quad,
                 targets: Vec::new(),
                 canvas: None,
+                frost_targets: Vec::new(),
+                frost_region: None,
+                ambient_programs,
+                ambient: Vec::new(),
                 atlas_size_query,
             })
         }
@@ -832,19 +1044,33 @@ impl Renderer {
             gl.delete_program(self.kawarp);
             gl.delete_program(self.blit);
             gl.delete_program(self.composite);
+            if let Some(frost) = &self.frost {
+                gl.delete_program(frost.blur);
+                gl.delete_program(frost.draw);
+            }
             gl.delete_buffer(self.vbo);
             gl.delete_buffer(self.ebo);
             gl.delete_buffer(self.quad);
             if let Some(vao) = self.vao {
                 gl.delete_vertex_array(vao);
             }
-            for target in &self.targets {
+            for target in self.targets.iter().chain(&self.frost_targets) {
                 gl.delete_texture(target.texture);
                 gl.delete_framebuffer(target.framebuffer);
             }
             if let Some(canvas) = &self.canvas {
                 gl.delete_texture(canvas.texture);
                 gl.delete_framebuffer(canvas.framebuffer);
+            }
+            if let Some(programs) = &self.ambient_programs {
+                gl.delete_program(programs.blur);
+                gl.delete_program(programs.grade);
+            }
+            for (a, b) in &self.ambient {
+                for target in [a, b] {
+                    gl.delete_texture(target.texture);
+                    gl.delete_framebuffer(target.framebuffer);
+                }
             }
         }
     }
@@ -1286,6 +1512,546 @@ impl Renderer {
             }
         }
     }
+
+    /// The frost's buffers, at least `need` pixels: the capture, its half
+    /// and two quarters. They grow in steps of 64 and never shrink, so the
+    /// few sizes of glass on a page share one set.
+    unsafe fn frost_targets(&mut self, need: (i32, i32)) -> Option<(i32, i32)> {
+        let have = self.frost_targets.first().map(|target| target.size);
+        if let Some(size) = have
+            && size.0 >= need.0
+            && size.1 >= need.1
+        {
+            return Some(size);
+        }
+        let round = |n: i32| (n + 63) / 64 * 64;
+        let old = have.unwrap_or((0, 0));
+        let size = (round(need.0).max(old.0), round(need.1).max(old.1));
+        let mut made = Vec::with_capacity(4);
+        for part in [
+            size,
+            (size.0 / 2, size.1 / 2),
+            (size.0 / 4, size.1 / 4),
+            (size.0 / 4, size.1 / 4),
+        ] {
+            // SAFETY: as in `new`.
+            match unsafe { Self::target(&self.gl, part, glow::LINEAR) } {
+                Some(target) => made.push(target),
+                None => {
+                    // SAFETY: as in `new`; these were just made here.
+                    unsafe {
+                        for target in made {
+                            self.gl.delete_texture(target.texture);
+                            self.gl.delete_framebuffer(target.framebuffer);
+                        }
+                    }
+                    log::warn!("lyrics: the graphics card would not make a {size:?} glass buffer");
+                    return None;
+                }
+            }
+        }
+        // SAFETY: as in `new`; the old objects are this renderer's.
+        unsafe {
+            for target in std::mem::replace(&mut self.frost_targets, made) {
+                self.gl.delete_texture(target.texture);
+                self.gl.delete_framebuffer(target.framebuffer);
+            }
+        }
+        Some(size)
+    }
+
+    /// Copies what is already drawn behind `glass`, out to the blur's
+    /// reach, and blurs it by `blur` points at a quarter of the resolution,
+    /// for [`Self::frost_draw`].
+    fn frost_capture(
+        &mut self,
+        painter: &egui_glow::Painter,
+        info: &egui::PaintCallbackInfo,
+        glass: Rect,
+        blur: f32,
+    ) {
+        self.frost_region = None;
+        if self.frost.is_none() {
+            return;
+        }
+        // Glass scrolled out of its clip is not drawn: skip the copy and the
+        // blur passes too.
+        if !glass.intersects(info.clip_rect) {
+            return;
+        }
+        let [sw, sh] = info.screen_size_px;
+        let (sw, sh) = (sw as i32, sh as i32);
+        let ppp = info.pixels_per_point;
+        let sigma = blur * ppp;
+        let reach = (sigma * 3.0).ceil() as i32 + 4;
+        let x0 = ((glass.left() * ppp).floor() as i32 - reach).max(0);
+        let x1 = ((glass.right() * ppp).ceil() as i32 + reach).min(sw);
+        let y0 = ((sh as f32 - glass.bottom() * ppp).floor() as i32 - reach).max(0);
+        let y1 = ((sh as f32 - glass.top() * ppp).ceil() as i32 + reach).min(sh);
+        if x1 <= x0 || y1 <= y0 {
+            return;
+        }
+        let gl = self.gl.clone();
+        // SAFETY: as in `draw`.
+        unsafe {
+            let Some(size) = self.frost_targets((x1 - x0, y1 - y0)) else {
+                return;
+            };
+            let Some(frost) = self.frost.as_ref() else {
+                return;
+            };
+            let locs = &frost.blur_locs;
+            gl.disable(glow::BLEND);
+            gl.disable(glow::SCISSOR_TEST);
+            gl.bind_framebuffer(glow::FRAMEBUFFER, painter.intermediate_fbo());
+            gl.active_texture(glow::TEXTURE0);
+            gl.bind_texture(glow::TEXTURE_2D, Some(self.frost_targets[0].texture));
+            gl.copy_tex_sub_image_2d(glow::TEXTURE_2D, 0, 0, 0, x0, y0, x1 - x0, y1 - y0);
+            self.bind_quad(frost.blur);
+            gl.uniform_1_i32(locs.get("u_source"), 0);
+            gl.enable(glow::SCISSOR_TEST);
+            let clamp = |texture: (i32, i32), used: (i32, i32)| {
+                let (w, h) = (texture.0 as f32, texture.1 as f32);
+                gl.uniform_4_f32(
+                    locs.get("u_clamp"),
+                    0.5 / w,
+                    0.5 / h,
+                    (used.0 as f32 - 0.5) / w,
+                    (used.1 as f32 - 0.5) / h,
+                );
+            };
+            // Halve twice. A half buffer's texel centre lands on a corner
+            // between four of its source's texels, so one bilinear read
+            // is their average.
+            let mut offsets = [0.0; KERNEL_TAPS];
+            let mut weights = [0.0; KERNEL_TAPS];
+            weights[0] = 1.0;
+            gl.uniform_1_f32_slice(locs.get("u_offsets"), &offsets);
+            gl.uniform_1_f32_slice(locs.get("u_weights"), &weights);
+            gl.uniform_1_i32(locs.get("u_count"), 1);
+            let mut used = (x1 - x0, y1 - y0);
+            for (from, to) in [(0, 1), (1, 2)] {
+                clamp(self.frost_targets[from].size, used);
+                used = ((used.0 + 1) / 2, (used.1 + 1) / 2);
+                let into = &self.frost_targets[to];
+                gl.bind_framebuffer(glow::FRAMEBUFFER, Some(into.framebuffer));
+                gl.viewport(0, 0, into.size.0, into.size.1);
+                gl.scissor(0, 0, used.0, used.1);
+                gl.bind_texture(glow::TEXTURE_2D, Some(self.frost_targets[from].texture));
+                gl.draw_arrays(glow::TRIANGLE_STRIP, 0, 4);
+            }
+            // Across into the other quarter buffer, then down back.
+            let quarter = self.frost_targets[2].size;
+            let taps;
+            (offsets, weights, taps) = kernel(sigma / 4.0);
+            gl.uniform_1_f32_slice(locs.get("u_offsets"), &offsets);
+            gl.uniform_1_f32_slice(locs.get("u_weights"), &weights);
+            gl.uniform_1_i32(locs.get("u_count"), taps as i32);
+            clamp(quarter, used);
+            gl.viewport(0, 0, quarter.0, quarter.1);
+            gl.scissor(0, 0, used.0, used.1);
+            for (from, to, step) in [
+                (2, 3, (1.0 / quarter.0 as f32, 0.0)),
+                (3, 2, (0.0, 1.0 / quarter.1 as f32)),
+            ] {
+                gl.bind_framebuffer(glow::FRAMEBUFFER, Some(self.frost_targets[to].framebuffer));
+                gl.bind_texture(glow::TEXTURE_2D, Some(self.frost_targets[from].texture));
+                gl.uniform_2_f32(locs.get("u_step"), step.0, step.1);
+                gl.draw_arrays(glow::TRIANGLE_STRIP, 0, 4);
+            }
+            self.frost_region = Some(FrostRegion {
+                origin: (x0, y0),
+                texture: size,
+                used,
+            });
+            gl.bind_framebuffer(glow::FRAMEBUFFER, painter.intermediate_fbo());
+            gl.viewport(0, 0, sw, sh);
+            gl.disable_vertex_attrib_array(0);
+            if self.vao.is_some() {
+                gl.bind_vertex_array(None);
+            }
+        }
+    }
+
+    /// Lays the glass captured by [`Self::frost_capture`] over `glass`.
+    fn frost_draw(
+        &mut self,
+        painter: &egui_glow::Painter,
+        info: &egui::PaintCallbackInfo,
+        glass: Rect,
+        radius: f32,
+        look: &Frost,
+        opacity: f32,
+    ) {
+        let region = self.frost_region.take();
+        let Some(frost) = self.frost.as_ref() else {
+            return;
+        };
+        // Without a capture (its buffers could not be made this frame), the
+        // glass is drawn solid rather than left out.
+        let solid;
+        let (look, opacity) = if region.is_some() {
+            (look, opacity)
+        } else {
+            let fill = super::glass::SOLID;
+            let alpha = f32::from(fill.a()) / 255.0;
+            let channel = |c: u8| f32::from(c) / 255.0 / alpha;
+            solid = Frost {
+                contrast: 1.0,
+                brightness: 1.0,
+                saturate: 1.0,
+                saturate_first: false,
+                tint: [channel(fill.r()), channel(fill.g()), channel(fill.b()), 1.0],
+                edges: [0.0, look.edges[1], 0.0],
+                ..*look
+            };
+            (&solid, opacity * alpha)
+        };
+        let [sw, sh] = info.screen_size_px;
+        let (sw, sh) = (sw as i32, sh as i32);
+        let ppp = info.pixels_per_point;
+        let clip = info.clip_rect_in_pixels();
+        let x0 = ((glass.left() * ppp).floor() as i32).max(clip.left_px);
+        let x1 = ((glass.right() * ppp).ceil() as i32).min(clip.left_px + clip.width_px);
+        let y0 = ((sh as f32 - glass.bottom() * ppp).floor() as i32).max(clip.from_bottom_px);
+        let y1 = ((sh as f32 - glass.top() * ppp).ceil() as i32)
+            .min(clip.from_bottom_px + clip.height_px);
+        if x1 <= x0 || y1 <= y0 {
+            return;
+        }
+        let gl = self.gl.clone();
+        let locs = &frost.draw_locs;
+        // SAFETY: as in `draw`.
+        unsafe {
+            gl.bind_framebuffer(glow::FRAMEBUFFER, painter.intermediate_fbo());
+            gl.viewport(0, 0, sw, sh);
+            gl.enable(glow::SCISSOR_TEST);
+            gl.scissor(x0, y0, x1 - x0, y1 - y0);
+            gl.enable(glow::BLEND);
+            gl.blend_equation(glow::FUNC_ADD);
+            gl.blend_func(glow::ONE, glow::ONE_MINUS_SRC_ALPHA);
+            self.bind_quad(frost.draw);
+            gl.active_texture(glow::TEXTURE0);
+            gl.uniform_1_i32(locs.get("u_source"), 0);
+            if let Some(region) = region {
+                gl.bind_texture(glow::TEXTURE_2D, Some(self.frost_targets[2].texture));
+                let texture = (region.texture.0 as f32, region.texture.1 as f32);
+                gl.uniform_4_f32(
+                    locs.get("u_box"),
+                    region.origin.0 as f32,
+                    region.origin.1 as f32,
+                    texture.0,
+                    texture.1,
+                );
+                let quarter = (texture.0 / 4.0, texture.1 / 4.0);
+                gl.uniform_4_f32(
+                    locs.get("u_clamp"),
+                    0.5 / quarter.0,
+                    0.5 / quarter.1,
+                    (region.used.0 as f32 - 0.5) / quarter.0,
+                    (region.used.1 as f32 - 0.5) / quarter.1,
+                );
+            } else {
+                // The opaque tint hides whatever an unbound sampler reads.
+                gl.bind_texture(glow::TEXTURE_2D, None);
+                gl.uniform_4_f32(locs.get("u_box"), 0.0, 0.0, sw as f32, sh as f32);
+                gl.uniform_4_f32(locs.get("u_clamp"), 0.0, 0.0, 1.0, 1.0);
+            }
+            let half = (glass.width() * ppp / 2.0, glass.height() * ppp / 2.0);
+            gl.uniform_4_f32(
+                locs.get("u_rect"),
+                glass.center().x * ppp,
+                sh as f32 - glass.center().y * ppp,
+                half.0,
+                half.1,
+            );
+            gl.uniform_2_f32(
+                locs.get("u_radius"),
+                (radius * ppp).min(half.0).min(half.1),
+                ppp,
+            );
+            gl.uniform_4_f32(
+                locs.get("u_filter"),
+                look.contrast,
+                look.brightness,
+                look.saturate,
+                opacity,
+            );
+            let [r, g, b, a] = look.tint;
+            gl.uniform_4_f32(locs.get("u_tint"), r, g, b, a);
+            let [top, ring, bottom] = look.edges;
+            gl.uniform_4_f32(locs.get("u_edges"), top, ring, bottom, 0.0);
+            gl.uniform_1_f32(
+                locs.get("u_order"),
+                if look.saturate_first { 1.0 } else { 0.0 },
+            );
+            gl.draw_arrays(glow::TRIANGLE_STRIP, 0, 4);
+            gl.disable_vertex_attrib_array(0);
+            if self.vao.is_some() {
+                gl.bind_vertex_array(None);
+            }
+        }
+    }
+
+    fn blur_ambient(
+        &mut self,
+        source: glow::Texture,
+        ambient: Ambient,
+        size: (i32, i32),
+        blur: glow::Program,
+    ) -> Option<glow::Texture> {
+        let gl = self.gl.clone();
+        // SAFETY: as in draw_ambient, the GL context is current.
+        unsafe {
+            // One pair per size: the Lyrics page and the Now Playing panel
+            // show together, and differ.
+            if !self.ambient.iter().any(|(a, _)| a.size == size) {
+                let made = match (
+                    Self::target(&gl, size, glow::LINEAR),
+                    Self::target(&gl, size, glow::LINEAR),
+                ) {
+                    (Some(a), Some(b)) => (a, b),
+                    (a, b) => {
+                        for target in [a, b].into_iter().flatten() {
+                            gl.delete_texture(target.texture);
+                            gl.delete_framebuffer(target.framebuffer);
+                        }
+                        log::warn!(
+                            "lyrics: the graphics card would not make a {size:?} Canvas buffer"
+                        );
+                        return None;
+                    }
+                };
+                if self.ambient.len() >= 2 {
+                    let (old_a, old_b) = self.ambient.remove(0);
+                    for target in [old_a, old_b] {
+                        gl.delete_texture(target.texture);
+                        gl.delete_framebuffer(target.framebuffer);
+                    }
+                }
+                self.ambient.push(made);
+            }
+            let (a, b) = self.ambient.iter().find(|(a, _)| a.size == size)?;
+            let (a_fb, a_tex, b_fb, b_tex) = (a.framebuffer, a.texture, b.framebuffer, b.texture);
+            gl.disable(glow::SCISSOR_TEST);
+            gl.disable(glow::BLEND);
+            gl.viewport(0, 0, size.0, size.1);
+            // The frame's shown part into the buffer. egui's uv runs down
+            // from the top and the buffer's rows up from the bottom, so the
+            // area is read bottom first.
+            gl.bind_framebuffer(glow::FRAMEBUFFER, Some(a_fb));
+            self.bind_quad(self.blit);
+            gl.active_texture(glow::TEXTURE0);
+            gl.bind_texture(glow::TEXTURE_2D, Some(source));
+            gl.uniform_1_i32(self.locs.blit.get("u_source"), 0);
+            let uv = ambient.uv;
+            gl.uniform_4_f32(
+                self.locs.blit.get("u_rect"),
+                uv.left(),
+                uv.bottom(),
+                uv.right(),
+                uv.top(),
+            );
+            self.set_mask(&self.locs.blit, self.blit, None, 1.0, 1.0);
+            gl.draw_arrays(glow::TRIANGLE_STRIP, 0, 4);
+            {
+                let (offsets, weights, count) = kernel(ambient.sigma);
+                let locs = &self
+                    .ambient_programs
+                    .as_ref()
+                    .expect("checked above")
+                    .blur_locs;
+                self.bind_quad(blur);
+                gl.uniform_1_i32(locs.get("u_source"), 0);
+                gl.uniform_1_f32_slice(locs.get("u_offsets"), &offsets);
+                gl.uniform_1_f32_slice(locs.get("u_weights"), &weights);
+                gl.uniform_1_i32(locs.get("u_count"), count as i32);
+                self.set_mask(locs, blur, None, 1.0, 1.0);
+                for _ in 0..ambient.passes {
+                    for (into, from, step) in [
+                        (b_fb, a_tex, (1.0 / size.0 as f32, 0.0)),
+                        (a_fb, b_tex, (0.0, 1.0 / size.1 as f32)),
+                    ] {
+                        gl.bind_framebuffer(glow::FRAMEBUFFER, Some(into));
+                        gl.bind_texture(glow::TEXTURE_2D, Some(from));
+                        gl.uniform_2_f32(locs.get("u_step"), step.0, step.1);
+                        gl.draw_arrays(glow::TRIANGLE_STRIP, 0, 4);
+                    }
+                }
+            }
+            Some(a_tex)
+        }
+    }
+
+    /// Grade the original frame directly when no blur is needed. The blur
+    /// pass already applies the crop and flips the texture vertically.
+    fn draw_ambient(
+        &mut self,
+        painter: &egui_glow::Painter,
+        info: &egui::PaintCallbackInfo,
+        source: glow::Texture,
+        ambient: Ambient,
+    ) {
+        let Some(programs) = self.ambient_programs.as_ref() else {
+            return;
+        };
+        let (blur, grade) = (programs.blur, programs.grade);
+        let (texture, crop) = if let Some(size) = ambient.buffer {
+            let Some(texture) = self.blur_ambient(source, ambient, size, blur) else {
+                return;
+            };
+            (texture, [0.0, 0.0, 1.0, 1.0])
+        } else {
+            let uv = ambient.uv;
+            (source, [uv.left(), uv.bottom(), uv.right(), uv.top()])
+        };
+        let gl = &self.gl;
+        // SAFETY: as in `draw`.
+        unsafe {
+            // Stretched over the area, graded, over the Kawarp beneath.
+            gl.bind_framebuffer(glow::FRAMEBUFFER, painter.intermediate_fbo());
+            let viewport = info.viewport_in_pixels();
+            gl.viewport(
+                viewport.left_px,
+                viewport.from_bottom_px,
+                viewport.width_px,
+                viewport.height_px,
+            );
+            let clip = info.clip_rect_in_pixels();
+            gl.enable(glow::SCISSOR_TEST);
+            gl.scissor(
+                clip.left_px,
+                clip.from_bottom_px,
+                clip.width_px,
+                clip.height_px,
+            );
+            gl.enable(glow::BLEND);
+            gl.blend_func(glow::ONE, glow::ONE_MINUS_SRC_ALPHA);
+            let locs = &self
+                .ambient_programs
+                .as_ref()
+                .expect("checked above")
+                .grade_locs;
+            self.bind_quad(grade);
+            gl.active_texture(glow::TEXTURE0);
+            gl.bind_texture(glow::TEXTURE_2D, Some(texture));
+            gl.uniform_4_f32(locs.get("u_rect"), crop[0], crop[1], crop[2], crop[3]);
+            gl.uniform_1_i32(locs.get("u_source"), 0);
+            gl.uniform_2_f32(locs.get("u_filter"), ambient.filter.0, ambient.filter.1);
+            gl.uniform_1_f32(locs.get("u_blend"), ambient.alpha.clamp(0.0, 1.0));
+            self.set_mask(locs, grade, None, 1.0, 1.0);
+            gl.draw_arrays(glow::TRIANGLE_STRIP, 0, 4);
+            gl.disable_vertex_attrib_array(0);
+            if self.vao.is_some() {
+                gl.bind_vertex_array(None);
+            }
+        }
+    }
+}
+
+/// Glass's recipe: CSS `backdrop-filter` over what is drawn behind it, then
+/// a tint and inset white edges.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Frost {
+    /// The `blur()` radius in points, a Gaussian's standard deviation.
+    pub blur: f32,
+    pub contrast: f32,
+    pub brightness: f32,
+    pub saturate: f32,
+    /// Whether `saturate()` comes before `brightness()`, as the recipe's
+    /// CSS lists them; the clamp after each makes the order matter.
+    pub saturate_first: bool,
+    /// Laid over the filtered scene, premultiplied.
+    pub tint: [f32; 4],
+    /// Alpha of the inset white edges: the top highlight, the ring and the
+    /// bottom highlight, each a point wide.
+    pub edges: [f32; 3],
+}
+
+/// Whether glass can be drawn: the lyrics renderer and its glass shaders
+/// are built. Until a lyrics view has painted once, it cannot be; a renderer
+/// queued but not built yet asks for one more frame, so a still view does
+/// not keep its solid stand-in until the next input.
+pub fn frost_ready(ctx: &egui::Context) -> bool {
+    let shared: Option<Shared> = ctx.data(|data| data.get_temp(egui::Id::unique("lyrics-gpu")));
+    let Some(shared) = shared else {
+        return false;
+    };
+    let Ok(gpu) = shared.lock() else {
+        return false;
+    };
+    match &gpu.renderer {
+        Some(Some(renderer)) => renderer.frost.is_some(),
+        Some(None) => false,
+        None => {
+            ctx.request_repaint();
+            false
+        }
+    }
+}
+
+/// Glass over `rect`, cut to `radius`: the scene painted behind it so far,
+/// blurred and filtered by `look`. `under` is painted after the scene is
+/// taken and before the glass, so the glass's own shadow stays out of what
+/// it blurs, as in CSS.
+pub fn frost(
+    painter: &egui::Painter,
+    rect: Rect,
+    radius: f32,
+    look: Frost,
+    under: impl IntoIterator<Item = egui::Shape>,
+) {
+    let opacity = painter.opacity();
+    if opacity <= 0.01 {
+        return;
+    }
+    let capture = gpu(painter.ctx());
+    painter.add(egui::PaintCallback {
+        rect: rect.expand(look.blur * 3.0 + 4.0),
+        callback: Arc::new(egui_glow::CallbackFn::new(move |info, glow_painter| {
+            let mut gpu = capture.lock().expect("lyrics renderer");
+            if let Some(renderer) = gpu.renderer(glow_painter.gl()) {
+                renderer.frost_capture(glow_painter, &info, rect, look.blur);
+            }
+        })),
+    });
+    for shape in under {
+        painter.add(shape);
+    }
+    let draw = gpu(painter.ctx());
+    painter.add(egui::PaintCallback {
+        rect,
+        callback: Arc::new(egui_glow::CallbackFn::new(move |info, glow_painter| {
+            let mut gpu = draw.lock().expect("lyrics renderer");
+            if let Some(renderer) = gpu.renderer(glow_painter.gl()) {
+                renderer.frost_draw(glow_painter, &info, rect, radius, &look, opacity);
+            }
+        })),
+    });
+}
+
+/// The Canvas loop's frame `texture` over `rect`, cropped, blurred and
+/// graded as `ambient` says, over what is already painted there.
+pub fn canvas_ambient(
+    painter: &egui::Painter,
+    rect: Rect,
+    texture: egui::TextureId,
+    ambient: Ambient,
+) {
+    let gpu = gpu(painter.ctx());
+    let callback = egui_glow::CallbackFn::new(move |info, glow_painter| {
+        let Some(source) = glow_painter.texture(texture) else {
+            return;
+        };
+        let mut gpu = gpu.lock().expect("lyrics renderer");
+        if let Some(renderer) = gpu.renderer(glow_painter.gl()) {
+            renderer.draw_ambient(glow_painter, &info, source, ambient);
+        }
+    });
+    painter.add(egui::PaintCallback {
+        rect,
+        callback: Arc::new(callback),
+    });
 }
 
 /// One frame of the Kawarp background over `rect`.

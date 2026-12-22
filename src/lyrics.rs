@@ -20,6 +20,7 @@ mod amll;
 mod lrc_red;
 mod netease;
 mod remote;
+pub mod sources;
 mod spicy;
 mod ttml;
 mod unison;
@@ -31,8 +32,50 @@ pub use spicy::{attribution_title, parse_spicy_sdk_body};
 pub use unison::fetch_unison;
 
 const API: &str = "https://lrclib.net/api";
-/// Lyrics do not change; a cached answer is good for this long.
+/// Lyrics do not change; a cached answer is good for this long unless the
+/// listener chose otherwise (`keep_for`).
 const CACHE_LIFETIME: Duration = Duration::from_secs(30 * 24 * 60 * 60);
+/// How many days a saved answer is used before its sources are asked again:
+/// the lyrics settings' Keep lyrics for, 30 unless chosen. One per process,
+/// as the settings are.
+static KEEP_DAYS: std::sync::atomic::AtomicU32 =
+    std::sync::atomic::AtomicU32::new((CACHE_LIFETIME.as_secs() / (24 * 60 * 60)) as u32);
+/// Bumped when stored lyrics are cleared, so a lookup already running
+/// cannot write its answer back afterwards.
+static CACHE_GEN: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
+/// The cache generation a lookup should keep while it runs.
+/// Held while clearing and while a lookup checks the generation and writes,
+/// so a lookup that began before a clear can never write after it.
+static CACHE_WRITE: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+/// Saves `found` unless the cache was cleared since `generation` was read.
+pub fn store_if_current(path: &Path, found: &Option<Lyrics>, generation: u64) {
+    let _write = CACHE_WRITE
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    if CACHE_GEN.load(std::sync::atomic::Ordering::SeqCst) == generation {
+        write_cache(path, found);
+    }
+}
+
+tokio::task_local! {
+    /// The cache generation the lookup in this task was asked under.
+    static LOOKUP_GEN: u64;
+}
+
+/// Runs `lookup` under `generation`, so every provider it asks, even one
+/// started after a clear, saves nothing once that clear has happened.
+pub async fn bound_to_cache<T>(generation: u64, lookup: impl std::future::Future<Output = T>) -> T {
+    LOOKUP_GEN.scope(generation, lookup).await
+}
+
+/// The generation a write must still match: the running lookup's, or now's.
+pub fn cache_generation() -> u64 {
+    LOOKUP_GEN
+        .try_with(|generation| *generation)
+        .unwrap_or_else(|_| CACHE_GEN.load(std::sync::atomic::Ordering::SeqCst))
+}
 /// A cached "Spotify has none" is good for this long: it may be wrong, and
 /// costs a look at LRCLIB every time.
 const NONE_LIFETIME: Duration = Duration::from_secs(7 * 24 * 60 * 60);
@@ -452,13 +495,57 @@ pub async fn timed<E>(
     (result, load)
 }
 
+/// Uses saved answers for `days` before asking their sources again.
+pub fn keep_for(days: u32) {
+    KEEP_DAYS.store(days.max(1), std::sync::atomic::Ordering::Relaxed);
+}
+
+/// How long a saved answer is used: `days`, and a saved "none found" for
+/// at most its week.
+fn lifetimes(days: u32) -> (Duration, Duration) {
+    let found = Duration::from_secs(u64::from(days.max(1)) * 24 * 60 * 60);
+    (found, found.min(NONE_LIFETIME))
+}
+
+fn kept() -> (Duration, Duration) {
+    lifetimes(KEEP_DAYS.load(std::sync::atomic::Ordering::Relaxed))
+}
+
 /// The cached answer at `path`, while it is fresh.
 pub fn cached(path: &Path) -> Option<Option<Lyrics>> {
     let answer = read_cache(&path.to_path_buf())?;
-    if answer.is_none() && older_than(path, NONE_LIFETIME) {
+    if answer.is_none() && older_than(path, kept().1) {
         return None;
     }
     Some(answer)
+}
+
+/// Deletes every saved answer in `cache_dir`, returning how many. Files
+/// the cache did not write are left alone.
+pub fn clear(cache_dir: &Path) -> Result<usize, String> {
+    let _write = CACHE_WRITE
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    // Before looking for the folder: a first lookup may not have made it yet.
+    CACHE_GEN.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+    let entries = match std::fs::read_dir(cache_dir) {
+        Ok(entries) => entries,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(0),
+        Err(error) => return Err(error.to_string()),
+    };
+    let mut removed = 0;
+    for entry in entries.flatten() {
+        let path = entry.path();
+        if entry.file_type().is_ok_and(|kind| kind.is_file())
+            && path
+                .extension()
+                .is_some_and(|extension| extension == "json")
+        {
+            std::fs::remove_file(&path).map_err(|error| error.to_string())?;
+            removed += 1;
+        }
+    }
+    Ok(removed)
 }
 
 /// Whether the file at `path` was written over `age` ago.
@@ -563,9 +650,10 @@ async fn fetch_from(
     query: &Query,
 ) -> Result<Option<Lyrics>> {
     let cache_path = cache_dir.join(format!("{}.json", cache_key(query)));
-    if let Some(cached) = read_cache(&cache_path) {
+    if let Some(cached) = cached(&cache_path) {
         return Ok(cached);
     }
+    let generation = cache_generation();
     let result = tokio::time::timeout(LOOKUP_TIMEOUT, lookup(http, api, query))
         .await
         .context("lyrics service did not respond in time")
@@ -574,7 +662,7 @@ async fn fetch_from(
         Ok(found) => found,
         Err(error) => return previously_found(&cache_path).map(Some).ok_or(error),
     };
-    write_cache(&cache_path, &found);
+    store_if_current(&cache_path, &found, generation);
     Ok(found)
 }
 
@@ -1157,8 +1245,9 @@ pub(crate) fn cache_key(query: &Query) -> String {
 }
 
 fn read_cache(path: &PathBuf) -> Option<Option<Lyrics>> {
+    let lifetime = kept().0;
     let modified = std::fs::metadata(path).ok()?.modified().ok()?;
-    if modified.elapsed().unwrap_or(CACHE_LIFETIME) >= CACHE_LIFETIME {
+    if modified.elapsed().unwrap_or(lifetime) >= lifetime {
         return None;
     }
     let cached = read_cache_contents(path)?;
@@ -1371,6 +1460,59 @@ mod tests {
             );
         }
         std::fs::remove_dir_all(root).unwrap();
+    }
+
+    /// Keep lyrics for: the chosen days for found answers, at most a week
+    /// for a "none found", and never less than a day. Thirty days is the
+    /// old fixed lifetime.
+    #[test]
+    fn kept_lyrics_last_the_chosen_days() {
+        let day = Duration::from_secs(24 * 60 * 60);
+        assert_eq!(lifetimes(30), (CACHE_LIFETIME, NONE_LIFETIME));
+        assert_eq!(
+            KEEP_DAYS.load(std::sync::atomic::Ordering::Relaxed),
+            30,
+            "the default"
+        );
+        assert_eq!(lifetimes(3), (3 * day, 3 * day));
+        assert_eq!(lifetimes(90), (90 * day, NONE_LIFETIME));
+        assert_eq!(lifetimes(0), (day, day));
+    }
+
+    /// Clear stored lyrics removes every saved answer, misses included,
+    /// and nothing the cache did not write.
+    #[test]
+    fn clearing_removes_every_saved_answer_only() {
+        let root =
+            std::env::temp_dir().join(format!("spotifast-lyrics-clear-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        assert_eq!(clear(&root), Ok(0), "nothing saved yet");
+        store(
+            &root.join("lrclib-a.json"),
+            &from_text("[00:01.00] A test line"),
+        );
+        store(&root.join("amll-b.json"), &None);
+        std::fs::write(root.join("notes.txt"), "kept").unwrap();
+        assert_eq!(clear(&root), Ok(2));
+        assert!(!root.join("lrclib-a.json").exists());
+        assert!(root.join("notes.txt").exists());
+        std::fs::remove_dir_all(root).unwrap();
+    }
+
+    /// A provider asked after a clear, by a lookup that began before it,
+    /// saves nothing.
+    #[tokio::test]
+    async fn a_lookup_older_than_a_clear_saves_nothing() {
+        let root =
+            std::env::temp_dir().join(format!("spotifast-lyrics-cleared-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        let path = root.join("late.json");
+        bound_to_cache(cache_generation(), async {
+            clear(&root).unwrap();
+            store_if_current(&path, &None, cache_generation());
+        })
+        .await;
+        assert!(!path.exists());
     }
 
     #[test]

@@ -1937,7 +1937,9 @@ pub fn apply_flags(app: &mut App, page: Option<&str>, show: Option<&str>) {
             | "lyrics-settings-motion"
             | "lyrics-settings-background"
             | "lyrics-settings-content"
-            | "lyrics-settings-timing" => {
+            | "lyrics-settings-sources"
+            | "lyrics-settings-timing"
+            | "lyrics-settings-advanced" => {
                 crate::ui::lyrics::demo_open_settings(
                     surface.strip_prefix("lyrics-settings-").unwrap_or("look"),
                 );
@@ -2166,6 +2168,8 @@ pub fn apply_flags(app: &mut App, page: Option<&str>, show: Option<&str>) {
             | "lyrics-now-playing-open"
             | "lyrics-now-playing-narrow"
             | "lyrics-now-playing-open-narrow"
+            | "lyrics-now-playing-expanded"
+            | "lyrics-now-playing-expanded-narrow"
             | "lyrics-credits"
             | "lyrics-next-up-peek" => {
                 app.lyrics_uri = app.now_playing().map(|now| now.uri);
@@ -2206,16 +2210,20 @@ pub fn apply_flags(app: &mut App, page: Option<&str>, show: Option<&str>) {
                 if let Some(remote) = &mut app.remote {
                     remote.state.progress_ms = Some(80_400);
                 }
-                // The four shots: the Now Playing panel with its lyrics card
-                // (`lyrics-now-playing*`), and the Lyrics view with Now Playing
-                // beside it (`*-open*`), each normal and narrow.
+                // The six shots: the Now Playing panel with its lyrics card
+                // (`lyrics-now-playing*`), that card expanded over the panel
+                // (`*-expanded*`), and the Lyrics view with Now Playing beside
+                // it (`*-open*`), each normal and narrow.
                 if matches!(
                     surface,
                     "lyrics-now-playing"
                         | "lyrics-now-playing-open"
                         | "lyrics-now-playing-narrow"
                         | "lyrics-now-playing-open-narrow"
+                        | "lyrics-now-playing-expanded"
+                        | "lyrics-now-playing-expanded-narrow"
                 ) {
+                    app.now_playing_lyrics_expanded = surface.contains("expanded");
                     app.settings.lyrics_width = if surface.contains("narrow") {
                         280.0
                     } else {
@@ -5323,6 +5331,148 @@ mod tests {
         app.backend.shutdown();
     }
 
+    /// The Sources page lists every source in order with its switch and
+    /// moves; moving one up saves the new order and switching one off
+    /// saves that.
+    #[cfg(feature = "demo")]
+    #[test]
+    fn the_sources_page_orders_and_switches_sources() {
+        use egui::accesskit::{Action as AccessibleAction, Role};
+        let (ctx, mut app) = accessible_app("lyrics-settings-sources");
+        crate::ui::lyrics::open_settings_window_on(&ctx, "sources");
+        accessible_frame(&ctx, &mut app, vec![]);
+        let tree = accessible_frame(&ctx, &mut app, vec![]);
+        for name in [
+            "AMLL TTML DB",
+            "Unison",
+            "lrc.red",
+            "NetEase Cloud Music",
+            "Spotify",
+            "LRCLIB",
+        ] {
+            accessible_node(&tree, name, Role::Switch);
+        }
+        let up = tree
+            .nodes
+            .iter()
+            .filter(|(_, node)| node.label() == Some("Move up") && node.role() == Role::Button)
+            .max_by(|(_, a), (_, b)| {
+                let y = |node: &egui::accesskit::Node| node.bounds().map_or(0.0, |rect| rect.y0);
+                y(a).total_cmp(&y(b))
+            })
+            .map(|(id, _)| *id)
+            .expect("LRCLIB's move up, the lowest");
+        accessible_frame(
+            &ctx,
+            &mut app,
+            vec![accessible_action(up, AccessibleAction::Click, None)],
+        );
+        assert_eq!(
+            app.settings.lyrics_source_order,
+            ["amll", "unison", "lrc_red", "netease", "lrclib", "spotify"]
+        );
+        let tree = accessible_frame(&ctx, &mut app, vec![]);
+        let netease = accessible_node(&tree, "NetEase Cloud Music", Role::Switch);
+        accessible_frame(
+            &ctx,
+            &mut app,
+            vec![accessible_action(netease, AccessibleAction::Click, None)],
+        );
+        assert_eq!(app.settings.lyrics_sources_off, ["netease"]);
+        app.backend.shutdown();
+    }
+
+    /// The lyrics settings' Advanced page, Spicy's: the cache tools and
+    /// Copy debug info, which puts the report on the clipboard.
+    #[cfg(feature = "demo")]
+    #[test]
+    fn the_lyrics_advanced_page_offers_spicys_cache_tools() {
+        use egui::accesskit::{Action as AccessibleAction, Role};
+        let (ctx, mut app) = accessible_app("lyrics-settings-advanced");
+        crate::ui::lyrics::open_settings_window_on(&ctx, "advanced");
+        accessible_frame(&ctx, &mut app, vec![]);
+        // Row titles are painted text, not named nodes.
+        let painted = view_frame_sized(
+            &ctx,
+            &mut app,
+            vec![],
+            App::frame_ui,
+            egui::vec2(1280.0, 800.0),
+        );
+        for label in [
+            "Keep lyrics for",
+            "Clear this song's cache",
+            "Reset this song's lyrics",
+            "Clear stored lyrics",
+            "Copy debug info",
+        ] {
+            assert!(
+                painted.iter().any(|(text, _)| text == label),
+                "missing {label}: {painted:?}"
+            );
+        }
+        let tree = accessible_frame(&ctx, &mut app, vec![]);
+        let copy = accessible_node(&tree, "Copy", Role::Button);
+        app.toasts.clear();
+        accessible_frame(
+            &ctx,
+            &mut app,
+            vec![accessible_action(copy, AccessibleAction::Click, None)],
+        );
+        assert!(
+            app.toasts.iter().any(|toast| toast.message == "Copied"),
+            "{:?}",
+            app.toasts
+                .iter()
+                .map(|toast| &toast.message)
+                .collect::<Vec<_>>()
+        );
+        app.backend.shutdown();
+    }
+
+    /// Background > Performance offers Spicy's Limit Frame Rate, off by
+    /// default, and its switch turns the cap on.
+    #[test]
+    fn lyrics_settings_offer_the_frame_rate_limit() {
+        use egui::accesskit::{Action as AccessibleAction, Role};
+        let (ctx, mut app) = accessible_app("lyrics-settings-fps-cap");
+        crate::ui::lyrics::open_settings_window_on(&ctx, "background");
+        accessible_frame_height(&ctx, &mut app, vec![], 3000.0);
+        let tree = accessible_frame_height(&ctx, &mut app, vec![], 3000.0);
+        let limit = accessible_node(&tree, "Limit frame rate", Role::Switch);
+        assert!(!app.settings.lyrics_fps_cap_enabled);
+        accessible_frame_height(
+            &ctx,
+            &mut app,
+            vec![accessible_action(limit, AccessibleAction::Click, None)],
+            3000.0,
+        );
+        assert!(app.settings.lyrics_fps_cap_enabled);
+        assert_eq!(app.settings.lyrics_fps_cap, 60);
+        app.backend.shutdown();
+    }
+
+    /// Background > Performance offers Pause with the Music, on by default,
+    /// and its switch turns it off.
+    #[test]
+    fn lyrics_settings_offer_pause_with_the_music() {
+        use egui::accesskit::{Action as AccessibleAction, Role};
+        let (ctx, mut app) = accessible_app("lyrics-settings-pause-with-music");
+        crate::ui::lyrics::open_settings_window_on(&ctx, "background");
+        accessible_frame_height(&ctx, &mut app, vec![], 3000.0);
+        let tree = accessible_frame_height(&ctx, &mut app, vec![], 3000.0);
+        let pause = accessible_node(&tree, "Pause with the music", Role::Switch);
+        assert!(app.settings.lyrics_pause_with_music);
+        accessible_frame_height(
+            &ctx,
+            &mut app,
+            vec![accessible_action(pause, AccessibleAction::Click, None)],
+            3000.0,
+        );
+        assert!(!app.settings.lyrics_pause_with_music);
+        app.backend.shutdown();
+    }
+
     #[test]
     fn settings_search_filters_rows_clearing_and_empty_state() {
         use egui::accesskit::{Action as AccessibleAction, Role};
@@ -6391,6 +6541,27 @@ mod tests {
         let lines = crate::ui::lyrics::drawn(ctx);
         ctx.data_mut(|d| d.remove::<Vec<(String, egui::Rect)>>(egui::Id::unique("lyrics-drawn")));
         lines
+    }
+
+    /// The lyrics hover boxes a frame painted: Spicy's translucent white
+    /// rows, at most a tenth of white and shorter than the lyrics card.
+    #[cfg(feature = "demo")]
+    fn lyric_hover_boxes(output: &egui::FullOutput) -> Vec<egui::Rect> {
+        output
+            .shapes
+            .iter()
+            .filter_map(|clipped| {
+                let egui::epaint::Shape::Rect(shape) = &clipped.shape else {
+                    return None;
+                };
+                let alpha = shape.fill.a();
+                (alpha > 0
+                    && alpha <= 26
+                    && shape.fill == egui::Color32::from_white_alpha(alpha)
+                    && shape.rect.height() < 100.0)
+                    .then_some(shape.rect)
+            })
+            .collect()
     }
 
     /// Where a line of lyrics was drawn, in a frame of full screen lyrics.
@@ -10455,17 +10626,26 @@ mod tests {
     /// A Now Playing app at the demo's 1:20, the panel open, settled.
     #[cfg(feature = "demo")]
     fn lyrics_panel_app(name: &str) -> (egui::Context, App, egui::Vec2) {
+        lyrics_panel_app_sized(name, 360.0, egui::vec2(1100.0, 900.0))
+    }
+
+    /// [`lyrics_panel_app`] with the panel `width` wide in a window of `size`.
+    #[cfg(feature = "demo")]
+    fn lyrics_panel_app_sized(
+        name: &str,
+        width: f32,
+        size: egui::Vec2,
+    ) -> (egui::Context, App, egui::Vec2) {
         let (ctx, mut app) = accessible_app(name);
         app.backend.set_offline(true);
         app.show_now_playing_panel = true;
-        app.settings.lyrics_width = 360.0;
+        app.settings.lyrics_width = width;
         app.lyrics = Loadable::Loaded(Some(std::sync::Arc::new(word_sample_lyrics())));
         app.local.position_ms = 80_400;
         app.local.position_at = None;
         if let Some(remote) = &mut app.remote {
             remote.state.progress_ms = Some(80_400);
         }
-        let size = egui::vec2(1100.0, 900.0);
         for _ in 0..60 {
             view_frame_sized(&ctx, &mut app, Vec::new(), App::frame_ui, size);
         }
@@ -10829,7 +11009,7 @@ mod tests {
 
     #[cfg(feature = "demo")]
     #[test]
-    fn the_lyrics_hover_box_glides_and_fades_only_on_timed_lyrics() {
+    fn the_lyrics_hover_boxes_cover_their_rows_and_fade_only_on_timed_lyrics() {
         let (ctx, mut app, size) = lyrics_panel_app("lyrics-hover-box");
         if let Some(remote) = &mut app.remote {
             remote.state.is_playing = false;
@@ -10858,69 +11038,101 @@ mod tests {
             // No renderer applies the frame's texture changes here.
             output.textures_delta.clear();
             let lines = lyric_lines(&ctx);
-            let line_center = |text: &str| {
+            let line = |text: &str| {
                 lines
                     .iter()
                     .find(|(line, _)| line == text)
                     .unwrap_or_else(|| panic!("missing visible lyric: {text}"))
                     .1
-                    .center()
             };
-            let first = line_center("First lyric");
-            let second = line_center("Second lyric");
-            let hover = output.shapes.iter().find_map(|clipped| {
-                let egui::epaint::Shape::Rect(shape) = &clipped.shape else {
-                    return None;
-                };
-                // The card is also translucent white, but it is taller
-                // than a lyric row. The box stays inside the lyrics clip,
-                // and is at most Spicy's tenth of white.
-                let alpha = shape.fill.a();
-                (alpha > 0
-                    && alpha <= 26
-                    && shape.fill == egui::Color32::from_white_alpha(alpha)
-                    && shape.rect.height() < 100.0
-                    && clipped.clip_rect.contains(first)
-                    && clipped.clip_rect.contains(second)
-                    && (first.y - 2.0..=second.y + 2.0).contains(&shape.rect.center().y))
-                .then_some((shape.rect, alpha))
-            });
-            (first, second, hover)
+            let first = line("First lyric");
+            let second = line("Second lyric");
+            let boxes: Vec<(egui::Rect, u8)> = output
+                .shapes
+                .iter()
+                .filter_map(|clipped| {
+                    let egui::epaint::Shape::Rect(shape) = &clipped.shape else {
+                        return None;
+                    };
+                    // The card is also translucent white, but it is taller
+                    // than a lyric row. A box stays inside the lyrics clip,
+                    // and is at most Spicy's tenth of white.
+                    let alpha = shape.fill.a();
+                    (alpha > 0
+                        && alpha <= 26
+                        && shape.fill == egui::Color32::from_white_alpha(alpha)
+                        && shape.rect.height() < 100.0
+                        && clipped.clip_rect.contains(first.center())
+                        && clipped.clip_rect.contains(second.center())
+                        && (first.top() - 4.0..=second.bottom() + 4.0)
+                            .contains(&shape.rect.center().y))
+                    .then_some((shape.rect, alpha))
+                })
+                .collect();
+            (first, second, boxes)
+        };
+        let around = |boxes: &[(egui::Rect, u8)], line: egui::Rect| {
+            boxes
+                .iter()
+                .find(|(rect, _)| (rect.center().y - line.center().y).abs() < 2.0)
+                .copied()
         };
 
         let (first, second, idle) = step(&mut app, vec![]);
-        assert!(idle.is_none());
-        step(&mut app, vec![egui::Event::PointerMoved(first)]);
-        for _ in 0..15 {
+        assert!(idle.is_empty(), "{idle:?}");
+        step(&mut app, vec![egui::Event::PointerMoved(first.center())]);
+        // Up from the first hovered frame.
+        let (_, _, shown) = step(&mut app, vec![]);
+        assert!(around(&shown, first).is_some(), "{shown:?}");
+        for _ in 0..30 {
             step(&mut app, vec![]);
         }
-        let (initial, full_alpha) = step(&mut app, vec![]).2.expect("first line is highlighted");
-        assert!(initial.contains(first));
-        assert!(!initial.contains(second));
+        let (_, _, boxes) = step(&mut app, vec![]);
+        assert_eq!(boxes.len(), 1, "{boxes:?}");
+        let (initial, full_alpha) = boxes[0];
+        assert!(initial.contains(first.center()));
+        assert!(!initial.contains(second.center()));
+        // Spicy's box covers the line's row, not just its words.
+        assert!(
+            initial.left() < first.left() && initial.width() > first.width() * 1.5,
+            "{initial:?} for {first:?}"
+        );
+        assert!(
+            initial.height() > first.height(),
+            "{initial:?} for {first:?}"
+        );
 
-        let (moving, _) = step(&mut app, vec![egui::Event::PointerMoved(second)])
-            .2
-            .expect("the box remains visible between lines");
-        assert!(initial.center().y < moving.center().y && moving.center().y < second.y);
-        for _ in 0..24 {
+        // Moving down fades the first box out in place and the second in at
+        // its own line; nothing glides between them.
+        let (_, _, both) = step(&mut app, vec![egui::Event::PointerMoved(second.center())]);
+        let (_, _, both2) = step(&mut app, vec![]);
+        for boxes in [&both, &both2] {
+            let (leaving, _) = around(boxes, first).expect("the first box fades in place");
+            assert!((leaving.center() - initial.center()).length() < 1.0);
+        }
+        // The new box starts from nothing, as a CSS transition does, and is
+        // up by the next frame.
+        assert!(around(&both2, second).is_some(), "{both2:?}");
+        for _ in 0..30 {
             step(&mut app, vec![]);
         }
-        let (landed, _) = step(&mut app, vec![])
-            .2
-            .expect("second line is highlighted");
-        assert!(landed.contains(second));
-        assert!(!landed.contains(first));
+        let (_, _, boxes) = step(&mut app, vec![]);
+        assert_eq!(boxes.len(), 1, "{boxes:?}");
+        let (landed, _) = boxes[0];
+        assert!(landed.contains(second.center()));
+        assert!(!landed.contains(first.center()));
 
         step(&mut app, vec![egui::Event::PointerGone]);
-        let (fading, faded_alpha) = step(&mut app, vec![]).2.expect("the box fades in place");
+        let (_, _, boxes) = step(&mut app, vec![]);
+        let (fading, faded_alpha) = around(&boxes, second).expect("the box fades in place");
         // In place, shrinking back toward Spicy's 90% as it goes.
         assert!((fading.center() - landed.center()).length() < 0.01);
-        assert!(fading.width() <= landed.width() + 0.01);
+        assert!(fading.width() < landed.width());
         assert!(faded_alpha < full_alpha);
-        for _ in 0..15 {
+        for _ in 0..30 {
             step(&mut app, vec![]);
         }
-        assert!(step(&mut app, vec![]).2.is_none());
+        assert!(step(&mut app, vec![]).2.is_empty());
 
         lyrics.synced = false;
         app.lyrics = Loadable::Loaded(Some(std::sync::Arc::new(lyrics)));
@@ -10929,15 +11141,486 @@ mod tests {
             remote.state.progress_ms = Some(0);
         }
         let (first, _, _) = step(&mut app, vec![]);
-        step(&mut app, vec![egui::Event::PointerMoved(first)]);
+        step(&mut app, vec![egui::Event::PointerMoved(first.center())]);
         for _ in 0..15 {
             step(&mut app, vec![]);
         }
         assert!(
-            step(&mut app, vec![]).2.is_none(),
+            step(&mut app, vec![]).2.is_empty(),
             "static lyrics do not highlight"
         );
         app.backend.shutdown();
+    }
+
+    /// A box still fading on the last song's third line must not reach into
+    /// a shorter song's lines once the lyrics change.
+    #[cfg(feature = "demo")]
+    #[test]
+    fn a_hover_box_does_not_follow_into_shorter_lyrics() {
+        let (ctx, mut app, size) = lyrics_panel_app("lyrics-hover-box");
+        if let Some(remote) = &mut app.remote {
+            remote.state.is_playing = false;
+        }
+        let song = |texts: &[&str]| crate::lyrics::Lyrics {
+            lines: texts
+                .iter()
+                .enumerate()
+                .map(|(i, text)| crate::lyrics::Line::new(Some(80_000 + 2_000 * i as u32), *text))
+                .collect(),
+            synced: true,
+            ..Default::default()
+        };
+        app.lyrics = Loadable::Loaded(Some(std::sync::Arc::new(song(&[
+            "Long one",
+            "Long two",
+            "Long three",
+        ]))));
+        let mut time = ctx.input(|input| input.time);
+        let mut step = |app: &mut App, events| {
+            time += 1.0 / 60.0;
+            let mut output = ctx.run_ui(
+                egui::RawInput {
+                    time: Some(time),
+                    screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, size)),
+                    events,
+                    ..Default::default()
+                },
+                |ui| app.frame_ui(ui),
+            );
+            output.textures_delta.clear();
+            (lyric_lines(&ctx), lyric_hover_boxes(&output))
+        };
+        let (lines, _) = step(&mut app, vec![]);
+        let third = lines
+            .iter()
+            .find(|(text, _)| text == "Long three")
+            .expect("the third line is drawn")
+            .1;
+        step(&mut app, vec![egui::Event::PointerMoved(third.center())]);
+        for _ in 0..20 {
+            step(&mut app, vec![]);
+        }
+        // Mid-fade, the song changes to one with a single line.
+        step(&mut app, vec![egui::Event::PointerGone]);
+        app.lyrics = Loadable::Loaded(Some(std::sync::Arc::new(song(&["Short one"]))));
+        let mut drawn = false;
+        for _ in 0..20 {
+            let (lines, boxes) = step(&mut app, vec![]);
+            if let Some((_, short)) = lines.iter().find(|(text, _)| text == "Short one") {
+                drawn = true;
+                // The old song's fading box is dropped, not moved onto the
+                // new song's line.
+                assert!(
+                    !boxes.iter().any(|rect| rect.contains(short.center())),
+                    "{boxes:?} over {short:?}"
+                );
+            }
+        }
+        assert!(drawn, "the new song's line is drawn");
+        app.backend.shutdown();
+    }
+
+    /// A pointer sweeping across several lines leaves every one it crossed
+    /// to fade out on its own, as each Spicy line's CSS transition does.
+    #[cfg(feature = "demo")]
+    #[test]
+    fn every_line_a_sweep_crosses_fades_its_own_box() {
+        let (ctx, mut app, size) = lyrics_panel_app("lyrics-hover-box");
+        if let Some(remote) = &mut app.remote {
+            remote.state.is_playing = false;
+        }
+        app.lyrics = Loadable::Loaded(Some(std::sync::Arc::new(crate::lyrics::Lyrics {
+            lines: ["Sweep one", "Sweep two", "Sweep three"]
+                .iter()
+                .enumerate()
+                .map(|(i, text)| crate::lyrics::Line::new(Some(80_000 + 2_000 * i as u32), *text))
+                .collect(),
+            synced: true,
+            ..Default::default()
+        })));
+        let mut time = ctx.input(|input| input.time);
+        let mut step = |app: &mut App, events| {
+            time += 1.0 / 60.0;
+            let mut output = ctx.run_ui(
+                egui::RawInput {
+                    time: Some(time),
+                    screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, size)),
+                    events,
+                    ..Default::default()
+                },
+                |ui| app.frame_ui(ui),
+            );
+            output.textures_delta.clear();
+            (lyric_lines(&ctx), lyric_hover_boxes(&output))
+        };
+        let (lines, _) = step(&mut app, vec![]);
+        let line = |text: &str| {
+            lines
+                .iter()
+                .find(|(line, _)| line == text)
+                .unwrap_or_else(|| panic!("missing visible lyric: {text}"))
+                .1
+        };
+        let (one, two, three) = (line("Sweep one"), line("Sweep two"), line("Sweep three"));
+        let around = |boxes: &[egui::Rect], line: egui::Rect| {
+            boxes
+                .iter()
+                .any(|rect| (rect.center().y - line.center().y).abs() < 2.0)
+        };
+        step(&mut app, vec![egui::Event::PointerMoved(one.center())]);
+        for _ in 0..30 {
+            step(&mut app, vec![]);
+        }
+        step(&mut app, vec![egui::Event::PointerMoved(two.center())]);
+        for _ in 0..3 {
+            step(&mut app, vec![]);
+        }
+        let (_, boxes) = step(&mut app, vec![egui::Event::PointerMoved(three.center())]);
+        assert!(around(&boxes, one), "the first line still fades: {boxes:?}");
+        assert!(
+            around(&boxes, two),
+            "the second line still fades: {boxes:?}"
+        );
+        for _ in 0..30 {
+            step(&mut app, vec![]);
+        }
+        let (_, boxes) = step(&mut app, vec![]);
+        assert!(!around(&boxes, one) && !around(&boxes, two), "{boxes:?}");
+        assert!(around(&boxes, three), "{boxes:?}");
+        app.backend.shutdown();
+    }
+
+    /// A frame of the window at `size`: the screen reader's buttons by
+    /// label, and the text drawn, lyrics included.
+    #[cfg(feature = "demo")]
+    #[allow(clippy::type_complexity)]
+    fn card_frame(
+        ctx: &egui::Context,
+        app: &mut App,
+        events: Vec<egui::Event>,
+        size: egui::Vec2,
+    ) -> (Vec<(String, egui::Rect)>, Vec<(String, egui::Rect)>) {
+        let mut output = ctx.run_ui(
+            egui::RawInput {
+                screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, size)),
+                events,
+                ..Default::default()
+            },
+            |ui| app.frame_ui(ui),
+        );
+        output.textures_delta.clear();
+        let tree = output
+            .platform_output
+            .accesskit_update
+            .expect("screen-reader tree");
+        let buttons = tree
+            .nodes
+            .iter()
+            .filter(|(_, node)| node.role() == egui::accesskit::Role::Button)
+            .filter_map(|(_, node)| {
+                let label = node.label()?.to_owned();
+                let b = node.bounds()?;
+                Some((
+                    label,
+                    egui::Rect::from_min_max(
+                        egui::pos2(b.x0 as f32, b.y0 as f32),
+                        egui::pos2(b.x1 as f32, b.y1 as f32),
+                    ),
+                ))
+            })
+            .collect();
+        fn walk(shape: &egui::epaint::Shape, text: &mut Vec<(String, egui::Rect)>) {
+            match shape {
+                egui::epaint::Shape::Text(shape) => text.push((
+                    shape.galley.job.text.clone(),
+                    shape.galley.rect.translate(shape.pos.to_vec2()),
+                )),
+                egui::epaint::Shape::Vec(shapes) => {
+                    shapes.iter().for_each(|shape| walk(shape, text));
+                }
+                _ => {}
+            }
+        }
+        let mut text = Vec::new();
+        for shape in &output.shapes {
+            walk(&shape.shape, &mut text);
+        }
+        let clip = egui::Rect::from_min_size(egui::Pos2::ZERO, size);
+        text.extend(
+            lyric_lines(ctx)
+                .into_iter()
+                .filter(|(_, rect)| rect.intersects(clip)),
+        );
+        (buttons, text)
+    }
+
+    #[cfg(feature = "demo")]
+    fn find<'a>(
+        items: &'a [(String, egui::Rect)],
+        label: &str,
+        left_of: f32,
+    ) -> Option<&'a egui::Rect> {
+        items
+            .iter()
+            .find(|(t, r)| t == label && r.left() > left_of)
+            .map(|(_, r)| r)
+    }
+
+    /// Expand lyrics grows the Now Playing card over the whole panel: the
+    /// header, the song and Next up give way, the controls glide to a
+    /// centred row at the top and the words grow to Spicy's expanded size.
+    /// Collapse brings the panel back as it was.
+    #[cfg(feature = "demo")]
+    #[test]
+    fn expand_lyrics_takes_over_the_now_playing_panel() {
+        let (ctx, mut app, _) = lyrics_panel_app("lyrics-card-expand");
+        let size = egui::vec2(1280.0, 900.0);
+        let sung = "But the night is wide and the road is long";
+        let settle = |app: &mut App| {
+            let mut frame = card_frame(&ctx, app, Vec::new(), size);
+            for _ in 0..40 {
+                frame = card_frame(&ctx, app, Vec::new(), size);
+            }
+            frame
+        };
+        let (buttons, drawn) = settle(&mut app);
+        let docked = *find(&buttons, "Expand lyrics", 800.0).expect("the card offers Expand");
+        let before =
+            ["Rosewood", "Lyrics", "Next up"].map(|text| find(&drawn, text, 800.0).copied());
+        let compact_line = *find(&drawn, sung, 800.0).expect("the sung line shows");
+        assert!(find(&drawn, "Rosewood", 800.0).is_some(), "{drawn:?}");
+
+        let press = |app: &mut App, at: egui::Rect| {
+            card_frame(
+                &ctx,
+                app,
+                vec![egui::Event::PointerMoved(at.center())],
+                size,
+            );
+            card_frame(
+                &ctx,
+                app,
+                pointer_click(at.center(), egui::PointerButton::Primary),
+                size,
+            );
+        };
+        press(&mut app, docked);
+        assert!(app.now_playing_lyrics_expanded, "{:?}", app.actions);
+        // The controls follow the morph frame by frame, never jumping or
+        // trailing behind it.
+        let mut tops = Vec::new();
+        for _ in 0..40 {
+            let (buttons, _) = card_frame(&ctx, &mut app, Vec::new(), size);
+            tops.push(
+                find(&buttons, "Collapse lyrics", 800.0)
+                    .expect("the control stays reachable while it moves")
+                    .top(),
+            );
+        }
+        assert!(
+            tops.windows(2).all(|pair| pair[1] <= pair[0]),
+            "the controls rise steadily: {tops:?}"
+        );
+        assert!(tops[5] < docked.top() && tops[5] > tops[39], "{tops:?}");
+        assert!(
+            (tops[25] - tops[39]).abs() < 1.0,
+            "settled within 450 ms: {tops:?}"
+        );
+
+        let (buttons, drawn) = settle(&mut app);
+        let centred = *find(&buttons, "Collapse lyrics", 800.0).expect("collapse shows");
+        let panel_centre = size.x - app.settings.lyrics_width / 2.0;
+        assert!(
+            (centred.center().x - panel_centre).abs() < 4.0,
+            "the controls centre over the panel: {centred:?}"
+        );
+        assert!(centred.top() <= 80.0, "at the panel's top: {centred:?}");
+        for gone in ["Rosewood", "Lyrics", "Next up"] {
+            assert!(
+                find(&drawn, gone, 800.0).is_none(),
+                "{gone} gives way: {drawn:?}"
+            );
+        }
+        let line = *find(&drawn, sung, 800.0).expect("the sung line shows expanded");
+        assert!(line.left() > size.x - app.settings.lyrics_width, "{line:?}");
+        assert!(line.right() <= size.x, "{line:?}");
+        assert!(
+            line.top() > centred.bottom(),
+            "under the controls: {line:?}"
+        );
+        assert!(
+            line.height() > compact_line.height(),
+            "the words grow: {compact_line:?} to {line:?}"
+        );
+
+        press(&mut app, centred);
+        assert!(!app.now_playing_lyrics_expanded);
+        let (buttons, drawn) = settle(&mut app);
+        let back = *find(&buttons, "Expand lyrics", 800.0).expect("expand is back");
+        assert!(
+            (back.center() - docked.center()).length() < 1.0,
+            "{back:?} back at {docked:?}; before {before:?}; after {:?}",
+            ["Rosewood", "Lyrics", "Next up"].map(|text| find(&drawn, text, 800.0).copied())
+        );
+        for text in ["Rosewood", "Lyrics"] {
+            assert!(find(&drawn, text, 800.0).is_some(), "{text}: {drawn:?}");
+        }
+        app.backend.shutdown();
+    }
+
+    /// With less motion asked for, the card expands and collapses at once.
+    #[cfg(feature = "demo")]
+    #[test]
+    fn expand_lyrics_is_instant_with_reduced_motion() {
+        let (ctx, mut app, _) = lyrics_panel_app("lyrics-card-expand-reduced");
+        app.motion.set(true);
+        let size = egui::vec2(1280.0, 900.0);
+        for _ in 0..3 {
+            card_frame(&ctx, &mut app, Vec::new(), size);
+        }
+        app.apply(Action::ToggleNowPlayingLyricsExpanded, &ctx);
+        card_frame(&ctx, &mut app, Vec::new(), size);
+        let (buttons, drawn) = card_frame(&ctx, &mut app, Vec::new(), size);
+        assert!(find(&drawn, "Rosewood", 800.0).is_none(), "{drawn:?}");
+        let centred = *find(&buttons, "Collapse lyrics", 800.0).expect("collapse shows");
+        assert!(centred.top() <= 80.0, "{centred:?}");
+        app.apply(Action::ToggleNowPlayingLyricsExpanded, &ctx);
+        card_frame(&ctx, &mut app, Vec::new(), size);
+        let (_, drawn) = card_frame(&ctx, &mut app, Vec::new(), size);
+        assert!(find(&drawn, "Rosewood", 800.0).is_some(), "{drawn:?}");
+        app.backend.shutdown();
+    }
+
+    /// Reversing Expand Lyrics mid-morph keeps the controls where they are,
+    /// instead of jumping to the mirrored ease.
+    #[cfg(feature = "demo")]
+    #[test]
+    fn reversing_expand_lyrics_keeps_the_controls_in_place() {
+        let (ctx, mut app, _) = lyrics_panel_app("lyrics-card-expand-reverse");
+        let size = egui::vec2(1280.0, 900.0);
+        for _ in 0..40 {
+            card_frame(&ctx, &mut app, Vec::new(), size);
+        }
+        let (buttons, _) = card_frame(&ctx, &mut app, Vec::new(), size);
+        let docked = find(&buttons, "Expand lyrics", 800.0)
+            .expect("the card offers Expand")
+            .top();
+        app.apply(Action::ToggleNowPlayingLyricsExpanded, &ctx);
+        let mut last_top = None;
+        for _ in 0..8 {
+            let (buttons, _) = card_frame(&ctx, &mut app, Vec::new(), size);
+            last_top = find(&buttons, "Collapse lyrics", 800.0).map(|rect| rect.top());
+        }
+        let before = last_top.expect("collapse shows while expanding");
+        app.apply(Action::ToggleNowPlayingLyricsExpanded, &ctx);
+        let (buttons, _) = card_frame(&ctx, &mut app, Vec::new(), size);
+        let after = find(&buttons, "Expand lyrics", 800.0)
+            .or_else(|| find(&buttons, "Collapse lyrics", 800.0))
+            .expect("the control stays reachable while reversing")
+            .top();
+        assert!(
+            after + 2.0 >= before,
+            "the controls jumped further expanded from {before} to {after}"
+        );
+        assert!(
+            after < docked - 8.0,
+            "the controls jumped back to the dock from {before} to {after}"
+        );
+        app.backend.shutdown();
+    }
+
+    /// Opening Lyrics view from the expanded card puts the Now Playing
+    /// column back at once, instead of fading it with the leftover morph.
+    #[cfg(feature = "demo")]
+    #[test]
+    fn opening_lyrics_view_from_the_expanded_card_shows_the_column() {
+        let (ctx, mut app, _) = lyrics_panel_app("lyrics-card-expand-to-view");
+        let size = egui::vec2(1280.0, 900.0);
+        app.motion.set(false);
+        for _ in 0..8 {
+            card_frame(&ctx, &mut app, Vec::new(), size);
+        }
+        app.apply(Action::ToggleNowPlayingLyricsExpanded, &ctx);
+        for _ in 0..40 {
+            card_frame(&ctx, &mut app, Vec::new(), size);
+        }
+        let (_, drawn) = card_frame(&ctx, &mut app, Vec::new(), size);
+        assert!(find(&drawn, "Rosewood", 800.0).is_none(), "{drawn:?}");
+        app.apply(Action::ToggleLyricsPanel, &ctx);
+        let (_, drawn) = card_frame(&ctx, &mut app, Vec::new(), size);
+        assert!(app.show_lyrics_panel, "the Lyrics view opens");
+        assert!(
+            find(&drawn, "Rosewood", 800.0).is_some(),
+            "the song returns at once: {drawn:?}"
+        );
+        assert!(
+            find(&drawn, "Next up", 800.0).is_some(),
+            "Next up returns at once: {drawn:?}"
+        );
+        app.backend.shutdown();
+    }
+
+    /// From the narrowest panel to the widest, the card keeps its title
+    /// clear of its controls, the controls and words inside the panel and
+    /// on screen, compact and expanded.
+    #[cfg(feature = "demo")]
+    #[test]
+    fn the_lyrics_card_fits_narrow_and_wide_panels() {
+        let size = egui::vec2(1600.0, 900.0);
+        let sung = "But the night is wide and the road is long";
+        for width in [280.0, 360.0, 640.0] {
+            let (ctx, mut app, _) =
+                lyrics_panel_app_sized(&format!("lyrics-card-fit-{width}"), width, size);
+            app.motion.set(true);
+            for expanded in [false, true] {
+                app.now_playing_lyrics_expanded = expanded;
+                let mut frame = card_frame(&ctx, &mut app, Vec::new(), size);
+                for _ in 0..30 {
+                    frame = card_frame(&ctx, &mut app, Vec::new(), size);
+                }
+                let (buttons, drawn) = frame;
+                let left = size.x - width;
+                let what = format!("{width} expanded {expanded}");
+                let grow = if expanded {
+                    "Collapse lyrics"
+                } else {
+                    "Expand lyrics"
+                };
+                let controls: Vec<egui::Rect> = ["Lyrics settings", grow, "Lyrics view"]
+                    .iter()
+                    .map(|label| {
+                        *find(&buttons, label, left)
+                            .unwrap_or_else(|| panic!("{what}: {label} in {buttons:?}"))
+                    })
+                    .collect();
+                for (control, next) in controls.iter().zip(controls.iter().skip(1)) {
+                    assert!(control.right() <= next.left(), "{what}: {controls:?}");
+                }
+                for control in &controls {
+                    assert!(
+                        control.left() >= left + 14.0
+                            && control.right() <= size.x - 14.0
+                            && control.bottom() <= size.y,
+                        "{what}: {control:?}"
+                    );
+                }
+                if !expanded {
+                    let title = *find(&drawn, "Lyrics", left).expect("the title shows");
+                    assert!(title.right() <= controls[0].left(), "{what}: {title:?}");
+                    // The panel's 16 px margin and 8 px seam, then the header inset.
+                    assert_eq!(title.left(), left + 24.0 + 16.0, "{what}");
+                }
+                let line = *find(&drawn, sung, left)
+                    .unwrap_or_else(|| panic!("{what}: the sung line in {drawn:?}"));
+                assert!(
+                    line.left() >= left + 24.0 && line.right() <= size.x - 14.0,
+                    "{what}: {line:?}"
+                );
+                assert!(line.bottom() <= size.y, "{what}: {line:?}");
+                assert!(line.top() > controls[1].bottom(), "{what}: {line:?}");
+            }
+            app.backend.shutdown();
+        }
     }
 
     /// Turning the retired header setting off leaves the Now Playing panel
@@ -11861,6 +12544,149 @@ mod tests {
             }
         }
         app.backend.shutdown();
+    }
+
+    /// A song that opens on a 4.5 s instrumental intro, then three lines, a
+    /// break of a little over six seconds, and two more.
+    #[cfg(feature = "demo")]
+    fn intro_lyrics() -> crate::lyrics::Lyrics {
+        let lines = [
+            (4_500, 7_000, "First lyric"),
+            (7_000, 9_500, "Second lyric"),
+            (9_500, 12_000, "Third lyric"),
+            (18_000, 20_500, "Fourth lyric"),
+            (20_500, 23_000, "Fifth lyric"),
+        ];
+        crate::lyrics::Lyrics {
+            lines: lines
+                .iter()
+                .map(|&(at, next, text)| demo_word_line(at, next, text))
+                .collect(),
+            synced: true,
+            ..Default::default()
+        }
+    }
+
+    /// Pauses the song at `ms` and lets the words settle there: the lyric
+    /// lines and the interlude dots of the last frame.
+    #[cfg(feature = "demo")]
+    #[allow(clippy::type_complexity)]
+    fn lyrics_paused_at(
+        ctx: &egui::Context,
+        app: &mut App,
+        size: egui::Vec2,
+        ms: u32,
+    ) -> (Vec<(String, egui::Rect)>, Vec<(egui::Rect, egui::Rect)>) {
+        app.local.position_ms = ms;
+        app.local.position_at = None;
+        if let Some(remote) = &mut app.remote {
+            remote.state.progress_ms = Some(ms);
+            remote.state.is_playing = false;
+        }
+        let mut last = (Vec::new(), Vec::new());
+        for _ in 0..45 {
+            let drawn = view_frame_sized(ctx, app, Vec::new(), App::frame_ui, size);
+            let dots = crate::ui::lyrics::drawn_dots(ctx);
+            ctx.data_mut(|d| {
+                d.remove::<Vec<(egui::Rect, egui::Rect)>>(egui::Id::unique("lyrics-dots"))
+            });
+            last = (drawn, dots);
+        }
+        last
+    }
+
+    /// The three lyrics surfaces in turn: the Now Playing card, the Lyrics
+    /// view and full screen, each with the window size it is checked at.
+    #[cfg(feature = "demo")]
+    fn each_lyrics_surface(
+        name: &str,
+        mut check: impl FnMut(&str, &egui::Context, &mut App, egui::Vec2),
+    ) {
+        for surface in ["Now Playing card", "Lyrics view", "full screen"] {
+            let (ctx, mut app, size) = lyrics_panel_app(&format!("{name}-{surface}"));
+            let size = match surface {
+                "Lyrics view" => {
+                    app.show_lyrics_panel = true;
+                    size
+                }
+                "full screen" => {
+                    app.apply(Action::SetLyricsFullscreen(true), &ctx);
+                    egui::vec2(1400.0, 900.0)
+                }
+                _ => size,
+            };
+            // After the view change, which may ask for the song's lyrics again.
+            app.lyrics = Loadable::Loaded(Some(std::sync::Arc::new(intro_lyrics())));
+            check(surface, &ctx, &mut app, size);
+            app.backend.shutdown();
+        }
+    }
+
+    /// At the start of a song with an instrumental intro the dots take the
+    /// first line's place: they sit inside the row the first line rests in
+    /// once it is sung, not below it (ROADMAP 7.4).
+    #[cfg(feature = "demo")]
+    #[test]
+    fn intro_dots_sit_where_the_first_line_rests() {
+        each_lyrics_surface("lyrics-intro-dots", |surface, ctx, app, size| {
+            let (_, dots) = lyrics_paused_at(ctx, app, size, 1_000);
+            let &(dots, view) = dots
+                .first()
+                .unwrap_or_else(|| panic!("{surface}: the intro shows its dots"));
+            let (drawn, after) = lyrics_paused_at(ctx, app, size, 4_800);
+            assert!(after.is_empty(), "{surface}: the dots close: {after:?}");
+            let first = drawn
+                .iter()
+                .find(|(text, _)| text == "First lyric")
+                .unwrap_or_else(|| panic!("{surface}: the first line shows: {drawn:?}"))
+                .1;
+            eprintln!(
+                "{surface}: view {view:?}, dots {dots:?} ({:.3} down), first line {first:?} ({:.3} down)",
+                (dots.center().y - view.top()) / view.height(),
+                (first.top() - view.top()) / view.height(),
+            );
+            assert!(
+                (first.top() - 1.0..=first.bottom() + 1.0).contains(&dots.center().y),
+                "{surface}: the dots at {dots:?} sit in the first line's row {first:?}"
+            );
+        });
+    }
+
+    /// A break in the middle of a song opens the dots between the lines
+    /// around it, and they fold away 500 ms before the next line, which the
+    /// words then move to.
+    #[cfg(feature = "demo")]
+    #[test]
+    fn interlude_dots_open_between_lines_and_close_before_the_next() {
+        each_lyrics_surface("lyrics-interlude-dots", |surface, ctx, app, size| {
+            let (drawn, dots) = lyrics_paused_at(ctx, app, size, 14_000);
+            let &(open, _) = dots
+                .first()
+                .unwrap_or_else(|| panic!("{surface}: the break shows its dots"));
+            let line = |drawn: &[(String, egui::Rect)], text: &str| {
+                drawn
+                    .iter()
+                    .find(|(line, _)| line == text)
+                    .unwrap_or_else(|| panic!("{surface}: {text} shows: {drawn:?}"))
+                    .1
+            };
+            let third = line(&drawn, "Third lyric");
+            let fourth = line(&drawn, "Fourth lyric");
+            assert!(
+                third.bottom() < open.center().y && open.center().y < fourth.top(),
+                "{surface}: the dots {open:?} sit between {third:?} and {fourth:?}"
+            );
+            // Still open just before the last half second.
+            let (_, dots) = lyrics_paused_at(ctx, app, size, 17_400);
+            assert_eq!(dots.len(), 1, "{surface}: open at 17.4 s");
+            let (drawn, dots) = lyrics_paused_at(ctx, app, size, 17_600);
+            assert!(dots.is_empty(), "{surface}: closed at 17.6 s: {dots:?}");
+            let moved = line(&drawn, "Fourth lyric");
+            assert!(
+                moved.top() < fourth.top() - 10.0,
+                "{surface}: the words move up to the next line: {fourth:?} to {moved:?}"
+            );
+        });
     }
 
     /// The Lyrics section offers Spring and Bloom, with a separate size
