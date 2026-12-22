@@ -661,6 +661,25 @@ fn lyrics_card(
     let id = egui::Id::unique("now-playing-lyrics-card");
     let mut buttons = ui.new_child(UiBuilder::new().max_rect(card));
     buttons.set_clip_rect(clip);
+    // Spicy's card controls rest hidden: 0.7 while the pointer is over the
+    // panel, full over the controls, while one has focus or the gear's
+    // popup is open. They stay hit targets while hidden.
+    let held_id = id.with("held");
+    let held = ui
+        .ctx()
+        .data(|data| data.get_temp::<bool>(held_id))
+        .unwrap_or(false);
+    let rest = ui.ctx().animate_value_with_time(
+        id.with("rest"),
+        page_pill_target(
+            ui.ctx().pointer_hover_pos(),
+            full,
+            controls[0].union(controls[2]).expand(4.0),
+            held,
+        ),
+        0.3,
+    );
+    buttons.multiply_opacity(rest);
     let settings = view_control(
         &mut buttons,
         controls[0],
@@ -694,6 +713,11 @@ fn lyrics_card(
         &gettext(locale, "Lyrics view"),
         app.settings.lyrics_low_performance,
     );
+    let held = [&settings, &grow, &open_view]
+        .iter()
+        .any(|response| response.has_focus())
+        || egui::Popup::is_id_open(ui.ctx(), settings.id.with("quick"));
+    ui.ctx().data_mut(|data| data.insert_temp(held_id, held));
     if grow.clicked() {
         app.actions.push(Action::ToggleNowPlayingLyricsExpanded);
     }
@@ -1192,19 +1216,42 @@ fn panel_header(app: &mut App, ui: &mut egui::Ui, palette: &theme::Palette, card
     let locale = app.locale;
     let mut collapse = false;
     let mut expand = false;
+    // The header's buttons rest hidden as the card's do: 0.7 over the
+    // panel, full over the header's row, while one has focus or its menu is
+    // open. The title stays.
+    let id = egui::Id::unique("now-playing-panel-header");
+    let (row, held) = ui
+        .ctx()
+        .data(|data| data.get_temp::<(Rect, bool)>(id))
+        .unwrap_or((Rect::NOTHING, false));
+    let rest = ui.ctx().animate_value_with_time(
+        id.with("rest"),
+        page_pill_target(ui.ctx().pointer_hover_pos(), ui.max_rect(), row, held),
+        0.3,
+    );
+    let focused = std::cell::Cell::new(false);
+    let button = |ui: &mut egui::Ui, icon: Icon, size: f32, tip: &str| {
+        let response = ui
+            .scope(|ui| {
+                ui.multiply_opacity(rest);
+                theme::icon_button(ui, icon, size, palette.secondary, palette.text, tip)
+            })
+            .inner;
+        focused.set(focused.get() || response.has_focus());
+        response
+    };
     let name = app
         .playing_from()
         .map(|from| from.name)
         .unwrap_or_else(|| gettext(locale, "Now playing").to_string());
+    let top = ui.cursor().top();
     egui::Sides::new().shrink_left().spacing(6.0).show(
         ui,
         |ui| {
-            collapse = theme::icon_button(
+            collapse = button(
                 ui,
                 Icon::PanelRightClose,
                 20.0,
-                palette.secondary,
-                palette.text,
                 &gettext(locale, "Hide Now Playing view"),
             )
             .clicked();
@@ -1223,24 +1270,9 @@ fn panel_header(app: &mut App, ui: &mut egui::Ui, palette: &theme::Palette, card
             } else {
                 gettext(locale, "Full screen lyrics")
             };
-            expand = theme::icon_button(
-                ui,
-                Icon::Maximize,
-                18.0,
-                palette.secondary,
-                palette.text,
-                &tip,
-            )
-            .clicked();
+            expand = button(ui, Icon::Maximize, 18.0, &tip).clicked();
             if let Some(item) = app.now_playing_item() {
-                let more = theme::icon_button(
-                    ui,
-                    Icon::Ellipsis,
-                    18.0,
-                    palette.secondary,
-                    palette.text,
-                    &gettext(locale, "More"),
-                );
+                let more = button(ui, Icon::Ellipsis, 18.0, &gettext(locale, "More"));
                 let context = app.editable_context_playlist();
                 // No lyrics to reload while the DJ speaks (`shown_lyrics`).
                 let speaking = app.dj().speaking;
@@ -1265,6 +1297,9 @@ fn panel_header(app: &mut App, ui: &mut egui::Ui, palette: &theme::Palette, card
             }
         },
     );
+    let row = Rect::from_x_y_ranges(ui.max_rect().x_range(), top..=ui.min_rect().bottom());
+    let held = focused.get() || egui::Popup::is_any_open(ui.ctx());
+    ui.ctx().data_mut(|data| data.insert_temp(id, (row, held)));
     if collapse {
         app.actions.push(Action::CollapseNowPlayingPanel);
     }
