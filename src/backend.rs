@@ -5179,6 +5179,8 @@ impl Worker {
             });
             waker.wake();
         };
+        // Read here, in command order, so a later clear outdates this lookup.
+        let lookup = crate::lyrics::bound_to_cache(crate::lyrics::cache_generation(), lookup);
         tokio::spawn(futures_util::future::Abortable::new(lookup, cancellation));
     }
 

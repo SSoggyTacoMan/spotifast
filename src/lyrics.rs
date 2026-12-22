@@ -54,13 +54,27 @@ pub fn store_if_current(path: &Path, found: &Option<Lyrics>, generation: u64) {
     let _write = CACHE_WRITE
         .lock()
         .unwrap_or_else(std::sync::PoisonError::into_inner);
-    if cache_generation() == generation {
+    if CACHE_GEN.load(std::sync::atomic::Ordering::SeqCst) == generation {
         write_cache(path, found);
     }
 }
 
+tokio::task_local! {
+    /// The cache generation the lookup in this task was asked under.
+    static LOOKUP_GEN: u64;
+}
+
+/// Runs `lookup` under `generation`, so every provider it asks, even one
+/// started after a clear, saves nothing once that clear has happened.
+pub async fn bound_to_cache<T>(generation: u64, lookup: impl std::future::Future<Output = T>) -> T {
+    LOOKUP_GEN.scope(generation, lookup).await
+}
+
+/// The generation a write must still match: the running lookup's, or now's.
 pub fn cache_generation() -> u64 {
-    CACHE_GEN.load(std::sync::atomic::Ordering::SeqCst)
+    LOOKUP_GEN
+        .try_with(|generation| *generation)
+        .unwrap_or_else(|_| CACHE_GEN.load(std::sync::atomic::Ordering::SeqCst))
 }
 /// A cached "Spotify has none" is good for this long: it may be wrong, and
 /// costs a look at LRCLIB every time.
@@ -1483,6 +1497,22 @@ mod tests {
         assert!(!root.join("lrclib-a.json").exists());
         assert!(root.join("notes.txt").exists());
         std::fs::remove_dir_all(root).unwrap();
+    }
+
+    /// A provider asked after a clear, by a lookup that began before it,
+    /// saves nothing.
+    #[tokio::test]
+    async fn a_lookup_older_than_a_clear_saves_nothing() {
+        let root =
+            std::env::temp_dir().join(format!("spotifast-lyrics-stale-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        let path = root.join("late.json");
+        bound_to_cache(cache_generation(), async {
+            clear(&root).unwrap();
+            store_if_current(&path, &None, cache_generation());
+        })
+        .await;
+        assert!(!path.exists());
     }
 
     #[test]
