@@ -20652,7 +20652,6 @@ mod tests {
         let mut app = headless_app();
         app.local.track = Some(crate::player::LocalTrack {
             uri: "spotify:track:a".into(),
-            id: Some("a".into()),
             ..Default::default()
         });
         app.local.playback = Playback::Playing;
