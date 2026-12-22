@@ -10905,6 +10905,67 @@ mod tests {
         app.backend.shutdown();
     }
 
+    /// Reversing Expand Lyrics mid-morph keeps the controls where they are,
+    /// instead of jumping to the mirrored ease.
+    #[cfg(feature = "demo")]
+    #[test]
+    fn reversing_expand_lyrics_keeps_the_controls_in_place() {
+        let (ctx, mut app, _) = lyrics_panel_app("lyrics-card-expand-reverse");
+        let size = egui::vec2(1280.0, 900.0);
+        for _ in 0..40 {
+            card_frame(&ctx, &mut app, Vec::new(), size);
+        }
+        app.apply(Action::ToggleNowPlayingLyricsExpanded, &ctx);
+        let mut last_top = None;
+        for _ in 0..8 {
+            let (buttons, _) = card_frame(&ctx, &mut app, Vec::new(), size);
+            last_top = find(&buttons, "Collapse lyrics", 800.0).map(|rect| rect.top());
+        }
+        let before = last_top.expect("collapse shows while expanding");
+        app.apply(Action::ToggleNowPlayingLyricsExpanded, &ctx);
+        let (buttons, _) = card_frame(&ctx, &mut app, Vec::new(), size);
+        let after = find(&buttons, "Expand lyrics", 800.0)
+            .or_else(|| find(&buttons, "Collapse lyrics", 800.0))
+            .expect("the control stays reachable while reversing")
+            .top();
+        assert!(
+            (after - before).abs() < 8.0,
+            "the controls jumped from {before} to {after}"
+        );
+        app.backend.shutdown();
+    }
+
+    /// Opening Lyrics view from the expanded card puts the Now Playing
+    /// column back at once, instead of fading it with the leftover morph.
+    #[cfg(feature = "demo")]
+    #[test]
+    fn opening_lyrics_view_from_the_expanded_card_shows_the_column() {
+        let (ctx, mut app, _) = lyrics_panel_app("lyrics-card-expand-to-view");
+        let size = egui::vec2(1280.0, 900.0);
+        app.motion.set(false);
+        for _ in 0..8 {
+            card_frame(&ctx, &mut app, Vec::new(), size);
+        }
+        app.apply(Action::ToggleNowPlayingLyricsExpanded, &ctx);
+        for _ in 0..40 {
+            card_frame(&ctx, &mut app, Vec::new(), size);
+        }
+        let (_, drawn) = card_frame(&ctx, &mut app, Vec::new(), size);
+        assert!(find(&drawn, "Rosewood", 800.0).is_none(), "{drawn:?}");
+        app.apply(Action::ToggleLyricsPanel, &ctx);
+        let (_, drawn) = card_frame(&ctx, &mut app, Vec::new(), size);
+        assert!(app.show_lyrics_panel, "the Lyrics view opens");
+        assert!(
+            find(&drawn, "Rosewood", 800.0).is_some(),
+            "the song returns at once: {drawn:?}"
+        );
+        assert!(
+            find(&drawn, "Next up", 800.0).is_some(),
+            "Next up returns at once: {drawn:?}"
+        );
+        app.backend.shutdown();
+    }
+
     /// From the narrowest panel to the widest, the card keeps its title
     /// clear of its controls, the controls and words inside the panel and
     /// on screen, compact and expanded.

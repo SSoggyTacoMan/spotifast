@@ -427,6 +427,73 @@ fn card_swap_ease(x: f32) -> f32 {
     motion::Bezier(0.0, 0.0, 0.58, 1.0).ease(x)
 }
 
+/// A card morph in flight: where it set out from, where it is going and
+/// since when. Reversed part-way, it sets out again from the value it shows,
+/// as a CSS transition does, instead of jumping to the mirrored curve.
+#[derive(Clone, Copy, Debug)]
+struct CardTween {
+    from: f32,
+    to: bool,
+    since: f64,
+}
+
+impl CardTween {
+    fn at_rest(on: bool) -> Self {
+        Self {
+            from: if on { 1.0 } else { 0.0 },
+            to: on,
+            since: f64::NEG_INFINITY,
+        }
+    }
+
+    fn shown(&self, now: f64, seconds: f32, ease: fn(f32) -> f32) -> f32 {
+        let goal = if self.to { 1.0 } else { 0.0 };
+        let p = if seconds <= 0.0 {
+            1.0
+        } else {
+            ((now - self.since) as f32 / seconds).clamp(0.0, 1.0)
+        };
+        if p >= 1.0 {
+            goal
+        } else {
+            self.from + (goal - self.from) * ease(p)
+        }
+    }
+
+    /// Heads for `on` at `now`, and returns the value to show.
+    fn step(&mut self, on: bool, now: f64, seconds: f32, ease: fn(f32) -> f32) -> f32 {
+        if self.to != on {
+            *self = Self {
+                from: self.shown(now, seconds, ease),
+                to: on,
+                since: now,
+            };
+        }
+        self.shown(now, seconds, ease)
+    }
+}
+
+/// The card morph's value this frame, `0.0` compact to `1.0` expanded,
+/// asking for frames while it moves. A zero `seconds` lands at once.
+fn card_tween(
+    ctx: &egui::Context,
+    id: egui::Id,
+    on: bool,
+    seconds: f32,
+    ease: fn(f32) -> f32,
+) -> f32 {
+    let now = ctx.input(|input| input.time);
+    let mut tween = ctx
+        .data(|data| data.get_temp::<CardTween>(id))
+        .unwrap_or_else(|| CardTween::at_rest(on));
+    let value = tween.step(on, now, seconds, ease);
+    ctx.data_mut(|data| data.insert_temp(id, tween));
+    if value != if on { 1.0 } else { 0.0 } {
+        ctx.request_repaint();
+    }
+    value
+}
+
 /// The card's controls, left to right, `t` of the way from the compact
 /// card's header, flush right, to a row centred over the expanded card.
 fn card_controls(compact: Rect, full: Rect, t: f32) -> [Rect; 3] {
@@ -742,7 +809,7 @@ pub fn now_playing_side_panel(app: &mut App, ui: &mut egui::Ui, open: bool) {
             // header, the song and Next up fading out under it.
             let card_open = card && now.is_some() && card_shown(app);
             let expanded = card_open && app.now_playing_lyrics_expanded;
-            let (t, swap) = panel_card_motion(app, ui, expanded);
+            let (t, swap) = panel_card_motion(app, ui, expanded, card_open);
             let (stage, stage_shown) = panel_canvas_stage(app, ui, back, card, now.is_some(), t);
             let window_controls = super::window_controls_reservation(
                 ui.ctx(),
@@ -843,18 +910,23 @@ pub fn now_playing_side_panel(app: &mut App, ui: &mut egui::Ui, open: bool) {
     }
 }
 
-fn panel_card_motion(app: &App, ui: &egui::Ui, expanded: bool) -> (f32, f32) {
+fn panel_card_motion(app: &App, ui: &egui::Ui, expanded: bool, card_open: bool) -> (f32, f32) {
     let reduced = app.motion.reduced();
-    let t = ui.ctx().animate_bool_with_time_and_easing(
+    // Closed under another view, the card rests at once, so the column it
+    // covered comes straight back.
+    let still = reduced || !card_open;
+    let t = card_tween(
+        ui.ctx(),
         egui::Id::unique("now-playing-lyrics-expand"),
         expanded,
-        if reduced { 0.0 } else { CARD_MORPH },
+        if still { 0.0 } else { CARD_MORPH },
         card_morph_ease,
     );
-    let swap = ui.ctx().animate_bool_with_time_and_easing(
+    let swap = card_tween(
+        ui.ctx(),
         egui::Id::unique("now-playing-lyrics-swap"),
         expanded,
-        if reduced { 0.0 } else { CARD_SWAP },
+        if still { 0.0 } else { CARD_SWAP },
         card_swap_ease,
     );
     (t, swap)
@@ -5148,6 +5220,35 @@ mod tests {
         }
         assert!(card_swap_ease(0.5) > 0.5);
         const { assert!(CARD_SWAP < CARD_MORPH) };
+    }
+
+    /// Reversing mid-morph keeps the value on screen, instead of jumping to
+    /// the mirrored ease egui uses for a bool animation.
+    #[test]
+    fn reversing_the_card_morph_keeps_the_shown_value() {
+        let mut tween = CardTween::at_rest(false);
+        tween.step(true, 0.0, CARD_MORPH, card_morph_ease);
+        let mid = tween.step(true, 0.15, CARD_MORPH, card_morph_ease);
+        let reversed = tween.step(false, 0.15, CARD_MORPH, card_morph_ease);
+        assert!(
+            (reversed - mid).abs() < 1e-5,
+            "jumped from {mid} to {reversed}"
+        );
+        let mirrored = 1.0 - card_morph_ease(1.0 - 0.15 / CARD_MORPH);
+        assert!(
+            (mid - mirrored).abs() > 0.05,
+            "the ease is asymmetric, so a mirrored reverse would jump: {mid} vs {mirrored}"
+        );
+        let later = tween.step(false, 0.20, CARD_MORPH, card_morph_ease);
+        assert!(
+            later < reversed,
+            "collapse continues from {reversed} to {later}"
+        );
+        assert_eq!(tween.step(false, 1.0, CARD_MORPH, card_morph_ease), 0.0);
+        assert_eq!(
+            CardTween::at_rest(true).shown(0.0, 0.0, card_morph_ease),
+            1.0
+        );
     }
 
     /// Spicy's load stats wording: whole milliseconds, `<1` under one, and
