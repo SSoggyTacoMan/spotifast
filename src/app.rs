@@ -2414,6 +2414,9 @@ impl App {
         if self.recording_saved(&key) {
             self.saved_recordings.insert(key);
         }
+        // A saved source lives under the recording. Lyrics asked before it
+        // was known used Auto, so ask again now that the choice can apply.
+        self.ask_sources_again();
     }
 
     fn set_saved_state(&mut self, uri: String, saved: bool) {
@@ -3481,6 +3484,7 @@ impl App {
         if changed {
             self.session_dirty = true;
         }
+        self.ask_sources_again();
     }
 
     /// `now`'s own lyrics offset, without the global one.
@@ -5449,11 +5453,11 @@ impl App {
             && !now.is_episode
             && let Some(id) = &now.id
             // A song cached without its album still needs its details, or
-            // the title has no album to open.
-            && self
-                .track_cache
-                .get(id)
-                .is_none_or(lacks_album)
+            // the title has no album to open. One cached without a
+            // recording key cannot apply a saved per-song source either.
+            && self.track_cache.get(id).is_none_or(|track| {
+                lacks_album(track) || track.recording_key().is_none()
+            })
             && self.track_requests.insert(id.clone())
         {
             self.backend.api(ApiRequest::Track { id: id.clone() });
@@ -20637,6 +20641,43 @@ mod tests {
         app.lyrics = Loadable::Loaded(Some(std::sync::Arc::new(crate::lyrics::Lyrics::default())));
         app.apply(Action::SetLyricsTrackSource { key, source: None }, &ctx);
         assert_eq!(app.lyrics_sources.asked().count(), Source::ALL.len());
+        app.backend.shutdown();
+    }
+
+    /// A source saved under the recording is missed while only the URI is
+    /// known. Once the recording arrives, that song is asked again of it.
+    #[test]
+    fn a_saved_source_applies_once_the_recording_is_known() {
+        use crate::lyrics::sources::Source;
+        let mut app = headless_app();
+        app.local.track = Some(crate::player::LocalTrack {
+            uri: "spotify:track:a".into(),
+            id: Some("a".into()),
+            ..Default::default()
+        });
+        app.local.playback = Playback::Playing;
+        app.lyrics_track_sources
+            .set("isrc:GBUM71029604", Some("lrclib"));
+        app.request_lyrics();
+        app.backend.take_lyrics_requests();
+        app.lyrics = Loadable::Loaded(Some(std::sync::Arc::new(crate::lyrics::Lyrics::default())));
+        assert_eq!(app.lyrics_sources.asked().count(), Source::ALL.len());
+        app.remember_track_recording(&Track {
+            uri: "spotify:track:a".into(),
+            id: Some("a".into()),
+            external_ids: crate::api::models::ExternalIds {
+                isrc: Some("GBUM71029604".into()),
+            },
+            ..Default::default()
+        });
+        assert_eq!(
+            app.lyrics_sources.asked().collect::<Vec<_>>(),
+            [Source::Lrclib]
+        );
+        assert_eq!(
+            app.backend.take_lyrics_requests(),
+            vec![("spotify:track:a".to_string(), false)]
+        );
         app.backend.shutdown();
     }
 

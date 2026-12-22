@@ -965,7 +965,7 @@ mode; translations, the Now Playing panel's album line and credits; the
 lyrics sources in the order they are asked, each with its switch, a move up and
 down, and the sync types that count from it (the most finely timed answer
 always wins; between answers timed alike, the higher source does, and a song's
-own file comes first); timing offset, seek fade compensation, In-window full
+own file comes first); **Source for this song**, timing offset, seek fade compensation, In-window full
 screen, the view controls' position, the progress bar outside the cover and the
 volume slider. The window opens on the category you used last, and
 **All settings…** opens the complete Settings window. The renderer is a native
