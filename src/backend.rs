@@ -1037,6 +1037,8 @@ pub enum Command {
 pub struct LyricsRequest {
     /// The track the answer is for, so a stale one is ignored.
     pub uri: String,
+    /// Which ask this is, so a late answer from an earlier one is dropped.
+    pub ask: u64,
     pub query: crate::lyrics::Query,
     /// The local file a `spotify:local:` track plays from, whose own
     /// lyrics come before LRCLIB's.
@@ -1146,6 +1148,7 @@ pub enum Event {
     /// Track lyrics, or `None` when unavailable, and how they arrived.
     Lyrics {
         uri: String,
+        ask: u64,
         result: Result<Option<crate::lyrics::Lyrics>, String>,
         load: crate::lyrics::LyricsLoad,
     },
@@ -5122,6 +5125,7 @@ impl Worker {
             .await;
             let _ = events.send(Event::Lyrics {
                 uri: request.uri,
+                ask: request.ask,
                 result,
                 load,
             });
@@ -6883,10 +6887,13 @@ async fn spotify_lyrics(
     let Some(engine) = engine else {
         return found_before();
     };
+    let generation = crate::lyrics::cache_generation();
     match engine.lyrics_json(uri).await {
         Ok(json) => {
             let found = json.as_ref().and_then(crate::lyrics::from_spotify);
-            crate::lyrics::store(&path, &found);
+            if crate::lyrics::cache_generation() == generation {
+                crate::lyrics::store(&path, &found);
+            }
             found
         }
         Err(error) => {

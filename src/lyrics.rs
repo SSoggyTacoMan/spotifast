@@ -39,6 +39,14 @@ const CACHE_LIFETIME: Duration = Duration::from_secs(30 * 24 * 60 * 60);
 /// as the settings are.
 static KEEP_DAYS: std::sync::atomic::AtomicU32 =
     std::sync::atomic::AtomicU32::new((CACHE_LIFETIME.as_secs() / (24 * 60 * 60)) as u32);
+/// Bumped when stored lyrics are cleared, so a lookup already running
+/// cannot write its answer back afterwards.
+static CACHE_GEN: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
+/// The cache generation a lookup should keep while it runs.
+pub fn cache_generation() -> u64 {
+    CACHE_GEN.load(std::sync::atomic::Ordering::SeqCst)
+}
 /// A cached "Spotify has none" is good for this long: it may be wrong, and
 /// costs a look at LRCLIB every time.
 const NONE_LIFETIME: Duration = Duration::from_secs(7 * 24 * 60 * 60);
@@ -491,6 +499,9 @@ pub fn clear(cache_dir: &Path) -> Result<usize, String> {
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(0),
         Err(error) => return Err(error.to_string()),
     };
+    // Before deleting, so a lookup finishing during the sweep cannot write
+    // its answer back.
+    CACHE_GEN.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
     let mut removed = 0;
     for entry in entries.flatten() {
         let path = entry.path();
@@ -611,6 +622,7 @@ async fn fetch_from(
     if let Some(cached) = cached(&cache_path) {
         return Ok(cached);
     }
+    let generation = cache_generation();
     let result = tokio::time::timeout(LOOKUP_TIMEOUT, lookup(http, api, query))
         .await
         .context("lyrics service did not respond in time")
@@ -619,7 +631,9 @@ async fn fetch_from(
         Ok(found) => found,
         Err(error) => return previously_found(&cache_path).map(Some).ok_or(error),
     };
-    write_cache(&cache_path, &found);
+    if cache_generation() == generation {
+        write_cache(&cache_path, &found);
+    }
     Ok(found)
 }
 

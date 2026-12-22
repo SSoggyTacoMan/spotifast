@@ -898,6 +898,9 @@ pub struct App {
     pub(crate) cover_skip: Option<(crate::ui::lyrics::CoverDirection, Instant)>,
     /// The track the lyrics below are for.
     pub lyrics_uri: Option<String>,
+    /// Which lyrics ask the playing song is waiting on. A late answer from
+    /// an earlier ask is dropped.
+    lyrics_ask: u64,
     /// How many of `LYRICS_RETRIES` this song has used.
     lyrics_retries: usize,
     /// When to ask again for lyrics a busy service didn't answer for.
@@ -1867,6 +1870,7 @@ impl App {
             softened_covers: Default::default(),
             cover_skip: None,
             lyrics_uri: None,
+            lyrics_ask: 0,
             lyrics_retries: 0,
             lyrics_retry_at: None,
             lyrics: Loadable::NotLoaded,
@@ -3978,8 +3982,13 @@ impl App {
                     }
                     Err(error) => log::warn!("rootlist unavailable: {error}"),
                 },
-                Event::Lyrics { uri, result, load } => {
-                    if self.lyrics_uri.as_deref() == Some(uri.as_str()) {
+                Event::Lyrics {
+                    uri,
+                    ask,
+                    result,
+                    load,
+                } => {
+                    if self.lyrics_uri.as_deref() == Some(uri.as_str()) && ask == self.lyrics_ask {
                         self.lyrics = match result {
                             Ok(found) => Loadable::Loaded(found.map(std::sync::Arc::new)),
                             Err(error) => self.lyrics_failed(error, Instant::now()),
@@ -5688,6 +5697,7 @@ impl App {
             self.lyrics_retry_at = None;
         }
         self.lyrics_uri = Some(now.uri.clone());
+        self.lyrics_ask = self.lyrics_ask.wrapping_add(1);
         self.lyrics_following = true;
         self.lyrics_line_shown = None;
         if now.is_episode || self.offline {
@@ -5703,6 +5713,7 @@ impl App {
             .and_then(|track| track.external_ids.isrc.clone());
         self.backend.send(Command::Lyrics(Box::new(LyricsRequest {
             uri: now.uri,
+            ask: self.lyrics_ask,
             query: crate::lyrics::Query {
                 artist: now
                     .artists
@@ -20341,6 +20352,7 @@ mod tests {
             app.lyrics_uri = Some(uri.into());
             app.handle_backend_events(vec![Event::Lyrics {
                 uri: uri.into(),
+                ask: app.lyrics_ask,
                 result: Ok(crate::lyrics::from_text(text)),
                 load: crate::lyrics::LyricsLoad {
                     elapsed: Duration::from_millis(millis),
@@ -20371,6 +20383,29 @@ mod tests {
         let other = std::sync::Arc::new(crate::lyrics::from_text("Other").unwrap());
         app.lyrics = Loadable::Loaded(Some(other.clone()));
         assert_eq!(app.lyrics_load_of(&other), None);
+        app.backend.shutdown();
+    }
+
+    /// Asking again for the same song drops the earlier ask's answer, so a
+    /// slow lookup cannot bring back lyrics that were cleared or re-asked.
+    #[test]
+    fn a_late_lyrics_answer_from_an_earlier_ask_is_dropped() {
+        let mut app = headless_app();
+        let uri = "spotify:track:late";
+        app.lyrics_uri = Some(uri.into());
+        app.lyrics = Loadable::Loading;
+        app.lyrics_ask = 2;
+        app.handle_backend_events(vec![Event::Lyrics {
+            uri: uri.into(),
+            ask: 1,
+            result: Ok(crate::lyrics::from_text("Old")),
+            load: crate::lyrics::LyricsLoad {
+                elapsed: Duration::from_millis(5),
+                from_cache: false,
+                stale: false,
+            },
+        }]);
+        assert!(matches!(app.lyrics, Loadable::Loading));
         app.backend.shutdown();
     }
 
