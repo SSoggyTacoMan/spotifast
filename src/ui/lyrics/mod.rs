@@ -46,6 +46,8 @@ pub fn enable_frame_hud() {
 
 #[cfg(test)]
 pub use stage::drawn;
+#[cfg(all(test, feature = "demo"))]
+pub use stage::drawn_dots;
 
 /// Draws the lyrics settings window while it is open.
 pub fn settings_window(app: &mut App, ctx: &egui::Context) {

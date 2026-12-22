@@ -1321,6 +1321,30 @@ pub fn show(
             })
             .collect();
         ctx.data_mut(|d| d.insert_temp(egui::Id::unique("lyrics-drawn"), drawn));
+        let dots: Vec<(Rect, Rect)> = (0..n)
+            .filter(|&i| {
+                layouts[i].interlude
+                    && anims.get(i).is_some_and(|a| {
+                        let scale = if config.bloom { 1.0 } else { a.scale };
+                        a.opacity > 0.01 && scale * a.group_scale > 0.01
+                    })
+            })
+            .filter(|&i| {
+                let top = line_top(i);
+                let height = layouts[i].height;
+                top + height >= rect.top() - 64.0 && top <= rect.bottom() + 64.0
+            })
+            .map(|i| {
+                let l = &layouts[i];
+                // The dots are painted centred on `line_top`, not hung from it.
+                let centre = pos2(rect.left() + l.start_x() + l.total_width / 2.0, line_top(i));
+                (
+                    Rect::from_center_size(centre, vec2(l.total_width, l.height)),
+                    rect,
+                )
+            })
+            .collect();
+        ctx.data_mut(|d| d.insert_temp(egui::Id::unique("lyrics-dots"), dots));
     }
     batch.paint(ui.painter(), rect);
 
@@ -1432,6 +1456,14 @@ pub fn show(
 #[cfg(test)]
 pub fn drawn(ctx: &egui::Context) -> Vec<(String, Rect)> {
     ctx.data(|d| d.get_temp(egui::Id::unique("lyrics-drawn")))
+        .unwrap_or_default()
+}
+
+/// The interlude dots the last frame drew, each row's box with the view it
+/// was drawn in, for tests.
+#[cfg(all(test, feature = "demo"))]
+pub fn drawn_dots(ctx: &egui::Context) -> Vec<(Rect, Rect)> {
+    ctx.data(|d| d.get_temp(egui::Id::unique("lyrics-dots")))
         .unwrap_or_default()
 }
 
