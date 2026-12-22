@@ -467,6 +467,7 @@ fn lyrics_card(app: &mut App, ui: &mut egui::Ui, rest: f32) {
         font: size * app.settings.lyrics_font_size as f32 / 100.0,
         pad_left: side,
         pad_right: side,
+        line_end_pad: 0.0,
         // Spicy's compact card starts its words 24 px under the header; the
         // 26.7% drop is its expanded card's, so a song that opens on the
         // interlude dots no longer leaves a quarter of the card empty
@@ -1719,6 +1720,7 @@ pub fn lyrics_page(app: &mut App, ui: &mut egui::Ui) {
                 font: size,
                 pad_left: w * 0.18,
                 pad_right: w * (0.155 + 0.05),
+                line_end_pad: w * 0.05,
                 anchor: stage::Anchor::Center {
                     lift: 24.0 * size / 56.0,
                     rest_top: 0.3,
@@ -1967,6 +1969,7 @@ fn fullscreen_page(app: &mut App, ui: &mut egui::Ui, rect: Rect) {
             font,
             pad_left,
             pad_right,
+            line_end_pad: 0.0,
             anchor: stage::Anchor::Center {
                 lift: 30.0 * font / 56.0,
                 rest_top: 0.25,
@@ -2031,6 +2034,7 @@ fn words_only_page(app: &mut App, ui: &mut egui::Ui, page: Rect, words: bool, qu
             font,
             pad_left: 0.0,
             pad_right: 0.0,
+            line_end_pad: 0.0,
             anchor: stage::Anchor::Center {
                 lift: 30.0 * font / 56.0,
                 rest_top: 0.25,
@@ -2109,6 +2113,7 @@ fn compact_page(
             font,
             pad_left: inset,
             pad_right: inset,
+            line_end_pad: 0.0,
             anchor: stage::Anchor::Top(font * 1.4),
             mask: (16.0, 64.0),
             minimal: true,

@@ -245,6 +245,9 @@ pub fn dot_collapse(x: f32) -> f32 {
 pub enum Ease {
     Bezier(Bezier),
     DotCollapse,
+    /// CSS `linear(...)`: straight between (input, output) stops that run
+    /// from (0, 0) to (1, 1).
+    Stops(&'static [(f32, f32)]),
 }
 
 impl Ease {
@@ -252,6 +255,16 @@ impl Ease {
         match self {
             Self::Bezier(curve) => curve.ease(x),
             Self::DotCollapse => dot_collapse(x.clamp(0.0, 1.0)),
+            Self::Stops(stops) => {
+                let x = x.clamp(0.0, 1.0);
+                stops
+                    .windows(2)
+                    .find(|pair| x <= pair[1].0)
+                    .map_or(1.0, |pair| {
+                        let ((x0, y0), (x1, y1)) = (pair[0], pair[1]);
+                        y0 + (y1 - y0) * (x - x0) / (x1 - x0).max(0.0001)
+                    })
+            }
         }
     }
 }
