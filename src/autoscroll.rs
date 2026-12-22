@@ -10,7 +10,9 @@
 )]
 mod platform;
 
-pub use platform::{Autoscroll, Outcome, lyrics, playlist, row, show, stage};
+pub use platform::{
+    Autoscroll, Outcome, lyrics, pending_scroll_offset, playlist, row, show, stage,
+};
 
 /// Whether middle-click scrolling is on: always on Windows, on Linux only by
 /// choice because a middle click there usually pastes, and never on macOS.
