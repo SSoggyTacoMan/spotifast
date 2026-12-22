@@ -5909,7 +5909,9 @@ async fn handle(
     // A session whose long-lived connection has dropped still answers over
     // its HTTP client, so the engine's presence is the only liveness test;
     // a read the session truly cannot make falls back to the Web API below.
-    if (api.session_serves(operation) || library_over_session(api, operation).await)
+    if (api.session_serves(operation)
+        || api.session_covers_quota(operation)
+        || library_over_session(api, operation).await)
         && let Some(engine) = engine
             .filter(|engine| same_account(&engine.session().username(), api.account().as_ref()))
     {
@@ -5961,6 +5963,23 @@ async fn handle(
     // Spotify does not always flag a restricted device beforehand (a Sonos
     // another app is steering, say), and then refuses its player commands.
     let retry = command_device(&request).map(|_| request.clone());
+    // The queue's album read names no album in its answer, so the session
+    // fallback needs the request that asked.
+    let album_queue = match &request {
+        ApiRequest::AlbumQueueTracks {
+            id,
+            offset,
+            request,
+        } => Some((id.clone(), *offset, *request)),
+        _ => None,
+    };
+    // A playlist read the Web API turns away for a used-up allowance is
+    // read over the streaming session instead, which spends none of it.
+    let quota_retry = (matches!(
+        operation,
+        Operation::PlaylistMetadata(_) | Operation::PlaylistItems(_)
+    ) && session_read(&request).is_some())
+    .then(|| request.clone());
     let response = match request {
         ApiRequest::Me => ApiResponse::Me(routed!(me())),
         ApiRequest::Devices => ApiResponse::Devices(routed!(devices())),
@@ -6428,8 +6447,156 @@ async fn handle(
             return (response, Vec::new());
         }
     }
+    if let ApiResponse::Album {
+        id,
+        result: Err(ApiError::QuotaExhausted),
+    } = &response
+        && let Some(engine) = engine
+            .filter(|engine| same_account(&engine.session().username(), api.account().as_ref()))
+        && let Ok(read) = tokio::time::timeout(
+            SESSION_READ_TIMEOUT,
+            session_reads::album_header(engine.session(), id),
+        )
+        .await
+        && let Some(result) = settle(read)
+    {
+        log::debug!("Spotify route operation={operation:?} source=session after quota");
+        return (
+            ApiResponse::Album {
+                id: id.clone(),
+                result,
+            },
+            Vec::new(),
+        );
+    }
+    if album_refused_for_quota(&response)
+        && let Some(engine) = engine
+            .filter(|engine| same_account(&engine.session().username(), api.account().as_ref()))
+        && let Some(response) = album_tracks_over_session(engine, response_album(&response)).await
+    {
+        log::debug!("Spotify route operation={operation:?} source=session after quota");
+        return (response, Vec::new());
+    }
+    if let (
+        ApiResponse::AlbumQueueTracks {
+            result: Err(ApiError::QuotaExhausted),
+            ..
+        },
+        Some((id, offset, request)),
+    ) = (&response, album_queue)
+        && let Some(engine) = engine
+            .filter(|engine| same_account(&engine.session().username(), api.account().as_ref()))
+        && let Some(ApiResponse::AlbumTracks { result, offset, .. }) =
+            album_tracks_over_session(engine, Some((id, offset, 0))).await
+    {
+        log::debug!("Spotify route operation={operation:?} source=session after quota");
+        return (
+            ApiResponse::AlbumQueueTracks {
+                request,
+                offset,
+                result,
+            },
+            Vec::new(),
+        );
+    }
+    if let Some(request) = quota_retry
+        && refused_for_quota(&response)
+        && let Some(engine) = engine
+            .filter(|engine| same_account(&engine.session().username(), api.account().as_ref()))
+    {
+        let web = api.prerelease_http_client();
+        if let Some(response) = over_session(engine, web.as_deref(), &request).await {
+            log::debug!("Spotify route operation={operation:?} source=session after quota");
+            observe_playlists(api, &response);
+            return (response, Vec::new());
+        }
+    }
     observe_playlists(api, &response);
     (response, expired.get().into_iter().collect())
+}
+
+/// Whether an album's songs could not be read because Spotify's request
+/// allowance is used up.
+fn album_refused_for_quota(response: &ApiResponse) -> bool {
+    matches!(
+        response,
+        ApiResponse::AlbumTracks {
+            result: Err(ApiError::QuotaExhausted),
+            ..
+        }
+    )
+}
+
+/// The album, page and generation an album page's songs answer is for. The
+/// queue's album read names no album in its answer, so it has none.
+fn response_album(response: &ApiResponse) -> Option<(String, u32, u64)> {
+    match response {
+        ApiResponse::AlbumTracks {
+            id,
+            offset,
+            generation,
+            ..
+        } => Some((id.clone(), *offset, *generation)),
+        _ => None,
+    }
+}
+
+/// An album's songs read over the playback session, which spends none of
+/// the Web API allowance, as the page of 50 at `offset` the Web API gives.
+async fn album_tracks_over_session(
+    engine: &Engine,
+    answer: Option<(String, u32, u64)>,
+) -> Option<ApiResponse> {
+    let (id, offset, generation) = answer?;
+    let album = Album {
+        uri: format!("spotify:album:{id}"),
+        id: id.clone(),
+        ..Album::default()
+    };
+    let read = session_reads::album_tracks(engine.session(), std::slice::from_ref(&album));
+    let tracks = settle(
+        tokio::time::timeout(SESSION_READ_TIMEOUT, read)
+            .await
+            .ok()?,
+    )?;
+    Some(ApiResponse::AlbumTracks {
+        id,
+        offset,
+        generation,
+        result: tracks.map(|tracks| page_of(tracks, offset, 50)),
+    })
+}
+
+/// The page of `limit` at `offset` of `items`, as the Web API pages them.
+fn page_of<T>(items: Vec<T>, offset: u32, limit: u32) -> Page<T> {
+    let total = u32::try_from(items.len()).unwrap_or(u32::MAX);
+    let end = offset.saturating_add(limit).min(total);
+    let items: Vec<T> = items
+        .into_iter()
+        .skip(offset as usize)
+        .take(limit as usize)
+        .collect();
+    Page {
+        items,
+        total,
+        limit,
+        offset,
+        next: (end < total).then(|| format!("offset={end}")),
+    }
+}
+
+/// Whether a playlist read failed because Spotify's request allowance for
+/// the app is used up.
+fn refused_for_quota(response: &ApiResponse) -> bool {
+    match response {
+        ApiResponse::Playlist { result, .. } => {
+            matches!(result, Err(ApiError::QuotaExhausted))
+        }
+        ApiResponse::PlaylistItems { result, .. } | ApiResponse::PlaylistSample { result, .. } => {
+            matches!(result, Err(ApiError::QuotaExhausted))
+        }
+        _ => false,
+    }
 }
 
 /// The device a player command names, for those [`over_connect`] can send:
@@ -10402,6 +10569,32 @@ mod cover_routing_tests {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// An album's songs read over the session page like the Web API's.
+    #[test]
+    fn session_album_songs_page_like_the_web_api() {
+        let page = page_of((0..120).collect::<Vec<u32>>(), 50, 50);
+        assert_eq!(page.items.first(), Some(&50));
+        assert_eq!(page.items.len(), 50);
+        assert_eq!((page.total, page.offset, page.limit), (120, 50, 50));
+        assert!(page.next.is_some());
+        let last = page_of((0..120).collect::<Vec<u32>>(), 100, 50);
+        assert_eq!(last.items.len(), 20);
+        assert!(last.next.is_none());
+        assert!(page_of(Vec::<u32>::new(), 0, 50).items.is_empty());
+        assert!(album_refused_for_quota(&ApiResponse::AlbumTracks {
+            id: "a".into(),
+            offset: 0,
+            generation: 1,
+            result: Err(ApiError::QuotaExhausted),
+        }));
+        assert!(!album_refused_for_quota(&ApiResponse::AlbumTracks {
+            id: "a".into(),
+            offset: 0,
+            generation: 1,
+            result: Err(ApiError::RateLimited),
+        }));
+    }
 
     /// The cascade keeps the most finely timed answer. Between equals the
     /// first, more trusted source keeps its place, and a word-timed answer

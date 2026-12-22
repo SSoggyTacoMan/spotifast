@@ -58,7 +58,7 @@ struct Cli {
     /// `lyrics-now-playing-narrow`, `lyrics-now-playing-open-narrow`, `lyrics-next-up-peek`,
     /// `lyrics-words-fullscreen-peek`, `lyrics-canvas`, `lyrics-immersive`, `lyrics-art`,
     /// `lyrics-empty`, `lyrics-loading`, `lyrics-error`, `lyrics-instrumental`,
-    /// `lyrics-no-playback`, `collection-loading`,
+    /// `lyrics-no-playback`, `collection-loading`, `collection-quota`,
     /// `shuffle-selected`, `shuffle-started`, `undated-mix`, `signed-out`, `connecting`, `library-list`,
     /// `library-list-narrow`, `library-list-wide`, `library-grid`, `library-grid-narrow`,
     /// `library-grid-wide`, `waiting-for-browser`, `sign-in-returning`, `sign-in-malformed`,

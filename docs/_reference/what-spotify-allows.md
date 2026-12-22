@@ -36,8 +36,8 @@ Spotifast uses the Web API for:
 Since 0.14.2, Web API requests go through the listener's own Spotify app,
 registered in Spotify's developer dashboard
 ([Getting Started](/getting-started/#make-a-spotify-app)). Spotify grants no
-app the quota to serve everyone: an app in Development Mode lets in at most
-five accounts, and an extension needs a registered business with hundreds of
+app the quota to serve everyone: an app on the Personal tier (called
+Development Mode until December 2026) lets in at most five accounts, and an extension needs a registered business with hundreds of
 thousands of monthly listeners. Spotify's desktop client identity, the one
 librespot streams with, signs in to the Web API, but every request it makes
 there is answered with "too many requests" from the first one (tried
@@ -239,7 +239,7 @@ audio key, nothing in Spotifast can fix it; see
 The Web API and librespot do not provide these features:
 
 - **One Web API app for every listener.** Spotify no longer extends an app
-  beyond Development Mode's five accounts for a project like this one, and
+  beyond the Personal tier's five accounts for a project like this one, and
   its desktop client identity is turned away from the Web API with "too many
   requests". Each listener registers Spotifast themselves instead, which
   needs Premium on the account that registers.

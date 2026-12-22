@@ -26,7 +26,9 @@ Spotify limits how often each Client ID can ask for information. The one you
 [registered](/getting-started/#make-a-spotify-app) has an allowance that is
 yours alone. If you register several, they share your account's allowance, following Spotify's
 [July 2026 quota update](https://developer.spotify.com/blog/2026-07-23-web-api-quota-updates).
-When it runs out for a while, Spotify asks Spotifast to wait. The top bar
+When it runs out for a while, Spotify asks Spotifast to wait. When it is
+used up altogether, Spotify pauses Spotifast's requests until it resets the
+allowance ([what that means](/troubleshooting/#request-allowance)). The top bar
 shows a spinner while you wait; hover over it to see whether Spotifast is
 updating your library, checking for updates, or waiting for Spotify. Your
 playlists and Home show what they showed last time until the update arrives.

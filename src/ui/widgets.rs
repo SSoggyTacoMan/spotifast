@@ -3703,7 +3703,9 @@ pub fn loading_row(ui: &mut Ui, palette: &Palette, locale: Locale) {
 }
 
 pub fn sanitize_error_message<'a>(message: &'a str, locale: Locale) -> std::borrow::Cow<'a, str> {
-    if message.contains("http://")
+    if message.contains(crate::api::QUOTA_EXHAUSTED_TEXT) {
+        std::borrow::Cow::Owned(quota_headline(locale))
+    } else if message.contains("http://")
         || message.contains("https://")
         || message.contains("error sending request for url")
         || message.contains("dns error")
@@ -3715,9 +3717,33 @@ pub fn sanitize_error_message<'a>(message: &'a str, locale: Locale) -> std::borr
     }
 }
 
+/// Where the quota error's "Why?" leads.
+pub const QUOTA_GUIDE: &str = "https://spotifast.ssoggy.com/troubleshooting/#request-allowance";
+
+/// What a page or a toast says when Spotify answers `QUOTA_EXCEEDED`:
+/// Spotify's request allowance is used up, in plain words.
+pub fn quota_headline(locale: Locale) -> String {
+    gettext(locale, "Spotify has paused Spotifast's requests for now.").into_owned()
+}
+
+/// The line under [`quota_headline`] on a page: what happened, what still
+/// works and what to do.
+pub fn quota_detail(locale: Locale) -> String {
+    gettext(
+        locale,
+        "Spotify limits how many requests an app can make, and that allowance is used up. Your sign-in and your music are fine: playback, lyrics and the queue keep working. Pages load again once Spotify resets the allowance, so try again later.",
+    )
+    .into_owned()
+}
+
 pub fn error_row(ui: &mut Ui, app: &mut App, message: &str, retry: Option<Page>) {
     let palette = app.palette;
     let sanitized = sanitize_error_message(message, app.locale);
+    if sanitized == quota_headline(app.locale) {
+        // Retrying cannot help until Spotify resets the allowance.
+        quota_row(ui, app, &sanitized);
+        return;
+    }
     ui.horizontal(|ui| {
         ui.add_space(8.0);
         theme::icon(ui, Icon::CircleAlert, 16.0, palette.danger);
@@ -3739,6 +3765,40 @@ pub fn error_row(ui: &mut Ui, app: &mut App, message: &str, retry: Option<Page>)
         {
             app.actions.push(Action::Reload(page));
         }
+    });
+}
+
+/// [`error_row`] for a used-up request allowance: the plain headline, what
+/// still works, and the guide instead of a Retry that would fail again.
+fn quota_row(ui: &mut Ui, app: &mut App, headline: &str) {
+    let palette = app.palette;
+    let locale = app.locale;
+    ui.horizontal_top(|ui| {
+        ui.add_space(8.0);
+        theme::icon(ui, Icon::CircleAlert, 16.0, palette.warning);
+        ui.vertical(|ui| {
+            ui.spacing_mut().item_spacing.y = 4.0;
+            ui.add(
+                egui::Label::new(
+                    egui::RichText::new(headline)
+                        .font(theme::bold(13.0))
+                        .color(palette.text),
+                )
+                .wrap(),
+            );
+            ui.add(
+                egui::Label::new(
+                    egui::RichText::new(quota_detail(locale))
+                        .font(theme::regular(13.0))
+                        .color(palette.secondary),
+                )
+                .wrap(),
+            );
+            ui.add_space(4.0);
+            if theme::soft_button(ui, &palette, None, &gettext(locale, "Why?"), false).clicked() {
+                app.actions.push(Action::OpenUrl(QUOTA_GUIDE.into()));
+            }
+        });
     });
 }
 

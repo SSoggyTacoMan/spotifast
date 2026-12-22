@@ -1649,6 +1649,16 @@ pub fn apply_flags(app: &mut App, page: Option<&str>, show: Option<&str>) {
                 app.recents.error =
                     (surface == "recents-error").then(|| "Connection interrupted".into());
             }
+            "collection-quota" => {
+                let message = crate::ui::widgets::quota_headline(app.locale);
+                match app.page().clone() {
+                    Page::Playlist(id) => {
+                        app.playlist_pages.get_mut(&id).unwrap().items.fail(message)
+                    }
+                    Page::Album(id) => app.album_pages.get_mut(&id).unwrap().tracks.fail(message),
+                    _ => {}
+                }
+            }
             "collection-loading" => match app.page().clone() {
                 Page::Playlist(id) => {
                     app.playlist_pages.get_mut(&id).unwrap().playlist = Loadable::Loading
@@ -3558,6 +3568,61 @@ mod tests {
                 vec![accessible_action(close, AccessibleAction::Click, None)],
             );
             assert!(!app.show_lyrics_panel);
+            app.backend.shutdown();
+        }
+    }
+
+    /// A used-up request allowance reads plainly on a page, in every
+    /// language, and offers the guide instead of a Retry that cannot help.
+    #[test]
+    fn a_used_up_allowance_explains_itself_without_a_dead_retry() {
+        use crate::i18n::{Locale, gettext};
+        use crate::ui::widgets::{QUOTA_GUIDE, quota_detail, quota_headline};
+        use clap::ValueEnum;
+        for &locale in Locale::value_variants() {
+            let (ctx, mut app) = accessible_app(&format!("quota-row-{locale:?}"));
+            app.locale = locale;
+            app.queue = Loadable::Failed(crate::api::ApiError::QuotaExhausted.to_string());
+            view_frame(&ctx, &mut app, vec![], crate::ui::queue::page);
+            let painted = view_frame(&ctx, &mut app, vec![], crate::ui::queue::page);
+            for message in [quota_headline(locale), quota_detail(locale)] {
+                assert!(
+                    painted.iter().any(|(text, _)| text == &message),
+                    "{locale:?}: missing {message}: {painted:?}"
+                );
+            }
+            assert!(
+                !painted
+                    .iter()
+                    .any(|(text, _)| text.contains("Development Mode")),
+                "{locale:?}"
+            );
+            assert!(
+                !painted
+                    .iter()
+                    .any(|(text, _)| text == &gettext(locale, "Retry")),
+                "{locale:?}: no Retry"
+            );
+            let why = painted
+                .iter()
+                .find(|(text, _)| text == &gettext(locale, "Why?"))
+                .unwrap_or_else(|| panic!("{locale:?}: the guide link"))
+                .1
+                .center();
+            app.actions.clear();
+            view_frame(
+                &ctx,
+                &mut app,
+                pointer_click(why, egui::PointerButton::Primary),
+                crate::ui::queue::page,
+            );
+            assert!(
+                app.actions
+                    .iter()
+                    .any(|action| matches!(action, Action::OpenUrl(url) if url == QUOTA_GUIDE)),
+                "{locale:?}: {:?}",
+                app.actions
+            );
             app.backend.shutdown();
         }
     }

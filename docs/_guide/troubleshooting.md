@@ -148,15 +148,35 @@ up playback on this computer helps when it is: Spotifast then reads your
 playlists, popular songs and related artists through its music connection,
 which uses none of it. [How it connects](/how-it-connects/) has the details.
 
-### "Development Mode quota is exhausted"
+### Spotify has paused Spotifast's requests {#request-allowance}
 
-Your Client ID has limits of its own. If you see
+Spotify limits how many requests the app you registered can make, across
+every Client ID registered with your Spotify developer account (its Personal
+tier, formerly Development Mode). When that allowance is used up, Spotify turns
+further requests away until it resets the allowance on its own schedule, and
+Spotifast says "Spotify has paused Spotifast's requests for now." in a banner
+at the top of the page until requests get through again. Closing the banner
+hides it for that pause.
+
+Your sign-in and your music are fine. Playback on this computer, lyrics and
+the queue keep working. What waits is new information from Spotify: pages you
+have not loaded yet, library changes and searches. Retrying straight away cannot help, so try again later.
+Spotify does not say when the allowance resets, so Spotifast holds its
+requests and asks again after 15 minutes, then after an hour, then every six
+hours, or as soon as you sign in again. With playback set up on this computer,
+your own and collaborative playlists still open meanwhile: they are read
+through the music connection, which spends none of the allowance.
+
+Registering another Client ID doesn't help: Spotify counts the allowance per
+developer account, not per Client ID, following its
+[July 2026 quota update](https://developer.spotify.com/blog/2026-07-23-web-api-quota-updates).
+Setting up playback on this computer spends less of it in normal use, because
+Spotifast then reads your playlist list, other people's playlists, popular
+songs and related artists through its music connection
+([How it connects](/how-it-connects/)).
+
+Older versions, and the log, word it as:
 
 ```
 Spotify's Development Mode quota is exhausted; try again after the quota resets
 ```
-
-your Client ID has used up the allowance Spotify gives it. Requests with it
-fail until Spotify resets it, so try again later. If you registered several,
-they share one allowance for your account, so another registration doesn't
-help.

@@ -1398,6 +1398,8 @@ pub enum Action {
     /// The listener closed the banner saying Spotify refused a song's
     /// audio key.
     CloseAudioKeyBanner,
+    /// Close the banner saying Spotify paused requests for a used-up allowance.
+    CloseQuotaBanner,
     /// Opens the device picker, to play on a device that fetches its own
     /// audio. Unlike [`Action::ToggleDevicesPopup`] it never closes it.
     PlayOnAnotherDevice,

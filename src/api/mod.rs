@@ -21,5 +21,7 @@ impl fmt::Display for ApiSource {
     }
 }
 
-pub use client::{ApiClient, ApiError, NetActivity, PlayRequest, TokenProvider, WebTokens};
+pub use client::{
+    ApiClient, ApiError, NetActivity, PlayRequest, QUOTA_EXHAUSTED_TEXT, TokenProvider, WebTokens,
+};
 pub use gateway::{AccountId, ApiGateway, Operation, PlaylistAccess, PlaylistId, SessionState};

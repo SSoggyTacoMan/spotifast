@@ -564,6 +564,8 @@ fn central(app: &mut App, ui: &mut egui::Ui) {
                     soloist::banner(app, ui);
                 } else if app.audio_key_banner {
                     audio_key_banner(app, ui);
+                } else if app.quota_banner {
+                    quota_banner(app, ui);
                 } else if app.slow_banner {
                     slow_banner(app, ui);
                 }
@@ -690,6 +692,25 @@ fn audio_key_banner(app: &mut App, ui: &mut egui::Ui) {
             ),
         ],
         Some(Action::CloseAudioKeyBanner),
+    );
+}
+
+/// A strip under the top bar while Spotify has paused requests for a
+/// used-up allowance, saying what still works, with the guide.
+fn quota_banner(app: &mut App, ui: &mut egui::Ui) {
+    use crate::i18n::gettext;
+    let locale = app.locale;
+    banner(
+        app,
+        ui,
+        &widgets::quota_headline(locale),
+        &widgets::quota_detail(locale),
+        false,
+        vec![(
+            gettext(locale, "Why?"),
+            Action::OpenUrl(widgets::QUOTA_GUIDE.into()),
+        )],
+        Some(Action::CloseQuotaBanner),
     );
 }
 
