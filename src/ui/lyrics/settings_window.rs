@@ -492,6 +492,9 @@ fn page(app: &mut App, ui: &mut egui::Ui, palette: &theme::Palette, category: Ca
     let mut song_offset = None;
     let reduced = app.motion.reduced();
     let lyrics_shown = song.is_some() && app.lyrics_uri == app.now_playing().map(|now| now.uri);
+    // Clear forgets a saved answer, which `ReloadLyrics` only does once one
+    // is showing; during a load or after a failure it would do nothing.
+    let lyrics_loaded = lyrics_shown && matches!(app.lyrics, crate::model::Loadable::Loaded(_));
     let s = &mut app.settings;
     match category {
         Category::Look => {
@@ -1132,7 +1135,7 @@ fn page(app: &mut App, ui: &mut egui::Ui, palette: &theme::Palette, category: Ca
                     "Remove everything saved for the song that's playing now, and look its lyrics up again.",
                 ),
                 |ui| {
-                    if button(ui, &gettext(locale, "Clear"), lyrics_shown) {
+                    if button(ui, &gettext(locale, "Clear"), lyrics_loaded) {
                         app.actions.push(Action::ReloadLyrics);
                     }
                 },
