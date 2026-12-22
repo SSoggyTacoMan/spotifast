@@ -45,6 +45,20 @@ static KEEP_DAYS: std::sync::atomic::AtomicU32 =
 static CACHE_GEN: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 
 /// The cache generation a lookup should keep while it runs.
+/// Held while clearing and while a lookup checks the generation and writes,
+/// so a lookup that began before a clear can never write after it.
+static CACHE_WRITE: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+/// Saves `found` unless the cache was cleared since `generation` was read.
+pub fn store_if_current(path: &Path, found: &Option<Lyrics>, generation: u64) {
+    let _write = CACHE_WRITE
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    if cache_generation() == generation {
+        write_cache(path, found);
+    }
+}
+
 pub fn cache_generation() -> u64 {
     CACHE_GEN.load(std::sync::atomic::Ordering::SeqCst)
 }
@@ -495,14 +509,16 @@ pub fn cached(path: &Path) -> Option<Option<Lyrics>> {
 /// Deletes every saved answer in `cache_dir`, returning how many. Files
 /// the cache did not write are left alone.
 pub fn clear(cache_dir: &Path) -> Result<usize, String> {
+    let _write = CACHE_WRITE
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    // Before looking for the folder: a first lookup may not have made it yet.
+    CACHE_GEN.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
     let entries = match std::fs::read_dir(cache_dir) {
         Ok(entries) => entries,
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(0),
         Err(error) => return Err(error.to_string()),
     };
-    // Before deleting, so a lookup finishing during the sweep cannot write
-    // its answer back.
-    CACHE_GEN.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
     let mut removed = 0;
     for entry in entries.flatten() {
         let path = entry.path();
@@ -632,9 +648,7 @@ async fn fetch_from(
         Ok(found) => found,
         Err(error) => return previously_found(&cache_path).map(Some).ok_or(error),
     };
-    if cache_generation() == generation {
-        write_cache(&cache_path, &found);
-    }
+    store_if_current(&cache_path, &found, generation);
     Ok(found)
 }
 

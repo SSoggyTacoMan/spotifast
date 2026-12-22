@@ -493,7 +493,7 @@ struct Renderer {
     frost_region: Option<FrostRegion>,
     ambient_programs: Option<AmbientPrograms>,
     /// The Canvas ambient's two buffers, drawn into and blurred between.
-    ambient: Option<(Target, Target)>,
+    ambient: Vec<(Target, Target)>,
     /// GLES before 3.1 cannot ask a texture its size.
     atlas_size_query: bool,
 }
@@ -1025,7 +1025,7 @@ impl Renderer {
                 frost_targets: Vec::new(),
                 frost_region: None,
                 ambient_programs,
-                ambient: None,
+                ambient: Vec::new(),
                 atlas_size_query,
             })
         }
@@ -1066,7 +1066,7 @@ impl Renderer {
                 gl.delete_program(programs.blur);
                 gl.delete_program(programs.grade);
             }
-            if let Some((a, b)) = &self.ambient {
+            for (a, b) in &self.ambient {
                 for target in [a, b] {
                     gl.delete_texture(target.texture);
                     gl.delete_framebuffer(target.framebuffer);
@@ -1803,7 +1803,9 @@ impl Renderer {
         let gl = self.gl.clone();
         // SAFETY: as in draw_ambient, the GL context is current.
         unsafe {
-            if self.ambient.as_ref().is_none_or(|(a, _)| a.size != size) {
+            // One pair per size: the Lyrics page and the Now Playing panel
+            // show together, and differ.
+            if !self.ambient.iter().any(|(a, _)| a.size == size) {
                 let made = match (
                     Self::target(&gl, size, glow::LINEAR),
                     Self::target(&gl, size, glow::LINEAR),
@@ -1820,14 +1822,16 @@ impl Renderer {
                         return None;
                     }
                 };
-                if let Some((old_a, old_b)) = self.ambient.replace(made) {
+                if self.ambient.len() >= 2 {
+                    let (old_a, old_b) = self.ambient.remove(0);
                     for target in [old_a, old_b] {
                         gl.delete_texture(target.texture);
                         gl.delete_framebuffer(target.framebuffer);
                     }
                 }
+                self.ambient.push(made);
             }
-            let (a, b) = self.ambient.as_ref()?;
+            let (a, b) = self.ambient.iter().find(|(a, _)| a.size == size)?;
             let (a_fb, a_tex, b_fb, b_tex) = (a.framebuffer, a.texture, b.framebuffer, b.texture);
             gl.disable(glow::SCISSOR_TEST);
             gl.disable(glow::BLEND);

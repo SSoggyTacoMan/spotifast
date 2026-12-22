@@ -488,7 +488,7 @@ main fields are:
 | `lyrics_credits_follow_last_line` | `false` | Put the credits on the side of the last duet line |
 | `lyrics_load_stats` | `true` | Say under the credits how long the lyrics took to load, and when they came from the cache |
 | `lyrics_source_order` | `[]` | Lyrics source ids, most preferred first: `amll`, `unison`, `lrc_red`, `netease`, `spotify`, `lrclib`. The most finely timed answer still wins; between answers timed alike, the earlier source's does. Empty, unknown and missing ids fall back to that default order |
-| `lyrics_sources_off` | `[]` | Lyrics source ids that Auto never asks. Choosing one under Source for this song still asks it for that song |
+| `lyrics_sources_off` | `[]` | Lyrics source ids that Auto never asks. Choosing one under Source for this song still asks it for that song, with every sync type it offers |
 | `lyrics_sync_types_off` | `{}` | Per source id, the sync types (`word`, `line`, `unsynced`) whose answers do not count |
 | `lyrics_cache_days` | `30` | Days saved lyrics are used before their sources are asked again: 3, 7, 30 or 90. A saved "none found" is used for at most 7 days, and older found lyrics still fill in while a source is down |
 | `lyrics_cover_swipe` | `false` | Experimental: drag the Now Playing or full-screen cover sideways to skip to the next or previous song |

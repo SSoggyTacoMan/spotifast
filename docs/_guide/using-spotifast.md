@@ -975,7 +975,8 @@ mode; translations, the Now Playing panel's album line and credits; the
 lyrics sources in your order of preference, each with its switch, a move up and
 down, and the sync types that count from it (the most finely timed answer
 always wins; between answers timed alike, the higher source does, and a song's
-own file comes first; switch a source off to stop it being asked); **Source for this song**, timing offset, seek fade compensation, In-window full
+own file comes first; switch a source off to stop Auto asking it, though one chosen under
+**Source for this song** is still asked, with every sync type it offers); **Source for this song**, timing offset, seek fade compensation, In-window full
 screen, the view controls' position, the progress bar outside the cover and the
 volume slider; and, under
 Advanced, how long saved lyrics are kept, clearing the playing song's saved

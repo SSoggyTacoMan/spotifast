@@ -5795,6 +5795,8 @@ impl App {
             self.lyrics_retry_at = None;
         }
         self.cancel_lyrics_lookup();
+        // This ask replaces any planned one.
+        self.lyrics_retry_at = None;
         self.lyrics_uri = Some(now.uri.clone());
         self.lyrics_ask = self.lyrics_ask.wrapping_add(1);
         self.lyrics_following = true;

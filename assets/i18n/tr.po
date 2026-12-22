@@ -6,7 +6,7 @@ msgstr ""
 "Project-Id-Version: Spotifast\n"
 "Report-Msgid-Bugs-To: https://github.com/SSoggyTacoMan/spotifast/issues/new?"
 "template=translation.yml\n"
-"POT-Creation-Date: 2026-12-22 17:27+0100\n"
+"POT-Creation-Date: 2026-12-22 17:43+0100\n"
 "PO-Revision-Date: 2026-10-02 20:30+0300\n"
 "Last-Translator: Barış Berke Çetin <brsberkectn@gmail.com>\n"
 "Language-Team: Turkish\n"
@@ -28,14 +28,14 @@ msgstr "{name} duraklat"
 msgid "Play {name}"
 msgstr "{name} çal"
 
-#: src/ui/sidebar.rs:316 src/app.rs:5176 src/app.rs:31068
+#: src/ui/sidebar.rs:316 src/app.rs:5176 src/app.rs:31070
 #: src/ui/collection.rs:3327 src/ui/collection.rs:3556
 #: src/ui/search_dropdown.rs:371 src/ui/search_dropdown.rs:372
 msgid "Playlist"
 msgstr "Çalma listesi"
 
 #: src/ui/sidebar.rs:326 src/ui/sidebar.rs:848 src/ui/friends.rs:323
-#: src/ui/widgets.rs:1428 src/app.rs:5150 src/app.rs:31073
+#: src/ui/widgets.rs:1428 src/app.rs:5150 src/app.rs:31075
 #: src/ui/collection.rs:3549 src/ui/home.rs:93 src/ui/keys.rs:373
 #: src/ui/winamp/playlist.rs:658
 msgid "Liked Songs"
@@ -108,7 +108,7 @@ msgstr "Kitaplık genişliğini geri yükle"
 msgid "Expand library"
 msgstr "Kitaplığı genişlet"
 
-#: src/ui/sidebar.rs:2214 src/app.rs:11314 src/model.rs:811
+#: src/ui/sidebar.rs:2214 src/app.rs:11316 src/model.rs:811
 #: src/ui/search.rs:681
 msgid "Playlists"
 msgstr "Çalma listeleri"
@@ -170,7 +170,7 @@ msgstr "Sanatçı"
 msgid "Podcast • {publisher}"
 msgstr "Podcast • {publisher}"
 
-#: src/ui/sidebar.rs:2610 src/app.rs:12700
+#: src/ui/sidebar.rs:2610 src/app.rs:12702
 msgid "Nothing here yet."
 msgstr "Burada henüz bir şey yok."
 
@@ -250,7 +250,7 @@ msgstr "Ana Sayfa"
 msgid "Nothing playing"
 msgstr "Hiçbir şey çalmıyor"
 
-#: src/ui/player_bar.rs:259 src/ui/lyrics/mod.rs:905 src/app.rs:13118
+#: src/ui/player_bar.rs:259 src/ui/lyrics/mod.rs:905 src/app.rs:13120
 msgid "Pick a song, album, or playlist"
 msgstr "Bir şarkı, albüm veya çalma listesi seçin"
 
@@ -287,7 +287,7 @@ msgid "Previous"
 msgstr "Önceki"
 
 #: src/ui/player_bar.rs:808 src/ui/widgets.rs:3603 src/ui/widgets.rs:3674
-#: src/ui/widgets.rs:3701 src/app.rs:17881 src/ui/collection.rs:1304
+#: src/ui/widgets.rs:3701 src/app.rs:17883 src/ui/collection.rs:1304
 msgid "Loading…"
 msgstr "Yükleniyor…"
 
@@ -409,7 +409,7 @@ msgid "Recent"
 msgstr "Geçmiş"
 
 #: src/ui/queue.rs:101 src/ui/queue.rs:251 src/ui/lyrics/mod.rs:2784
-#: src/ui/lyrics/settings_window.rs:294 src/ui/friends.rs:76 src/ui/mod.rs:1024
+#: src/ui/lyrics/settings_window.rs:299 src/ui/friends.rs:76 src/ui/mod.rs:1024
 #: src/window.rs:35
 msgid "Close"
 msgstr "Kapat"
@@ -569,16 +569,16 @@ msgstr "Şarkı sözlerini daralt"
 msgid "Expand lyrics"
 msgstr "Şarkı sözlerini genişlet"
 
-#: src/ui/lyrics/mod.rs:717 src/ui/lyrics/settings_window.rs:697
+#: src/ui/lyrics/mod.rs:717 src/ui/lyrics/settings_window.rs:702
 msgid "Lyrics view"
 msgstr "Şarkı sözü görünümü"
 
-#: src/ui/lyrics/mod.rs:765 src/ui/lyrics/settings_window.rs:518
+#: src/ui/lyrics/mod.rs:765 src/ui/lyrics/settings_window.rs:523
 #: src/ui/settings.rs:1770
 msgid "Lyrics size"
 msgstr "Şarkı sözü boyutu"
 
-#: src/ui/lyrics/mod.rs:778 src/ui/lyrics/settings_window.rs:528
+#: src/ui/lyrics/mod.rs:778 src/ui/lyrics/settings_window.rs:533
 #: src/ui/settings.rs:1895
 msgid "Line spacing"
 msgstr "Satır aralığı"
@@ -587,7 +587,7 @@ msgstr "Satır aralığı"
 msgid "Show credits"
 msgstr "Emeği geçenleri göster"
 
-#: src/ui/lyrics/mod.rs:808 src/ui/lyrics/settings_window.rs:1214
+#: src/ui/lyrics/mod.rs:808 src/ui/lyrics/settings_window.rs:1219
 msgid "All settings…"
 msgstr "Tüm ayarlar…"
 
@@ -755,7 +755,7 @@ msgid "For the lyrics request"
 msgstr "Şarkı sözü isteği için"
 
 #: src/ui/lyrics/mod.rs:4963 src/ui/lyrics/settings_window.rs:48
-#: src/ui/lyrics/settings_window.rs:249 src/ui/lyrics/settings_window.rs:1024
+#: src/ui/lyrics/settings_window.rs:253 src/ui/lyrics/settings_window.rs:1029
 msgid "Timing"
 msgstr "Zamanlama"
 
@@ -776,7 +776,7 @@ msgid "Source"
 msgstr "Kaynak"
 
 #. Translators: shown on the Copy button for a moment after it copied.
-#: src/ui/lyrics/mod.rs:4991 src/ui/widgets.rs:4590 src/app.rs:15633
+#: src/ui/lyrics/mod.rs:4991 src/ui/widgets.rs:4590 src/app.rs:15635
 msgid "Copied"
 msgstr "Kopyalandı"
 
@@ -809,29 +809,29 @@ msgstr "Hazırlayan"
 msgid "Uploaded by"
 msgstr "Yükleyen"
 
-#: src/ui/lyrics/settings_window.rs:43 src/ui/lyrics/settings_window.rs:232
+#: src/ui/lyrics/settings_window.rs:43 src/ui/lyrics/settings_window.rs:236
 msgid "Look"
 msgstr "Görünüm"
 
-#: src/ui/lyrics/settings_window.rs:44 src/ui/lyrics/settings_window.rs:236
+#: src/ui/lyrics/settings_window.rs:44 src/ui/lyrics/settings_window.rs:240
 msgid "Motion"
 msgstr "Hareket"
 
-#: src/ui/lyrics/settings_window.rs:45 src/ui/lyrics/settings_window.rs:241
-#: src/ui/lyrics/settings_window.rs:701
+#: src/ui/lyrics/settings_window.rs:45 src/ui/lyrics/settings_window.rs:245
+#: src/ui/lyrics/settings_window.rs:706
 msgid "Background"
 msgstr "Arka plan"
 
-#: src/ui/lyrics/settings_window.rs:46 src/ui/lyrics/settings_window.rs:243
+#: src/ui/lyrics/settings_window.rs:46 src/ui/lyrics/settings_window.rs:247
 msgid "Content"
 msgstr "İçerik"
 
-#: src/ui/lyrics/settings_window.rs:47 src/ui/lyrics/settings_window.rs:247
-#: src/ui/lyrics/settings_window.rs:1002
+#: src/ui/lyrics/settings_window.rs:47 src/ui/lyrics/settings_window.rs:251
+#: src/ui/lyrics/settings_window.rs:1007
 msgid "Sources"
 msgstr "Kaynaklar"
 
-#: src/ui/lyrics/settings_window.rs:49 src/ui/lyrics/settings_window.rs:253
+#: src/ui/lyrics/settings_window.rs:49 src/ui/lyrics/settings_window.rs:257
 msgid "Advanced"
 msgstr "Gelişmiş"
 
@@ -844,163 +844,163 @@ msgstr "Ayarlar"
 msgid "Search settings"
 msgstr "Ayarlarda ara"
 
-#: src/ui/lyrics/settings_window.rs:281
+#: src/ui/lyrics/settings_window.rs:285
 msgid "Reset to defaults"
 msgstr "Varsayılanlara sıfırla"
 
-#: src/ui/lyrics/settings_window.rs:304
+#: src/ui/lyrics/settings_window.rs:309
 msgid "Hold to see the lyrics"
 msgstr "Şarkı sözlerini görmek için basılı tutun"
 
-#: src/ui/lyrics/settings_window.rs:325
+#: src/ui/lyrics/settings_window.rs:330
 msgid "Results"
 msgstr "Sonuçlar"
 
-#: src/ui/lyrics/settings_window.rs:349
+#: src/ui/lyrics/settings_window.rs:354
 msgid "No settings match your search."
 msgstr "Aramanızla eşleşen ayar yok."
 
-#: src/ui/lyrics/settings_window.rs:514
+#: src/ui/lyrics/settings_window.rs:519
 msgid "Text"
 msgstr "Metin"
 
-#: src/ui/lyrics/settings_window.rs:519 src/ui/settings.rs:1771
+#: src/ui/lyrics/settings_window.rs:524 src/ui/settings.rs:1771
 msgid "Relative size of lyrics text."
 msgstr "Şarkı sözü metninin göreli boyutu."
 
-#: src/ui/lyrics/settings_window.rs:529 src/ui/settings.rs:1896
+#: src/ui/lyrics/settings_window.rs:534 src/ui/settings.rs:1896
 msgid "Gap between lines as a percentage of the default."
 msgstr "Satırlar arasındaki boşluk, varsayılanın yüzdesi olarak."
 
-#: src/ui/lyrics/settings_window.rs:535 src/ui/lyrics/settings_window.rs:539
+#: src/ui/lyrics/settings_window.rs:540 src/ui/lyrics/settings_window.rs:544
 #: src/ui/settings.rs:1763
 msgid "Style"
 msgstr "Stil"
 
-#: src/ui/lyrics/settings_window.rs:540
+#: src/ui/lyrics/settings_window.rs:545
 msgid "Spring bounces each word; Bloom glows them in."
 msgstr "Spring her kelimeyi zıplatır; Bloom onları parlatarak getirir."
 
-#: src/ui/lyrics/settings_window.rs:566 src/ui/settings.rs:1827
+#: src/ui/lyrics/settings_window.rs:571 src/ui/settings.rs:1827
 msgid "Glow"
 msgstr "Parıltı"
 
-#: src/ui/lyrics/settings_window.rs:567 src/ui/settings.rs:1828
+#: src/ui/lyrics/settings_window.rs:572 src/ui/settings.rs:1828
 msgid "Soft light around sung words and interlude dots."
 msgstr ""
 "Söylenen kelimelerin ve ara bölüm noktalarının çevresinde yumuşak ışık."
 
-#: src/ui/lyrics/settings_window.rs:573 src/ui/settings.rs:1820
+#: src/ui/lyrics/settings_window.rs:578 src/ui/settings.rs:1820
 msgid "Distance blur"
 msgstr "Uzaklık bulanıklığı"
 
-#: src/ui/lyrics/settings_window.rs:576
+#: src/ui/lyrics/settings_window.rs:581
 msgid "Blur lines more the further they are from the sung one."
 msgstr "Satırları söylenen satırdan uzaklaştıkça daha fazla bulanıklaştır."
 
-#: src/ui/lyrics/settings_window.rs:583 src/ui/settings.rs:1774
+#: src/ui/lyrics/settings_window.rs:588 src/ui/settings.rs:1774
 msgid "Fade away previous lines"
 msgstr "Önceki satırları soldur"
 
-#: src/ui/lyrics/settings_window.rs:584
+#: src/ui/lyrics/settings_window.rs:589
 msgid "Sung lines fade out in full screen."
 msgstr "Söylenen satırlar tam ekranda solar."
 
-#: src/ui/lyrics/settings_window.rs:587 src/ui/lyrics/settings_window.rs:687
-#: src/ui/lyrics/settings_window.rs:865
+#: src/ui/lyrics/settings_window.rs:592 src/ui/lyrics/settings_window.rs:692
+#: src/ui/lyrics/settings_window.rs:870
 msgid "Lines"
 msgstr "Satırlar"
 
-#: src/ui/lyrics/settings_window.rs:591 src/ui/settings.rs:1795
+#: src/ui/lyrics/settings_window.rs:596 src/ui/settings.rs:1795
 msgid "Duet padding"
 msgstr "Düet girintisi"
 
-#: src/ui/lyrics/settings_window.rs:592 src/ui/settings.rs:1796
+#: src/ui/lyrics/settings_window.rs:597 src/ui/settings.rs:1796
 msgid "Step duet lines in from the singer's side."
 msgstr "Düet satırlarını şarkıcının tarafından içeri kaydır."
 
-#: src/ui/lyrics/settings_window.rs:598
+#: src/ui/lyrics/settings_window.rs:603
 msgid "Highlight on hover"
 msgstr "Üzerine gelince vurgula"
 
-#: src/ui/lyrics/settings_window.rs:601
+#: src/ui/lyrics/settings_window.rs:606
 msgid "Light up the line under the pointer. A click still plays from it."
 msgstr "İmlecin altındaki satırı vurgular. Tıklamak yine o satırdan çalar."
 
-#: src/ui/lyrics/settings_window.rs:607
+#: src/ui/lyrics/settings_window.rs:612
 msgid "Scrolling"
 msgstr "Kaydırma"
 
-#: src/ui/lyrics/settings_window.rs:611 src/ui/settings.rs:1831
+#: src/ui/lyrics/settings_window.rs:616 src/ui/settings.rs:1831
 msgid "Smooth scrolling"
 msgstr "Yumuşak kaydırma"
 
-#: src/ui/lyrics/settings_window.rs:612
+#: src/ui/lyrics/settings_window.rs:617
 msgid "Glide between lines instead of springing to them."
 msgstr "Satırlar arasında yaylanarak değil, süzülerek geç."
 
-#: src/ui/lyrics/settings_window.rs:618
+#: src/ui/lyrics/settings_window.rs:623
 msgid "Back to the current line button"
 msgstr "Geçerli satıra dön düğmesi"
 
-#: src/ui/lyrics/settings_window.rs:621
+#: src/ui/lyrics/settings_window.rs:626
 msgid "Show a button back to the sung line after you scroll away from it."
 msgstr ""
 "Söylenen satırdan uzağa kaydırdığında geri dönmek için bir düğme gösterir."
 
-#: src/ui/lyrics/settings_window.rs:629 src/ui/settings.rs:1838
+#: src/ui/lyrics/settings_window.rs:634 src/ui/settings.rs:1838
 msgid "Early scroll"
 msgstr "Erken kaydırma"
 
-#: src/ui/lyrics/settings_window.rs:630 src/ui/settings.rs:1839
+#: src/ui/lyrics/settings_window.rs:635 src/ui/settings.rs:1839
 msgid "Move to the next line before it starts sounding."
 msgstr "Sonraki satır duyulmaya başlamadan ona geç."
 
-#: src/ui/lyrics/settings_window.rs:639
+#: src/ui/lyrics/settings_window.rs:644
 msgid "Words"
 msgstr "Kelimeler"
 
-#: src/ui/lyrics/settings_window.rs:643 src/ui/settings.rs:1781
+#: src/ui/lyrics/settings_window.rs:648 src/ui/settings.rs:1781
 msgid "Merge syllables"
 msgstr "Heceleri birleştir"
 
-#: src/ui/lyrics/settings_window.rs:644
+#: src/ui/lyrics/settings_window.rs:649
 msgid "Animate whole words instead of each syllable."
 msgstr "Her hece yerine kelimelerin tamamını canlandır."
 
-#: src/ui/lyrics/settings_window.rs:666 src/ui/settings.rs:1788
+#: src/ui/lyrics/settings_window.rs:671 src/ui/settings.rs:1788
 msgid "Syllable pace"
 msgstr "Hece temposu"
 
-#: src/ui/lyrics/settings_window.rs:669
+#: src/ui/lyrics/settings_window.rs:674
 msgid "Stretch each syllable's motion over its own length."
 msgstr "Her hecenin hareketini kendi süresine yay."
 
-#: src/ui/lyrics/settings_window.rs:676 src/ui/settings.rs:1813
+#: src/ui/lyrics/settings_window.rs:681 src/ui/settings.rs:1813
 msgid "Original word motion"
 msgstr "Özgün kelime hareketi"
 
-#: src/ui/lyrics/settings_window.rs:677
+#: src/ui/lyrics/settings_window.rs:682
 msgid "Spicy's original, gentler word lift."
 msgstr "Spicy'nin özgün, daha yumuşak kelime yükselmesi."
 
-#: src/ui/lyrics/settings_window.rs:683 src/ui/settings.rs:1806
+#: src/ui/lyrics/settings_window.rs:688 src/ui/settings.rs:1806
 msgid "Background vocal pop-out"
 msgstr "Arka vokalleri öne çıkar"
 
-#: src/ui/lyrics/settings_window.rs:684
+#: src/ui/lyrics/settings_window.rs:689
 msgid "Background vocals rise as they are sung."
 msgstr "Arka vokaller söylenirken yükselir."
 
-#: src/ui/lyrics/settings_window.rs:691 src/ui/settings.rs:1799
+#: src/ui/lyrics/settings_window.rs:696 src/ui/settings.rs:1799
 msgid "Keep overlapping lines"
 msgstr "Çakışan satırları koru"
 
-#: src/ui/lyrics/settings_window.rs:692
+#: src/ui/lyrics/settings_window.rs:697
 msgid "Keep a line lit while the next one starts over it."
 msgstr "Sonraki satır onun üzerinden başlarken bir satırı ışıklı tut."
 
-#: src/ui/lyrics/settings_window.rs:704
+#: src/ui/lyrics/settings_window.rs:709
 msgid ""
 "Dynamic (Kawarp) swirls the cover art in time with the music. Artist image "
 "uses the artist's photo, or the cover when there isn't one. None leaves the "
@@ -1010,99 +1010,99 @@ msgstr ""
 "görseli, sanatçının fotoğrafını ya da fotoğraf yoksa kapağı kullanır. Yok, "
 "pencerenin kendi rengini bırakır."
 
-#: src/ui/lyrics/settings_window.rs:731
+#: src/ui/lyrics/settings_window.rs:736
 msgid "Image blur"
 msgstr "Görsel bulanıklığı"
 
-#: src/ui/lyrics/settings_window.rs:734
+#: src/ui/lyrics/settings_window.rs:739
 msgid "Softens the Artist image and Cover art backgrounds."
 msgstr "Sanatçı görseli ve Kapak görseli arka planlarını yumuşatır."
 
-#: src/ui/lyrics/settings_window.rs:747 src/ui/lyrics/settings_window.rs:910
+#: src/ui/lyrics/settings_window.rs:752 src/ui/lyrics/settings_window.rs:915
 msgid "Now Playing panel"
 msgstr "Şu an çalıyor paneli"
 
-#: src/ui/lyrics/settings_window.rs:751
+#: src/ui/lyrics/settings_window.rs:756
 msgid "Animated background"
 msgstr "Hareketli arka plan"
 
-#: src/ui/lyrics/settings_window.rs:754
+#: src/ui/lyrics/settings_window.rs:759
 msgid "Show the lyrics background behind the Now Playing panel."
 msgstr "Şarkı sözü arka planını Şu an çalıyor panelinin arkasında göster."
 
-#: src/ui/lyrics/settings_window.rs:758
+#: src/ui/lyrics/settings_window.rs:763
 msgid "Canvas and cover"
 msgstr "Canvas ve kapak"
 
-#: src/ui/lyrics/settings_window.rs:762 src/ui/settings.rs:1899
+#: src/ui/lyrics/settings_window.rs:767 src/ui/settings.rs:1899
 msgid "Spotify Canvas"
 msgstr "Spotify Canvas"
 
-#: src/ui/lyrics/settings_window.rs:765
+#: src/ui/lyrics/settings_window.rs:770
 msgid ""
 "Play the song's Canvas behind the lyrics, in Now Playing and in full screen."
 msgstr ""
 "Şarkının Canvas'ını şarkı sözlerinin arkasında, Şu an çalıyor'da ve tam "
 "ekranda oynat."
 
-#: src/ui/lyrics/settings_window.rs:775
+#: src/ui/lyrics/settings_window.rs:780
 msgid "Canvas blur"
 msgstr "Canvas bulanıklığı"
 
-#: src/ui/lyrics/settings_window.rs:778
+#: src/ui/lyrics/settings_window.rs:783
 msgid ""
 "How soft the Canvas is. Below 100% the video itself plays behind the lyrics."
 msgstr ""
 "Canvas'ın ne kadar yumuşak olduğu. %100'ün altında videonun kendisi şarkı "
 "sözlerinin arkasında oynar."
 
-#: src/ui/lyrics/settings_window.rs:794 src/ui/settings.rs:1906
+#: src/ui/lyrics/settings_window.rs:799 src/ui/settings.rs:1906
 msgid "MilkDrop backdrop"
 msgstr "MilkDrop arka planı"
 
-#: src/ui/lyrics/settings_window.rs:797 src/ui/settings.rs:1909
+#: src/ui/lyrics/settings_window.rs:802 src/ui/settings.rs:1909
 msgid ""
 "Show MilkDrop instead of the Spicy background behind full-screen lyrics."
 msgstr ""
 "Tam ekran şarkı sözlerinin arkasında Spicy arka planı yerine MilkDrop'u "
 "göster."
 
-#: src/ui/lyrics/settings_window.rs:804
+#: src/ui/lyrics/settings_window.rs:809
 msgid "Cover ambience"
 msgstr "Kapak ambiyansı"
 
-#: src/ui/lyrics/settings_window.rs:807
+#: src/ui/lyrics/settings_window.rs:812
 msgid "The cover's colour glowing in from the left of the player bar."
 msgstr "Kapağın rengi, oynatıcı çubuğunun solundan parlayarak gelir."
 
-#: src/ui/lyrics/settings_window.rs:811
+#: src/ui/lyrics/settings_window.rs:816
 msgid "Performance"
 msgstr "Performans"
 
-#: src/ui/lyrics/settings_window.rs:815 src/ui/settings.rs:1874
+#: src/ui/lyrics/settings_window.rs:820 src/ui/settings.rs:1874
 msgid "Low performance"
 msgstr "Düşük performans"
 
-#: src/ui/lyrics/settings_window.rs:818 src/ui/settings.rs:1877
+#: src/ui/lyrics/settings_window.rs:823 src/ui/settings.rs:1877
 msgid "No blur, glow or background motion, for slower machines."
 msgstr ""
 "Daha yavaş bilgisayarlar için bulanıklık, parıltı veya arka plan hareketi "
 "yok."
 
-#: src/ui/lyrics/settings_window.rs:825
+#: src/ui/lyrics/settings_window.rs:830
 msgid "Pause with the music"
 msgstr "Müzikle birlikte duraklat"
 
-#: src/ui/lyrics/settings_window.rs:828
+#: src/ui/lyrics/settings_window.rs:833
 msgid ""
 "The background and the Canvas hold their frame while the music is paused."
 msgstr "Müzik duraklatıldığında arka plan ve Canvas o karede durur."
 
-#: src/ui/lyrics/settings_window.rs:835
+#: src/ui/lyrics/settings_window.rs:840
 msgid "Limit frame rate"
 msgstr "Kare hızını sınırla"
 
-#: src/ui/lyrics/settings_window.rs:838
+#: src/ui/lyrics/settings_window.rs:843
 msgid ""
 "Redraw the lyrics, background and scroll less often to save CPU, especially "
 "on high refresh rate displays."
@@ -1110,75 +1110,75 @@ msgstr ""
 "İşlemciden tasarruf etmek için şarkı sözlerini, arka planı ve kaydırmayı "
 "daha seyrek yeniden çizer; özellikle yüksek yenileme hızlı ekranlarda."
 
-#: src/ui/lyrics/settings_window.rs:850 src/ui/settings.rs:1410
+#: src/ui/lyrics/settings_window.rs:855 src/ui/settings.rs:1410
 #: src/ui/settings.rs:2603
 msgid "Frame rate"
 msgstr "Kare hızı"
 
-#: src/ui/lyrics/settings_window.rs:851
+#: src/ui/lyrics/settings_window.rs:856
 msgid "Frames per second while the limit is on."
 msgstr "Sınır açıkken saniyedeki kare sayısı."
 
-#: src/ui/lyrics/settings_window.rs:869 src/ui/settings.rs:1849
+#: src/ui/lyrics/settings_window.rs:874 src/ui/settings.rs:1849
 msgid "Translations"
 msgstr "Çeviriler"
 
-#: src/ui/lyrics/settings_window.rs:872 src/ui/settings.rs:1852
+#: src/ui/lyrics/settings_window.rs:877 src/ui/settings.rs:1852
 msgid "Show translations and romanisations under the words."
 msgstr "Kelimelerin altında çevirileri ve Latin harfli yazımları göster."
 
-#: src/ui/lyrics/settings_window.rs:879
+#: src/ui/lyrics/settings_window.rs:884
 msgid "No lyrics notice"
 msgstr "Şarkı sözü yok bildirimi"
 
-#: src/ui/lyrics/settings_window.rs:882
+#: src/ui/lyrics/settings_window.rs:887
 msgid "Say so when a song has no lyrics. Errors show either way."
 msgstr "Şarkının sözü yoksa bunu bildirir. Hatalar her zaman gösterilir."
 
-#: src/ui/lyrics/settings_window.rs:886
+#: src/ui/lyrics/settings_window.rs:891
 msgid "Song details"
 msgstr "Şarkı ayrıntıları"
 
-#: src/ui/lyrics/settings_window.rs:890
+#: src/ui/lyrics/settings_window.rs:895
 msgid "Release year"
 msgstr "Çıkış yılı"
 
-#: src/ui/lyrics/settings_window.rs:893
+#: src/ui/lyrics/settings_window.rs:898
 msgid "Show the year the song came out beside its artists."
 msgstr "Şarkının çıktığı yılı sanatçıların yanında gösterir."
 
-#: src/ui/lyrics/settings_window.rs:914 src/app.rs:5192 src/api/models.rs:324
+#: src/ui/lyrics/settings_window.rs:919 src/app.rs:5192 src/api/models.rs:324
 #: src/ui/artist.rs:378 src/ui/prerelease.rs:81 src/ui/search_dropdown.rs:364
 msgid "Album"
 msgstr "Albüm"
 
-#: src/ui/lyrics/settings_window.rs:917
+#: src/ui/lyrics/settings_window.rs:922
 msgid "Show the song's album under its artists, as a link to the album."
 msgstr ""
 "Şarkının albümünü sanatçıların altında, albüme giden bir bağlantı olarak "
 "gösterir."
 
-#: src/ui/lyrics/settings_window.rs:937
+#: src/ui/lyrics/settings_window.rs:942
 msgid "Lyrics card"
 msgstr "Şarkı sözü kartı"
 
-#: src/ui/lyrics/settings_window.rs:938
+#: src/ui/lyrics/settings_window.rs:943
 msgid "Show the lyrics card in the Now Playing panel."
 msgstr "Şu an çalıyor panelinde şarkı sözü kartını gösterir."
 
-#: src/ui/lyrics/settings_window.rs:945
+#: src/ui/lyrics/settings_window.rs:950
 msgid "Hide when there are no lyrics"
 msgstr "Şarkı sözü yoksa gizle"
 
-#: src/ui/lyrics/settings_window.rs:946
+#: src/ui/lyrics/settings_window.rs:951
 msgid "Leave the card out for songs without lyrics."
 msgstr "Sözü olmayan şarkılarda kartı göstermez."
 
-#: src/ui/lyrics/settings_window.rs:953
+#: src/ui/lyrics/settings_window.rs:958
 msgid "Swipe the cover to skip"
 msgstr "Atlamak için kapağı kaydır"
 
-#: src/ui/lyrics/settings_window.rs:956
+#: src/ui/lyrics/settings_window.rs:961
 msgid ""
 "Experimental. Drag the cover sideways to skip to the next or previous song, "
 "in Now Playing and full screen."
@@ -1186,20 +1186,20 @@ msgstr ""
 "Deneysel. Şimdi Çalıyor'da ve tam ekranda kapağı yana sürükleyerek sonraki "
 "veya önceki şarkıya geç."
 
-#: src/ui/lyrics/settings_window.rs:960 src/ui/lyrics/settings_window.rs:964
+#: src/ui/lyrics/settings_window.rs:965 src/ui/lyrics/settings_window.rs:969
 #: src/ui/settings.rs:1856
 msgid "Credits"
 msgstr "Emeği geçenler"
 
-#: src/ui/lyrics/settings_window.rs:965 src/ui/settings.rs:1857
+#: src/ui/lyrics/settings_window.rs:970 src/ui/settings.rs:1857
 msgid "Show the lyrics source and credits at the end."
 msgstr "Şarkı sözü kaynağını ve emeği geçenleri sonda göster."
 
-#: src/ui/lyrics/settings_window.rs:972 src/ui/settings.rs:1860
+#: src/ui/lyrics/settings_window.rs:977 src/ui/settings.rs:1860
 msgid "Refined credits"
 msgstr "Sade emeği geçenler"
 
-#: src/ui/lyrics/settings_window.rs:975 src/ui/settings.rs:1863
+#: src/ui/lyrics/settings_window.rs:980 src/ui/settings.rs:1863
 msgid ""
 "Show the credits as quiet type close under the last line, dim until the song "
 "is sung."
@@ -1207,19 +1207,19 @@ msgstr ""
 "Emeği geçenleri son satırın hemen altında sade bir yazıyla, şarkı söylenene "
 "kadar soluk göster."
 
-#: src/ui/lyrics/settings_window.rs:982 src/ui/settings.rs:1867
+#: src/ui/lyrics/settings_window.rs:987 src/ui/settings.rs:1867
 msgid "Credits follow the last singer"
 msgstr "Emeği geçenler son şarkıcıyı izler"
 
-#: src/ui/lyrics/settings_window.rs:985 src/ui/settings.rs:1870
+#: src/ui/lyrics/settings_window.rs:990 src/ui/settings.rs:1870
 msgid "Place the credits on the side of the last duet line."
 msgstr "Emeği geçenleri son düet satırının tarafına yerleştir."
 
-#: src/ui/lyrics/settings_window.rs:992
+#: src/ui/lyrics/settings_window.rs:997
 msgid "Load stats"
 msgstr "Yükleme istatistikleri"
 
-#: src/ui/lyrics/settings_window.rs:995
+#: src/ui/lyrics/settings_window.rs:1000
 msgid ""
 "Say under the credits how long the lyrics took to load, and when they came "
 "from the cache."
@@ -1227,7 +1227,7 @@ msgstr ""
 "Şarkı sözlerinin ne kadar sürede yüklendiğini ve önbellekten gelip "
 "gelmediğini emeği geçenlerin altında göster."
 
-#: src/ui/lyrics/settings_window.rs:1012
+#: src/ui/lyrics/settings_window.rs:1017
 msgid ""
 "Synced local lyrics take priority. Otherwise, the most precise timing wins. "
 "For equal timing, the higher source wins."
@@ -1235,19 +1235,19 @@ msgstr ""
 "Senkronize yerel şarkı sözleri önceliklidir. Diğer durumlarda en hassas "
 "zamanlama kazanır. Zamanlamalar eşitse üstteki kaynak seçilir."
 
-#: src/ui/lyrics/settings_window.rs:1029 src/ui/settings.rs:1881
+#: src/ui/lyrics/settings_window.rs:1034 src/ui/settings.rs:1881
 msgid "Timing offset"
 msgstr "Zamanlama kayması"
 
-#: src/ui/lyrics/settings_window.rs:1032 src/ui/settings.rs:1884
+#: src/ui/lyrics/settings_window.rs:1037 src/ui/settings.rs:1884
 msgid "Shift lyrics timing earlier or later to match audio."
 msgstr "Şarkı sözlerini sese uyması için daha erken veya daha geç kaydır."
 
-#: src/ui/lyrics/settings_window.rs:1046
+#: src/ui/lyrics/settings_window.rs:1051
 msgid "This song"
 msgstr "Bu şarkı"
 
-#: src/ui/lyrics/settings_window.rs:1049
+#: src/ui/lyrics/settings_window.rs:1054
 msgid ""
 "Timing for this song only, added to the offset above. Positive shows the "
 "words earlier."
@@ -1255,15 +1255,15 @@ msgstr ""
 "Yalnızca bu şarkı için zamanlama; yukarıdaki kaymaya eklenir. Pozitif değer "
 "kelimeleri daha erken gösterir."
 
-#: src/ui/lyrics/settings_window.rs:1060 src/ui/lyrics/settings_window.rs:1281
+#: src/ui/lyrics/settings_window.rs:1065 src/ui/lyrics/settings_window.rs:1286
 msgid "Reset"
 msgstr "Sıfırla"
 
-#: src/ui/lyrics/settings_window.rs:1111
+#: src/ui/lyrics/settings_window.rs:1116
 msgid "Source for this song"
 msgstr "Bu şarkı için kaynak"
 
-#: src/ui/lyrics/settings_window.rs:1114
+#: src/ui/lyrics/settings_window.rs:1119
 msgid ""
 "Ask only this source for the playing song's lyrics. Auto follows the Sources "
 "page."
@@ -1271,46 +1271,46 @@ msgstr ""
 "Çalan şarkının sözlerini yalnızca bu kaynaktan iste. Otomatik, Kaynaklar "
 "sayfasını izler."
 
-#: src/ui/lyrics/settings_window.rs:1117
+#: src/ui/lyrics/settings_window.rs:1122
 msgid "Auto"
 msgstr "Otomatik"
 
-#: src/ui/lyrics/settings_window.rs:1136 src/ui/settings.rs:1842
+#: src/ui/lyrics/settings_window.rs:1141 src/ui/settings.rs:1842
 msgid "Seek fade compensation"
 msgstr "Atlamada solma telafisi"
 
-#: src/ui/lyrics/settings_window.rs:1139
+#: src/ui/lyrics/settings_window.rs:1144
 msgid "Start the line's fade early after a seek, so it lands on time."
 msgstr ""
 "Atlamadan sonra satırın solmasını erken başlat, böylece zamanında gelir."
 
-#: src/ui/lyrics/settings_window.rs:1143
+#: src/ui/lyrics/settings_window.rs:1148
 msgid "Window"
 msgstr "Pencere"
 
-#: src/ui/lyrics/settings_window.rs:1147 src/ui/settings.rs:1888
+#: src/ui/lyrics/settings_window.rs:1152 src/ui/settings.rs:1888
 msgid "In-window full screen"
 msgstr "Pencere içi tam ekran"
 
-#: src/ui/lyrics/settings_window.rs:1150
+#: src/ui/lyrics/settings_window.rs:1155
 msgid ""
 "Fill the application window instead of entering the system's full screen."
 msgstr "Sistem tam ekranına geçmek yerine uygulama penceresini doldur."
 
-#: src/ui/lyrics/settings_window.rs:1157
+#: src/ui/lyrics/settings_window.rs:1162
 msgid "View controls position"
 msgstr "Görünüm denetimlerinin konumu"
 
-#: src/ui/lyrics/settings_window.rs:1160
+#: src/ui/lyrics/settings_window.rs:1165
 msgid "Where the Lyrics view's buttons sit, above or below the words."
 msgstr ""
 "Şarkı sözü görünümünün düğmelerinin sözlerin üstünde mi altında mı duracağı."
 
-#: src/ui/lyrics/settings_window.rs:1180
+#: src/ui/lyrics/settings_window.rs:1185
 msgid "Timeline outside the cover"
 msgstr "Zaman çizelgesi kapağın dışında"
 
-#: src/ui/lyrics/settings_window.rs:1183
+#: src/ui/lyrics/settings_window.rs:1188
 msgid ""
 "In full screen, keep the progress bar under the cover, always in view, "
 "instead of with the controls. Compact mode keeps it with the controls."
@@ -1318,11 +1318,11 @@ msgstr ""
 "Tam ekranda ilerleme çubuğunu denetimlerle birlikte değil, kapağın altında "
 "ve her zaman görünür tutar. Kompakt mod onu denetimlerle birlikte tutar."
 
-#: src/ui/lyrics/settings_window.rs:1190
+#: src/ui/lyrics/settings_window.rs:1195
 msgid "Show the queue when a song has no lyrics"
 msgstr "Şarkı sözü olmayan şarkılarda sırayı göster"
 
-#: src/ui/lyrics/settings_window.rs:1193
+#: src/ui/lyrics/settings_window.rs:1198
 msgid ""
 "In full screen, open Up Next in place of the lyrics. It closes again on the "
 "next song with lyrics."
@@ -1330,23 +1330,23 @@ msgstr ""
 "Tam ekranda şarkı sözlerinin yerine sırayı açar. Sözü olan bir sonraki "
 "şarkıda yeniden kapanır."
 
-#: src/ui/lyrics/settings_window.rs:1200
+#: src/ui/lyrics/settings_window.rs:1205
 msgid "Volume slider"
 msgstr "Ses düzeyi kaydırıcısı"
 
-#: src/ui/lyrics/settings_window.rs:1201
+#: src/ui/lyrics/settings_window.rs:1206
 msgid "Show a volume control in full screen's player."
 msgstr "Tam ekran oynatıcıda bir ses düzeyi denetimi gösterir."
 
-#: src/ui/lyrics/settings_window.rs:1224
+#: src/ui/lyrics/settings_window.rs:1229
 msgid "Lyrics cache"
 msgstr "Şarkı sözü önbelleği"
 
-#: src/ui/lyrics/settings_window.rs:1228
+#: src/ui/lyrics/settings_window.rs:1233
 msgid "Keep lyrics for"
 msgstr "Şarkı sözlerini sakla"
 
-#: src/ui/lyrics/settings_window.rs:1231
+#: src/ui/lyrics/settings_window.rs:1236
 msgid ""
 "How long saved lyrics are used before Spotifast looks them up again. Older "
 "ones still fill in while a source is down."
@@ -1354,18 +1354,18 @@ msgstr ""
 "Kaydedilen şarkı sözlerinin, Spotifast onları yeniden aramadan önce ne kadar "
 "süre kullanılacağı. Daha eskileri bir kaynak çalışmazken hâlâ devreye girer."
 
-#: src/ui/lyrics/settings_window.rs:1237
+#: src/ui/lyrics/settings_window.rs:1242
 #, rust-format
 msgid "{count} day"
 msgid_plural "{count} days"
 msgstr[0] "{count} gün"
 msgstr[1] "{count} gün"
 
-#: src/ui/lyrics/settings_window.rs:1261
+#: src/ui/lyrics/settings_window.rs:1266
 msgid "Clear this song's cache"
 msgstr "Bu şarkının önbelleğini temizle"
 
-#: src/ui/lyrics/settings_window.rs:1264
+#: src/ui/lyrics/settings_window.rs:1269
 msgid ""
 "Remove everything saved for the song that's playing now, and look its lyrics "
 "up again."
@@ -1373,26 +1373,26 @@ msgstr ""
 "Şu an çalan şarkı için kaydedilen her şeyi kaldırır ve sözlerini yeniden "
 "arar."
 
-#: src/ui/lyrics/settings_window.rs:1267 src/ui/lyrics/settings_window.rs:1295
+#: src/ui/lyrics/settings_window.rs:1272 src/ui/lyrics/settings_window.rs:1300
 #: src/ui/widgets.rs:4273
 msgid "Clear"
 msgstr "Temizle"
 
-#: src/ui/lyrics/settings_window.rs:1275
+#: src/ui/lyrics/settings_window.rs:1280
 msgid "Reset this song's lyrics"
 msgstr "Bu şarkının sözlerini sıfırla"
 
-#: src/ui/lyrics/settings_window.rs:1278
+#: src/ui/lyrics/settings_window.rs:1283
 msgid "Drop the playing song's lyrics from memory only, so they load again."
 msgstr ""
 "Çalan şarkının sözlerini yalnızca bellekten kaldırır, böylece yeniden "
 "yüklenir."
 
-#: src/ui/lyrics/settings_window.rs:1289
+#: src/ui/lyrics/settings_window.rs:1294
 msgid "Clear stored lyrics"
 msgstr "Kaydedilen şarkı sözlerini temizle"
 
-#: src/ui/lyrics/settings_window.rs:1292
+#: src/ui/lyrics/settings_window.rs:1297
 msgid ""
 "Delete all saved lyrics. Each song looks its lyrics up again the next time "
 "it plays."
@@ -1400,15 +1400,15 @@ msgstr ""
 "Kaydedilen tüm şarkı sözlerini siler. Her şarkı bir sonraki çalışında "
 "sözlerini yeniden arar."
 
-#: src/ui/lyrics/settings_window.rs:1300
+#: src/ui/lyrics/settings_window.rs:1305
 msgid "Developer"
 msgstr "Geliştirici"
 
-#: src/ui/lyrics/settings_window.rs:1304
+#: src/ui/lyrics/settings_window.rs:1309
 msgid "Copy debug info"
 msgstr "Hata ayıklama bilgisini kopyala"
 
-#: src/ui/lyrics/settings_window.rs:1307
+#: src/ui/lyrics/settings_window.rs:1312
 msgid ""
 "Copy the version, the song, where its lyrics came from and these settings, "
 "for a bug report. No account details are included."
@@ -1416,24 +1416,24 @@ msgstr ""
 "Hata raporu için sürümü, şarkıyı, sözlerin kaynağını ve bu ayarları "
 "kopyalar. Hesap bilgisi eklenmez."
 
-#: src/ui/lyrics/settings_window.rs:1310 src/ui/widgets.rs:4093
+#: src/ui/lyrics/settings_window.rs:1315 src/ui/widgets.rs:4093
 #: src/ui/widgets.rs:4588
 msgid "Copy"
 msgstr "Kopyala"
 
-#: src/ui/lyrics/settings_window.rs:1338
+#: src/ui/lyrics/settings_window.rs:1343
 msgid "No sync type on"
 msgstr "Açık senkron türü yok"
 
-#: src/ui/lyrics/settings_window.rs:1397 src/ui/widgets.rs:1717
+#: src/ui/lyrics/settings_window.rs:1402 src/ui/widgets.rs:1717
 msgid "Move down"
 msgstr "Aşağı taşı"
 
-#: src/ui/lyrics/settings_window.rs:1408 src/ui/widgets.rs:1704
+#: src/ui/lyrics/settings_window.rs:1413 src/ui/widgets.rs:1704
 msgid "Move up"
 msgstr "Yukarı taşı"
 
-#: src/ui/lyrics/stage.rs:1490
+#: src/ui/lyrics/stage.rs:1507
 msgid "Back to the current line"
 msgstr "Şu anki satıra dön"
 
@@ -1597,7 +1597,7 @@ msgid_plural "{name} + {count} more"
 msgstr[0] "{name} + {count} tane daha"
 msgstr[1] "{name} + {count} tane daha"
 
-#: src/ui/widgets.rs:3714 src/app.rs:18163 src/app.rs:18180
+#: src/ui/widgets.rs:3714 src/app.rs:18165 src/app.rs:18182
 msgid "Network connection error. Check your connection."
 msgstr "Ağ bağlantısı hatası. Bağlantınızı kontrol edin."
 
@@ -1635,7 +1635,7 @@ msgstr "Yapıştır"
 msgid "Select all"
 msgstr "Tümünü seç"
 
-#: src/ui/widgets.rs:4203 src/app.rs:11349 src/app.rs:11398 src/ui/keys.rs:352
+#: src/ui/widgets.rs:4203 src/app.rs:11351 src/app.rs:11400 src/ui/keys.rs:352
 msgid "Search"
 msgstr "Ara"
 
@@ -1865,7 +1865,7 @@ msgid "Podcast"
 msgstr "Podcast"
 
 #. Translators: {count} is the number of visualizer presets added.
-#: src/app.rs:6203
+#: src/app.rs:6205
 #, rust-format
 msgid "Added {count} MilkDrop preset"
 msgid_plural "Added {count} MilkDrop presets"
@@ -1873,37 +1873,37 @@ msgstr[0] "{count} MilkDrop hazır ayarı eklendi"
 msgstr[1] "{count} MilkDrop hazır ayarı eklendi"
 
 #. Translators: {error} is an error message.
-#: src/app.rs:6224
+#: src/app.rs:6226
 #, rust-format
 msgid "Couldn't fetch presets: {error}"
 msgstr "Hazır ayarlar alınamadı: {error}"
 
-#: src/app.rs:6318
+#: src/app.rs:6320
 msgid "Downloading MilkDrop preset packs"
 msgstr "MilkDrop hazır ayar paketleri indiriliyor"
 
 #. Translators: {folder} is a folder path and {error} is an error message.
-#: src/app.rs:6521
+#: src/app.rs:6523
 #, rust-format
 msgid "Couldn't open {folder}: {error}"
 msgstr "{folder} açılamadı: {error}"
 
 #. Translators: {skin} is the name of a Winamp skin.
-#: src/app.rs:6813
+#: src/app.rs:6815
 #, rust-format
 msgid "Added {skin} skin"
 msgstr "{skin} kaplaması eklendi"
 
-#: src/app.rs:6917
+#: src/app.rs:6919
 msgid "Proxy applied. Restarting local playback."
 msgstr "Proxy uygulandı. Yerel çalma yeniden başlatılıyor."
 
-#: src/app.rs:6919
+#: src/app.rs:6921
 msgid "Proxy settings applied"
 msgstr "Proxy ayarları uygulandı"
 
 #. Translators: {error} is an error message.
-#: src/app.rs:6926
+#: src/app.rs:6928
 #, rust-format
 msgid ""
 "Proxy could not be applied: {error}. Previous connection settings are still "
@@ -1912,201 +1912,201 @@ msgstr ""
 "Proxy uygulanamadı: {error}. Önceki bağlantı ayarları kullanılmaya devam "
 "ediyor."
 
-#: src/app.rs:8703
+#: src/app.rs:8705
 msgid ""
 "Spotify hasn't confirmed your playlist changes yet. Try refreshing again."
 msgstr ""
 "Spotify çalma listesi değişikliklerinizi henüz onaylamadı. Tekrar yenilemeyi "
 "deneyin."
 
-#: src/app.rs:9218
+#: src/app.rs:9220
 msgid "Queue cleared"
 msgstr "Sıra temizlendi"
 
 #. Translators: Keep {date} unchanged. It is a date in YYYY-MM-DD form.
-#: src/app.rs:9248 src/app.rs:31058
+#: src/app.rs:9250 src/app.rs:31060
 #, rust-format
 msgid "Queue {date}"
 msgstr "Sıra {date}"
 
-#: src/app.rs:9914 src/ui/login.rs:185
+#: src/app.rs:9916 src/ui/login.rs:185
 msgid "Your Spotify sign-in expired. Please sign in again."
 msgstr "Spotify oturumunuzun süresi doldu. Lütfen yeniden giriş yapın."
 
 #. Translators: {error} is an error message.
-#: src/app.rs:9921
+#: src/app.rs:9923
 #, rust-format
 msgid "Couldn't load your profile: {error}"
 msgstr "Profiliniz yüklenemedi: {error}"
 
 #. Translators: {error} is an error message.
-#: src/app.rs:9985
+#: src/app.rs:9987
 #, rust-format
 msgid "Couldn't list devices: {error}"
 msgstr "Cihazlar listelenemedi: {error}"
 
 #. Translators: {error} is an error message.
-#: src/app.rs:10487
+#: src/app.rs:10489
 #, rust-format
 msgid "Couldn't load more playlists: {error}"
 msgstr "Daha fazla çalma listesi yüklenemedi: {error}"
 
 #. Translators: {name} is a playlist name.
-#: src/app.rs:10735
+#: src/app.rs:10737
 #, rust-format
 msgid "Created {name}"
 msgstr "{name} oluşturuldu"
 
 #. Translators: {error} is an error message.
-#: src/app.rs:10764
+#: src/app.rs:10766
 #, rust-format
 msgid "Couldn't create the playlist: {error}"
 msgstr "Çalma listesi oluşturulamadı: {error}"
 
-#: src/app.rs:10818
+#: src/app.rs:10820
 msgid "Playlist cover updated"
 msgstr "Çalma listesi kapağı güncellendi"
 
-#: src/app.rs:10827
+#: src/app.rs:10829
 msgid "Playlist updated"
 msgstr "Çalma listesi güncellendi"
 
 #. Translators: {error} is an error message.
-#: src/app.rs:10837 src/app.rs:11023
+#: src/app.rs:10839 src/app.rs:11025
 #, rust-format
 msgid "Couldn't update the playlist: {error}"
 msgstr "Çalma listesi güncellenemedi: {error}"
 
 #. Translators: {error} is an error message.
-#: src/app.rs:10979
+#: src/app.rs:10981
 #, rust-format
 msgid "Playlist change failed: {error}"
 msgstr "Çalma listesi değişikliği başarısız oldu: {error}"
 
-#: src/app.rs:11007
+#: src/app.rs:11009
 msgid "Added to Your Library"
 msgstr "Kitaplığına eklendi"
 
-#: src/app.rs:11009 src/app.rs:11218
+#: src/app.rs:11011 src/app.rs:11220
 msgid "Removed from Your Library"
 msgstr "Kitaplığından kaldırıldı"
 
-#: src/app.rs:11211
+#: src/app.rs:11213
 msgid "Added to Liked Songs"
 msgstr "Beğenilenler'e eklendi"
 
-#: src/app.rs:11213
+#: src/app.rs:11215
 msgid "Removed from Liked Songs"
 msgstr "Beğenilenler'den kaldırıldı"
 
-#: src/app.rs:11215
+#: src/app.rs:11217
 msgid "Following artist"
 msgstr "Sanatçı takip ediliyor"
 
-#: src/app.rs:11216
+#: src/app.rs:11218
 msgid "Unfollowed artist"
 msgstr "Sanatçı takipten çıkarıldı"
 
-#: src/app.rs:11217
+#: src/app.rs:11219
 msgid "Saved to Your Library"
 msgstr "Kitaplığına kaydedildi"
 
 #. Translators: {error} is an error message.
-#: src/app.rs:11232
+#: src/app.rs:11234
 #, rust-format
 msgid "Couldn't update your library: {error}"
 msgstr "Kitaplığınız güncellenemedi: {error}"
 
 #. Translators: {query} is the words someone searched for.
-#: src/app.rs:11284
+#: src/app.rs:11286
 #, rust-format
 msgid "Nothing on Spotify matches “{query}”"
 msgstr "Spotify'da “{query}” ile eşleşen bir şey yok"
 
 #. Translators: {query} is the words someone searched for; {error} is an error message.
-#: src/app.rs:11292
+#: src/app.rs:11294
 #, rust-format
 msgid "Couldn't search for “{query}”: {error}"
 msgstr "“{query}” aranamadı: {error}"
 
 #. Translators: {error} is an error message.
-#: src/app.rs:11637
+#: src/app.rs:11639
 #, rust-format
 msgid "Cannot open this song: {error}"
 msgstr "Bu şarkı açılamıyor: {error}"
 
-#: src/app.rs:11651
+#: src/app.rs:11653
 msgid "This episode's podcast is not on Spotify"
 msgstr "Bu bölümün podcast'i Spotify'da bulunmuyor"
 
 #. Translators: {error} is an error message.
-#: src/app.rs:11656
+#: src/app.rs:11658
 #, rust-format
 msgid "Cannot open this episode: {error}"
 msgstr "Bu bölüm açılamıyor: {error}"
 
 #. Translators: {error} is an error message.
-#: src/app.rs:11729
+#: src/app.rs:11731
 #, rust-format
 msgid "Couldn't switch device: {error}"
 msgstr "Cihaz değiştirilemedi: {error}"
 
 #. Translators: {error} is an error message.
-#: src/app.rs:11740 src/app.rs:11764
+#: src/app.rs:11742 src/app.rs:11766
 #, rust-format
 msgid "Couldn't add to queue: {error}"
 msgstr "Sıraya eklenemedi: {error}"
 
-#: src/app.rs:11948
+#: src/app.rs:11950
 msgid "This song's album is not on Spotify"
 msgstr "Bu şarkının albümü Spotify'da bulunmuyor"
 
-#: src/app.rs:11965
+#: src/app.rs:11967
 msgid "Spotifast cannot open this kind of Spotify link"
 msgstr "Spotifast bu tür bir Spotify bağlantısını açamaz"
 
-#: src/app.rs:12214
+#: src/app.rs:12216
 msgid "Nothing is playing. Pick something first"
 msgstr "Hiçbir şey çalmıyor. Önce bir şey seçin"
 
-#: src/app.rs:12665
+#: src/app.rs:12667
 msgid "Choose a device, or enable playback on this computer"
 msgstr "Bir cihaz seçin veya bu bilgisayarda çalmayı etkinleştirin"
 
-#: src/app.rs:12697 src/ui/collection.rs:1302
+#: src/app.rs:12699 src/ui/collection.rs:1302
 msgid "You're offline. Reconnect to load more songs."
 msgstr "Çevrimdışısınız. Daha fazla şarkı yüklemek için yeniden bağlanın."
 
-#: src/app.rs:13101 src/app.rs:13106
+#: src/app.rs:13103 src/app.rs:13108
 msgid "Pick something to play"
 msgstr "Çalmak için bir şey seçin"
 
 #. Translators: {name} is an album name.
-#: src/app.rs:13600
+#: src/app.rs:13602
 #, rust-format
 msgid "Loading {name} to queue…"
 msgstr "{name} sıraya ekleniyor…"
 
-#: src/app.rs:13619
+#: src/app.rs:13621
 msgid "Playback device changed. Add the album to queue again"
 msgstr "Çalma cihazı değişti. Albümü sıraya tekrar ekleyin"
 
-#: src/app.rs:13628 src/app.rs:13646 src/app.rs:13655
+#: src/app.rs:13630 src/app.rs:13648 src/app.rs:13657
 msgid "Couldn't load the album's songs in order. Try again"
 msgstr "Albümün şarkıları sırayla yüklenemedi. Yeniden deneyin"
 
 #. Translators: {name} is an album name and {error} is an error message.
-#: src/app.rs:13635
+#: src/app.rs:13637
 #, rust-format
 msgid "Couldn't add {name} to queue: {error}"
 msgstr "{name} sıraya eklenemedi: {error}"
 
-#: src/app.rs:13693
+#: src/app.rs:13695
 msgid "This album has no playable songs to queue"
 msgstr "Bu albümde sıraya eklenebilecek çalınabilir şarkı yok"
 
 #. Translators: {count} is a number of songs and {name} is an album name.
-#: src/app.rs:13702
+#: src/app.rs:13704
 #, rust-format
 msgid "{count} song from {name} added to queue"
 msgid_plural "{count} songs from {name} added to queue"
@@ -2114,7 +2114,7 @@ msgstr[0] "{count} şarkı ({name}) sıraya eklendi"
 msgstr[1] "{count} şarkı ({name}) sıraya eklendi"
 
 #. Translators: {count} is a number of songs.
-#: src/app.rs:13750
+#: src/app.rs:13752
 #, rust-format
 msgid "{count} song added to queue"
 msgid_plural "{count} songs added to queue"
@@ -2122,42 +2122,42 @@ msgstr[0] "{count} şarkı sıraya eklendi"
 msgstr[1] "{count} şarkı sıraya eklendi"
 
 #. Translators: {name} is a song, episode, album, or playlist name.
-#: src/app.rs:13790
+#: src/app.rs:13792
 #, rust-format
 msgid "{name} added to queue"
 msgstr "{name} sıraya eklendi"
 
-#: src/app.rs:14524
+#: src/app.rs:14526
 msgid "The clipboard has no Spotify song links"
 msgstr "Panoda Spotify şarkı bağlantısı yok"
 
 #. Translators: {count} is the number of pasted links that failed.
-#: src/app.rs:14605
+#: src/app.rs:14607
 #, rust-format
 msgid "{count} pasted link could not be added"
 msgid_plural "{count} pasted links could not be added"
 msgstr[0] "Yapıştırılan {count} bağlantı eklenemedi"
 msgstr[1] "Yapıştırılan {count} bağlantı eklenemedi"
 
-#: src/app.rs:15561
+#: src/app.rs:15563
 msgid "Spotify doesn't let apps remove a playlist description, so it was kept"
 msgstr ""
 "Spotify uygulamaların çalma listesi açıklamasını silmesine izin vermiyor, bu "
 "nedenle korundu"
 
-#: src/app.rs:15627 src/app.rs:15646
+#: src/app.rs:15629 src/app.rs:15648
 msgid "Link copied"
 msgstr "Bağlantı kopyalandı"
 
 #. Translators: {count} is a number of song links, always more than one.
-#: src/app.rs:15650
+#: src/app.rs:15652
 #, rust-format
 msgid "{count} link copied"
 msgid_plural "{count} links copied"
 msgstr[0] "{count} bağlantı kopyalandı"
 msgstr[1] "{count} bağlantı kopyalandı"
 
-#: src/app.rs:16029
+#: src/app.rs:16031
 msgid ""
 "Spotify doesn't let apps reorder your playlists, so this order is saved on "
 "this computer"
@@ -2165,88 +2165,88 @@ msgstr ""
 "Spotify uygulamaların çalma listelerinizi yeniden sıralamasına izin "
 "vermiyor, bu nedenle bu sıra bu bilgisayara kaydedildi"
 
-#: src/app.rs:16206
+#: src/app.rs:16208
 msgid "Restarting local playback"
 msgstr "Yerel çalma yeniden başlatılıyor"
 
-#: src/app.rs:16242
+#: src/app.rs:16244
 msgid "Local playback needs Spotify Premium"
 msgstr "Yerel çalma için Spotify Premium gerekir"
 
-#: src/app.rs:16301
+#: src/app.rs:16303
 msgid "Play history cleared"
 msgstr "Çalma geçmişi temizlendi"
 
 #. Translators: {size} is a size in megabytes, such as 12.5.
-#: src/app.rs:16320
+#: src/app.rs:16322
 #, rust-format
 msgid "Cleared {size} MB of artwork"
 msgstr "{size} MB albüm kapağı temizlendi"
 
 #. Translators: {error} is an error message.
-#: src/app.rs:16326
+#: src/app.rs:16328
 #, rust-format
 msgid "Couldn't clear artwork: {error}"
 msgstr "Albüm kapakları temizlenemedi: {error}"
 
 #. Translators: {name} is the name of a visualizer preset pack.
-#: src/app.rs:16628
+#: src/app.rs:16630
 #, rust-format
 msgid "Downloading {name} presets"
 msgstr "{name} hazır ayarları indiriliyor"
 
-#: src/app.rs:16725
+#: src/app.rs:16727
 msgid "The update is installed. Restart your computer to finish it."
 msgstr "Güncelleme yüklendi. Tamamlamak için bilgisayarınızı yeniden başlatın."
 
-#: src/app.rs:18035
+#: src/app.rs:18037
 msgid "Couldn't start playback"
 msgstr "Çalma başlatılamadı"
 
-#: src/app.rs:18036
+#: src/app.rs:18038
 msgid "Couldn't pause"
 msgstr "Duraklatılamadı"
 
-#: src/app.rs:18037
+#: src/app.rs:18039
 msgid "Couldn't skip"
 msgstr "Atlanamadı"
 
-#: src/app.rs:18038
+#: src/app.rs:18040
 msgid "Couldn't go back"
 msgstr "Geri gidilemedi"
 
-#: src/app.rs:18039
+#: src/app.rs:18041
 msgid "Couldn't seek"
 msgstr "Konum değiştirilemedi"
 
-#: src/app.rs:18040
+#: src/app.rs:18042
 msgid "Couldn't change the volume"
 msgstr "Ses düzeyi değiştirilemedi"
 
-#: src/app.rs:18041
+#: src/app.rs:18043
 msgid "Couldn't change shuffle"
 msgstr "Karışık çalma modu değiştirilemedi"
 
-#: src/app.rs:18042
+#: src/app.rs:18044
 msgid "Couldn't change repeat"
 msgstr "Tekrarlama modu değiştirilemedi"
 
-#: src/app.rs:18099
+#: src/app.rs:18101
 msgid ""
 "Spotify is rate limiting requests or having an outage; try again in a moment."
 msgstr ""
 "Spotify istekleri sınırlıyor veya bir kesinti yaşıyor. Biraz sonra yeniden "
 "deneyin."
 
-#: src/app.rs:18103
+#: src/app.rs:18105
 msgid "Choose a device from the devices menu first."
 msgstr "Önce cihazlar menüsünden bir cihaz seçin."
 
-#: src/app.rs:18147 src/ui/mod.rs:677
+#: src/app.rs:18149 src/ui/mod.rs:677
 msgid "Spotify won't let this computer play this song right now."
 msgstr "Spotify şu anda bu bilgisayarın bu şarkıyı çalmasına izin vermiyor."
 
-#: src/app.rs:18154
+#: src/app.rs:18156
 msgid ""
 "No audio output device was found. Connect or enable one, then press play "
 "again."
@@ -2254,20 +2254,20 @@ msgstr ""
 "Hiçbir ses çıkış cihazı bulunamadı. Bir cihaz bağlayın veya etkinleştirin, "
 "ardından tekrar çala basın."
 
-#: src/app.rs:18171
+#: src/app.rs:18173
 msgid ""
 "Spotify doesn't make this playlist's songs available to third-party apps."
 msgstr ""
 "Spotify bu çalma listesindeki şarkıları üçüncü taraf uygulamaların erişimine "
 "açmıyor."
 
-#: src/app.rs:18384
+#: src/app.rs:18386
 msgid "Spotify sign-in expired. Sign in again, then retry the cover upload."
 msgstr ""
 "Spotify oturumunuzun süresi doldu. Tekrar giriş yapın ve kapak yüklemeyi "
 "yeniden deneyin."
 
-#: src/app.rs:18389
+#: src/app.rs:18391
 msgid ""
 "Spotify refused this cover. Check that you own the playlist, then sign in "
 "again to grant image upload permission. If you use your own Client ID, "
@@ -2277,19 +2277,19 @@ msgstr ""
 "ve görsel yükleme izni vermek için yeniden giriş yapın. Kendi Client ID'nizi "
 "kullanıyorsanız Ayarlar'dan da yeniden yetkilendirin."
 
-#: src/app.rs:18393
+#: src/app.rs:18395
 msgid "Spotify rejected the image size. Choose a smaller image."
 msgstr "Spotify görsel boyutunu reddetti. Daha küçük bir görsel seçin."
 
 #. Translators: {error} is an error message.
-#: src/app.rs:18396
+#: src/app.rs:18398
 #, rust-format
 msgid "Couldn't upload the cover: {error}. Try again."
 msgstr "Kapak yüklenemedi: {error}. Yeniden deneyin."
 
 #. Translators: Keep {track} unchanged. It is the name of the song,
 #. playlist, album, or artist the radio is based on, not translated.
-#: src/app.rs:31078 src/app/radio.rs:38
+#: src/app.rs:31080 src/app/radio.rs:38
 #, rust-format
 msgid "{track} Radio"
 msgstr "{track} Radyosu"

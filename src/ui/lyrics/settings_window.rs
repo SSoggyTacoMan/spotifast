@@ -227,63 +227,68 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
                 &mut query,
             );
             list.add_space(10.0);
-            let searching = !query.trim().is_empty();
-            for (choice, icon, label) in [
-                (Category::Look, Icon::Sparkles, gettext(locale, "Look")),
-                (
-                    Category::Motion,
-                    Icon::AudioLines,
-                    gettext(locale, "Motion"),
-                ),
-                (
-                    Category::Background,
-                    Icon::Monitor,
-                    gettext(locale, "Background"),
-                ),
-                (Category::Content, Icon::Mic, gettext(locale, "Content")),
-                (
-                    Category::Sources,
-                    Icon::ListMusic,
-                    gettext(locale, "Sources"),
-                ),
-                (Category::Playback, Icon::Clock, gettext(locale, "Timing")),
-                (
-                    Category::Advanced,
-                    Icon::Settings,
-                    gettext(locale, "Advanced"),
-                ),
-            ] {
-                if nav_item(
-                    &mut list,
-                    &palette,
-                    icon,
-                    &label,
-                    !searching && category == choice,
-                ) {
-                    category = choice;
-                    query.clear();
-                }
-            }
-            // Under the categories, apart from them: back to Spicy Lyrics'
-            // defaults in one tap.
-            list.add_space(8.0);
-            let divider = list.cursor().top();
-            list.painter().hline(
-                list.max_rect().x_range(),
-                divider,
-                egui::Stroke::new(1.0, line),
-            );
-            list.add_space(10.0);
-            if nav_item(
-                &mut list,
-                &palette,
-                Icon::Refresh,
-                &gettext(locale, "Reset to defaults"),
-                false,
-            ) {
-                app.settings.reset_lyrics_to_defaults();
-                app.actions.push(Action::SettingsChanged);
-            }
+            // Scrolls, so Reset stays reachable in the smallest window.
+            egui::ScrollArea::vertical()
+                .id_salt("lyrics-settings-nav")
+                .show(&mut list, |list| {
+                    let searching = !query.trim().is_empty();
+                    for (choice, icon, label) in [
+                        (Category::Look, Icon::Sparkles, gettext(locale, "Look")),
+                        (
+                            Category::Motion,
+                            Icon::AudioLines,
+                            gettext(locale, "Motion"),
+                        ),
+                        (
+                            Category::Background,
+                            Icon::Monitor,
+                            gettext(locale, "Background"),
+                        ),
+                        (Category::Content, Icon::Mic, gettext(locale, "Content")),
+                        (
+                            Category::Sources,
+                            Icon::ListMusic,
+                            gettext(locale, "Sources"),
+                        ),
+                        (Category::Playback, Icon::Clock, gettext(locale, "Timing")),
+                        (
+                            Category::Advanced,
+                            Icon::Settings,
+                            gettext(locale, "Advanced"),
+                        ),
+                    ] {
+                        if nav_item(
+                            list,
+                            &palette,
+                            icon,
+                            &label,
+                            !searching && category == choice,
+                        ) {
+                            category = choice;
+                            query.clear();
+                        }
+                    }
+                    // Under the categories, apart from them: back to Spicy Lyrics'
+                    // defaults in one tap.
+                    list.add_space(8.0);
+                    let divider = list.cursor().top();
+                    list.painter().hline(
+                        list.max_rect().x_range(),
+                        divider,
+                        egui::Stroke::new(1.0, line),
+                    );
+                    list.add_space(10.0);
+                    if nav_item(
+                        list,
+                        &palette,
+                        Icon::Refresh,
+                        &gettext(locale, "Reset to defaults"),
+                        false,
+                    ) {
+                        app.settings.reset_lyrics_to_defaults();
+                        app.actions.push(Action::SettingsChanged);
+                    }
+                });
             // The eye and the close button, at the body's top right.
             let close = egui::Rect::from_min_size(
                 egui::pos2(body.right() - 54.0, body.top() + 20.0),

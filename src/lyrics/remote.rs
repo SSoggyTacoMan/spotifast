@@ -11,7 +11,7 @@ use std::time::Duration;
 use anyhow::{Context, Result};
 use serde_json::Value;
 
-use super::{Lyrics, cached, previously_found, store};
+use super::{Lyrics, cached, previously_found};
 
 pub(crate) const TIMEOUT: Duration = Duration::from_secs(8);
 
@@ -66,13 +66,14 @@ pub(crate) async fn with_cache_within(
     if let Some(cached) = cached(&path) {
         return Ok(cached);
     }
+    let generation = super::cache_generation();
     let result = tokio::time::timeout(budget, call)
         .await
         .context("lyrics service did not respond in time")
         .and_then(|result| result);
     match result {
         Ok(found) => {
-            store(&path, &found);
+            super::store_if_current(&path, &found, generation);
             Ok(found)
         }
         Err(error) => previously_found(&path).map(Some).ok_or(error),

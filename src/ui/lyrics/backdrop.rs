@@ -173,7 +173,7 @@ fn ambient_plan(
     };
     // The page's Gaussian in buffer texels, split over enough passes that
     // each stays within the kernel's reach: n passes of σ/√n make σ.
-    let sigma = glow_sigma() * share * AMBIENT_WIDTH;
+    let sigma = glow_sigma() * share * buffer.0 as f32;
     let passes = if sigma < 0.5 {
         0
     } else {

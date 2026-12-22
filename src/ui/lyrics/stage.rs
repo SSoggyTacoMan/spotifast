@@ -286,9 +286,11 @@ fn row_at(
     rows: impl Iterator<Item = (usize, f32, f32)>,
 ) -> Option<usize> {
     rows.filter(|&(_, top, height)| pointer_y >= top - reach && pointer_y <= top + height + reach)
+        // The row holding the pointer wins; in a gap, the nearer edge does.
         .min_by(|a, b| {
-            let away =
-                |(_, top, height): (usize, f32, f32)| (pointer_y - (top + height / 2.0)).abs();
+            let away = |(_, top, height): (usize, f32, f32)| {
+                (top - pointer_y).max(pointer_y - (top + height)).max(0.0)
+            };
             away(*a).total_cmp(&away(*b))
         })
         .map(|(index, ..)| index)
@@ -318,7 +320,14 @@ const CSS_EASE: Bezier = Bezier(0.25, 0.1, 0.25, 1.0);
 
 /// One line's hover fade or grow, 0..1 toward `on`, run as a CSS
 /// transition: when the goal flips it starts again from where it is.
-fn hover_tween(ctx: &egui::Context, id: egui::Id, on: bool, ms: u32, ease: Ease) -> f32 {
+fn hover_tween(
+    ctx: &egui::Context,
+    id: egui::Id,
+    on: bool,
+    ms: u32,
+    ease: Ease,
+    fps_cap: Option<u32>,
+) -> f32 {
     let now = ctx.input(|input| input.time);
     let mut tween = ctx
         .data(|d| d.get_temp::<Tween>(id))
@@ -329,7 +338,7 @@ fn hover_tween(ctx: &egui::Context, id: egui::Id, on: bool, ms: u32, ease: Ease)
         ctx.data_mut(|d| d.insert_temp(id, tween));
     }
     if tween.running(now) {
-        ctx.request_repaint();
+        super::frame::request(ctx, fps_cap, std::time::Duration::ZERO);
     }
     tween.value(now)
 }
@@ -1026,13 +1035,21 @@ pub fn show(
         let grow_ms = if reduced_motion { 0 } else { HOVER_GROW_MS };
         let lit = |i: usize| {
             let on = hovered_line == Some(i);
-            let v = hover_tween(&ctx, lines_id.with(i), on, fade_ms, Ease::Bezier(CSS_EASE));
+            let v = hover_tween(
+                &ctx,
+                lines_id.with(i),
+                on,
+                fade_ms,
+                Ease::Bezier(CSS_EASE),
+                fps_cap,
+            );
             let grow = hover_tween(
                 &ctx,
                 lines_id.with((i, "grow")),
                 on,
                 grow_ms,
                 Ease::Stops(HOVER_GROW_STOPS),
+                fps_cap,
             );
             (i, v, grow)
         };
@@ -1708,7 +1725,7 @@ mod tests {
                     time: Some(time),
                     ..Default::default()
                 },
-                |_| value = hover_tween(&ctx, id, on, 400, grow),
+                |_| value = hover_tween(&ctx, id, on, 400, grow, None),
             );
             // No renderer applies the frame's texture changes here.
             output.textures_delta.clear();
@@ -1720,7 +1737,7 @@ mod tests {
         assert!((at(0.2, false) - half).abs() < 1e-4);
         assert!(at(0.3, false) < half);
         assert_eq!(at(1.0, false), 0.0);
-        assert_eq!(hover_tween(&ctx, id.with(2), true, 0, grow), 1.0);
+        assert_eq!(hover_tween(&ctx, id.with(2), true, 0, grow, None), 1.0);
     }
 
     #[test]

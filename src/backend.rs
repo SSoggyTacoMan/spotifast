@@ -7192,9 +7192,7 @@ async fn spotify_lyrics(
     match engine.lyrics_json(uri).await {
         Ok(json) => {
             let found = json.as_ref().and_then(crate::lyrics::from_spotify);
-            if crate::lyrics::cache_generation() == generation {
-                crate::lyrics::store(&path, &found);
-            }
+            crate::lyrics::store_if_current(&path, &found, generation);
             Ok(found)
         }
         Err(error) => {
