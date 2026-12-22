@@ -1064,7 +1064,7 @@ pub fn show(
             if lit <= 0.01 {
                 continue;
             }
-            let mut row = hover_row_full(rect, look, &layouts[i], line_top(i));
+            let mut row = hover_row_full(rect, &look, &layouts[i], line_top(i));
             if let Some(anim) = anims.get(i) {
                 let scale = anim.scale * press_scale(i);
                 if (scale - 1.0).abs() > 1e-4 {
