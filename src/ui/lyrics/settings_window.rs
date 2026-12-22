@@ -1001,18 +1001,22 @@ fn page(app: &mut App, ui: &mut egui::Ui, palette: &theme::Palette, category: Ca
         Category::Sources => {
             subheading(ui, palette, &gettext(locale, "Sources"));
             if !searching(ui) {
-                ui.add(
-                    egui::Label::new(
-                        egui::RichText::new(gettext(
-                            locale,
-                            "Synced local lyrics take priority. Otherwise, the most precise timing wins. For equal timing, the higher source wins.",
-                        ))
-                        .font(theme::regular(12.5))
-                        .color(palette.secondary),
-                    )
-                    .wrap(),
-                );
-                ui.add_space(8.0);
+                // The group's card starts here, so the note takes a row's padding.
+                Frame::new()
+                    .inner_margin(Margin::symmetric(18, 12))
+                    .show(ui, |ui| {
+                        ui.add(
+                            egui::Label::new(
+                                egui::RichText::new(gettext(
+                                    locale,
+                                    "Synced local lyrics take priority. Otherwise, the most precise timing wins. For equal timing, the higher source wins.",
+                                ))
+                                .font(theme::regular(12.5))
+                                .color(palette.secondary),
+                            )
+                            .wrap(),
+                        );
+                    });
             }
             changed |= sources_page(ui, palette, locale, s);
         }
