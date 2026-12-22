@@ -10915,6 +10915,10 @@ mod tests {
         for _ in 0..40 {
             card_frame(&ctx, &mut app, Vec::new(), size);
         }
+        let (buttons, _) = card_frame(&ctx, &mut app, Vec::new(), size);
+        let docked = find(&buttons, "Expand lyrics", 800.0)
+            .expect("the card offers Expand")
+            .top();
         app.apply(Action::ToggleNowPlayingLyricsExpanded, &ctx);
         let mut last_top = None;
         for _ in 0..8 {
@@ -10929,8 +10933,12 @@ mod tests {
             .expect("the control stays reachable while reversing")
             .top();
         assert!(
-            (after - before).abs() < 8.0,
-            "the controls jumped from {before} to {after}"
+            after + 2.0 >= before,
+            "the controls jumped further expanded from {before} to {after}"
+        );
+        assert!(
+            after < docked - 8.0,
+            "the controls jumped back to the dock from {before} to {after}"
         );
         app.backend.shutdown();
     }
