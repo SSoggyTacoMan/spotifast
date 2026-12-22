@@ -1061,15 +1061,7 @@ fn fold_contents(app: &mut App, ui: &mut egui::Ui, fold: f32, open_width: f32) {
             ..Default::default()
         });
     }
-    let user_scrolled = fold_user_scrolled(ui);
-    if let Some(mut scroll) = fold_scroll(ui) {
-        if user_scrolled && let Some(applied) = last_fold_offset(ui) {
-            let actual = scroll_offset(ui, "sidebar-fold");
-            if (actual - applied).abs() > 1.0 {
-                scroll = anchor_from_fold_offset(actual, &items, fold, open_row, grid, pitch);
-                remember_fold_scroll(ui, scroll.clone());
-            }
-        }
+    if let Some(scroll) = fold_scroll(ui) {
         let offset = fold_anchor_offset(&scroll, &items, fold, open_row, grid, pitch);
         remember_fold_offset(ui, offset);
         fold_area = fold_area.vertical_scroll_offset(offset);
@@ -1222,7 +1214,8 @@ fn note_fold_scroll_input(ui: &egui::Ui) -> bool {
         input.events.iter().any(|event| {
             matches!(
                 event,
-                egui::Event::MouseWheel { delta, .. } if delta.y != 0.0
+                egui::Event::MouseWheel { delta, source, .. }
+                    if delta.y != 0.0 && *source != egui::MouseWheelSource::Momentum
             )
         })
     });
@@ -1285,7 +1278,7 @@ fn anchor_from_fold_offset(
     visible.sort_by(|left, right| left.1.total_cmp(&right.1));
     let first = visible
         .iter()
-        .position(|(_, top)| *top + 1.0 >= offset)
+        .rposition(|(_, top)| *top <= offset + 1.0)
         .unwrap_or(0);
     let anchor = visible
         .iter()
@@ -1352,15 +1345,13 @@ fn capture_fold_scroll(
     let first = pages
         .iter()
         .enumerate()
-        .find(|(index, _)| entry_top(*index) + 1.0 >= fallback)
-        .map(|(index, _)| index)
+        .rposition(|(index, _)| entry_top(index) <= fallback + 1.0)
         .unwrap_or(0);
     let anchor = pages
         .iter()
         .enumerate()
         .skip(first)
-        .find(|(_, page)| shared(page))
-        .or_else(|| pages.iter().enumerate().find(|(_, page)| shared(page)));
+        .find(|(_, page)| shared(page));
     let scroll = if let Some((index, page)) = anchor {
         FoldScroll {
             page: Some(page.clone()),
