@@ -461,12 +461,14 @@ impl CardTween {
     }
 
     /// Heads for `on` at `now`, and returns the value to show.
-    fn step(&mut self, on: bool, now: f64, seconds: f32, ease: fn(f32) -> f32) -> f32 {
+    /// `dt` is this frame's length: a retarget counts the current frame,
+    /// as egui's bool animation does, so the first frame already moves.
+    fn step(&mut self, on: bool, now: f64, dt: f64, seconds: f32, ease: fn(f32) -> f32) -> f32 {
         if self.to != on {
             *self = Self {
                 from: self.shown(now, seconds, ease),
                 to: on,
-                since: now,
+                since: now - dt.max(0.0),
             };
         }
         self.shown(now, seconds, ease)
@@ -482,11 +484,11 @@ fn card_tween(
     seconds: f32,
     ease: fn(f32) -> f32,
 ) -> f32 {
-    let now = ctx.input(|input| input.time);
+    let (now, dt) = ctx.input(|input| (input.time, f64::from(input.stable_dt)));
     let mut tween = ctx
         .data(|data| data.get_temp::<CardTween>(id))
         .unwrap_or_else(|| CardTween::at_rest(on));
-    let value = tween.step(on, now, seconds, ease);
+    let value = tween.step(on, now, dt, seconds, ease);
     ctx.data_mut(|data| data.insert_temp(id, tween));
     if value != if on { 1.0 } else { 0.0 } {
         ctx.request_repaint();
@@ -891,7 +893,7 @@ pub fn now_playing_side_panel(app: &mut App, ui: &mut egui::Ui, open: bool) {
                             if card_open {
                                 ui.add_space(14.0);
                                 let used = ui.cursor().top() - top;
-                                panel_inline_lyrics(app, ui, viewport - used, full, t);
+                                panel_inline_lyrics(app, ui, viewport - used, full, t, expanded);
                             }
                             ui.add_space(18.0);
                             next_up_card(app, ui, now, &palette, locale);
@@ -901,7 +903,7 @@ pub fn now_playing_side_panel(app: &mut App, ui: &mut egui::Ui, open: bool) {
                         });
                 });
             }
-            if card_open && t > 0.0 {
+            if card_open && (expanded || t > 0.0) {
                 // Before the column first lays the card out, it grows from
                 // the panel itself.
                 let place = ui
@@ -999,13 +1001,20 @@ fn panel_card_place_id() -> egui::Id {
     egui::Id::unique("now-playing-lyrics-card-place")
 }
 
-fn panel_inline_lyrics(app: &mut App, ui: &mut egui::Ui, remaining: f32, full: Rect, t: f32) {
+fn panel_inline_lyrics(
+    app: &mut App,
+    ui: &mut egui::Ui,
+    remaining: f32,
+    full: Rect,
+    t: f32,
+    expanded: bool,
+) {
     // Leave a little of Next up visible under the card.
     let place = card_place(ui, remaining - 28.0);
     let place_id = panel_card_place_id();
     ui.ctx().data_mut(|data| data.insert_temp(place_id, place));
     // During the transition the card is drawn over the whole panel.
-    if t == 0.0 {
+    if t == 0.0 && !expanded {
         lyrics_card(app, ui, place, full, 0.0, false, 0.0);
     }
 }
@@ -5262,9 +5271,9 @@ mod tests {
     #[test]
     fn reversing_the_card_morph_keeps_the_shown_value() {
         let mut tween = CardTween::at_rest(false);
-        tween.step(true, 0.0, CARD_MORPH, card_morph_ease);
-        let mid = tween.step(true, 0.15, CARD_MORPH, card_morph_ease);
-        let reversed = tween.step(false, 0.15, CARD_MORPH, card_morph_ease);
+        tween.step(true, 0.0, 0.0, CARD_MORPH, card_morph_ease);
+        let mid = tween.step(true, 0.15, 0.0, CARD_MORPH, card_morph_ease);
+        let reversed = tween.step(false, 0.15, 0.0, CARD_MORPH, card_morph_ease);
         assert!(
             (reversed - mid).abs() < 1e-5,
             "jumped from {mid} to {reversed}"
@@ -5274,12 +5283,18 @@ mod tests {
             (mid - mirrored).abs() > 0.05,
             "the ease is asymmetric, so a mirrored reverse would jump: {mid} vs {mirrored}"
         );
-        let later = tween.step(false, 0.20, CARD_MORPH, card_morph_ease);
+        let later = tween.step(false, 0.20, 0.0, CARD_MORPH, card_morph_ease);
         assert!(
             later < reversed,
             "collapse continues from {reversed} to {later}"
         );
-        assert_eq!(tween.step(false, 1.0, CARD_MORPH, card_morph_ease), 0.0);
+        assert_eq!(
+            tween.step(false, 1.0, 0.0, CARD_MORPH, card_morph_ease),
+            0.0
+        );
+        let mut started = CardTween::at_rest(false);
+        let first = started.step(true, 1.0, 1.0 / 60.0, CARD_MORPH, card_morph_ease);
+        assert!(first > 0.0, "the morph starts on the frame it is asked for");
         assert_eq!(
             CardTween::at_rest(true).shown(0.0, 0.0, card_morph_ease),
             1.0
