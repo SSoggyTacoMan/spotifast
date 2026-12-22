@@ -1329,11 +1329,17 @@ pub fn show(
                         a.opacity > 0.01 && scale * a.group_scale > 0.01
                     })
             })
+            .filter(|&i| {
+                let top = line_top(i);
+                let height = layouts[i].height;
+                top + height >= rect.top() - 64.0 && top <= rect.bottom() + 64.0
+            })
             .map(|i| {
                 let l = &layouts[i];
-                let top = pos2(rect.left() + l.start_x(), line_top(i));
+                // The dots are painted centred on `line_top`, not hung from it.
+                let centre = pos2(rect.left() + l.start_x() + l.total_width / 2.0, line_top(i));
                 (
-                    Rect::from_min_size(top, vec2(l.total_width, l.height)),
+                    Rect::from_center_size(centre, vec2(l.total_width, l.height)),
                     rect,
                 )
             })
