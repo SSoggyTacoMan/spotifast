@@ -37,6 +37,9 @@ pub struct Look {
     pub font: f32,
     pub pad_left: f32,
     pub pad_right: f32,
+    /// The part of `pad_right` that lies inside a line's own box: the words
+    /// keep clear of it, the hover box covers it.
+    pub line_end_pad: f32,
     pub anchor: Anchor,
     /// The edge fade: transparent for `.0` points, opaque from `.1`.
     pub mask: (f32, f32),
@@ -271,7 +274,7 @@ fn hover_row(rect: Rect, layout: &LineLayout, top: f32) -> Rect {
 /// The hover box over a line's full row, including a duet's inset: Spicy
 /// keeps `.line` full width and only pads the words.
 fn hover_row_full(rect: Rect, look: &Look, layout: &LineLayout, top: f32) -> Rect {
-    let width = (rect.width() - look.pad_left - look.pad_right).max(1.0);
+    let width = (rect.width() - look.pad_left - look.pad_right + look.line_end_pad).max(1.0);
     hover_row_in(rect, look.pad_left, width, layout.height, top)
 }
 
@@ -281,6 +284,23 @@ fn hover_row_in(rect: Rect, left: f32, width: f32, height: f32, top: f32) -> Rec
         pos2(rect.left() + left - 0.5 * cqw, top - 0.85 * cqw),
         vec2(width + 0.5 * cqw, height + 1.7 * cqw),
     )
+}
+
+/// The row under `pointer_y`, out of `(index, top, height)` rows. Spicy's
+/// `:hover` includes the box drawn `reach` past a line's words, so the gap
+/// between two lines belongs to the nearer one.
+fn row_at(
+    pointer_y: f32,
+    reach: f32,
+    rows: impl Iterator<Item = (usize, f32, f32)>,
+) -> Option<usize> {
+    rows.filter(|&(_, top, height)| pointer_y >= top - reach && pointer_y <= top + height + reach)
+        .min_by(|a, b| {
+            let away =
+                |(_, top, height): (usize, f32, f32)| (pointer_y - (top + height / 2.0)).abs();
+            away(*a).total_cmp(&away(*b))
+        })
+        .map(|(index, ..)| index)
 }
 
 /// Spicy's hover box scale easing: the stops of its `linear(...)` curve.
@@ -914,23 +934,17 @@ pub fn show(
             seek = adjacent_line(lines, now.position_ms, offset_ms, seek_early, forward);
         }
     }
+    // How far the hover box reaches past a line's words, up and down.
+    let reach = 0.85 * rect.width() / 100.0;
     if response.clicked()
         && kind != Kind::Static
         && let Some(pointer) = response.interact_pointer_pos()
     {
-        for i in 0..n {
-            let l = &layouts[i];
-            let top = line_top(i);
-            if pointer.y < top || pointer.y > top + l.height || l.interlude {
-                continue;
-            }
-            if anims.get(i).is_some_and(|a| a.presence < 0.5) {
-                continue;
-            }
-            if let Some(first) = lines[i].words.first() {
-                seek = Some(seek_target(first.start, offset_ms, seek_early));
-            }
-            break;
+        let rows = (0..n)
+            .filter(|&i| !layouts[i].interlude && anims.get(i).is_none_or(|a| a.presence >= 0.5))
+            .map(|i| (i, line_top(i), layouts[i].height));
+        if let Some(first) = row_at(pointer.y, reach, rows).and_then(|i| lines[i].words.first()) {
+            seek = Some(seek_target(first.start, offset_ms, seek_early));
         }
     }
     if let Some(at) = seek {
@@ -985,13 +999,12 @@ pub fn show(
             .then(|| response.hover_pos())
             .flatten()
             .and_then(|pointer| {
-                (0..n).find(|&i| {
-                    let top = line_top(i);
-                    !layouts[i].interlude
-                        && anims.get(i).is_some_and(|a| a.presence >= 0.5)
-                        && pointer.y >= top
-                        && pointer.y <= top + layouts[i].height
-                })
+                let rows = (0..n)
+                    .filter(|&i| {
+                        !layouts[i].interlude && anims.get(i).is_some_and(|a| a.presence >= 0.5)
+                    })
+                    .map(|i| (i, line_top(i), layouts[i].height));
+                row_at(pointer.y, reach, rows)
             });
     // The line under the pointer, and every line it left whose box is still
     // fading out: how far each one's box and unblur have faded in, and how far
@@ -1587,6 +1600,16 @@ fn paint_notes(
 
 #[cfg(test)]
 mod tests {
+    /// The painted box reaches into the gap between lines, so the pointer
+    /// there belongs to the nearer line rather than to none.
+    #[test]
+    fn the_gap_between_lines_hovers_the_nearer_one() {
+        let rows = || [(0, 0.0, 50.0), (1, 60.0, 50.0)].into_iter();
+        assert_eq!(super::row_at(54.0, 8.0, rows()), Some(0));
+        assert_eq!(super::row_at(56.0, 8.0, rows()), Some(1));
+        assert_eq!(super::row_at(130.0, 8.0, rows()), None);
+    }
+
     use super::*;
 
     /// Spicy's hover: a tenth of white, 16 px corners,
