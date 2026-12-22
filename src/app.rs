@@ -5453,10 +5453,12 @@ impl App {
             && !now.is_episode
             && let Some(id) = &now.id
             // A song cached without its album still needs its details, or
-            // the title has no album to open. One cached without a
-            // recording key cannot apply a saved per-song source either.
+            // the title has no album to open. With per-song sources saved,
+            // one cached without a recording key needs them too, or a
+            // choice saved under its recording cannot apply.
             && self.track_cache.get(id).is_none_or(|track| {
-                lacks_album(track) || track.recording_key().is_none()
+                lacks_album(track)
+                    || (!self.lyrics_track_sources.is_empty() && track.recording_key().is_none())
             })
             && self.track_requests.insert(id.clone())
         {
@@ -39251,6 +39253,32 @@ mod tests {
         );
         play_locally(&mut app, "spotify:track:bars");
         assert!(!app.track_requests.contains("bars"));
+        app.backend.shutdown();
+    }
+
+    /// A saved per-song source may sit under the recording, so a song cached
+    /// without its recording key is asked for again.
+    #[test]
+    fn a_saved_source_asks_for_a_cached_songs_recording() {
+        use crate::api::models::Track;
+        let mut app = headless_app();
+        app.lyrics_track_sources
+            .set("isrc:GBUM71029604", Some("lrclib"));
+        app.track_cache.insert(
+            "bars".into(),
+            Track {
+                id: Some("bars".into()),
+                uri: "spotify:track:bars".into(),
+                album: Some(Album {
+                    id: "either-or".into(),
+                    name: "Either/Or".into(),
+                    ..Default::default()
+                }),
+                ..Default::default()
+            },
+        );
+        play_locally(&mut app, "spotify:track:bars");
+        assert!(app.track_requests.contains("bars"));
         app.backend.shutdown();
     }
 
