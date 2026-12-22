@@ -20909,8 +20909,9 @@ mod tests {
 
         // The lookup asked before the change answers late: it may hold words
         // from the source just switched off, so it is dropped.
-        let answer = |sources, text: &str| Event::Lyrics {
+        let answer = |ask, sources, text: &str| Event::Lyrics {
             uri: "spotify:track:a".into(),
+            ask,
             result: Ok(crate::lyrics::from_text(text)),
             load: crate::lyrics::LyricsLoad {
                 elapsed: Duration::from_millis(5),
@@ -20919,12 +20920,16 @@ mod tests {
             },
             sources,
         };
-        app.handle_backend_events(vec![answer(asked_before, "From AMLL")]);
+        app.handle_backend_events(vec![answer(app.lyrics_ask, asked_before, "From AMLL")]);
         assert!(
             matches!(app.lyrics, Loadable::Loading),
             "the stale answer is dropped"
         );
-        app.handle_backend_events(vec![answer(app.lyrics_sources.clone(), "From LRCLIB")]);
+        app.handle_backend_events(vec![answer(
+            app.lyrics_ask,
+            app.lyrics_sources.clone(),
+            "From LRCLIB",
+        )]);
         let Loadable::Loaded(Some(lyrics)) = &app.lyrics else {
             panic!("the current answer is loaded");
         };
