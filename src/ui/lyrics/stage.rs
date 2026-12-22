@@ -257,20 +257,6 @@ fn hovered_alpha(alpha: f32, lit: f32, hover: f32) -> f32 {
     alpha + (lit - alpha).max(0.0) * hover.clamp(0.0, 1.0)
 }
 
-/// The row a line's hover box covers at rest, Spicy's `.line::before`: the
-/// line's whole row (`width: calc(100% + .5cqw)`, moved `.5cqw` back) and
-/// its height with `.85cqw` above and below, where `cqw` is a hundredth of
-/// the lyrics' width. `top` is where the line is drawn.
-fn hover_row(rect: Rect, layout: &LineLayout, top: f32) -> Rect {
-    hover_row_in(
-        rect,
-        layout.content_left,
-        layout.content_width,
-        layout.height,
-        top,
-    )
-}
-
 /// The hover box over a line's full row, including a duet's inset: Spicy
 /// keeps `.line` full width and only pads the words.
 fn hover_row_full(rect: Rect, look: &Look, layout: &LineLayout, top: f32) -> Rect {
@@ -278,6 +264,11 @@ fn hover_row_full(rect: Rect, look: &Look, layout: &LineLayout, top: f32) -> Rec
     hover_row_in(rect, look.pad_left, width, layout.height, top)
 }
 
+/// The row a line's hover box covers at rest, Spicy's `.line::before`: the
+/// line's whole row (`width: calc(100% + .5cqw)`, moved `.5cqw` back) and
+/// its height with `.85cqw` above and below, where `cqw` is a hundredth of
+/// the lyrics' width. `top` is where the line is drawn, `left` and
+/// `width` the row inside `rect`.
 fn hover_row_in(rect: Rect, left: f32, width: f32, height: f32, top: f32) -> Rect {
     let cqw = rect.width() / 100.0;
     Rect::from_min_size(
@@ -1640,24 +1631,7 @@ mod tests {
     #[test]
     fn the_hover_box_covers_the_row_on_spicys_curve() {
         let rect = Rect::from_min_size(pos2(100.0, 0.0), vec2(800.0, 600.0));
-        let layout = LineLayout {
-            words: Vec::new(),
-            y: 0.0,
-            height: 60.0,
-            lyric_height: 60.0,
-            total_width: 300.0,
-            max_row_width: 300.0,
-            interlude: false,
-            background: false,
-            rtl: false,
-            right_aligned: false,
-            content_left: 40.0,
-            content_width: 700.0,
-            notes: Vec::new(),
-            glued: Vec::new(),
-            font: 56.0,
-        };
-        let row = hover_row(rect, &layout, 200.0);
+        let row = hover_row_in(rect, 40.0, 700.0, 60.0, 200.0);
         assert_eq!(row.left(), 100.0 + 40.0 - 4.0);
         assert_eq!(row.width(), 704.0);
         assert!((row.top() - 193.2).abs() < 1e-3);
