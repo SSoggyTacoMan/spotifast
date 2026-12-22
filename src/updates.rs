@@ -26,7 +26,7 @@ pub use fastframe_update::{
     Unsupported, Updater,
 };
 use fastframe_update::{MacConfig, ManagedUpdate, ReqwestTransport, UpdateConfig};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
 /// The version this build is.
@@ -106,12 +106,91 @@ pub fn offer(release: &str, automatic: bool, newest_run: Option<&str>) -> Offer 
     policy::offer(VERSION, release, automatic, Ok(()), newest_run)
 }
 
+/// Written into a download's staging folder, naming where it came from.
+/// Upstream's builds stage into folders of the same name and sign with the
+/// key this fork still trusts, so nothing else tells the two apart.
+const SOURCE_MARKER: &str = "repository";
+/// fastframe-update's record of a download, and of a handoff.
+const STAGED: &str = "staged.json";
+const HANDOFF: &str = "handoff.json";
+
+/// [`Updater::download`], marking the download as this fork's so a later
+/// start may install it.
+pub fn download(
+    updater: &Updater,
+    release: &Release,
+    progress: impl FnMut(u64, u64),
+) -> anyhow::Result<Prepared> {
+    let prepared = updater.download(release, progress)?;
+    if let Ok(installation) = updater.installation()
+        && let Some(parent) = staging_parent(&installation)
+    {
+        mark_downloads(&parent);
+    }
+    Ok(prepared)
+}
+
+/// The folder fastframe-update stages downloads in: beside what it replaces.
+fn staging_parent(installation: &Installation) -> Option<PathBuf> {
+    let root = match installation.kind {
+        // The bundle, from `<bundle>/Contents/MacOS/<executable>`.
+        Kind::MacBundle => installation.executable.ancestors().nth(3)?,
+        _ => &installation.executable,
+    };
+    root.parent().map(Path::to_path_buf)
+}
+
+/// The staging folders in `parent` holding a download no helper has taken.
+fn kept_downloads(parent: &Path) -> Vec<PathBuf> {
+    let prefix = format!(".{}-update-", CONFIG.slug);
+    let Ok(entries) = std::fs::read_dir(parent) else {
+        return Vec::new();
+    };
+    entries
+        .flatten()
+        .filter(|entry| entry.file_name().to_string_lossy().starts_with(&prefix))
+        .map(|entry| entry.path())
+        .filter(|folder| folder.join(STAGED).is_file() && !folder.join(HANDOFF).exists())
+        .collect()
+}
+
+fn mark_downloads(parent: &Path) {
+    for folder in kept_downloads(parent) {
+        if let Err(error) = std::fs::write(folder.join(SOURCE_MARKER), CONFIG.repository) {
+            log::warn!("the download will not be kept for the next start: {error}");
+        }
+    }
+}
+
+/// Drops the record of every kept download this fork did not make, so it is
+/// never handed to the helper; the next download removes its folder. `false`
+/// when one could not be dropped.
+fn reject_foreign_downloads(parent: &Path) -> bool {
+    kept_downloads(parent).into_iter().all(|folder| {
+        if std::fs::read_to_string(folder.join(SOURCE_MARKER))
+            .is_ok_and(|source| source == CONFIG.repository)
+        {
+            return true;
+        }
+        log::info!("ignoring an update this fork did not download");
+        std::fs::remove_file(folder.join(STAGED))
+            .inspect_err(|error| log::warn!("could not reject that update: {error}"))
+            .is_ok()
+    })
+}
+
 /// At a start, before anything opens: hands the update an earlier run
 /// downloaded to the helper when it installs on its own. `true` when the
 /// helper took it and this process must quit now; it relaunches Spotifast
 /// with `arguments` once the new version is in place.
 pub fn install_kept(automatic: bool, newest_run: Option<&str>, arguments: Vec<String>) -> bool {
     let updater = Updater::new(CONFIG, NoNetwork);
+    if let Ok(installation) = updater.installation()
+        && let Some(parent) = staging_parent(&installation)
+        && !reject_foreign_downloads(&parent)
+    {
+        return false;
+    }
     let prepared = match updater.kept() {
         Ok(Some(prepared)) => prepared,
         Ok(None) => return false,
@@ -460,6 +539,41 @@ mod tests {
     #[test]
     fn a_start_with_nothing_downloaded_installs_nothing() {
         assert!(!install_kept(true, Some(VERSION), Vec::new()));
+    }
+
+    #[test]
+    fn only_this_forks_downloads_are_kept_for_the_next_start() {
+        let parent =
+            std::env::temp_dir().join(format!("spotifast-staged-test-{}", std::process::id()));
+        let staged = |suffix: &str| {
+            let folder = parent.join(format!(".spotifast-update-{suffix}"));
+            std::fs::create_dir_all(&folder).unwrap();
+            std::fs::write(folder.join(STAGED), "{}").unwrap();
+            folder
+        };
+        let ours = staged("0000000000000001");
+        mark_downloads(&parent);
+        let upstream = staged("0000000000000002");
+        let taken = staged("0000000000000003");
+        std::fs::write(taken.join(HANDOFF), "{}").unwrap();
+
+        assert!(reject_foreign_downloads(&parent));
+        assert!(ours.join(STAGED).exists());
+        assert!(!upstream.join(STAGED).exists());
+        assert!(taken.join(STAGED).exists(), "a helper's folder is its own");
+        std::fs::remove_dir_all(&parent).unwrap();
+    }
+
+    #[test]
+    fn a_bundle_stages_beside_itself() {
+        let installation = Installation {
+            executable: PathBuf::from("/Applications/Spotifast.app/Contents/MacOS/Spotifast"),
+            kind: Kind::MacBundle,
+        };
+        assert_eq!(
+            staging_parent(&installation),
+            Some(PathBuf::from("/Applications"))
+        );
     }
 
     /// Spotifast's releases stay on major version 0, so every release
