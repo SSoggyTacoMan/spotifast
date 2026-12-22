@@ -732,7 +732,7 @@ fn fold_scroll(ui: &egui::Ui) -> Option<FoldScroll> {
 }
 
 /// The entry a fold in flight keeps in place, for tests.
-#[cfg(all(test, feature = "demo"))]
+#[cfg(test)]
 pub fn fold_anchor(ctx: &egui::Context) -> Option<Page> {
     ctx.data(|data| data.get_temp::<FoldScroll>(pending_scroll_id()))
         .and_then(|scroll| scroll.page)
