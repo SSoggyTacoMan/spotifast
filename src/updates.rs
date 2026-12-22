@@ -121,11 +121,16 @@ pub fn download(
     release: &Release,
     progress: impl FnMut(u64, u64),
 ) -> anyhow::Result<Prepared> {
+    let parent = updater
+        .installation()
+        .ok()
+        .and_then(|installation| staging_parent(&installation));
+    // A folder the updater could not clear away is not this download's.
+    let before = parent.as_deref().map(kept_downloads);
     let prepared = updater.download(release, progress)?;
-    if let Ok(installation) = updater.installation()
-        && let Some(parent) = staging_parent(&installation)
-    {
-        mark_downloads(&parent);
+    match (parent, before) {
+        (Some(parent), Some(Ok(before))) => mark_downloads(&parent, &before),
+        _ => log::warn!("the download will not be kept for the next start"),
     }
     Ok(prepared)
 }
@@ -141,42 +146,62 @@ fn staging_parent(installation: &Installation) -> Option<PathBuf> {
 }
 
 /// The staging folders in `parent` holding a download no helper has taken.
-fn kept_downloads(parent: &Path) -> Vec<PathBuf> {
+fn kept_downloads(parent: &Path) -> std::io::Result<Vec<PathBuf>> {
     let prefix = format!(".{}-update-", CONFIG.slug);
-    let Ok(entries) = std::fs::read_dir(parent) else {
-        return Vec::new();
-    };
-    entries
-        .flatten()
-        .filter(|entry| entry.file_name().to_string_lossy().starts_with(&prefix))
-        .map(|entry| entry.path())
-        .filter(|folder| folder.join(STAGED).is_file() && !folder.join(HANDOFF).exists())
-        .collect()
+    let mut folders = Vec::new();
+    for entry in std::fs::read_dir(parent)? {
+        let entry = entry?;
+        let folder = entry.path();
+        if entry.file_name().to_string_lossy().starts_with(&prefix)
+            && folder.join(STAGED).is_file()
+            && !folder.join(HANDOFF).exists()
+        {
+            folders.push(folder);
+        }
+    }
+    Ok(folders)
 }
 
-fn mark_downloads(parent: &Path) {
-    for folder in kept_downloads(parent) {
-        if let Err(error) = std::fs::write(folder.join(SOURCE_MARKER), CONFIG.repository) {
-            log::warn!("the download will not be kept for the next start: {error}");
-        }
+/// Marks the downloads that were not there `before` this one.
+fn mark_downloads(parent: &Path, before: &[PathBuf]) {
+    let marked = kept_downloads(parent).and_then(|folders| {
+        folders
+            .iter()
+            .filter(|folder| !before.contains(folder))
+            .try_for_each(|folder| std::fs::write(folder.join(SOURCE_MARKER), CONFIG.repository))
+    });
+    if let Err(error) = marked {
+        log::warn!("the download will not be kept for the next start: {error}");
     }
 }
 
-/// Drops the record of every kept download this fork did not make, so it is
-/// never handed to the helper; the next download removes its folder. `false`
-/// when one could not be dropped.
-fn reject_foreign_downloads(parent: &Path) -> bool {
-    kept_downloads(parent).into_iter().all(|folder| {
-        if std::fs::read_to_string(folder.join(SOURCE_MARKER))
-            .is_ok_and(|source| source == CONFIG.repository)
+/// Whether the record in `folder` is for `installation`. The updater hands
+/// off no other, and another copy's record beside this one is its own.
+fn is_for(folder: &Path, installation: &Installation) -> std::io::Result<bool> {
+    #[derive(serde::Deserialize)]
+    struct Record {
+        installation: Installation,
+    }
+    let record = std::fs::read(folder.join(STAGED))?;
+    Ok(serde_json::from_slice::<Record>(&record)
+        .is_ok_and(|record| record.installation == *installation))
+}
+
+/// Drops the record of every kept download for `installation` that this fork
+/// did not make, so it is never handed to the helper; the next download
+/// removes its folder.
+fn reject_foreign_downloads(parent: &Path, installation: &Installation) -> std::io::Result<()> {
+    for folder in kept_downloads(parent)? {
+        if !is_for(&folder, installation)?
+            || std::fs::read_to_string(folder.join(SOURCE_MARKER))
+                .is_ok_and(|source| source == CONFIG.repository)
         {
-            return true;
+            continue;
         }
         log::info!("ignoring an update this fork did not download");
-        std::fs::remove_file(folder.join(STAGED))
-            .inspect_err(|error| log::warn!("could not reject that update: {error}"))
-            .is_ok()
-    })
+        std::fs::remove_file(folder.join(STAGED))?;
+    }
+    Ok(())
 }
 
 /// At a start, before anything opens: hands the update an earlier run
@@ -187,8 +212,9 @@ pub fn install_kept(automatic: bool, newest_run: Option<&str>, arguments: Vec<St
     let updater = Updater::new(CONFIG, NoNetwork);
     if let Ok(installation) = updater.installation()
         && let Some(parent) = staging_parent(&installation)
-        && !reject_foreign_downloads(&parent)
+        && let Err(error) = reject_foreign_downloads(&parent, &installation)
     {
+        log::warn!("not installing a downloaded update at this start: {error}");
         return false;
     }
     let prepared = match updater.kept() {
@@ -545,23 +571,34 @@ mod tests {
     fn only_this_forks_downloads_are_kept_for_the_next_start() {
         let parent =
             std::env::temp_dir().join(format!("spotifast-staged-test-{}", std::process::id()));
-        let staged = |suffix: &str| {
+        let installation = |name: &str| Installation {
+            executable: parent.join(name),
+            kind: Kind::Portable,
+        };
+        let ours = installation("spotifast");
+        let staged = |suffix: &str, installation: &Installation| {
             let folder = parent.join(format!(".spotifast-update-{suffix}"));
             std::fs::create_dir_all(&folder).unwrap();
-            std::fs::write(folder.join(STAGED), "{}").unwrap();
+            let record = serde_json::json!({ "installation": installation });
+            std::fs::write(folder.join(STAGED), record.to_string()).unwrap();
             folder
         };
-        let ours = staged("0000000000000001");
-        mark_downloads(&parent);
-        let upstream = staged("0000000000000002");
-        let taken = staged("0000000000000003");
+        // Left over from before the fork's own download.
+        let upstream = staged("0000000000000001", &ours);
+        let before = kept_downloads(&parent).unwrap();
+        let downloaded = staged("0000000000000002", &ours);
+        mark_downloads(&parent, &before);
+        let sibling = staged("0000000000000003", &installation("other"));
+        let taken = staged("0000000000000004", &ours);
         std::fs::write(taken.join(HANDOFF), "{}").unwrap();
 
-        assert!(reject_foreign_downloads(&parent));
-        assert!(ours.join(STAGED).exists());
+        reject_foreign_downloads(&parent, &ours).unwrap();
         assert!(!upstream.join(STAGED).exists());
+        assert!(downloaded.join(STAGED).exists());
+        assert!(sibling.join(STAGED).exists(), "another copy's record");
         assert!(taken.join(STAGED).exists(), "a helper's folder is its own");
         std::fs::remove_dir_all(&parent).unwrap();
+        assert!(reject_foreign_downloads(&parent, &ours).is_err());
     }
 
     #[test]
