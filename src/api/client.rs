@@ -419,8 +419,10 @@ impl NetActivity {
         };
         if paused {
             self.quota_paused.fetch_or(bit, Ordering::SeqCst);
-        } else {
-            self.quota_paused.fetch_and(!bit, Ordering::SeqCst);
+        } else if self.quota_paused.fetch_and(!bit, Ordering::SeqCst) & !bit == 0 {
+            // Nothing is paused: a later pause starts its own hold rather
+            // than inheriting one that may be hours long.
+            self.quota_hold_ms.store(0, Ordering::SeqCst);
         }
     }
 
@@ -2366,6 +2368,7 @@ mod tests {
         client.set_token_provider(None);
         assert!(!client.quota_exhausted(), "signing out forgets the pause");
         assert!(!activity.quota_paused());
+        assert_eq!(activity.quota_hold_ms.load(Ordering::SeqCst), 0);
         client.set_token_provider(Some(provider()));
         assert!(!client.quota_exhausted());
     }
