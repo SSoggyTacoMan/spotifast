@@ -22,6 +22,7 @@ mod bloom;
 mod canvas_cover;
 mod clock;
 mod cover_change;
+mod glass;
 pub(crate) mod glide;
 mod glyph;
 mod gpu;
@@ -324,7 +325,13 @@ fn lyrics_view(app: &mut App, ui: &mut egui::Ui, rect: Rect, id: &str, look: sta
 }
 
 /// A round, frosted button, as Spicy's view controls are.
-fn view_control(ui: &mut egui::Ui, icon: Icon, size: f32, tooltip: &str) -> egui::Response {
+fn view_control(
+    ui: &mut egui::Ui,
+    icon: Icon,
+    size: f32,
+    tooltip: &str,
+    solid: bool,
+) -> egui::Response {
     let (rect, response) = ui.allocate_exact_size(vec2(size, size), Sense::click());
     response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, tooltip));
     let hovered = response.hovered();
@@ -337,16 +344,17 @@ fn view_control(ui: &mut egui::Ui, icon: Icon, size: f32, tooltip: &str) -> egui
         1.0
     };
     let radius = size * 0.5 * scale;
-    let painter = ui.painter();
-    painter.circle_filled(
-        rect.center(),
+    let look = if hovered {
+        &glass::ROUND_HOVER
+    } else {
+        &glass::ROUND
+    };
+    glass::paint(
+        ui.painter(),
+        Rect::from_center_size(rect.center(), egui::Vec2::splat(radius * 2.0)),
         radius,
-        Color32::from_white_alpha(if hovered { 31 } else { 20 }),
-    );
-    painter.circle_stroke(
-        rect.center(),
-        radius - 0.5,
-        egui::Stroke::new(1.0, Color32::from_white_alpha(41)),
+        look,
+        solid,
     );
     let (turn, shift) = pill_nudge(ui, &response, icon);
     if turn == 0.0 && shift == egui::Vec2::ZERO {
@@ -438,12 +446,14 @@ fn lyrics_card(app: &mut App, ui: &mut egui::Ui, rest: f32) {
         Icon::PanelRightOpen,
         38.0,
         &gettext(locale, "Lyrics view"),
+        app.settings.lyrics_low_performance,
     );
     let settings = view_control(
         &mut buttons,
         Icon::Settings,
         38.0,
         &gettext(locale, "Lyrics settings"),
+        app.settings.lyrics_low_performance,
     );
     lyrics_settings_popup(app, &settings);
     if open_view.clicked() {
@@ -2373,7 +2383,11 @@ fn view_controls(
     if fullscreen {
         remember_chrome(ui, pill);
     }
-    frosted_pill(ui, pill);
+    // The Lyrics page keeps the buttons as hit targets while the pill is
+    // unseen; skip the frost then, or every frame still copies and blurs.
+    if shown > 0.01 {
+        frosted_pill(app, ui, pill);
+    }
     let mut row = ui.new_child(
         UiBuilder::new()
             .max_rect(pill.shrink(5.0))
@@ -2489,15 +2503,14 @@ fn view_switch(app: &mut App, ui: &mut egui::Ui, page: Rect, left: bool, shown: 
 /// The side of a pill button, Spicy's `--ViewControlSize`.
 const PILL_BUTTON: f32 = 34.0;
 
-/// Spicy's frosted pill: a soft grey glass with a hairline edge.
-fn frosted_pill(ui: &egui::Ui, pill: Rect) {
-    let radius = (pill.height() / 2.0) as u8;
-    ui.painter().rect(
+/// Spicy's frosted capsule behind a row of view buttons.
+fn frosted_pill(app: &App, ui: &egui::Ui, pill: Rect) {
+    glass::paint(
+        ui.painter(),
         pill,
-        radius,
-        Color32::from_rgba_premultiplied(30, 30, 30, 120),
-        egui::Stroke::new(1.0, Color32::from_white_alpha(22)),
-        egui::StrokeKind::Inside,
+        pill.height() / 2.0,
+        &glass::CAPSULE,
+        app.settings.lyrics_low_performance,
     );
 }
 
@@ -2505,7 +2518,7 @@ fn frosted_pill(ui: &egui::Ui, pill: Rect) {
 /// one, its icon knocked out in black. Returns the view clicked, if any.
 fn switch_pill(app: &App, ui: &mut egui::Ui, pill: Rect, queue: bool, key: &str) -> Option<bool> {
     let locale = app.locale;
-    frosted_pill(ui, pill);
+    frosted_pill(app, ui, pill);
     let slot = |index: usize| {
         Rect::from_min_size(
             pill.min + vec2(5.0 + index as f32 * (PILL_BUTTON + 4.0), 5.0),
