@@ -259,13 +259,27 @@ fn hovered_alpha(alpha: f32, lit: f32, hover: f32) -> f32 {
 /// its height with `.85cqw` above and below, where `cqw` is a hundredth of
 /// the lyrics' width. `top` is where the line is drawn.
 fn hover_row(rect: Rect, layout: &LineLayout, top: f32) -> Rect {
+    hover_row_in(
+        rect,
+        layout.content_left,
+        layout.content_width,
+        layout.height,
+        top,
+    )
+}
+
+/// The hover box over a line's full row, including a duet's inset: Spicy
+/// keeps `.line` full width and only pads the words.
+fn hover_row_full(rect: Rect, look: &Look, layout: &LineLayout, top: f32) -> Rect {
+    let width = (rect.width() - look.pad_left - look.pad_right).max(1.0);
+    hover_row_in(rect, look.pad_left, width, layout.height, top)
+}
+
+fn hover_row_in(rect: Rect, left: f32, width: f32, height: f32, top: f32) -> Rect {
     let cqw = rect.width() / 100.0;
     Rect::from_min_size(
-        pos2(
-            rect.left() + layout.content_left - 0.5 * cqw,
-            top - 0.85 * cqw,
-        ),
-        vec2(layout.content_width + 0.5 * cqw, layout.height + 1.7 * cqw),
+        pos2(rect.left() + left - 0.5 * cqw, top - 0.85 * cqw),
+        vec2(width + 0.5 * cqw, height + 1.7 * cqw),
     )
 }
 
@@ -1037,7 +1051,40 @@ pub fn show(
             if lit <= 0.01 {
                 continue;
             }
-            let row = hover_row(rect, &layouts[i], line_top(i));
+            let mut row = hover_row_full(rect, look, &layouts[i], line_top(i));
+            if let Some(anim) = anims.get(i) {
+                let scale = anim.scale * press_scale(i);
+                if (scale - 1.0).abs() > 1e-4 {
+                    let l = &layouts[i];
+                    let x = rect.left() + l.start_x();
+                    let top = line_top(i);
+                    let line_mode = kind == Kind::Line;
+                    let pivot_y = if line_mode {
+                        top + if config.bloom && !config.minimal {
+                            l.lyric_height
+                        } else {
+                            l.height / 2.0
+                        }
+                    } else if config.bloom && !config.minimal {
+                        top + l.lyric_height
+                    } else {
+                        top + l.height / 2.0
+                    };
+                    let pivot = pos2(
+                        if l.right_aligned {
+                            x + l.total_width
+                        } else {
+                            x
+                        },
+                        pivot_y,
+                    );
+                    let centre = row.center();
+                    row = Rect::from_center_size(
+                        pivot + (centre - pivot) * scale,
+                        row.size() * scale,
+                    );
+                }
+            }
             let (shown, radius, alpha) = hover_box(row, lit, grow);
             painter.rect_filled(shown, radius, egui::Color32::from_white_alpha(alpha));
         }
