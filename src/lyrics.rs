@@ -1504,7 +1504,7 @@ mod tests {
     #[tokio::test]
     async fn a_lookup_older_than_a_clear_saves_nothing() {
         let root =
-            std::env::temp_dir().join(format!("spotifast-lyrics-stale-{}", std::process::id()));
+            std::env::temp_dir().join(format!("spotifast-lyrics-cleared-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&root);
         let path = root.join("late.json");
         bound_to_cache(cache_generation(), async {
