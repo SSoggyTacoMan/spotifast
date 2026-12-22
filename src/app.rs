@@ -8703,6 +8703,12 @@ impl App {
         if !self.is_connected() || !self.network_reachable {
             return;
         }
+        // While Spotify has paused requests the read would only fail; the
+        // queue on show stays. Once the hold runs out, the poll is the probe.
+        if self.backend.activity().quota_holding() {
+            self.queue_fetched_at = Some(Instant::now());
+            return;
+        }
         if self.resume_only() && matches!(self.queue, Loadable::Loaded(_)) {
             // Nothing is playing anywhere and the queue on show is the
             // remembered one; a fetch could only replace it with less.
@@ -9876,6 +9882,13 @@ impl App {
                     self.queue_reorder_pending = None;
                     self.queue_removed = None;
                 }
+                // A used-up allowance must not throw away the queue already
+                // on show: playback and the last queue keep working.
+                if matches!(result, Err(crate::api::ApiError::QuotaExhausted))
+                    && matches!(self.queue, Loadable::Loaded(_))
+                {
+                    return;
+                }
                 self.queue = Loadable::from_result(result);
                 self.reconcile_pending_queue();
                 if let Some(queue) = self.queue.get() {
@@ -9917,7 +9930,9 @@ impl App {
                     self.recents.loaded_once = true;
                     match result {
                         Ok(page) => self.absorb_recents(page, limit),
-                        Err(error) => self.recents.error = Some(error.to_string()),
+                        Err(error) => {
+                            self.recents.error = Some(friendly_api_error(self.locale, &error));
+                        }
                     }
                 }
             },
@@ -16423,8 +16438,9 @@ impl App {
         log::warn!("{message}");
         // The backend words Spotify's quota answer for the log; say it plainly.
         let message = if message.contains(crate::api::QUOTA_EXHAUSTED_TEXT) {
-            // The banner already says so while the pause lasts.
-            if self.backend.activity().quota_paused() {
+            // The banner already says so while the pause lasts, unless the
+            // listener closed it: then this action still needs a word.
+            if self.backend.activity().quota_paused() && self.quota_banner {
                 return;
             }
             crate::ui::widgets::quota_headline(self.locale)
@@ -24650,6 +24666,27 @@ mod tests {
         });
         assert_eq!(app.manual_queue, ["spotify:track:a"]);
         assert_eq!(queue_uris(&app).1, ["spotify:track:a", "spotify:track:a"]);
+        app.backend.shutdown();
+    }
+
+    /// A used-up allowance must not replace the queue already on show with
+    /// the quota error: playback and that last queue keep working.
+    #[test]
+    fn a_quota_failure_keeps_the_queue_already_on_show() {
+        let mut app = test_app("quota-keeps-queue");
+        app.queue = loaded_queue("spotify:track:a", &["spotify:track:b"]);
+        app.queue_seq = 1;
+        app.handle_api(ApiResponse::Queue {
+            seq: 1,
+            result: Err(crate::api::ApiError::QuotaExhausted),
+        });
+        assert_eq!(
+            queue_uris(&app),
+            (
+                Some("spotify:track:a".into()),
+                vec!["spotify:track:b".into()]
+            )
+        );
         app.backend.shutdown();
     }
 
