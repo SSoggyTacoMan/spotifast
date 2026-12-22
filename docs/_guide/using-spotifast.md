@@ -972,10 +972,10 @@ scroll, syllable merging and its pace, background vocal pop-out, original word
 motion, overlapping lines; the background and its image blur, the Now Playing
 panel's animated background, Spotify Canvas and its blur, Cover ambience, low performance
 mode; translations, the Now Playing panel's album line and credits; the
-lyrics sources in the order they are asked, each with its switch, a move up and
+lyrics sources in your order of preference, each with its switch, a move up and
 down, and the sync types that count from it (the most finely timed answer
 always wins; between answers timed alike, the higher source does, and a song's
-own file comes first); **Source for this song**, timing offset, seek fade compensation, In-window full
+own file comes first; switch a source off to stop it being asked); **Source for this song**, timing offset, seek fade compensation, In-window full
 screen, the view controls' position, the progress bar outside the cover and the
 volume slider; and, under
 Advanced, how long saved lyrics are kept, clearing the playing song's saved

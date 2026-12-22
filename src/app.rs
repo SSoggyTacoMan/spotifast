@@ -5523,6 +5523,12 @@ impl App {
             // Any view showing the words—the Lyrics view, Now Playing's card,
             // or full screen—needs the new track's lyrics on a track change.
             self.request_lyrics();
+        } else if self.lyrics_uri.as_deref() != Some(now.uri.as_str())
+            && matches!(self.lyrics, Loadable::Loading)
+        {
+            // Nothing shows the old song's lookup: stop it asking sources.
+            self.cancel_lyrics_lookup();
+            self.lyrics = Loadable::NotLoaded;
         }
     }
 
@@ -20633,6 +20639,7 @@ mod tests {
                 from_cache: false,
                 stale: false,
             },
+            sources: app.lyrics_sources.clone(),
         }]);
         assert!(matches!(app.lyrics, Loadable::Loading));
         app.backend.shutdown();
@@ -20832,6 +20839,27 @@ mod tests {
         app.apply(Action::ReloadLyrics, &ctx);
         assert!(matches!(app.lyrics, Loadable::Loading));
         assert_eq!(app.backend.take_lyrics_requests(), playing(), "a retry");
+        app.backend.shutdown();
+    }
+
+    /// A song change with no lyrics on screen stops the old song's lookup.
+    #[test]
+    fn a_hidden_song_change_cancels_the_old_lyrics_lookup() {
+        let mut app = headless_app();
+        let play = |app: &mut App, uri: &str| {
+            app.local.track = Some(crate::player::LocalTrack {
+                uri: uri.into(),
+                ..Default::default()
+            });
+            app.local.playback = Playback::Playing;
+        };
+        play(&mut app, "spotify:track:a");
+        app.request_lyrics();
+        let pending = app.lyrics_lookup.clone().expect("a lookup");
+        play(&mut app, "spotify:track:b");
+        app.on_now_playing_changed();
+        assert!(pending.is_aborted());
+        assert!(matches!(app.lyrics, Loadable::NotLoaded));
         app.backend.shutdown();
     }
 

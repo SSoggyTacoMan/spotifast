@@ -28,7 +28,7 @@ enum Category {
 }
 
 impl Category {
-    const ALL: [Self; 6] = [
+    const ALL: [Self; 7] = [
         Self::Look,
         Self::Motion,
         Self::Background,
@@ -1340,7 +1340,11 @@ fn sources_page(
                 .join(" · ")
         };
         let title = format!("{}. {}", place + 1, source.name());
-        if !shown(ui, &title, &summary) {
+        // Search finds a sync type that is switched off too: its chip is here.
+        let searched = source.kinds().iter().fold(summary.clone(), |text, kind| {
+            format!("{text} {}", kind.label(locale))
+        });
+        if !shown(ui, &title, &searched) {
             continue;
         }
         // Scoped by source, so a control keeps focus as its card moves.

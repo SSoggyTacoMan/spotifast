@@ -5126,7 +5126,13 @@ impl Worker {
                 // so LRCLIB's "none" still settles it.
                 let mut spotify_failure = None;
                 let mut answered_lines = false;
-                for source in sources.asked().filter(|source| !source.times_words()) {
+                // Spotify has nothing to be asked about a local file.
+                let asks = |source: &crate::lyrics::sources::Source| {
+                    !source.times_words()
+                        && (*source != crate::lyrics::sources::Source::Spotify
+                            || uri.starts_with("spotify:track:"))
+                };
+                for source in sources.asked().filter(asks) {
                     if !best.could_take(sources, source) {
                         continue;
                     }
@@ -7176,8 +7182,11 @@ async fn spotify_lyrics(
     let found_before = || {
         crate::lyrics::previously_found(&path).or_else(|| crate::lyrics::previously_found(&before))
     };
+    // Not asked is not "no lyrics": report it, so the song is asked again.
     let Some(engine) = engine else {
-        return Ok(found_before());
+        return found_before()
+            .map(Some)
+            .ok_or_else(|| "no playback session to ask Spotify for lyrics".to_owned());
     };
     let generation = crate::lyrics::cache_generation();
     match engine.lyrics_json(uri).await {
@@ -10870,8 +10879,7 @@ mod tests {
         assert!(
             spotify_lyrics(None, "spotify:track:other", &root)
                 .await
-                .unwrap()
-                .is_none()
+                .is_err()
         );
         std::fs::remove_dir_all(root).unwrap();
     }
@@ -10901,8 +10909,7 @@ mod tests {
         assert!(
             spotify_lyrics(None, "spotify:track:gone", &root)
                 .await
-                .unwrap()
-                .is_none()
+                .is_err()
         );
 
         let none = root.join("spotify-v2-none.json");
