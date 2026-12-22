@@ -1750,6 +1750,9 @@ pub fn frost(
     under: impl IntoIterator<Item = egui::Shape>,
 ) {
     let opacity = painter.opacity();
+    if opacity <= 0.01 {
+        return;
+    }
     let capture = gpu(painter.ctx());
     painter.add(egui::PaintCallback {
         rect: rect.expand(look.blur * 3.0 + 4.0),

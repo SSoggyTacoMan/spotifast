@@ -2377,7 +2377,11 @@ fn view_controls(
     if fullscreen {
         remember_chrome(ui, pill);
     }
-    frosted_pill(app, ui, pill);
+    // The Lyrics page keeps the buttons as hit targets while the pill is
+    // unseen; skip the frost then, or every frame still copies and blurs.
+    if shown > 0.01 {
+        frosted_pill(app, ui, pill);
+    }
     let mut row = ui.new_child(
         UiBuilder::new()
             .max_rect(pill.shrink(5.0))
