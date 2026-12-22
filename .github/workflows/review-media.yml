@@ -1,9 +1,12 @@
 name: Review media
 
-# Runs the base branch's copy of the script and reads the pull request
-# through the API, so it never runs the contributor's code. It runs on
-# pull_request: GitHub blocks pull_request_target in public repositories by
-# default, which left this check failing at startup.
+# On pull_request the workflow comes from the pull request, so this check
+# is advisory: a pull request that edits this file needs human review.
+# The job still checks out the base branch's script and reads the pull
+# request through the API, so it does not run the contributor's code
+# unless the workflow itself was changed. It runs on pull_request:
+# GitHub blocks pull_request_target in public repositories by default,
+# which left this check failing at startup.
 on:
   pull_request:
     types: [opened, edited, reopened, synchronize, labeled, unlabeled]
