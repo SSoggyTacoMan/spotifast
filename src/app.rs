@@ -11408,6 +11408,18 @@ impl App {
                 self.track_requests.remove(&id);
                 match result {
                     Ok(track) => {
+                        // Cached first: recording the track asks for its lyrics
+                        // again, and that request reads the ISRC from here.
+                        // A relinked answer names another market's copy;
+                        // file it under that id too, so the copy that plays
+                        // finds its recording.
+                        if let Some(returned) = track.id.clone().filter(|returned| *returned != id)
+                        {
+                            self.track_cache.insert(returned.clone(), track.clone());
+                            self.track_used.insert(returned, Instant::now());
+                        }
+                        self.track_cache.insert(id.clone(), track.clone());
+                        self.track_used.insert(id.clone(), Instant::now());
                         self.remember_track_recording(&track);
                         self.request_recording_candidates(&track);
                         self.rekey_lyrics_offset(&id, &track);
@@ -11418,16 +11430,6 @@ impl App {
                             &format!("spotify:track:{id}"),
                             Some(PlayableItem::Track(track.clone())),
                         );
-                        // A relinked answer names another market's copy;
-                        // file it under that id too, so the copy that plays
-                        // finds its recording.
-                        if let Some(returned) = track.id.clone().filter(|returned| *returned != id)
-                        {
-                            self.track_cache.insert(returned.clone(), track.clone());
-                            self.track_used.insert(returned, Instant::now());
-                        }
-                        self.track_cache.insert(id.clone(), track);
-                        self.track_used.insert(id, Instant::now());
                     }
                     Err(error) => {
                         self.resolve_pasted_song(&format!("spotify:track:{id}"), None);
