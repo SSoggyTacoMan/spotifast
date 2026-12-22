@@ -393,6 +393,15 @@ fn offset(ctx: &Context, id: Id) -> Vec2 {
         .unwrap_or_default()
 }
 
+/// The offset middle-click scrolling will apply the next time this area is
+/// shown.
+pub fn pending_scroll_offset(ui: &Ui, id_salt: impl AsIdSalt) -> Option<f32> {
+    let id = ui.make_persistent_id(IdSalt::new(&id_salt));
+    ui.ctx()
+        .data(|data| data.get_temp::<Vec2>(pending_offset_id(id)))
+        .map(|offset| offset.y)
+}
+
 /// Show `area` with `id_salt`, keeping its sizing, animation and drawing.
 /// Only add observations for the after-draw controller; no application
 /// state is changed. egui keeps a scroll area's offset private and sets it

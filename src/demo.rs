@@ -2585,6 +2585,192 @@ mod tests {
         }
     }
 
+    /// Folding the library into the cover rail eases the panel width instead
+    /// of jumping from the open shelf to the rail in one frame.
+    #[test]
+    fn folding_the_library_eases_the_sidebar_width() {
+        fn draw(ctx: &egui::Context, app: &mut App, time: f64) {
+            let mut output = ctx.run_ui(
+                egui::RawInput {
+                    screen_rect: Some(egui::Rect::from_min_size(
+                        egui::Pos2::ZERO,
+                        egui::vec2(1280.0, 800.0),
+                    )),
+                    time: Some(time),
+                    predicted_dt: 1.0 / 60.0,
+                    ..Default::default()
+                },
+                |ui| app.frame_ui(ui),
+            );
+            output.textures_delta.clear();
+        }
+        fn sidebar_width(ctx: &egui::Context) -> f32 {
+            egui::containers::panel::PanelState::load(ctx, crate::ui::root_panel_id("sidebar"))
+                .unwrap()
+                .size()
+                .x
+        }
+
+        let (ctx, mut app) = accessible_app("sidebar-rail-fold");
+        app.settings.sidebar_width = 250.0;
+        for step in 0..3 {
+            draw(&ctx, &mut app, step as f64 / 60.0);
+        }
+        let open = sidebar_width(&ctx);
+        assert!(
+            (open - 250.0).abs() < 1.0,
+            "the open library keeps the chosen width, got {open}"
+        );
+
+        app.settings.sidebar_rail = true;
+        draw(&ctx, &mut app, 3.0 / 60.0);
+        draw(&ctx, &mut app, 3.0 / 60.0 + 0.08);
+        let mid = sidebar_width(&ctx);
+        assert!(
+            mid < open - 8.0 && mid > crate::ui::sidebar::RAIL_WIDTH + 8.0,
+            "mid-fold the sidebar is between open and rail, got {mid} from {open}"
+        );
+
+        draw(&ctx, &mut app, 3.0 / 60.0 + 0.40);
+        let rail = sidebar_width(&ctx);
+        assert!(
+            (rail - crate::ui::sidebar::RAIL_WIDTH).abs() < 1.0,
+            "the settled rail is {} points wide, got {rail}",
+            crate::ui::sidebar::RAIL_WIDTH
+        );
+        app.backend.shutdown();
+    }
+
+    /// A scrolled compact shelf keeps the same playlist at the top of the
+    /// rail, even though compact rows and rail covers have different pitches.
+    #[test]
+    fn folding_a_scrolled_compact_list_keeps_the_visible_playlist() {
+        fn draw(
+            ctx: &egui::Context,
+            app: &mut App,
+            time: f64,
+            events: Vec<egui::Event>,
+        ) -> egui::FullOutput {
+            let mut output = ctx.run_ui(
+                egui::RawInput {
+                    screen_rect: Some(egui::Rect::from_min_size(
+                        egui::Pos2::ZERO,
+                        egui::vec2(1280.0, 420.0),
+                    )),
+                    time: Some(time),
+                    predicted_dt: 1.0 / 60.0,
+                    events,
+                    ..Default::default()
+                },
+                |ui| app.frame_ui(ui),
+            );
+            output.textures_delta.clear();
+            output
+        }
+        fn playlist_top(output: &egui::FullOutput, name: &str) -> f32 {
+            let tree = output
+                .platform_output
+                .accesskit_update
+                .as_ref()
+                .expect("accesskit tree");
+            tree.nodes
+                .iter()
+                .find(|(_, node)| {
+                    node.role() == egui::accesskit::Role::Button && node.label() == Some(name)
+                })
+                .and_then(|(_, node)| node.bounds())
+                .unwrap_or_else(|| panic!("missing visible playlist {name}"))
+                .y0 as f32
+        }
+
+        let (ctx, mut app) = accessible_app("sidebar-rail-fold-scroll");
+        app.settings.sidebar_compact = true;
+        app.settings.sidebar_width = 250.0;
+        for step in 0..3 {
+            draw(&ctx, &mut app, step as f64 / 60.0, Vec::new());
+        }
+
+        let hover = egui::pos2(80.0, 220.0);
+        let mut time = 3.0 / 60.0;
+        draw(&ctx, &mut app, time, vec![egui::Event::PointerMoved(hover)]);
+        let name = "Deep work";
+        let mut before = None;
+        for _ in 0..24 {
+            time += 1.0 / 60.0;
+            let output = draw(
+                &ctx,
+                &mut app,
+                time,
+                vec![
+                    egui::Event::PointerMoved(hover),
+                    egui::Event::MouseWheel {
+                        unit: egui::MouseWheelUnit::Point,
+                        delta: egui::vec2(0.0, -48.0),
+                        phase: egui::TouchPhase::Move,
+                        source: egui::MouseWheelSource::Unknown,
+                        modifiers: egui::Modifiers::NONE,
+                    },
+                ],
+            );
+            let visible = output
+                .platform_output
+                .accesskit_update
+                .as_ref()
+                .and_then(|tree| {
+                    tree.nodes.iter().find_map(|(_, node)| {
+                        (node.role() == egui::accesskit::Role::Button && node.label() == Some(name))
+                            .then(|| node.bounds())
+                            .flatten()
+                    })
+                });
+            if visible.is_some_and(|bounds| bounds.y0 < 280.0) {
+                before = Some(output);
+                break;
+            }
+        }
+        let before = before.unwrap_or_else(|| panic!("scrolling never brought {name} upward"));
+        app.settings.sidebar_rail = true;
+        time += 1.0 / 60.0;
+        draw(&ctx, &mut app, time, Vec::new());
+        time += 0.08;
+        draw(&ctx, &mut app, time, Vec::new());
+        // The fold keeps the row crossing the top of the list. Rail rows are
+        // taller, so the rows under it move further down.
+        let anchor = match crate::ui::sidebar::fold_anchor(&ctx).expect("a fold anchor") {
+            Page::LikedSongs => "Liked Songs".to_owned(),
+            Page::Playlist(id) => match &app.library.playlists {
+                Loadable::Loaded(playlists) => playlists
+                    .iter()
+                    .find(|playlist| playlist.id == id)
+                    .expect("the anchored playlist")
+                    .name
+                    .clone(),
+                _ => panic!("the demo's playlists are loaded"),
+            },
+            other => panic!("unexpected anchor {other:?}"),
+        };
+        let open_top = playlist_top(&before, &anchor);
+        time += 0.40;
+        let rail = draw(&ctx, &mut app, time, Vec::new());
+        let rail_top = playlist_top(&rail, &anchor);
+        assert!(
+            (rail_top - open_top).abs() < 36.0,
+            "folding should keep {anchor} near {open_top}, got {rail_top}"
+        );
+
+        app.settings.sidebar_rail = false;
+        time += 1.0 / 60.0;
+        draw(&ctx, &mut app, time, Vec::new());
+        time += 0.40;
+        let opened = draw(&ctx, &mut app, time, Vec::new());
+        let opened_top = playlist_top(&opened, &anchor);
+        assert!(
+            (opened_top - open_top).abs() < 36.0,
+            "opening should restore {anchor} near {open_top}, got {opened_top}"
+        );
+        app.backend.shutdown();
+    }
+
     #[test]
     fn change_cover_button_dispatches_the_native_picker_action() {
         let (ctx, mut app) = accessible_app("cover-button");
