@@ -23,7 +23,7 @@ on one says so.
 | Version scheme (10.1) | Decided 2026-12-19: the fork's own line starts at `1.0.0`, with no suffix. The tag must equal `Cargo.toml`'s version with a `v` in front, and a tag with a `-` is a prerelease. The bump waits on the new name. |
 | App identity (10.1) | Decided 2026-12-19: a new name and identity, so the fork installs beside upstream. The name is not chosen yet. The bundle ID `rocks.spotifast.Spotifast`, the Flatpak ID and the settings folder change with it. |
 | Update signing key (10.2) | `publish` signs `checksums.txt` with `SPOTIFAST_UPDATE_SIGNING_KEY` from the `release-signing` environment and checks it against `assets/update-public-key.hex`. Done 2026-12-19: the fork's own key pair; the private half is the environment secret (with a Keychain backup on the owner's Mac). |
-| Website (10.3) | The fork's site is on Vercel at `spotifast.ssoggy.com`, built from `docs/` on every push to `main`. The `docs` job in `release.yml` still deploys through `docs.yml` to GitHub Pages, which the fork does not use, and `docs/CNAME` names `spotifast.rocks`. |
+| Website (10.3) | The fork's site is on Vercel at `spotifast.ssoggy.com`, built from `docs/` on every push to `main`. `docs.yml` (GitHub Pages) runs only in upstream's repository, so the fork's pushes and releases skip it. The download links in `docs/` still name upstream, and `docs/CNAME` names `spotifast.rocks`. |
 | Package metadata and feeds (10.4) | `native-packages.yaml` and `packaging/` still name upstream's maintainer and publisher. Stable AppImages embed the update string `gh-releases-zsync|crmne|spotifast|latest|...` (`native-packages.yaml`, both AppImage entries), so AppImageUpdate would follow upstream's releases. Change it together with the expected string in `packaging/release-names.py`, which `publish` enforces. The fork has no Homebrew tap, AUR package or hosted repository. |
 | macOS and Windows signing (10.4) | Without credentials the builds are unsigned. Azure signing is skipped while `AZURE_SIGNING_PROFILE` is empty, and the Apple secrets are optional. |
 
@@ -58,6 +58,15 @@ the right version.
 - [ ] For a stable release, set `spotifast_version` in `docs/_config.yml` and
   replace the version entry in `docs/_data/versions.yml`. A prerelease leaves
   both alone.
+- [ ] For a stable release, before pushing that commit: in the Vercel project,
+  turn off **Auto-assign Custom Production Domains** (Settings, Environments,
+  Production). Vercel then builds `main` but `spotifast.ssoggy.com` keeps the
+  last promoted page until you promote a new one in section 6.
+- [ ] For a stable release, point both download entry points at the fork's
+  files for this version: `docs/_guide/download.md` (the `base` address and the
+  releases page link), `docs/_data/versions.yml`, and the `hero.download`
+  installers and `linux_command` in `docs/index.md`. The fork hosts no install
+  script, so do not leave upstream's `linux_command` there.
 - [ ] If the librespot pin changed, follow the
   [librespot fork](/librespot-fork/) page first.
 - [ ] Push and wait for every required CI job on that commit, including
@@ -76,9 +85,9 @@ publish nothing:
 ## 3. The tag
 
 - [ ] **Blocked on 10.1 and 10.2.** A stable tag (no `-`) is also blocked on
-  10.3 and 10.4: once `publish` succeeds, `release.yml` starts the `docs` and
-  `packaging` jobs by itself, and a later checklist step cannot stop them.
-  Until those are resolved, tag prereleases only.
+  10.4: once `publish` succeeds, `release.yml` starts the `packaging` job by
+  itself, and a later checklist step cannot stop it. Until that is resolved,
+  tag prereleases only.
 - [ ] Tag the release commit and push the tag to `origin`
   (`SSoggyTacoMan/spotifast`) only:
 
@@ -89,9 +98,6 @@ publish nothing:
 
   The `build` jobs fail when the tag and `Cargo.toml` disagree, and then
   `publish` does not run.
-- [ ] For a stable tag, push no docs change to `main` between the tag and the
-  published release: that deploy would build `/` from the new tag before its
-  downloads exist.
 
 ## 4. The Release workflow
 
@@ -125,9 +131,14 @@ A prerelease stops here.
 
 ## 6. Stable releases only
 
-- [ ] **Blocked on 10.3.** The `docs` job deploys the website after `publish`.
-  The fork's site is on Vercel, so this job must be removed or made a no-op
-  before the first stable release; it must never deploy to `spotifast.rocks`.
+- [ ] The `docs` job shows as skipped. It must never deploy to
+  `spotifast.rocks`.
+- [ ] Once section 5 passes, promote the Vercel deployment of the release
+  commit to production. Until then visitors keep the previous download page.
+  If publishing stalls, promote nothing.
+- [ ] On `spotifast.ssoggy.com`, follow the installer and checksum links on
+  both the home page and the download page. Every one must download this
+  release from `SSoggyTacoMan/spotifast`.
 - [ ] **Blocked on 10.4.** The `packaging` job builds the Linux packages and
   attaches them to the release. Their metadata still names upstream's
   maintainer.

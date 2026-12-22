@@ -32,4 +32,7 @@ jobs:
   # build runs with JEKYLL_ENV=production, so a local `jekyll serve` does
   # not report visits.
   docs:
+    # Only upstream publishes this site to GitHub Pages; forks skip it,
+    # including when release.yml calls this workflow.
+    if: github.repository == 'crmne/spotifast'
     uses: crmne/jekyll-vitepress-theme/.github/workflows/publish-docs.yml@v1
