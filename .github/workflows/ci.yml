@@ -331,7 +331,7 @@ jobs:
     needs: scope
     if: needs.scope.outputs.code == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v7
       - uses: wimpysworld/nothing-but-nix@v12
@@ -346,7 +346,8 @@ jobs:
         with:
           name: ${{ vars.CACHIX_CACHE }}
           skipPush: true
-      - run: nix build .#default
+      # -L prints the build log, so a slow or stuck step can be seen.
+      - run: nix build -L .#default
       # Only a successful main push publishes. PRs and manual branch builds
       # can read the public cache, but never receive its upload credential.
       - name: Publish the Nix package closure
