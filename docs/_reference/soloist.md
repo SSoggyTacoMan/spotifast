@@ -65,6 +65,26 @@ brand mark.
 
 Pairing is normally needed only once. Soloist restores its own saved session
 when Spotifast starts. You can still choose another Spotify Connect device.
+
+### On your local network {#local-network}
+
+Soloist announces itself on the local network as a Spotify Connect speaker,
+and Spotify gives it no option not to. On a Mac, Spotifast lets it do so only
+until it is paired. After that it starts Soloist under a macOS sandbox rule
+that stops it from sending mDNS, so other people on your network no longer see
+this computer in their device list. Your own devices still list it, because
+Spotify tells them about it through your account. Playback, sign-in and
+Spotifast's controls are not affected.
+
+Right after the first pairing Soloist is still announced. It restarts hidden
+once it has been idle for a minute, or the next time Spotifast starts. If
+Spotify signs it out, it becomes visible again after about 15 seconds so it can
+be paired. Soloist's own port stays open while it is hidden: someone who
+already knows the address and port could still reach it.
+
+Someone else on your network cannot choose this computer as a speaker while it
+is hidden, not even with your permission. On Linux and Windows Soloist is still
+announced: neither lets Spotifast set such a rule without an administrator.
 Spotifast shows its managed player as **This computer**, with a small Soloist
 label in the device picker. It does not show a remote-playback badge for it.
 Once Soloist is ready, the inactive built-in player's duplicate entry is hidden.
