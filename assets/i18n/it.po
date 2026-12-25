@@ -6,7 +6,7 @@ msgstr ""
 "Project-Id-Version: Spotifast\n"
 "Report-Msgid-Bugs-To: https://github.com/SSoggyTacoMan/spotifast/issues/new?"
 "template=translation.yml\n"
-"POT-Creation-Date: 2026-12-22 22:14+0100\n"
+"POT-Creation-Date: 2026-12-25 23:55+0100\n"
 "PO-Revision-Date: 2026-09-09 13:30+0000\n"
 "Last-Translator: Spotifast contributors\n"
 "Language-Team: Italian\n"
@@ -28,14 +28,14 @@ msgstr "Metti in pausa {name}"
 msgid "Play {name}"
 msgstr "Riproduci {name}"
 
-#: src/ui/sidebar.rs:316 src/app.rs:5181 src/app.rs:31102
+#: src/ui/sidebar.rs:316 src/app.rs:5187 src/app.rs:31129
 #: src/ui/collection.rs:3327 src/ui/collection.rs:3556
 #: src/ui/search_dropdown.rs:371 src/ui/search_dropdown.rs:372
 msgid "Playlist"
 msgstr "Playlist"
 
 #: src/ui/sidebar.rs:326 src/ui/sidebar.rs:848 src/ui/friends.rs:323
-#: src/ui/widgets.rs:1428 src/app.rs:5155 src/app.rs:31107
+#: src/ui/widgets.rs:1428 src/app.rs:5161 src/app.rs:31134
 #: src/ui/collection.rs:3549 src/ui/home.rs:93 src/ui/keys.rs:373
 #: src/ui/winamp/playlist.rs:658
 msgid "Liked Songs"
@@ -108,7 +108,7 @@ msgstr "Ripristina larghezza libreria"
 msgid "Expand library"
 msgstr "Espandi libreria"
 
-#: src/ui/sidebar.rs:2214 src/app.rs:11321 src/model.rs:811
+#: src/ui/sidebar.rs:2214 src/app.rs:11328 src/model.rs:811
 #: src/ui/search.rs:681
 msgid "Playlists"
 msgstr "Playlist"
@@ -157,7 +157,7 @@ msgstr "Mostra come griglia"
 msgid "Search in Your Library"
 msgstr "Cerca nella tua libreria"
 
-#: src/ui/sidebar.rs:2469 src/ui/widgets.rs:1857 src/app.rs:5216
+#: src/ui/sidebar.rs:2469 src/ui/widgets.rs:1857 src/app.rs:5222
 #: src/ui/artist.rs:267 src/ui/artist.rs:461 src/ui/home.rs:830
 #: src/ui/library.rs:102 src/ui/search.rs:176 src/ui/search.rs:507
 #: src/ui/winamp/playlist.rs:751 src/ui/search_dropdown.rs:358
@@ -170,7 +170,7 @@ msgstr "Artista"
 msgid "Podcast • {publisher}"
 msgstr "Podcast • {publisher}"
 
-#: src/ui/sidebar.rs:2610 src/app.rs:12707
+#: src/ui/sidebar.rs:2610 src/app.rs:12714
 msgid "Nothing here yet."
 msgstr "Ancora niente qui."
 
@@ -182,9 +182,9 @@ msgstr "Nessun risultato."
 msgid "Sort by recently played"
 msgstr "Ordina per ascoltati di recente"
 
-#: src/ui/sidebar.rs:3277 src/ui/player_bar.rs:836 src/ui/lyrics/mod.rs:1756
+#: src/ui/sidebar.rs:3277 src/ui/player_bar.rs:860 src/ui/lyrics/mod.rs:1756
 #: src/ui/lyrics/mod.rs:3116 src/ui/lyrics/mod.rs:3665
-#: src/ui/lyrics/mod.rs:3862 src/ui/widgets.rs:1899 src/ui/artist.rs:543
+#: src/ui/lyrics/mod.rs:3863 src/ui/widgets.rs:1899 src/ui/artist.rs:543
 #: src/ui/collection.rs:417 src/ui/new_releases.rs:117 src/ui/prerelease.rs:374
 #: src/ui/search.rs:425 src/ui/show.rs:383 src/ui/search_dropdown.rs:504
 msgid "Play"
@@ -250,7 +250,7 @@ msgstr "Home"
 msgid "Nothing playing"
 msgstr "Nessun brano in riproduzione"
 
-#: src/ui/player_bar.rs:259 src/ui/lyrics/mod.rs:905 src/app.rs:13125
+#: src/ui/player_bar.rs:259 src/ui/lyrics/mod.rs:905 src/app.rs:13132
 msgid "Pick a song, album, or playlist"
 msgstr "Scegli un brano, un album o una playlist"
 
@@ -259,7 +259,7 @@ msgstr "Scegli un brano, un album o una playlist"
 msgid "Now playing"
 msgstr "In riproduzione"
 
-#: src/ui/player_bar.rs:479 src/ui/player_bar.rs:492 src/app.rs:5149
+#: src/ui/player_bar.rs:479 src/ui/player_bar.rs:492 src/app.rs:5155
 msgid "DJ"
 msgstr "DJ"
 
@@ -267,7 +267,7 @@ msgstr "DJ"
 msgid "Add to playlist"
 msgstr "Aggiungi a una playlist"
 
-#: src/ui/player_bar.rs:566 src/ui/lyrics/mod.rs:3595 src/ui/lyrics/mod.rs:3847
+#: src/ui/player_bar.rs:566 src/ui/lyrics/mod.rs:3596 src/ui/lyrics/mod.rs:3848
 #: src/ui/widgets.rs:1128 src/ui/widgets.rs:1669 src/ui/search_dropdown.rs:622
 msgid "Save to Liked Songs"
 msgstr "Salva nei Brani che ti piacciono"
@@ -276,131 +276,133 @@ msgstr "Salva nei Brani che ti piacciono"
 msgid "Done"
 msgstr "Fatto"
 
-#: src/ui/player_bar.rs:758 src/ui/player_bar.rs:765 src/ui/lyrics/mod.rs:3633
-#: src/ui/lyrics/mod.rs:3881 src/ui/collection.rs:471
-#: src/ui/new_releases.rs:146
+#: src/ui/player_bar.rs:699
+msgid "Smart Shuffle"
+msgstr "Riproduzione casuale smart"
+
+#: src/ui/player_bar.rs:701 src/ui/collection.rs:471 src/ui/new_releases.rs:146
 msgid "Shuffle"
 msgstr "Riproduzione casuale"
 
-#: src/ui/player_bar.rs:791 src/ui/lyrics/mod.rs:3654 src/ui/lyrics/mod.rs:3888
+#: src/ui/player_bar.rs:815 src/ui/lyrics/mod.rs:3654 src/ui/lyrics/mod.rs:3889
 msgid "Previous"
 msgstr "Precedente"
 
-#: src/ui/player_bar.rs:808 src/ui/widgets.rs:3603 src/ui/widgets.rs:3674
-#: src/ui/widgets.rs:3701 src/app.rs:17897 src/ui/collection.rs:1304
+#: src/ui/player_bar.rs:832 src/ui/widgets.rs:3622 src/ui/widgets.rs:3693
+#: src/ui/widgets.rs:3720 src/app.rs:17923 src/ui/collection.rs:1304
 msgid "Loading…"
 msgstr "Caricamento…"
 
-#: src/ui/player_bar.rs:834 src/ui/lyrics/mod.rs:3663 src/ui/lyrics/mod.rs:3860
+#: src/ui/player_bar.rs:858 src/ui/lyrics/mod.rs:3663 src/ui/lyrics/mod.rs:3861
 #: src/ui/friends.rs:227 src/ui/collection.rs:415
 msgid "Pause"
 msgstr "Pausa"
 
-#: src/ui/player_bar.rs:864 src/ui/lyrics/mod.rs:3693 src/ui/lyrics/mod.rs:3896
+#: src/ui/player_bar.rs:888 src/ui/lyrics/mod.rs:3693 src/ui/lyrics/mod.rs:3897
 msgid "Next"
 msgstr "Successivo"
 
-#: src/ui/player_bar.rs:874 src/ui/lyrics/mod.rs:3702 src/ui/lyrics/mod.rs:3872
+#: src/ui/player_bar.rs:898 src/ui/lyrics/mod.rs:3702 src/ui/lyrics/mod.rs:3873
 msgid "Repeat"
 msgstr "Ripeti"
 
-#: src/ui/player_bar.rs:878 src/ui/lyrics/mod.rs:3703 src/ui/lyrics/mod.rs:3873
+#: src/ui/player_bar.rs:902 src/ui/lyrics/mod.rs:3703 src/ui/lyrics/mod.rs:3874
 msgid "Repeat one"
 msgstr "Ripeti un brano"
 
-#: src/ui/player_bar.rs:883 src/ui/lyrics/mod.rs:3704 src/ui/lyrics/mod.rs:3874
+#: src/ui/player_bar.rs:907 src/ui/lyrics/mod.rs:3704 src/ui/lyrics/mod.rs:3875
 msgid "Repeat off"
 msgstr "Disattiva ripetizione"
 
-#: src/ui/player_bar.rs:945 src/ui/lyrics/mod.rs:3430 src/ui/lyrics/mod.rs:3978
+#: src/ui/player_bar.rs:969 src/ui/lyrics/mod.rs:3430 src/ui/lyrics/mod.rs:3985
 msgid "Playback position (%)"
 msgstr "Posizione di riproduzione (%)"
 
-#: src/ui/player_bar.rs:1031 src/ui/lyrics/mod.rs:2767
+#: src/ui/player_bar.rs:1055 src/ui/lyrics/mod.rs:2767
 msgid "Leave full screen (Esc)"
 msgstr "Esci da schermo intero (Esc)"
 
-#: src/ui/player_bar.rs:1033 src/ui/lyrics/mod.rs:1275
+#: src/ui/player_bar.rs:1057 src/ui/lyrics/mod.rs:1275
 #: src/ui/lyrics/mod.rs:2778 src/ui/keys.rs:308
 msgid "Full screen lyrics"
 msgstr "Testo a schermo intero"
 
-#: src/ui/player_bar.rs:1044 src/ui/lyrics/mod.rs:3761
-#: src/ui/lyrics/mod.rs:4015
+#: src/ui/player_bar.rs:1068 src/ui/lyrics/mod.rs:3761
+#: src/ui/lyrics/mod.rs:4022
 msgid "Volume (%)"
 msgstr "Volume (%)"
 
-#: src/ui/player_bar.rs:1074
+#: src/ui/player_bar.rs:1098
 msgid "Unmute"
 msgstr "Riattiva l’audio"
 
-#: src/ui/player_bar.rs:1076 src/ui/lyrics/mod.rs:3748
+#: src/ui/player_bar.rs:1100 src/ui/lyrics/mod.rs:3748
 msgid "Mute"
 msgstr "Disattiva audio"
 
-#: src/ui/player_bar.rs:1092
+#: src/ui/player_bar.rs:1116
 msgid "This device's volume can't be changed from Spotifast"
 msgstr "Il volume di questo dispositivo non si può cambiare da Spotifast"
 
-#: src/ui/player_bar.rs:1112 src/ui/devices.rs:400
+#: src/ui/player_bar.rs:1136 src/ui/devices.rs:400
 msgid "Connect to a device"
 msgstr "Connetti a un dispositivo"
 
-#: src/ui/player_bar.rs:1134 src/ui/queue.rs:25 src/ui/queue.rs:88
+#: src/ui/player_bar.rs:1158 src/ui/queue.rs:25 src/ui/queue.rs:88
 #: src/ui/queue.rs:238
 msgid "Queue"
 msgstr "Coda"
 
-#: src/ui/player_bar.rs:1160 src/ui/lyrics/mod.rs:620 src/ui/lyrics/mod.rs:2889
+#: src/ui/player_bar.rs:1184 src/ui/lyrics/mod.rs:620 src/ui/lyrics/mod.rs:2889
 #: src/ui/settings.rs:190 src/ui/settings.rs:1764
 msgid "Lyrics"
 msgstr "Testo"
 
-#: src/ui/player_bar.rs:1180 src/ui/friends.rs:64
+#: src/ui/player_bar.rs:1204 src/ui/friends.rs:64
 msgid "Listening activity"
 msgstr "Attività di ascolto"
 
-#: src/ui/player_bar.rs:1240
+#: src/ui/player_bar.rs:1264
 msgid "Format"
 msgstr "Formato"
 
-#: src/ui/player_bar.rs:1242
+#: src/ui/player_bar.rs:1266
 msgid "lossless"
 msgstr "senza perdita"
 
-#: src/ui/player_bar.rs:1248
+#: src/ui/player_bar.rs:1272
 msgid "Bit depth"
 msgstr "Profondità di bit"
 
-#: src/ui/player_bar.rs:1252
+#: src/ui/player_bar.rs:1276
 msgid "Sample rate"
 msgstr "Frequenza di campionamento"
 
-#: src/ui/player_bar.rs:1258
+#: src/ui/player_bar.rs:1282
 msgid "Bitrate"
 msgstr "Bitrate"
 
-#: src/ui/player_bar.rs:1265
+#: src/ui/player_bar.rs:1289
 msgid "Quality tier"
 msgstr "Livello di qualità"
 
-#: src/ui/player_bar.rs:1272
+#: src/ui/player_bar.rs:1296
 msgid "Decoded as"
 msgstr "Decodificato come"
 
-#: src/ui/player_bar.rs:1277
+#: src/ui/player_bar.rs:1301
 msgid "Output"
 msgstr "Uscita"
 
-#: src/ui/player_bar.rs:1280 src/ui/settings.rs:1567 src/settings.rs:364
+#: src/ui/player_bar.rs:1304 src/ui/settings.rs:1567 src/settings.rs:364
 msgid "Off"
 msgstr "Disattivato"
 
-#: src/ui/player_bar.rs:1282
+#: src/ui/player_bar.rs:1306
 msgid "On"
 msgstr "Attivato"
 
-#: src/ui/player_bar.rs:1287
+#: src/ui/player_bar.rs:1311
 msgid "Normalization"
 msgstr "Normalizzazione"
 
@@ -462,7 +464,7 @@ msgstr "Successivi"
 msgid "The next set starts with {song}"
 msgstr "Il prossimo set inizia con {song}"
 
-#: src/ui/queue.rs:755 src/ui/queue.rs:788 src/ui/widgets.rs:3761
+#: src/ui/queue.rs:755 src/ui/queue.rs:788 src/ui/widgets.rs:3780
 #: src/ui/collection.rs:2370 src/ui/prerelease.rs:292
 msgid "Retry"
 msgstr "Riprova"
@@ -541,7 +543,7 @@ msgstr "Strumentale"
 msgid "No timed lyrics for this track."
 msgstr "Nessun testo sincronizzato per questo brano."
 
-#: src/ui/lyrics/mod.rs:207 src/app.rs:3016 src/app.rs:3120
+#: src/ui/lyrics/mod.rs:207 src/app.rs:3018 src/app.rs:3122
 msgid "DJ speaking"
 msgstr "Il DJ sta parlando"
 
@@ -596,7 +598,7 @@ msgstr "Tutte le impostazioni…"
 msgid "Show Now Playing view"
 msgstr "Mostra la vista In riproduzione"
 
-#: src/ui/lyrics/mod.rs:1138 src/ui/lyrics/mod.rs:4252
+#: src/ui/lyrics/mod.rs:1138 src/ui/lyrics/mod.rs:4259
 msgid "Double-click to play or pause"
 msgstr "Doppio clic per riprodurre o mettere in pausa"
 
@@ -707,107 +709,107 @@ msgstr "Esci da schermo intero di sistema"
 msgid "System full screen"
 msgstr "Schermo intero di sistema"
 
-#: src/ui/lyrics/mod.rs:3592 src/ui/lyrics/mod.rs:3844 src/ui/widgets.rs:1125
+#: src/ui/lyrics/mod.rs:3593 src/ui/lyrics/mod.rs:3845 src/ui/widgets.rs:1125
 #: src/ui/widgets.rs:1666 src/ui/search_dropdown.rs:623
 msgid "Remove from Liked Songs"
 msgstr "Rimuovi dai Brani che ti piacciono"
 
-#: src/ui/lyrics/mod.rs:4155
+#: src/ui/lyrics/mod.rs:4162
 msgid "Album cover: drag sideways to skip, double-click to play or pause"
 msgstr ""
 "Copertina dell’album: trascina di lato per saltare, doppio clic per "
 "riprodurre o mettere in pausa"
 
-#: src/ui/lyrics/mod.rs:4158
+#: src/ui/lyrics/mod.rs:4165
 msgid "Album cover: double-click to play or pause"
 msgstr "Copertina dell’album: doppio clic per riprodurre o mettere in pausa"
 
-#: src/ui/lyrics/mod.rs:4249
+#: src/ui/lyrics/mod.rs:4256
 msgid "Drag sideways to skip, double-click to play or pause"
 msgstr ""
 "Trascina di lato per saltare, doppio clic per riprodurre o mettere in pausa"
 
 #. Translators: {ms} is a number of milliseconds, or "<1" under one.
-#: src/ui/lyrics/mod.rs:4847
+#: src/ui/lyrics/mod.rs:4854
 #, rust-format
 msgid "Loaded in {ms}ms · from cache"
 msgstr "Caricato in {ms} ms · dalla cache"
 
 #. Translators: {ms} is a number of milliseconds, or "<1" under one.
-#: src/ui/lyrics/mod.rs:4850
+#: src/ui/lyrics/mod.rs:4857
 #, rust-format
 msgid "Loaded in {ms}ms"
 msgstr "Caricato in {ms} ms"
 
-#: src/ui/lyrics/mod.rs:4901 src/ui/lyrics/mod.rs:5080 src/lyrics/spicy.rs:44
+#: src/ui/lyrics/mod.rs:4908 src/ui/lyrics/mod.rs:5087 src/lyrics/spicy.rs:44
 msgid "Source unknown"
 msgstr "Fonte sconosciuta"
 
-#: src/ui/lyrics/mod.rs:4938
+#: src/ui/lyrics/mod.rs:4945
 msgid "From this device's cache, while the source could not be reached"
 msgstr ""
 "Dalla cache di questo dispositivo, mentre la fonte non era raggiungibile"
 
-#: src/ui/lyrics/mod.rs:4941
+#: src/ui/lyrics/mod.rs:4948
 msgid "From this device's cache, no request needed"
 msgstr "Dalla cache di questo dispositivo, senza richieste"
 
-#: src/ui/lyrics/mod.rs:4943
+#: src/ui/lyrics/mod.rs:4950
 msgid "For the lyrics request"
 msgstr "Per la richiesta del testo"
 
-#: src/ui/lyrics/mod.rs:4963 src/ui/lyrics/settings_window.rs:48
+#: src/ui/lyrics/mod.rs:4970 src/ui/lyrics/settings_window.rs:48
 #: src/ui/lyrics/settings_window.rs:253 src/ui/lyrics/settings_window.rs:1029
 msgid "Timing"
 msgstr "Sincronizzazione"
 
-#: src/ui/lyrics/mod.rs:4968
+#: src/ui/lyrics/mod.rs:4975
 msgid "This read"
 msgstr "Questa lettura"
 
-#: src/ui/lyrics/mod.rs:4970
+#: src/ui/lyrics/mod.rs:4977
 msgid "Request"
 msgstr "Richiesta"
 
-#: src/ui/lyrics/mod.rs:4977
+#: src/ui/lyrics/mod.rs:4984
 msgid "Details"
 msgstr "Dettagli"
 
-#: src/ui/lyrics/mod.rs:4981
+#: src/ui/lyrics/mod.rs:4988
 msgid "Source"
 msgstr "Fonte"
 
 #. Translators: shown on the Copy button for a moment after it copied.
-#: src/ui/lyrics/mod.rs:4991 src/ui/widgets.rs:4590 src/app.rs:15640
+#: src/ui/lyrics/mod.rs:4998 src/ui/widgets.rs:4609 src/app.rs:15653
 msgid "Copied"
 msgstr "Copiato"
 
-#: src/ui/lyrics/mod.rs:4993
+#: src/ui/lyrics/mod.rs:5000
 msgid "Copy stats"
 msgstr "Copia statistiche"
 
-#: src/ui/lyrics/mod.rs:5025
+#: src/ui/lyrics/mod.rs:5032
 #, rust-format
 msgid "Spotifast loaded these lyrics in {ms}ms from the cache."
 msgstr "Spotifast ha caricato questo testo in {ms} ms dalla cache."
 
 #. Translators: {ms} is a number of milliseconds; {source} is where
 #. the lyrics came from, such as "Provided by LRCLIB".
-#: src/ui/lyrics/mod.rs:5030
+#: src/ui/lyrics/mod.rs:5037
 #, rust-format
 msgid "Spotifast loaded these lyrics in {ms}ms. {source}."
 msgstr "Spotifast ha caricato questo testo in {ms} ms. {source}."
 
-#: src/ui/lyrics/mod.rs:5072
+#: src/ui/lyrics/mod.rs:5079
 #, rust-format
 msgid "Written by {names}"
 msgstr "Scritto da {names}"
 
-#: src/ui/lyrics/mod.rs:5092
+#: src/ui/lyrics/mod.rs:5099
 msgid "Made by"
 msgstr "Creato da"
 
-#: src/ui/lyrics/mod.rs:5093
+#: src/ui/lyrics/mod.rs:5100
 msgid "Uploaded by"
 msgstr "Caricato da"
 
@@ -1151,7 +1153,7 @@ msgstr "Anno di uscita"
 msgid "Show the year the song came out beside its artists."
 msgstr "Mostra l’anno di uscita del brano accanto agli artisti."
 
-#: src/ui/lyrics/settings_window.rs:919 src/app.rs:5197 src/api/models.rs:324
+#: src/ui/lyrics/settings_window.rs:919 src/app.rs:5203 src/api/models.rs:324
 #: src/ui/artist.rs:378 src/ui/prerelease.rs:81 src/ui/search_dropdown.rs:364
 msgid "Album"
 msgstr "Album"
@@ -1379,7 +1381,7 @@ msgstr ""
 "nuovo il testo."
 
 #: src/ui/lyrics/settings_window.rs:1272 src/ui/lyrics/settings_window.rs:1300
-#: src/ui/widgets.rs:4273
+#: src/ui/widgets.rs:4292
 msgid "Clear"
 msgstr "Cancella"
 
@@ -1421,8 +1423,8 @@ msgstr ""
 "Copia la versione, il brano, la provenienza del testo e queste impostazioni, "
 "per una segnalazione di bug. Non include dati dell’account."
 
-#: src/ui/lyrics/settings_window.rs:1315 src/ui/widgets.rs:4093
-#: src/ui/widgets.rs:4588
+#: src/ui/lyrics/settings_window.rs:1315 src/ui/widgets.rs:4112
+#: src/ui/widgets.rs:4607
 msgid "Copy"
 msgstr "Copia"
 
@@ -1595,22 +1597,26 @@ msgid "Play {title}, {subtitle}"
 msgstr "Riproduci {title}, {subtitle}"
 
 #. Translators: The label beside the pointer while songs are dragged. {name} is the first song's name and {count} how many more songs are dragged with it.
-#: src/ui/widgets.rs:3235
+#: src/ui/widgets.rs:3243
 #, rust-format
 msgid "{name} + {count} more"
 msgid_plural "{name} + {count} more"
 msgstr[0] "{name} + {count} altro"
 msgstr[1] "{name} + altri {count}"
 
-#: src/ui/widgets.rs:3714 src/app.rs:18179 src/app.rs:18196
+#: src/ui/widgets.rs:3313
+msgid "Suggested by Smart Shuffle"
+msgstr "Suggerito dalla riproduzione casuale smart"
+
+#: src/ui/widgets.rs:3733 src/app.rs:18205 src/app.rs:18222
 msgid "Network connection error. Check your connection."
 msgstr "Errore di connessione di rete. Controlla la connessione."
 
-#: src/ui/widgets.rs:3726
+#: src/ui/widgets.rs:3745
 msgid "Spotify has paused Spotifast's requests for now."
 msgstr "Spotify ha sospeso per ora le richieste di Spotifast."
 
-#: src/ui/widgets.rs:3734
+#: src/ui/widgets.rs:3753
 msgid ""
 "Spotify limits how many requests an app can make, and that allowance is used "
 "up. Your sign-in and your music are fine: playback, lyrics and the queue "
@@ -1624,49 +1630,49 @@ msgstr ""
 
 #. Translators: a button that opens a page explaining why
 #. the banner it sits in appeared.
-#: src/ui/widgets.rs:3798 src/ui/mod.rs:658 src/ui/mod.rs:690 src/ui/mod.rs:710
+#: src/ui/widgets.rs:3817 src/ui/mod.rs:658 src/ui/mod.rs:690 src/ui/mod.rs:710
 msgid "Why?"
 msgstr "Perché?"
 
-#: src/ui/widgets.rs:4088
+#: src/ui/widgets.rs:4107
 msgid "Cut"
 msgstr "Taglia"
 
-#: src/ui/widgets.rs:4098
+#: src/ui/widgets.rs:4117
 msgid "Paste"
 msgstr "Incolla"
 
-#: src/ui/widgets.rs:4115
+#: src/ui/widgets.rs:4134
 msgid "Select all"
 msgstr "Seleziona tutto"
 
-#: src/ui/widgets.rs:4203 src/app.rs:11356 src/app.rs:11405 src/ui/keys.rs:352
+#: src/ui/widgets.rs:4222 src/app.rs:11363 src/app.rs:11412 src/ui/keys.rs:352
 msgid "Search"
 msgstr "Cerca"
 
 #. Translators: {name} is replaced by the author's name, shown as a link.
-#: src/ui/widgets.rs:4303
+#: src/ui/widgets.rs:4322
 #, rust-format
 msgid "Built with love by {name}"
 msgstr "Fatto con amore da {name}"
 
-#: src/ui/widgets.rs:4439
+#: src/ui/widgets.rs:4458
 msgid "Host"
 msgstr "Host"
 
-#: src/ui/widgets.rs:4456
+#: src/ui/widgets.rs:4475
 msgid "Port"
 msgstr "Porta"
 
-#: src/ui/widgets.rs:4474
+#: src/ui/widgets.rs:4493
 msgid "Username"
 msgstr "Nome utente"
 
-#: src/ui/widgets.rs:4485
+#: src/ui/widgets.rs:4504
 msgid "Password"
 msgstr "Password"
 
-#: src/ui/widgets.rs:4503
+#: src/ui/widgets.rs:4522
 msgid ""
 "Proxy login applies to Web requests. Local playback uses this proxy only "
 "without a login."
@@ -1674,7 +1680,7 @@ msgstr ""
 "L’accesso al proxy vale per le richieste Web. La riproduzione locale usa "
 "questo proxy solo senza accesso."
 
-#: src/ui/widgets.rs:4507
+#: src/ui/widgets.rs:4526
 msgid ""
 "Spotify hostnames are resolved by the proxy. Local playback connects "
 "directly."
@@ -1682,100 +1688,100 @@ msgstr ""
 "Il proxy risolve i nomi host di Spotify. La riproduzione locale si connette "
 "direttamente."
 
-#: src/app.rs:1624
+#: src/app.rs:1625
 msgid "Restoring proxy settings"
 msgstr "Ripristino delle impostazioni del proxy"
 
-#: src/app.rs:2264
+#: src/app.rs:2266
 msgid "Couldn't change how Spotifast starts with your computer."
 msgstr "Impossibile cambiare l’avvio di Spotifast con il computer."
 
-#: src/app.rs:2604 src/ui/soloist.rs:894
+#: src/app.rs:2606 src/ui/soloist.rs:894
 msgid "Starting Soloist…"
 msgstr "Avvio di Soloist…"
 
-#: src/app.rs:2605
+#: src/app.rs:2607
 msgid "Downloading Soloist from Spotify…"
 msgstr "Download di Soloist da Spotify…"
 
-#: src/app.rs:2606 src/ui/soloist.rs:660 src/ui/soloist.rs:893
+#: src/app.rs:2608 src/ui/soloist.rs:660 src/ui/soloist.rs:893
 msgid "Verifying Soloist…"
 msgstr "Verifica di Soloist…"
 
-#: src/app.rs:2608 src/ui/settings.rs:482 src/ui/settings.rs:772
+#: src/app.rs:2610 src/ui/settings.rs:482 src/ui/settings.rs:772
 #: src/ui/login.rs:273
 msgid "Connecting to Spotify…"
 msgstr "Connessione a Spotify…"
 
-#: src/app.rs:3014 src/app.rs:3061
+#: src/app.rs:3016 src/app.rs:3063
 msgid "Changing DJ set…"
 msgstr "Cambio del set del DJ…"
 
-#: src/app.rs:3018
+#: src/app.rs:3020
 msgid "DJ paused"
 msgstr "DJ in pausa"
 
-#: src/app.rs:3057
+#: src/app.rs:3059
 msgid "Change sets in Spotify"
 msgstr "Cambia set in Spotify"
 
-#: src/app.rs:3066
+#: src/app.rs:3068
 msgid "Turn off repeat to change DJ sets"
 msgstr "Disattiva Ripeti per cambiare il set del DJ"
 
-#: src/app.rs:3072
+#: src/app.rs:3074
 msgid "The DJ's next set isn't ready yet"
 msgstr "Il prossimo set del DJ non è ancora pronto"
 
-#: src/app.rs:3077
+#: src/app.rs:3079
 msgid "Switch to the DJ's next set"
 msgstr "Passa al prossimo set del DJ"
 
-#: src/app.rs:3831
+#: src/app.rs:3833
 msgid "Stored lyrics cleared"
 msgstr "Testi salvati cancellati"
 
-#: src/app.rs:3833
+#: src/app.rs:3835
 #, rust-format
 msgid "Couldn't clear stored lyrics: {error}"
 msgstr "Impossibile cancellare i testi salvati: {error}"
 
 #. Translators: {size} includes its unit, such as 12.5 MB.
-#: src/app.rs:3848
+#: src/app.rs:3850
 #, rust-format
 msgid "Cleared {size} of audio"
 msgstr "Eliminati {size} di audio"
 
 #. Translators: Files in the audio cache that Spotifast did not put there, such as .DS_Store. They were not deleted.
-#: src/app.rs:3858
+#: src/app.rs:3860
 #, rust-format
 msgid "{count} unrecognized file was left in place."
 msgid_plural "{count} unrecognized files were left in place."
 msgstr[0] "{count} file non riconosciuto è stato lasciato al suo posto."
 msgstr[1] "{count} file non riconosciuti sono stati lasciati al loro posto."
 
-#: src/app.rs:3871
+#: src/app.rs:3873
 msgid "Playback is reconnecting. Try again once it is ready."
 msgstr "La riproduzione si sta riconnettendo. Riprova quando è pronta."
 
-#: src/app.rs:3876
+#: src/app.rs:3878
 msgid "The audio cache folder is a symbolic link."
 msgstr "La cartella della cache audio è un collegamento simbolico."
 
 #. Translators: {error} describes a filesystem or playback error.
-#: src/app.rs:3883
+#: src/app.rs:3885
 #, rust-format
 msgid "Couldn't clear audio cache: {error}"
 msgstr "Impossibile svuotare la cache audio: {error}"
 
 #. Translators: {name} is the name of a speaker or other playback device.
-#: src/app.rs:3949
+#: src/app.rs:3951
 #, rust-format
 msgid "{name} is ready"
 msgstr "{name} è pronto"
 
 #. Translators: {error} is a sentence saying why the proxy password could not be stored.
-#: src/app.rs:4004
+#: src/app.rs:4006
 #, rust-format
 msgid ""
 "{error} The original settings file is kept intact; changed preferences are "
@@ -1785,22 +1791,22 @@ msgstr ""
 "modificate non sono ancora salvate."
 
 #. Translators: {version} is a version number such as 1.4.0.
-#: src/app.rs:4200
+#: src/app.rs:4205
 #, rust-format
 msgid "Spotifast {version} is available"
 msgstr "Spotifast {version} è disponibile"
 
-#: src/app.rs:4211
+#: src/app.rs:4216
 msgid "Spotifast is up to date"
 msgstr "Spotifast è aggiornato"
 
 #. Translators: {error} is an error message.
-#: src/app.rs:4219
+#: src/app.rs:4224
 #, rust-format
 msgid "Couldn't check for updates: {error}"
 msgstr "Impossibile cercare aggiornamenti: {error}"
 
-#: src/app.rs:4293
+#: src/app.rs:4298
 msgid ""
 "Soloist could not download its renewal. It will retry tomorrow; the current "
 "build is still installed."
@@ -1808,7 +1814,7 @@ msgstr ""
 "Soloist non ha scaricato la nuova versione. Riproverà domani; quella attuale "
 "è ancora installata."
 
-#: src/app.rs:4294
+#: src/app.rs:4299
 msgid ""
 "Spotify's new Soloist build kept crashing on this computer, so Spotifast "
 "went back to the previous one."
@@ -1816,7 +1822,7 @@ msgstr ""
 "La nuova build di Soloist di Spotify continuava a bloccarsi su questo "
 "computer, quindi Spotifast è tornato a quella precedente."
 
-#: src/app.rs:4305
+#: src/app.rs:4310
 msgid ""
 "Soloist will use this key until Spotifast quits, but can't save it: no "
 "Secret portal backend answered. Enable one, such as GNOME Keyring or "
@@ -1826,7 +1832,7 @@ msgstr ""
 "salvarla: nessun backend del portale Secret ha risposto. Attivane uno, come "
 "GNOME Keyring o KWallet, per conservare la chiave."
 
-#: src/app.rs:4307
+#: src/app.rs:4312
 msgid ""
 "Soloist will use this key until Spotifast quits, but can't save it: the "
 "system credential store is unavailable. Unlock or enable it to keep the key."
@@ -1835,42 +1841,42 @@ msgstr ""
 "salvarla: l’archivio delle credenziali di sistema non è disponibile. "
 "Sbloccalo o attivalo per conservare la chiave."
 
-#: src/app.rs:4590
+#: src/app.rs:4596
 #, rust-format
 msgid "Spotify connection: {error}"
 msgstr "Connessione a Spotify: {error}"
 
-#: src/app.rs:4592
+#: src/app.rs:4598
 #, rust-format
 msgid "Local playback: {error}"
 msgstr "Riproduzione locale: {error}"
 
-#: src/app.rs:4600
+#: src/app.rs:4606
 msgid "Opening your browser to connect Spotify"
 msgstr "Apertura del browser per collegare Spotify"
 
-#: src/app.rs:4602
+#: src/app.rs:4608
 msgid "Opening your browser to set up local playback"
 msgstr "Apertura del browser per configurare la riproduzione locale"
 
-#: src/app.rs:5002
+#: src/app.rs:5008
 msgid "The DJ moved on before the set changed. Try again."
 msgstr "Il DJ è andato avanti prima del cambio di set. Riprova."
 
-#: src/app.rs:5035
+#: src/app.rs:5041
 msgid "Spotify audio disconnected. Reconnecting local playback"
 msgstr "Audio di Spotify disconnesso. Riconnessione della riproduzione locale"
 
-#: src/app.rs:5163 src/app/radio.rs:191 src/ui/radio.rs:35 src/ui/radio.rs:77
+#: src/app.rs:5169 src/app/radio.rs:191 src/ui/radio.rs:35 src/ui/radio.rs:77
 msgid "Radio"
 msgstr "Radio"
 
-#: src/app.rs:5235 src/ui/show.rs:189
+#: src/app.rs:5241 src/ui/show.rs:189
 msgid "Podcast"
 msgstr "Podcast"
 
 #. Translators: {count} is the number of visualizer presets added.
-#: src/app.rs:6210
+#: src/app.rs:6217
 #, rust-format
 msgid "Added {count} MilkDrop preset"
 msgid_plural "Added {count} MilkDrop presets"
@@ -1878,37 +1884,37 @@ msgstr[0] "Aggiunto {count} preset MilkDrop"
 msgstr[1] "Aggiunti {count} preset MilkDrop"
 
 #. Translators: {error} is an error message.
-#: src/app.rs:6231
+#: src/app.rs:6238
 #, rust-format
 msgid "Couldn't fetch presets: {error}"
 msgstr "Impossibile scaricare i preset: {error}"
 
-#: src/app.rs:6325
+#: src/app.rs:6332
 msgid "Downloading MilkDrop preset packs"
 msgstr "Download dei pacchetti di preset MilkDrop"
 
 #. Translators: {folder} is a folder path and {error} is an error message.
-#: src/app.rs:6528
+#: src/app.rs:6535
 #, rust-format
 msgid "Couldn't open {folder}: {error}"
 msgstr "Impossibile aprire {folder}: {error}"
 
 #. Translators: {skin} is the name of a Winamp skin.
-#: src/app.rs:6820
+#: src/app.rs:6827
 #, rust-format
 msgid "Added {skin} skin"
 msgstr "Skin {skin} aggiunta"
 
-#: src/app.rs:6924
+#: src/app.rs:6931
 msgid "Proxy applied. Restarting local playback."
 msgstr "Proxy applicato. Riavvio della riproduzione locale."
 
-#: src/app.rs:6926
+#: src/app.rs:6933
 msgid "Proxy settings applied"
 msgstr "Impostazioni del proxy applicate"
 
 #. Translators: {error} is an error message.
-#: src/app.rs:6933
+#: src/app.rs:6940
 #, rust-format
 msgid ""
 "Proxy could not be applied: {error}. Previous connection settings are still "
@@ -1917,203 +1923,203 @@ msgstr ""
 "Impossibile applicare il proxy: {error}. Restano in uso le impostazioni di "
 "connessione precedenti."
 
-#: src/app.rs:8710
+#: src/app.rs:8717
 msgid ""
 "Spotify hasn't confirmed your playlist changes yet. Try refreshing again."
 msgstr ""
 "Spotify non ha ancora confermato le modifiche alla tua playlist. Riprova ad "
 "aggiornare."
 
-#: src/app.rs:9225
+#: src/app.rs:9232
 msgid "Queue cleared"
 msgstr "Coda svuotata"
 
 #. Translators: Keep {date} unchanged. It is a date in YYYY-MM-DD form.
-#: src/app.rs:9255 src/app.rs:31092
+#: src/app.rs:9262 src/app.rs:31119
 #, rust-format
 msgid "Queue {date}"
 msgstr "Coda {date}"
 
-#: src/app.rs:9921 src/ui/login.rs:185
+#: src/app.rs:9928 src/ui/login.rs:185
 msgid "Your Spotify sign-in expired. Please sign in again."
 msgstr "L’accesso a Spotify è scaduto. Accedi di nuovo."
 
 #. Translators: {error} is an error message.
-#: src/app.rs:9928
+#: src/app.rs:9935
 #, rust-format
 msgid "Couldn't load your profile: {error}"
 msgstr "Impossibile caricare il tuo profilo: {error}"
 
 #. Translators: {error} is an error message.
-#: src/app.rs:9992
+#: src/app.rs:9999
 #, rust-format
 msgid "Couldn't list devices: {error}"
 msgstr "Impossibile elencare i dispositivi: {error}"
 
 #. Translators: {error} is an error message.
-#: src/app.rs:10494
+#: src/app.rs:10501
 #, rust-format
 msgid "Couldn't load more playlists: {error}"
 msgstr "Impossibile caricare altre playlist: {error}"
 
 #. Translators: {name} is a playlist name.
-#: src/app.rs:10742
+#: src/app.rs:10749
 #, rust-format
 msgid "Created {name}"
 msgstr "Playlist {name} creata"
 
 #. Translators: {error} is an error message.
-#: src/app.rs:10771
+#: src/app.rs:10778
 #, rust-format
 msgid "Couldn't create the playlist: {error}"
 msgstr "Impossibile creare la playlist: {error}"
 
-#: src/app.rs:10825
+#: src/app.rs:10832
 msgid "Playlist cover updated"
 msgstr "Copertina della playlist aggiornata"
 
-#: src/app.rs:10834
+#: src/app.rs:10841
 msgid "Playlist updated"
 msgstr "Playlist aggiornata"
 
 #. Translators: {error} is an error message.
-#: src/app.rs:10844 src/app.rs:11030
+#: src/app.rs:10851 src/app.rs:11037
 #, rust-format
 msgid "Couldn't update the playlist: {error}"
 msgstr "Impossibile aggiornare la playlist: {error}"
 
 #. Translators: {error} is an error message.
-#: src/app.rs:10986
+#: src/app.rs:10993
 #, rust-format
 msgid "Playlist change failed: {error}"
 msgstr "Modifica della playlist non riuscita: {error}"
 
-#: src/app.rs:11014
+#: src/app.rs:11021
 msgid "Added to Your Library"
 msgstr "Aggiunto alla tua libreria"
 
-#: src/app.rs:11016 src/app.rs:11225
+#: src/app.rs:11023 src/app.rs:11232
 msgid "Removed from Your Library"
 msgstr "Rimosso dalla tua libreria"
 
-#: src/app.rs:11218
+#: src/app.rs:11225
 msgid "Added to Liked Songs"
 msgstr "Aggiunto ai Brani che ti piacciono"
 
-#: src/app.rs:11220
+#: src/app.rs:11227
 msgid "Removed from Liked Songs"
 msgstr "Rimosso dai Brani che ti piacciono"
 
-#: src/app.rs:11222
+#: src/app.rs:11229
 msgid "Following artist"
 msgstr "Ora segui l’artista"
 
-#: src/app.rs:11223
+#: src/app.rs:11230
 msgid "Unfollowed artist"
 msgstr "Non segui più l’artista"
 
-#: src/app.rs:11224
+#: src/app.rs:11231
 msgid "Saved to Your Library"
 msgstr "Salvato nella tua libreria"
 
 #. Translators: {error} is an error message.
-#: src/app.rs:11239
+#: src/app.rs:11246
 #, rust-format
 msgid "Couldn't update your library: {error}"
 msgstr "Impossibile aggiornare la tua libreria: {error}"
 
 #. Translators: {query} is the words someone searched for.
-#: src/app.rs:11291
+#: src/app.rs:11298
 #, rust-format
 msgid "Nothing on Spotify matches “{query}”"
 msgstr "Nessun risultato su Spotify per «{query}»"
 
 #. Translators: {query} is the words someone searched for; {error} is an error message.
-#: src/app.rs:11299
+#: src/app.rs:11306
 #, rust-format
 msgid "Couldn't search for “{query}”: {error}"
 msgstr "Impossibile cercare «{query}»: {error}"
 
 #. Translators: {error} is an error message.
-#: src/app.rs:11644
+#: src/app.rs:11651
 #, rust-format
 msgid "Cannot open this song: {error}"
 msgstr "Impossibile aprire questo brano: {error}"
 
-#: src/app.rs:11658
+#: src/app.rs:11665
 msgid "This episode's podcast is not on Spotify"
 msgstr "Il podcast di questo episodio non è su Spotify"
 
 #. Translators: {error} is an error message.
-#: src/app.rs:11663
+#: src/app.rs:11670
 #, rust-format
 msgid "Cannot open this episode: {error}"
 msgstr "Impossibile aprire questo episodio: {error}"
 
 #. Translators: {error} is an error message.
-#: src/app.rs:11736
+#: src/app.rs:11743
 #, rust-format
 msgid "Couldn't switch device: {error}"
 msgstr "Impossibile cambiare dispositivo: {error}"
 
 #. Translators: {error} is an error message.
-#: src/app.rs:11747 src/app.rs:11771
+#: src/app.rs:11754 src/app.rs:11778
 #, rust-format
 msgid "Couldn't add to queue: {error}"
 msgstr "Impossibile aggiungere alla coda: {error}"
 
-#: src/app.rs:11955
+#: src/app.rs:11962
 msgid "This song's album is not on Spotify"
 msgstr "L’album di questo brano non è su Spotify"
 
-#: src/app.rs:11972
+#: src/app.rs:11979
 msgid "Spotifast cannot open this kind of Spotify link"
 msgstr "Spotifast non può aprire questo tipo di link di Spotify"
 
-#: src/app.rs:12221
+#: src/app.rs:12228
 msgid "Nothing is playing. Pick something first"
 msgstr "Non c’è niente in riproduzione. Prima scegli qualcosa"
 
-#: src/app.rs:12672
+#: src/app.rs:12679
 msgid "Choose a device, or enable playback on this computer"
 msgstr "Scegli un dispositivo o attiva la riproduzione su questo computer"
 
-#: src/app.rs:12704 src/ui/collection.rs:1302
+#: src/app.rs:12711 src/ui/collection.rs:1302
 msgid "You're offline. Reconnect to load more songs."
 msgstr "Sei offline. Riconnettiti per caricare altri brani."
 
-#: src/app.rs:13108 src/app.rs:13113
+#: src/app.rs:13115 src/app.rs:13120
 msgid "Pick something to play"
 msgstr "Scegli qualcosa da riprodurre"
 
 #. Translators: {name} is an album name.
-#: src/app.rs:13607
+#: src/app.rs:13617
 #, rust-format
 msgid "Loading {name} to queue…"
 msgstr "Aggiunta di {name} alla coda…"
 
-#: src/app.rs:13626
+#: src/app.rs:13636
 msgid "Playback device changed. Add the album to queue again"
 msgstr ""
 "Il dispositivo di riproduzione è cambiato. Aggiungi di nuovo l’album alla "
 "coda"
 
-#: src/app.rs:13635 src/app.rs:13653 src/app.rs:13662
+#: src/app.rs:13645 src/app.rs:13663 src/app.rs:13672
 msgid "Couldn't load the album's songs in order. Try again"
 msgstr "Impossibile caricare in ordine i brani dell’album. Riprova"
 
 #. Translators: {name} is an album name and {error} is an error message.
-#: src/app.rs:13642
+#: src/app.rs:13652
 #, rust-format
 msgid "Couldn't add {name} to queue: {error}"
 msgstr "Impossibile aggiungere {name} alla coda: {error}"
 
-#: src/app.rs:13700
+#: src/app.rs:13710
 msgid "This album has no playable songs to queue"
 msgstr "Questo album non ha brani riproducibili da aggiungere alla coda"
 
 #. Translators: {count} is a number of songs and {name} is an album name.
-#: src/app.rs:13709
+#: src/app.rs:13719
 #, rust-format
 msgid "{count} song from {name} added to queue"
 msgid_plural "{count} songs from {name} added to queue"
@@ -2121,7 +2127,7 @@ msgstr[0] "{count} brano di {name} aggiunto alla coda"
 msgstr[1] "{count} brani di {name} aggiunti alla coda"
 
 #. Translators: {count} is a number of songs.
-#: src/app.rs:13757
+#: src/app.rs:13767
 #, rust-format
 msgid "{count} song added to queue"
 msgid_plural "{count} songs added to queue"
@@ -2129,42 +2135,42 @@ msgstr[0] "{count} brano aggiunto alla coda"
 msgstr[1] "{count} brani aggiunti alla coda"
 
 #. Translators: {name} is a song, episode, album, or playlist name.
-#: src/app.rs:13797
+#: src/app.rs:13807
 #, rust-format
 msgid "{name} added to queue"
 msgstr "Aggiunto alla coda: {name}"
 
-#: src/app.rs:14531
+#: src/app.rs:14542
 msgid "The clipboard has no Spotify song links"
 msgstr "Gli appunti non contengono link a brani di Spotify"
 
 #. Translators: {count} is the number of pasted links that failed.
-#: src/app.rs:14612
+#: src/app.rs:14623
 #, rust-format
 msgid "{count} pasted link could not be added"
 msgid_plural "{count} pasted links could not be added"
 msgstr[0] "Impossibile aggiungere {count} link incollato"
 msgstr[1] "Impossibile aggiungere {count} link incollati"
 
-#: src/app.rs:15568
+#: src/app.rs:15581
 msgid "Spotify doesn't let apps remove a playlist description, so it was kept"
 msgstr ""
 "Spotify non consente alle app di rimuovere la descrizione di una playlist, "
 "quindi è stata mantenuta"
 
-#: src/app.rs:15634 src/app.rs:15653
+#: src/app.rs:15647 src/app.rs:15666
 msgid "Link copied"
 msgstr "Link copiato"
 
 #. Translators: {count} is a number of song links, always more than one.
-#: src/app.rs:15657
+#: src/app.rs:15670
 #, rust-format
 msgid "{count} link copied"
 msgid_plural "{count} links copied"
 msgstr[0] "{count} link copiato"
 msgstr[1] "{count} link copiati"
 
-#: src/app.rs:16045
+#: src/app.rs:16058
 msgid ""
 "Spotify doesn't let apps reorder your playlists, so this order is saved on "
 "this computer"
@@ -2172,89 +2178,89 @@ msgstr ""
 "Spotify non consente alle app di riordinare le tue playlist, quindi questo "
 "ordine viene salvato su questo computer"
 
-#: src/app.rs:16222
+#: src/app.rs:16235
 msgid "Restarting local playback"
 msgstr "Riavvio della riproduzione locale"
 
-#: src/app.rs:16258
+#: src/app.rs:16271
 msgid "Local playback needs Spotify Premium"
 msgstr "La riproduzione locale richiede Spotify Premium"
 
-#: src/app.rs:16317
+#: src/app.rs:16330
 msgid "Play history cleared"
 msgstr "Cronologia di ascolto cancellata"
 
 #. Translators: {size} is a size in megabytes, such as 12.5.
-#: src/app.rs:16336
+#: src/app.rs:16349
 #, rust-format
 msgid "Cleared {size} MB of artwork"
 msgstr "Liberati {size} MB di copertine"
 
 #. Translators: {error} is an error message.
-#: src/app.rs:16342
+#: src/app.rs:16355
 #, rust-format
 msgid "Couldn't clear artwork: {error}"
 msgstr "Impossibile cancellare le copertine: {error}"
 
 #. Translators: {name} is the name of a visualizer preset pack.
-#: src/app.rs:16644
+#: src/app.rs:16657
 #, rust-format
 msgid "Downloading {name} presets"
 msgstr "Download dei preset {name}"
 
-#: src/app.rs:16741
+#: src/app.rs:16754
 msgid "The update is installed. Restart your computer to finish it."
 msgstr "L’aggiornamento è installato. Riavvia il computer per completarlo."
 
-#: src/app.rs:18051
+#: src/app.rs:18077
 msgid "Couldn't start playback"
 msgstr "Impossibile avviare la riproduzione"
 
-#: src/app.rs:18052
+#: src/app.rs:18078
 msgid "Couldn't pause"
 msgstr "Impossibile mettere in pausa"
 
-#: src/app.rs:18053
+#: src/app.rs:18079
 msgid "Couldn't skip"
 msgstr "Impossibile passare al successivo"
 
-#: src/app.rs:18054
+#: src/app.rs:18080
 msgid "Couldn't go back"
 msgstr "Impossibile tornare indietro"
 
-#: src/app.rs:18055
+#: src/app.rs:18081
 msgid "Couldn't seek"
 msgstr "Impossibile cambiare posizione"
 
-#: src/app.rs:18056
+#: src/app.rs:18082
 msgid "Couldn't change the volume"
 msgstr "Impossibile cambiare il volume"
 
-#: src/app.rs:18057
+#: src/app.rs:18083
 msgid "Couldn't change shuffle"
 msgstr "Impossibile cambiare la riproduzione casuale"
 
-#: src/app.rs:18058
+#: src/app.rs:18084
 msgid "Couldn't change repeat"
 msgstr "Impossibile cambiare la ripetizione"
 
-#: src/app.rs:18115
+#: src/app.rs:18141
 msgid ""
 "Spotify is rate limiting requests or having an outage; try again in a moment."
 msgstr ""
 "Spotify sta limitando le richieste o ha un’interruzione. Riprova tra un "
 "momento."
 
-#: src/app.rs:18119
+#: src/app.rs:18145
 msgid "Choose a device from the devices menu first."
 msgstr "Prima scegli un dispositivo dal menu dei dispositivi."
 
-#: src/app.rs:18163 src/ui/mod.rs:677
+#: src/app.rs:18189 src/ui/mod.rs:677
 msgid "Spotify won't let this computer play this song right now."
 msgstr ""
 "Spotify non lascia riprodurre questo brano su questo computer, per ora."
 
-#: src/app.rs:18170
+#: src/app.rs:18196
 msgid ""
 "No audio output device was found. Connect or enable one, then press play "
 "again."
@@ -2262,20 +2268,20 @@ msgstr ""
 "Nessun dispositivo di uscita audio trovato. Collegane o attivane uno, poi "
 "premi di nuovo Riproduci."
 
-#: src/app.rs:18187
+#: src/app.rs:18213
 msgid ""
 "Spotify doesn't make this playlist's songs available to third-party apps."
 msgstr ""
 "Spotify non rende disponibili i brani di questa playlist alle app di terze "
 "parti."
 
-#: src/app.rs:18400
+#: src/app.rs:18426
 msgid "Spotify sign-in expired. Sign in again, then retry the cover upload."
 msgstr ""
 "L’accesso a Spotify è scaduto. Accedi di nuovo, poi riprova a caricare la "
 "copertina."
 
-#: src/app.rs:18405
+#: src/app.rs:18431
 msgid ""
 "Spotify refused this cover. Check that you own the playlist, then sign in "
 "again to grant image upload permission. If you use your own Client ID, "
@@ -2285,21 +2291,21 @@ msgstr ""
 "accedi di nuovo per concedere il permesso di caricare immagini. Se usi un "
 "tuo Client ID, autorizzalo di nuovo anche nelle Impostazioni."
 
-#: src/app.rs:18409
+#: src/app.rs:18435
 msgid "Spotify rejected the image size. Choose a smaller image."
 msgstr ""
 "Spotify ha rifiutato le dimensioni dell’immagine. Scegli un’immagine più "
 "piccola."
 
 #. Translators: {error} is an error message.
-#: src/app.rs:18412
+#: src/app.rs:18438
 #, rust-format
 msgid "Couldn't upload the cover: {error}. Try again."
 msgstr "Impossibile caricare la copertina: {error}. Riprova."
 
 #. Translators: Keep {track} unchanged. It is the name of the song,
 #. playlist, album, or artist the radio is based on, not translated.
-#: src/app.rs:31112 src/app/radio.rs:38
+#: src/app.rs:31139 src/app/radio.rs:38
 #, rust-format
 msgid "{track} Radio"
 msgstr "Radio di {track}"
@@ -3848,6 +3854,19 @@ msgstr "Compilation"
 #: src/api/models.rs:323 src/model.rs:967
 msgid "Appears On"
 msgstr "Appare in"
+
+#: src/app/smart_shuffle.rs:133
+msgid ""
+"Smart Shuffle is on. Every third song is a suggestion from Spotify's radio."
+msgstr ""
+"La riproduzione casuale smart è attiva. Un brano su tre è un suggerimento "
+"della radio di Spotify."
+
+#: src/app/smart_shuffle.rs:343
+msgid "Smart Shuffle found no suggestions for this music. Shuffle stays on."
+msgstr ""
+"La riproduzione casuale smart non ha trovato suggerimenti per questa musica. "
+"La riproduzione casuale resta attiva."
 
 #: src/milkdrop.rs:73
 msgid "Uncapped"
