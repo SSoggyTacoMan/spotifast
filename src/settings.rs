@@ -335,6 +335,29 @@ impl ViewControlsPosition {
     }
 }
 
+/// Where a line's romanisation shows while translations and romanisations
+/// are on, Spicy Lyrics' Romanization: in place of the line's own words, or
+/// as a smaller row under them.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum RomanizationDisplay {
+    Replace,
+    #[default]
+    UnderLine,
+}
+
+impl RomanizationDisplay {
+    pub const ALL: [Self; 2] = [Self::Replace, Self::UnderLine];
+
+    pub fn label(self, locale: crate::i18n::Locale) -> std::borrow::Cow<'static, str> {
+        use crate::i18n::pgettext;
+        match self {
+            Self::Replace => pgettext(locale, "romanisation", "Replace the line"),
+            Self::UnderLine => pgettext(locale, "romanisation", "Under each line"),
+        }
+    }
+}
+
 /// The lyrics defaults a settings file has taken.
 const LYRICS_DEFAULTS: u8 = 3;
 
@@ -782,6 +805,10 @@ pub struct Settings {
     /// Show translations and romanisations under the words.
     #[serde(default = "default_true")]
     pub lyrics_show_translations: bool,
+    /// Where a romanisation shows while those are on: under its line, or
+    /// in place of the line's own words.
+    #[serde(default)]
+    pub lyrics_romanization_display: RomanizationDisplay,
     /// Show the lyrics source and credits at the end.
     #[serde(default = "default_true")]
     pub lyrics_show_credits: bool,
@@ -1015,6 +1042,7 @@ impl Default for Settings {
             lyrics_keep_overlapping_lines: true,
             lyrics_duet_padding: true,
             lyrics_show_translations: true,
+            lyrics_romanization_display: RomanizationDisplay::UnderLine,
             lyrics_show_credits: true,
             lyrics_background_pop: false,
             lyrics_smooth_scroll: false,
@@ -1170,6 +1198,7 @@ impl Settings {
         self.lyrics_keep_overlapping_lines = fresh.lyrics_keep_overlapping_lines;
         self.lyrics_duet_padding = fresh.lyrics_duet_padding;
         self.lyrics_show_translations = fresh.lyrics_show_translations;
+        self.lyrics_romanization_display = fresh.lyrics_romanization_display;
         self.lyrics_show_credits = fresh.lyrics_show_credits;
         self.lyrics_background_pop = fresh.lyrics_background_pop;
         self.lyrics_smooth_scroll = fresh.lyrics_smooth_scroll;
@@ -1993,6 +2022,41 @@ mod tests {
         assert_eq!(saved.lyrics_now_playing_album, NowPlayingAlbum::UnderArtist);
         changed.reset_lyrics_to_defaults();
         assert_eq!(changed.lyrics_now_playing_album, NowPlayingAlbum::Off);
+    }
+
+    /// A file from before the romanisation setting keeps a romanisation
+    /// under its line, Spicy Lyrics' default. Replacing the line survives
+    /// saving, and reset puts it back underneath.
+    #[test]
+    fn a_romanisation_shows_under_its_line_by_default() {
+        use super::RomanizationDisplay;
+        let older: Settings = serde_json::from_str(r#"{"lyrics_defaults": 3}"#).unwrap();
+        assert_eq!(
+            older.lyrics_romanization_display,
+            RomanizationDisplay::UnderLine
+        );
+        let named: Settings = serde_json::from_str(
+            r#"{"lyrics_defaults": 3, "lyrics_romanization_display": "under_line"}"#,
+        )
+        .unwrap();
+        assert_eq!(
+            named.lyrics_romanization_display,
+            RomanizationDisplay::UnderLine
+        );
+        let mut changed: Settings = serde_json::from_str(
+            r#"{"lyrics_defaults": 3, "lyrics_romanization_display": "replace"}"#,
+        )
+        .unwrap();
+        let saved: Settings = serde_json::from_str(&changed.encode().unwrap()).unwrap();
+        assert_eq!(
+            saved.lyrics_romanization_display,
+            RomanizationDisplay::Replace
+        );
+        changed.reset_lyrics_to_defaults();
+        assert_eq!(
+            changed.lyrics_romanization_display,
+            RomanizationDisplay::UnderLine
+        );
     }
 
     /// A file from before the full screen and Lyrics view options loads

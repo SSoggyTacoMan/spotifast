@@ -495,6 +495,7 @@ main fields are:
 | `lyrics_keep_overlapping_lines` | `true` | Keep a line that ends while the one above it is still being sung |
 | `lyrics_duet_padding` | `true` | Step duet lines in from the singer's side |
 | `lyrics_show_translations` | `true` | Show translations and romanisations under the words |
+| `lyrics_romanization_display` | `under_line` | Where a line's romanisation shows while `lyrics_show_translations` is on: `under_line`, a smaller row under the line, or `replace`, in place of its words. Word-synced lyrics need a romanisation of each word to be replaced; one for the whole line stays under it |
 | `lyrics_show_credits` | `true` | Show the lyrics source and credits at the end |
 | `lyrics_background_pop` | `false` | Show background vocals while their lead is sung, then tuck them away |
 | `lyrics_smooth_scroll` | `false` | Move between lines with a spring instead of the browser glide |
@@ -600,6 +601,9 @@ lyrics, with words or without, at the window's own size.
 is sung; `lyrics-lines` shows the older line-synced panel instead.
 `lyrics-words-fullscreen-view` draws the word-synced lyrics full screen in the
 window itself, for shots at a chosen size.
+`lyrics-romanised`, given after a lyrics surface, puts the sample words in
+Russian with a romanisation and an English translation under each line;
+`lyrics-romanised-replace` also sets **Romanisation** to **Replace the line**.
 `rail` folds the library into the cover rail.
 `eq-user-presets` saves a sample equalizer preset and puts it in use.
 `start-in-tray` shows **Start with your computer** set to **In the tray**;

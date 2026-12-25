@@ -922,6 +922,13 @@ Word-synced lyrics follow each word and fill it in as it is sung, with Spring
 motion and its holding, glow and distance blur, as Spicy Lyrics draws them.
 Bloom is the softer alternative, closer to Apple Music.
 
+Where a source gives a translation or a romanisation, it shows as a smaller
+row under its line. Set **Romanisation** to **Replace the line**, under Content
+in the lyrics settings, to show a line's romanisation in place of its words
+instead, as Spicy Lyrics can; a translation stays underneath. Word-synced
+lyrics need a romanisation of each word for that, so one written for the whole
+line stays under it.
+
 The unofficial renderer works without a Spicy Lyrics account. Live Spicy Lyrics
 syncs are unavailable while the native client has no approved access method.
 The [new SDK](https://developers.spicylyrics.org/docs/moving-to-the-sdk)
@@ -970,7 +977,7 @@ distance blur, fade away previous lines, duet padding; smooth scrolling, early
 scroll, syllable merging and its pace, background vocal pop-out, original word
 motion, overlapping lines; the background and its image blur, the Now Playing
 panel's animated background, Spotify Canvas and its blur, Cover ambience, low performance
-mode; translations, the Now Playing panel's album line and credits; the
+mode; translations, where a romanisation shows, the Now Playing panel's album line and credits; the
 lyrics sources in your order of preference, each with its switch, a move up and
 down, and the sync types that count from it (the most finely timed answer
 always wins; between answers timed alike, the higher source does, and a song's
