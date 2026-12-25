@@ -3437,6 +3437,7 @@ mod tests {
 
     /// Smart Shuffle is named on its button and marks its suggestion, and
     /// the button steps on to shuffle off (ROADMAP 13).
+    #[cfg(feature = "demo")]
     #[test]
     fn smart_shuffle_is_named_and_marks_its_suggestion() {
         use egui::accesskit::{Action as AccessibleAction, Role};
