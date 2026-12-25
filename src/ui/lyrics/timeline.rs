@@ -256,19 +256,20 @@ fn convert(
     }
     let mut words = words_of(&line.syllables, options.romanized);
     let mut background = words_of(&line.background, options.romanized);
-    let mut text = if in_place {
-        joined(&words)
-    } else {
-        line.text.clone()
-    };
+    let mut text = line.text.clone();
+    // The original's brackets say what is a backing vocal: a romanisation
+    // can leave them out. Both have the same words, one per syllable.
     if background.is_empty()
-        && let Some(split) = backing_word(&words)
+        && let Some(split) = backing_word(&words_of(&line.syllables, false))
     {
         background = words.split_off(split);
         background[0].glued = false;
         if let Some(at) = backing_start(&text) {
             text.truncate(text[..at].trim_end().len());
         }
+    }
+    if in_place {
+        text = joined(&words);
     }
     let words_end = words.iter().map(|w| w.end).fold(f64::MIN, f64::max);
     let mut lead_start = words.iter().map(|w| w.start).fold(start, f64::min);
@@ -372,7 +373,7 @@ fn words_of(syllables: &[crate::lyrics::Syllable], romanized: bool) -> Vec<Word>
     for syllable in syllables {
         let (text, joins_next) = shown(syllable, romanized);
         let text = text.trim().to_string();
-        if text.is_empty() {
+        if syllable.text.trim().is_empty() {
             glue_next = joins_next && glue_next;
             continue;
         }
@@ -403,15 +404,15 @@ fn transliteration(syllable: &crate::lyrics::Syllable) -> Option<&str> {
 /// the original text runs on (romaji under Japanese); a syllable without
 /// one keeps its own text, as Spicy Lyrics' Replace the line does.
 fn shown(syllable: &crate::lyrics::Syllable, romanized: bool) -> (&str, bool) {
-    if !romanized {
-        return (syllable.text.as_str(), syllable.part_of_word);
+    match transliteration(syllable).filter(|_| romanized) {
+        Some(text) => (
+            text,
+            syllable
+                .transliterated_part_of_word
+                .unwrap_or(syllable.part_of_word),
+        ),
+        None => (syllable.text.as_str(), syllable.part_of_word),
     }
-    (
-        transliteration(syllable).unwrap_or(syllable.text.as_str()),
-        syllable
-            .transliterated_part_of_word
-            .unwrap_or(syllable.part_of_word),
-    )
 }
 
 /// The words as the line reads: a space before each that starts a word.
@@ -1063,6 +1064,50 @@ mod tests {
             romanized: true,
             ..options()
         }
+    }
+
+    /// The original's brackets make the backing vocal, though its
+    /// romanisation drops them.
+    #[test]
+    fn a_romanised_backing_vocal_stays_under_the_line() {
+        let romanised = |text: &str, from, to| Syllable {
+            transliterated: Some("koe".into()),
+            ..syl(text, from, to, false)
+        };
+        let line = Line {
+            at_ms: Some(0),
+            text: "声 (声)".into(),
+            syllables: vec![romanised("声", 0, 500), romanised("(声)", 500, 1_000)],
+            ..Line::default()
+        };
+        let built = Timeline::build(&lyrics(vec![line]), romanized());
+        assert_eq!(built.lines.len(), 2);
+        assert_eq!(built.lines[0].text, "koe");
+        assert_eq!(built.lines[1].role, Role::Background);
+        assert_eq!(built.lines[1].words[0].text, "koe");
+    }
+
+    /// A syllable that keeps its own text keeps its own word breaks.
+    #[test]
+    fn a_syllable_without_a_romanisation_is_not_split() {
+        let line = Line {
+            at_ms: Some(0),
+            text: "Hello 君".into(),
+            syllables: vec![
+                Syllable {
+                    transliterated_part_of_word: Some(false),
+                    ..syl("Hel", 0, 300, true)
+                },
+                syl("lo", 300, 600, false),
+                Syllable {
+                    transliterated: Some("kimi".into()),
+                    ..syl("君", 600, 900, false)
+                },
+            ],
+            ..Line::default()
+        };
+        let built = Timeline::build(&lyrics(vec![line]), romanized());
+        assert_eq!(built.lines[0].text, "Hello kimi");
     }
 
     #[test]
