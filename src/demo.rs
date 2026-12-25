@@ -1541,6 +1541,12 @@ pub fn apply_flags(app: &mut App, page: Option<&str>, show: Option<&str>) {
                     }
                 }
             }
+            // Smart Shuffle on, with a suggestion waiting; give it after
+            // `queue` to see the suggestion in its row.
+            "smart-shuffle" => {
+                play_here(app);
+                app.demo_smart_shuffle();
+            }
             "friends" => {
                 app.show_friends_panel = true;
                 app.friends = Loadable::Loaded(demo_friends());
@@ -3427,6 +3433,32 @@ mod tests {
             );
             app.backend.shutdown();
         }
+    }
+
+    /// Smart Shuffle is named on its button and marks its suggestion, and
+    /// the button steps on to shuffle off (ROADMAP 13).
+    #[test]
+    fn smart_shuffle_is_named_and_marks_its_suggestion() {
+        use egui::accesskit::{Action as AccessibleAction, Role};
+        let (ctx, mut app) = accessible_app("smart-shuffle");
+        app.backend.set_offline(true);
+        apply_flags(&mut app, None, Some("queue,smart-shuffle"));
+        app.show_now_playing_panel = false;
+        accessible_frame(&ctx, &mut app, vec![]);
+        let tree = accessible_frame(&ctx, &mut app, vec![]);
+        let marks = accessible_bounds(&tree, "Suggested by Smart Shuffle", Role::Image);
+        assert_eq!(marks.len(), 1, "one waiting suggestion is marked");
+        let button = accessible_node(&tree, "Smart Shuffle", Role::CheckBox);
+        accessible_frame(
+            &ctx,
+            &mut app,
+            vec![accessible_action(button, AccessibleAction::Click, None)],
+        );
+        assert!(!app.smart_shuffle() && !app.playing_context_shuffle());
+        let tree = accessible_frame(&ctx, &mut app, vec![]);
+        accessible_node(&tree, "Shuffle", Role::CheckBox);
+        assert!(accessible_bounds(&tree, "Suggested by Smart Shuffle", Role::Image).is_empty());
+        app.backend.shutdown();
     }
 
     #[test]
