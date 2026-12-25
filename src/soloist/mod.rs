@@ -1,6 +1,7 @@
 //! Optional, user-installed Spotify Soloist. Spotifast owns only the child it
 //! started, and keeps its files and credentials separate from librespot.
 mod audio;
+mod hidden;
 pub mod install;
 mod owned;
 #[cfg(target_os = "linux")]
@@ -394,6 +395,10 @@ async fn run(args: Config, client: Client, mut stopped: watch::Receiver<bool>) -
     let keep = install::kept(&root, &build).await;
     let _ = install::collect(&root, &keep).await;
     let mut expired_retries = 0;
+    // Pairing needs Spotify's apps to find Soloist on the network; nothing
+    // after it does.
+    let can_hide = hidden::available().await;
+    let mut hide = can_hide && hidden::paired(&data);
     loop {
         if *stopped.borrow() {
             return Ok(());
@@ -412,6 +417,8 @@ async fn run(args: Config, client: Client, mut stopped: watch::Receiver<bool>) -
                 audio_config: &audio_config,
                 output_volume: &output_volume,
                 prefs,
+                hidden: hide,
+                can_hide,
             },
             stopped.clone(),
         )
@@ -476,6 +483,14 @@ async fn run(args: Config, client: Client, mut stopped: watch::Receiver<bool>) -
                 build = previous;
             }
             Outcome::Update(next) => build = next,
+            Outcome::Hide => {
+                log::info!("Soloist is paired; restarting it off the local network");
+                hide = true;
+            }
+            Outcome::Show => {
+                log::info!("Soloist is not signed in; restarting it where Spotify can find it");
+                hide = false;
+            }
             Outcome::Expired if expired_retries == 0 => {
                 expired_retries += 1;
                 let progress = |received, total| {
@@ -551,6 +566,10 @@ fn early_crash(code: Option<i32>, played: bool, ran: Duration) -> bool {
 enum Outcome {
     Stopped,
     Update(install::Build),
+    /// Paired and idle, but still announced on the local network.
+    Hide,
+    /// Hidden, but without a session: it has to be found to be paired.
+    Show,
     Expired,
     /// The player exited by itself after its API came up.
     Crashed {
@@ -569,6 +588,8 @@ struct Player<'a> {
     audio_config: &'a crate::player::EngineConfig,
     output_volume: &'a OutputVolume,
     prefs: quality::Prefs,
+    hidden: bool,
+    can_hide: bool,
 }
 struct CancelDownload(tokio::task::AbortHandle);
 impl Drop for CancelDownload {
@@ -589,6 +610,8 @@ async fn process(player: Player<'_>, mut stopped: watch::Receiver<bool>) -> Resu
         audio_config,
         output_volume,
         prefs,
+        hidden,
+        can_hide,
     } = player;
     for file in ["ws.addr", "ws.port"] {
         let _ = tokio::fs::remove_file(data.join(file)).await;
@@ -611,7 +634,7 @@ async fn process(player: Player<'_>, mut stopped: watch::Receiver<bool>) -> Resu
     } else {
         None
     };
-    let mut command = tokio::process::Command::new(build.path(root));
+    let mut command = hidden::command(&build.path(root), hidden);
     #[cfg(target_os = "linux")]
     if let Some(bridge) = &bridge {
         command.args(["--pipewire-device", &bridge.name]);
@@ -750,10 +773,15 @@ async fn process(player: Player<'_>, mut stopped: watch::Receiver<bool>) -> Resu
         let mut pending_change = false;
         let mut pending_queue = false;
         let mut last_reconnect = None;
+        let mut signed_out_at = Instant::now();
+        let mut idle_since: Option<Instant> = None;
         loop {
             let mut reconnected = false;
             tokio::select! {
                 _ = stopped.changed() => return Ok(Outcome::Stopped),
+                _ = tokio::time::sleep_until((signed_out_at + SESSION_WAIT).into()), if hidden && !logged_in => {
+                    return Ok(Outcome::Show);
+                }
                 _ = audio_tick.tick(), if bridge.is_some() => {
                     let bridge = bridge.as_ref().expect("audio bridge");
                     if bridge.failed() {
@@ -858,7 +886,7 @@ async fn process(player: Player<'_>, mut stopped: watch::Receiver<bool>) -> Resu
                                     if let Some(bridge) = &bridge { notify(Update::Audio(bridge.routed())); }
                                     reconnected |= protocol::send_reconnecting(&mut socket, port, json!({"command":"get_state"})).await?;
                                 }
-                                else { client.bind(None); notify(Update::Status(Status::Pairing { name: name.into(), version: build.version.clone() })); }
+                                else { signed_out_at = Instant::now(); client.bind(None); notify(Update::Status(Status::Pairing { name: name.into(), version: build.version.clone() })); }
                             }
                         }
                         // Pausing retains the queue and context in the live child.
@@ -894,6 +922,11 @@ async fn process(player: Player<'_>, mut stopped: watch::Receiver<bool>) -> Resu
             }
             if idle && let Some(next) = pending.take() {
                 return Ok(Outcome::Update(next));
+            }
+            // Not at once: a Soloist just paired is about to be used.
+            idle_since = (idle && logged_in).then(|| idle_since.unwrap_or_else(Instant::now));
+            if can_hide && !hidden && idle_since.is_some_and(|at| at.elapsed() >= HIDE_AFTER) {
+                return Ok(Outcome::Hide);
             }
         }
     };
@@ -1091,6 +1124,13 @@ const PORT_FALLBACK: Duration = Duration::from_millis(250);
 
 /// How long a playing Soloist has to find its rebuilt audio route.
 const REROUTE_LIMIT: Duration = Duration::from_secs(5);
+
+/// How long a hidden Soloist has to sign in with its saved session before it
+/// is started again where it can be paired.
+const SESSION_WAIT: Duration = Duration::from_secs(15);
+
+/// How long a freshly paired Soloist is idle before it restarts hidden.
+const HIDE_AFTER: Duration = Duration::from_secs(60);
 
 /// A second dropped event socket this soon after the last ends the player.
 const RECONNECT_WINDOW: Duration = Duration::from_secs(30);
