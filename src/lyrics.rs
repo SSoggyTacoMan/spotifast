@@ -171,6 +171,10 @@ pub struct Line {
     /// A duet line sung by the other side of the conversation.
     #[serde(default)]
     pub opposite_aligned: bool,
+    /// Who sings this line, by the source's own name for them. `None` when
+    /// it names nobody, or everybody.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub singer: Option<String>,
     #[serde(default)]
     pub transliterated: Option<String>,
     #[serde(default)]
