@@ -2181,8 +2181,17 @@ fn columns(width: f32, row: &TrackRow<'_>) -> Columns {
     let extra_wide = width > 920.0;
     let wide = width > 760.0;
     let medium = width > 560.0;
+    // With hardly room for the title, the fixed columns close up and the
+    // row's menu is left to a right click.
+    let tight = width < 300.0;
     Columns {
-        number: if row.compact { 0.0 } else { 44.0 },
+        number: if row.compact {
+            0.0
+        } else if tight {
+            28.0
+        } else {
+            44.0
+        },
         cover: if row.show_cover {
             if row.compact { 44.0 } else { 52.0 }
         } else {
@@ -2209,8 +2218,8 @@ fn columns(width: f32, row: &TrackRow<'_>) -> Columns {
             0.0
         },
         heart: if row.compact { 0.0 } else { 36.0 },
-        duration: if row.compact { 44.0 } else { 56.0 },
-        more: if row.compact { 0.0 } else { 36.0 },
+        duration: if row.compact || tight { 44.0 } else { 56.0 },
+        more: if row.compact || tight { 0.0 } else { 36.0 },
     }
 }
 
