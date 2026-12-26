@@ -190,7 +190,7 @@ own apps and is not available to others, so the picks here are different ones.
 They come from the radio Spotify offers for the playlist, or for the playing
 song in Liked Songs. Spotifast leaves out songs you liked, hid or played
 lately, and songs in the part of the playlist it has loaded. Your saved
-playlist never changes.
+playlist changes only when you add a suggestion with **+**.
 
 - Songs you queue yourself play first. No suggestion is added until they have.
 - On this computer you can remove a suggestion from the queue, and turning

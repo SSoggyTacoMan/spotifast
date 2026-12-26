@@ -3529,7 +3529,11 @@ impl App {
     /// when it is negative, and says where its timing now is. Pressed again,
     /// the same message changes rather than another joining it.
     fn nudge_lyrics(&mut self, step: i32) {
-        let Some(now) = self.now_playing().filter(|now| !now.is_episode) else {
+        // The "DJ speaking" card is no song, and has no words to shift.
+        let Some(now) = self
+            .now_playing()
+            .filter(|now| !now.is_episode && now.uri != crate::dj::DJ_CONTEXT_URI)
+        else {
             return;
         };
         let key = self.lyrics_offset_key(&now);
@@ -16177,6 +16181,12 @@ impl App {
                 self.settings_dirty = true;
                 ctx.set_theme(self.theme_preference());
                 self.ask_sources_again();
+                // Just turned on, the player bar's line needs this song's.
+                if self.settings.lyrics_line_in_player_bar
+                    && self.lyrics_uri != self.now_playing().map(|now| now.uri)
+                {
+                    self.request_lyrics();
+                }
             }
             Action::SetStartWithComputer(start) => {
                 self.autostart_wanted = Some(start);

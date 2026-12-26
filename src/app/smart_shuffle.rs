@@ -32,6 +32,8 @@ pub(super) struct SmartShuffle {
     queued: Option<String>,
     playing: Option<String>,
     heard: VecDeque<(String, String)>,
+    /// Suggestions the listener took out, kept until Spotifast closes.
+    dismissed: Vec<(String, String)>,
 }
 
 impl SmartShuffle {
@@ -46,6 +48,7 @@ impl SmartShuffle {
             queued: None,
             playing: None,
             heard: VecDeque::new(),
+            dismissed: Vec::new(),
         }
     }
 
@@ -102,6 +105,12 @@ impl App {
         self.smart.queued(uri) || self.smart.playing.as_deref() == Some(uri)
     }
 
+    /// Whether the suggestion `uri` is the one waiting in the queue. A copy
+    /// of the playing one there is the listener's own.
+    pub fn queued_suggestion(&self, uri: &str) -> bool {
+        self.smart.queued(uri)
+    }
+
     /// Whether the suggestion `uri` is the one playing.
     pub fn playing_suggestion(&self, uri: &str) -> bool {
         self.smart.playing.as_deref() == Some(uri)
@@ -150,15 +159,24 @@ impl App {
         }
     }
 
+    /// Whether the suggestion `uri` can be taken out: the playing one can be
+    /// skipped anywhere, but another device's queue cannot be changed.
+    pub fn can_dismiss_suggestion(&self, uri: &str) -> bool {
+        self.playing_suggestion(uri) || (self.smart.queued(uri) && self.queue_locally_reorderable())
+    }
+
     /// The listener does not want the suggestion `uri`: it leaves the queue,
     /// or is skipped, and is not suggested again.
     pub(super) fn dismiss_suggestion(&mut self, uri: &str) {
+        if !self.can_dismiss_suggestion(uri) {
+            return;
+        }
+        let key = util::uri_id(uri)
+            .and_then(|id| self.track_cache.get(id))
+            .map(track_key)
+            .unwrap_or_default();
+        self.smart.dismissed.push((uri.to_owned(), key));
         if self.smart.queued(uri) {
-            let key = util::uri_id(uri)
-                .and_then(|id| self.track_cache.get(id))
-                .map(track_key)
-                .unwrap_or_default();
-            self.smart.heard.push_back((uri.to_owned(), key));
             self.drop_suggestion();
         } else if self.smart.playing.as_deref() == Some(uri) {
             self.smart.playing = None;
@@ -195,6 +213,7 @@ impl App {
         } else if !self.smart.on && self.local_ready {
             self.smart = SmartShuffle {
                 heard: std::mem::take(&mut self.smart.heard),
+                dismissed: std::mem::take(&mut self.smart.dismissed),
                 announce_failure: true,
                 ..SmartShuffle::restored(true)
             };
@@ -215,6 +234,7 @@ impl App {
             self.drop_suggestion();
             self.smart = SmartShuffle {
                 heard: std::mem::take(&mut self.smart.heard),
+                dismissed: std::mem::take(&mut self.smart.dismissed),
                 ..SmartShuffle::restored(false)
             };
             self.session_dirty = true;
@@ -329,6 +349,7 @@ impl App {
                 .smart
                 .heard
                 .iter()
+                .chain(&self.smart.dismissed)
                 .any(|(heard, name)| heard == uri || *name == key)
             || self
                 .home
@@ -504,6 +525,7 @@ mod tests {
         app.dismiss_suggestion(&uri("p2"));
         assert!(matches!(app.actions.as_slice(), [Action::Next]));
         assert!(!app.smart_suggestion(&uri("p2")));
+        app.smart.heard.clear();
         app.smart.since = GAP;
         app.suggest();
         answer(&mut app, &["p1", "p2", "p3"]);
@@ -512,6 +534,27 @@ mod tests {
         app.actions.clear();
         app.dismiss_suggestion(&uri("three"));
         assert!(app.actions.is_empty());
+    }
+
+    #[test]
+    fn a_suggestion_on_another_device_stays() {
+        let mut app = mixing();
+        answer(&mut app, &["p1"]);
+        app.local.playback = Playback::Stopped;
+        assert!(!app.queue_locally_reorderable());
+        app.dismiss_suggestion(&uri("p1"));
+        assert!(app.queued_suggestion(&uri("p1")), "still marked");
+    }
+
+    #[test]
+    fn a_copy_of_the_playing_suggestion_is_the_listeners_own() {
+        let mut app = mixing();
+        answer(&mut app, &["p1"]);
+        assert!(app.queued_suggestion(&uri("p1")) && !app.playing_suggestion(&uri("p1")));
+        start(&mut app, "p1");
+        app.queue_one(uri("p1"), "Song p1".into(), false);
+        assert!(app.playing_suggestion(&uri("p1")));
+        assert!(!app.queued_suggestion(&uri("p1")));
     }
 
     #[test]

@@ -326,7 +326,7 @@ fn now_playing_block(
     // yet: nothing to save.
     let saveable = !now.is_episode && now.uri != crate::dj::DJ_CONTEXT_URI;
     let dj_status = dj_status(app, now);
-    let suggested = saveable && app.smart_suggestion(&now.uri);
+    let suggested = saveable && app.playing_suggestion(&now.uri);
     let heart_width = match (saveable, suggested) {
         (false, _) => 0.0,
         (true, false) => 42.0,
@@ -515,6 +515,7 @@ const LYRIC_ROW: f32 = 17.0;
 fn sung_line(app: &App, ui: &egui::Ui, now: &NowPlaying, rect: Rect) {
     #[derive(Clone, Default)]
     struct Shown {
+        uri: String,
         line: Option<String>,
         before: Option<String>,
         since: f64,
@@ -524,7 +525,17 @@ fn sung_line(app: &App, ui: &egui::Ui, now: &NowPlaying, rect: Rect) {
     let id = egui::Id::unique("player-bar-lyric-line");
     let time = ui.input(|input| input.time);
     let mut shown: Shown = ui.data(|data| data.get_temp(id)).unwrap_or_default();
-    if shown.line != line {
+    let words = shown.line.is_some() || shown.before.is_some();
+    if shown.uri != now.uri || (words && app.dj().speaking) {
+        // Another song, or the DJ's voice: the old words go at once.
+        shown = Shown {
+            uri: now.uri.clone(),
+            line,
+            before: None,
+            since: time,
+        };
+        ui.data_mut(|data| data.insert_temp(id, shown.clone()));
+    } else if shown.line != line {
         shown.before = std::mem::replace(&mut shown.line, line);
         shown.since = time;
         ui.data_mut(|data| data.insert_temp(id, shown.clone()));

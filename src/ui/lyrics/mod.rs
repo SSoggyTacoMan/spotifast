@@ -359,18 +359,30 @@ pub(crate) fn sung_line(app: &App, now: &crate::app::NowPlaying) -> (Option<Stri
 
 fn line_at(lyrics: &Lyrics, at: i64) -> (Option<String>, Option<u64>) {
     let starts = |line: &crate::lyrics::Line| line.at_ms.map(i64::from);
+    let blank = |line: &crate::lyrics::Line| line.text.trim().is_empty();
     let next = lyrics
         .lines
         .iter()
         .filter_map(starts)
         .find(|start| *start > at);
-    let current = lyrics.lines.iter().rfind(|line| {
-        starts(line).is_some_and(|start| start <= at) && !line.text.trim().is_empty()
-    });
+    let index = lyrics
+        .lines
+        .iter()
+        .rposition(|line| starts(line).is_some_and(|start| start <= at) && !blank(line));
+    let current = index.map(|index| &lyrics.lines[index]);
+    // A blank line after it says where a line without an end stops.
+    let stop = index
+        .and_then(|index| {
+            lyrics.lines[index + 1..]
+                .iter()
+                .find(|line| line.at_ms.is_some())
+        })
+        .filter(|line| blank(line))
+        .and_then(starts);
     let over = current.and_then(|line| {
         let end = line.end_ms.map(i64::from).or_else(|| {
-            let last = line.syllables.last()?;
-            Some(i64::from(last.end_ms))
+            let last = line.syllables.last();
+            last.map(|last| i64::from(last.end_ms)).or(stop)
         })?;
         Some(end + BAR_LINE_LINGER_MS)
     });
@@ -1926,7 +1938,7 @@ fn next_up_card(
                 );
                 words.horizontal(|ui| {
                     ui.spacing_mut().item_spacing.x = 6.0;
-                    if app.smart_suggestion(item.uri()) {
+                    if app.queued_suggestion(item.uri()) {
                         widgets::suggestion_badge(ui, palette, locale, 14.0);
                     }
                     widgets::marquee_line(
@@ -2160,7 +2172,7 @@ fn song_row(
 ) {
     let song = app.now_playing_item();
     let reduced = app.motion.reduced();
-    let suggested = !now.is_episode && app.smart_suggestion(&now.uri);
+    let suggested = !now.is_episode && app.playing_suggestion(&now.uri);
     let style = SongStyle {
         title: theme::bold(20.0),
         title_color: palette.text,
@@ -3307,7 +3319,7 @@ fn up_next_page(app: &mut App, ui: &mut egui::Ui, page: Rect) {
                     );
                     words.horizontal(|ui| {
                         ui.spacing_mut().item_spacing.x = 7.0;
-                        if app.smart_suggestion(item.uri()) {
+                        if app.queued_suggestion(item.uri()) {
                             widgets::suggestion_badge(ui, &palette, locale, 16.0);
                         }
                         widgets::marquee_line(
@@ -4533,7 +4545,7 @@ fn song_text(
         by: theme::regular(artists),
         by_color: Color32::from_white_alpha(179),
         reduced,
-        suggested: (!now.is_episode && app.smart_suggestion(&now.uri))
+        suggested: (!now.is_episode && app.playing_suggestion(&now.uri))
             .then(|| (theme::Palette::dark(), app.locale)),
     };
     let key = text.scope_id().with("song-text-swap");
@@ -5652,6 +5664,21 @@ mod tests {
         assert_eq!(at(9_000), (None, Some(11_000)), "an instrumental break");
         // Without an end it stays until the next line, or the song's end.
         assert_eq!(at(60_000), (Some("Three".into()), None));
+        // LRC files mark a break with a blank line instead.
+        let lrc = crate::lyrics::Lyrics {
+            synced: true,
+            lines: vec![
+                Line::new(Some(1_000), "One"),
+                Line::new(Some(2_000), ""),
+                Line::new(Some(20_000), "Two"),
+            ],
+            ..Default::default()
+        };
+        assert_eq!(
+            super::line_at(&lrc, 2_500),
+            (Some("One".into()), Some(2_500))
+        );
+        assert_eq!(super::line_at(&lrc, 9_000), (None, Some(11_000)));
     }
 
     /// Spicy's gear turns 45° and the swap arrows lean a point under the

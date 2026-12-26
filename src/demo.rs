@@ -1642,6 +1642,7 @@ pub fn apply_flags(app: &mut App, page: Option<&str>, show: Option<&str>) {
             // `smart-shuffle-playing` plays a suggestion too.
             "smart-shuffle" | "smart-shuffle-playing" => {
                 play_here(app);
+                app.local.playback = crate::player::Playback::Playing;
                 app.demo_smart_shuffle(surface == "smart-shuffle-playing");
             }
             "friends" => {
@@ -12856,6 +12857,8 @@ mod tests {
             |drawn: &[(String, egui::Rect)]| drawn.iter().find(|(t, _)| t == sung).map(|(_, r)| *r);
         let mut time = 100.0;
         let mut step = |app: &mut App, events: Vec<egui::Event>| {
+            // On a busy machine the song would move on to another line.
+            app.hold_demo_playhead();
             time += 1.0 / 60.0;
             let mut output = ctx.run_ui(
                 egui::RawInput {

@@ -756,8 +756,13 @@ pub fn marquee_line(
     let label = |response: &egui::Response| {
         response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Label, enabled, text));
     };
+    // A line that sits still ends the scroll, so the next starts afresh.
+    let still = |ui: &Ui, response: &egui::Response| {
+        ui.data_mut(|data| data.remove::<(egui::Id, f64)>(response.id.with("marquee")));
+    };
     if size.x <= room {
         let (rect, response) = ui.allocate_exact_size(size, Sense::hover());
+        still(ui, &response);
         label(&response);
         ui.painter().galley(rect.min, galley, color);
         return response;
@@ -768,6 +773,7 @@ pub fn marquee_line(
     // way, revealing its end on the left.
     let travel = size.x - room;
     let phase = if reduced {
+        still(ui, &response);
         0.0
     } else {
         let now = ui.input(|input| input.time);
@@ -3417,7 +3423,9 @@ pub(crate) fn suggestion_buttons(
         )
     };
     let name = gettext(app.locale, "Remove this suggestion");
-    if button("dismiss", dismiss, Icon::X, size, &name, id).clicked() {
+    if app.can_dismiss_suggestion(uri)
+        && button("dismiss", dismiss, Icon::X, size, &name, id).clicked()
+    {
         app.actions.push(Action::DismissSuggestion(uri.to_owned()));
     }
     let name = match app.suggestion_playlist() {
@@ -3437,7 +3445,7 @@ pub(crate) fn suggestion_buttons(
 fn suggested(app: &App, row: &TrackRow<'_>) -> bool {
     let uri = row.item.uri();
     match row.context {
-        RowContext::Queue => app.smart_suggestion(uri),
+        RowContext::Queue => app.queued_suggestion(uri),
         RowContext::Uris(uris) => {
             row.number.is_some()
                 && matches!(uris.as_ref(), [only] if only == uri)
