@@ -662,10 +662,9 @@ fn big_button_painted(ui: &mut egui::Ui, app: &App, label: &str, readable: bool)
         palette.surface_active
     } else if !ui.is_enabled() {
         palette.accent.gamma_multiply(0.45)
-    } else if response.hovered() {
-        palette.accent_hover
     } else {
-        palette.accent
+        let lit = crate::motion::fade(ui, response.id, response.hovered());
+        crate::motion::mix(palette.accent, palette.accent_hover, lit)
     };
     ui.painter().rect_filled(rect, 23.0, fill);
     ui.painter()

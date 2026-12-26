@@ -413,9 +413,14 @@ fn top_result(
                 );
             }
         }
-        if hovered && let Some(uri) = &play_uri {
+        if lit > 0.0
+            && let Some(uri) = &play_uri
+        {
             let button = Rect::from_center_size(
-                pos2(rect.right() - 44.0, rect.bottom() - 44.0),
+                pos2(
+                    rect.right() - 44.0,
+                    rect.bottom() - 44.0 + 8.0 * (1.0 - lit),
+                ),
                 Vec2::splat(48.0),
             );
             let mut child = ui.new_child(
@@ -423,6 +428,7 @@ fn top_result(
                     .max_rect(button)
                     .layout(Layout::centered_and_justified(egui::Direction::LeftToRight)),
             );
+            child.multiply_opacity(lit);
             if theme::circle_button(
                 &mut child,
                 Icon::PlayFilled,
