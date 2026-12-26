@@ -501,7 +501,7 @@ mod platform {
     }
 
     /// `systemd-run` moves itself into a scope, then becomes `program`.
-    fn scope(systemd_run: &Path, program: &Path) -> Command {
+    pub(super) fn scope(systemd_run: &Path, program: &Path) -> Command {
         let mut command = run(systemd_run, &["--user", "--scope", "--quiet", "--collect"]);
         // Without a description of its own the scope takes the whole command
         // line, Soloist's key with it, and the journal keeps that.
@@ -633,11 +633,9 @@ mod tests {
     /// The key is on Soloist's command line, which systemd would otherwise
     /// copy into the scope's description and the journal.
     #[cfg(target_os = "linux")]
-    #[tokio::test]
-    async fn the_scope_never_takes_soloists_key_for_its_description() {
-        let command = platform::command(Path::new("/bin/true"), Path::new("/"))
-            .await
-            .unwrap();
+    #[test]
+    fn the_scope_never_takes_soloists_key_for_its_description() {
+        let command = platform::scope(Path::new("systemd-run"), Path::new("soloist"));
         let arguments: Vec<_> = command.as_std().get_args().collect();
         let own = arguments.iter().position(|part| *part == "--").unwrap();
         assert!(arguments[..own].contains(&"--description".as_ref()));
