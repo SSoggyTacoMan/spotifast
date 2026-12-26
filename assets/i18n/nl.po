@@ -6,7 +6,7 @@ msgstr ""
 "Project-Id-Version: Spotifast\n"
 "Report-Msgid-Bugs-To: https://github.com/SSoggyTacoMan/spotifast/issues/new?"
 "template=translation.yml\n"
-"POT-Creation-Date: 2026-12-26 10:40+0100\n"
+"POT-Creation-Date: 2026-12-26 11:38+0100\n"
 "PO-Revision-Date: 2026-09-09 13:30+0000\n"
 "Last-Translator: Spotifast contributors\n"
 "Language-Team: Dutch\n"
@@ -35,7 +35,7 @@ msgid "Playlist"
 msgstr "Playlist"
 
 #: src/ui/sidebar.rs:326 src/ui/sidebar.rs:848 src/ui/friends.rs:323
-#: src/ui/widgets.rs:1428 src/app.rs:5161 src/app.rs:31135
+#: src/ui/widgets.rs:1455 src/app.rs:5161 src/app.rs:31135
 #: src/ui/collection.rs:3549 src/ui/home.rs:93 src/ui/keys.rs:373
 #: src/ui/winamp/playlist.rs:658
 msgid "Liked Songs"
@@ -157,7 +157,7 @@ msgstr "Weergeven als raster"
 msgid "Search in Your Library"
 msgstr "Zoeken in je bibliotheek"
 
-#: src/ui/sidebar.rs:2469 src/ui/widgets.rs:1857 src/app.rs:5222
+#: src/ui/sidebar.rs:2469 src/ui/widgets.rs:1884 src/app.rs:5222
 #: src/ui/artist.rs:267 src/ui/artist.rs:461 src/ui/home.rs:830
 #: src/ui/library.rs:102 src/ui/search.rs:176 src/ui/search.rs:507
 #: src/ui/winamp/playlist.rs:751 src/ui/search_dropdown.rs:358
@@ -182,9 +182,9 @@ msgstr "Geen resultaten."
 msgid "Sort by recently played"
 msgstr "Sorteren op onlangs afgespeeld"
 
-#: src/ui/sidebar.rs:3277 src/ui/player_bar.rs:860 src/ui/lyrics/mod.rs:1812
-#: src/ui/lyrics/mod.rs:3176 src/ui/lyrics/mod.rs:3725
-#: src/ui/lyrics/mod.rs:3923 src/ui/widgets.rs:1899 src/ui/artist.rs:543
+#: src/ui/sidebar.rs:3277 src/ui/player_bar.rs:860 src/ui/lyrics/mod.rs:1888
+#: src/ui/lyrics/mod.rs:3252 src/ui/lyrics/mod.rs:3801
+#: src/ui/lyrics/mod.rs:3999 src/ui/widgets.rs:1926 src/ui/artist.rs:543
 #: src/ui/collection.rs:417 src/ui/new_releases.rs:117 src/ui/prerelease.rs:374
 #: src/ui/search.rs:425 src/ui/show.rs:383 src/ui/search_dropdown.rs:504
 msgid "Play"
@@ -209,7 +209,7 @@ msgstr[1] "Playlist • {count} nummers"
 #. Translators: Keep {count} exactly as written. It becomes a number of songs.
 #. Translators: Keep {count} exactly as written. It becomes the number of selected songs.
 #. Translators: {count} is a number of songs.
-#: src/i18n.rs:201 src/ui/widgets.rs:1085 src/ui/collection.rs:3651
+#: src/i18n.rs:201 src/ui/widgets.rs:1112 src/ui/collection.rs:3651
 #, rust-format
 msgid "{count} song"
 msgid_plural "{count} songs"
@@ -246,16 +246,16 @@ msgstr "{name}, map, uitgevouwen"
 msgid "Home"
 msgstr "Home"
 
-#: src/ui/player_bar.rs:253 src/ui/lyrics/mod.rs:137 src/ui/lyrics/mod.rs:960
+#: src/ui/player_bar.rs:253 src/ui/lyrics/mod.rs:135 src/ui/lyrics/mod.rs:1036
 msgid "Nothing playing"
 msgstr "Er wordt niets afgespeeld"
 
-#: src/ui/player_bar.rs:259 src/ui/lyrics/mod.rs:961 src/app.rs:13132
+#: src/ui/player_bar.rs:259 src/ui/lyrics/mod.rs:1037 src/app.rs:13132
 msgid "Pick a song, album, or playlist"
 msgstr "Kies een nummer, album of playlist"
 
 #: src/ui/player_bar.rs:292 src/ui/player_bar.rs:294 src/ui/queue.rs:438
-#: src/ui/lyrics/mod.rs:1306
+#: src/ui/lyrics/mod.rs:1382
 msgid "Now playing"
 msgstr "Wordt afgespeeld"
 
@@ -263,12 +263,12 @@ msgstr "Wordt afgespeeld"
 msgid "DJ"
 msgstr "DJ"
 
-#: src/ui/player_bar.rs:559 src/ui/widgets.rs:1163
+#: src/ui/player_bar.rs:559 src/ui/widgets.rs:1190
 msgid "Add to playlist"
 msgstr "Toevoegen aan playlist"
 
-#: src/ui/player_bar.rs:566 src/ui/lyrics/mod.rs:3656 src/ui/lyrics/mod.rs:3908
-#: src/ui/widgets.rs:1128 src/ui/widgets.rs:1669 src/ui/search_dropdown.rs:622
+#: src/ui/player_bar.rs:566 src/ui/lyrics/mod.rs:3732 src/ui/lyrics/mod.rs:3984
+#: src/ui/widgets.rs:1155 src/ui/widgets.rs:1696 src/ui/search_dropdown.rs:622
 msgid "Save to Liked Songs"
 msgstr "Opslaan in Gelikete nummers"
 
@@ -284,51 +284,51 @@ msgstr "Slimme shuffle"
 msgid "Shuffle"
 msgstr "Willekeurige volgorde"
 
-#: src/ui/player_bar.rs:815 src/ui/lyrics/mod.rs:3714 src/ui/lyrics/mod.rs:3949
+#: src/ui/player_bar.rs:815 src/ui/lyrics/mod.rs:3790 src/ui/lyrics/mod.rs:4025
 msgid "Previous"
 msgstr "Vorige"
 
-#: src/ui/player_bar.rs:832 src/ui/widgets.rs:3622 src/ui/widgets.rs:3693
-#: src/ui/widgets.rs:3720 src/app.rs:17924 src/ui/collection.rs:1304
+#: src/ui/player_bar.rs:832 src/ui/widgets.rs:3649 src/ui/widgets.rs:3720
+#: src/ui/widgets.rs:3747 src/app.rs:17924 src/ui/collection.rs:1304
 msgid "Loading…"
 msgstr "Laden…"
 
-#: src/ui/player_bar.rs:858 src/ui/lyrics/mod.rs:3723 src/ui/lyrics/mod.rs:3921
+#: src/ui/player_bar.rs:858 src/ui/lyrics/mod.rs:3799 src/ui/lyrics/mod.rs:3997
 #: src/ui/friends.rs:227 src/ui/collection.rs:415
 msgid "Pause"
 msgstr "Pauzeren"
 
-#: src/ui/player_bar.rs:888 src/ui/lyrics/mod.rs:3753 src/ui/lyrics/mod.rs:3957
+#: src/ui/player_bar.rs:888 src/ui/lyrics/mod.rs:3829 src/ui/lyrics/mod.rs:4033
 msgid "Next"
 msgstr "Volgende"
 
-#: src/ui/player_bar.rs:898 src/ui/lyrics/mod.rs:3762 src/ui/lyrics/mod.rs:3933
+#: src/ui/player_bar.rs:898 src/ui/lyrics/mod.rs:3838 src/ui/lyrics/mod.rs:4009
 msgid "Repeat"
 msgstr "Herhalen"
 
-#: src/ui/player_bar.rs:902 src/ui/lyrics/mod.rs:3763 src/ui/lyrics/mod.rs:3934
+#: src/ui/player_bar.rs:902 src/ui/lyrics/mod.rs:3839 src/ui/lyrics/mod.rs:4010
 msgid "Repeat one"
 msgstr "Eén nummer herhalen"
 
-#: src/ui/player_bar.rs:907 src/ui/lyrics/mod.rs:3764 src/ui/lyrics/mod.rs:3935
+#: src/ui/player_bar.rs:907 src/ui/lyrics/mod.rs:3840 src/ui/lyrics/mod.rs:4011
 msgid "Repeat off"
 msgstr "Herhalen uit"
 
-#: src/ui/player_bar.rs:969 src/ui/lyrics/mod.rs:3490 src/ui/lyrics/mod.rs:4045
+#: src/ui/player_bar.rs:969 src/ui/lyrics/mod.rs:3566 src/ui/lyrics/mod.rs:4121
 msgid "Playback position (%)"
 msgstr "Afspeelpositie (%)"
 
-#: src/ui/player_bar.rs:1055 src/ui/lyrics/mod.rs:2827
+#: src/ui/player_bar.rs:1055 src/ui/lyrics/mod.rs:2903
 msgid "Leave full screen (Esc)"
 msgstr "Volledig scherm verlaten (Esc)"
 
-#: src/ui/player_bar.rs:1057 src/ui/lyrics/mod.rs:1331
-#: src/ui/lyrics/mod.rs:2838 src/ui/keys.rs:308
+#: src/ui/player_bar.rs:1057 src/ui/lyrics/mod.rs:1407
+#: src/ui/lyrics/mod.rs:2914 src/ui/keys.rs:308
 msgid "Full screen lyrics"
 msgstr "Songtekst op volledig scherm"
 
-#: src/ui/player_bar.rs:1068 src/ui/lyrics/mod.rs:3821
-#: src/ui/lyrics/mod.rs:4082
+#: src/ui/player_bar.rs:1068 src/ui/lyrics/mod.rs:3897
+#: src/ui/lyrics/mod.rs:4158
 msgid "Volume (%)"
 msgstr "Volume (%)"
 
@@ -336,7 +336,7 @@ msgstr "Volume (%)"
 msgid "Unmute"
 msgstr "Geluid aan"
 
-#: src/ui/player_bar.rs:1100 src/ui/lyrics/mod.rs:3808
+#: src/ui/player_bar.rs:1100 src/ui/lyrics/mod.rs:3884
 msgid "Mute"
 msgstr "Dempen"
 
@@ -353,7 +353,7 @@ msgstr "Verbinden met een apparaat"
 msgid "Queue"
 msgstr "Wachtrij"
 
-#: src/ui/player_bar.rs:1184 src/ui/lyrics/mod.rs:675 src/ui/lyrics/mod.rs:2949
+#: src/ui/player_bar.rs:1184 src/ui/lyrics/mod.rs:751 src/ui/lyrics/mod.rs:3025
 #: src/ui/lyrics/settings_window.rs:43 src/ui/settings.rs:190
 #: src/ui/settings.rs:1767
 msgid "Lyrics"
@@ -412,7 +412,7 @@ msgstr "Normalisatie"
 msgid "Recent"
 msgstr "Recent"
 
-#: src/ui/queue.rs:101 src/ui/queue.rs:251 src/ui/lyrics/mod.rs:2844
+#: src/ui/queue.rs:101 src/ui/queue.rs:251 src/ui/lyrics/mod.rs:2920
 #: src/ui/lyrics/settings_window.rs:289 src/ui/friends.rs:76 src/ui/mod.rs:1024
 #: src/window.rs:35
 msgid "Close"
@@ -430,7 +430,7 @@ msgstr "Wachtrij wissen"
 msgid "Playing from"
 msgstr "Afspelen uit"
 
-#: src/ui/queue.rs:513 src/ui/lyrics/mod.rs:3071
+#: src/ui/queue.rs:513 src/ui/lyrics/mod.rs:3147
 msgid "The DJ picks what plays next"
 msgstr "De DJ kiest wat er hierna speelt"
 
@@ -438,7 +438,7 @@ msgstr "De DJ kiest wat er hierna speelt"
 msgid "Songs you queue still play first."
 msgstr "Nummers in je wachtrij spelen nog steeds eerst."
 
-#: src/ui/queue.rs:518 src/ui/lyrics/mod.rs:3073
+#: src/ui/queue.rs:518 src/ui/lyrics/mod.rs:3149
 msgid "Nothing queued"
 msgstr "Geen nummers in de wachtrij"
 
@@ -451,13 +451,13 @@ msgstr "Nummers in de wachtrij verschijnen hier."
 msgid "Playing next"
 msgstr "Hierna"
 
-#: src/ui/queue.rs:667 src/ui/lyrics/mod.rs:3030
+#: src/ui/queue.rs:667 src/ui/lyrics/mod.rs:3106
 #, rust-format
 msgid "Next from {context}"
 msgstr "Hierna uit {context}"
 
 #. Translators: Upcoming songs from the current playlist or album, after manually queued songs.
-#: src/ui/queue.rs:672 src/ui/lyrics/mod.rs:1700
+#: src/ui/queue.rs:672 src/ui/lyrics/mod.rs:1776
 msgid "Next up"
 msgstr "Daarna"
 
@@ -466,7 +466,7 @@ msgstr "Daarna"
 msgid "The next set starts with {song}"
 msgstr "De volgende set begint met {song}"
 
-#: src/ui/queue.rs:755 src/ui/queue.rs:788 src/ui/widgets.rs:3780
+#: src/ui/queue.rs:755 src/ui/queue.rs:788 src/ui/widgets.rs:3807
 #: src/ui/collection.rs:2370 src/ui/prerelease.rs:292
 msgid "Retry"
 msgstr "Opnieuw proberen"
@@ -483,11 +483,11 @@ msgstr "Afgespeelde nummers verschijnen hier."
 msgid "Load more"
 msgstr "Meer laden"
 
-#: src/ui/lyrics/mod.rs:138
+#: src/ui/lyrics/mod.rs:136
 msgid "Play a song to see its lyrics."
 msgstr "Speel een nummer af om de songtekst te zien."
 
-#: src/ui/lyrics/mod.rs:145 src/ui/artist.rs:324 src/ui/artist.rs:352
+#: src/ui/lyrics/mod.rs:143 src/ui/artist.rs:324 src/ui/artist.rs:352
 #: src/ui/collection.rs:820 src/ui/collection.rs:2894 src/ui/collection.rs:3030
 #: src/ui/collection.rs:3056 src/ui/collection.rs:3127
 #: src/ui/collection.rs:3244 src/ui/collection.rs:3270
@@ -496,7 +496,7 @@ msgstr "Speel een nummer af om de songtekst te zien."
 msgid "You're offline"
 msgstr "Je bent offline"
 
-#: src/ui/lyrics/mod.rs:148 src/ui/artist.rs:327 src/ui/artist.rs:355
+#: src/ui/lyrics/mod.rs:146 src/ui/artist.rs:327 src/ui/artist.rs:355
 #: src/ui/collection.rs:823 src/ui/collection.rs:2897 src/ui/collection.rs:3033
 #: src/ui/collection.rs:3059 src/ui/collection.rs:3130
 #: src/ui/collection.rs:3247 src/ui/collection.rs:3273
@@ -508,309 +508,313 @@ msgstr ""
 "hersteld."
 
 #. Translators: Keep {error} unchanged. It is the original failure detail.
-#: src/ui/lyrics/mod.rs:155
+#: src/ui/lyrics/mod.rs:153
 #, rust-format
 msgid "Couldn't fetch the lyrics: {error}"
 msgstr "Kan de songtekst niet ophalen: {error}"
 
-#: src/ui/lyrics/mod.rs:162 src/ui/settings.rs:486 src/ui/settings.rs:789
+#: src/ui/lyrics/mod.rs:160 src/ui/settings.rs:486 src/ui/settings.rs:789
 #: src/ui/soloist.rs:481 src/ui/soloist.rs:712 src/ui/soloist.rs:722
 #: src/ui/soloist.rs:766 src/ui/soloist.rs:774 src/ui/soloist.rs:1046
 msgid "Try again"
 msgstr "Opnieuw proberen"
 
-#: src/ui/lyrics/mod.rs:169 src/ui/widgets.rs:1850
+#: src/ui/lyrics/mod.rs:167 src/ui/widgets.rs:1877
 msgid "Copy details"
 msgstr "Gegevens kopiëren"
 
-#: src/ui/lyrics/mod.rs:182
+#: src/ui/lyrics/mod.rs:180
 msgid "No lyrics for this song yet"
 msgstr "Nog geen songtekst voor dit nummer"
 
-#: src/ui/lyrics/mod.rs:183
+#: src/ui/lyrics/mod.rs:181
 msgid "Spicy Lyrics community syncs are unavailable here."
 msgstr ""
 "Gesynchroniseerde teksten van de Spicy Lyrics-community zijn hier niet "
 "beschikbaar."
 
-#: src/ui/lyrics/mod.rs:190 src/ui/widgets.rs:1880 src/ui/widgets.rs:1992
+#: src/ui/lyrics/mod.rs:188 src/ui/widgets.rs:1907 src/ui/widgets.rs:2019
 #: src/ui/prerelease.rs:280
 msgid "Open in Spotify"
 msgstr "Openen in Spotify"
 
-#: src/ui/lyrics/mod.rs:201
+#: src/ui/lyrics/mod.rs:199
 msgid "Instrumental"
 msgstr "Instrumentaal"
 
-#: src/ui/lyrics/mod.rs:202
+#: src/ui/lyrics/mod.rs:200
 msgid "No timed lyrics for this track."
 msgstr "Geen gesynchroniseerde songtekst voor dit nummer."
 
-#: src/ui/lyrics/mod.rs:207 src/app.rs:3018 src/app.rs:3122
+#: src/ui/lyrics/mod.rs:205 src/app.rs:3018 src/app.rs:3122
 msgid "DJ speaking"
 msgstr "DJ is aan het woord"
 
-#: src/ui/lyrics/mod.rs:213
+#: src/ui/lyrics/mod.rs:211
 msgid "Lyrics aren't available with the DJ"
 msgstr "Songteksten zijn niet beschikbaar met de DJ"
 
-#: src/ui/lyrics/mod.rs:220
+#: src/ui/lyrics/mod.rs:218
 msgid "Podcast episodes don't have lyrics"
 msgstr "Podcastafleveringen hebben geen songtekst"
 
-#: src/ui/lyrics/mod.rs:223
+#: src/ui/lyrics/mod.rs:221
 msgid "Lyrics are only available for songs, not podcast episodes."
 msgstr ""
 "Songtekst is alleen beschikbaar voor nummers, niet voor podcastafleveringen."
 
-#: src/ui/lyrics/mod.rs:748 src/ui/lyrics/mod.rs:2817
+#: src/ui/lyrics/mod.rs:278
+msgid "Loading lyrics"
+msgstr "Songtekst laden"
+
+#: src/ui/lyrics/mod.rs:824 src/ui/lyrics/mod.rs:2893
 msgid "Lyrics settings"
 msgstr "Songtekstinstellingen"
 
-#: src/ui/lyrics/mod.rs:753
+#: src/ui/lyrics/mod.rs:829
 msgid "Collapse lyrics"
 msgstr "Songtekst inklappen"
 
-#: src/ui/lyrics/mod.rs:755
+#: src/ui/lyrics/mod.rs:831
 msgid "Expand lyrics"
 msgstr "Songtekst uitklappen"
 
-#: src/ui/lyrics/mod.rs:773 src/ui/lyrics/settings_window.rs:777
+#: src/ui/lyrics/mod.rs:849 src/ui/lyrics/settings_window.rs:777
 msgid "Lyrics view"
 msgstr "Songtekstweergave"
 
-#: src/ui/lyrics/mod.rs:821 src/ui/lyrics/settings_window.rs:515
+#: src/ui/lyrics/mod.rs:897 src/ui/lyrics/settings_window.rs:515
 #: src/ui/settings.rs:1777
 msgid "Lyrics size"
 msgstr "Songtekstgrootte"
 
-#: src/ui/lyrics/mod.rs:834 src/ui/lyrics/settings_window.rs:525
+#: src/ui/lyrics/mod.rs:910 src/ui/lyrics/settings_window.rs:525
 #: src/ui/settings.rs:1902
 msgid "Line spacing"
 msgstr "Regelafstand"
 
-#: src/ui/lyrics/mod.rs:848
+#: src/ui/lyrics/mod.rs:924
 msgid "Show credits"
 msgstr "Credits tonen"
 
-#: src/ui/lyrics/mod.rs:864 src/ui/lyrics/settings_window.rs:1219
+#: src/ui/lyrics/mod.rs:940 src/ui/lyrics/settings_window.rs:1219
 msgid "All settings…"
 msgstr "Alle instellingen…"
 
-#: src/ui/lyrics/mod.rs:1139
+#: src/ui/lyrics/mod.rs:1215
 msgid "Show Now Playing view"
 msgstr "Weergave Wordt afgespeeld tonen"
 
-#: src/ui/lyrics/mod.rs:1194 src/ui/lyrics/mod.rs:4319
+#: src/ui/lyrics/mod.rs:1270 src/ui/lyrics/mod.rs:4395
 msgid "Double-click to play or pause"
 msgstr "Dubbelklik om af te spelen of te pauzeren"
 
-#: src/ui/lyrics/mod.rs:1315
+#: src/ui/lyrics/mod.rs:1391
 msgid "Hide Now Playing view"
 msgstr "Weergave Wordt afgespeeld verbergen"
 
-#: src/ui/lyrics/mod.rs:1329
+#: src/ui/lyrics/mod.rs:1405
 msgid "Expand Now Playing view"
 msgstr "Weergave Wordt afgespeeld uitvouwen"
 
-#: src/ui/lyrics/mod.rs:1335 src/ui/artist.rs:573 src/ui/collection.rs:520
+#: src/ui/lyrics/mod.rs:1411 src/ui/artist.rs:573 src/ui/collection.rs:520
 #: src/ui/show.rs:260 src/ui/show.rs:461
 msgid "More"
 msgstr "Meer"
 
-#: src/ui/lyrics/mod.rs:1349
+#: src/ui/lyrics/mod.rs:1425
 msgid "Reload lyrics"
 msgstr "Songtekst opnieuw laden"
 
-#: src/ui/lyrics/mod.rs:1382
+#: src/ui/lyrics/mod.rs:1458
 #, rust-format
 msgid "Sleep timer: {minutes} min left"
 msgstr "Slaaptimer: nog {minutes} min"
 
-#: src/ui/lyrics/mod.rs:1389
+#: src/ui/lyrics/mod.rs:1465
 msgid "Sleep timer: end of this song"
 msgstr "Slaaptimer: einde van dit nummer"
 
-#: src/ui/lyrics/mod.rs:1390
+#: src/ui/lyrics/mod.rs:1466
 #, rust-format
 msgid "Sleep timer: {songs} songs left"
 msgstr "Slaaptimer: nog {songs} nummers"
 
-#: src/ui/lyrics/mod.rs:1392
+#: src/ui/lyrics/mod.rs:1468
 msgid "Sleep timer"
 msgstr "Slaaptimer"
 
-#: src/ui/lyrics/mod.rs:1398
+#: src/ui/lyrics/mod.rs:1474
 #, rust-format
 msgid "{minutes} minutes"
 msgstr "{minutes} minuten"
 
-#: src/ui/lyrics/mod.rs:1409
+#: src/ui/lyrics/mod.rs:1485
 msgid "End of this song"
 msgstr "Einde van dit nummer"
 
-#: src/ui/lyrics/mod.rs:1417
+#: src/ui/lyrics/mod.rs:1493
 msgid "After 3 songs"
 msgstr "Na 3 nummers"
 
-#: src/ui/lyrics/mod.rs:1426
+#: src/ui/lyrics/mod.rs:1502
 msgid "Turn off timer"
 msgstr "Timer uitzetten"
 
-#: src/ui/lyrics/mod.rs:1615 src/ui/lyrics/mod.rs:2950
-#: src/ui/lyrics/mod.rs:3031
+#: src/ui/lyrics/mod.rs:1691 src/ui/lyrics/mod.rs:3026
+#: src/ui/lyrics/mod.rs:3107
 msgid "Up next"
 msgstr "Hierna"
 
-#: src/ui/lyrics/mod.rs:1708
+#: src/ui/lyrics/mod.rs:1784
 msgid "Open queue"
 msgstr "Wachtrij openen"
 
-#: src/ui/lyrics/mod.rs:1718 src/ui/lyrics/mod.rs:3042
+#: src/ui/lyrics/mod.rs:1794 src/ui/lyrics/mod.rs:3118
 #, rust-format
 msgid "{time} left in the queue"
 msgstr "Nog {time} in de wachtrij"
 
-#: src/ui/lyrics/mod.rs:1906
+#: src/ui/lyrics/mod.rs:1982
 msgid "About the artist"
 msgstr "Over de artiest"
 
 #. Translators: {count} is the number of people who listened
 #. to an artist in the last 28 days, as Spotify counts them.
-#: src/ui/lyrics/mod.rs:1936 src/ui/artist.rs:486
+#: src/ui/lyrics/mod.rs:2012 src/ui/artist.rs:486
 #, rust-format
 msgid "{count} monthly listener"
 msgid_plural "{count} monthly listeners"
 msgstr[0] "{count} maandelijkse luisteraar"
 msgstr[1] "{count} maandelijkse luisteraars"
 
-#: src/ui/lyrics/mod.rs:1951 src/ui/widgets.rs:1787 src/ui/widgets.rs:1794
+#: src/ui/lyrics/mod.rs:2027 src/ui/widgets.rs:1814 src/ui/widgets.rs:1821
 msgid "Go to artist"
 msgstr "Ga naar artiest"
 
-#: src/ui/lyrics/mod.rs:2735
+#: src/ui/lyrics/mod.rs:2811
 msgid "Disable compact mode"
 msgstr "Compacte modus uitschakelen"
 
-#: src/ui/lyrics/mod.rs:2737
+#: src/ui/lyrics/mod.rs:2813
 msgid "Compact mode"
 msgstr "Compacte modus"
 
-#: src/ui/lyrics/mod.rs:2745
+#: src/ui/lyrics/mod.rs:2821
 msgid "NowBar"
 msgstr "NowBar"
 
-#: src/ui/lyrics/mod.rs:2753
+#: src/ui/lyrics/mod.rs:2829
 msgid "Swap NowBar side"
 msgstr "Kant van NowBar wisselen"
 
-#: src/ui/lyrics/mod.rs:2762
+#: src/ui/lyrics/mod.rs:2838
 msgid "Leave system full screen"
 msgstr "Systeemvolledig scherm verlaten"
 
-#: src/ui/lyrics/mod.rs:2764
+#: src/ui/lyrics/mod.rs:2840
 msgid "System full screen"
 msgstr "Systeemvolledig scherm"
 
-#: src/ui/lyrics/mod.rs:3653 src/ui/lyrics/mod.rs:3905 src/ui/widgets.rs:1125
-#: src/ui/widgets.rs:1666 src/ui/search_dropdown.rs:623
+#: src/ui/lyrics/mod.rs:3729 src/ui/lyrics/mod.rs:3981 src/ui/widgets.rs:1152
+#: src/ui/widgets.rs:1693 src/ui/search_dropdown.rs:623
 msgid "Remove from Liked Songs"
 msgstr "Verwijderen uit Gelikete nummers"
 
-#: src/ui/lyrics/mod.rs:4222
+#: src/ui/lyrics/mod.rs:4298
 msgid "Album cover: drag sideways to skip, double-click to play or pause"
 msgstr ""
 "Albumhoes: sleep zijwaarts om over te slaan, dubbelklik om af te spelen of "
 "te pauzeren"
 
-#: src/ui/lyrics/mod.rs:4225
+#: src/ui/lyrics/mod.rs:4301
 msgid "Album cover: double-click to play or pause"
 msgstr "Albumhoes: dubbelklik om af te spelen of te pauzeren"
 
-#: src/ui/lyrics/mod.rs:4316
+#: src/ui/lyrics/mod.rs:4392
 msgid "Drag sideways to skip, double-click to play or pause"
 msgstr ""
 "Sleep zijwaarts om over te slaan, dubbelklik om af te spelen of te pauzeren"
 
 #. Translators: {ms} is a number of milliseconds, or "<1" under one.
-#: src/ui/lyrics/mod.rs:4915
+#: src/ui/lyrics/mod.rs:4991
 #, rust-format
 msgid "Loaded in {ms}ms · from cache"
 msgstr "Geladen in {ms} ms · uit de cache"
 
 #. Translators: {ms} is a number of milliseconds, or "<1" under one.
-#: src/ui/lyrics/mod.rs:4918
+#: src/ui/lyrics/mod.rs:4994
 #, rust-format
 msgid "Loaded in {ms}ms"
 msgstr "Geladen in {ms} ms"
 
-#: src/ui/lyrics/mod.rs:4969 src/ui/lyrics/mod.rs:5153 src/lyrics/spicy.rs:44
+#: src/ui/lyrics/mod.rs:5045 src/ui/lyrics/mod.rs:5229 src/lyrics/spicy.rs:44
 msgid "Source unknown"
 msgstr "Bron onbekend"
 
-#: src/ui/lyrics/mod.rs:5006
+#: src/ui/lyrics/mod.rs:5082
 msgid "From this device's cache, while the source could not be reached"
 msgstr "Uit de cache van dit apparaat, terwijl de bron onbereikbaar was"
 
-#: src/ui/lyrics/mod.rs:5009
+#: src/ui/lyrics/mod.rs:5085
 msgid "From this device's cache, no request needed"
 msgstr "Uit de cache van dit apparaat, zonder verzoek"
 
-#: src/ui/lyrics/mod.rs:5011
+#: src/ui/lyrics/mod.rs:5087
 msgid "For the lyrics request"
 msgstr "Voor het songtekstverzoek"
 
-#: src/ui/lyrics/mod.rs:5031 src/ui/lyrics/settings_window.rs:893
+#: src/ui/lyrics/mod.rs:5107 src/ui/lyrics/settings_window.rs:893
 msgid "Timing"
 msgstr "Timing"
 
-#: src/ui/lyrics/mod.rs:5036
+#: src/ui/lyrics/mod.rs:5112
 msgid "This read"
 msgstr "Deze keer lezen"
 
-#: src/ui/lyrics/mod.rs:5038
+#: src/ui/lyrics/mod.rs:5114
 msgid "Request"
 msgstr "Verzoek"
 
-#: src/ui/lyrics/mod.rs:5045
+#: src/ui/lyrics/mod.rs:5121
 msgid "Details"
 msgstr "Details"
 
-#: src/ui/lyrics/mod.rs:5049
+#: src/ui/lyrics/mod.rs:5125
 msgid "Source"
 msgstr "Bron"
 
 #. Translators: shown on the Copy button for a moment after it copied.
-#: src/ui/lyrics/mod.rs:5059 src/ui/widgets.rs:4609 src/app.rs:15653
+#: src/ui/lyrics/mod.rs:5135 src/ui/widgets.rs:4636 src/app.rs:15653
 msgid "Copied"
 msgstr "Gekopieerd"
 
-#: src/ui/lyrics/mod.rs:5061
+#: src/ui/lyrics/mod.rs:5137
 msgid "Copy stats"
 msgstr "Statistieken kopiëren"
 
-#: src/ui/lyrics/mod.rs:5093
+#: src/ui/lyrics/mod.rs:5169
 #, rust-format
 msgid "Spotifast loaded these lyrics in {ms}ms from the cache."
 msgstr "Spotifast laadde deze songtekst in {ms} ms uit de cache."
 
 #. Translators: {ms} is a number of milliseconds; {source} is where
 #. the lyrics came from, such as "Provided by LRCLIB".
-#: src/ui/lyrics/mod.rs:5098
+#: src/ui/lyrics/mod.rs:5174
 #, rust-format
 msgid "Spotifast loaded these lyrics in {ms}ms. {source}."
 msgstr "Spotifast laadde deze songtekst in {ms} ms. {source}."
 
-#: src/ui/lyrics/mod.rs:5142
+#: src/ui/lyrics/mod.rs:5218
 #, rust-format
 msgid "Written by {names}"
 msgstr "Geschreven door {names}"
 
-#: src/ui/lyrics/mod.rs:5165
+#: src/ui/lyrics/mod.rs:5241
 msgid "Made by"
 msgstr "Gemaakt door"
 
-#: src/ui/lyrics/mod.rs:5166
+#: src/ui/lyrics/mod.rs:5242
 msgid "Uploaded by"
 msgstr "Geüpload door"
 
@@ -1443,7 +1447,7 @@ msgstr ""
 "songtekst opnieuw op."
 
 #: src/ui/lyrics/settings_window.rs:1361 src/ui/lyrics/settings_window.rs:1389
-#: src/ui/widgets.rs:4292
+#: src/ui/widgets.rs:4319
 msgid "Clear"
 msgstr "Wissen"
 
@@ -1485,8 +1489,8 @@ msgstr ""
 "Kopieert de versie, het nummer, de herkomst van de songtekst en deze "
 "instellingen, voor een bugmelding. Er zitten geen accountgegevens bij."
 
-#: src/ui/lyrics/settings_window.rs:1404 src/ui/widgets.rs:4112
-#: src/ui/widgets.rs:4607
+#: src/ui/lyrics/settings_window.rs:1404 src/ui/widgets.rs:4139
+#: src/ui/widgets.rs:4634
 msgid "Copy"
 msgstr "Kopiëren"
 
@@ -1494,11 +1498,11 @@ msgstr "Kopiëren"
 msgid "No sync type on"
 msgstr "Geen synchronisatietype aan"
 
-#: src/ui/lyrics/settings_window.rs:1483 src/ui/widgets.rs:1717
+#: src/ui/lyrics/settings_window.rs:1483 src/ui/widgets.rs:1744
 msgid "Move down"
 msgstr "Omlaag"
 
-#: src/ui/lyrics/settings_window.rs:1494 src/ui/widgets.rs:1704
+#: src/ui/lyrics/settings_window.rs:1494 src/ui/widgets.rs:1731
 msgid "Move up"
 msgstr "Omhoog"
 
@@ -1540,145 +1544,145 @@ msgstr "{song} afspelen"
 msgid "Listening now"
 msgstr "Luistert nu"
 
-#: src/ui/widgets.rs:1099 src/ui/widgets.rs:1627
+#: src/ui/widgets.rs:1126 src/ui/widgets.rs:1654
 msgid "Play next"
 msgstr "Als volgende afspelen"
 
-#: src/ui/widgets.rs:1110 src/ui/widgets.rs:1638 src/ui/widgets.rs:1921
+#: src/ui/widgets.rs:1137 src/ui/widgets.rs:1665 src/ui/widgets.rs:1948
 msgid "Add to queue"
 msgstr "Toevoegen aan wachtrij"
 
-#: src/ui/widgets.rs:1144 src/ui/widgets.rs:1730 src/ui/keys.rs:327
+#: src/ui/widgets.rs:1171 src/ui/widgets.rs:1757 src/ui/keys.rs:327
 msgid "Remove from this playlist"
 msgstr "Verwijderen uit deze playlist"
 
-#: src/ui/widgets.rs:1384
+#: src/ui/widgets.rs:1411
 msgid "Filter playlists"
 msgstr "Playlists filteren"
 
-#: src/ui/widgets.rs:1395 src/ui/dialogs.rs:360
+#: src/ui/widgets.rs:1422 src/ui/dialogs.rs:360
 msgid "New playlist"
 msgstr "Nieuwe playlist"
 
-#: src/ui/widgets.rs:1445
+#: src/ui/widgets.rs:1472
 msgid "No editable playlists"
 msgstr "Geen bewerkbare playlists"
 
-#: src/ui/widgets.rs:1447
+#: src/ui/widgets.rs:1474
 msgid "No matching playlists"
 msgstr "Geen overeenkomende playlists"
 
-#: src/ui/widgets.rs:1654
+#: src/ui/widgets.rs:1681
 msgid "Remove from queue"
 msgstr "Verwijderen uit wachtrij"
 
-#: src/ui/widgets.rs:1679
+#: src/ui/widgets.rs:1706
 msgid "Save episode"
 msgstr "Aflevering opslaan"
 
-#: src/ui/widgets.rs:1751
+#: src/ui/widgets.rs:1778
 msgid "Show in this playlist"
 msgstr "Tonen in deze playlist"
 
-#: src/ui/widgets.rs:1753
+#: src/ui/widgets.rs:1780
 msgid "Hide in this playlist"
 msgstr "Verbergen in deze playlist"
 
-#: src/ui/widgets.rs:1770
+#: src/ui/widgets.rs:1797
 msgid "Go to song radio"
 msgstr "Ga naar songradio"
 
-#: src/ui/widgets.rs:1812
+#: src/ui/widgets.rs:1839
 msgid "Go to album"
 msgstr "Ga naar album"
 
-#: src/ui/widgets.rs:1825
+#: src/ui/widgets.rs:1852
 msgid "Go to podcast"
 msgstr "Ga naar podcast"
 
-#: src/ui/widgets.rs:1837 src/ui/widgets.rs:1984 src/ui/prerelease.rs:276
+#: src/ui/widgets.rs:1864 src/ui/widgets.rs:2011 src/ui/prerelease.rs:276
 msgid "Copy link"
 msgstr "Link kopiëren"
 
-#: src/ui/widgets.rs:1854
+#: src/ui/widgets.rs:1881
 msgid "Song title"
 msgstr "Titel van het nummer"
 
-#: src/ui/widgets.rs:1866
+#: src/ui/widgets.rs:1893
 msgid "Artist and song title"
 msgstr "Artiest en titel van het nummer"
 
-#: src/ui/widgets.rs:1911
+#: src/ui/widgets.rs:1938
 msgid "Shuffle play"
 msgstr "Willekeurig afspelen"
 
-#: src/ui/widgets.rs:1931 src/ui/search_dropdown.rs:625
+#: src/ui/widgets.rs:1958 src/ui/search_dropdown.rs:625
 msgctxt "artist"
 msgid "Unfollow"
 msgstr "Ontvolgen"
 
-#: src/ui/widgets.rs:1932 src/ui/artist.rs:559 src/ui/search_dropdown.rs:624
+#: src/ui/widgets.rs:1959 src/ui/artist.rs:559 src/ui/search_dropdown.rs:624
 msgctxt "artist"
 msgid "Follow"
 msgstr "Volgen"
 
-#: src/ui/widgets.rs:1933 src/ui/collection.rs:3377 src/ui/collection.rs:3400
+#: src/ui/widgets.rs:1960 src/ui/collection.rs:3377 src/ui/collection.rs:3400
 #: src/ui/show.rs:242 src/ui/search_dropdown.rs:627
 msgid "Remove from Your Library"
 msgstr "Verwijderen uit Jouw bibliotheek"
 
-#: src/ui/widgets.rs:1934 src/ui/collection.rs:3376
+#: src/ui/widgets.rs:1961 src/ui/collection.rs:3376
 #: src/ui/search_dropdown.rs:626
 msgid "Add to Your Library"
 msgstr "Toevoegen aan Jouw bibliotheek"
 
-#: src/ui/widgets.rs:1944 src/ui/dialogs.rs:459
+#: src/ui/widgets.rs:1971 src/ui/dialogs.rs:459
 msgid "Edit details"
 msgstr "Gegevens bewerken"
 
-#: src/ui/widgets.rs:1958 src/ui/dialogs.rs:98
+#: src/ui/widgets.rs:1985 src/ui/dialogs.rs:98
 msgid "Delete"
 msgstr "Verwijderen"
 
-#: src/ui/widgets.rs:1969
+#: src/ui/widgets.rs:1996
 msgid "Go to playlist radio"
 msgstr "Ga naar playlistradio"
 
-#: src/ui/widgets.rs:1970
+#: src/ui/widgets.rs:1997
 msgid "Go to album radio"
 msgstr "Ga naar albumradio"
 
-#: src/ui/widgets.rs:1971
+#: src/ui/widgets.rs:1998
 msgid "Go to artist radio"
 msgstr "Ga naar artiestenradio"
 
 #. Translators: {title} is a song or episode name, {subtitle} its artists or podcast.
-#: src/ui/widgets.rs:2449
+#: src/ui/widgets.rs:2476
 #, rust-format
 msgid "Play {title}, {subtitle}"
 msgstr "{title}, {subtitle} afspelen"
 
 #. Translators: The label beside the pointer while songs are dragged. {name} is the first song's name and {count} how many more songs are dragged with it.
-#: src/ui/widgets.rs:3243
+#: src/ui/widgets.rs:3270
 #, rust-format
 msgid "{name} + {count} more"
 msgid_plural "{name} + {count} more"
 msgstr[0] "{name} + {count} ander"
 msgstr[1] "{name} + {count} andere"
 
-#: src/ui/widgets.rs:3313
+#: src/ui/widgets.rs:3340
 msgid "Suggested by Smart Shuffle"
 msgstr "Voorgesteld door Slimme shuffle"
 
-#: src/ui/widgets.rs:3733 src/app.rs:18206 src/app.rs:18223
+#: src/ui/widgets.rs:3760 src/app.rs:18206 src/app.rs:18223
 msgid "Network connection error. Check your connection."
 msgstr "Netwerkverbindingsfout. Controleer je verbinding."
 
-#: src/ui/widgets.rs:3745
+#: src/ui/widgets.rs:3772
 msgid "Spotify has paused Spotifast's requests for now."
 msgstr "Spotify heeft de verzoeken van Spotifast voorlopig gepauzeerd."
 
-#: src/ui/widgets.rs:3753
+#: src/ui/widgets.rs:3780
 msgid ""
 "Spotify limits how many requests an app can make, and that allowance is used "
 "up. Your sign-in and your music are fine: playback, lyrics and the queue "
@@ -1692,49 +1696,49 @@ msgstr ""
 
 #. Translators: a button that opens a page explaining why
 #. the banner it sits in appeared.
-#: src/ui/widgets.rs:3817 src/ui/mod.rs:658 src/ui/mod.rs:690 src/ui/mod.rs:710
+#: src/ui/widgets.rs:3844 src/ui/mod.rs:658 src/ui/mod.rs:690 src/ui/mod.rs:710
 msgid "Why?"
 msgstr "Waarom?"
 
-#: src/ui/widgets.rs:4107
+#: src/ui/widgets.rs:4134
 msgid "Cut"
 msgstr "Knippen"
 
-#: src/ui/widgets.rs:4117
+#: src/ui/widgets.rs:4144
 msgid "Paste"
 msgstr "Plakken"
 
-#: src/ui/widgets.rs:4134
+#: src/ui/widgets.rs:4161
 msgid "Select all"
 msgstr "Alles selecteren"
 
-#: src/ui/widgets.rs:4222 src/app.rs:11363 src/app.rs:11412 src/ui/keys.rs:352
+#: src/ui/widgets.rs:4249 src/app.rs:11363 src/app.rs:11412 src/ui/keys.rs:352
 msgid "Search"
 msgstr "Zoeken"
 
 #. Translators: {name} is replaced by the author's name, shown as a link.
-#: src/ui/widgets.rs:4322
+#: src/ui/widgets.rs:4349
 #, rust-format
 msgid "Built with love by {name}"
 msgstr "Met liefde gemaakt door {name}"
 
-#: src/ui/widgets.rs:4458
+#: src/ui/widgets.rs:4485
 msgid "Host"
 msgstr "Host"
 
-#: src/ui/widgets.rs:4475
+#: src/ui/widgets.rs:4502
 msgid "Port"
 msgstr "Poort"
 
-#: src/ui/widgets.rs:4493
+#: src/ui/widgets.rs:4520
 msgid "Username"
 msgstr "Gebruikersnaam"
 
-#: src/ui/widgets.rs:4504
+#: src/ui/widgets.rs:4531
 msgid "Password"
 msgstr "Wachtwoord"
 
-#: src/ui/widgets.rs:4522
+#: src/ui/widgets.rs:4549
 msgid ""
 "Proxy login applies to Web requests. Local playback uses this proxy only "
 "without a login."
@@ -1742,7 +1746,7 @@ msgstr ""
 "Proxy-aanmelding geldt voor webverzoeken. Lokaal afspelen gebruikt deze "
 "proxy alleen zonder aanmelding."
 
-#: src/ui/widgets.rs:4526
+#: src/ui/widgets.rs:4553
 msgid ""
 "Spotify hostnames are resolved by the proxy. Local playback connects "
 "directly."
