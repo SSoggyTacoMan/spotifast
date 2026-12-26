@@ -104,10 +104,40 @@ pub(super) fn paint_cover_with_thumbnail(
         || sources
             .thumbnail
             .is_some_and(|url| paint_cover_url(ui, at(url), art, sources.align_thumbnail));
+    let Some(url) = sources.requested else {
+        if !loaded {
+            paint_cover_placeholder(ui, palette, rect, radius, fallback);
+        }
+        return;
+    };
+    // The placeholder fades away over a cover it was standing in for, rather
+    // than the cover cutting in. One that was here all along shows at once.
+    let id = egui::Id::unique("cover-arrival").with((url, rect.width() as u32));
+    // When it arrived, or `None` inside while it is still waited for.
+    let waited = ui.data(|data| data.get_temp::<Option<f64>>(id));
     if !loaded {
+        ui.data_mut(|data| data.insert_temp(id, None::<f64>));
         paint_cover_placeholder(ui, palette, rect, radius, fallback);
+    } else if let Some(arrived) = waited {
+        let now = ui.input(|input| input.time);
+        let arrived = arrived.unwrap_or_else(|| {
+            ui.data_mut(|data| data.insert_temp(id, Some(now)));
+            now
+        });
+        let left = 1.0 - ((now - arrived) / COVER_FADE_S) as f32;
+        if left > 0.0 && !crate::motion::reduced(ui.ctx()) {
+            let mut painter = ui.painter().clone();
+            painter.multiply_opacity(left);
+            paint_placeholder(ui, &painter, palette, rect, radius, fallback);
+            ui.ctx().request_repaint();
+        } else {
+            ui.data_mut(|data| data.remove::<Option<f64>>(id));
+        }
     }
 }
+
+/// How long a cover takes to come through its placeholder.
+const COVER_FADE_S: f64 = 0.2;
 
 /// The stand-in for a cover there is no artwork for yet: a tinted square,
 /// or disc, with `fallback`'s icon.
@@ -118,7 +148,17 @@ pub(super) fn paint_cover_placeholder(
     radius: f32,
     fallback: Icon,
 ) {
-    let painter = ui.painter();
+    paint_placeholder(ui, ui.painter(), palette, rect, radius, fallback);
+}
+
+fn paint_placeholder(
+    ui: &Ui,
+    painter: &egui::Painter,
+    palette: &Palette,
+    rect: Rect,
+    radius: f32,
+    fallback: Icon,
+) {
     let fill = if palette.dark {
         palette.surface_hover
     } else {
@@ -130,7 +170,11 @@ pub(super) fn paint_cover_placeholder(
         painter.rect_filled(rect, CornerRadius::same(radius.min(127.0) as u8), fill);
     }
     let icon_size = (rect.width() * 0.42).clamp(12.0, 64.0);
-    theme::paint_icon(ui, fallback, rect, icon_size, palette.dim);
+    // Faded with the painter: an icon draws with the Ui's own.
+    let color = palette
+        .dim
+        .gamma_multiply(painter.opacity() / ui.opacity().max(0.001));
+    theme::paint_icon(ui, fallback, rect, icon_size, color);
 }
 
 /// The texture `url`'s artwork is drawn with at `rect`: a copy at this
@@ -2320,7 +2364,8 @@ fn track_row_contents(
     // Start a sidebar drag only after egui's drag threshold.
     start_row_drag(ui, app, &row, &response);
     let look = row_look(ui, app, &row, rect, &response);
-    paint_row_fill(ui, &palette, rect, row.picked, look.hovered, true);
+    let lit = crate::motion::fade(ui, response.id, look.hovered);
+    paint_row_fill(ui, &palette, rect, row.picked, lit);
     // The row highlight also shows keyboard focus. Do not add an outline
     // when a mouse click gives the row focus for arrow-key navigation.
     // Without a spinner its id stays taken all the same (`slots`), as do
@@ -2517,27 +2562,21 @@ pub(crate) fn row_label(locale: Locale, item: &PlayableItem) -> String {
 
 /// Paints a picked row's fill, and a hovered one's when `hover` asks for
 /// it (a table that paints its own hovered rows does not).
-pub(crate) fn paint_row_fill(
-    ui: &Ui,
-    palette: &Palette,
-    rect: Rect,
-    picked: bool,
-    hovered: bool,
-    hover: bool,
-) {
+pub(crate) fn paint_row_fill(ui: &Ui, palette: &Palette, rect: Rect, picked: bool, lit: f32) {
     if picked {
         // Keep the existing translucent selection, using a neutral palette
         // color so selecting a song does not mark it as playing.
         ui.painter().rect_filled(
             rect,
             CornerRadius::same(6),
-            palette
-                .secondary
-                .gamma_multiply(if hovered { 0.30 } else { 0.20 }),
+            palette.secondary.gamma_multiply(0.20 + 0.10 * lit),
         );
-    } else if hovered && hover {
-        ui.painter()
-            .rect_filled(rect, CornerRadius::same(6), row_hover_fill(palette));
+    } else if lit > 0.0 {
+        ui.painter().rect_filled(
+            rect,
+            CornerRadius::same(6),
+            row_hover_fill(palette).gamma_multiply(lit),
+        );
     }
 }
 
@@ -3599,13 +3638,14 @@ pub fn card(
     let mut play = false;
     if ui.is_rect_visible(rect) {
         let hovered = ui.rect_contains_pointer(rect);
-        if hovered {
+        let lit = crate::motion::fade(ui, response.id, hovered);
+        if lit > 0.0 {
             ui.painter().rect_filled(
                 rect,
                 CornerRadius::same(theme::RADIUS),
                 palette
                     .surface_hover
-                    .gamma_multiply(if palette.dark { 0.8 } else { 1.0 }),
+                    .gamma_multiply(if palette.dark { 0.8 } else { 1.0 } * lit),
             );
         }
         let image_rect = Rect::from_min_size(rect.min + vec2(PAD, PAD), Vec2::splat(image_size));
@@ -3652,9 +3692,13 @@ pub fn card(
         ui.painter()
             .galley(subtitle_pos, subtitle_galley, palette.secondary);
 
-        if playable && hovered {
+        if playable && lit > 0.0 {
+            // Spotify's: it rises into its corner as the card lights up.
             let button_rect = Rect::from_center_size(
-                pos2(image_rect.right() - 26.0, image_rect.bottom() - 26.0),
+                pos2(
+                    image_rect.right() - 26.0,
+                    image_rect.bottom() - 26.0 + 8.0 * (1.0 - lit),
+                ),
                 Vec2::splat(44.0),
             );
             let mut child = ui.new_child(
@@ -3662,6 +3706,7 @@ pub fn card(
                     .max_rect(button_rect)
                     .layout(Layout::centered_and_justified(egui::Direction::LeftToRight)),
             );
+            child.multiply_opacity(lit);
             play = theme::circle_button(
                 &mut child,
                 if playing {
@@ -3965,6 +4010,40 @@ fn quota_row(ui: &mut Ui, app: &mut App, headline: &str) {
             }
         });
     });
+}
+
+/// What a page shows when all it was for failed to load: what happened and
+/// the one thing to do about it, where an empty page says why it is empty.
+/// A part of a page that failed keeps to its own line, [`error_row`].
+pub fn error_state(ui: &mut Ui, app: &mut App, message: &str, retry: Option<Page>) {
+    let palette = app.palette;
+    let locale = app.locale;
+    let message = sanitize_error_message(message, locale);
+    let quota = message == quota_headline(locale);
+    let (icon, title, body) = if quota {
+        let detail = quota_detail(locale).into();
+        (Icon::CircleAlert, message, detail)
+    } else {
+        let title = gettext(locale, "This didn't load");
+        (Icon::CircleAlert, title, message)
+    };
+    ui.add_space(48.0);
+    fastframe_ui::Empty::new()
+        .icon(icon.image(palette.dim, 40.0))
+        .title(title.as_ref())
+        .description(body.as_ref())
+        .show(ui, |ui| {
+            // Retrying cannot help until Spotify resets the allowance.
+            if quota {
+                if theme::pill_button(ui, &palette, &gettext(locale, "Why?"), false).clicked() {
+                    app.actions.push(Action::OpenUrl(QUOTA_GUIDE.into()));
+                }
+            } else if let Some(page) = retry
+                && theme::pill_button(ui, &palette, &gettext(locale, "Retry"), false).clicked()
+            {
+                app.actions.push(Action::Reload(page));
+            }
+        });
 }
 
 /// Where a page has nothing to show: fastframe-ui's empty state.
@@ -5791,7 +5870,10 @@ mod tests {
                     output.textures_delta.clear();
                     output
                 };
-                draw();
+                // The highlight fades in.
+                for _ in 0..20 {
+                    draw();
+                }
                 let output = draw();
                 let fills: Vec<_> = output
                     .shapes

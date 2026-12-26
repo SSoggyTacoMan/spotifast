@@ -245,6 +245,21 @@ jobs:
         # Switching feature sets can relink the test binary on a cold runner.
         timeout-minutes: 5
         run: mbx test --locked --lib credentials::tests::native_store_round_trip -- --ignored --exact
+      # Tries the rule that keeps Soloist from announcing itself, which needs
+      # an administrator, as this runner is.
+      - name: Soloist's network rule
+        if: runner.os == 'Windows' || runner.os == 'Linux'
+        timeout-minutes: 5
+        shell: bash
+        run: |
+          if [ "$RUNNER_OS" = Linux ]; then
+            sudo apt-get install -y nftables pkexec
+            sudo loginctl enable-linger "$USER"
+            sleep 3
+            export XDG_RUNTIME_DIR="/run/user/$(id -u)"
+            export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"
+          fi
+          mbx test --locked --lib soloist::hidden::tests::the_rule_stops_announcements_and_nothing_else -- --ignored --exact --nocapture
       - name: Documentation tests
         run: mbx test --locked --all-features --doc
       # A build can pass while importing Microsoft's C++ runtime, then fail on

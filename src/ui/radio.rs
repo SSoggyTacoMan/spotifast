@@ -122,7 +122,7 @@ pub fn radio(app: &mut App, ui: &mut egui::Ui, seed: &str) {
                     None,
                 )
             });
-            widgets::error_row(ui, app, &error, Some(key));
+            widgets::error_state(ui, app, &error, Some(key));
             return;
         }
     }

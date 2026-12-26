@@ -13,7 +13,9 @@ pub enum Source {
     Amll,
     Unison,
     LrcRed,
+    BetterLyrics,
     NetEase,
+    Lrcmux,
     Spotify,
     Lrclib,
 }
@@ -21,11 +23,13 @@ pub enum Source {
 impl Source {
     /// Every source, in the order a lookup asked them before the order could
     /// be chosen: the community catalogues, then Spotify, then LRCLIB.
-    pub const ALL: [Self; 6] = [
+    pub const ALL: [Self; 8] = [
         Self::Amll,
         Self::Unison,
         Self::LrcRed,
+        Self::BetterLyrics,
         Self::NetEase,
+        Self::Lrcmux,
         Self::Spotify,
         Self::Lrclib,
     ];
@@ -36,7 +40,9 @@ impl Source {
             Self::Amll => "amll",
             Self::Unison => "unison",
             Self::LrcRed => "lrc_red",
+            Self::BetterLyrics => "better_lyrics",
             Self::NetEase => "netease",
+            Self::Lrcmux => "lrcmux",
             Self::Spotify => "spotify",
             Self::Lrclib => "lrclib",
         }
@@ -52,7 +58,9 @@ impl Source {
             Self::Amll => "AMLL TTML DB",
             Self::Unison => "Unison",
             Self::LrcRed => "lrc.red",
+            Self::BetterLyrics => "Better Lyrics",
             Self::NetEase => "NetEase Cloud Music",
+            Self::Lrcmux => "lrcmux",
             Self::Spotify => "Spotify",
             Self::Lrclib => "LRCLIB",
         }
@@ -63,7 +71,12 @@ impl Source {
     pub fn kinds(self) -> &'static [LyricsSyncKind] {
         use LyricsSyncKind::{Line, Unsynced, Word};
         match self {
-            Self::Amll | Self::Unison | Self::LrcRed | Self::NetEase => &[Word, Line, Unsynced],
+            Self::Amll
+            | Self::Unison
+            | Self::LrcRed
+            | Self::BetterLyrics
+            | Self::NetEase
+            | Self::Lrcmux => &[Word, Line, Unsynced],
             Self::Spotify | Self::Lrclib => &[Line, Unsynced],
         }
     }
@@ -218,7 +231,7 @@ mod tests {
         assert_eq!(policy.order(), Source::ALL);
         assert_eq!(policy.asked().collect::<Vec<_>>(), Source::ALL);
         assert_eq!(policy.rank(Source::Amll), 1);
-        assert_eq!(policy.rank(Source::Lrclib), 6);
+        assert_eq!(policy.rank(Source::Lrclib), 8);
         for source in Source::ALL {
             for &kind in source.kinds() {
                 assert!(policy.counts(source, kind), "{source:?} {kind:?}");
@@ -249,7 +262,9 @@ mod tests {
                 Source::Amll,
                 Source::Unison,
                 Source::LrcRed,
+                Source::BetterLyrics,
                 Source::NetEase,
+                Source::Lrcmux,
             ]
         );
         assert!(!policy.is_on(Source::NetEase));
@@ -261,12 +276,23 @@ mod tests {
                 Source::Amll,
                 Source::Unison,
                 Source::LrcRed,
+                Source::BetterLyrics,
+                Source::Lrcmux,
             ]
         );
         assert!(policy.rank(Source::Lrclib) < policy.rank(Source::Amll));
         assert_eq!(
             order_ids(policy.order()),
-            ids(&["lrclib", "spotify", "amll", "unison", "lrc_red", "netease"])
+            ids(&[
+                "lrclib",
+                "spotify",
+                "amll",
+                "unison",
+                "lrc_red",
+                "better_lyrics",
+                "netease",
+                "lrcmux",
+            ])
         );
     }
 

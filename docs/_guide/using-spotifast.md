@@ -971,6 +971,11 @@ line stays under it.
 Words in brackets at the start or end of a synced line, such as
 `(Oh) I'm patient (so patient)`, show as its background vocals; directions such
 as `(x2)` stay in the line. **Background vocals in brackets** turns this off.
+
+In a duet, the second singer's lines stand on the right. **Switch sides with the
+singer**, off by default, changes sides at every change of singer instead, which
+suits songs with three or more. It needs lyrics that name their singers; for a
+song looked up before this was added, use **Reload lyrics** first.
 **Current line at the top** holds the sung line a fifth of the way down the
 view instead of in its middle.
 
@@ -994,9 +999,10 @@ If no source finds lyrics, the notice explains that Spicy Lyrics community
 syncs are unavailable. Songs with lyrics from other sources play without
 that notice.
 
-When local lyrics lack timing, Spotifast asks four community catalogues at once.
-[AMLL TTML DB](https://github.com/amll-dev/amll-ttml-db), Unison, lrc.red and
-NetEase Cloud Music can each answer with word timing, line timing or plain
+When local lyrics lack timing, Spotifast asks six catalogues at once.
+[AMLL TTML DB](https://github.com/amll-dev/amll-ttml-db), Unison, lrc.red,
+[Better Lyrics](https://betterlyrics.org), NetEase Cloud Music and
+[lrcmux](https://lrcmux.dev) can each answer with word timing, line timing or plain
 words. Word timing wins over line timing, with ties settled in the order
 listed. Spotify and LRCLIB can supply missing line timing. Cached answers from
 these sources can remain available during temporary outages.

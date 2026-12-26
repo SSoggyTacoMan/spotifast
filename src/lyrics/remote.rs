@@ -1,6 +1,6 @@
 //! Shared plumbing for the remote lyric providers.
 //!
-//! AMLL, Unison, lrc.red and NetEase answer JSON over HTTP and can miss,
+//! AMLL, Unison, lrc.red, NetEase and the others answer JSON over HTTP and can miss,
 //! fail, or serve words without timing. Each provider uses these helpers so
 //! that a miss is quiet, an outage keeps the last good answer, and a track
 //! that is merely a different recording is not mistaken for the one playing.
@@ -255,8 +255,32 @@ pub(crate) fn is_no_words_note(lines: &[String]) -> bool {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
+
+    /// A server that answers one request with `status` and `body`, and the
+    /// path it was asked for.
+    pub(crate) async fn answering(
+        status: &'static str,
+        body: String,
+    ) -> (String, tokio::task::JoinHandle<String>) {
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let base = format!("http://{}", listener.local_addr().unwrap());
+        let asked = tokio::spawn(async move {
+            let (mut socket, _) = listener.accept().await.unwrap();
+            let mut bytes = [0u8; 8192];
+            let length = socket.read(&mut bytes).await.unwrap();
+            let answer = format!(
+                "HTTP/1.1 {status}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+                body.len()
+            );
+            socket.write_all(answer.as_bytes()).await.unwrap();
+            let request = String::from_utf8_lossy(&bytes[..length]).into_owned();
+            request.split_whitespace().nth(1).unwrap_or_default().into()
+        });
+        (base, asked)
+    }
     use crate::lyrics::Query;
 
     fn query() -> Query {

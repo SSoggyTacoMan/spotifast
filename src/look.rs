@@ -115,33 +115,28 @@ pub fn size_for(edge: f32) -> Size {
     [Size::XSmall, Size::Small, Size::Medium, Size::Large][index]
 }
 
-/// A play triangle's frameless icon: fastframe-ui's
-/// [`FramelessIcon`](fastframe_ui::button_styles::FramelessIcon), moved by
-/// the triangle's optical offset ([`crate::theme::play_glyph_offset`]),
-/// which fastframe-ui's style has no room for. Every other icon button
-/// draws with fastframe-ui's own.
-pub struct PlayIconStyle {
+/// An icon with no frame, as fastframe-ui's
+/// [`FramelessIcon`](fastframe_ui::button_styles::FramelessIcon), but easing
+/// between its colours and sizes, and with a play triangle moved by its
+/// optical offset ([`crate::theme::play_glyph_offset`]).
+pub struct IconStyle {
     pub icon: Icon,
     pub size: f32,
     pub color: Color32,
     pub hover: Color32,
 }
 
-impl ButtonStyle for PlayIconStyle {
+impl ButtonStyle for IconStyle {
     fn paint(&self, ui: &egui::Ui, button: &ButtonConfiguration<'_>) {
         let state = button.state;
-        let tint = if !state.enabled {
+        let lit = crate::motion::fade(ui, button.id, state.hovered || state.focused);
+        let tint = if state.enabled {
+            crate::motion::mix(self.color, self.hover, lit)
+        } else {
             self.color.gamma_multiply(0.5)
-        } else if state.hovered || state.focused {
-            self.hover
-        } else {
-            self.color
         };
-        let size = if state.pressed {
-            self.size * 0.92
-        } else {
-            self.size
-        };
+        let pressed = crate::motion::fade(ui, button.id.with("press"), state.pressed);
+        let size = self.size * (1.0 - 0.08 * pressed);
         let icon_rect = Rect::from_center_size(
             button.rect.center() + crate::theme::play_glyph_offset(self.icon, size),
             Vec2::splat(size),
@@ -159,19 +154,17 @@ impl ButtonStyle for SoftStyle {
     fn paint(&self, ui: &egui::Ui, button: &ButtonConfiguration<'_>) {
         let theme = button.tokens();
         let state = button.state;
-        let fill = if state.selected {
-            theme.foreground
-        } else if state.hovered {
-            ui.visuals().widgets.hovered.weak_bg_fill
-        } else {
-            // The place's own: a card can be as light as the usual one.
-            ui.visuals().widgets.inactive.weak_bg_fill
-        };
-        let text = if state.selected {
-            theme.background
-        } else {
-            theme.foreground
-        };
+        let lit = crate::motion::fade(ui, button.id, state.hovered);
+        let chosen = crate::motion::fade(ui, button.id.with("chosen"), state.selected);
+        // The place's own: a card can be as light as the usual one.
+        let widgets = &ui.visuals().widgets;
+        let rest = crate::motion::mix(
+            widgets.inactive.weak_bg_fill,
+            widgets.hovered.weak_bg_fill,
+            lit,
+        );
+        let fill = crate::motion::mix(rest, theme.foreground, chosen);
+        let text = crate::motion::mix(theme.foreground, theme.background, chosen);
         button.paint_frame(button.rect.height() / 2.0, fill, None);
         button.paint_content(ui, text, false);
         focus_ring(ui, button);

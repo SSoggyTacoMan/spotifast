@@ -17,7 +17,9 @@ use serde::{Deserialize, Serialize};
 use sha1::{Digest, Sha1};
 
 mod amll;
+mod better_lyrics;
 mod lrc_red;
+mod lrcmux;
 mod netease;
 mod remote;
 pub mod sources;
@@ -26,7 +28,9 @@ mod ttml;
 mod unison;
 
 pub use amll::fetch_amll;
+pub use better_lyrics::fetch_better_lyrics;
 pub use lrc_red::fetch_lrc_red;
+pub use lrcmux::fetch_lrcmux;
 pub use netease::fetch_netease;
 pub use spicy::{attribution_title, parse_spicy_sdk_body};
 pub use unison::fetch_unison;
@@ -171,6 +175,10 @@ pub struct Line {
     /// A duet line sung by the other side of the conversation.
     #[serde(default)]
     pub opposite_aligned: bool,
+    /// Who sings this line, by the source's own name for them. `None` when
+    /// it names nobody, or everybody.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub singer: Option<String>,
     #[serde(default)]
     pub transliterated: Option<String>,
     #[serde(default)]
@@ -618,7 +626,9 @@ pub fn forget(cache_dir: &Path, query: &Query, track_id: Option<&str>) {
         cache_key(query),
         source_key(amll::CACHE_PREFIX, query),
         source_key(unison::CACHE_PREFIX, query),
+        source_key(better_lyrics::CACHE_PREFIX, query),
         source_key(netease::CACHE_PREFIX, query),
+        source_key(lrcmux::CACHE_PREFIX, query),
         lrc_red::key(query),
         lrc_red::key(&without_isrc),
     ];

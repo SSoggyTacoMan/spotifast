@@ -397,9 +397,14 @@ fn suggestion_row(
         rect.right()
     };
     if ui.is_rect_visible(rect) {
-        if row_hovered || highlighted {
-            ui.painter()
-                .rect_filled(rect, CornerRadius::same(6), palette.surface_hover);
+        // The keyboard's row is lit at once: it moves faster than a fade.
+        let lit = crate::motion::fade(ui, response.id, row_hovered).max(f32::from(highlighted));
+        if lit > 0.0 {
+            ui.painter().rect_filled(
+                rect,
+                CornerRadius::same(6),
+                palette.surface_hover.gamma_multiply(lit),
+            );
         }
         let cover_rect = Rect::from_center_size(
             pos2(rect.left() + 8.0 + COVER / 2.0, rect.center().y),
