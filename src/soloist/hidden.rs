@@ -22,7 +22,7 @@
 //!
 //! Both only ever block, and both can be taken out again from Settings.
 use std::path::Path;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use tokio::process::Command;
 
 /// Who on the local network can see this computer's Soloist.
@@ -33,6 +33,8 @@ pub enum Network {
     Announced,
     /// Everyone, until an administrator allows the rule.
     CanAsk,
+    /// Everyone: the rule is there but does nothing, as with the firewall off.
+    Ineffective,
     /// Nobody, once it is paired.
     Hidden,
 }
@@ -49,6 +51,9 @@ pub enum Refused {
 pub const REVERSIBLE: bool = cfg!(any(windows, target_os = "linux"));
 
 static READY: AtomicBool = AtomicBool::new(false);
+/// Counts changes to the rule, so a look that began before one is not
+/// believed after it.
+static CHANGES: AtomicU64 = AtomicU64::new(0);
 
 /// Whether Soloist can start hidden right now, as [`check`] last found.
 pub fn ready() -> bool {
@@ -57,23 +62,37 @@ pub fn ready() -> bool {
 
 /// Looks at what this computer can do now. `root` holds Soloist's builds.
 pub async fn check(root: &Path) -> Network {
-    let ready = platform::ready(root).await;
-    READY.store(ready, Ordering::Relaxed);
-    if ready {
-        Network::Hidden
-    } else if platform::can_ask().await {
-        Network::CanAsk
-    } else {
-        Network::Announced
+    loop {
+        let before = CHANGES.load(Ordering::SeqCst);
+        let network = if platform::ready(root).await {
+            Network::Hidden
+        } else if platform::installed(root).await {
+            Network::Ineffective
+        } else if platform::can_ask().await {
+            Network::CanAsk
+        } else {
+            Network::Announced
+        };
+        if CHANGES.load(Ordering::SeqCst) == before {
+            READY.store(network == Network::Hidden, Ordering::Relaxed);
+            return network;
+        }
     }
 }
 
 /// Puts the rule in place, or takes it out. The system asks for an
 /// administrator, so this waits for an answer that may take a while.
 pub async fn set(root: &Path, hide: bool) -> Result<Network, Refused> {
-    platform::set(root, hide).await?;
+    let changed = platform::set(root, hide).await;
+    CHANGES.fetch_add(1, Ordering::SeqCst);
+    changed?;
     let network = check(root).await;
-    if (network == Network::Hidden) == hide {
+    let done = if hide {
+        network == Network::Hidden
+    } else {
+        !matches!(network, Network::Hidden | Network::Ineffective)
+    };
+    if done {
         Ok(network)
     } else {
         log::warn!("The rule for Soloist changed, but it is {network:?}");
@@ -92,7 +111,7 @@ pub async fn command(program: &Path, root: &Path, hidden: bool) -> std::io::Resu
 }
 
 /// Runs a system tool without a window and says whether it succeeded.
-#[cfg(any(windows, target_os = "linux", target_os = "macos"))]
+#[cfg(any(target_os = "linux", target_os = "macos", all(windows, test)))]
 async fn succeeds(mut command: Command) -> bool {
     #[cfg(windows)]
     command.creation_flags(0x08000000);
@@ -126,6 +145,10 @@ mod platform {
         works
     }
 
+    pub async fn installed(_: &Path) -> bool {
+        false
+    }
+
     pub async fn can_ask() -> bool {
         false
     }
@@ -143,7 +166,7 @@ mod platform {
 
 #[cfg(windows)]
 mod platform {
-    use super::{Command, Path, Refused, succeeds};
+    use super::{Command, Path, Refused};
     use std::os::windows::ffi::{OsStrExt, OsStringExt};
     use std::path::PathBuf;
     use windows_sys::Win32::Foundation::{CloseHandle, ERROR_CANCELLED, GetLastError};
@@ -154,6 +177,9 @@ mod platform {
     use windows_sys::Win32::UI::Shell::{
         SEE_MASK_NOASYNC, SEE_MASK_NOCLOSEPROCESS, SHELLEXECUTEINFOW, ShellExecuteExW,
     };
+
+    const PROFILES: &str =
+        r"HKLM\SYSTEM\CurrentControlSet\Services\SharedAccess\Parameters\FirewallPolicy";
 
     /// Where the hidden player runs from, whatever its build.
     pub(super) fn fixed(root: &Path) -> PathBuf {
@@ -211,8 +237,6 @@ mod platform {
     /// A rule does nothing while the firewall is off, as it is under some
     /// other security programs.
     async fn firewall_on() -> bool {
-        const PROFILES: &str =
-            r"HKLM\SYSTEM\CurrentControlSet\Services\SharedAccess\Parameters\FirewallPolicy";
         for profile in ["DomainProfile", "PublicProfile", "StandardProfile"] {
             let answer = Command::new(system32().join("reg.exe"))
                 .arg("query")
@@ -235,13 +259,43 @@ mod platform {
         true
     }
 
+    /// The rule as the registry holds it, which any user may read and which
+    /// reads the same in every language.
+    async fn stored(root: &Path) -> Option<String> {
+        let name = rule(root);
+        let answer = Command::new(system32().join("reg.exe"))
+            .arg("query")
+            .arg(format!(r"{PROFILES}\FirewallRules"))
+            .args(["/d", "/f", &name])
+            .creation_flags(0x08000000)
+            .stdin(std::process::Stdio::null())
+            .kill_on_drop(true)
+            .output()
+            .await
+            .ok()?;
+        String::from_utf8_lossy(&answer.stdout)
+            .lines()
+            .find(|line| line.contains(&name))
+            .map(str::to_owned)
+    }
+
+    /// Whether a stored rule is switched on and blocks. Its name holds the
+    /// path's digest, so it is about the right program.
+    pub(super) fn blocks(rule: &str) -> bool {
+        ["Action=Block", "Active=TRUE", "Dir=Out", "RPort=5353"]
+            .iter()
+            .all(|part| {
+                rule.split('|')
+                    .any(|field| field.eq_ignore_ascii_case(part))
+            })
+    }
+
     pub async fn ready(root: &Path) -> bool {
-        let mut command = Command::new(netsh());
-        command.raw_arg(format!(
-            "advfirewall firewall show rule name=\"{}\"",
-            rule(root)
-        ));
-        succeeds(command).await && firewall_on().await
+        stored(root).await.is_some_and(|rule| blocks(&rule)) && firewall_on().await
+    }
+
+    pub async fn installed(root: &Path) -> bool {
+        stored(root).await.is_some()
     }
 
     pub async fn can_ask() -> bool {
@@ -364,7 +418,7 @@ mod platform {
     /// The rule is on the slice's place among the control groups and lasts
     /// as long as the slice does, so the unit runs before every start.
     pub async fn ready(_: &Path) -> bool {
-        if !Path::new("/etc/systemd/system").join(unit()).exists() {
+        if !installed(Path::new("")).await {
             return false;
         }
         let (Some(systemctl), Some(systemd_run)) = (tool("systemctl"), tool("systemd-run")) else {
@@ -391,6 +445,10 @@ mod platform {
         }
         log::warn!("Soloist stays visible: {} did not start", unit());
         false
+    }
+
+    pub async fn installed(_: &Path) -> bool {
+        Path::new("/etc/systemd/system").join(unit()).exists()
     }
 
     pub async fn can_ask() -> bool {
@@ -445,7 +503,10 @@ mod platform {
     /// `systemd-run` moves itself into a scope, then becomes `program`.
     fn scope(systemd_run: &Path, program: &Path) -> Command {
         let mut command = run(systemd_run, &["--user", "--scope", "--quiet", "--collect"]);
+        // Without a description of its own the scope takes the whole command
+        // line, Soloist's key with it, and the journal keeps that.
         command
+            .args(["--description", "Spotify Soloist, for Spotifast"])
             .arg(format!("--slice={SLICE}"))
             .arg("--")
             .arg(program);
@@ -464,6 +525,10 @@ mod platform {
     use super::{Command, Path, Refused};
 
     pub async fn ready(_: &Path) -> bool {
+        false
+    }
+
+    pub async fn installed(_: &Path) -> bool {
         false
     }
 
@@ -549,6 +614,33 @@ mod tests {
         ] {
             assert_eq!(platform::reads_rules(answer), reads, "{answer:?}");
         }
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn a_rule_that_is_off_or_allows_does_not_count() {
+        let rule = "    {A}    REG_SZ    v2.33|Action=Block|Active=TRUE|Dir=Out|Protocol=17|\
+                    RPort=5353|App=C:\\soloist.exe|Name=Spotifast|";
+        assert!(platform::blocks(rule));
+        assert!(!platform::blocks(
+            &rule.replace("Active=TRUE", "Active=FALSE")
+        ));
+        assert!(!platform::blocks(
+            &rule.replace("Action=Block", "Action=Allow")
+        ));
+    }
+
+    /// The key is on Soloist's command line, which systemd would otherwise
+    /// copy into the scope's description and the journal.
+    #[cfg(target_os = "linux")]
+    #[tokio::test]
+    async fn the_scope_never_takes_soloists_key_for_its_description() {
+        let command = platform::command(Path::new("/bin/true"), Path::new("/"))
+            .await
+            .unwrap();
+        let arguments: Vec<_> = command.as_std().get_args().collect();
+        let own = arguments.iter().position(|part| *part == "--").unwrap();
+        assert!(arguments[..own].contains(&"--description".as_ref()));
     }
 
     /// What the rule is for, tried for real. It changes this computer's

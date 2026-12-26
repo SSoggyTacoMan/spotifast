@@ -739,6 +739,70 @@ mod tests {
         let _ = std::fs::remove_dir_all(root);
     }
 
+    /// Shift and a bracket move the words' timing, each its own way, while
+    /// there are words to see it on and the setting allows it.
+    #[test]
+    fn the_lyrics_timing_keys_are_there_only_with_lyrics() {
+        let root =
+            std::env::temp_dir().join(format!("spotifast-timing-keys-test-{}", std::process::id()));
+        let dirs = AppDirs {
+            config: root.join("config"),
+            state: root.join("state"),
+            cache: root.join("cache"),
+        };
+        let mut app = App::new(
+            &crate::backend::Waker::default(),
+            dirs,
+            Settings::default(),
+            AppOptions {
+                media_controls: false,
+                restore_sign_in: false,
+                tray: false,
+                autostart: false,
+            },
+        );
+        crate::demo::populate(&mut app);
+        let ctx = egui::Context::default();
+        let nudged = |app: &mut App, key: Key| {
+            app.actions.clear();
+            let input = egui::RawInput {
+                events: vec![egui::Event::Key {
+                    key,
+                    physical_key: None,
+                    pressed: true,
+                    repeat: false,
+                    modifiers: Modifiers::SHIFT,
+                }],
+                ..Default::default()
+            };
+            let mut output = ctx.run_ui(input, |ui| handle(app, ui.ctx()));
+            output.textures_delta.clear();
+            app.actions.iter().find_map(|action| match action {
+                Action::NudgeLyrics(ms) => Some(*ms),
+                _ => None,
+            })
+        };
+        app.show_lyrics_panel = true;
+        app.settings.lyrics_timing_keys = true;
+        let step = crate::ui::lyrics::TIMING_STEP_MS;
+        for (key, ms) in [
+            (Key::OpenBracket, -step),
+            (Key::OpenCurlyBracket, -step),
+            (Key::CloseBracket, step),
+            (Key::CloseCurlyBracket, step),
+        ] {
+            assert_eq!(nudged(&mut app, key), Some(ms), "{key:?}");
+        }
+        app.settings.lyrics_timing_keys = false;
+        assert_eq!(nudged(&mut app, Key::OpenBracket), None, "turned off");
+        app.settings.lyrics_timing_keys = true;
+        app.show_lyrics_panel = false;
+        app.show_now_playing_panel = false;
+        app.settings.lyrics_line_in_player_bar = false;
+        assert_eq!(nudged(&mut app, Key::OpenBracket), None, "no words");
+        app.backend.shutdown();
+    }
+
     /// egui ignores an extra Shift when it matches a shortcut, so the
     /// plain Ctrl+Q would also take Ctrl+Shift+Q if it were looked for
     /// first.

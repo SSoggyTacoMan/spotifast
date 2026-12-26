@@ -404,13 +404,14 @@ async fn run(args: Config, client: Client, mut stopped: watch::Receiver<bool>) -
     let mut expired_retries = 0;
     // Pairing needs Spotify's apps to find Soloist on the network; nothing
     // after it does.
-    notify(Update::Network(hidden::check(&root).await));
     let mut hide = hidden::paired(&data);
     loop {
         if *stopped.borrow() {
             return Ok(());
         }
-        // An administrator may have taken the rule out since the last start.
+        // Before every start: an administrator may have taken the rule out,
+        // and on Linux looking is also what puts it back in the firewall.
+        notify(Update::Network(hidden::check(&root).await));
         hide &= hidden::ready();
         let previous = install::saved(&root, "current.json").await;
         let outcome = process(
