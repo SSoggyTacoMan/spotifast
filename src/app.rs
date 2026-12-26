@@ -665,6 +665,8 @@ pub struct App {
     pub soloist_onboarding: crate::settings::SoloistOnboarding,
     /// Who on the local network can see this computer's Soloist.
     pub soloist_network: crate::soloist::hidden::Network,
+    /// The running Soloist announces itself, whatever is allowed by now.
+    pub soloist_announced: bool,
     /// The system is asking for an administrator.
     pub soloist_hiding: bool,
     soloist_hide_offered: bool,
@@ -1759,6 +1761,7 @@ impl App {
             soloist_prefs_changed: None,
             soloist_onboarding,
             soloist_network: Default::default(),
+            soloist_announced: false,
             soloist_hiding: false,
             soloist_hide_offered: session.soloist_hide_offered,
             soloist_key: String::new(),
@@ -3963,7 +3966,11 @@ impl App {
                     self.cover_chosen(&id, request, result);
                 }
                 Event::Soloist(update) => self.on_soloist(update),
-                Event::SoloistHide { hide, result } => self.on_soloist_hidden(hide, result),
+                Event::SoloistHide {
+                    hide,
+                    result,
+                    network,
+                } => self.on_soloist_hidden(hide, result, network),
                 #[cfg(target_os = "macos")]
                 Event::KeychainUnavailable => self.keychain_unavailable = true,
                 Event::Auth(status) => self.handle_auth(status),
@@ -4338,6 +4345,7 @@ impl App {
             }
             Update::Audio(available) => self.soloist_audio = available && self.settings.soloist_enabled && matches!(self.soloist_status, Status::Ready { .. }),
             Update::Network(network) => self.soloist_network = network,
+            Update::Announced(announced) => self.soloist_announced = announced,
             Update::OutputVolume => self.session_dirty = true,
             Update::Changed { queue } => {
                 if self.soloist_device_id.is_some() {
@@ -4392,14 +4400,15 @@ impl App {
     fn on_soloist_hidden(
         &mut self,
         hide: bool,
-        result: Result<crate::soloist::hidden::Network, crate::soloist::hidden::Refused>,
+        result: Result<(), crate::soloist::hidden::Refused>,
+        network: crate::soloist::hidden::Network,
     ) {
         use crate::soloist::hidden::Refused;
         self.soloist_hiding = false;
+        self.soloist_network = network;
         match result {
             // Soloist restarts by itself, once nothing has played for a while.
-            Ok(network) => {
-                self.soloist_network = network;
+            Ok(()) => {
                 self.toast(if hide {
                     gettext(
                         self.locale,
@@ -42401,12 +42410,17 @@ mod tests {
         // Declining the system's question changes and says nothing.
         app.toasts.clear();
         app.soloist_hiding = true;
-        app.on_soloist_hidden(true, Err(Refused::Declined));
+        app.on_soloist_hidden(true, Err(Refused::Declined), Network::CanAsk);
         assert!(!app.soloist_hiding && app.toasts.is_empty());
         assert_eq!(app.soloist_network, Network::CanAsk);
-        app.on_soloist_hidden(true, Ok(Network::Hidden));
+        app.on_soloist_hidden(true, Ok(()), Network::Hidden);
         assert_eq!(app.soloist_network, Network::Hidden);
-        app.on_soloist_hidden(false, Err(Refused::Failed));
+        app.on_soloist_hidden(false, Err(Refused::Failed), Network::Ineffective);
+        assert_eq!(
+            app.soloist_network,
+            Network::Ineffective,
+            "it can be tried again"
+        );
         assert_eq!(app.toasts.last().unwrap().kind, ToastKind::Error);
     }
 

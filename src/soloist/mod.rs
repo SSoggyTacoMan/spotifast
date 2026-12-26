@@ -157,6 +157,9 @@ pub enum Update {
     Audio(bool),
     /// Who on the local network can see this computer's Soloist.
     Network(hidden::Network),
+    /// Whether the Soloist now running announces itself. An allowed rule
+    /// takes hold only when it next starts.
+    Announced(bool),
     OutputVolume,
     Changed {
         queue: bool,
@@ -690,6 +693,7 @@ async fn process(player: Player<'_>, mut stopped: watch::Receiver<bool>) -> Resu
     // The bond ends the child with Spotifast however Spotifast exits, and
     // is let go only after the child has been reaped below.
     let (mut child, bond) = owned::spawn(command).await.context(Failure::NotReady)?;
+    notify(Update::Announced(!hidden));
     let started = Instant::now();
     let listening = Arc::new(tokio::sync::Notify::new());
     let mut outputs: Vec<Output> = Vec::new();

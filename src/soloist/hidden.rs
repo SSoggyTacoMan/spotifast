@@ -82,7 +82,7 @@ pub async fn check(root: &Path) -> Network {
 
 /// Puts the rule in place, or takes it out. The system asks for an
 /// administrator, so this waits for an answer that may take a while.
-pub async fn set(root: &Path, hide: bool) -> Result<Network, Refused> {
+pub async fn set(root: &Path, hide: bool) -> Result<(), Refused> {
     let changed = platform::set(root, hide).await;
     CHANGES.fetch_add(1, Ordering::SeqCst);
     changed?;
@@ -93,7 +93,7 @@ pub async fn set(root: &Path, hide: bool) -> Result<Network, Refused> {
         !matches!(network, Network::Hidden | Network::Ineffective)
     };
     if done {
-        Ok(network)
+        Ok(())
     } else {
         log::warn!("The rule for Soloist changed, but it is {network:?}");
         Err(Refused::Failed)

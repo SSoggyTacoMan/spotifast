@@ -1064,7 +1064,9 @@ pub enum Event {
     /// What came of [`Command::SoloistHide`].
     SoloistHide {
         hide: bool,
-        result: Result<crate::soloist::hidden::Network, crate::soloist::hidden::Refused>,
+        result: Result<(), crate::soloist::hidden::Refused>,
+        /// How things stand after it, whichever way it went.
+        network: crate::soloist::hidden::Network,
     },
     AudioCacheCleared(Result<crate::storage::AudioCleared, crate::storage::ClearAudioError>),
     /// Saved lyrics were deleted: how many answers, or why not.
@@ -2441,8 +2443,14 @@ impl Worker {
                     let waker = self.waker.clone();
                     let builds = crate::soloist::builds(&self.dirs);
                     tokio::spawn(async move {
-                        let result = crate::soloist::hidden::set(&builds, hide).await;
-                        let _ = events.send(Event::SoloistHide { hide, result });
+                        use crate::soloist::hidden;
+                        let result = hidden::set(&builds, hide).await;
+                        let network = hidden::check(&builds).await;
+                        let _ = events.send(Event::SoloistHide {
+                            hide,
+                            result,
+                            network,
+                        });
                         waker.wake();
                     });
                 }

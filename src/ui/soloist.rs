@@ -888,7 +888,12 @@ pub(super) fn rows(app: &App) -> [RowText<'static>; ROWS] {
 
 fn network_text(app: &App) -> Cow<'static, str> {
     let locale = app.locale;
+    let running = matches!(app.soloist_status, Status::Ready { .. });
     match app.soloist_network {
+        Network::Hidden if running && app.soloist_announced => gettext(
+            locale,
+            "Still showing on your network. It hides once it has been idle for a minute.",
+        ),
         Network::Hidden => gettext(
             locale,
             "Hidden from other people once it is paired. Your own devices still list it.",
