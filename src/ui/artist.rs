@@ -393,11 +393,11 @@ fn upcoming_release(
     ui.painter().rect_filled(
         rect,
         theme::RADIUS as f32,
-        if response.hovered() || response.has_focus() {
-            palette.surface_hover
-        } else {
-            egui::Color32::TRANSPARENT
-        },
+        palette.surface_hover.gamma_multiply(crate::motion::fade(
+            ui,
+            response.id,
+            response.hovered() || response.has_focus(),
+        )),
     );
     let cover = egui::Rect::from_min_size(rect.min + egui::vec2(0.0, 4.0), egui::Vec2::splat(88.0));
     widgets::paint_cover(

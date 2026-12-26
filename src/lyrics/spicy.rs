@@ -423,6 +423,7 @@ impl RawSyllableLine {
             syllables,
             background,
             opposite_aligned: self.opposite_aligned,
+            singer: None,
             transliterated,
             translated: lead_translated,
         })

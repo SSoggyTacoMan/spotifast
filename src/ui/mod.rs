@@ -571,6 +571,16 @@ fn central(app: &mut App, ui: &mut egui::Ui) {
                 }
             }
             let page_key = page.encode();
+            // The next page rises into the card as its contents fade in.
+            let arrival = lyrics::Arrival::begin(
+                ui,
+                Id::unique("page-arrival"),
+                &page_key,
+                app.motion.reduced(),
+            );
+            let opacity = ui.opacity();
+            // Never quite nothing: a control drawn at zero is a hidden one.
+            ui.set_opacity(opacity * arrival.shown().max(0.02));
             let mut area = egui::ScrollArea::vertical().auto_shrink([false, false]);
             if let Some((_, offset)) = app.restore_scroll.take().filter(|(at, _)| *at == page_key) {
                 area = area.vertical_scroll_offset(offset);
@@ -613,6 +623,8 @@ fn central(app: &mut App, ui: &mut egui::Ui) {
                     }
                 },
             );
+            arrival.end(ui);
+            ui.set_opacity(opacity);
             app.page_scroll = Some((page_key, scroll.state.clamped_offset().y));
             ui.ctx()
                 .data_mut(|data| data.insert_temp(scrolled_id, scroll.state.clamped_offset().y));

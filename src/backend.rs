@@ -763,6 +763,9 @@ pub enum Command {
         prefs: crate::soloist::quality::Prefs,
     },
     SoloistDevice(Option<crate::api::models::Device>),
+    /// Hide Soloist from the local network, or show it again. The system asks
+    /// for an administrator.
+    SoloistHide(bool),
     SoloistUpdate {
         generation: u64,
         update: crate::soloist::Update,
@@ -1058,6 +1061,11 @@ pub enum Event {
     #[cfg(target_os = "macos")]
     KeychainUnavailable,
     Soloist(crate::soloist::Update),
+    /// What came of [`Command::SoloistHide`].
+    SoloistHide {
+        hide: bool,
+        result: Result<crate::soloist::hidden::Network, crate::soloist::hidden::Refused>,
+    },
     AudioCacheCleared(Result<crate::storage::AudioCleared, crate::storage::ClearAudioError>),
     /// Saved lyrics were deleted: how many answers, or why not.
     LyricsCacheCleared(Result<usize, String>),
@@ -2415,6 +2423,16 @@ impl Worker {
                                 prefs,
                             }));
                     }
+                }
+                Command::SoloistHide(hide) => {
+                    let events = self.events.clone();
+                    let waker = self.waker.clone();
+                    let builds = crate::soloist::builds(&self.dirs);
+                    tokio::spawn(async move {
+                        let result = crate::soloist::hidden::set(&builds, hide).await;
+                        let _ = events.send(Event::SoloistHide { hide, result });
+                        waker.wake();
+                    });
                 }
                 Command::SoloistDevice(device) => {
                     if let Some(soloist) = &self.soloist {

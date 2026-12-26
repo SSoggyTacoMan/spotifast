@@ -220,11 +220,8 @@ fn quick_access(app: &mut App, ui: &mut egui::Ui) {
                     ui.allocate_exact_size(vec2(tile_width, TILE_HEIGHT), Sense::click());
                 if ui.is_rect_visible(rect) {
                     let hovered = ui.rect_contains_pointer(rect);
-                    let fill = if hovered {
-                        palette.surface_hover
-                    } else {
-                        palette.surface
-                    };
+                    let lit = crate::motion::fade(ui, response.id, hovered);
+                    let fill = crate::motion::mix(palette.surface, palette.surface_hover, lit);
                     ui.painter().rect_filled(rect, CornerRadius::same(6), fill);
                     let cover = Rect::from_min_size(rect.min, Vec2::splat(TILE_HEIGHT));
                     if *liked {
@@ -240,7 +237,11 @@ fn quick_access(app: &mut App, ui: &mut egui::Ui) {
                             Some(app.backend.art()),
                         );
                     }
-                    let play_room = if hovered && uri.is_some() { 52.0 } else { 12.0 };
+                    let play_room = if uri.is_some() {
+                        12.0 + 40.0 * lit
+                    } else {
+                        12.0
+                    };
                     let text_rect = Rect::from_min_max(
                         pos2(cover.right() + 12.0, rect.top()),
                         pos2(rect.right() - play_room, rect.bottom()),
@@ -254,7 +255,9 @@ fn quick_access(app: &mut App, ui: &mut egui::Ui) {
                         theme::bold(14.5),
                         palette.text,
                     );
-                    if hovered && let Some(uri) = uri {
+                    if lit > 0.0
+                        && let Some(uri) = uri
+                    {
                         let context_here =
                             app.playing_context_uri().as_deref() == Some(uri.as_str());
                         let playing_here = context_here && app.believed_playing();
@@ -266,6 +269,7 @@ fn quick_access(app: &mut App, ui: &mut egui::Ui) {
                             ui.new_child(egui::UiBuilder::new().max_rect(button).layout(
                                 egui::Layout::centered_and_justified(egui::Direction::LeftToRight),
                             ));
+                        child.multiply_opacity(lit);
                         if theme::circle_button(
                             &mut child,
                             if playing_here {

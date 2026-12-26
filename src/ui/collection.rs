@@ -1071,13 +1071,17 @@ impl fastframe_ui::TableStyle for SongTableStyle {
             return;
         }
         let palette = &self.palette;
+        let ctx = row.painter().ctx();
+        let lit = ctx.animate_bool_with_time(
+            egui::Id::unique("song-table-row").with(row.row),
+            row.state.hovered,
+            crate::motion::seconds(ctx, crate::motion::ANIMATION_TIME),
+        );
         let fill = if row.state.selected {
             // Neutral, so picking a song does not mark it as playing.
-            palette
-                .secondary
-                .gamma_multiply(if row.state.hovered { 0.30 } else { 0.20 })
-        } else if row.state.hovered {
-            widgets::row_hover_fill(palette)
+            palette.secondary.gamma_multiply(0.20 + 0.10 * lit)
+        } else if lit > 0.0 {
+            widgets::row_hover_fill(palette).gamma_multiply(lit)
         } else {
             return;
         };
@@ -1376,7 +1380,7 @@ impl SongRows<'_, '_> {
         // (SongTableStyle); a row reached with the keyboard keeps the hover
         // wash the song lists give it, which the table does not know of.
         if drawn.response.has_focus() && !track_row.picked && !ui.rect_contains_pointer(shifted) {
-            widgets::paint_row_fill(ui, &palette, shifted, false, true, true);
+            widgets::paint_row_fill(ui, &palette, shifted, false, 1.0);
         }
         ui.set_clip_rect(cell_clip);
         self.drawn.push(drawn);
@@ -6661,7 +6665,11 @@ mod tests {
         };
 
         draw(vec![]);
-        let tints = draw(vec![egui::Event::PointerMoved(egui::pos2(87.0, 28.0))]);
+        // The highlight fades in.
+        for _ in 0..20 {
+            draw(vec![egui::Event::PointerMoved(egui::pos2(87.0, 28.0))]);
+        }
+        let tints = draw(vec![]);
 
         assert!(
             tints.contains(&app.palette.accent_hover),

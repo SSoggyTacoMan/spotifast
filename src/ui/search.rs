@@ -332,11 +332,8 @@ fn top_result(
         ui.allocate_exact_size(vec2(ui.available_width(), 232.0), Sense::click());
     if ui.is_rect_visible(rect) {
         let hovered = ui.rect_contains_pointer(rect);
-        let fill = if hovered {
-            palette.surface_hover
-        } else {
-            palette.surface
-        };
+        let lit = crate::motion::fade(ui, response.id, hovered);
+        let fill = crate::motion::mix(palette.surface, palette.surface_hover, lit);
         ui.painter()
             .rect_filled(rect, CornerRadius::same(theme::RADIUS), fill);
         let image_rect =

@@ -3013,6 +3013,9 @@ pub struct CachedRootlist {
 pub struct SessionState {
     /// One-time player setup, including for installations upgraded from before Soloist.
     pub soloist_onboarding: SoloistOnboarding,
+    /// The offer to hide Soloist from the local network was shown once.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub soloist_hide_offered: bool,
     /// Separate Mac output fader. Absent in older sessions means unity gain.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub soloist_output_volume: Option<u8>,

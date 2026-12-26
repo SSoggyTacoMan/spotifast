@@ -818,11 +818,8 @@ fn show_icon_button(
         // Hidden, it would paint nothing anyway: skip loading its icon,
         // which every row would pay every frame.
         show(button.style(&Unpainted))
-    } else if frameless {
-        let style = fastframe_ui::button_styles::FramelessIcon { color, hover };
-        show(button.style(&style))
     } else {
-        let style = crate::look::PlayIconStyle {
+        let style = crate::look::IconStyle {
             icon,
             size,
             color,
@@ -976,10 +973,9 @@ fn paint_circle_button(
     response
         .widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, ui.is_enabled(), tooltip));
     if ui.is_rect_visible(rect) {
-        let hovered = response.hovered();
-        let grow = if hovered { 1.05 } else { 1.0 };
-        let radius = diameter / 2.0 * grow;
-        let fill = if hovered { fill_hover } else { fill };
+        let lit = crate::motion::fade(ui, response.id, response.hovered());
+        let radius = diameter / 2.0 * (1.0 + 0.05 * lit);
+        let fill = crate::motion::mix(fill, fill_hover, lit);
         ui.painter().circle_filled(rect.center(), radius, fill);
         let icon_size = diameter * 0.46;
         let offset = play_glyph_offset(icon, icon_size);

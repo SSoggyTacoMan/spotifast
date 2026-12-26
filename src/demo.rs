@@ -1976,6 +1976,11 @@ pub fn apply_flags(app: &mut App, page: Option<&str>, show: Option<&str>) {
                 app.show_update = true;
             }
             "personal-app" => app.dialog = Some(Dialog::PersonalAppIntro),
+            // The offer to hide Soloist, and its row in Settings.
+            "soloist-hide" => {
+                app.soloist_network = crate::soloist::hidden::Network::CanAsk;
+                app.dialog = Some(Dialog::HideSoloist);
+            }
             "slow-banner" => app.slow_banner = true,
             "audio-key-banner" => app.audio_key_banner = true,
             "many-devices" => {
@@ -17625,7 +17630,10 @@ mod tests {
                     (bounds.x0 + bounds.x1) as f32 / 2.0,
                     (bounds.y0 + bounds.y1) as f32 / 2.0,
                 );
-                frame(vec![egui::Event::PointerMoved(centre)]);
+                // The highlight fades in.
+                for _ in 0..20 {
+                    frame(vec![egui::Event::PointerMoved(centre)]);
+                }
                 let output = frame(vec![egui::Event::PointerMoved(centre)]);
                 // Icons are textured rects tinted by their fill.
                 let tints: Vec<_> = output
