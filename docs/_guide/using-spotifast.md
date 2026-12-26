@@ -167,6 +167,30 @@ songs after those already queued. See [The Queue's Rules](/queue/).
 The **Shuffle** button beside **Play** selects the playback order without
 starting the playlist. Select Shuffle first, then press **Play**.
 
+### Smart Shuffle {#smart-shuffle}
+
+The Shuffle button in the player bar and in the lyrics views has a third
+step: off, Shuffle, **Smart Shuffle**. Smart Shuffle keeps shuffling the
+playlist, album, artist or Liked Songs you are playing, and adds one suggestion
+after every second song. A sparkle on the button shows it is on, and a sparkle
+beside a song in the queue marks a suggestion before and while it plays.
+
+This is Spotifast's own version. Spotify's Smart Shuffle is made for Spotify's
+own apps and is not available to others, so the picks here are different ones.
+They come from the radio Spotify offers for the playlist, or for the playing
+song in Liked Songs. Spotifast leaves out songs you liked, hid or played
+lately, and songs in the part of the playlist it has loaded. Your saved
+playlist never changes.
+
+- Songs you queue yourself play first. No suggestion is added until they have.
+- On this computer you can remove a suggestion from the queue, and turning
+  Smart Shuffle off takes a waiting one back. Another device, Soloist included,
+  keeps the one already in its queue.
+- Suggestions need Spotifast's playback connection to Spotify. Without it the
+  button only turns Shuffle on and off. With Soloist, that is
+  **Settings → Spotify Soloist → Spotify access**.
+- `S`, the menus and media keys still turn Shuffle simply on or off.
+
 When you start a song from a sorted playlist or Liked Songs, it appears in
 the player bar straight away while playback connects. Sorting changes the
 order you hear without rearranging the playlist saved on Spotify.

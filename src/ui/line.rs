@@ -136,6 +136,11 @@ impl<'u> Line<'u> {
         self.allocate(Vec2::splat(size), Sense::hover()).0
     }
 
+    /// Room for a mark with a tooltip and a name.
+    pub(crate) fn icon(&mut self, size: f32) -> egui::Response {
+        self.allocate(Vec2::splat(size), Sense::hover()).1
+    }
+
     pub(crate) fn ui(&self) -> &Ui {
         self.ui
     }

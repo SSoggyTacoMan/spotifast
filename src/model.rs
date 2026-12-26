@@ -1223,6 +1223,8 @@ pub enum Action {
     VolumeBy(i8),
     ToggleMute,
     ToggleShuffle,
+    /// Off, shuffle, Smart Shuffle: the shuffle buttons that show which.
+    CycleShuffle,
     CycleRepeat,
     SetShuffle(bool),
     SetRepeat(crate::player::RepeatMode),
