@@ -11896,6 +11896,10 @@ mod tests {
         for width in [280.0, 360.0, 640.0] {
             let (ctx, mut app, _) =
                 lyrics_panel_app_sized(&format!("lyrics-card-fit-{width}"), width, size);
+            // Held, or a slow run of the tests sings past the line looked for.
+            if let Some(remote) = &mut app.remote {
+                remote.state.is_playing = false;
+            }
             app.motion.set(true);
             for expanded in [false, true] {
                 app.now_playing_lyrics_expanded = expanded;
@@ -12845,6 +12849,10 @@ mod tests {
     #[test]
     fn line_spacing_moves_the_lines_apart() {
         let (ctx, mut app, _) = lyrics_panel_app("lyrics-spacing");
+        // Held, or a slow run of the tests sings past the line looked for.
+        if let Some(remote) = &mut app.remote {
+            remote.state.is_playing = false;
+        }
         // At the demo's 900pt height the card under the cover and song is
         // shorter than the sung line's three wrapped rows plus the following
         // line, so the following line falls below the card body and is not
