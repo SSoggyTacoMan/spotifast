@@ -60,6 +60,8 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
                     });
                 }
                 Dialog::HideSoloist => hide_soloist(app, ui),
+                Dialog::TranslateLyrics(_) => translate_lyrics(app, ui),
+                Dialog::ShareLyrics(_) => super::share::dialog(app, ui),
                 Dialog::CreatePlaylist { .. } => create_playlist(app, ui),
                 Dialog::EditPlaylist { .. } => edit_playlist(app, ui),
                 Dialog::ConfirmDeletePlaylist { id, name, owned } => {
@@ -288,7 +290,169 @@ fn hide_soloist(app: &mut App, ui: &mut egui::Ui) {
     });
 }
 
-fn buttons(ui: &mut egui::Ui, add_buttons: impl FnOnce(&mut egui::Ui)) {
+/// Who translates lyrics, into what and with which key, and what they are
+/// sent. Nothing is sent before this is answered.
+fn translate_lyrics(app: &mut App, ui: &mut egui::Ui) {
+    use crate::lyrics::translate::{Failure, LANGUAGES, target, valid_key};
+    use crate::settings::LyricsTranslator;
+    let palette = app.palette;
+    let locale = app.locale;
+    let Some(Dialog::TranslateLyrics(setup)) = &mut app.dialog else {
+        return;
+    };
+    let paragraph = |ui: &mut egui::Ui, text: &str, color| {
+        ui.add(
+            egui::Label::new(
+                egui::RichText::new(text)
+                    .font(theme::regular(13.5))
+                    .color(color),
+            )
+            .wrap(),
+        );
+    };
+    let caption = |ui: &mut egui::Ui, text: &str| {
+        ui.add_space(12.0);
+        theme::text(ui, text, theme::medium(13.0), palette.secondary);
+        ui.add_space(2.0);
+    };
+    theme::text(
+        ui,
+        gettext(locale, "Translate lyrics"),
+        theme::bold(20.0),
+        palette.text,
+    );
+    ui.add_space(8.0);
+    // Translators: {service} is DeepL or Google Cloud Translation.
+    let sends = gettext(
+        locale,
+        "The words of each song you read are sent to {service} under your own key, and nothing about you or your account. Translations are kept on this computer.",
+    );
+    paragraph(
+        ui,
+        &sends.replace("{service}", setup.translator.name()),
+        palette.secondary,
+    );
+
+    caption(ui, &gettext(locale, "Translate with"));
+    ui.horizontal(|ui| {
+        ui.spacing_mut().item_spacing.x = 8.0;
+        for translator in LyricsTranslator::ALL {
+            let chosen = setup.translator == translator;
+            if theme::soft_button(ui, &palette, None, translator.name(), chosen).clicked()
+                && !chosen
+            {
+                setup.translator = translator;
+                setup.key.clear();
+                setup.failure = None;
+            }
+        }
+    });
+    caption(ui, &gettext(locale, "Translate into"));
+    egui::ComboBox::from_id_salt("translate-into")
+        .selected_text(target(&setup.to).name)
+        .width(220.0)
+        .height(280.0)
+        .show_ui(ui, |ui| {
+            for language in &LANGUAGES {
+                let chosen = setup.to == language.tag;
+                if ui.selectable_label(chosen, language.name).clicked() {
+                    setup.to = language.tag.to_owned();
+                }
+            }
+        });
+    caption(ui, &gettext(locale, "Your key"));
+    let hint = if setup.failure == Some(Failure::NoKey) {
+        gettext(locale, "Paste it here")
+    } else {
+        gettext(locale, "Leave empty to use the saved key")
+    };
+    let field = Frame::new()
+        .fill(palette.surface)
+        .corner_radius(CornerRadius::same(6))
+        .inner_margin(Margin::symmetric(12, 8))
+        .show(ui, |ui| {
+            super::widgets::text_edit(
+                ui,
+                locale,
+                egui::TextEdit::singleline(&mut setup.key)
+                    .id(egui::Id::unique("translation-key"))
+                    .password(true)
+                    .hint_text(egui::RichText::new(hint.as_ref()).color(palette.dim))
+                    .font(theme::regular(14.0))
+                    .frame(egui::Frame::NONE)
+                    .desired_width(f32::INFINITY),
+            )
+        })
+        .inner;
+    if field.changed() && setup.failure != Some(Failure::NoKey) {
+        setup.failure = None;
+    }
+    let typed = setup.key.trim();
+    let saved = typed.is_empty() && setup.failure != Some(Failure::NoKey);
+    let usable = saved || valid_key(typed);
+    let problem = match setup.failure {
+        _ if !usable && !typed.is_empty() => {
+            Some(gettext(locale, "That does not look like a key."))
+        }
+        Some(Failure::KeyRefused) => {
+            // Translators: {service} is DeepL or Google Cloud Translation.
+            Some(
+                gettext(locale, "{service} did not accept this key.")
+                    .replace("{service}", setup.translator.name())
+                    .into(),
+            )
+        }
+        Some(Failure::Language) => {
+            // Translators: {service} is DeepL or Google Cloud Translation.
+            Some(
+                gettext(locale, "{service} cannot translate into this language.")
+                    .replace("{service}", setup.translator.name())
+                    .into(),
+            )
+        }
+        _ => None,
+    };
+    ui.add_space(4.0);
+    if let Some(problem) = problem {
+        paragraph(ui, &problem, palette.danger);
+    } else {
+        let (label, url) = match setup.translator {
+            LyricsTranslator::DeepL => (
+                gettext(locale, "Get a free DeepL key"),
+                "https://www.deepl.com/pro-api",
+            ),
+            LyricsTranslator::Google => (
+                gettext(locale, "How to get a Google key"),
+                "https://cloud.google.com/translate/docs/setup",
+            ),
+        };
+        if theme::link(ui, label, theme::medium(13.0), palette.accent)
+            .on_hover_text(url)
+            .clicked()
+        {
+            app.actions.push(Action::OpenUrl(url.into()));
+        }
+    }
+    ui.add_space(18.0);
+    let submit = field.lost_focus() && ui.input(|input| input.key_pressed(egui::Key::Enter));
+    let mut answer = setup.clone();
+    answer.key = typed.to_owned();
+    buttons(ui, |ui| {
+        let translate = ui
+            .add_enabled_ui(usable, |ui| {
+                theme::pill_button(ui, &palette, &gettext(locale, "Translate"), true).clicked()
+            })
+            .inner;
+        if (translate || submit) && usable {
+            app.actions.push(Action::SetUpTranslation(answer));
+        }
+        if theme::pill_button(ui, &palette, &gettext(locale, "Cancel"), false).clicked() {
+            app.actions.push(Action::CloseDialog);
+        }
+    });
+}
+
+pub(super) fn buttons(ui: &mut egui::Ui, add_buttons: impl FnOnce(&mut egui::Ui)) {
     ui.allocate_ui_with_layout(
         egui::vec2(ui.available_width(), ui.spacing().interact_size.y),
         Layout::right_to_left(Align::Center),

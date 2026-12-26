@@ -1481,6 +1481,28 @@ fn panel_header(app: &mut App, ui: &mut egui::Ui, palette: &theme::Palette, card
                 fastframe_ui::Menu::new().show(&more, |menu| {
                     widgets::item_menu(menu, app, &item, context.as_ref(), None);
                     widgets::menu_separator(menu, palette);
+                    let worded = !speaking
+                        && matches!(&app.lyrics, crate::model::Loadable::Loaded(Some(lyrics))
+                            if !lyrics.instrumental);
+                    if worded {
+                        let on = app.settings.lyrics_translate;
+                        let label = if on {
+                            gettext(locale, "Show the original words only")
+                        } else {
+                            gettext(locale, "Translate lyrics")
+                        };
+                        if widgets::menu_item(menu, palette, Some(Icon::Languages), &label) {
+                            app.actions.push(Action::TranslateLyrics(!on));
+                        }
+                        if widgets::menu_item(
+                            menu,
+                            palette,
+                            Some(Icon::Image),
+                            &gettext(locale, "Share lyrics"),
+                        ) {
+                            app.actions.push(Action::ShareLyrics);
+                        }
+                    }
                     // Spicy's resync: drop this song's lyrics and cached
                     // answers and ask every source again.
                     if !speaking
@@ -2924,6 +2946,23 @@ fn view_controls(
             },
             Action::ToggleNativeFullscreen,
             native,
+        ));
+    }
+    // Beside the settings, where there are words to translate.
+    if let crate::model::Loadable::Loaded(Some(lyrics)) = &app.lyrics
+        && !lyrics.instrumental
+        && !app.dj().speaking
+    {
+        let on = app.settings.lyrics_translate;
+        buttons.push((
+            Icon::Languages,
+            if on {
+                gettext(locale, "Show the original words only")
+            } else {
+                gettext(locale, "Translate lyrics")
+            },
+            Action::TranslateLyrics(!on),
+            on,
         ));
     }
     let count = buttons.len() as f32 + if fullscreen { 2.0 } else { 3.0 };

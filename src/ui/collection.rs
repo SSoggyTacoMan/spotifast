@@ -2861,7 +2861,58 @@ pub fn top_songs(app: &mut App, ui: &mut egui::Ui) {
     );
 }
 
+/// The DJ's page, from a link or a shared card: what it is and the button
+/// that starts it, or why it cannot be started here.
+fn dj_page(app: &mut App, ui: &mut egui::Ui, id: &str) {
+    let palette = app.palette;
+    let locale = app.locale;
+    let uri = format!("spotify:playlist:{id}");
+    let playing = app.local_dj_plays(&uri);
+    let body = if !app.plays_dj() {
+        gettext(
+            locale,
+            "The DJ plays on this computer's built-in player only. Choose it in the devices list, or start the DJ in Spotify.",
+        )
+    } else if playing {
+        gettext(
+            locale,
+            "The DJ is playing. The DJ button in the player bar changes the set.",
+        )
+    } else {
+        gettext(
+            locale,
+            "Songs picked for you, with a voice between them. Each start is a fresh set.",
+        )
+    };
+    ui.add_space(72.0);
+    fastframe_ui::Empty::new()
+        .icon(Icon::AudioLines.image(palette.accent, 44.0))
+        .title("Spotify DJ")
+        .description(body.as_ref())
+        .show(ui, |ui| {
+            if !app.plays_dj() {
+                let label = gettext(locale, "Choose a device");
+                if theme::pill_button(ui, &palette, &label, false).clicked() {
+                    app.actions.push(Action::ToggleDevicesPopup);
+                }
+            } else if !playing
+                && theme::pill_button(ui, &palette, &gettext(locale, "Start the DJ"), true)
+                    .clicked()
+            {
+                app.actions.push(Action::PlayContext {
+                    uri: uri.clone(),
+                    offset_uri: None,
+                    offset_index: None,
+                });
+            }
+        });
+}
+
 pub fn playlist(app: &mut App, ui: &mut egui::Ui, id: &str) {
+    if crate::dj::is_dj_playlist(id) {
+        dj_page(app, ui, id);
+        return;
+    }
     if !app.playlist_pages.contains_key(id) {
         app.ensure_loaded(Page::Playlist(id.to_string()));
     }

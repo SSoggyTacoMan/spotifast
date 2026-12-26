@@ -24,6 +24,7 @@ mod netease;
 mod remote;
 pub mod sources;
 mod spicy;
+pub mod translate;
 mod ttml;
 mod unison;
 

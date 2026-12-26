@@ -105,6 +105,10 @@ Spotifast connects only to the services below.
   then the matched song id, go to
   [music.163.com](https://music.163.com). Nothing identifying you is
   included. Answers are cached for 30 days.
+- **DeepL or Google Cloud Translation.** Only after you turn on **Translate
+  lyrics** and give your own key. The words of each song whose lyrics you read
+  go to the one you chose, with the language to translate into and your key.
+  Translations are kept with the saved lyrics until you clear them.
 - **GitHub.** Once a day, Spotifast asks GitHub for the latest release. You
   can turn automatic checks off in Settings. Downloading an update, and the
   first opening of MilkDrop, also fetch files from GitHub. No Spotify data is

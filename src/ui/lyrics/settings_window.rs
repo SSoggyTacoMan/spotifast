@@ -500,6 +500,9 @@ fn page(app: &mut App, ui: &mut egui::Ui, palette: &theme::Palette, category: Ca
         .now_playing()
         .and_then(|now| app.lyrics_track_source(&now).map(str::to_owned));
     let mut song_source_choice = None;
+    let translate_to = crate::lyrics::translate::target(app.lyrics_translate_to());
+    let mut translate_choice = None;
+    let mut translate_setup = false;
     let reduced = app.motion.reduced();
     let lyrics_shown = song.is_some() && app.lyrics_uri == app.now_playing().map(|now| now.uri);
     // Clear forgets a saved answer, which `ReloadLyrics` only does once one
@@ -684,6 +687,59 @@ fn page(app: &mut App, ui: &mut egui::Ui, palette: &theme::Palette, category: Ca
                             .unwrap_or(0);
                         if let Some(i) = choice(ui, "lyrics-romanization", &labels, chosen) {
                             s.lyrics_romanization_display = RomanizationDisplay::ALL[i];
+                            changed = true;
+                        }
+                    },
+                );
+            });
+            let mut translate = s.lyrics_translate;
+            if toggle(
+                ui,
+                palette,
+                &gettext(locale, "Translate lyrics"),
+                &gettext(
+                    locale,
+                    "Translate each song as its lyrics load, with DeepL or Google and your own key.",
+                ),
+                &mut translate,
+            ) {
+                translate_choice = Some(translate);
+            }
+            row(
+                ui,
+                palette,
+                &gettext(locale, "Translation service"),
+                // Translators: {service} is DeepL or Google Cloud Translation and
+                // {language} a language's own name.
+                &gettext(locale, "{service}, into {language}.")
+                    .replace("{service}", s.lyrics_translator.name())
+                    .replace("{language}", translate_to.name),
+                |ui| {
+                    translate_setup |=
+                        theme::soft_button(ui, palette, None, &gettext(locale, "Change…"), false)
+                            .clicked();
+                },
+            );
+            ui.add_enabled_ui(s.lyrics_translate, |ui| {
+                row(
+                    ui,
+                    palette,
+                    &gettext(locale, "Translated lines"),
+                    &gettext(
+                        locale,
+                        "In place of the words, a translation is timed by the line, not by the word.",
+                    ),
+                    |ui| {
+                        let labels: Vec<String> = RomanizationDisplay::ALL
+                            .iter()
+                            .map(|choice| choice.label(locale).to_string())
+                            .collect();
+                        let chosen = RomanizationDisplay::ALL
+                            .iter()
+                            .position(|choice| *choice == s.lyrics_translation_display)
+                            .unwrap_or(0);
+                        if let Some(i) = choice(ui, "lyrics-translation", &labels, chosen) {
+                            s.lyrics_translation_display = RomanizationDisplay::ALL[i];
                             changed = true;
                         }
                     },
@@ -1440,6 +1496,12 @@ fn page(app: &mut App, ui: &mut egui::Ui, palette: &theme::Palette, category: Ca
         }
     }
     end_group(ui, palette);
+    if let Some(on) = translate_choice {
+        app.actions.push(Action::TranslateLyrics(on));
+    }
+    if translate_setup {
+        app.actions.push(Action::OpenTranslationSetup);
+    }
     changed
 }
 

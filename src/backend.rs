@@ -49,6 +49,20 @@ const RADIO_TIMEOUT: Duration = Duration::from_secs(20);
 /// they play for, found exactly as the player finds them, so the songs a
 /// playlist lists that will play are the ones shown as playable, and each
 /// one's file can be read for its cover and lyrics.
+/// Writes `image`, which has no see-through pixels, as a PNG at `path`.
+fn write_png(path: &std::path::Path, image: &egui::ColorImage) -> Result<(), String> {
+    let rgb: Vec<u8> = image
+        .pixels()
+        .iter()
+        .flat_map(|pixel| [pixel.r(), pixel.g(), pixel.b()])
+        .collect();
+    let [width, height] = image.resolution().map(|side| side as u32);
+    image::RgbImage::from_raw(width, height, rgb)
+        .ok_or("the picture is incomplete")?
+        .save_with_format(path, image::ImageFormat::Png)
+        .map_err(|error| error.to_string())
+}
+
 fn local_file_uris(
     folder: &std::path::Path,
 ) -> std::collections::HashMap<String, std::path::PathBuf> {
@@ -822,6 +836,22 @@ pub enum Command {
     ClearAudioCache,
     /// Delete every saved lyrics answer, so each song asks its sources again.
     ClearLyricsCache,
+    /// Translate a song's lines. `key` is one just typed, to keep; without
+    /// it the saved one is used.
+    TranslateLyrics {
+        ask: u64,
+        lines: Vec<String>,
+        translator: crate::settings::LyricsTranslator,
+        to: String,
+        key: Option<String>,
+    },
+    /// Read a cover on this computer for the share card.
+    ShareCover(String),
+    SaveShareCard {
+        image: Arc<egui::ColorImage>,
+        selected:
+            std::pin::Pin<Box<dyn std::future::Future<Output = Option<rfd::FileHandle>> + Send>>,
+    },
     /// The disk worker finished clearing cached audio.
     AudioCacheClearFinished(Result<crate::storage::AudioCleared, crate::storage::ClearAudioError>),
     /// Rebuild the HTTP client. Restart local playback only when its HTTP
@@ -1069,6 +1099,15 @@ pub enum Event {
     AudioCacheCleared(Result<crate::storage::AudioCleared, crate::storage::ClearAudioError>),
     /// Saved lyrics were deleted: how many answers, or why not.
     LyricsCacheCleared(Result<usize, String>),
+    LyricsTranslated {
+        ask: u64,
+        result: Result<crate::lyrics::translate::Translations, crate::lyrics::translate::Failure>,
+    },
+    ShareCover {
+        url: String,
+        picture: Arc<egui::ColorImage>,
+    },
+    ShareCardSaved(Result<(), String>),
     /// The folder picked in the local files dialog; `None` when cancelled.
     LocalFilesFolderChosen(Option<std::path::PathBuf>),
     /// The songs in `folder`, by the `spotify:local:` URIs they play for.
@@ -1519,6 +1558,21 @@ impl Backend {
         self.send(Command::ChoosePlaylistCover {
             id,
             request,
+            selected: Box::pin(selected),
+        });
+    }
+
+    /// Asks where to keep a share card, on the UI thread like the cover's.
+    pub fn save_share_card(&self, name: &str, image: Arc<egui::ColorImage>) {
+        if self.offline {
+            return;
+        }
+        let selected = rfd::AsyncFileDialog::new()
+            .set_file_name(name)
+            .add_filter("PNG image", &["png"])
+            .save_file();
+        self.send(Command::SaveShareCard {
+            image,
             selected: Box::pin(selected),
         });
     }
@@ -1998,6 +2052,7 @@ struct Worker {
     /// The Soloist key entered this session, kept for later starts in case
     /// the credential store could not save it (#1473). Signing out drops it.
     soloist_session_key: Option<String>,
+    translation_keys: Arc<tokio::sync::Mutex<Option<crate::lyrics::translate::Keys>>>,
     dirs: AppDirs,
     credentials: CredentialStore,
     web_tokens: [Option<Arc<WebTokens>>; 2],
@@ -2138,6 +2193,7 @@ impl Worker {
             soloist: None,
             soloist_generation: 0,
             soloist_session_key: None,
+            translation_keys: Arc::default(),
             #[cfg(not(test))]
             credentials: CredentialStore::new(dirs.clone()),
             #[cfg(test)]
@@ -2626,6 +2682,38 @@ impl Worker {
                 }
                 Command::ClearAudioCache => self.start_audio_cache_clear(),
                 Command::ClearLyricsCache => self.clear_lyrics_cache(),
+                Command::TranslateLyrics {
+                    ask,
+                    lines,
+                    translator,
+                    to,
+                    key,
+                } => self.translate_lyrics(ask, lines, translator, to, key),
+                Command::ShareCover(url) => {
+                    let events = self.events.clone();
+                    let waker = self.waker.clone();
+                    let art = self.art.clone();
+                    tokio::task::spawn_blocking(move || {
+                        if let Some(picture) = art.picture(&url).map(Arc::new) {
+                            let _ = events.send(Event::ShareCover { url, picture });
+                            waker.wake();
+                        }
+                    });
+                }
+                Command::SaveShareCard { image, selected } => {
+                    let events = self.events.clone();
+                    let waker = self.waker.clone();
+                    tokio::spawn(async move {
+                        let Some(file) = selected.await else {
+                            return;
+                        };
+                        let path = file.path().to_path_buf();
+                        let saved = tokio::task::spawn_blocking(move || write_png(&path, &image));
+                        let result = saved.await.unwrap_or_else(|error| Err(error.to_string()));
+                        let _ = events.send(Event::ShareCardSaved(result));
+                        waker.wake();
+                    });
+                }
                 Command::AudioCacheClearFinished(result) => {
                     self.audio_cache_clearing = false;
                     self.emit(Event::AudioCacheCleared(result));
@@ -3239,7 +3327,10 @@ impl Worker {
         lease: CredentialLease,
         result: Result<crate::credentials::Loaded, crate::credentials::Error>,
     ) {
-        if matches!(slot, CredentialSlot::Proxy | CredentialSlot::Soloist) {
+        if matches!(
+            slot,
+            CredentialSlot::Proxy | CredentialSlot::Soloist | CredentialSlot::Translation
+        ) {
             return;
         }
         if !lease.current() {
@@ -3296,7 +3387,9 @@ impl Worker {
                     }
                 }
             }
-            None | Some(StoredGrant::Proxy(_) | StoredGrant::Soloist(_)) => {}
+            None
+            | Some(StoredGrant::Proxy(_) | StoredGrant::Soloist(_) | StoredGrant::Translation(_)) =>
+                {}
         }
         if slot == CredentialSlot::Playback {
             self.start_prerelease();
@@ -5061,6 +5154,54 @@ impl Worker {
             result,
         });
         self.start_album_type_lookup();
+    }
+
+    /// Translates off this loop, one song at a time per key. The keys are
+    /// read from the credential store once, and a typed one works for this
+    /// run even if the store will not keep it.
+    fn translate_lyrics(
+        &self,
+        ask: u64,
+        lines: Vec<String>,
+        translator: crate::settings::LyricsTranslator,
+        to: String,
+        key: Option<String>,
+    ) {
+        use crate::lyrics::translate;
+        let events = self.events.clone();
+        let waker = self.waker.clone();
+        let http = self.http.client();
+        let cache = self.dirs.lyrics_cache_dir();
+        let lease = self.credentials.lease(CredentialSlot::Translation);
+        let keys = Arc::clone(&self.translation_keys);
+        tokio::spawn(async move {
+            let key = {
+                let mut keys = keys.lock().await;
+                if keys.is_none() {
+                    let loaded = lease.load().await.ok().and_then(|loaded| loaded.grant);
+                    *keys = Some(match loaded {
+                        Some(StoredGrant::Translation(keys)) => keys,
+                        _ => translate::Keys::default(),
+                    });
+                }
+                let keys = keys.get_or_insert_default();
+                if let Some(key) = key {
+                    keys.set(translator, key);
+                    let grant = StoredGrant::Translation(keys.clone());
+                    if let Err(error) = lease.save(grant).await {
+                        log::warn!("the translation key could not be saved: {error:?}");
+                    }
+                }
+                keys.get(translator).to_owned()
+            };
+            let to = translate::target(&to);
+            let result = match &http {
+                Ok(http) => translate::translate(http, &cache, translator, &key, &lines, to).await,
+                Err(_) => Err(translate::Failure::Unavailable),
+            };
+            let _ = events.send(Event::LyricsTranslated { ask, result });
+            waker.wake();
+        });
     }
 
     /// Deletes the saved lyrics on the disk worker.

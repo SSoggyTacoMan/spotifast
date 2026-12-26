@@ -1091,8 +1091,31 @@ pub struct DragEntry {
     pub image: Option<String>,
 }
 
+/// What the translation dialog asks. No Debug of the key: it is a secret.
+#[derive(Clone, Default)]
+pub struct TranslationSetup {
+    pub translator: crate::settings::LyricsTranslator,
+    /// A tag of [`crate::lyrics::translate::LANGUAGES`].
+    pub to: String,
+    /// Empty keeps the one saved.
+    pub key: String,
+    /// Why the dialog came back.
+    pub failure: Option<crate::lyrics::translate::Failure>,
+}
+
+impl std::fmt::Debug for TranslationSetup {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("TranslationSetup")
+            .field("translator", &self.translator)
+            .field("to", &self.to)
+            .finish_non_exhaustive()
+    }
+}
+
 #[derive(Clone, Debug)]
 pub enum Dialog {
+    TranslateLyrics(TranslationSetup),
+    ShareLyrics(crate::ui::share::Card),
     /// Hiding Soloist from the local network, before the system asks for an
     /// administrator.
     HideSoloist,
@@ -1458,6 +1481,15 @@ pub enum Action {
     /// Drop the playing song's lyrics and what is cached for it, and ask
     /// every source again.
     ReloadLyrics,
+    /// Translate lyrics as they load, or show them as they are.
+    TranslateLyrics(bool),
+    /// Choose who translates, into what, and give the key.
+    OpenTranslationSetup,
+    SetUpTranslation(TranslationSetup),
+    /// Open the share card on the playing song's lyrics.
+    ShareLyrics,
+    SaveShareCard(std::sync::Arc<egui::ColorImage>),
+    CopyShareCard(std::sync::Arc<egui::ColorImage>),
     /// Drop the playing song's lyrics from memory only, so they load again,
     /// from the disk cache when it has them.
     ResetLyrics,

@@ -505,6 +505,31 @@ struct Immersive {
 /// How many recent cache reads the load stats line takes the fastest of.
 const CACHE_READS_KEPT: usize = 20;
 
+/// The playing song's lyrics in another language.
+struct LyricsTranslation {
+    by: crate::settings::LyricsTranslator,
+    to: String,
+    /// The lyrics as their source gave them.
+    original: std::sync::Arc<crate::lyrics::Lyrics>,
+    /// The ones shown in their place, once translated.
+    shown: Option<std::sync::Arc<crate::lyrics::Lyrics>>,
+    found: Option<crate::lyrics::translate::Translations>,
+    /// `shown` has the translation in place of the words.
+    replaces: bool,
+}
+
+impl LyricsTranslation {
+    /// Whether `lyrics` are still the ones this translates.
+    fn is_of(&self, lyrics: &Loadable<Option<std::sync::Arc<crate::lyrics::Lyrics>>>) -> bool {
+        let Loadable::Loaded(Some(lyrics)) = lyrics else {
+            return false;
+        };
+        std::iter::once(&self.original)
+            .chain(&self.shown)
+            .any(|own| std::sync::Arc::ptr_eq(own, lyrics))
+    }
+}
+
 /// How the loaded lyrics arrived. Tied to the very answer, so any other
 /// lyrics put in its place show no line.
 struct LyricsLoaded {
@@ -665,8 +690,14 @@ pub struct App {
     pub soloist_onboarding: crate::settings::SoloistOnboarding,
     /// Who on the local network can see this computer's Soloist.
     pub soloist_network: crate::soloist::hidden::Network,
+    lyrics_translation: Option<LyricsTranslation>,
+    lyrics_translation_ask: u64,
+    /// The listener just turned translating on and hears what comes of it.
+    lyrics_translation_told: bool,
     /// The system is asking for an administrator.
     pub soloist_hiding: bool,
+    /// A translation key just typed, for the next request to keep.
+    lyrics_new_key: Option<String>,
     soloist_hide_offered: bool,
     pub soloist_key: String,
     pub soloist_device_id: Option<String>,
@@ -1759,7 +1790,11 @@ impl App {
             soloist_prefs_changed: None,
             soloist_onboarding,
             soloist_network: Default::default(),
+            lyrics_translation: None,
+            lyrics_translation_ask: 0,
+            lyrics_translation_told: false,
             soloist_hiding: false,
+            lyrics_new_key: None,
             soloist_hide_offered: session.soloist_hide_offered,
             soloist_key: String::new(),
             soloist_device_id: None,
@@ -3964,6 +3999,21 @@ impl App {
                 }
                 Event::Soloist(update) => self.on_soloist(update),
                 Event::SoloistHide { hide, result } => self.on_soloist_hidden(hide, result),
+                Event::LyricsTranslated { ask, result } => self.on_lyrics_translated(ask, result),
+                Event::ShareCover { url, picture } => {
+                    if let Some(Dialog::ShareLyrics(card)) = &mut self.dialog
+                        && card.cover_url.as_deref() == Some(url.as_str())
+                    {
+                        card.cover = Some(picture);
+                    }
+                }
+                Event::ShareCardSaved(Ok(())) => {
+                    self.toast(gettext(self.locale, "The image was saved."));
+                }
+                Event::ShareCardSaved(Err(error)) => {
+                    log::warn!("saving a share card failed: {error}");
+                    self.toast_error(gettext(self.locale, "The image could not be saved."));
+                }
                 #[cfg(target_os = "macos")]
                 Event::KeychainUnavailable => self.keychain_unavailable = true,
                 Event::Auth(status) => self.handle_auth(status),
@@ -5801,6 +5851,180 @@ impl App {
         }
     }
 
+    /// The tag of the language lyrics are translated into.
+    pub fn lyrics_translate_to(&self) -> &str {
+        self.settings
+            .lyrics_translate_to
+            .as_deref()
+            .unwrap_or_else(|| self.locale.tag())
+    }
+
+    fn open_translation_setup(&mut self, failure: Option<crate::lyrics::translate::Failure>) {
+        self.dialog = Some(Dialog::TranslateLyrics(crate::model::TranslationSetup {
+            translator: self.settings.lyrics_translator,
+            to: self.lyrics_translate_to().to_owned(),
+            key: String::new(),
+            failure,
+        }));
+    }
+
+    /// Swaps the shown lyrics for the same song's in another form, keeping
+    /// how they loaded.
+    fn swap_lyrics(&mut self, lyrics: std::sync::Arc<crate::lyrics::Lyrics>) {
+        if let Loadable::Loaded(Some(old)) = &self.lyrics
+            && let Some(load) = &mut self.lyrics_load
+            && std::sync::Arc::ptr_eq(old, &load.lyrics)
+        {
+            load.lyrics = std::sync::Arc::clone(&lyrics);
+        }
+        self.lyrics = Loadable::Loaded(Some(lyrics));
+    }
+
+    /// Puts the song's own words back.
+    fn forget_translation(&mut self) {
+        if let Some(translation) = self.lyrics_translation.take()
+            && translation.is_of(&self.lyrics)
+        {
+            self.swap_lyrics(translation.original);
+        }
+    }
+
+    /// Makes the shown lyrics what the settings ask for: asks for a song's
+    /// translation once, puts it in when it is here, and takes it out when
+    /// translating is turned off. Costs nothing when all is as it should be.
+    fn sync_lyrics_translation(&mut self) {
+        if self
+            .lyrics_translation
+            .as_ref()
+            .is_some_and(|translation| !translation.is_of(&self.lyrics))
+        {
+            // Another song's, or the same song asked for again.
+            self.lyrics_translation = None;
+        }
+        if !self.settings.lyrics_translate {
+            self.forget_translation();
+            return;
+        }
+        let by = self.settings.lyrics_translator;
+        let to = self.lyrics_translate_to().to_owned();
+        if self
+            .lyrics_translation
+            .as_ref()
+            .is_some_and(|translation| translation.by != by || translation.to != to)
+        {
+            self.forget_translation();
+        }
+        if self.lyrics_translation.is_none() {
+            let Loadable::Loaded(Some(lyrics)) = &self.lyrics else {
+                return;
+            };
+            if lyrics.instrumental || !self.lyrics_on_screen() {
+                return;
+            }
+            let original = std::sync::Arc::clone(lyrics);
+            let lines = crate::lyrics::translate::lines(&original);
+            self.lyrics_translation_ask += 1;
+            self.lyrics_translation = Some(LyricsTranslation {
+                by,
+                to: to.clone(),
+                original,
+                shown: None,
+                found: None,
+                replaces: false,
+            });
+            self.backend.send(Command::TranslateLyrics {
+                ask: self.lyrics_translation_ask,
+                lines,
+                translator: by,
+                to,
+                key: self.lyrics_new_key.take(),
+            });
+        }
+        let replaces = self.settings.lyrics_translation_display
+            == crate::settings::RomanizationDisplay::Replace;
+        if let Some(translation) = &mut self.lyrics_translation
+            && let Some(found) = &translation.found
+            && (translation.shown.is_none() || translation.replaces != replaces)
+        {
+            let shown = crate::lyrics::translate::apply(&translation.original, found, replaces);
+            let shown = std::sync::Arc::new(shown);
+            translation.shown = Some(std::sync::Arc::clone(&shown));
+            translation.replaces = replaces;
+            self.swap_lyrics(shown);
+        }
+    }
+
+    fn on_lyrics_translated(
+        &mut self,
+        ask: u64,
+        result: Result<crate::lyrics::translate::Translations, crate::lyrics::translate::Failure>,
+    ) {
+        use crate::lyrics::translate::{Failure, target};
+        if ask != self.lyrics_translation_ask || self.lyrics_translation.is_none() {
+            return;
+        }
+        let told = std::mem::take(&mut self.lyrics_translation_told);
+        match result {
+            Ok(found) => {
+                if told && found.is_empty() {
+                    let name = target(self.lyrics_translate_to()).name;
+                    // Translators: {language} is a language's own name.
+                    let message = gettext(self.locale, "These lyrics are already in {language}.")
+                        .replace("{language}", name);
+                    self.toast(message);
+                }
+                if let Some(translation) = &mut self.lyrics_translation {
+                    translation.found = Some(found);
+                }
+                self.sync_lyrics_translation();
+            }
+            // Nothing can be translated until these are put right.
+            Err(failure @ (Failure::NoKey | Failure::KeyRefused | Failure::Language)) => {
+                self.settings.lyrics_translate = false;
+                self.mark_settings_dirty();
+                self.forget_translation();
+                if told || failure != Failure::NoKey {
+                    self.open_translation_setup(Some(failure));
+                }
+            }
+            Err(Failure::Quota) => self.toast_error(gettext(
+                self.locale,
+                "Your translation allowance is used up for now.",
+            )),
+            Err(Failure::Unavailable) => self.toast_error(gettext(
+                self.locale,
+                "These lyrics could not be translated. The next song will be tried again.",
+            )),
+        }
+    }
+
+    fn open_share_card(&mut self, ctx: &egui::Context) {
+        let (Loadable::Loaded(Some(lyrics)), Some(now)) = (&self.lyrics, self.now_playing()) else {
+            return;
+        };
+        let at = lyrics.active_line(now.position_ms);
+        let artist = now
+            .artists
+            .iter()
+            .map(|artist| artist.name.as_str())
+            .collect::<Vec<_>>()
+            .join(", ");
+        let mut card =
+            crate::ui::share::Card::new(now.title, artist, std::sync::Arc::clone(lyrics), at);
+        card.colours = self
+            .now_playing_art_colours()
+            .map(<[_]>::to_vec)
+            .unwrap_or_default();
+        card.cover_url = self
+            .now_playing_art_url()
+            .map(|url| url.as_str().to_owned());
+        if let Some(url) = &card.cover_url {
+            self.backend.send(Command::ShareCover(url.clone()));
+        }
+        crate::ui::share::begin(ctx);
+        self.dialog = Some(Dialog::ShareLyrics(card));
+    }
+
     fn cancel_lyrics_lookup(&mut self) {
         if let Some(handle) = self.lyrics_lookup.take() {
             handle.abort();
@@ -6258,6 +6482,7 @@ impl App {
         }
         self.sync_skin(ctx);
         self.retry_lyrics_when_due(Instant::now());
+        self.sync_lyrics_translation();
         if let Some(at) = self.lyrics_retry_at {
             ctx.request_repaint_after(at.saturating_duration_since(Instant::now()));
         }
@@ -8134,6 +8359,8 @@ impl App {
                     self.load_more(Page::Episodes);
                 }
             }
+            // The DJ's playlist lists nothing: its page starts the DJ.
+            Page::Playlist(id) if crate::dj::is_dj_playlist(&id) => {}
             Page::Playlist(id) => {
                 let needs_generation = self
                     .playlist_pages
@@ -16355,6 +16582,39 @@ impl App {
                     key: (!key.trim().is_empty()).then_some(key),
                     prefs: self.soloist_prefs(),
                 });
+            }
+            Action::TranslateLyrics(on) => {
+                self.settings.lyrics_translate = on;
+                self.lyrics_translation_told = on;
+                // A translation shows where the others do.
+                self.settings.lyrics_show_translations |= on;
+                self.mark_settings_dirty();
+                self.sync_lyrics_translation();
+            }
+            Action::OpenTranslationSetup => self.open_translation_setup(None),
+            Action::SetUpTranslation(setup) => {
+                self.dialog = None;
+                self.settings.lyrics_translator = setup.translator;
+                self.settings.lyrics_translate_to =
+                    (setup.to != self.locale.tag()).then_some(setup.to);
+                self.lyrics_new_key = Some(setup.key).filter(|key| !key.is_empty());
+                self.forget_translation();
+                self.apply(Action::TranslateLyrics(true), ctx);
+            }
+            Action::ShareLyrics => self.open_share_card(ctx),
+            Action::SaveShareCard(image) => {
+                let name = match &self.dialog {
+                    Some(Dialog::ShareLyrics(card)) => {
+                        format!("{} - {}.png", card.artist, card.title)
+                    }
+                    _ => "lyrics.png".to_owned(),
+                };
+                let name = name.replace(['/', '\\', ':', '*', '?', '"', '<', '>', '|'], "_");
+                self.backend.save_share_card(&name, image);
+            }
+            Action::CopyShareCard(image) => {
+                ctx.copy_image(std::sync::Arc::unwrap_or_clone(image));
+                self.toast(gettext(self.locale, "Image copied."));
             }
             Action::AskHideSoloist => self.dialog = Some(Dialog::HideSoloist),
             Action::HideSoloist(hide) => {
@@ -42375,6 +42635,63 @@ mod tests {
         app.settings.lyrics_line_in_player_bar = false;
         app.apply(Action::SettingsChanged, &egui::Context::default());
         assert!(matches!(app.lyrics, Loadable::NotLoaded));
+    }
+
+    /// Translating swaps a song's words for the same words with their
+    /// translation, asks once a song, and gives the original back.
+    #[test]
+    fn a_translation_comes_and_goes_with_its_setting() {
+        use crate::lyrics::translate::{Failure, Translations};
+        use crate::settings::RomanizationDisplay;
+        let ctx = egui::Context::default();
+        let mut app = headless_app();
+        app.show_lyrics_panel = true;
+        let original = std::sync::Arc::new(crate::lyrics::Lyrics {
+            lines: vec![crate::lyrics::Line::new(Some(1000), "Hola")],
+            synced: true,
+            ..Default::default()
+        });
+        app.lyrics = Loadable::Loaded(Some(original.clone()));
+        app.note_lyrics_load(crate::lyrics::LyricsLoad::default());
+        fn shown(app: &App) -> std::sync::Arc<crate::lyrics::Lyrics> {
+            app.lyrics.get().cloned().flatten().expect("lyrics")
+        }
+
+        app.apply(Action::TranslateLyrics(true), &ctx);
+        let ask = app.lyrics_translation_ask;
+        app.sync_lyrics_translation();
+        assert_eq!(app.lyrics_translation_ask, ask, "asked once");
+        assert!(std::sync::Arc::ptr_eq(&shown(&app), &original));
+        let found = Translations::from([("Hola".to_owned(), "Hello".to_owned())]);
+        app.on_lyrics_translated(ask + 7, Ok(Translations::new()));
+        app.on_lyrics_translated(ask, Ok(found.clone()));
+        assert_eq!(shown(&app).lines[0].translated.as_deref(), Some("Hello"));
+        assert!(
+            app.lyrics_load_of(&shown(&app)).is_some(),
+            "they are still the lyrics that loaded"
+        );
+        app.settings.lyrics_translation_display = RomanizationDisplay::Replace;
+        app.sync_lyrics_translation();
+        assert_eq!(shown(&app).lines[0].text, "Hello");
+        assert_eq!(app.lyrics_translation_ask, ask, "nothing is asked again");
+        app.apply(Action::TranslateLyrics(false), &ctx);
+        assert!(std::sync::Arc::ptr_eq(&shown(&app), &original));
+
+        // Without a key nothing was sent, and the dialog asks for one.
+        app.apply(Action::TranslateLyrics(true), &ctx);
+        app.on_lyrics_translated(app.lyrics_translation_ask, Err(Failure::NoKey));
+        assert!(!app.settings.lyrics_translate);
+        assert!(matches!(
+            &app.dialog,
+            Some(Dialog::TranslateLyrics(setup)) if setup.failure == Some(Failure::NoKey)
+        ));
+        // The next song's words are its own.
+        app.settings.lyrics_translate = true;
+        app.sync_lyrics_translation();
+        let next = std::sync::Arc::new(crate::lyrics::Lyrics::default());
+        app.lyrics = Loadable::Loaded(Some(next.clone()));
+        app.on_lyrics_translated(app.lyrics_translation_ask, Ok(found));
+        assert!(std::sync::Arc::ptr_eq(&shown(&app), &next));
     }
 
     /// The offer to hide Soloist comes once, when it is set up on a computer
