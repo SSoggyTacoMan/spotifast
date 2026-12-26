@@ -1513,6 +1513,16 @@ pub fn apply_flags(app: &mut App, page: Option<&str>, show: Option<&str>) {
                 app.library.filter = "No matching playlist".into();
             }
             "queue" => app.show_queue_panel = true,
+            // Spotify DJ on another device, speaking before its first song.
+            "dj-remote-speaking" => {
+                if let Some(remote) = &mut app.remote {
+                    remote.state.item = None;
+                    remote.state.context = Some(crate::api::models::Context {
+                        uri: crate::dj::DJ_CONTEXT_URI.into(),
+                        ..Default::default()
+                    });
+                }
+            }
             // Spotify DJ on this computer: the DJ button in shuffle's place,
             // and in the queue with its next set; `dj-local-speaking` while a
             // line plays.

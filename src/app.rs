@@ -9236,7 +9236,8 @@ impl App {
                 .flat_map(|queue| queue.queue.iter().map(|item| item.uri().to_string())),
         );
         for uri in rows {
-            if seen.insert(uri.clone()) {
+            // The card shown while a DJ elsewhere speaks is not a song.
+            if !crate::dj::is_dj_context_uri(&uri) && seen.insert(uri.clone()) {
                 uris.push(uri);
             }
         }
@@ -9251,8 +9252,15 @@ impl App {
             return name;
         }
         let today = jiff::Zoned::now().strftime("%Y-%m-%d").to_string();
-        // Translators: Keep {date} unchanged. It is a date in YYYY-MM-DD form.
-        gettext(self.locale, "Queue {date}").replace("{date}", &today)
+        let name = if self.dj().session {
+            // Translators: The name of a playlist saved from Spotify's DJ.
+            // Keep {date} unchanged. It is a date in YYYY-MM-DD form.
+            gettext(self.locale, "DJ {date}")
+        } else {
+            // Translators: Keep {date} unchanged. It is a date in YYYY-MM-DD form.
+            gettext(self.locale, "Queue {date}")
+        };
+        name.replace("{date}", &today)
     }
 
     /// Saves the queue as a new playlist.
@@ -18796,6 +18804,13 @@ mod tests {
         app.remote.as_mut().expect("a snapshot").state.is_playing = false;
         assert_eq!(app.dj_speech_status().as_deref(), Some("DJ paused"));
         app.remote.as_mut().expect("a snapshot").state.is_playing = true;
+        // and saving the queue takes its songs, not the card, as the DJ's
+        app.queue = loaded_queue(DJ_CONTEXT_URI, &["spotify:track:a", "spotify:track:b"]);
+        assert_eq!(
+            app.queue_playlist_uris(),
+            ["spotify:track:a", "spotify:track:b"]
+        );
+        assert!(app.queue_playlist_name().starts_with("DJ 2"));
         // and the queue says it plays from the DJ, linking to no empty page
         let from = app.playing_from().expect("the DJ context");
         assert_eq!((from.name.as_str(), from.page), ("DJ", None));
