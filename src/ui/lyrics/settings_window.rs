@@ -1009,6 +1009,16 @@ fn page(app: &mut App, ui: &mut egui::Ui, palette: &theme::Palette, category: Ca
                 ),
                 &mut s.lyrics_seek_fade_compensation,
             );
+            changed |= toggle(
+                ui,
+                palette,
+                &gettext(locale, "Timing keys"),
+                &gettext(
+                    locale,
+                    "Shift+[ shows the playing song's words later and Shift+] earlier, while lyrics are on screen.",
+                ),
+                &mut s.lyrics_timing_keys,
+            );
             subheading(ui, palette, &gettext(locale, "Scrolling"));
             changed |= toggle(
                 ui,
@@ -1094,6 +1104,16 @@ fn page(app: &mut App, ui: &mut egui::Ui, palette: &theme::Palette, category: Ca
                         changed = true;
                     }
                 },
+            );
+            changed |= toggle(
+                ui,
+                palette,
+                &gettext(locale, "Lyric line in the player bar"),
+                &gettext(
+                    locale,
+                    "Show the line being sung under the song. Looks up lyrics for every song you play.",
+                ),
+                &mut s.lyrics_line_in_player_bar,
             );
             subheading(ui, palette, &gettext(locale, "Now Playing panel"));
             row(
@@ -1543,10 +1563,10 @@ fn source_sync_types(
 
 /// How far one press of the song offset's − or + moves it. BitChord's
 /// `LyricsOffsetSheet.kt` uses the same step.
-const TRACK_OFFSET_STEP_MS: i32 = 100;
+pub(super) const TRACK_OFFSET_STEP_MS: i32 = 100;
 
 /// A song offset as seconds with its sign, "+0.3 s", or "0.0 s" for none.
-fn offset_label(ms: i32) -> String {
+pub(super) fn offset_label(ms: i32) -> String {
     let seconds = f64::from(ms) / 1000.0;
     match ms {
         0 => "0.0 s".into(),

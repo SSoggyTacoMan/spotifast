@@ -694,34 +694,52 @@ pub fn as_link(ui: &Ui, response: egui::Response, text: &str, color: Color32) ->
     response.on_hover_cursor(egui::CursorIcon::PointingHand)
 }
 
-/// One pass of a [`marquee_line`]'s scroll, in seconds. Each pass holds
-/// still for its first and last tenth, slides linearly in between, and
-/// every other pass runs backwards, as Spicy Lyrics' header marquee does.
-const MARQUEE_PASS_S: f64 = 25.0;
+/// How a [`marquee_line`] moves, Spicy Lyrics' `TextScroller`: it holds at
+/// the start, slides to its end at a reading pace, holds, and slides back.
+const MARQUEE_START_HOLD_S: f32 = 3.0;
+const MARQUEE_END_HOLD_S: f32 = 2.0;
+/// The pace, in ems of the text's own size a second.
+const MARQUEE_EMS_PER_S: f32 = 2.0;
+/// How long a slide takes to gather speed, and to lose it again.
+const MARQUEE_RAMP_S: f32 = 0.6;
+/// The shortest slide, so a few points of overflow glide.
+const MARQUEE_SLIDE_S: f32 = 1.2;
 
-/// How far through its pass a scrolling line is at `time`, 0..1.
-pub fn marquee_phase(time: f64) -> f32 {
-    let t = time.max(0.0);
-    let pass = (t / MARQUEE_PASS_S).floor();
-    let local = (t % MARQUEE_PASS_S) / MARQUEE_PASS_S;
-    let forward = if local <= 0.1 {
-        0.0
-    } else if local >= 0.9 {
-        1.0
-    } else {
-        ((local - 0.1) / 0.8) as f32
+/// How much of `travel` a scrolling line set at `size` has covered `elapsed`
+/// seconds after it appeared, 0..1, and how long it then stays put.
+fn marquee_at(elapsed: f32, travel: f32, size: f32) -> (f32, f32) {
+    let slide = (travel / (size * MARQUEE_EMS_PER_S) + MARQUEE_RAMP_S).max(MARQUEE_SLIDE_S);
+    let cycle = MARQUEE_START_HOLD_S + slide + MARQUEE_END_HOLD_S + slide;
+    let at = elapsed.max(0.0) % cycle;
+    // Speeding up, an even middle, slowing down.
+    let ramp = (MARQUEE_RAMP_S / slide).min(0.5);
+    let peak = 1.0 / (1.0 - ramp);
+    let covered = |t: f32| {
+        if t < ramp {
+            peak * t * t / (2.0 * ramp)
+        } else if t > 1.0 - ramp {
+            1.0 - peak * (1.0 - t) * (1.0 - t) / (2.0 * ramp)
+        } else {
+            peak * (t - ramp / 2.0)
+        }
     };
-    if (pass as i64) % 2 == 0 {
-        forward
+    let end = MARQUEE_START_HOLD_S + slide;
+    let back = end + MARQUEE_END_HOLD_S;
+    if at < MARQUEE_START_HOLD_S {
+        (0.0, MARQUEE_START_HOLD_S - at)
+    } else if at < end {
+        (covered((at - MARQUEE_START_HOLD_S) / slide), 0.0)
+    } else if at < back {
+        (1.0, back - at)
     } else {
-        1.0 - forward
+        (1.0 - covered((at - back) / slide), 0.0)
     }
 }
 
 /// One line of text that, when it is too long for its room, scrolls across
-/// it in passes of `MARQUEE_PASS_S` instead of fading out, the way Spicy
-/// Lyrics' marquees run a long title. With `reduced` it sits still at its
-/// start. The full text shows on hover.
+/// it at a reading pace instead of fading out, resting at each end. A new
+/// text starts from its beginning. With `reduced` it sits still there. The full text shows on
+/// hover.
 pub fn marquee_line(
     ui: &mut Ui,
     text: &str,
@@ -729,6 +747,7 @@ pub fn marquee_line(
     color: Color32,
     reduced: bool,
 ) -> egui::Response {
+    let em = font.size;
     let galley = crate::bidi::layout_line(ui.painter(), text, font, color);
     let room = ui.available_width().max(0.0);
     let size = galley.size();
@@ -737,8 +756,13 @@ pub fn marquee_line(
     let label = |response: &egui::Response| {
         response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Label, enabled, text));
     };
+    // A line that sits still ends the scroll, so the next starts afresh.
+    let still = |ui: &Ui, response: &egui::Response| {
+        ui.data_mut(|data| data.remove::<(egui::Id, f64)>(response.id.with("marquee")));
+    };
     if size.x <= room {
         let (rect, response) = ui.allocate_exact_size(size, Sense::hover());
+        still(ui, &response);
         label(&response);
         ui.painter().galley(rect.min, galley, color);
         return response;
@@ -749,9 +773,23 @@ pub fn marquee_line(
     // way, revealing its end on the left.
     let travel = size.x - room;
     let phase = if reduced {
+        still(ui, &response);
         0.0
     } else {
-        marquee_phase(ui.input(|input| input.time))
+        let now = ui.input(|input| input.time);
+        let shown = egui::Id::unique(text);
+        let since = ui.data_mut(|data| {
+            let begun = data.get_temp_mut_or(response.id.with("marquee"), (shown, now));
+            if begun.0 != shown {
+                *begun = (shown, now);
+            }
+            begun.1
+        });
+        let (phase, rest) = marquee_at((now - since) as f32, travel, em);
+        // Asleep while it holds, and a frame at a time while it moves.
+        ui.ctx()
+            .request_repaint_after(std::time::Duration::from_secs_f32(rest));
+        phase
     };
     let at = if crate::bidi::is_rtl(text) {
         pos2(rect.right() - size.x + travel * phase, rect.top())
@@ -761,11 +799,6 @@ pub fn marquee_line(
     ui.painter()
         .with_clip_rect(rect.intersect(ui.clip_rect()))
         .galley(at, galley, color);
-    if !reduced {
-        // Keep the passes coming while the line is too long to sit still.
-        ui.ctx()
-            .request_repaint_after(std::time::Duration::from_millis(50));
-    }
     response.on_hover_text(text)
 }
 
@@ -2313,9 +2346,23 @@ fn track_row_contents(
     let right_fixed = cols.heart + cols.duration + cols.more + 8.0;
     let text_right =
         rect.right() - right_fixed - cols.plays - cols.added - cols.added_by - cols.album;
+    // A suggestion's X and plus take the Like button's place, or the
+    // length's in a compact row, and what more they need from the title.
+    let suggested = suggested(app, &row);
+    let answers = suggested.then(|| {
+        let length = if row.compact { 0.0 } else { cols.duration };
+        let right = rect.right() - 8.0 - cols.more - length;
+        [2.0, 1.0].map(|place| {
+            Rect::from_min_size(
+                pos2(right - place * ANSWER_WIDTH, rect.top()),
+                vec2(ANSWER_WIDTH, row_height),
+            )
+        })
+    });
+    let title_right = answers.map_or(text_right, |[first, _]| first.left().min(text_right));
     let title_rect = Rect::from_min_max(
         pos2(x, rect.top()),
-        pos2((text_right - 12.0).max(x), rect.bottom()),
+        pos2((title_right - 12.0).max(x), rect.bottom()),
     );
     let id = ids.next();
     title_cell(ui, id, app, &row, &look, title_rect, cols.added == 0.0);
@@ -2325,7 +2372,13 @@ fn track_row_contents(
     if cols.album > 0.0 {
         let cell = Rect::from_min_max(
             pos2(x, rect.top()),
-            pos2(x + cols.album - 12.0, rect.bottom()),
+            pos2(
+                answers
+                    .map_or(f32::INFINITY, |[first, _]| first.left())
+                    .min(x + cols.album)
+                    - 12.0,
+                rect.bottom(),
+            ),
         );
         let id = ids.next();
         album_cell(ui, id, app, &row, &look, cell);
@@ -2358,14 +2411,22 @@ fn track_row_contents(
         let cell = Rect::from_min_size(pos2(x, rect.top()), vec2(cols.heart, row_height));
         if row.item.is_track() {
             let id = ids.button_in_child();
-            heart_cell(ui, app, &row, &look, cell, id);
+            if !suggested {
+                heart_cell(ui, app, &row, &look, cell, id);
+            }
         }
         x += cols.heart;
     }
 
     // Duration.
     let duration_rect = Rect::from_min_size(pos2(x, rect.top()), vec2(cols.duration, row_height));
-    duration_cell(ui, &palette, &row, duration_rect);
+    if !(suggested && row.compact) {
+        duration_cell(ui, &palette, &row, duration_rect);
+    }
+    if let Some(cells) = answers {
+        let id = ids.scope.with("suggestion");
+        suggestion_buttons(ui, app, &palette, row.item.uri(), id, cells, 16.0);
+    }
     x += cols.duration;
 
     // More.
@@ -2701,14 +2762,10 @@ pub(crate) fn title_cell(
         .filter(|a| added && !a.starts_with("1970-01-01"));
     let clip = ui.clip_rect();
     ui.set_clip_rect(title_rect.intersect(clip));
-    let suggested =
-        matches!(row.context, RowContext::Queue) && app.smart_suggestion(row.item.uri());
+    let suggested = suggested(app, row);
     if row.thin {
         let mut line = Line::new(ui, id, title_rect, 6.0);
         line.text(row.item.name(), theme::medium(14.0), title_color);
-        if suggested {
-            suggestion_mark(&mut line, app, &palette);
-        }
         match row.item {
             PlayableItem::Track(track) => {
                 if track.explicit {
@@ -2719,6 +2776,9 @@ pub(crate) fn title_cell(
                     theme::regular(12.0),
                     palette.secondary.gamma_multiply(0.6),
                 );
+                if suggested {
+                    suggestion_mark(&mut line, app, &palette);
+                }
                 artist_links(
                     &mut line,
                     app,
@@ -2777,9 +2837,6 @@ pub(crate) fn title_cell(
         let mut line = Line::new(ui, id.with(0), line_rect(top), 6.0);
         line.set_max_width(width);
         line.text(row.item.name(), theme::medium(14.5), title_color);
-        if suggested {
-            suggestion_mark(&mut line, app, &palette);
-        }
         let top = line.bottom() + 1.0;
         let mut line = Line::new(ui, id.with(1), line_rect(top), 6.0);
         line.set_max_width(width);
@@ -2787,6 +2844,9 @@ pub(crate) fn title_cell(
             PlayableItem::Track(track) => {
                 if track.explicit {
                     explicit_badge(&mut line, &palette);
+                }
+                if suggested {
+                    suggestion_mark(&mut line, app, &palette);
                 }
                 artist_links(
                     &mut line,
@@ -3306,15 +3366,99 @@ pub fn drag_ghost(ctx: &egui::Context, palette: &Palette, locale: Locale) {
         });
 }
 
-/// Marks a queued song Smart Shuffle added, which the listener did not pick.
+/// The width of the cell for a suggestion's X, and for its plus.
+const ANSWER_WIDTH: f32 = 30.0;
+
+/// Marks a song Smart Shuffle added, which the listener did not pick.
 fn suggestion_mark(line: &mut Line<'_>, app: &App, palette: &Palette) {
     let response = line.icon(14.0);
-    Icon::Sparkles
-        .image(palette.accent, 14.0)
-        .paint_at(line.ui(), response.rect);
-    let label = gettext(app.locale, "Suggested by Smart Shuffle");
+    paint_suggestion(line.ui(), response.rect, palette);
+    name_suggestion(response, app.locale);
+}
+
+/// [`suggestion_mark`] before the artists' line, `side` points across.
+pub(crate) fn suggestion_badge(ui: &mut Ui, palette: &Palette, locale: Locale, side: f32) {
+    let (rect, response) = ui.allocate_exact_size(Vec2::splat(side), Sense::hover());
+    paint_suggestion(ui, rect, palette);
+    name_suggestion(response, locale);
+}
+
+/// Spotify's badge for a suggestion: two stars on a green tile.
+fn paint_suggestion(ui: &Ui, rect: Rect, palette: &Palette) {
+    ui.painter()
+        .rect_filled(rect, rect.width() * 0.14, palette.accent);
+    Icon::Suggestion
+        .image(palette.on_accent, rect.width())
+        .paint_at(ui, rect);
+}
+
+fn name_suggestion(response: egui::Response, locale: Locale) {
+    let label = gettext(locale, "Suggested by Smart Shuffle");
     response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Image, true, label.as_ref()));
     response.on_hover_text(label.as_ref());
+}
+
+/// The two answers to a suggestion, each centred in its cell: the X that
+/// takes it out, and the plus that adds it to the playlist it came for.
+pub(crate) fn suggestion_buttons(
+    ui: &Ui,
+    app: &mut App,
+    palette: &Palette,
+    uri: &str,
+    id: egui::Id,
+    [dismiss, keep]: [Rect; 2],
+    size: f32,
+) {
+    let button = |id: &str, cell, icon, waits: bool, name: &str, parent: egui::Id| {
+        let (color, hover) = if waits {
+            (palette.dim, palette.dim)
+        } else {
+            (palette.secondary, palette.text)
+        };
+        theme::icon_button_in_cell(
+            ui,
+            parent.with(id),
+            cell,
+            icon,
+            size,
+            color,
+            hover,
+            false,
+            name,
+        )
+    };
+    let name = gettext(app.locale, "Remove this suggestion");
+    if app.can_dismiss_suggestion(uri)
+        && button("dismiss", dismiss, Icon::X, false, &name, id).clicked()
+    {
+        app.actions.push(Action::DismissSuggestion(uri.to_owned()));
+    }
+    let name = match app.suggestion_playlist() {
+        // Translators: {playlist} is the name of a playlist.
+        Some((_, playlist)) => {
+            gettext(app.locale, "Add to {playlist}").replace("{playlist}", &playlist)
+        }
+        None => gettext(app.locale, "Save to Liked Songs").into_owned(),
+    };
+    let waits = app.keeping_suggestion(uri);
+    if button("keep", keep, Icon::CirclePlus, waits, &name, id).clicked() {
+        app.actions.push(Action::KeepSuggestion(uri.to_owned()));
+    }
+}
+
+/// Whether `row`, in the queue or as the playing song over it, is a
+/// suggestion waiting for an answer.
+fn suggested(app: &App, row: &TrackRow<'_>) -> bool {
+    let uri = row.item.uri();
+    match row.context {
+        RowContext::Queue => app.queued_suggestion(uri),
+        RowContext::Uris(uris) => {
+            row.number.is_some()
+                && matches!(uris.as_ref(), [only] if only == uri)
+                && app.playing_suggestion(uri)
+        }
+        RowContext::Context { .. } | RowContext::View { .. } => false,
+    }
 }
 
 pub(crate) fn explicit_badge(line: &mut Line<'_>, palette: &Palette) {
@@ -4678,6 +4822,24 @@ pub fn copyable_text(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Spicy's TextScroller: read, slide at two ems a second, read, return.
+    #[test]
+    fn a_long_line_scrolls_at_a_reading_pace_and_rests_at_its_ends() {
+        // 200 points of overflow at 20 points: five seconds and a ramp.
+        let at = |seconds| super::marquee_at(seconds, 200.0, 20.0);
+        assert_eq!(at(0.0), (0.0, 3.0));
+        assert_eq!(at(2.0), (0.0, 1.0), "asleep until it moves");
+        let (middle, rest) = at(3.0 + 2.8);
+        assert!((middle - 0.5).abs() < 0.001 && rest == 0.0);
+        let pace = (at(6.0).0 - at(5.0).0) * 200.0;
+        assert!((pace - 40.0).abs() < 0.5, "two ems a second: {pace}");
+        assert_eq!(at(3.0 + 5.6 + 0.5).0, 1.0, "the end is held too");
+        let (returning, _) = at(3.0 + 5.6 + 2.0 + 2.8);
+        assert!((returning - 0.5).abs() < 0.001);
+        // A few points glide rather than twitch.
+        assert!(super::marquee_at(3.6, 4.0, 20.0).0 < 0.6);
+    }
 
     #[test]
     fn a_long_line_fades_out_at_its_end_only() {

@@ -661,11 +661,32 @@ mod tests {
     }
 }
 
+/// How far the large cover has come in, 0 to 1 over a fifth of a second
+/// from the frame it is first drawn.
+fn cover_art_opened(ctx: &egui::Context, reduced: bool) -> f32 {
+    let id = egui::Id::unique("cover-art-opened");
+    let now = ctx.input(|input| input.time);
+    let frame = ctx.cumulative_frame_nr();
+    let since = ctx.data_mut(|data| {
+        let (since, last) = data.get_temp::<(f64, u64)>(id).unwrap_or((now, frame));
+        let since = if frame - last > 1 { now } else { since };
+        data.insert_temp(id, (since, frame));
+        since
+    });
+    let t = ((now - since) / 0.2) as f32;
+    if reduced || t >= 1.0 {
+        return 1.0;
+    }
+    ctx.request_repaint();
+    super::EASE_OUT.ease(t)
+}
+
 /// A page's header cover, as large as the window allows, over the dimmed
 /// page. A click anywhere, on the cover or around it, or Esc closes it.
 fn cover_art(app: &mut App, ctx: &egui::Context, url: &str, shown: Option<&str>, title: &str) {
     let palette = app.palette;
     let side = cover_art_side(ctx.content_rect().size());
+    let opened = cover_art_opened(ctx, app.motion.reduced());
     let response = egui::Modal::new(egui::Id::unique("cover-art"))
         .frame(Frame::new().shadow(egui::epaint::Shadow {
             offset: [0, 10],
@@ -673,12 +694,12 @@ fn cover_art(app: &mut App, ctx: &egui::Context, url: &str, shown: Option<&str>,
             spread: 0,
             color: palette.shadow,
         }))
-        .backdrop_color(egui::Color32::from_black_alpha(if palette.dark {
-            190
-        } else {
-            150
-        }))
+        .backdrop_color(
+            egui::Color32::from_black_alpha(if palette.dark { 190 } else { 150 })
+                .gamma_multiply(opened),
+        )
         .show(ctx, |ui| {
+            ui.set_opacity(opened);
             let (rect, cover) =
                 ui.allocate_exact_size(egui::Vec2::splat(side), egui::Sense::click());
             cover.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Image, true, title));
@@ -690,7 +711,7 @@ fn cover_art(app: &mut App, ctx: &egui::Context, url: &str, shown: Option<&str>,
                     previous: shown,
                     ..Default::default()
                 },
-                rect,
+                egui::Rect::from_center_size(rect.center(), rect.size() * (0.96 + 0.04 * opened)),
                 8.0,
                 theme::Icon::Music,
                 Some(app.backend.art()),

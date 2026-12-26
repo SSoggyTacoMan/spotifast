@@ -1205,6 +1205,8 @@ pub enum Action {
     Previous,
     Seek(u32),
     SeekBy(i64),
+    /// Shows the playing song's words this many milliseconds earlier.
+    NudgeLyrics(i32),
     /// Sets one song's lyrics timing offset, by its recording key; zero
     /// forgets it.
     SetLyricsTrackOffset {
@@ -1225,6 +1227,11 @@ pub enum Action {
     ToggleShuffle,
     /// Off, shuffle, Smart Shuffle: the shuffle buttons that show which.
     CycleShuffle,
+    /// Puts Smart Shuffle's suggestion in the playlist it is playing in, or
+    /// in Liked Songs where that playlist takes no songs.
+    KeepSuggestion(String),
+    /// Takes Smart Shuffle's suggestion out, skipping it if it plays.
+    DismissSuggestion(String),
     CycleRepeat,
     SetShuffle(bool),
     SetRepeat(crate::player::RepeatMode),

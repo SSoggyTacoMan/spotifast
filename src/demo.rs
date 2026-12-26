@@ -1599,6 +1599,16 @@ pub fn apply_flags(app: &mut App, page: Option<&str>, show: Option<&str>) {
                 app.library.filter = "No matching playlist".into();
             }
             "queue" => app.show_queue_panel = true,
+            // Spotify DJ on another device, speaking before its first song.
+            "dj-remote-speaking" => {
+                if let Some(remote) = &mut app.remote {
+                    remote.state.item = None;
+                    remote.state.context = Some(crate::api::models::Context {
+                        uri: crate::dj::DJ_CONTEXT_URI.into(),
+                        ..Default::default()
+                    });
+                }
+            }
             // Spotify DJ on this computer: the DJ button in shuffle's place,
             // and in the queue with its next set; `dj-local-speaking` while a
             // line plays.
@@ -1629,9 +1639,11 @@ pub fn apply_flags(app: &mut App, page: Option<&str>, show: Option<&str>) {
             }
             // Smart Shuffle on, with a suggestion waiting; give it after
             // `queue` to see the suggestion in its row.
-            "smart-shuffle" => {
+            // `smart-shuffle-playing` plays a suggestion too.
+            "smart-shuffle" | "smart-shuffle-playing" => {
                 play_here(app);
-                app.demo_smart_shuffle();
+                app.local.playback = crate::player::Playback::Playing;
+                app.demo_smart_shuffle(surface == "smart-shuffle-playing");
             }
             "friends" => {
                 app.show_friends_panel = true;
@@ -2433,6 +2445,8 @@ pub fn apply_flags(app: &mut App, page: Option<&str>, show: Option<&str>) {
                 app.settings.lyrics_pinned_credits = crate::settings::PinnedCredits::Full;
             }
             "lyrics-line-at-top" => app.settings.lyrics_line_at_top = true,
+            // The sung line in the player bar; give it after `lyrics`.
+            "lyric-line-in-bar" => app.settings.lyrics_line_in_player_bar = true,
             // Emoji in titles, artists, playlist names and lyrics: joined
             // sequences, skin tones, flags and keycaps. Give it after
             // `lyrics` to put emoji in the words too.
@@ -3567,6 +3581,38 @@ mod tests {
         app.backend.shutdown();
     }
 
+    /// A suggestion can be answered in the queue and while it plays: the X
+    /// takes it out, and the plus adds it to the playlist it came for.
+    #[cfg(feature = "demo")]
+    #[test]
+    fn a_suggestion_can_be_added_or_removed_where_it_shows() {
+        use egui::accesskit::Role;
+        let (ctx, mut app) = accessible_app("smart-shuffle-answers");
+        app.backend.set_offline(true);
+        apply_flags(&mut app, None, Some("queue,smart-shuffle-playing"));
+        app.show_now_playing_panel = false;
+        let playing = app.now_playing().unwrap().uri;
+        let waiting = app.queue.get().unwrap().queue[0].uri().to_owned();
+        accessible_frame(&ctx, &mut app, vec![]);
+        let tree = accessible_frame(&ctx, &mut app, vec![]);
+        // The queue's two rows and the player bar.
+        let count = |name| accessible_bounds(&tree, name, Role::Image).len();
+        assert_eq!(count("Suggested by Smart Shuffle"), 3);
+        let (_, playlist) = app.suggestion_playlist().expect("a playlist of one's own");
+        let add = format!("Add to {playlist}");
+        assert_eq!(accessible_bounds(&tree, &add, Role::Button).len(), 3);
+        let remove = "Remove this suggestion";
+        assert_eq!(accessible_bounds(&tree, remove, Role::Button).len(), 3);
+
+        let (id, _) = app.suggestion_playlist().unwrap();
+        app.suggestions_added(&id, std::slice::from_ref(&playing));
+        app.apply(Action::DismissSuggestion(waiting.clone()), &ctx);
+        assert!(!app.smart_suggestion(&playing) && !app.smart_suggestion(&waiting));
+        let tree = accessible_frame(&ctx, &mut app, vec![]);
+        assert!(accessible_bounds(&tree, remove, Role::Button).is_empty());
+        app.backend.shutdown();
+    }
+
     #[test]
     fn translated_player_bar_keeps_control_identity_and_keyboard_actions() {
         use crate::i18n::{Locale, gettext};
@@ -3971,7 +4017,7 @@ mod tests {
                 for (state, messages) in [
                     (
                         Loadable::Loading,
-                        vec![gettext(locale, "Loading…").into_owned()],
+                        vec![gettext(locale, "Loading lyrics").into_owned()],
                     ),
                     (
                         Loadable::Failed("fixture {count} 42".into()),
@@ -12812,6 +12858,8 @@ mod tests {
             |drawn: &[(String, egui::Rect)]| drawn.iter().find(|(t, _)| t == sung).map(|(_, r)| *r);
         let mut time = 100.0;
         let mut step = |app: &mut App, events: Vec<egui::Event>| {
+            // On a busy machine the song would move on to another line.
+            app.hold_demo_playhead();
             time += 1.0 / 60.0;
             let mut output = ctx.run_ui(
                 egui::RawInput {

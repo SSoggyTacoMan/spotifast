@@ -1,9 +1,7 @@
 //! The words of the playing track: Spicy Lyrics Mobile's renderer, in the
 //! Now Playing panel's card, the Lyrics view and full screen.
 
-use egui::{
-    Align, Color32, CornerRadius, Frame, Layout, Margin, Rect, Sense, UiBuilder, pos2, vec2,
-};
+use egui::{Align, Color32, Frame, Layout, Margin, Rect, Sense, UiBuilder, pos2, vec2};
 
 use std::sync::Arc;
 
@@ -30,7 +28,7 @@ mod gpu;
 #[cfg(any(debug_assertions, feature = "demo"))]
 mod hud;
 mod layout;
-mod motion;
+pub(crate) mod motion;
 mod refined;
 mod scroll;
 mod settings_window;
@@ -59,6 +57,14 @@ pub fn settings_window(app: &mut App, ctx: &egui::Context) {
 #[cfg(test)]
 pub fn open_settings_window(ctx: &egui::Context) {
     settings_window::open(ctx);
+}
+
+/// How far one step moves a song's own lyrics timing.
+pub(crate) const TIMING_STEP_MS: i32 = settings_window::TRACK_OFFSET_STEP_MS;
+
+/// A song's own lyrics timing as text, such as `+0.3 s`.
+pub(crate) fn timing_label(ms: i32) -> String {
+    settings_window::offset_label(ms)
 }
 
 /// Opens the lyrics settings window on `category` in this context.
@@ -137,7 +143,7 @@ fn missing(app: &mut App, ui: &mut egui::Ui, why: Missing) {
             &gettext(locale, "Nothing playing"),
             &gettext(locale, "Play a song to see its lyrics."),
         ),
-        Missing::Loading => loading_skeleton(ui, &palette, locale),
+        Missing::Loading => widgets::loading_row(ui, &palette, locale),
         Missing::Offline => widgets::empty_state(
             ui,
             &palette,
@@ -226,35 +232,167 @@ fn missing(app: &mut App, ui: &mut egui::Ui, why: Missing) {
     }
 }
 
-/// The loading skeleton: ragged placeholder lines under the spinner,
-/// softly pulsing, filling the height the words will use so the card never
-/// sits empty while it waits. The bars are the width of wrapped lyric rows.
-fn loading_skeleton(ui: &mut egui::Ui, palette: &theme::Palette, locale: crate::i18n::Locale) {
-    widgets::loading_row(ui, palette, locale);
-    let rect = ui.available_rect_before_wrap();
+/// The widths of the loading skeleton's lines, as shares of the lyrics'
+/// column: ragged like lyrics, and the same every time.
+const SKELETON_WIDTHS: [f32; 16] = [
+    0.74, 0.58, 0.86, 0.49, 0.68, 0.81, 0.55, 0.72, 0.63, 0.84, 0.52, 0.77, 0.66, 0.88, 0.57, 0.70,
+];
+
+/// Spicy Lyrics' loading skeleton: ragged lines where the words will land,
+/// at their size, with a light sweeping down over them, and what is being
+/// waited for in the corner. Reduced motion leaves the lines still.
+fn loading_skeleton(app: &App, ui: &mut egui::Ui, rect: Rect, look: &stage::Look) {
     if rect.width() < 40.0 || rect.height() < 40.0 {
         return;
     }
+    let reduced = app.motion.reduced();
     let now = ui.input(|input| input.time) as f32;
-    let pulse = 0.5 + 0.5 * (now * 2.2).sin();
-    let color = Color32::from_white_alpha((26.0 + 14.0 * pulse).round() as u8);
-    let widths = [0.86, 0.61, 0.93, 0.74, 0.57, 0.82, 0.49, 0.68, 0.78, 0.54];
-    let bar_h = (rect.width() * 0.05).clamp(12.0, 26.0);
-    let gap = bar_h * 0.9;
-    let mut top = rect.top() + 12.0;
-    let mut index = 0;
-    while top + bar_h <= rect.bottom() - 4.0 {
-        let bar = Rect::from_min_size(
-            pos2(rect.left() + 8.0, top),
-            vec2((rect.width() - 16.0) * widths[index % widths.len()], bar_h),
+    let painter = ui.painter().with_clip_rect(rect.intersect(ui.clip_rect()));
+    let left = rect.left() + look.pad_left;
+    let column = (rect.width() - look.pad_left - look.pad_right).max(1.0);
+    let height = look.font * 0.72;
+    let mut top = rect.top()
+        + match look.anchor {
+            stage::Anchor::Center { .. } => rect.height() * 0.25,
+            stage::Anchor::Top(top) => top.min(rect.height() * 0.25),
+        };
+    let foot = rect.top() + rect.height() * 0.97;
+    let fade_from = rect.top() + rect.height() * 0.72;
+    for (index, share) in SKELETON_WIDTHS.iter().enumerate() {
+        if top > foot {
+            break;
+        }
+        let bar = Rect::from_min_size(pos2(left, top), vec2(column * share, height));
+        let shown = ((foot - bar.center().y) / (foot - fade_from)).clamp(0.0, 1.0);
+        painter.rect_filled(
+            bar,
+            look.font * 0.18,
+            Color32::from_white_alpha((23.0 * shown) as u8),
         );
-        ui.painter()
-            .rect_filled(bar, CornerRadius::same((bar_h * 0.45) as u8), color);
-        top += bar_h + gap;
-        index += 1;
+        if !reduced {
+            // Lines further down trail, so it reads as one diagonal pass.
+            let pass = ((now - index as f32 * 0.06) / 1.6).rem_euclid(1.0);
+            let shift = 2.0 * motion::Bezier(0.45, 0.0, 0.55, 1.0).ease(pass) - 1.0;
+            let light = Color32::from_white_alpha((26.0 * shown) as u8);
+            sweep(
+                &painter.with_clip_rect(bar.intersect(painter.clip_rect())),
+                bar,
+                shift,
+                light,
+            );
+        }
+        top += height + look.font * 0.62;
     }
-    ui.ctx()
-        .request_repaint_after(std::time::Duration::from_millis(50));
+    let label = gettext(app.locale, "Loading lyrics");
+    let colour = Color32::from_white_alpha(184);
+    let text = painter.text(
+        pos2(rect.left() + 20.0, rect.bottom() - 18.0),
+        egui::Align2::LEFT_BOTTOM,
+        &label,
+        theme::semibold(13.0),
+        colour,
+    );
+    for dot in 0..3 {
+        let lit = if reduced {
+            0.6
+        } else {
+            let t = ((now - dot as f32 * 0.16) / 1.2).rem_euclid(1.0);
+            let rise = if t < 0.4 { t / 0.4 } else { (1.0 - t) / 0.6 };
+            rise * rise * (3.0 - 2.0 * rise)
+        };
+        painter.circle_filled(
+            pos2(
+                text.right() + 7.0 + dot as f32 * 6.5,
+                text.bottom() - 5.0 - 2.3 * lit,
+            ),
+            2.0,
+            colour.gamma_multiply(0.25 + 0.75 * lit),
+        );
+    }
+    ui.interact(text, ui.scope_id().with("loading-lyrics"), Sense::hover())
+        .widget_info(|| egui::WidgetInfo::labeled(egui::Role::Label, true, label.as_ref()));
+    if !reduced {
+        ui.ctx().request_repaint();
+    }
+}
+
+/// A band of `light` across `bar`, moved by `shift` of its width: nothing at
+/// its ends, full in the middle tenth.
+fn sweep(painter: &egui::Painter, bar: Rect, shift: f32, light: Color32) {
+    let mut mesh = egui::Mesh::default();
+    for (at, colour) in [
+        (0.0, Color32::TRANSPARENT),
+        (0.45, light),
+        (0.55, light),
+        (1.0, Color32::TRANSPARENT),
+    ] {
+        let x = bar.left() + bar.width() * (at + shift);
+        mesh.colored_vertex(pos2(x, bar.top()), colour);
+        mesh.colored_vertex(pos2(x, bar.bottom()), colour);
+    }
+    for i in [0, 2, 4] {
+        mesh.add_triangle(i, i + 1, i + 2);
+        mesh.add_triangle(i + 1, i + 3, i + 2);
+    }
+    painter.add(egui::Shape::mesh(mesh));
+}
+
+/// How long a line may be over before the player bar lets go of it.
+const BAR_LINE_LINGER_MS: i64 = 3_000;
+
+/// The line being sung now, for the player bar, and how many milliseconds
+/// remain until that changes. No line before the first, in an instrumental
+/// break, or without timed lyrics for this song.
+pub(crate) fn sung_line(app: &App, now: &crate::app::NowPlaying) -> (Option<String>, Option<u64>) {
+    if app.lyrics_uri.as_deref() != Some(now.uri.as_str()) {
+        return (None, None);
+    }
+    let Ok(lyrics) = shown_lyrics(app) else {
+        return (None, None);
+    };
+    if !lyrics.synced {
+        return (None, None);
+    }
+    let offset = app.settings.lyrics_offset_ms + app.lyrics_track_offset_ms(now);
+    line_at(&lyrics, i64::from(now.position_ms) + i64::from(offset))
+}
+
+fn line_at(lyrics: &Lyrics, at: i64) -> (Option<String>, Option<u64>) {
+    let starts = |line: &crate::lyrics::Line| line.at_ms.map(i64::from);
+    let blank = |line: &crate::lyrics::Line| line.text.trim().is_empty();
+    let next = lyrics
+        .lines
+        .iter()
+        .filter_map(starts)
+        .find(|start| *start > at);
+    let index = lyrics
+        .lines
+        .iter()
+        .rposition(|line| starts(line).is_some_and(|start| start <= at) && !blank(line));
+    let current = index.map(|index| &lyrics.lines[index]);
+    // A blank line after it says where a line without an end stops.
+    let stop = index
+        .and_then(|index| {
+            lyrics.lines[index + 1..]
+                .iter()
+                .find(|line| line.at_ms.is_some())
+        })
+        .filter(|line| blank(line))
+        .and_then(starts);
+    let over = current.and_then(|line| {
+        let end = line.end_ms.map(i64::from).or_else(|| {
+            let last = line.syllables.last();
+            last.map(|last| i64::from(last.end_ms)).or(stop)
+        })?;
+        Some(end + BAR_LINE_LINGER_MS)
+    });
+    let shown = current.filter(|_| over.is_none_or(|over| at < over));
+    let change = [next, over.filter(|over| *over > at)]
+        .into_iter()
+        .flatten()
+        .min()
+        .map(|then| (then - at) as u64);
+    (shown.map(|line| line.text.trim().to_owned()), change)
 }
 
 /// The lyric size for a view `width` points wide: Spicy's
@@ -277,6 +415,10 @@ fn notice_hidden(app: &App, why: &Missing) -> bool {
 fn lyrics_view(app: &mut App, ui: &mut egui::Ui, rect: Rect, id: &str, mut look: stage::Look) {
     let lyrics = match shown_lyrics(app) {
         Ok(lyrics) => lyrics,
+        Err(Missing::Loading) => {
+            loading_skeleton(app, ui, rect, &look);
+            return;
+        }
         // The Now Playing card keeps its notice: it has a switch of its own
         // to leave the card out for such a song.
         Err(why) if id != PANEL_VIEW && notice_hidden(app, &why) => return,
@@ -1786,6 +1928,7 @@ fn next_up_card(
                         .layout(Layout::top_down(Align::Min)),
                 );
                 words.spacing_mut().item_spacing.y = 1.0;
+                words.spacing_mut().interact_size.y = 0.0;
                 widgets::marquee_line(
                     &mut words,
                     item.name(),
@@ -1793,13 +1936,19 @@ fn next_up_card(
                     palette.text,
                     reduced,
                 );
-                widgets::marquee_line(
-                    &mut words,
-                    &item.subtitle(),
-                    theme::regular(12.0),
-                    palette.secondary,
-                    reduced,
-                );
+                words.horizontal(|ui| {
+                    ui.spacing_mut().item_spacing.x = 6.0;
+                    if app.queued_suggestion(item.uri()) {
+                        widgets::suggestion_badge(ui, palette, locale, 14.0);
+                    }
+                    widgets::marquee_line(
+                        ui,
+                        &item.subtitle(),
+                        theme::regular(12.0),
+                        palette.secondary,
+                        reduced,
+                    );
+                });
                 ui.painter().text(
                     pos2(rect.right(), rect.center().y),
                     egui::Align2::RIGHT_CENTER,
@@ -2023,12 +2172,14 @@ fn song_row(
 ) {
     let song = app.now_playing_item();
     let reduced = app.motion.reduced();
+    let suggested = !now.is_episode && app.playing_suggestion(&now.uri);
     let style = SongStyle {
         title: theme::bold(20.0),
         title_color: palette.text,
         by: theme::regular(14.0),
         by_color: palette.secondary,
         reduced,
+        suggested: suggested.then_some((*palette, app.locale)),
     };
     let artists_line = byline(app, now);
     let (picked, ()) = egui::Sides::new().shrink_left().spacing(8.0).show(
@@ -2054,11 +2205,19 @@ fn song_row(
             if now.is_episode {
                 return;
             }
+            if suggested {
+                let (rect, _) = ui.allocate_exact_size(vec2(68.0, 34.0), Sense::hover());
+                let (dismiss, keep) = rect.split_left_right_at_fraction(0.5);
+                let id = egui::Id::unique("now-playing-suggestion");
+                widgets::suggestion_buttons(ui, app, palette, &now.uri, id, [dismiss, keep], 22.0);
+                return;
+            }
             // Spotify's plus: likes the song, then opens the playlists it
             // can go in.
             super::player_bar::save_button(
                 app,
                 ui,
+                palette,
                 &now.uri,
                 song.as_ref(),
                 "now-playing-liked-playlists",
@@ -2170,8 +2329,8 @@ fn fullscreen_page(app: &mut App, ui: &mut egui::Ui, rect: Rect) {
     let page = Rect::from_min_max(pos2(rect.left(), rect.top() + top), rect.max);
     let (w, h) = (page.width(), page.height());
     // No words while the DJ speaks over the last song (`shown_lyrics`).
-    let words = !app.dj().speaking
-        && matches!(&app.lyrics, Loadable::Loaded(Some(lyrics)) if !lyrics.instrumental && !lyrics.lines.is_empty());
+    // While they load, their skeleton stands where they will.
+    let words = matches!(shown_lyrics(app), Ok(_) | Err(Missing::Loading));
     let queue = app.show_queue_panel;
     // Below 1000 points the two halves are too narrow; compact is the only
     // layout that fits.
@@ -3150,6 +3309,7 @@ fn up_next_page(app: &mut App, ui: &mut egui::Ui, page: Rect) {
                             .layout(Layout::top_down(Align::Min)),
                     );
                     words.spacing_mut().item_spacing.y = 2.0;
+                    words.spacing_mut().interact_size.y = 0.0;
                     widgets::marquee_line(
                         &mut words,
                         item.name(),
@@ -3157,13 +3317,19 @@ fn up_next_page(app: &mut App, ui: &mut egui::Ui, page: Rect) {
                         Color32::WHITE,
                         reduced,
                     );
-                    widgets::marquee_line(
-                        &mut words,
-                        &item.subtitle(),
-                        theme::regular(15.0),
-                        Color32::from_white_alpha(170),
-                        reduced,
-                    );
+                    words.horizontal(|ui| {
+                        ui.spacing_mut().item_spacing.x = 7.0;
+                        if app.queued_suggestion(item.uri()) {
+                            widgets::suggestion_badge(ui, &palette, locale, 16.0);
+                        }
+                        widgets::marquee_line(
+                            ui,
+                            &item.subtitle(),
+                            theme::regular(15.0),
+                            Color32::from_white_alpha(170),
+                            reduced,
+                        );
+                    });
                     ui.painter().text(
                         pos2(rect.right(), rect.center().y),
                         egui::Align2::RIGHT_CENTER,
@@ -3341,12 +3507,38 @@ fn dock(
         Color32::WHITE,
         reduced,
     );
-    widgets::fading_line(
-        &mut text,
-        &byline(app, now),
-        theme::medium(17.0),
-        Color32::from_white_alpha(175),
-    );
+    let by = |ui: &mut egui::Ui| {
+        widgets::fading_line(
+            ui,
+            &byline(app, now),
+            theme::medium(17.0),
+            Color32::from_white_alpha(175),
+        );
+    };
+    if !now.is_episode && app.playing_suggestion(&now.uri) {
+        // The badge comes before the artists on either side of the screen.
+        text.spacing_mut().interact_size.y = 0.0;
+        text.spacing_mut().item_spacing.x = 7.0;
+        let badge = |ui: &mut egui::Ui| {
+            widgets::suggestion_badge(ui, &theme::Palette::dark(), app.locale, 17.0);
+        };
+        if right {
+            let line = vec2(text.available_width(), 21.0);
+            text.allocate_ui_with_layout(line, Layout::right_to_left(Align::Center), |ui| {
+                // The badge's room, kept from a line too long for it.
+                let words = vec2((ui.available_width() - 24.0).max(0.0), 21.0);
+                ui.allocate_ui(words, by);
+                badge(ui);
+            });
+        } else {
+            text.horizontal(|ui| {
+                badge(ui);
+                by(ui);
+            });
+        }
+    } else {
+        by(&mut text);
+    }
     let controls = Rect::from_min_max(pos2(rect.left(), rect.top() + DOCK_HEAD), rect.max);
     if timeline {
         let bar = Rect::from_min_size(
@@ -3660,13 +3852,13 @@ fn dock_buttons(app: &mut App, ui: &mut egui::Ui, rect: Rect) {
             rect.left() + (size + theme::ICON_BUTTON_PAD) / 2.0 - 6.0,
             row_y,
         );
-        if theme::icon_button(
+        let reduced = app.motion.reduced();
+        if transport::animated(
             &mut button(ui, centre, size),
-            icon,
-            size,
-            white,
-            white,
-            &tip,
+            egui::Id::unique("dock-heart"),
+            reduced,
+            transport::Glyph::Plain,
+            |ui| theme::icon_button(ui, icon, size, white, white, &tip),
         )
         .clicked()
         {
@@ -3686,12 +3878,8 @@ fn dock_buttons(app: &mut App, ui: &mut egui::Ui, rect: Rect) {
             transport::Glyph::Plain,
             |ui| {
                 let label = super::player_bar::shuffle_label(app, smart);
-                let button =
-                    theme::icon_button(ui, Icon::Shuffle, small, lit(shuffle), white, &label);
-                if smart {
-                    super::player_bar::smart_mark(ui, button.rect.center(), small, lit(true));
-                }
-                button
+                let (icon, size) = super::player_bar::shuffle_glyph(smart, small);
+                theme::icon_button(ui, icon, size, lit(shuffle), white, &label)
             },
         )
         .clicked()
@@ -3907,7 +4095,15 @@ fn cover_controls(app: &mut App, ui: &mut egui::Ui, art: Rect, timeline: bool) {
         } else {
             (Icon::Heart, gettext(locale, "Save to Liked Songs"))
         };
-        if theme::icon_button(&mut cell, icon, size * 0.24, white, white, &tip).clicked() {
+        if transport::animated(
+            &mut cell,
+            egui::Id::unique("cover-heart"),
+            app.motion.reduced(),
+            transport::Glyph::Plain,
+            |ui| theme::icon_button(ui, icon, size * 0.24, white, white, &tip),
+        )
+        .clicked()
+        {
             app.actions.push(Action::ToggleSaved(uri.clone()));
         }
     }
@@ -3976,6 +4172,11 @@ fn cover_controls(app: &mut App, ui: &mut egui::Ui, art: Rect, timeline: bool) {
         };
         let centre = pos2(left + slot * (index as f32 + 0.5), row_y);
         let glyph = size * scale;
+        let (icon, glyph) = if matches!(action, Action::CycleShuffle) {
+            super::player_bar::shuffle_glyph(smart, glyph)
+        } else {
+            (icon, glyph)
+        };
         let mut cell = over.new_child(
             UiBuilder::new()
                 .max_rect(Rect::from_center_size(
@@ -3990,13 +4191,7 @@ fn cover_controls(app: &mut App, ui: &mut egui::Ui, art: Rect, timeline: bool) {
                 egui::Id::unique(("cover-transport", index)),
                 reduced,
                 motion,
-                |ui| {
-                    let button = theme::icon_button(ui, icon, glyph, colour, white, &tip);
-                    if smart && matches!(action, Action::CycleShuffle) {
-                        super::player_bar::smart_mark(ui, button.rect.center(), glyph, colour);
-                    }
-                    button
-                },
+                |ui| theme::icon_button(ui, icon, glyph, colour, white, &tip),
             )
             .clicked()
         {
@@ -4350,6 +4545,8 @@ fn song_text(
         by: theme::regular(artists),
         by_color: Color32::from_white_alpha(179),
         reduced,
+        suggested: (!now.is_episode && app.playing_suggestion(&now.uri))
+            .then(|| (theme::Palette::dark(), app.locale)),
     };
     let key = text.scope_id().with("song-text-swap");
     let artists_line = byline(app, now);
@@ -4377,6 +4574,8 @@ struct SongStyle {
     by: egui::FontId,
     by_color: Color32,
     reduced: bool,
+    /// Smart Shuffle suggested the song: its badge goes before the artists.
+    suggested: Option<(theme::Palette, crate::i18n::Locale)>,
 }
 
 /// The page a click on the song's title opens: its album, or an episode's
@@ -4431,6 +4630,29 @@ fn song_lines(
     {
         picked = Some(Action::Open(page));
     }
+    let Some((palette, locale)) = style.suggested.as_ref().filter(|_| live) else {
+        return artists_line(ui, now, by, live, style).or(picked);
+    };
+    let side = (style.by.size * 1.1).round();
+    ui.spacing_mut().interact_size.y = 0.0;
+    ui.horizontal(|ui| {
+        ui.spacing_mut().item_spacing.x = side * 0.45;
+        widgets::suggestion_badge(ui, palette, *locale, side);
+        artists_line(ui, now, by, live, style)
+    })
+    .inner
+    .or(picked)
+}
+
+/// The song's artists, for [`song_lines`].
+fn artists_line(
+    ui: &mut egui::Ui,
+    now: &crate::app::NowPlaying,
+    by: &str,
+    live: bool,
+    style: &SongStyle,
+) -> Option<Action> {
+    let mut picked = None;
     let size = crate::bidi::layout_line(ui.painter(), by, style.by.clone(), style.by_color).size();
     let width = size.x;
     // With the release year beside them, the line is no longer just the
@@ -4465,7 +4687,7 @@ fn song_lines(
         );
         return picked;
     }
-    let response = widgets::fading_line(ui, by, style.by.clone(), style.by_color);
+    let response = widgets::marquee_line(ui, by, style.by.clone(), style.by_color, style.reduced);
     if live
         && let Some(page) = by_page(now)
         && widgets::as_link(ui, response, by, style.by_color).clicked()
@@ -5416,6 +5638,48 @@ fn cover_opens_immersive(app: &mut App, response: &egui::Response, art: bool, ca
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The player bar's line changes with the song, lets go in a break, and
+    /// says when to look again.
+    #[test]
+    fn the_player_bar_follows_the_sung_line() {
+        use crate::lyrics::Line;
+        let ending = |at, end, text: &str| Line {
+            end_ms: Some(end),
+            ..Line::new(Some(at), text)
+        };
+        let lyrics = crate::lyrics::Lyrics {
+            synced: true,
+            lines: vec![
+                ending(1_000, 2_000, "One"),
+                ending(2_500, 4_000, "Two"),
+                Line::new(Some(20_000), "Three"),
+            ],
+            ..Default::default()
+        };
+        let at = |ms| super::line_at(&lyrics, ms);
+        assert_eq!(at(0), (None, Some(1_000)));
+        assert_eq!(at(1_500), (Some("One".into()), Some(1_000)));
+        assert_eq!(at(2_500), (Some("Two".into()), Some(4_500)));
+        assert_eq!(at(9_000), (None, Some(11_000)), "an instrumental break");
+        // Without an end it stays until the next line, or the song's end.
+        assert_eq!(at(60_000), (Some("Three".into()), None));
+        // LRC files mark a break with a blank line instead.
+        let lrc = crate::lyrics::Lyrics {
+            synced: true,
+            lines: vec![
+                Line::new(Some(1_000), "One"),
+                Line::new(Some(2_000), ""),
+                Line::new(Some(20_000), "Two"),
+            ],
+            ..Default::default()
+        };
+        assert_eq!(
+            super::line_at(&lrc, 2_500),
+            (Some("One".into()), Some(2_500))
+        );
+        assert_eq!(super::line_at(&lrc, 9_000), (None, Some(11_000)));
+    }
 
     /// Spicy's gear turns 45° and the swap arrows lean a point under the
     /// pointer; other glyphs stay put.

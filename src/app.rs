@@ -3525,6 +3525,47 @@ impl App {
         self.lyrics_track_offsets.get(&self.lyrics_offset_key(now))
     }
 
+    /// Shows the playing song's words `step` milliseconds earlier, or later
+    /// when it is negative, and says where its timing now is. Pressed again,
+    /// the same message changes rather than another joining it.
+    fn nudge_lyrics(&mut self, step: i32) {
+        // The "DJ speaking" card is no song, and has no words to shift.
+        let Some(now) = self
+            .now_playing()
+            .filter(|now| !now.is_episode && now.uri != crate::dj::DJ_CONTEXT_URI)
+        else {
+            return;
+        };
+        let key = self.lyrics_offset_key(&now);
+        let message = |app: &Self| {
+            // Translators: {time} is how much earlier (+) or later (−) the
+            // words show, such as "+0.3 s".
+            gettext(app.locale, "This song's lyrics timing: {time}").replace(
+                "{time}",
+                &crate::ui::lyrics::timing_label(app.lyrics_track_offsets.get(&key)),
+            )
+        };
+        let before = message(self);
+        self.lyrics_track_offsets
+            .set(&key, self.lyrics_track_offsets.get(&key) + step);
+        self.session_dirty = true;
+        let after = message(self);
+        match self
+            .toasts
+            .iter_mut()
+            .rfind(|toast| toast.message == before)
+        {
+            Some(toast) => {
+                toast.message = after;
+                // Already in place: it stays rather than arriving again.
+                toast.created = Instant::now()
+                    .checked_sub(Duration::from_millis(400))
+                    .unwrap_or(toast.created);
+            }
+            None => self.toast(after),
+        }
+    }
+
     /// The playing art's URL, borrowed from this frame's now-playing when the
     /// frame cache holds it (the common case) instead of cloning the whole
     /// `NowPlaying` for it.
@@ -5535,10 +5576,14 @@ impl App {
             // Any view showing the words—the Lyrics view, Now Playing's card,
             // or full screen—needs the new track's lyrics on a track change.
             self.request_lyrics();
-        } else if self.lyrics_uri.as_deref() != Some(now.uri.as_str())
-            && matches!(self.lyrics, Loadable::Loading)
-        {
-            // Nothing shows the old song's lookup: stop it asking sources.
+        } else if self.lyrics_uri.as_deref() != Some(now.uri.as_str()) {
+            self.stop_lyrics_lookup();
+        }
+    }
+
+    /// Nothing shows the lyrics being looked up: stop asking sources.
+    fn stop_lyrics_lookup(&mut self) {
+        if matches!(self.lyrics, Loadable::Loading) {
             self.cancel_lyrics_lookup();
             self.lyrics_retries = 0;
             self.lyrics_retry_at = None;
@@ -5660,7 +5705,10 @@ impl App {
         }
         self.lyrics_retry_at = None;
         self.lyrics = Loadable::NotLoaded;
-        self.request_lyrics();
+        // What asked may be gone since; showing lyrics again asks anew.
+        if self.lyrics_on_screen() {
+            self.request_lyrics();
+        }
     }
 
     /// Asks for the playing track's lyrics unless they are here or on the
@@ -9243,7 +9291,8 @@ impl App {
                 .flat_map(|queue| queue.queue.iter().map(|item| item.uri().to_string())),
         );
         for uri in rows {
-            if seen.insert(uri.clone()) {
+            // The card shown while a DJ elsewhere speaks is not a song.
+            if !crate::dj::is_dj_context_uri(&uri) && seen.insert(uri.clone()) {
                 uris.push(uri);
             }
         }
@@ -9258,8 +9307,15 @@ impl App {
             return name;
         }
         let today = jiff::Zoned::now().strftime("%Y-%m-%d").to_string();
-        // Translators: Keep {date} unchanged. It is a date in YYYY-MM-DD form.
-        gettext(self.locale, "Queue {date}").replace("{date}", &today)
+        let name = if self.dj().session {
+            // Translators: The name of a playlist saved from Spotify's DJ.
+            // Keep {date} unchanged. It is a date in YYYY-MM-DD form.
+            gettext(self.locale, "DJ {date}")
+        } else {
+            // Translators: Keep {date} unchanged. It is a date in YYYY-MM-DD form.
+            gettext(self.locale, "Queue {date}")
+        };
+        name.replace("{date}", &today)
     }
 
     /// Saves the queue as a new playlist.
@@ -10921,6 +10977,7 @@ impl App {
             },
             ApiResponse::PlaylistItemsChanged {
                 id,
+                added,
                 message,
                 result,
             } => {
@@ -10947,6 +11004,9 @@ impl App {
                     if result.is_ok() {
                         self.playlist_edit_holds.insert(key, holds);
                     }
+                }
+                if result.is_ok() {
+                    self.suggestions_added(&id, &added);
                 }
                 for (key, holds) in &self.playlist_edit_holds {
                     if key.0 == id {
@@ -11199,6 +11259,9 @@ impl App {
                 match result {
                     Ok(()) => {
                         for uri in &current_uris {
+                            if saved {
+                                self.smart.accept(uri);
+                            }
                             self.set_saved_state(uri.clone(), saved);
                             match util::uri_kind(uri) {
                                 Some("track") => {
@@ -14678,7 +14741,19 @@ impl App {
     /// Whether any view on screen shows the words: the Lyrics view, the Now
     /// Playing panel's card, or full screen.
     fn lyrics_on_screen(&self) -> bool {
-        self.show_lyrics_panel || self.show_now_playing_panel || self.lyrics_fullscreen.is_some()
+        self.show_lyrics_panel
+            || self.show_now_playing_panel
+            || self.lyrics_fullscreen.is_some()
+            || self.settings.lyrics_line_in_player_bar
+    }
+
+    /// Whether the words themselves show, for keys that adjust them: the
+    /// Now Playing panel can go without its lyrics card.
+    pub fn lyrics_visible(&self) -> bool {
+        self.show_lyrics_panel
+            || self.lyrics_fullscreen.is_some()
+            || self.settings.lyrics_line_in_player_bar
+            || (self.show_now_playing_panel && self.settings.now_playing_lyrics_card)
     }
 
     /// The Queue or Friend activity takes the right side: remember how Now
@@ -14841,6 +14916,7 @@ impl App {
                     | Action::ToggleMute
                     | Action::ToggleShuffle
                     | Action::CycleShuffle
+                    | Action::DismissSuggestion(_)
                     | Action::CycleRepeat
                     | Action::SetShuffle(_)
                     | Action::SetRepeat(_)
@@ -15201,6 +15277,8 @@ impl App {
                 self.set_shuffle(!shuffle);
             }
             Action::CycleShuffle => self.cycle_shuffle(),
+            Action::KeepSuggestion(uri) => self.keep_suggestion(&uri),
+            Action::DismissSuggestion(uri) => self.dismiss_suggestion(&uri),
             Action::SetShuffle(shuffle) => self.set_shuffle(shuffle),
             Action::CycleRepeat => {
                 let mode = self.now_playing().map(|now| now.repeat).unwrap_or_default();
@@ -16020,6 +16098,7 @@ impl App {
                 self.settings.sidebar_grid = grid;
                 self.mark_settings_dirty();
             }
+            Action::NudgeLyrics(step) => self.nudge_lyrics(step),
             Action::SetLyricsTrackOffset { key, ms } => {
                 self.lyrics_track_offsets.set(&key, ms);
                 self.session_dirty = true;
@@ -16116,6 +16195,15 @@ impl App {
                 self.settings_dirty = true;
                 ctx.set_theme(self.theme_preference());
                 self.ask_sources_again();
+                // Just turned on, the player bar's line needs this song's.
+                if self.settings.lyrics_line_in_player_bar
+                    && (matches!(self.lyrics, Loadable::NotLoaded)
+                        || self.lyrics_uri != self.now_playing().map(|now| now.uri))
+                {
+                    self.request_lyrics();
+                } else if !self.lyrics_on_screen() {
+                    self.stop_lyrics_lookup();
+                }
             }
             Action::SetStartWithComputer(start) => {
                 self.autostart_wanted = Some(start);
@@ -16711,7 +16799,9 @@ impl App {
             kind: ToastKind::Info,
             created: Instant::now(),
         });
-        self.toasts.truncate(4);
+        // The newest is news: older ones make way for it.
+        let extra = self.toasts.len().saturating_sub(4);
+        self.toasts.drain(..extra);
     }
 
     pub fn toast_error(&mut self, message: impl Into<String>) {
@@ -18824,6 +18914,13 @@ mod tests {
         app.remote.as_mut().expect("a snapshot").state.is_playing = false;
         assert_eq!(app.dj_speech_status().as_deref(), Some("DJ paused"));
         app.remote.as_mut().expect("a snapshot").state.is_playing = true;
+        // and saving the queue takes its songs, not the card, as the DJ's
+        app.queue = loaded_queue(DJ_CONTEXT_URI, &["spotify:track:a", "spotify:track:b"]);
+        assert_eq!(
+            app.queue_playlist_uris(),
+            ["spotify:track:a", "spotify:track:b"]
+        );
+        assert!(app.queue_playlist_name().starts_with("DJ 2"));
         // and the queue says it plays from the DJ, linking to no empty page
         let from = app.playing_from().expect("the DJ context");
         assert_eq!((from.name.as_str(), from.page), ("DJ", None));
@@ -20782,6 +20879,7 @@ mod tests {
             ..Default::default()
         });
         app.local.playback = Playback::Playing;
+        app.show_lyrics_panel = true;
         app.request_lyrics();
         let mut now = Instant::now();
         for wait in LYRICS_RETRIES {
@@ -20940,6 +21038,7 @@ mod tests {
             ..Default::default()
         });
         app.local.playback = Playback::Playing;
+        app.show_lyrics_panel = true;
         app.request_lyrics();
         app.backend.take_lyrics_requests();
         app.lyrics = Loadable::Loaded(Some(std::sync::Arc::new(crate::lyrics::Lyrics::default())));
@@ -33070,6 +33169,45 @@ mod tests {
         assert_eq!(tray_tooltip(None), "Spotifast");
     }
 
+    /// The stack is placed by its height a frame ago, which must not show:
+    /// a toast already there sets off from where it was.
+    #[test]
+    fn a_new_toast_does_not_throw_the_one_above_it() {
+        let ctx = egui::Context::default();
+        crate::theme::install(&ctx);
+        let mut app = headless_app();
+        let frame = |app: &mut App| {
+            let input = egui::RawInput {
+                screen_rect: Some(egui::Rect::from_min_size(
+                    egui::Pos2::ZERO,
+                    egui::vec2(800.0, 600.0),
+                )),
+                ..Default::default()
+            };
+            let mut output = ctx.run_ui(input, |ui| crate::ui::toasts(app, ui.ctx(), 20.0));
+            output.textures_delta.clear();
+            output
+                .shapes
+                .iter()
+                .find_map(|clipped| match &clipped.shape {
+                    egui::Shape::Text(text) if text.galley.text() == "First" => Some(text.pos.y),
+                    _ => None,
+                })
+        };
+        app.toast("First");
+        app.toasts[0].created = Instant::now().checked_sub(Duration::from_secs(1)).unwrap();
+        for _ in 0..3 {
+            frame(&mut app);
+        }
+        let rest = frame(&mut app).expect("the first toast");
+        app.toast("Second");
+        let next = frame(&mut app).expect("still there");
+        assert!((next - rest).abs() < 6.0, "{rest} to {next}");
+        app.toasts[1].created = Instant::now().checked_sub(Duration::from_secs(1)).unwrap();
+        let risen = frame(&mut app).expect("above the second");
+        assert!(risen < rest - 30.0, "{rest} to {risen}");
+    }
+
     pub(super) fn headless_app() -> App {
         let root =
             std::env::temp_dir().join(format!("spotifast-volume-test-{}", std::process::id()));
@@ -33436,6 +33574,7 @@ mod tests {
         ];
         assert_eq!(rows(&app), expected);
         app.handle_api(ApiResponse::PlaylistItemsChanged {
+            added: Vec::new(),
             id: "edited".into(),
             message: String::new(),
             result: Ok(Some("first-write".into())),
@@ -33463,6 +33602,7 @@ mod tests {
         }
         assert_eq!(rows(&app), expected, "one write is still pending");
         app.handle_api(ApiResponse::PlaylistItemsChanged {
+            added: Vec::new(),
             id: "edited".into(),
             message: String::new(),
             result: Ok(Some("second-write".into())),
@@ -35034,6 +35174,7 @@ mod tests {
         );
 
         app.handle_api(ApiResponse::PlaylistItemsChanged {
+            added: Vec::new(),
             id: "changed".into(),
             message: "Added to Playlist".into(),
             result: Ok(Some("new".into())),
@@ -35162,6 +35303,7 @@ mod tests {
         assert_eq!(page.cache_saved_through, None);
 
         app.handle_api(ApiResponse::PlaylistItemsChanged {
+            added: Vec::new(),
             id: "best".into(),
             message: "Added to The best music ever".into(),
             result: Ok(Some("new".into())),
@@ -35237,6 +35379,7 @@ mod tests {
             &egui::Context::default(),
         );
         app.handle_api(ApiResponse::PlaylistItemsChanged {
+            added: Vec::new(),
             id: "best".into(),
             message: String::new(),
             result: Ok(Some("new".into())),
@@ -35374,6 +35517,7 @@ mod tests {
                 held
             );
             app.handle_api(ApiResponse::PlaylistItemsChanged {
+                added: Vec::new(),
                 id: "target".into(),
                 message: String::new(),
                 result: Ok(Some("new-snapshot".into())),
@@ -35544,6 +35688,7 @@ mod tests {
                 if uris == &["spotify:track:aaa", "spotify:track:bbb"]
         ));
         app.handle_api(ApiResponse::PlaylistItemsChanged {
+            added: Vec::new(),
             id: "target".into(),
             message: String::new(),
             result: Ok(Some("after-paste".into())),
@@ -35715,6 +35860,7 @@ mod tests {
         app.reload(Page::Playlist("edited".into()));
         assert!(app.backend.take_playlist_item_requests().is_empty());
         app.handle_api(ApiResponse::PlaylistItemsChanged {
+            added: Vec::new(),
             id: "edited".into(),
             message: String::new(),
             result: Err(crate::api::ApiError::Network("offline".into())),
@@ -35789,6 +35935,7 @@ mod tests {
             }),
         };
         app.handle_api(ApiResponse::PlaylistItemsChanged {
+            added: Vec::new(),
             id: "edited".into(),
             message: String::new(),
             result: Ok(Some("first-write".into())),
@@ -35797,6 +35944,7 @@ mod tests {
         assert_eq!(app.playlist_pages["edited"].items.total, Some(3));
         assert!(app.backend.take_playlist_item_requests().is_empty());
         app.handle_api(ApiResponse::PlaylistItemsChanged {
+            added: Vec::new(),
             id: "edited".into(),
             message: String::new(),
             result: Ok(Some("second-write".into())),
@@ -36067,6 +36215,7 @@ mod tests {
             },
         );
         app.handle_api(ApiResponse::PlaylistItemsChanged {
+            added: Vec::new(),
             id: "best".into(),
             message: String::new(),
             result: Ok(Some("after".into())),
@@ -36461,6 +36610,7 @@ mod tests {
         assert_eq!(app.backend.take_playlist_add_requests().len(), 1);
 
         app.handle_api(ApiResponse::PlaylistItemsChanged {
+            added: Vec::new(),
             id: "mix".into(),
             message: String::new(),
             result: Ok(None),
@@ -36590,6 +36740,7 @@ mod tests {
             .clone();
         let uri = item.uri().to_string();
         let changed = |result| ApiResponse::PlaylistItemsChanged {
+            added: Vec::new(),
             id: "mix".into(),
             message: String::new(),
             result,
@@ -36644,6 +36795,7 @@ mod tests {
         let ctx = egui::Context::default();
         let song = |uri: &str| cached_playlist_row(uri).playable().unwrap().clone();
         let changed = |result| ApiResponse::PlaylistItemsChanged {
+            added: Vec::new(),
             id: "mix".into(),
             message: String::new(),
             result,
@@ -36818,6 +36970,7 @@ mod tests {
         assert_eq!(app.playlist_pages["mix"].cache_saved_through, None);
         for (snapshot, saved) in [("first-write", None), ("both-writes", None)] {
             app.handle_api(ApiResponse::PlaylistItemsChanged {
+                added: Vec::new(),
                 id: "mix".into(),
                 message: String::new(),
                 result: Ok(Some(snapshot.into())),
@@ -42099,6 +42252,73 @@ mod tests {
         assert_eq!(now.uri, "spotify:track:t1");
         assert_eq!(app.lyrics_offset_key(&now), "isrc:A");
         assert_eq!(app.lyrics_track_offset_ms(&now), 400);
+    }
+
+    /// Shift and a bracket move the playing song's own timing a step at a
+    /// time, and one message follows it.
+    #[test]
+    fn nudging_the_lyrics_moves_this_songs_timing_and_updates_one_toast() {
+        let mut app = app_with_local_manual_queue();
+        let now = app.now_playing().expect("a song");
+        app.nudge_lyrics(100);
+        app.nudge_lyrics(100);
+        assert_eq!(app.lyrics_track_offset_ms(&now), 200);
+        assert_eq!(app.toasts.len(), 1);
+        assert!(app.toasts[0].message.ends_with("+0.2 s"));
+        app.nudge_lyrics(-200);
+        assert_eq!(app.lyrics_track_offset_ms(&now), 0);
+        assert_eq!(app.toasts.len(), 1);
+        // Other news in between does not leave the old value standing, nor
+        // does a full stack hide the new one.
+        app.toast("Something else");
+        app.nudge_lyrics(100);
+        assert_eq!(app.toasts.len(), 2);
+        assert!(app.toasts[0].message.ends_with("+0.1 s"));
+        app.toasts.clear();
+        for other in ["a", "b", "c", "d"] {
+            app.toast(other);
+        }
+        app.nudge_lyrics(100);
+        assert_eq!(app.toasts.len(), 4);
+        assert!(app.toasts[3].message.ends_with("+0.2 s"));
+    }
+
+    /// Turning the player bar's line off also calls off its planned retry.
+    #[test]
+    fn a_planned_retry_needs_someone_to_show_the_lyrics() {
+        let mut app = headless_app();
+        app.show_lyrics_panel = false;
+        app.show_now_playing_panel = false;
+        app.local.track = Some(crate::player::LocalTrack {
+            uri: "spotify:track:a".into(),
+            ..Default::default()
+        });
+        app.local.playback = Playback::Playing;
+        for (line, asked) in [(true, true), (false, false)] {
+            app.settings.lyrics_line_in_player_bar = line;
+            app.lyrics_retry_at = Some(Instant::now());
+            app.retry_lyrics_when_due(Instant::now());
+            assert_eq!(matches!(app.lyrics, Loadable::Loading), asked);
+        }
+        // A lookup under way stops too.
+        app.settings.lyrics_line_in_player_bar = true;
+        app.request_lyrics();
+        assert!(matches!(app.lyrics, Loadable::Loading));
+        app.settings.lyrics_line_in_player_bar = false;
+        app.apply(Action::SettingsChanged, &egui::Context::default());
+        assert!(matches!(app.lyrics, Loadable::NotLoaded));
+    }
+
+    #[test]
+    fn the_timing_keys_need_words_on_screen() {
+        let mut app = headless_app();
+        app.show_lyrics_panel = false;
+        app.show_now_playing_panel = true;
+        assert!(app.lyrics_visible());
+        app.settings.now_playing_lyrics_card = false;
+        assert!(!app.lyrics_visible());
+        app.settings.lyrics_line_in_player_bar = true;
+        assert!(app.lyrics_visible());
     }
 
     /// A relinked answer is cached under the id it names too, so the copy

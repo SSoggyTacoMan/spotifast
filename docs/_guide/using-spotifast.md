@@ -42,7 +42,12 @@ shows approximate matches found through a Web API playlist search, which can
 be rate-limited. If a refresh fails, cards already on screen remain available;
 **Retry** is shown when the first load fails. Spotify DJ's card shows when
 this computer plays the music; it starts the DJ with a fresh set, and the
-**DJ** button in the player bar changes to its next set.
+**DJ** button in the player bar changes to its next set. While the DJ talks the
+song's clock waits and the lyrics say so. **Save as a playlist** in the queue saves the
+song playing and those still queued, named after the DJ and the day; songs that
+have already played are not included. A DJ playing on another
+device shows here too, but changes its sets only in Spotify. Soloist cannot play
+the DJ, so its card is hidden while Soloist is chosen.
 
 **Your top mixes** follows Made for you with the artist, genre and decade
 mixes Spotify builds from your listening, in Spotify's order. It comes from
@@ -172,15 +177,20 @@ starting the playlist. Select Shuffle first, then press **Play**.
 The Shuffle button in the player bar and in the lyrics views has a third
 step: off, Shuffle, **Smart Shuffle**. Smart Shuffle keeps shuffling the
 playlist, album, artist or Liked Songs you are playing, and adds one suggestion
-after every second song. A sparkle on the button shows it is on, and a sparkle
-beside a song in the queue marks a suggestion before and while it plays.
+after every second song. The button's arrows gain a star while it is on.
+
+A green badge before the artist marks a suggestion, in the queue and while it
+plays. Beside it, **X** removes the suggestion, skipping it if it is playing,
+and it is not suggested again until you restart Spotifast. **+** adds it to the
+playlist you are playing, or to Liked Songs when that playlist is not yours to
+change.
 
 This is Spotifast's own version. Spotify's Smart Shuffle is made for Spotify's
 own apps and is not available to others, so the picks here are different ones.
 They come from the radio Spotify offers for the playlist, or for the playing
 song in Liked Songs. Spotifast leaves out songs you liked, hid or played
 lately, and songs in the part of the playlist it has loaded. Your saved
-playlist never changes.
+playlist changes only when you add a suggestion with **+**.
 
 - Songs you queue yourself play first. No suggestion is added until they have.
 - On this computer you can remove a suggestion from the queue, and turning
@@ -355,6 +365,7 @@ Winamp skins do not yet have equivalent accessibility coverage.
 | `S` / `R` | Shuffle / cycle repeat |
 | `Q` | Queue panel, or the Up next page in full screen |
 | `L` | Lyrics view |
+| `Shift+[` / `Shift+]` | Show the playing song's words later or earlier, while lyrics are on screen |
 | `F` | Enter or leave full screen lyrics |
 | `N` / `P` | Full screen lyrics with the MilkDrop backdrop: next or previous preset |
 | `Ctrl+F` or `/` | Search |
@@ -930,6 +941,10 @@ Release it to resume the previous view. Press **[** to replay the most recent
 line start and **]** to jump to the next one. Both keys skip backing
 vocals and instrumental breaks and respect your timing offsets.
 
+While lyrics load, soft lines stand where the words will be, with **Loading
+lyrics** in the corner. A song title too long for its place waits, scrolls to its
+end at a reading pace and comes back; Reduce motion keeps it still.
+
 Synced lyrics follow the playing line automatically. Scroll to pause following;
 the view returns to the song after a moment once the sung line is in sight, or
 choose a line to jump to that part of the song.
@@ -963,6 +978,10 @@ Lyrics without timing stay where you leave them. **Auto-scroll unsynced
 lyrics**, off by default as in Spicy Lyrics, moves them evenly through the song,
 so they can drift from the singing. Spicy's version also skips quiet parts,
 with loudness data Spotify does not offer to other apps.
+
+**Lyric line in the player bar**, off by default, shows the line being sung under
+the song at the bottom left, so you can follow along on any page. Spotifast then
+looks up lyrics for every song you play, not only while they are on screen.
 
 **Pinned credits** keeps the credits at the bottom of the Lyrics view and full
 screen while the words scroll: all of them, or all but the songwriters.

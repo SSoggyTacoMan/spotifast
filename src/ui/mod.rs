@@ -1040,7 +1040,7 @@ pub fn blend(base: Color32, tint: Color32, amount: f32) -> Color32 {
     color
 }
 
-fn toasts(app: &mut App, ctx: &egui::Context, bottom_offset: f32) {
+pub(crate) fn toasts(app: &mut App, ctx: &egui::Context, bottom_offset: f32) {
     if app.toasts.is_empty() {
         return;
     }
@@ -1050,16 +1050,21 @@ fn toasts(app: &mut App, ctx: &egui::Context, bottom_offset: f32) {
         .order(egui::Order::Tooltip)
         .interactable(false)
         .show(ctx, |ui| {
-            ui.spacing_mut().item_spacing.y = 8.0;
+            let gap = 8.0;
+            ui.spacing_mut().item_spacing.y = gap;
+            let layer = ui.layer_id();
+            let end = |ctx: &egui::Context| {
+                ctx.graphics(|graphics| {
+                    graphics
+                        .get(layer)
+                        .map_or(egui::layers::ShapeIdx(0), egui::layers::PaintList::next_idx)
+                })
+            };
+            let mut drawn = Vec::with_capacity(app.toasts.len());
             for toast in &app.toasts {
-                let age = toast.created.elapsed().as_secs_f32();
-                let alpha = if age < 0.15 {
-                    age / 0.15
-                } else if age > 2.8 {
-                    ((3.2 - age) / 0.4).clamp(0.0, 1.0)
-                } else {
-                    1.0
-                };
+                let (alpha, arrived) = toast_motion(toast.created.elapsed().as_secs_f32());
+                let start = end(ui.ctx());
+                let top = ui.cursor().top();
                 ui.set_opacity(alpha);
                 Frame::new()
                     .fill(palette.overlay)
@@ -1092,8 +1097,60 @@ fn toasts(app: &mut App, ctx: &egui::Context, bottom_offset: f32) {
                             ui.add(egui::Label::new(galley));
                         });
                     });
+                let height = ui.min_rect().bottom() - top;
+                drawn.push((start, end(ui.ctx()), height, arrived));
+            }
+            // The area was placed for the stack it held last frame, so a
+            // toast that has just come or gone leaves its foot out of place.
+            let foot = ctx.content_rect().bottom() - bottom_offset;
+            let settle = foot - ui.min_rect().bottom();
+            let settle = if settle.abs() < 1.0 { 0.0 } else { settle };
+            // Each comes up from under the stack, and the ones above it make
+            // room as it does rather than jump by its height.
+            let reduced = app.motion.reduced();
+            let mut below = 0.0;
+            for (start, end, height, arrived) in drawn.into_iter().rev() {
+                let left = if reduced { 0.0 } else { 1.0 - arrived };
+                let shift = settle + below + TOAST_RISE * left;
+                below += (height + gap) * left;
+                if shift != 0.0 {
+                    let down = egui::emath::TSTransform::from_translation(vec2(0.0, shift));
+                    ctx.graphics_mut(|graphics| {
+                        graphics.entry(layer).transform_range(start, end, down);
+                    });
+                }
             }
         });
+}
+
+/// Quick away and slow to settle, for things that come in.
+pub(crate) const EASE_OUT: lyrics::motion::Bezier = lyrics::motion::Bezier(0.23, 1.0, 0.32, 1.0);
+
+/// How far under its place a toast starts.
+const TOAST_RISE: f32 = 12.0;
+
+/// A toast's opacity and how far it has come into place, `age` seconds after
+/// it was made.
+fn toast_motion(age: f32) -> (f32, f32) {
+    let alpha = (age / 0.15).min((3.2 - age) / 0.4).clamp(0.0, 1.0);
+    (alpha, EASE_OUT.ease(age / 0.25))
+}
+
+#[cfg(test)]
+mod toast_tests {
+    use super::*;
+
+    #[test]
+    fn a_toast_arrives_stays_and_fades() {
+        assert_eq!(toast_motion(0.0), (0.0, 0.0));
+        let (alpha, arrived) = toast_motion(0.1);
+        assert!(alpha > 0.0 && alpha < 1.0 && arrived > 0.5 && arrived < 1.0);
+        assert_eq!(toast_motion(1.0), (1.0, 1.0));
+        let (alpha, arrived) = toast_motion(3.0);
+        assert!(alpha > 0.0 && alpha < 1.0);
+        assert_eq!(arrived, 1.0, "it fades where it stands");
+        assert_eq!(toast_motion(3.2).0, 0.0);
+    }
 }
 
 #[cfg(test)]

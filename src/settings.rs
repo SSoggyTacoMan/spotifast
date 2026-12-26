@@ -804,6 +804,9 @@ pub struct Settings {
     /// not swallow its first syllable.
     #[serde(default = "default_true")]
     pub lyrics_seek_fade_compensation: bool,
+    /// Shift with a square bracket shifts the playing song's lyrics timing.
+    #[serde(default = "default_true")]
+    pub lyrics_timing_keys: bool,
     /// Draw the credits as quiet type under the last line, not a card.
     #[serde(default = "default_true")]
     pub lyrics_refined_credits: bool,
@@ -875,6 +878,9 @@ pub struct Settings {
     /// Where the playing song's release year shows beside its artists.
     #[serde(default)]
     pub lyrics_release_year: ReleaseYear,
+    /// Show the line being sung under the song in the player bar.
+    #[serde(default)]
+    pub lyrics_line_in_player_bar: bool,
     /// Say so when a song has no lyrics; off leaves the view empty. Errors
     /// show either way.
     #[serde(default = "default_true")]
@@ -1076,6 +1082,7 @@ impl Default for Settings {
             lyrics_syllable_pace: false,
             lyrics_original_word_motion: false,
             lyrics_seek_fade_compensation: true,
+            lyrics_timing_keys: true,
             lyrics_refined_credits: true,
             lyrics_credits_follow_last_line: false,
             lyrics_load_stats: true,
@@ -1100,6 +1107,7 @@ impl Default for Settings {
             lyrics_hover_highlight: true,
             lyrics_scroll_to_active: true,
             lyrics_release_year: ReleaseYear::Off,
+            lyrics_line_in_player_bar: false,
             lyrics_no_lyrics_notice: true,
             now_playing_lyrics_card: true,
             now_playing_hide_empty_card: false,
@@ -1237,6 +1245,7 @@ impl Settings {
         self.lyrics_syllable_pace = fresh.lyrics_syllable_pace;
         self.lyrics_original_word_motion = fresh.lyrics_original_word_motion;
         self.lyrics_seek_fade_compensation = fresh.lyrics_seek_fade_compensation;
+        self.lyrics_timing_keys = fresh.lyrics_timing_keys;
         self.lyrics_refined_credits = fresh.lyrics_refined_credits;
         self.lyrics_credits_follow_last_line = fresh.lyrics_credits_follow_last_line;
         self.lyrics_load_stats = fresh.lyrics_load_stats;
@@ -1261,6 +1270,7 @@ impl Settings {
         self.lyrics_hover_highlight = fresh.lyrics_hover_highlight;
         self.lyrics_scroll_to_active = fresh.lyrics_scroll_to_active;
         self.lyrics_release_year = fresh.lyrics_release_year;
+        self.lyrics_line_in_player_bar = fresh.lyrics_line_in_player_bar;
         self.lyrics_no_lyrics_notice = fresh.lyrics_no_lyrics_notice;
         self.now_playing_lyrics_card = fresh.now_playing_lyrics_card;
         self.now_playing_hide_empty_card = fresh.now_playing_hide_empty_card;
