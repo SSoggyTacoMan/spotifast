@@ -1105,6 +1105,16 @@ fn page(app: &mut App, ui: &mut egui::Ui, palette: &theme::Palette, category: Ca
                     }
                 },
             );
+            changed |= toggle(
+                ui,
+                palette,
+                &gettext(locale, "Lyric line in the player bar"),
+                &gettext(
+                    locale,
+                    "Show the line being sung under the song. Looks up lyrics for every song you play.",
+                ),
+                &mut s.lyrics_line_in_player_bar,
+            );
             subheading(ui, palette, &gettext(locale, "Now Playing panel"));
             row(
                 ui,

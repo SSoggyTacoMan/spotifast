@@ -14715,7 +14715,10 @@ impl App {
     /// Whether any view on screen shows the words: the Lyrics view, the Now
     /// Playing panel's card, or full screen.
     pub fn lyrics_on_screen(&self) -> bool {
-        self.show_lyrics_panel || self.show_now_playing_panel || self.lyrics_fullscreen.is_some()
+        self.show_lyrics_panel
+            || self.show_now_playing_panel
+            || self.lyrics_fullscreen.is_some()
+            || self.settings.lyrics_line_in_player_bar
     }
 
     /// The Queue or Friend activity takes the right side: remember how Now

@@ -342,7 +342,24 @@ fn now_playing_block(
             .layout_no_wrap(line, theme::regular(12.0), palette.secondary);
         title.size().x.max(subtitle.size().x).min(text_width)
     };
-    let info_rect = Rect::from_min_size(pos2(text_left, cy - 18.0), vec2(text_width, 36.0));
+    // The sung line takes a row under the song, which moves up to stay
+    // centred with it.
+    let row = if app.settings.lyrics_line_in_player_bar {
+        LYRIC_ROW
+    } else {
+        0.0
+    };
+    let info_rect = Rect::from_min_size(
+        pos2(text_left, cy - 18.0 - row / 2.0),
+        vec2(text_width, 36.0),
+    );
+    if row > 0.0 {
+        let line = Rect::from_min_size(
+            pos2(text_left, info_rect.bottom()),
+            vec2(region.right() - text_left, row),
+        );
+        sung_line(app, ui, now, line);
+    }
 
     let mut text_ui = ui.new_child(
         UiBuilder::new()
@@ -463,6 +480,58 @@ fn now_playing_block(
             17.0,
         );
         heart_rect.right()
+    }
+}
+
+/// The height of the player bar's lyric line, with the gap over it.
+const LYRIC_ROW: f32 = 17.0;
+
+/// The line being sung, along `rect`: each comes up from under the one it
+/// replaces as that fades away. Reduced motion swaps them.
+fn sung_line(app: &App, ui: &egui::Ui, now: &NowPlaying, rect: Rect) {
+    #[derive(Clone, Default)]
+    struct Shown {
+        line: Option<String>,
+        before: Option<String>,
+        since: f64,
+    }
+    const TURN_S: f64 = 0.3;
+    let (line, change) = super::lyrics::sung_line(app, now);
+    let id = egui::Id::unique("player-bar-lyric-line");
+    let time = ui.input(|input| input.time);
+    let mut shown: Shown = ui.data(|data| data.get_temp(id)).unwrap_or_default();
+    if shown.line != line {
+        shown.before = std::mem::replace(&mut shown.line, line);
+        shown.since = time;
+        ui.data_mut(|data| data.insert_temp(id, shown.clone()));
+    }
+    let turned = if app.motion.reduced() {
+        1.0
+    } else {
+        super::EASE_OUT.ease(((time - shown.since) / TURN_S) as f32)
+    };
+    let painter = ui.painter().with_clip_rect(rect.intersect(ui.clip_rect()));
+    let draw = |text: &Option<String>, opacity: f32, down: f32| {
+        let Some(text) = text else { return };
+        let colour = app.palette.text.gamma_multiply(0.85 * opacity);
+        let galley =
+            super::widgets::ellipsized(ui, text, theme::medium(12.0), colour, rect.width(), 1);
+        painter.galley(rect.min + vec2(0.0, 1.0 + down), galley, colour);
+    };
+    if turned < 1.0 {
+        draw(&shown.before, 1.0 - turned, -7.0 * turned);
+        ui.ctx().request_repaint();
+    }
+    draw(&shown.line, turned, 7.0 * (1.0 - turned));
+    if now.playing
+        && let Some(change) = change
+    {
+        ui.ctx()
+            .request_repaint_after(std::time::Duration::from_millis(change));
+    }
+    if let Some(line) = &shown.line {
+        ui.interact(rect, id, Sense::hover())
+            .widget_info(|| egui::WidgetInfo::labeled(egui::Role::Label, true, line));
     }
 }
 

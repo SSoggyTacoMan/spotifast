@@ -969,6 +969,10 @@ lyrics**, off by default as in Spicy Lyrics, moves them evenly through the song,
 so they can drift from the singing. Spicy's version also skips quiet parts,
 with loudness data Spotify does not offer to other apps.
 
+**Lyric line in the player bar**, off by default, shows the line being sung under
+the song at the bottom left, so you can follow along on any page. Spotifast then
+looks up lyrics for every song you play, not only while they are on screen.
+
 **Pinned credits** keeps the credits at the bottom of the Lyrics view and full
 screen while the words scroll: all of them, or all but the songwriters.
 

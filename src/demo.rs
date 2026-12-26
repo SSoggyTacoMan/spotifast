@@ -2441,6 +2441,8 @@ pub fn apply_flags(app: &mut App, page: Option<&str>, show: Option<&str>) {
                 app.settings.lyrics_pinned_credits = crate::settings::PinnedCredits::Full;
             }
             "lyrics-line-at-top" => app.settings.lyrics_line_at_top = true,
+            // The sung line in the player bar; give it after `lyrics`.
+            "lyric-line-in-bar" => app.settings.lyrics_line_in_player_bar = true,
             // Emoji in titles, artists, playlist names and lyrics: joined
             // sequences, skin tones, flags and keycaps. Give it after
             // `lyrics` to put emoji in the words too.

@@ -878,6 +878,9 @@ pub struct Settings {
     /// Where the playing song's release year shows beside its artists.
     #[serde(default)]
     pub lyrics_release_year: ReleaseYear,
+    /// Show the line being sung under the song in the player bar.
+    #[serde(default)]
+    pub lyrics_line_in_player_bar: bool,
     /// Say so when a song has no lyrics; off leaves the view empty. Errors
     /// show either way.
     #[serde(default = "default_true")]
@@ -1104,6 +1107,7 @@ impl Default for Settings {
             lyrics_hover_highlight: true,
             lyrics_scroll_to_active: true,
             lyrics_release_year: ReleaseYear::Off,
+            lyrics_line_in_player_bar: false,
             lyrics_no_lyrics_notice: true,
             now_playing_lyrics_card: true,
             now_playing_hide_empty_card: false,
@@ -1266,6 +1270,7 @@ impl Settings {
         self.lyrics_hover_highlight = fresh.lyrics_hover_highlight;
         self.lyrics_scroll_to_active = fresh.lyrics_scroll_to_active;
         self.lyrics_release_year = fresh.lyrics_release_year;
+        self.lyrics_line_in_player_bar = fresh.lyrics_line_in_player_bar;
         self.lyrics_no_lyrics_notice = fresh.lyrics_no_lyrics_notice;
         self.now_playing_lyrics_card = fresh.now_playing_lyrics_card;
         self.now_playing_hide_empty_card = fresh.now_playing_hide_empty_card;

@@ -337,6 +337,52 @@ fn sweep(painter: &egui::Painter, bar: Rect, shift: f32, light: Color32) {
     painter.add(egui::Shape::mesh(mesh));
 }
 
+/// How long a line may be over before the player bar lets go of it.
+const BAR_LINE_LINGER_MS: i64 = 3_000;
+
+/// The line being sung now, for the player bar, and how many milliseconds
+/// remain until that changes. No line before the first, in an instrumental
+/// break, or without timed lyrics for this song.
+pub(crate) fn sung_line(app: &App, now: &crate::app::NowPlaying) -> (Option<String>, Option<u64>) {
+    if app.lyrics_uri.as_deref() != Some(now.uri.as_str()) {
+        return (None, None);
+    }
+    let Ok(lyrics) = shown_lyrics(app) else {
+        return (None, None);
+    };
+    if !lyrics.synced {
+        return (None, None);
+    }
+    let offset = app.settings.lyrics_offset_ms + app.lyrics_track_offset_ms(now);
+    line_at(&lyrics, i64::from(now.position_ms) + i64::from(offset))
+}
+
+fn line_at(lyrics: &Lyrics, at: i64) -> (Option<String>, Option<u64>) {
+    let starts = |line: &crate::lyrics::Line| line.at_ms.map(i64::from);
+    let next = lyrics
+        .lines
+        .iter()
+        .filter_map(starts)
+        .find(|start| *start > at);
+    let current = lyrics.lines.iter().rfind(|line| {
+        starts(line).is_some_and(|start| start <= at) && !line.text.trim().is_empty()
+    });
+    let over = current.and_then(|line| {
+        let end = line.end_ms.map(i64::from).or_else(|| {
+            let last = line.syllables.last()?;
+            Some(i64::from(last.end_ms))
+        })?;
+        Some(end + BAR_LINE_LINGER_MS)
+    });
+    let shown = current.filter(|_| over.is_none_or(|over| at < over));
+    let change = [next, over.filter(|over| *over > at)]
+        .into_iter()
+        .flatten()
+        .min()
+        .map(|then| (then - at) as u64);
+    (shown.map(|line| line.text.trim().to_owned()), change)
+}
+
 /// The lyric size for a view `width` points wide: Spicy's
 /// `clamp(1.85rem, 7cqw, 3.5rem)`, times the Lyrics Size setting.
 fn lyric_size(app: &App, width: f32) -> f32 {
@@ -5500,6 +5546,33 @@ fn cover_opens_immersive(app: &mut App, response: &egui::Response, art: bool, ca
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The player bar's line changes with the song, lets go in a break, and
+    /// says when to look again.
+    #[test]
+    fn the_player_bar_follows_the_sung_line() {
+        use crate::lyrics::Line;
+        let ending = |at, end, text: &str| Line {
+            end_ms: Some(end),
+            ..Line::new(Some(at), text)
+        };
+        let lyrics = crate::lyrics::Lyrics {
+            synced: true,
+            lines: vec![
+                ending(1_000, 2_000, "One"),
+                ending(2_500, 4_000, "Two"),
+                Line::new(Some(20_000), "Three"),
+            ],
+            ..Default::default()
+        };
+        let at = |ms| super::line_at(&lyrics, ms);
+        assert_eq!(at(0), (None, Some(1_000)));
+        assert_eq!(at(1_500), (Some("One".into()), Some(1_000)));
+        assert_eq!(at(2_500), (Some("Two".into()), Some(4_500)));
+        assert_eq!(at(9_000), (None, Some(11_000)), "an instrumental break");
+        // Without an end it stays until the next line, or the song's end.
+        assert_eq!(at(60_000), (Some("Three".into()), None));
+    }
 
     /// Spicy's gear turns 45° and the swap arrows lean a point under the
     /// pointer; other glyphs stay put.
