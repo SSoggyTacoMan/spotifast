@@ -287,13 +287,14 @@ pub fn episode_row(
         return;
     }
     let hovered = ui.rect_contains_pointer(rect);
-    if hovered {
+    let lit = crate::motion::fade(ui, response.id, hovered);
+    if lit > 0.0 {
         ui.painter().rect_filled(
             rect,
             CornerRadius::same(6),
             palette
                 .surface_hover
-                .gamma_multiply(if palette.dark { 0.7 } else { 1.0 }),
+                .gamma_multiply(if palette.dark { 0.7 } else { 1.0 } * lit),
         );
     }
     let inner = rect.shrink2(vec2(12.0, 12.0));

@@ -1032,7 +1032,7 @@ pub fn pill_button(ui: &mut egui::Ui, _palette: &Palette, label: &str, primary: 
         fastframe_ui::Button::new(label)
             .role(role)
             .size(fastframe_ui::Size::Medium)
-            .style(&fastframe_ui::button_styles::Pill),
+            .style(&crate::look::PILL),
     )
 }
 
@@ -1297,10 +1297,14 @@ pub fn link(
     };
     response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Link, ui.is_enabled(), &text));
     focus_ring(ui, &response);
-    if response.hovered() {
+    let lit = crate::motion::fade(ui, response.id, response.hovered());
+    if lit > 0.0 {
         let rect = response.rect;
-        ui.painter()
-            .hline(rect.x_range(), rect.bottom() - 1.0, Stroke::new(1.0, color));
+        ui.painter().hline(
+            rect.x_range(),
+            rect.bottom() - 1.0,
+            Stroke::new(1.0, color.gamma_multiply(lit)),
+        );
     }
     response.on_hover_cursor(egui::CursorIcon::PointingHand)
 }

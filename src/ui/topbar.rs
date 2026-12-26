@@ -198,12 +198,12 @@ fn nav_button(
             egui::Color32::from_black_alpha(20)
         };
         ui.painter().circle_filled(rect.center(), 16.0, fill);
-        let color = if !enabled {
-            palette.dim
-        } else if response.hovered() || response.has_focus() {
-            palette.text
+        let on = enabled && (response.hovered() || response.has_focus());
+        let lit = crate::motion::fade(ui, response.id, on);
+        let color = if enabled {
+            crate::motion::mix(palette.secondary, palette.text, lit)
         } else {
-            palette.secondary
+            palette.dim
         };
         theme::paint_icon(ui, icon, rect, 20.0, color);
     }
@@ -222,18 +222,12 @@ fn home_button(ui: &mut egui::Ui, palette: &Palette, active: bool, label: &str) 
         egui::WidgetInfo::selected(egui::Role::Button, ui.is_enabled(), active, label)
     });
     if ui.is_rect_visible(rect) {
-        let fill = if response.hovered() || response.has_focus() {
-            palette.surface_hover
-        } else {
-            palette.surface
-        };
+        let lit = crate::motion::fade(ui, response.id, response.hovered() || response.has_focus());
+        let fill = crate::motion::mix(palette.surface, palette.surface_hover, lit);
         ui.painter()
             .circle_filled(rect.center(), HOME_SIZE / 2.0, fill);
-        let color = if active || response.hovered() {
-            palette.text
-        } else {
-            palette.secondary
-        };
+        let here = crate::motion::fade(ui, response.id.with("here"), active);
+        let color = crate::motion::mix(palette.secondary, palette.text, lit.max(here));
         theme::paint_icon(ui, Icon::House, rect, 20.0, color);
     }
     theme::focus_ring(ui, &response);
@@ -589,11 +583,9 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
                     egui::WidgetInfo::labeled(egui::Role::Button, ui.is_enabled(), &account_label)
                 });
                 if ui.is_rect_visible(rect) {
-                    let fill = if response.hovered() || response.has_focus() {
-                        palette.surface_hover
-                    } else {
-                        palette.surface
-                    };
+                    let on = response.hovered() || response.has_focus();
+                    let lit = crate::motion::fade(ui, response.id, on);
+                    let fill = crate::motion::mix(palette.surface, palette.surface_hover, lit);
                     ui.painter().circle_filled(rect.center(), 18.0, fill);
                     let inner = egui::Rect::from_center_size(rect.center(), Vec2::splat(28.0));
                     match avatar.as_deref() {

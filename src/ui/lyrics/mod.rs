@@ -540,14 +540,13 @@ fn view_control(
     let size = rect.width();
     response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, tooltip));
     let hovered = response.hovered();
-    let pressed = response.is_pointer_button_down_on();
-    let scale = if pressed {
-        0.94
-    } else if hovered {
-        1.05
-    } else {
-        1.0
-    };
+    let lit = crate::motion::fade(ui, response.id, hovered);
+    let pressed = crate::motion::fade(
+        ui,
+        response.id.with("press"),
+        response.is_pointer_button_down_on(),
+    );
+    let scale = 1.0 + 0.05 * lit - 0.11 * pressed;
     let radius = size * 0.5 * scale;
     let look = if hovered {
         &glass::ROUND_HOVER
@@ -1905,11 +1904,12 @@ fn next_up_card(
                         Some(index),
                     );
                 });
-                if response.hovered() {
+                let lit = crate::motion::fade(ui, response.id, response.hovered());
+                if lit > 0.0 {
                     ui.painter().rect_filled(
                         rect.expand2(vec2(6.0, 0.0)),
                         super::THUMB_RADIUS,
-                        Color32::from_white_alpha(14),
+                        Color32::from_white_alpha((14.0 * lit) as u8),
                     );
                 }
                 let art = Rect::from_min_size(rect.min + vec2(0.0, 4.0), vec2(40.0, 40.0));
@@ -1924,18 +1924,18 @@ fn next_up_card(
                 );
                 // A play glyph over the cover while the row is hovered, as
                 // the queue's rows show.
-                if response.hovered() {
+                if lit > 0.0 {
                     ui.painter().rect_filled(
                         art,
                         super::THUMB_RADIUS,
-                        Color32::from_black_alpha(100),
+                        Color32::from_black_alpha((100.0 * lit) as u8),
                     );
                     theme::paint_icon(
                         ui,
                         Icon::PlayFilled,
                         Rect::from_center_size(art.center(), vec2(20.0, 20.0)),
                         20.0,
-                        Color32::WHITE,
+                        Color32::WHITE.gamma_multiply(lit),
                     );
                 }
                 let length = crate::util::format_duration_ms(item.duration_ms());

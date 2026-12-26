@@ -100,7 +100,9 @@ fn cover_play_button(
         Sense::click(),
     );
     let play_hover = play.hovered();
-    if play_hover || parent.hovered() {
+    let shown = crate::motion::fade(ui, play.id, play_hover || parent.hovered());
+    let lit = crate::motion::fade(ui, play.id.with("lit"), play_hover);
+    if shown > 0.0 {
         let radius = if entry.round {
             (cover_rect.width() / 2.0).min(127.0) as u8
         } else {
@@ -109,7 +111,7 @@ fn cover_play_button(
         ui.painter().rect_filled(
             cover_rect,
             CornerRadius::same(radius),
-            egui::Color32::from_black_alpha(120),
+            egui::Color32::from_black_alpha((120.0 * shown) as u8),
         );
         let icon = if playing {
             Icon::PauseFilled
@@ -118,11 +120,7 @@ fn cover_play_button(
         };
         let icon_size = (cover_rect.width() * 0.24).clamp(18.0, 26.0);
         icon.image(
-            if play_hover {
-                app.palette.accent
-            } else {
-                egui::Color32::WHITE
-            },
+            crate::motion::mix(egui::Color32::WHITE, app.palette.accent, lit).gamma_multiply(shown),
             icon_size,
         )
         .paint_at(
@@ -194,12 +192,16 @@ fn grid_play_button(
     button.widget_info(|| {
         egui::WidgetInfo::labeled(egui::Role::Button, ui.is_enabled(), label.clone())
     });
-    if parent.hovered() || playing_here || button.has_focus() {
-        let fill = if button.hovered() {
-            app.palette.accent_hover
-        } else {
-            app.palette.accent
-        };
+    let shown = parent.hovered() || button.hovered() || playing_here || button.has_focus();
+    let shown = crate::motion::fade(ui, button.id.with("shown"), shown);
+    if shown > 0.0 {
+        // It comes up into its corner, as the cards' on a page do.
+        let rect = rect.translate(egui::vec2(0.0, 6.0 * (1.0 - shown)));
+        let mut faded = ui.new_child(egui::UiBuilder::new().max_rect(rect));
+        faded.multiply_opacity(shown);
+        let ui = &mut faded;
+        let lit = crate::motion::fade(ui, button.id, button.hovered());
+        let fill = crate::motion::mix(app.palette.accent, app.palette.accent_hover, lit);
         ui.painter().add(
             egui::epaint::Shadow {
                 offset: [0, 4],
@@ -1685,22 +1687,15 @@ fn rail_button(
         egui::Id::unique(("sidebar-rail-button", label)),
         egui::Sense::click(),
     );
-    let foreground = if active || response.hovered() {
-        palette.text
-    } else {
-        palette.secondary
-    };
-    if active || response.hovered() {
-        ui.painter().rect_filled(
-            rect,
-            10.0,
-            if active {
-                palette.surface_active
-            } else {
-                palette.surface
-            },
-        );
-    }
+    let lit = crate::motion::fade(ui, response.id, response.hovered());
+    let here = crate::motion::fade(ui, response.id.with("here"), active);
+    let foreground = crate::motion::mix(palette.secondary, palette.text, lit.max(here));
+    let fill = crate::motion::mix(
+        palette.surface.gamma_multiply(lit),
+        palette.surface_active,
+        here,
+    );
+    ui.painter().rect_filled(rect, 10.0, fill);
     theme::paint_icon(ui, icon, rect, 22.0, foreground);
     theme::focus_ring(ui, &response);
     response.on_hover_text(label)
