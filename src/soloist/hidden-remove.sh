@@ -3,11 +3,22 @@ set -eu
 PATH=/usr/sbin:/usr/bin:/sbin:/bin
 uid=$PKEXEC_UID
 case $uid in '' | *[!0-9]*) exit 2 ;; esac
-# The rule itself first: were it left behind, nothing would still say so.
 nft=$(command -v nft) || exit 3
-if "$nft" list table inet "spotifast_$uid" >/dev/null 2>&1; then
-    "$nft" delete table inet "spotifast_$uid"
-fi
-rm -f "/etc/polkit-1/rules.d/60-spotifast-hide-soloist-$uid.rules" \
-    "/etc/systemd/system/spotifast-hide-soloist-$uid.service"
+unit=spotifast-hide-soloist-$uid.service
+table=spotifast_$uid
+
+drop_table() {
+    if "$nft" list table inet "$table" >/dev/null 2>&1; then
+        "$nft" delete table inet "$table"
+    fi
+}
+
+# First the leave to start the unit, then a start already under way, so that
+# neither puts the rule back. The unit goes last: it is what Settings looks
+# for, so a removal that fails part way can be tried again.
+rm -f "/etc/polkit-1/rules.d/60-spotifast-hide-soloist-$uid.rules"
+systemctl stop "$unit" || true
+drop_table
+rm -f "/etc/systemd/system/$unit"
 systemctl daemon-reload
+drop_table
