@@ -34,6 +34,8 @@ pub(super) struct SmartShuffle {
     heard: VecDeque<(String, String)>,
     /// Suggestions the listener took out, kept until Spotifast closes.
     dismissed: Vec<(String, String)>,
+    /// The playlist and song of a suggestion on its way into that playlist.
+    keeping: Option<(String, String)>,
 }
 
 impl SmartShuffle {
@@ -49,6 +51,7 @@ impl SmartShuffle {
             playing: None,
             heard: VecDeque::new(),
             dismissed: Vec::new(),
+            keeping: None,
         }
     }
 
@@ -141,21 +144,40 @@ impl App {
             .cloned()
             .map(PlayableItem::Track)
             .or_else(|| self.now_playing_item().filter(|item| item.uri() == uri));
-        self.actions
-            .push(match self.suggestion_playlist().zip(song) {
-                Some(((playlist_id, playlist_name), song)) => Action::AddToPlaylist {
-                    playlist_id,
-                    playlist_name,
-                    items: vec![song],
-                },
-                None => Action::SetSavedMany {
-                    uris: vec![uri.to_owned()],
-                    saved: true,
-                },
-            });
+        let destination = self.suggestion_playlist().zip(song);
+        self.smart.keeping = destination
+            .as_ref()
+            .map(|((playlist, _), _)| (playlist.clone(), uri.to_owned()));
+        self.actions.push(match destination {
+            Some(((playlist_id, playlist_name), song)) => Action::AddToPlaylist {
+                playlist_id,
+                playlist_name,
+                items: vec![song],
+            },
+            None => Action::SetSavedMany {
+                uris: vec![uri.to_owned()],
+                saved: true,
+            },
+        });
         self.smart.forget(uri);
         if self.smart.playing.as_deref() == Some(uri) {
             self.smart.playing = None;
+        }
+    }
+
+    /// Spotify answered an edit to `playlist`. If it refused a suggestion
+    /// there, the song is a suggestion again, so it can be answered again.
+    pub(super) fn suggestion_kept(&mut self, playlist: &str, added: bool) {
+        let Some((_, uri)) = self.smart.keeping.take_if(|(id, _)| id == playlist) else {
+            return;
+        };
+        if added || !self.smart.on {
+            return;
+        }
+        if self.now_playing().is_some_and(|now| now.uri == uri) {
+            self.smart.playing = Some(uri);
+        } else if self.smart.queued.is_none() && self.manual_queue.contains(&uri) {
+            self.smart.queued = Some(uri);
         }
     }
 
@@ -592,6 +614,17 @@ mod tests {
             [Action::AddToPlaylist { playlist_name, items, .. }]
                 if playlist_name == "Mine" && items[0].uri() == uri("p1")
         ));
+        // Refused, it is a suggestion again; another playlist's news is not
+        // its answer.
+        let playlist = util::uri_id(CONTEXT).unwrap();
+        app.suggestion_kept("another", false);
+        assert!(!app.queued_suggestion(&uri("p1")));
+        app.suggestion_kept(playlist, false);
+        assert!(app.queued_suggestion(&uri("p1")));
+        app.keep_suggestion(&uri("p1"));
+        app.suggestion_kept(playlist, true);
+        app.suggestion_kept(playlist, false);
+        assert!(!app.queued_suggestion(&uri("p1")), "added for good");
     }
 
     #[test]

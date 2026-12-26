@@ -5701,7 +5701,10 @@ impl App {
         }
         self.lyrics_retry_at = None;
         self.lyrics = Loadable::NotLoaded;
-        self.request_lyrics();
+        // What asked may be gone since; showing lyrics again asks anew.
+        if self.lyrics_on_screen() {
+            self.request_lyrics();
+        }
     }
 
     /// Asks for the playing track's lyrics unless they are here or on the
@@ -10997,6 +11000,7 @@ impl App {
                         self.playlist_edit_holds.insert(key, holds);
                     }
                 }
+                self.suggestion_kept(&id, result.is_ok());
                 for (key, holds) in &self.playlist_edit_holds {
                     if key.0 == id {
                         self.playlist_holds.insert(key.clone(), *holds);
@@ -16183,7 +16187,8 @@ impl App {
                 self.ask_sources_again();
                 // Just turned on, the player bar's line needs this song's.
                 if self.settings.lyrics_line_in_player_bar
-                    && self.lyrics_uri != self.now_playing().map(|now| now.uri)
+                    && (matches!(self.lyrics, Loadable::NotLoaded)
+                        || self.lyrics_uri != self.now_playing().map(|now| now.uri))
                 {
                     self.request_lyrics();
                 }
@@ -20862,6 +20867,7 @@ mod tests {
             ..Default::default()
         });
         app.local.playback = Playback::Playing;
+        app.show_lyrics_panel = true;
         app.request_lyrics();
         let mut now = Instant::now();
         for wait in LYRICS_RETRIES {
@@ -42247,6 +42253,25 @@ mod tests {
         app.nudge_lyrics(100);
         assert_eq!(app.toasts.len(), 4);
         assert!(app.toasts[3].message.ends_with("+0.2 s"));
+    }
+
+    /// Turning the player bar's line off also calls off its planned retry.
+    #[test]
+    fn a_planned_retry_needs_someone_to_show_the_lyrics() {
+        let mut app = headless_app();
+        app.show_lyrics_panel = false;
+        app.show_now_playing_panel = false;
+        app.local.track = Some(crate::player::LocalTrack {
+            uri: "spotify:track:a".into(),
+            ..Default::default()
+        });
+        app.local.playback = Playback::Playing;
+        for (line, asked) in [(true, true), (false, false)] {
+            app.settings.lyrics_line_in_player_bar = line;
+            app.lyrics_retry_at = Some(Instant::now());
+            app.retry_lyrics_when_due(Instant::now());
+            assert_eq!(matches!(app.lyrics, Loadable::Loading), asked);
+        }
     }
 
     #[test]
