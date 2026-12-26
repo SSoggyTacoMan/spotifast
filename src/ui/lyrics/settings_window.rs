@@ -8,8 +8,8 @@ use crate::app::App;
 use crate::i18n::{gettext, ngettext};
 use crate::model::Action;
 use crate::settings::{
-    LYRICS_CACHE_DAYS, LyricsBackground, LyricsStyle, NowPlayingAlbum, ReleaseYear, SyllableMerge,
-    ViewControlsPosition,
+    LYRICS_CACHE_DAYS, LyricsBackground, LyricsStyle, NowPlayingAlbum, ReleaseYear,
+    RomanizationDisplay, SyllableMerge, ViewControlsPosition,
 };
 use crate::theme::{self, Icon};
 
@@ -878,6 +878,31 @@ fn page(app: &mut App, ui: &mut egui::Ui, palette: &theme::Palette, category: Ca
                 ),
                 &mut s.lyrics_show_translations,
             );
+            ui.add_enabled_ui(s.lyrics_show_translations, |ui| {
+                row(
+                    ui,
+                    palette,
+                    &gettext(locale, "Romanisation"),
+                    &gettext(
+                        locale,
+                        "Show a line's romanisation in place of its words, or as a smaller row under them.",
+                    ),
+                    |ui| {
+                        let labels: Vec<String> = RomanizationDisplay::ALL
+                            .iter()
+                            .map(|choice| choice.label(locale).to_string())
+                            .collect();
+                        let chosen = RomanizationDisplay::ALL
+                            .iter()
+                            .position(|choice| *choice == s.lyrics_romanization_display)
+                            .unwrap_or(0);
+                        if let Some(i) = choice(ui, "lyrics-romanization", &labels, chosen) {
+                            s.lyrics_romanization_display = RomanizationDisplay::ALL[i];
+                            changed = true;
+                        }
+                    },
+                );
+            });
             changed |= toggle(
                 ui,
                 palette,

@@ -6,7 +6,7 @@ msgstr ""
 "Project-Id-Version: Spotifast\n"
 "Report-Msgid-Bugs-To: https://github.com/SSoggyTacoMan/spotifast/issues/new?"
 "template=translation.yml\n"
-"POT-Creation-Date: 2026-12-25 23:55+0100\n"
+"POT-Creation-Date: 2026-12-26 01:12+0100\n"
 "PO-Revision-Date: 2026-09-09 13:30+0000\n"
 "Last-Translator: Spotifast contributors\n"
 "Language-Team: Japanese\n"
@@ -390,7 +390,7 @@ msgstr "デコード形式"
 msgid "Output"
 msgstr "出力"
 
-#: src/ui/player_bar.rs:1304 src/ui/settings.rs:1567 src/settings.rs:364
+#: src/ui/player_bar.rs:1304 src/ui/settings.rs:1567 src/settings.rs:387
 msgid "Off"
 msgstr "オフ"
 
@@ -582,7 +582,7 @@ msgstr "行間"
 msgid "Show credits"
 msgstr "クレジットを表示"
 
-#: src/ui/lyrics/mod.rs:808 src/ui/lyrics/settings_window.rs:1219
+#: src/ui/lyrics/mod.rs:808 src/ui/lyrics/settings_window.rs:1244
 msgid "All settings…"
 msgstr "すべての設定…"
 
@@ -747,7 +747,7 @@ msgid "For the lyrics request"
 msgstr "歌詞のリクエスト"
 
 #: src/ui/lyrics/mod.rs:4970 src/ui/lyrics/settings_window.rs:48
-#: src/ui/lyrics/settings_window.rs:253 src/ui/lyrics/settings_window.rs:1029
+#: src/ui/lyrics/settings_window.rs:253 src/ui/lyrics/settings_window.rs:1054
 msgid "Timing"
 msgstr "タイミング"
 
@@ -819,7 +819,7 @@ msgid "Content"
 msgstr "コンテンツ"
 
 #: src/ui/lyrics/settings_window.rs:47 src/ui/lyrics/settings_window.rs:251
-#: src/ui/lyrics/settings_window.rs:1007
+#: src/ui/lyrics/settings_window.rs:1032
 msgid "Sources"
 msgstr "ソース"
 
@@ -1010,7 +1010,7 @@ msgstr "画像のぼかし"
 msgid "Softens the Artist image and Cover art backgrounds."
 msgstr "アーティスト画像とジャケット画像の背景を柔らかくします。"
 
-#: src/ui/lyrics/settings_window.rs:752 src/ui/lyrics/settings_window.rs:915
+#: src/ui/lyrics/settings_window.rs:752 src/ui/lyrics/settings_window.rs:940
 msgid "Now Playing panel"
 msgstr "再生中パネル"
 
@@ -1113,56 +1113,68 @@ msgstr "翻訳"
 msgid "Show translations and romanisations under the words."
 msgstr "単語の下に翻訳とローマ字表記を表示します。"
 
-#: src/ui/lyrics/settings_window.rs:884
+#: src/ui/lyrics/settings_window.rs:885
+msgid "Romanisation"
+msgstr "ローマ字表記"
+
+#: src/ui/lyrics/settings_window.rs:888
+msgid ""
+"Show a line's romanisation in place of its words, or as a smaller row under "
+"them."
+msgstr ""
+"行のローマ字表記を、単語の代わりに表示するか、その下に小さな行として表示しま"
+"す。"
+
+#: src/ui/lyrics/settings_window.rs:909
 msgid "No lyrics notice"
 msgstr "歌詞なしの通知"
 
-#: src/ui/lyrics/settings_window.rs:887
+#: src/ui/lyrics/settings_window.rs:912
 msgid "Say so when a song has no lyrics. Errors show either way."
 msgstr "曲に歌詞がないときに知らせます。エラーは常に表示されます。"
 
-#: src/ui/lyrics/settings_window.rs:891
+#: src/ui/lyrics/settings_window.rs:916
 msgid "Song details"
 msgstr "曲の詳細"
 
-#: src/ui/lyrics/settings_window.rs:895
+#: src/ui/lyrics/settings_window.rs:920
 msgid "Release year"
 msgstr "リリース年"
 
-#: src/ui/lyrics/settings_window.rs:898
+#: src/ui/lyrics/settings_window.rs:923
 msgid "Show the year the song came out beside its artists."
 msgstr "曲のリリース年をアーティストの横に表示します。"
 
-#: src/ui/lyrics/settings_window.rs:919 src/app.rs:5203 src/api/models.rs:324
+#: src/ui/lyrics/settings_window.rs:944 src/app.rs:5203 src/api/models.rs:324
 #: src/ui/artist.rs:378 src/ui/prerelease.rs:81 src/ui/search_dropdown.rs:364
 msgid "Album"
 msgstr "アルバム"
 
-#: src/ui/lyrics/settings_window.rs:922
+#: src/ui/lyrics/settings_window.rs:947
 msgid "Show the song's album under its artists, as a link to the album."
 msgstr "曲のアルバムをアーティストの下に、アルバムへのリンクとして表示します。"
 
-#: src/ui/lyrics/settings_window.rs:942
+#: src/ui/lyrics/settings_window.rs:967
 msgid "Lyrics card"
 msgstr "歌詞カード"
 
-#: src/ui/lyrics/settings_window.rs:943
+#: src/ui/lyrics/settings_window.rs:968
 msgid "Show the lyrics card in the Now Playing panel."
 msgstr "再生中パネルに歌詞カードを表示します。"
 
-#: src/ui/lyrics/settings_window.rs:950
+#: src/ui/lyrics/settings_window.rs:975
 msgid "Hide when there are no lyrics"
 msgstr "歌詞がないときは隠す"
 
-#: src/ui/lyrics/settings_window.rs:951
+#: src/ui/lyrics/settings_window.rs:976
 msgid "Leave the card out for songs without lyrics."
 msgstr "歌詞のない曲ではカードを表示しません。"
 
-#: src/ui/lyrics/settings_window.rs:958
+#: src/ui/lyrics/settings_window.rs:983
 msgid "Swipe the cover to skip"
 msgstr "カバーをスワイプしてスキップ"
 
-#: src/ui/lyrics/settings_window.rs:961
+#: src/ui/lyrics/settings_window.rs:986
 msgid ""
 "Experimental. Drag the cover sideways to skip to the next or previous song, "
 "in Now Playing and full screen."
@@ -1170,20 +1182,20 @@ msgstr ""
 "試験的な機能です。再生中ビューと全画面で、カバーを横にドラッグすると次または"
 "前の曲にスキップします。"
 
-#: src/ui/lyrics/settings_window.rs:965 src/ui/lyrics/settings_window.rs:969
+#: src/ui/lyrics/settings_window.rs:990 src/ui/lyrics/settings_window.rs:994
 #: src/ui/settings.rs:1860
 msgid "Credits"
 msgstr "クレジット"
 
-#: src/ui/lyrics/settings_window.rs:970 src/ui/settings.rs:1861
+#: src/ui/lyrics/settings_window.rs:995 src/ui/settings.rs:1861
 msgid "Show the lyrics source and credits at the end."
 msgstr "最後に歌詞のソースとクレジットを表示します。"
 
-#: src/ui/lyrics/settings_window.rs:977 src/ui/settings.rs:1864
+#: src/ui/lyrics/settings_window.rs:1002 src/ui/settings.rs:1864
 msgid "Refined credits"
 msgstr "控えめなクレジット"
 
-#: src/ui/lyrics/settings_window.rs:980 src/ui/settings.rs:1867
+#: src/ui/lyrics/settings_window.rs:1005 src/ui/settings.rs:1867
 msgid ""
 "Show the credits as quiet type close under the last line, dim until the song "
 "is sung."
@@ -1191,19 +1203,19 @@ msgstr ""
 "クレジットを最後の行のすぐ下に控えめな文字で表示し、曲が歌い終わるまで暗くし"
 "ます。"
 
-#: src/ui/lyrics/settings_window.rs:987 src/ui/settings.rs:1871
+#: src/ui/lyrics/settings_window.rs:1012 src/ui/settings.rs:1871
 msgid "Credits follow the last singer"
 msgstr "クレジットを最後の歌い手に合わせる"
 
-#: src/ui/lyrics/settings_window.rs:990 src/ui/settings.rs:1874
+#: src/ui/lyrics/settings_window.rs:1015 src/ui/settings.rs:1874
 msgid "Place the credits on the side of the last duet line."
 msgstr "クレジットを最後のデュエット行の側に配置します。"
 
-#: src/ui/lyrics/settings_window.rs:997
+#: src/ui/lyrics/settings_window.rs:1022
 msgid "Load stats"
 msgstr "読み込み統計"
 
-#: src/ui/lyrics/settings_window.rs:1000
+#: src/ui/lyrics/settings_window.rs:1025
 msgid ""
 "Say under the credits how long the lyrics took to load, and when they came "
 "from the cache."
@@ -1211,7 +1223,7 @@ msgstr ""
 "歌詞の読み込みにかかった時間と、キャッシュから読み込んだかどうかをクレジット"
 "の下に表示します。"
 
-#: src/ui/lyrics/settings_window.rs:1017
+#: src/ui/lyrics/settings_window.rs:1042
 msgid ""
 "Synced local lyrics take priority. Otherwise, the most precise timing wins. "
 "For equal timing, the higher source wins."
@@ -1219,19 +1231,19 @@ msgstr ""
 "同期済みのローカル歌詞を優先します。それ以外は同期の精度が最も高い歌詞を使い"
 "ます。精度が同じ場合は上のソースを優先します。"
 
-#: src/ui/lyrics/settings_window.rs:1034 src/ui/settings.rs:1885
+#: src/ui/lyrics/settings_window.rs:1059 src/ui/settings.rs:1885
 msgid "Timing offset"
 msgstr "タイミングのオフセット"
 
-#: src/ui/lyrics/settings_window.rs:1037 src/ui/settings.rs:1888
+#: src/ui/lyrics/settings_window.rs:1062 src/ui/settings.rs:1888
 msgid "Shift lyrics timing earlier or later to match audio."
 msgstr "音声に合わせて歌詞のタイミングを早めたり遅らせたりします。"
 
-#: src/ui/lyrics/settings_window.rs:1051
+#: src/ui/lyrics/settings_window.rs:1076
 msgid "This song"
 msgstr "この曲"
 
-#: src/ui/lyrics/settings_window.rs:1054
+#: src/ui/lyrics/settings_window.rs:1079
 msgid ""
 "Timing for this song only, added to the offset above. Positive shows the "
 "words earlier."
@@ -1239,15 +1251,15 @@ msgstr ""
 "この曲だけのタイミングで、上のオフセットに加算されます。正の値にすると単語が"
 "早く表示されます。"
 
-#: src/ui/lyrics/settings_window.rs:1065 src/ui/lyrics/settings_window.rs:1286
+#: src/ui/lyrics/settings_window.rs:1090 src/ui/lyrics/settings_window.rs:1311
 msgid "Reset"
 msgstr "リセット"
 
-#: src/ui/lyrics/settings_window.rs:1116
+#: src/ui/lyrics/settings_window.rs:1141
 msgid "Source for this song"
 msgstr "この曲のソース"
 
-#: src/ui/lyrics/settings_window.rs:1119
+#: src/ui/lyrics/settings_window.rs:1144
 msgid ""
 "Ask only this source for the playing song's lyrics. Auto follows the Sources "
 "page."
@@ -1255,46 +1267,46 @@ msgstr ""
 "再生中の曲の歌詞をこのソースだけに問い合わせます。「自動」はソースページの設"
 "定に従います。"
 
-#: src/ui/lyrics/settings_window.rs:1122
+#: src/ui/lyrics/settings_window.rs:1147
 msgid "Auto"
 msgstr "自動"
 
-#: src/ui/lyrics/settings_window.rs:1141 src/ui/settings.rs:1846
+#: src/ui/lyrics/settings_window.rs:1166 src/ui/settings.rs:1846
 msgid "Seek fade compensation"
 msgstr "シーク時のフェード補正"
 
-#: src/ui/lyrics/settings_window.rs:1144
+#: src/ui/lyrics/settings_window.rs:1169
 msgid "Start the line's fade early after a seek, so it lands on time."
 msgstr ""
 "シーク後に行のフェードを早めに始め、時間どおりに表示されるようにします。"
 
-#: src/ui/lyrics/settings_window.rs:1148
+#: src/ui/lyrics/settings_window.rs:1173
 msgid "Window"
 msgstr "ウインドウ"
 
-#: src/ui/lyrics/settings_window.rs:1152 src/ui/settings.rs:1892
+#: src/ui/lyrics/settings_window.rs:1177 src/ui/settings.rs:1892
 msgid "In-window full screen"
 msgstr "ウインドウ内全画面表示"
 
-#: src/ui/lyrics/settings_window.rs:1155
+#: src/ui/lyrics/settings_window.rs:1180
 msgid ""
 "Fill the application window instead of entering the system's full screen."
 msgstr ""
 "システムの全画面表示に切り替えず、アプリのウインドウいっぱいに表示します。"
 
-#: src/ui/lyrics/settings_window.rs:1162
+#: src/ui/lyrics/settings_window.rs:1187
 msgid "View controls position"
 msgstr "表示コントロールの位置"
 
-#: src/ui/lyrics/settings_window.rs:1165
+#: src/ui/lyrics/settings_window.rs:1190
 msgid "Where the Lyrics view's buttons sit, above or below the words."
 msgstr "歌詞ビューのボタンを歌詞の上と下のどちらに置くかを選びます。"
 
-#: src/ui/lyrics/settings_window.rs:1185
+#: src/ui/lyrics/settings_window.rs:1210
 msgid "Timeline outside the cover"
 msgstr "ジャケット画像の外にシークバー"
 
-#: src/ui/lyrics/settings_window.rs:1188
+#: src/ui/lyrics/settings_window.rs:1213
 msgid ""
 "In full screen, keep the progress bar under the cover, always in view, "
 "instead of with the controls. Compact mode keeps it with the controls."
@@ -1302,11 +1314,11 @@ msgstr ""
 "全画面表示で、シークバーを操作ボタンと一緒にせず、ジャケット画像の下に常に表"
 "示します。コンパクトモードでは操作ボタンと一緒のままです。"
 
-#: src/ui/lyrics/settings_window.rs:1195
+#: src/ui/lyrics/settings_window.rs:1220
 msgid "Show the queue when a song has no lyrics"
 msgstr "歌詞がない曲では再生待ちリストを表示"
 
-#: src/ui/lyrics/settings_window.rs:1198
+#: src/ui/lyrics/settings_window.rs:1223
 msgid ""
 "In full screen, open Up Next in place of the lyrics. It closes again on the "
 "next song with lyrics."
@@ -1314,23 +1326,23 @@ msgstr ""
 "全画面表示で、歌詞の代わりに再生待ちリストを開きます。次に歌詞のある曲になる"
 "と閉じます。"
 
-#: src/ui/lyrics/settings_window.rs:1205
+#: src/ui/lyrics/settings_window.rs:1230
 msgid "Volume slider"
 msgstr "音量スライダー"
 
-#: src/ui/lyrics/settings_window.rs:1206
+#: src/ui/lyrics/settings_window.rs:1231
 msgid "Show a volume control in full screen's player."
 msgstr "全画面表示のプレーヤーに音量調節を表示します。"
 
-#: src/ui/lyrics/settings_window.rs:1229
+#: src/ui/lyrics/settings_window.rs:1254
 msgid "Lyrics cache"
 msgstr "歌詞のキャッシュ"
 
-#: src/ui/lyrics/settings_window.rs:1233
+#: src/ui/lyrics/settings_window.rs:1258
 msgid "Keep lyrics for"
 msgstr "歌詞の保存期間"
 
-#: src/ui/lyrics/settings_window.rs:1236
+#: src/ui/lyrics/settings_window.rs:1261
 msgid ""
 "How long saved lyrics are used before Spotifast looks them up again. Older "
 "ones still fill in while a source is down."
@@ -1338,17 +1350,17 @@ msgstr ""
 "保存した歌詞を Spotifast が再検索するまで使い続ける期間です。古い歌詞も、取得"
 "元がダウンしている間は引き続き使われます。"
 
-#: src/ui/lyrics/settings_window.rs:1242
+#: src/ui/lyrics/settings_window.rs:1267
 #, rust-format
 msgid "{count} day"
 msgid_plural "{count} days"
 msgstr[0] "{count} 日"
 
-#: src/ui/lyrics/settings_window.rs:1266
+#: src/ui/lyrics/settings_window.rs:1291
 msgid "Clear this song's cache"
 msgstr "この曲のキャッシュを消去"
 
-#: src/ui/lyrics/settings_window.rs:1269
+#: src/ui/lyrics/settings_window.rs:1294
 msgid ""
 "Remove everything saved for the song that's playing now, and look its lyrics "
 "up again."
@@ -1356,24 +1368,24 @@ msgstr ""
 "再生中の曲について保存されているものをすべて削除し、歌詞をもう一度検索しま"
 "す。"
 
-#: src/ui/lyrics/settings_window.rs:1272 src/ui/lyrics/settings_window.rs:1300
+#: src/ui/lyrics/settings_window.rs:1297 src/ui/lyrics/settings_window.rs:1325
 #: src/ui/widgets.rs:4292
 msgid "Clear"
 msgstr "クリア"
 
-#: src/ui/lyrics/settings_window.rs:1280
+#: src/ui/lyrics/settings_window.rs:1305
 msgid "Reset this song's lyrics"
 msgstr "この曲の歌詞をリセット"
 
-#: src/ui/lyrics/settings_window.rs:1283
+#: src/ui/lyrics/settings_window.rs:1308
 msgid "Drop the playing song's lyrics from memory only, so they load again."
 msgstr "再生中の曲の歌詞をメモリからだけ取り除き、もう一度読み込みます。"
 
-#: src/ui/lyrics/settings_window.rs:1294
+#: src/ui/lyrics/settings_window.rs:1319
 msgid "Clear stored lyrics"
 msgstr "保存した歌詞を消去"
 
-#: src/ui/lyrics/settings_window.rs:1297
+#: src/ui/lyrics/settings_window.rs:1322
 msgid ""
 "Delete all saved lyrics. Each song looks its lyrics up again the next time "
 "it plays."
@@ -1381,15 +1393,15 @@ msgstr ""
 "保存したすべての歌詞を削除します。各曲は次に再生したときに歌詞をもう一度検索"
 "します。"
 
-#: src/ui/lyrics/settings_window.rs:1305
+#: src/ui/lyrics/settings_window.rs:1330
 msgid "Developer"
 msgstr "開発者"
 
-#: src/ui/lyrics/settings_window.rs:1309
+#: src/ui/lyrics/settings_window.rs:1334
 msgid "Copy debug info"
 msgstr "デバッグ情報をコピー"
 
-#: src/ui/lyrics/settings_window.rs:1312
+#: src/ui/lyrics/settings_window.rs:1337
 msgid ""
 "Copy the version, the song, where its lyrics came from and these settings, "
 "for a bug report. No account details are included."
@@ -1397,24 +1409,24 @@ msgstr ""
 "バージョン、曲、歌詞の取得元、これらの設定をバグ報告用にコピーします。アカウ"
 "ント情報は含まれません。"
 
-#: src/ui/lyrics/settings_window.rs:1315 src/ui/widgets.rs:4112
+#: src/ui/lyrics/settings_window.rs:1340 src/ui/widgets.rs:4112
 #: src/ui/widgets.rs:4607
 msgid "Copy"
 msgstr "コピー"
 
-#: src/ui/lyrics/settings_window.rs:1343
+#: src/ui/lyrics/settings_window.rs:1368
 msgid "No sync type on"
 msgstr "有効な同期タイプがありません"
 
-#: src/ui/lyrics/settings_window.rs:1402 src/ui/widgets.rs:1717
+#: src/ui/lyrics/settings_window.rs:1427 src/ui/widgets.rs:1717
 msgid "Move down"
 msgstr "下に移動"
 
-#: src/ui/lyrics/settings_window.rs:1413 src/ui/widgets.rs:1704
+#: src/ui/lyrics/settings_window.rs:1438 src/ui/widgets.rs:1704
 msgid "Move up"
 msgstr "上に移動"
 
-#: src/ui/lyrics/stage.rs:1507
+#: src/ui/lyrics/stage.rs:1511
 msgid "Back to the current line"
 msgstr "現在の行に戻る"
 
@@ -3727,7 +3739,7 @@ msgstr "最高音質"
 msgid "Lossless"
 msgstr "ロスレス"
 
-#: src/soloist/mod.rs:79
+#: src/soloist/mod.rs:80
 msgid ""
 "Spotify has not published Soloist for this platform. The built-in player "
 "remains available."
@@ -3735,17 +3747,17 @@ msgstr ""
 "このプラットフォーム向けのSoloistはSpotifyから公開されていません。内蔵プレー"
 "ヤーは引き続き利用できます。"
 
-#: src/soloist/mod.rs:83
+#: src/soloist/mod.rs:84
 msgid "Spotify hasn't confirmed your sign-in yet. Try again in a moment."
 msgstr ""
 "Spotifyがまだログインを確認していません。しばらくしてからもう一度お試しくださ"
 "い。"
 
-#: src/soloist/mod.rs:85
+#: src/soloist/mod.rs:86
 msgid "That doesn't look like a Soloist key."
 msgstr "Soloistキーではないようです。"
 
-#: src/soloist/mod.rs:88
+#: src/soloist/mod.rs:89
 msgid ""
 "Spotifast couldn't reach your saved key. Unlock the system credential store "
 "and try again."
@@ -3753,14 +3765,14 @@ msgstr ""
 "Spotifastは保存したキーにアクセスできませんでした。システムの資格情報ストアの"
 "ロックを解除して、もう一度お試しください。"
 
-#: src/soloist/mod.rs:92
+#: src/soloist/mod.rs:93
 msgid ""
 "Spotifast couldn't download Soloist. Check your connection and try again."
 msgstr ""
 "SpotifastはSoloistをダウンロードできませんでした。接続を確認して、もう一度お"
 "試しください。"
 
-#: src/soloist/mod.rs:96
+#: src/soloist/mod.rs:97
 msgid ""
 "Soloist stopped while starting. Check your key and this computer's audio "
 "service."
@@ -3768,30 +3780,30 @@ msgstr ""
 "Soloistが起動中に停止しました。キーとこのコンピューターのオーディオサービスを"
 "確認してください。"
 
-#: src/soloist/mod.rs:98
+#: src/soloist/mod.rs:99
 msgid "Soloist took too long to start."
 msgstr "Soloistの起動に時間がかかりすぎました。"
 
-#: src/soloist/mod.rs:99
+#: src/soloist/mod.rs:100
 msgid "Soloist stopped unexpectedly."
 msgstr "Soloistが予期せず停止しました。"
 
-#: src/soloist/mod.rs:100
+#: src/soloist/mod.rs:101
 msgid "Soloist keeps losing its connection."
 msgstr "Soloistの接続が繰り返し切れています。"
 
-#: src/soloist/mod.rs:101
+#: src/soloist/mod.rs:102
 msgid "Soloist lost its audio output."
 msgstr "Soloistの音声出力が失われました。"
 
-#: src/soloist/mod.rs:104
+#: src/soloist/mod.rs:105
 msgid ""
 "This Soloist build has expired, and Spotify hasn't published a new one yet."
 msgstr ""
 "このSoloistビルドは有効期限が切れており、Spotifyはまだ新しいビルドを公開して"
 "いません。"
 
-#: src/soloist/mod.rs:108
+#: src/soloist/mod.rs:109
 msgid ""
 "Spotify's current Soloist build keeps crashing on this computer. Use the "
 "built-in player until Spotify publishes a new one."
@@ -3962,36 +3974,46 @@ msgctxt "view controls position"
 msgid "Bottom"
 msgstr "下"
 
-#: src/settings.rs:365
+#: src/settings.rs:355
+msgctxt "romanisation"
+msgid "Replace the line"
+msgstr "行を置き換える"
+
+#: src/settings.rs:356
+msgctxt "romanisation"
+msgid "Under each line"
+msgstr "各行の下"
+
+#: src/settings.rs:388
 msgid "Full"
 msgstr "すべて"
 
-#: src/settings.rs:366
+#: src/settings.rs:389
 msgid "Steadily sung words"
 msgstr "一定に歌われる単語"
 
-#: src/settings.rs:367
+#: src/settings.rs:390
 msgid "Held words only"
 msgstr "伸ばす単語のみ"
 
-#: src/settings.rs:386
+#: src/settings.rs:409
 msgid "Word synced"
 msgstr "単語ごとに同期"
 
-#: src/settings.rs:387
+#: src/settings.rs:410
 msgid "Line synced"
 msgstr "行ごとに同期"
 
-#: src/settings.rs:388
+#: src/settings.rs:411
 msgid "Unsynced"
 msgstr "同期なし"
 
-#: src/settings.rs:399
+#: src/settings.rs:422
 msgctxt "proxy"
 msgid "Off"
 msgstr "オフ"
 
-#: src/settings.rs:400
+#: src/settings.rs:423
 msgctxt "proxy"
 msgid "System"
 msgstr "システム"

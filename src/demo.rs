@@ -1014,6 +1014,100 @@ fn demo_syllables(word: &str) -> Vec<&str> {
     vec![&word[..middle], &word[middle..]]
 }
 
+/// The sample song in Russian, line for line with `sample_lyrics`, to show a
+/// romanisation. The interface font draws Cyrillic, so a capture needs no
+/// installed font.
+#[cfg(feature = "demo")]
+const ROMANISED_SAMPLE: [&str; 14] = [
+    "Фонари мигают вдоль речной дороги",
+    "В каждом окне чей-то вечер",
+    "Я делаю радио тише, чтобы ты спала",
+    "Считаю столбы, словно чётки",
+    "Мы уехали из города с половиной бака",
+    "И с картой, где есть только путь назад",
+    "Но ночь широка, и дорога длинна",
+    "И больше нигде я быть не хочу",
+    "Кофе остывает в подстаканнике",
+    "Твоя рука уснула на рычаге",
+    "Где-то за границей округа",
+    "Звёзды выходят нас проводить",
+    "Всё так же ночь широка, и дорога длинна",
+    "И больше нигде я быть не хочу",
+];
+
+/// Latin letters for Russian ones, as a source's romanisation spells them.
+#[cfg(feature = "demo")]
+fn demo_romanised(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    for letter in text.chars() {
+        let latin = match letter.to_lowercase().next().unwrap_or(letter) {
+            'а' => "a",
+            'б' => "b",
+            'в' => "v",
+            'г' => "g",
+            'д' => "d",
+            'е' | 'э' => "e",
+            'ё' => "yo",
+            'ж' => "zh",
+            'з' => "z",
+            'и' => "i",
+            'й' | 'ы' => "y",
+            'к' => "k",
+            'л' => "l",
+            'м' => "m",
+            'н' => "n",
+            'о' => "o",
+            'п' => "p",
+            'р' => "r",
+            'с' => "s",
+            'т' => "t",
+            'у' => "u",
+            'ф' => "f",
+            'х' => "kh",
+            'ц' => "ts",
+            'ч' => "ch",
+            'ш' => "sh",
+            'щ' => "shch",
+            'ъ' | 'ь' => "",
+            'ю' => "yu",
+            'я' => "ya",
+            _ => {
+                out.push(letter);
+                continue;
+            }
+        };
+        let mut latin = latin.chars();
+        if letter.is_uppercase() {
+            out.extend(latin.next().map(|first| first.to_ascii_uppercase()));
+        }
+        out.push_str(latin.as_str());
+    }
+    out
+}
+
+/// Puts the sample lyrics in Russian with their romanisation, and the
+/// English words as the translation: on each syllable where the words are
+/// timed, so it can take their place, and on the line where they are not.
+#[cfg(feature = "demo")]
+fn romanise_sample(lyrics: &mut crate::lyrics::Lyrics) {
+    for (line, text) in lyrics.lines.iter_mut().zip(ROMANISED_SAMPLE) {
+        let english = std::mem::take(&mut line.text);
+        if line.syllables.is_empty() {
+            line.text = text.to_string();
+            line.transliterated = Some(demo_romanised(text));
+        } else {
+            // Over the span the English line had.
+            let at = line.at_ms.unwrap_or(0);
+            let end = line.end_ms.unwrap_or(at + 900);
+            *line = demo_word_line(at, end + 350, text);
+            for syllable in &mut line.syllables {
+                syllable.transliterated = Some(demo_romanised(&syllable.text));
+            }
+        }
+        line.translated = Some(english);
+    }
+}
+
 /// Invented friends for `--demo-show friends`: one listening now, long
 /// titles in two scripts, and each kind of place a song plays from.
 #[cfg(feature = "demo")]
@@ -2327,6 +2421,19 @@ pub fn apply_flags(app: &mut App, page: Option<&str>, show: Option<&str>) {
                     }
                 }
                 app.lyrics_fullscreen = Some(false);
+            }
+            // The sample song with a romanisation and a translation, which
+            // the sample lyrics lack. Give it after a lyrics surface;
+            // `lyrics-romanised-replace` also sets Romanisation to Replace
+            // the line.
+            "lyrics-romanised" | "lyrics-romanised-replace" => {
+                if let Loadable::Loaded(Some(lyrics)) = &mut app.lyrics {
+                    romanise_sample(std::sync::Arc::make_mut(lyrics));
+                }
+                if surface == "lyrics-romanised-replace" {
+                    app.settings.lyrics_romanization_display =
+                        crate::settings::RomanizationDisplay::Replace;
+                }
             }
             // Emoji in titles, artists, playlist names and lyrics: joined
             // sequences, skin tones, flags and keycaps. Give it after
@@ -5498,6 +5605,33 @@ mod tests {
             3000.0,
         );
         assert!(!app.settings.lyrics_pause_with_music);
+        app.backend.shutdown();
+    }
+
+    /// Content > Lines offers Spicy's Romanization, under each line unless
+    /// chosen otherwise, and shows the choice that is saved.
+    #[test]
+    fn lyrics_settings_offer_the_romanisation_display() {
+        let (ctx, mut app) = accessible_app("lyrics-settings-romanisation");
+        crate::ui::lyrics::open_settings_window_on(&ctx, "content");
+        let size = egui::vec2(1280.0, 800.0);
+        // Row titles and a drop-down's choice are painted text, not named
+        // nodes.
+        let painted = |app: &mut App| {
+            view_frame_sized(&ctx, app, vec![], App::frame_ui, size);
+            view_frame_sized(&ctx, app, vec![], App::frame_ui, size)
+        };
+        let shows = |painted: &[(String, egui::Rect)], label: &str| {
+            painted.iter().any(|(text, _)| text == label)
+        };
+        let drawn = painted(&mut app);
+        assert!(shows(&drawn, "Romanisation"), "{drawn:?}");
+        assert!(shows(&drawn, "Under each line"), "{drawn:?}");
+        assert!(!shows(&drawn, "Replace the line"), "{drawn:?}");
+        app.settings.lyrics_romanization_display = crate::settings::RomanizationDisplay::Replace;
+        let drawn = painted(&mut app);
+        assert!(shows(&drawn, "Replace the line"), "{drawn:?}");
+        assert!(!shows(&drawn, "Under each line"), "{drawn:?}");
         app.backend.shutdown();
     }
 
@@ -11734,6 +11868,113 @@ mod tests {
         app.settings.lyrics_now_playing_album = crate::settings::NowPlayingAlbum::UnderArtist;
         assert!(album_line(&mut app), "the album shows under the artists");
         app.backend.shutdown();
+    }
+
+    /// A line's romanisation is drawn in place of its words only with
+    /// Romanisation set to Replace the line; under each line, the default,
+    /// and with translations and romanisations off, the words stay.
+    #[cfg(feature = "demo")]
+    #[test]
+    fn a_romanisation_replaces_its_line_only_when_chosen() {
+        let (ctx, mut app, size) = lyrics_panel_app("lyrics-romanisation");
+        if let Some(remote) = &mut app.remote {
+            remote.state.is_playing = false;
+        }
+        // The stage draws either text the same way, so plain letters do.
+        app.lyrics = Loadable::Loaded(Some(std::sync::Arc::new(crate::lyrics::Lyrics {
+            lines: vec![
+                crate::lyrics::Line {
+                    transliterated: Some("Romanised line".into()),
+                    ..crate::lyrics::Line::new(Some(80_000), "Original line")
+                },
+                crate::lyrics::Line::new(Some(82_000), "Plain line"),
+            ],
+            synced: true,
+            ..Default::default()
+        })));
+        let drawn = |app: &mut App| -> Vec<String> {
+            // A changed setting builds the stage again; let it settle.
+            for _ in 0..2 {
+                view_frame_sized(&ctx, app, Vec::new(), App::frame_ui, size);
+            }
+            view_frame_sized(&ctx, app, Vec::new(), App::frame_ui, size)
+                .into_iter()
+                .map(|(text, _)| text)
+                .collect()
+        };
+        let has = |lines: &[String], text: &str| lines.iter().any(|line| line == text);
+
+        let under = drawn(&mut app);
+        assert!(has(&under, "Original line"), "{under:?}");
+        assert!(!has(&under, "Romanised line"), "{under:?}");
+
+        app.settings.lyrics_romanization_display = crate::settings::RomanizationDisplay::Replace;
+        let replaced = drawn(&mut app);
+        assert!(has(&replaced, "Romanised line"), "{replaced:?}");
+        assert!(!has(&replaced, "Original line"), "{replaced:?}");
+        assert!(has(&replaced, "Plain line"), "{replaced:?}");
+
+        app.settings.lyrics_show_translations = false;
+        let off = drawn(&mut app);
+        assert!(has(&off, "Original line"), "{off:?}");
+        assert!(!has(&off, "Romanised line"), "{off:?}");
+        app.backend.shutdown();
+    }
+
+    /// `lyrics-romanised` gives the sample song a romanisation on every
+    /// syllable, which stays under the words; `lyrics-romanised-replace`
+    /// draws it in their place, word by word.
+    #[cfg(feature = "demo")]
+    #[test]
+    fn the_romanised_sample_reads_under_the_words_or_in_their_place() {
+        let sung = "Но ночь широка, и дорога длинна";
+        let romanised = "No noch shiroka, i doroga dlinna";
+        for (show, drawn, absent) in [
+            ("lyrics,lyrics-romanised", sung, romanised),
+            ("lyrics,lyrics-romanised-replace", romanised, sung),
+        ] {
+            let (ctx, mut app) = accessible_app("lyrics-romanised-sample");
+            apply_flags(&mut app, None, Some(show));
+            app.local_ready = false;
+            app.remote.as_mut().expect("demo playback").state.is_playing = false;
+            let mut lines = Vec::new();
+            for _ in 0..8 {
+                lines = view_frame_sized(
+                    &ctx,
+                    &mut app,
+                    vec![],
+                    App::frame_ui,
+                    egui::vec2(1400.0, 900.0),
+                );
+            }
+            assert!(
+                lines.iter().any(|(text, _)| text == drawn),
+                "{show} draws {drawn}: {lines:?}"
+            );
+            assert!(
+                !lines.iter().any(|(text, _)| text == absent),
+                "{show} leaves {absent} out: {lines:?}"
+            );
+            // A long word is sung in two syllables, each with its own share
+            // of the romanisation, and the English words are the translation.
+            let Loadable::Loaded(Some(lyrics)) = &app.lyrics else {
+                panic!("the sample lyrics are loaded");
+            };
+            let syllables = lyrics.lines[8]
+                .syllables
+                .iter()
+                .filter_map(|syllable| syllable.transliterated.as_deref())
+                .collect::<Vec<_>>();
+            assert_eq!(
+                syllables,
+                ["Kofe", "osty", "vaet", "v", "podsta", "kannike"]
+            );
+            assert_eq!(
+                lyrics.lines[8].translated.as_deref(),
+                Some("Coffee going cold in the cup holder")
+            );
+            app.backend.shutdown();
+        }
     }
 
     /// Full screen keeps a volume in every layout with controls: the dock's
