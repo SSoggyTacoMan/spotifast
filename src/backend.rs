@@ -1846,6 +1846,18 @@ impl Backend {
     }
 }
 
+/// A test that lets go of its app ends the app's threads with it. Hundreds of
+/// tests share one process, and macOS stops it starting more threads long
+/// before they are all through otherwise.
+#[cfg(test)]
+impl Drop for Backend {
+    fn drop(&mut self) {
+        if self.thread.is_some() {
+            let _ = self.commands.send(Command::Shutdown);
+        }
+    }
+}
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 struct AlbumTypeRequest {
     uri: String,

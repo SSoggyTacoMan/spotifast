@@ -579,8 +579,8 @@ fn central(app: &mut App, ui: &mut egui::Ui) {
                 app.motion.reduced(),
             );
             let opacity = ui.opacity();
-            // Never quite nothing: a control drawn at zero is a hidden one.
-            ui.set_opacity(opacity * arrival.shown().max(0.02));
+            // It starts part way: from nothing, a change of page blinks.
+            ui.set_opacity(opacity * egui::lerp(0.35..=1.0, arrival.shown()));
             let mut area = egui::ScrollArea::vertical().auto_shrink([false, false]);
             if let Some((_, offset)) = app.restore_scroll.take().filter(|(at, _)| *at == page_key) {
                 area = area.vertical_scroll_offset(offset);
