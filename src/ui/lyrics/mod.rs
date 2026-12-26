@@ -1481,27 +1481,8 @@ fn panel_header(app: &mut App, ui: &mut egui::Ui, palette: &theme::Palette, card
                 fastframe_ui::Menu::new().show(&more, |menu| {
                     widgets::item_menu(menu, app, &item, context.as_ref(), None);
                     widgets::menu_separator(menu, palette);
-                    let worded = !speaking
-                        && matches!(&app.lyrics, crate::model::Loadable::Loaded(Some(lyrics))
-                            if !lyrics.instrumental);
-                    if worded {
-                        let on = app.settings.lyrics_translate;
-                        let label = if on {
-                            gettext(locale, "Show the original words only")
-                        } else {
-                            gettext(locale, "Translate lyrics")
-                        };
-                        if widgets::menu_item(menu, palette, Some(Icon::Languages), &label) {
-                            app.actions.push(Action::TranslateLyrics(!on));
-                        }
-                        if widgets::menu_item(
-                            menu,
-                            palette,
-                            Some(Icon::Image),
-                            &gettext(locale, "Share lyrics"),
-                        ) {
-                            app.actions.push(Action::ShareLyrics);
-                        }
+                    if !speaking {
+                        lyrics_menu(app, menu, palette);
                     }
                     // Spicy's resync: drop this song's lyrics and cached
                     // answers and ask every source again.
@@ -1533,6 +1514,28 @@ fn panel_header(app: &mut App, ui: &mut egui::Ui, palette: &theme::Palette, card
         } else {
             Action::SetLyricsFullscreen(true)
         });
+    }
+}
+
+/// Translating and sharing the playing song's words, when it has any.
+fn lyrics_menu(app: &mut App, menu: &mut fastframe_ui::MenuUi<'_>, palette: &theme::Palette) {
+    let locale = app.locale;
+    if !matches!(&app.lyrics, crate::model::Loadable::Loaded(Some(lyrics)) if !lyrics.instrumental)
+    {
+        return;
+    }
+    let on = app.settings.lyrics_translate;
+    let label = if on {
+        gettext(locale, "Show the original words only")
+    } else {
+        gettext(locale, "Translate lyrics")
+    };
+    if widgets::menu_item(menu, palette, Some(Icon::Languages), &label) {
+        app.actions.push(Action::TranslateLyrics(!on));
+    }
+    let share = gettext(locale, "Share lyrics");
+    if widgets::menu_item(menu, palette, Some(Icon::Image), &share) {
+        app.actions.push(Action::ShareLyrics);
     }
 }
 
