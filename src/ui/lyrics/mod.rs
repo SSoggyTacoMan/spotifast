@@ -274,7 +274,7 @@ fn notice_hidden(app: &App, why: &Missing) -> bool {
 }
 
 /// The lyrics with their credits, painted into `rect`.
-fn lyrics_view(app: &mut App, ui: &mut egui::Ui, rect: Rect, id: &str, look: stage::Look) {
+fn lyrics_view(app: &mut App, ui: &mut egui::Ui, rect: Rect, id: &str, mut look: stage::Look) {
     let lyrics = match shown_lyrics(app) {
         Ok(lyrics) => lyrics,
         // The Now Playing card keeps its notice: it has a switch of its own
@@ -293,24 +293,43 @@ fn lyrics_view(app: &mut App, ui: &mut egui::Ui, rect: Rect, id: &str, look: sta
     view.set_clip_rect(clip);
     #[cfg(any(debug_assertions, feature = "demo"))]
     let started = std::time::Instant::now();
+    // The card is too small to give its foot away.
+    let pinned = if id == PANEL_VIEW || !stage::credits_visible(app, &lyrics) {
+        crate::settings::PinnedCredits::Off
+    } else {
+        app.settings.lyrics_pinned_credits
+    };
+    // Over what already stands at the foot, such as Up Next's card.
+    let foot = (look.mask.1 - 40.0).max(16.0);
+    let pin_id = egui::Id::unique(("lyrics-pinned-credits", id));
+    if pinned != crate::settings::PinnedCredits::Off {
+        // The words end above the pinned rows, as tall as last frame.
+        look.foot = foot
+            + view
+                .data(|data| data.get_temp::<f32>(pin_id))
+                .unwrap_or(0.0);
+    }
     let shown = stage::show(app, &mut view, rect, id, &lyrics, look);
     #[cfg(any(debug_assertions, feature = "demo"))]
     {
         hud::frame(ui.ctx(), started.elapsed());
         hud::paint(ui, rect);
     }
-    if let Some(footer) = shown.footer
-        && footer.top() < rect.bottom()
-    {
-        let palette = theme::Palette::dark();
+    let Some(footer) = shown.footer else {
+        return;
+    };
+    let palette = theme::Palette::dark();
+    let draw = |view: &mut egui::Ui, at: egui::Pos2, clip: Rect, rows: CreditRows| {
         let mut credits = view.new_child(
             UiBuilder::new()
-                .max_rect(Rect::from_min_size(footer.min, vec2(footer.width(), 400.0)))
+                .id_salt(rows)
+                .max_rect(Rect::from_min_size(at, vec2(footer.width(), 400.0)))
                 .layout(Layout::top_down(Align::Min)),
         );
         credits.set_clip_rect(clip);
         let load = app
             .lyrics_load_stats(&lyrics)
+            .filter(|_| rows != CreditRows::Writers)
             .filter(|_| app.settings.lyrics_show_credits && app.settings.lyrics_load_stats)
             .map(|stats| LoadLine {
                 text: load_stats_line(app.locale, stats.headline, stats.from_cache),
@@ -325,9 +344,45 @@ fn lyrics_view(app: &mut App, ui: &mut egui::Ui, rect: Rect, id: &str, look: sta
             app.settings.lyrics_refined_credits,
             app.settings.lyrics_credits_follow_last_line,
             load.as_ref(),
+            rows,
         );
-        stage::set_footer_height(ui.ctx(), id, credits.min_rect().height());
+        credits.min_rect().height()
+    };
+    let (scrolled, held) = match pinned {
+        crate::settings::PinnedCredits::Off => (Some(CreditRows::All), None),
+        crate::settings::PinnedCredits::NoWriters => (
+            (!lyrics.song_writers.is_empty()).then_some(CreditRows::Writers),
+            Some(CreditRows::Source),
+        ),
+        crate::settings::PinnedCredits::Full => (None, Some(CreditRows::All)),
+    };
+    match scrolled {
+        Some(rows) if footer.top() < rect.bottom() => {
+            let height = draw(&mut view, footer.min, clip, rows);
+            stage::set_footer_height(ui.ctx(), id, height);
+        }
+        Some(_) => {}
+        None => stage::set_footer_height(ui.ctx(), id, 0.0),
     }
+    if let Some(rows) = held {
+        let before = view
+            .data(|data| data.get_temp::<f32>(pin_id))
+            .unwrap_or(0.0);
+        let bottom = rect.bottom() - foot;
+        let height = draw(&mut view, pos2(footer.left(), bottom - before), clip, rows);
+        if (height - before).abs() > 0.5 {
+            view.data_mut(|data| data.insert_temp(pin_id, height));
+            view.ctx().request_repaint();
+        }
+    }
+}
+
+/// Which of the credits to draw: pinned credits leave some to scroll.
+#[derive(Clone, Copy, Debug, Hash, PartialEq, Eq)]
+enum CreditRows {
+    All,
+    Writers,
+    Source,
 }
 
 /// A round, frosted button in `rect`, as Spicy's view controls are.
@@ -651,6 +706,7 @@ fn lyrics_card(
         anchor,
         // `mask-image` 8 px -> 28 px at top and bottom.
         mask: (8.0, 28.0),
+        foot: 0.0,
         minimal: false,
         // The compact card leaves the wheel to the panel, which scrolls past
         // it; expanded, nothing else scrolls.
@@ -2068,6 +2124,7 @@ pub fn lyrics_page(app: &mut App, ui: &mut egui::Ui) {
                     rest_top: 0.3,
                 },
                 mask: (16.0, 64.0 + peek),
+                foot: 0.0,
                 minimal: false,
                 wheel: true,
             };
@@ -2317,6 +2374,7 @@ fn fullscreen_page(app: &mut App, ui: &mut egui::Ui, rect: Rect) {
                 rest_top: 0.25,
             },
             mask: (16.0, 64.0 + peek),
+            foot: 0.0,
             minimal: true,
             wheel: true,
         };
@@ -2382,6 +2440,7 @@ fn words_only_page(app: &mut App, ui: &mut egui::Ui, page: Rect, words: bool, qu
                 rest_top: 0.25,
             },
             mask: (16.0, 64.0 + peek),
+            foot: 0.0,
             minimal: true,
             wheel: true,
         };
@@ -2458,6 +2517,7 @@ fn compact_page(
             line_end_pad: 0.0,
             anchor: stage::Anchor::Top(font * 1.4),
             mask: (16.0, 64.0),
+            foot: 0.0,
             minimal: true,
             wheel: true,
         };
@@ -4769,6 +4829,7 @@ fn attribution(
     refined: bool,
     follow_last_line: bool,
     load: Option<&LoadLine>,
+    rows: CreditRows,
 ) {
     // Every answer is credited: a source, or "Source unknown", even when
     // the provider sent no attribution, and the writers whenever known.
@@ -4798,7 +4859,7 @@ fn attribution(
         ui.horizontal(|ui| {
             ui.add_space(indent);
             ui.vertical(|ui| {
-                attribution_text(ui, attribution, lyrics, palette, locale, fade, false);
+                attribution_text(ui, attribution, lyrics, palette, locale, fade, false, rows);
                 load_stats(ui, load, attribution, locale, palette, fade, false);
             });
         });
@@ -4823,7 +4884,7 @@ fn attribution(
         })
         .show(ui, |ui| {
             ui.set_width(ui.available_width());
-            attribution_text(ui, attribution, lyrics, palette, locale, 1.0, true);
+            attribution_text(ui, attribution, lyrics, palette, locale, 1.0, true, rows);
             load_stats(ui, load, attribution, locale, palette, 1.0, true);
         });
     ui.add_space(14.0);
@@ -5057,6 +5118,7 @@ enum Credited {
 /// The writers, the provider and the people, shared by the card and the
 /// refined row, writers first as in Spicy. `fade` dims the whole block
 /// while the song is still playing.
+#[allow(clippy::too_many_arguments)]
 fn attribution_text(
     ui: &mut egui::Ui,
     attribution: &crate::lyrics::Attribution,
@@ -5065,8 +5127,9 @@ fn attribution_text(
     locale: crate::i18n::Locale,
     fade: f32,
     card: bool,
+    rows: CreditRows,
 ) {
-    if !lyrics.song_writers.is_empty() {
+    if rows != CreditRows::Source && !lyrics.song_writers.is_empty() {
         theme::text(
             ui,
             gettext(locale, "Written by {names}")
@@ -5075,6 +5138,9 @@ fn attribution_text(
             palette.dim.gamma_multiply(fade),
         );
         ui.add_space(5.0);
+    }
+    if rows == CreditRows::Writers {
+        return;
     }
     let title = if lyrics.attribution.is_none() {
         gettext(locale, "Source unknown").into_owned()

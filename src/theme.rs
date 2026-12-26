@@ -307,9 +307,28 @@ pub fn bold(size: f32) -> egui::FontId {
     fastframe_fonts::Weight::Bold.font_id(size)
 }
 
+/// Whether lyrics take the system's face, from the settings at each frame.
+static SYSTEM_LYRICS_FACE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(true);
+
+pub fn use_system_lyrics_face(on: bool) {
+    SYSTEM_LYRICS_FACE.store(on, std::sync::atomic::Ordering::Relaxed);
+}
+
+/// Whether this system has a lyrics face of its own to choose.
+pub fn has_system_lyrics_face() -> bool {
+    lyrics_system_face().is_some()
+}
+
 /// The lyrics' face at a weight of 500, 600 or 700: San Francisco where
 /// the system has it, as Spicy Lyrics Mobile bundles, else Inter.
 pub fn lyrics_face(weight: u16, size: f32) -> egui::FontId {
+    if !SYSTEM_LYRICS_FACE.load(std::sync::atomic::Ordering::Relaxed) {
+        return match weight {
+            ..=500 => medium(size),
+            501..=600 => semibold(size),
+            _ => bold(size),
+        };
+    }
     egui::FontId::new(size, egui::FontFamily::Name(lyrics_family(weight).into()))
 }
 

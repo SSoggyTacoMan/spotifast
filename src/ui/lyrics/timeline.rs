@@ -94,6 +94,8 @@ pub struct BuildOptions {
     pub notes: bool,
     /// A romanisation takes its line's place, not a row under it.
     pub romanized: bool,
+    /// Brackets at the ends of a line are its background vocals.
+    pub split_backing: bool,
 }
 
 pub struct Timeline {
@@ -214,13 +216,14 @@ fn convert(
             return Vec::new();
         }
         let line_timed = kind == Kind::Syllable;
-        // A line-synced source writes its backing vocal as a closing bracket;
-        // it stacks under the lead at the line's own time. Static lyrics have
-        // no stage to stack on and keep the line whole.
-        let (lead_text, backing) = match backing_start(display).filter(|_| kind != Kind::Static) {
-            Some(at) => (display[..at].trim_end(), Some(display[at..].trim())),
-            None => (display, None),
-        };
+        // A line-synced source writes its backing vocals in brackets at the
+        // ends of a line; they stack under the lead at the line's own time.
+        // Static lyrics have no stage to stack on and keep the line whole.
+        let split = options.split_backing && kind != Kind::Static;
+        let parts = split.then(|| backing_parts(display)).flatten();
+        let lead_text = parts
+            .as_ref()
+            .map_or(display, |parts| &display[parts.lead.clone()]);
         let single = |text: &str| Word {
             text: text.to_string(),
             start,
@@ -239,9 +242,9 @@ fn convert(
             text: lead_text.to_string(),
             notes,
         }];
-        if let Some(backing) = backing {
+        for backing in parts.into_iter().flat_map(|parts| parts.backing) {
             out.push(TLine {
-                words: vec![single(backing)],
+                words: vec![single(&display[backing])],
                 start,
                 end,
                 role: Role::Background,
@@ -255,17 +258,31 @@ fn convert(
         return out;
     }
     let mut words = words_of(&line.syllables, options.romanized);
-    let mut background = words_of(&line.background, options.romanized);
+    let mut backing = Vec::new();
+    let background = words_of(&line.background, options.romanized);
     let mut text = line.text.clone();
     // The original's brackets say what is a backing vocal: a romanisation
     // can leave them out. Both have the same words, one per syllable.
-    if background.is_empty()
-        && let Some(split) = backing_word(&words_of(&line.syllables, false))
+    if !background.is_empty() {
+        backing.push(background);
+    } else if options.split_backing
+        && let Some(split) = backing_words(&words_of(&line.syllables, false))
     {
-        background = words.split_off(split);
-        background[0].glued = false;
-        if let Some(at) = backing_start(&text) {
-            text.truncate(text[..at].trim_end().len());
+        if split.end < words.len() {
+            backing.push(words.split_off(split.end));
+        }
+        let lead = words.split_off(split.start);
+        if !words.is_empty() {
+            backing.insert(0, std::mem::replace(&mut words, lead));
+        } else {
+            words = lead;
+        }
+        words[0].glued = false;
+        for part in &mut backing {
+            part[0].glued = false;
+        }
+        if let Some(parts) = backing_parts(&text) {
+            text = text[parts.lead].to_string();
         }
     }
     if in_place {
@@ -278,11 +295,9 @@ fn convert(
         .map(f64::from)
         .unwrap_or(words_end)
         .max(words_end);
-    let bg_start = background.iter().map(|w| w.start).fold(f64::MAX, f64::min);
-    let bg_end = background.iter().map(|w| w.end).fold(f64::MIN, f64::max);
-    if !background.is_empty() {
-        lead_start = lead_start.min(bg_start);
-        lead_end = lead_end.max(bg_end);
+    for word in backing.iter().flatten() {
+        lead_start = lead_start.min(word.start);
+        lead_end = lead_end.max(word.end);
     }
     if words.is_empty() {
         lead_end = lead_end.max(lead_start);
@@ -298,12 +313,14 @@ fn convert(
         line_timed: false,
         notes,
     }];
-    if !background.is_empty() {
+    for words in backing {
+        let start = words.iter().map(|w| w.start).fold(f64::MAX, f64::min);
+        let end = words.iter().map(|w| w.end).fold(start, f64::max);
         out.push(TLine {
             text: String::new(),
-            words: background,
-            start: bg_start,
-            end: bg_end.max(bg_start),
+            words,
+            start,
+            end,
             role: Role::Background,
             group,
             opposite: line.opposite_aligned,
@@ -314,43 +331,78 @@ fn convert(
     out
 }
 
-/// Where the bracket that closes `text` opens, when it holds an answering
-/// vocal sung under the line: `I'm patient (so patient)`.
+/// A line cut into what is sung and what answers it, as byte ranges.
+struct Parts {
+    lead: std::ops::Range<usize>,
+    backing: Vec<std::ops::Range<usize>>,
+}
+
+/// The vocals a line answers itself with, written in brackets at its start
+/// or end: `(Oh) I'm patient (so patient)`. The idea is Spicy Lyrics
+/// Mobile's `BackgroundVocals`.
 ///
-/// Walked back from the end counting depth, so a nested pair does not split
-/// the line at the inner bracket. A line that is bracketed whole is already a
-/// backing line with no lead to hang under, and a bracket with no letters in
-/// it is punctuation, so both stay as they are. The brackets stay on the text:
-/// they are what the source published, and the smaller line under the lead
-/// says "answer" either way. The idea comes from BitChord's `BackgroundVocals`.
-fn backing_start(text: &str) -> Option<usize> {
-    let text = text.trim_end();
-    if !text.ends_with(')') {
-        return None;
+/// The bracket is matched by counting depth, so a nested pair does not split
+/// the line at the inner one. A line that is bracketed whole has no lead to
+/// hang under, and a bracket that is not sung, such as `(x2)`, stays in the
+/// line. The brackets stay on the text: they are what the source published,
+/// and the smaller line under the lead says "answer" either way.
+fn backing_parts(text: &str) -> Option<Parts> {
+    let end = text.trim_end().len();
+    let start = end - text[..end].trim_start().len();
+    let mut lead = start..end;
+    let mut backing = Vec::new();
+    if let Some(len) = bracket_len(text[lead.clone()].chars(), '(', ')')
+        && sung(&text[start..start + len])
+        && !text[start + len..].starts_with(|c: char| c.is_ascii_alphanumeric())
+    {
+        backing.push(start..start + len);
+        let rest = &text[start + len..end];
+        lead.start = end - rest.trim_start().len();
     }
+    if let Some(len) = bracket_len(text[lead.clone()].chars().rev(), ')', '(')
+        && sung(&text[end - len..end])
+    {
+        backing.push(end - len..end);
+        lead.end = lead.start + text[lead.start..end - len].trim_end().len();
+    }
+    let worded = text[lead.clone()].chars().any(char::is_alphanumeric);
+    (worded && !backing.is_empty()).then_some(Parts { lead, backing })
+}
+
+/// How long the bracket is that `chars` begins with, in bytes.
+fn bracket_len(chars: impl Iterator<Item = char>, open: char, close: char) -> Option<usize> {
     let mut depth = 0usize;
-    for (at, ch) in text.char_indices().rev() {
-        match ch {
-            ')' => depth += 1,
-            '(' => {
-                depth = depth.checked_sub(1)?;
-                if depth == 0 {
-                    let lead = text[..at].trim_end();
-                    let backing = &text[at..];
-                    let worded = |s: &str| s.chars().any(char::is_alphanumeric);
-                    return (worded(lead) && worded(backing)).then_some(at);
-                }
-            }
-            _ => {}
+    let mut len = 0;
+    for ch in chars {
+        len += ch.len_utf8();
+        if ch == open {
+            depth += 1;
+        } else if ch == close {
+            depth = depth.checked_sub(1)?;
+        }
+        if depth == 0 {
+            return (ch == close).then_some(len);
         }
     }
     None
 }
 
-/// The first word of a word-synced line's closing backing bracket, when the
-/// bracket opens on a word boundary; one opening mid-word (`wait(ing)`) has
-/// no timing of its own to hand the backing line.
-fn backing_word(words: &[Word]) -> Option<usize> {
+/// Whether a bracket holds words to sing, not a direction to the reader.
+fn sung(bracket: &str) -> bool {
+    let inner = bracket.trim_matches(['(', ')', ' ']).to_lowercase();
+    let times = inner.strip_prefix('x').or_else(|| inner.strip_suffix('x'));
+    let direction = times.is_some_and(|n| n.trim().parse::<u32>().is_ok())
+        || matches!(
+            inner.as_str(),
+            "repeat" | "repeats" | "chorus" | "instrumental" | "interlude"
+        );
+    inner.chars().any(char::is_alphabetic) && !direction
+}
+
+/// The words of a word-synced line between its backing brackets, when each
+/// bracket meets the lead at a word boundary; one opening mid-word
+/// (`wait(ing)`) has no timing of its own to hand the backing line.
+fn backing_words(words: &[Word]) -> Option<std::ops::Range<usize>> {
     let mut joined = String::new();
     let mut starts = Vec::with_capacity(words.len());
     for word in words {
@@ -360,9 +412,21 @@ fn backing_word(words: &[Word]) -> Option<usize> {
         starts.push((joined.len(), word.glued));
         joined.push_str(&word.text);
     }
-    let at = backing_start(&joined)?;
-    let index = starts.iter().position(|&(start, _)| start == at)?;
-    (index > 0 && !starts[index].1).then_some(index)
+    let parts = backing_parts(&joined)?;
+    let boundary = |at: usize| {
+        starts
+            .iter()
+            .position(|&(start, glued)| start == at && !glued)
+    };
+    let mut range = 0..words.len();
+    for backing in parts.backing {
+        if backing.start == 0 {
+            range.start = boundary(parts.lead.start)?;
+        } else {
+            range.end = boundary(backing.start)?;
+        }
+    }
+    Some(range)
 }
 
 /// Syllables as words: `part_of_word` on a syllable glues the next one to it.
@@ -765,6 +829,7 @@ mod tests {
             pace: false,
             notes: true,
             romanized: false,
+            split_backing: true,
         }
     }
 
@@ -833,6 +898,59 @@ mod tests {
         let timeline =
             Timeline::build(&lyrics(vec![Line::new(Some(0), "Go (go (go))")]), options());
         assert_eq!(timeline.lines[1].words[0].text, "(go (go))");
+    }
+
+    #[test]
+    fn brackets_at_both_ends_answer_the_line() {
+        let built = |text: &str, split_backing| {
+            let options = BuildOptions {
+                split_backing,
+                ..options()
+            };
+            Timeline::build(&lyrics(vec![Line::new(Some(0), text)]), options)
+                .lines
+                .iter()
+                .map(|line| (line.role, line.words[0].text.clone()))
+                .collect::<Vec<_>>()
+        };
+        let text = "(Oh) I want you (I want you)";
+        assert_eq!(
+            built(text, true),
+            [
+                (Role::Lead, "I want you".to_string()),
+                (Role::Background, "(Oh)".to_string()),
+                (Role::Background, "(I want you)".to_string()),
+            ]
+        );
+        assert_eq!(built(text, false), [(Role::Lead, text.to_string())]);
+        for text in ["Na na na (x2)", "Go (Repeat)", "(Re)load it", "(one) (two)"] {
+            assert_eq!(built(text, true), [(Role::Lead, text.to_string())]);
+        }
+    }
+
+    #[test]
+    fn an_opening_bracket_keeps_its_own_timing_when_word_synced() {
+        let line = Line {
+            at_ms: Some(0),
+            text: "(Oh yes) stay (stay)".into(),
+            syllables: vec![
+                syl("(Oh", 0, 200, false),
+                syl("yes)", 200, 400, false),
+                syl("stay", 500, 800, false),
+                syl("(stay)", 900, 1_200, false),
+            ],
+            ..Line::default()
+        };
+        let timeline = Timeline::build(&lyrics(vec![line]), options());
+        let lead = &timeline.lines[0];
+        assert_eq!((lead.role, lead.text.as_str()), (Role::Lead, "stay"));
+        assert_eq!(lead.words.len(), 1);
+        assert_eq!((lead.start, lead.end), (0.0, 1_200.0));
+        let backing: Vec<(f64, f64)> = timeline.lines[1..]
+            .iter()
+            .map(|l| (l.start, l.end))
+            .collect();
+        assert_eq!(backing, [(0.0, 400.0), (900.0, 1_200.0)]);
     }
 
     #[test]

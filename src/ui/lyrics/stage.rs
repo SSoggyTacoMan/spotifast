@@ -31,6 +31,10 @@ pub enum Anchor {
     Top(f32),
 }
 
+/// How far down the view Current line at the top holds the sung line, clear
+/// of the edge fade.
+const LINE_AT_TOP: f32 = 0.2;
+
 #[derive(Clone, Copy, Debug)]
 pub struct Look {
     /// The lead lines' size, Lyrics Size included.
@@ -43,6 +47,8 @@ pub struct Look {
     pub anchor: Anchor,
     /// The edge fade: transparent for `.0` points, opaque from `.1`.
     pub mask: (f32, f32),
+    /// Room kept clear under the words, for pinned credits.
+    pub foot: f32,
     /// Fade Away Previous Lines applies here.
     pub minimal: bool,
     /// Whether the wheel scrolls the words. The Now Playing card leaves it
@@ -110,6 +116,7 @@ fn options_key(options: &BuildOptions, config: &Config) -> u64 {
         options.pace,
         options.notes,
         options.romanized,
+        options.split_backing,
     )
         .hash(&mut hasher);
     (
@@ -396,6 +403,15 @@ pub struct Shown {
     pub finished: bool,
 }
 
+/// Whether the lyrics' credits show: by choice, or because the source asks.
+pub fn credits_visible(app: &App, lyrics: &Lyrics) -> bool {
+    app.settings.lyrics_show_credits
+        || lyrics
+            .attribution
+            .as_ref()
+            .is_some_and(|credit| credit.requires_credit())
+}
+
 #[allow(clippy::too_many_lines)]
 pub fn show(
     app: &mut App,
@@ -403,7 +419,7 @@ pub fn show(
     rect: Rect,
     id: &str,
     lyrics: &Arc<Lyrics>,
-    look: Look,
+    mut look: Look,
 ) -> Shown {
     // Borrow this frame's now-playing from the cache; only fall back to an
     // owned one when the cache is empty.
@@ -423,6 +439,11 @@ pub fn show(
     let scroll_to_active = settings.lyrics_scroll_to_active;
     let bloom_style = settings.lyrics_style == crate::settings::LyricsStyle::Bloom;
     let minimal = look.minimal && settings.lyrics_minimal_mode;
+    if settings.lyrics_line_at_top
+        && let Anchor::Center { .. } = look.anchor
+    {
+        look.anchor = Anchor::Top(rect.height() * LINE_AT_TOP);
+    }
     let config = Config {
         bloom: bloom_style,
         minimal,
@@ -441,7 +462,10 @@ pub fn show(
         romanized: settings.lyrics_show_translations
             && settings.lyrics_romanization_display
                 == crate::settings::RomanizationDisplay::Replace,
+        split_backing: settings.lyrics_bracket_vocals,
     };
+    let static_scroll = settings.lyrics_static_scroll == crate::settings::StaticScroll::Basic;
+    let system_font = settings.lyrics_system_font;
     let boost = if settings.lyrics_original_word_motion {
         1.0
     } else {
@@ -515,11 +539,7 @@ pub fn show(
         });
     }
     let stage = guard.as_mut().expect("a stage");
-    let credits_visible = settings.lyrics_show_credits
-        || lyrics
-            .attribution
-            .as_ref()
-            .is_some_and(|credit| credit.requires_credit());
+    let credits_visible = credits_visible(app, lyrics);
     if !credits_visible {
         stage.footer = 0.0;
     }
@@ -599,7 +619,7 @@ pub fn show(
             metrics.spacing.to_bits(),
         )
             .hash(&mut hasher);
-        (bloom_style, wide_duet).hash(&mut hasher);
+        (bloom_style, wide_duet, system_font).hash(&mut hasher);
         definitions_hash.hash(&mut hasher);
         hasher.finish()
     };
@@ -799,7 +819,7 @@ pub fn show(
         && stage.footer > 0.0
         && time >= last_end
     {
-        let reachable = height - look.mask.1 - center - content;
+        let reachable = height - look.foot - look.mask.1 - center - content;
         if aimed > reachable {
             target_y = Some(reachable.max(aimed - height * 0.4));
         }
@@ -812,7 +832,7 @@ pub fn show(
     });
     if kind == Kind::Static {
         target_y = None;
-        if now.duration_ms > 0 && n > 0 {
+        if static_scroll && now.duration_ms > 0 && n > 0 {
             let through = (time / f64::from(now.duration_ms)).clamp(0.0, 1.0) as f32;
             let reached = through * (content - stage.footer);
             target_y = Some(-reached);
@@ -1120,7 +1140,11 @@ pub fn show(
 
     // Paint.
     let mut batch = Batch::new(&ctx);
-    batch.mask(rect, look.mask.0, look.mask.1);
+    batch.mask(
+        rect.with_max_y(rect.bottom() - look.foot),
+        look.mask.0,
+        look.mask.1,
+    );
     batch.split(rect.top() + center);
     for i in 0..n {
         let (Some(anim), l) = (anims.get(i), &layouts[i]) else {
@@ -1473,7 +1497,7 @@ pub fn show(
             let edge = if above {
                 rect.top() + size / 2.0 + 16.0
             } else {
-                rect.bottom() - size / 2.0 - 16.0
+                rect.bottom() - look.foot - size / 2.0 - 16.0
             };
             let at = Rect::from_center_size(
                 pos2(rect.left() + size / 2.0 + 16.0, edge),
@@ -1864,6 +1888,7 @@ mod tests {
             pace: false,
             notes: true,
             romanized: false,
+            split_backing: true,
         }
     }
 
