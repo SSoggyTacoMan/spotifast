@@ -3525,6 +3525,43 @@ impl App {
         self.lyrics_track_offsets.get(&self.lyrics_offset_key(now))
     }
 
+    /// Shows the playing song's words `step` milliseconds earlier, or later
+    /// when it is negative, and says where its timing now is. Pressed again,
+    /// the same message changes rather than another joining it.
+    fn nudge_lyrics(&mut self, step: i32) {
+        let Some(now) = self.now_playing().filter(|now| !now.is_episode) else {
+            return;
+        };
+        let key = self.lyrics_offset_key(&now);
+        let message = |app: &Self| {
+            // Translators: {time} is how much earlier (+) or later (−) the
+            // words show, such as "+0.3 s".
+            gettext(app.locale, "This song's lyrics timing: {time}").replace(
+                "{time}",
+                &crate::ui::lyrics::timing_label(app.lyrics_track_offsets.get(&key)),
+            )
+        };
+        let before = message(self);
+        self.lyrics_track_offsets
+            .set(&key, self.lyrics_track_offsets.get(&key) + step);
+        self.session_dirty = true;
+        let after = message(self);
+        match self
+            .toasts
+            .last_mut()
+            .filter(|toast| toast.message == before)
+        {
+            Some(toast) => {
+                toast.message = after;
+                // Already in place: it stays rather than arriving again.
+                toast.created = Instant::now()
+                    .checked_sub(Duration::from_millis(400))
+                    .unwrap_or(toast.created);
+            }
+            None => self.toast(after),
+        }
+    }
+
     /// The playing art's URL, borrowed from this frame's now-playing when the
     /// frame cache holds it (the common case) instead of cloning the whole
     /// `NowPlaying` for it.
@@ -14677,7 +14714,7 @@ impl App {
 
     /// Whether any view on screen shows the words: the Lyrics view, the Now
     /// Playing panel's card, or full screen.
-    fn lyrics_on_screen(&self) -> bool {
+    pub fn lyrics_on_screen(&self) -> bool {
         self.show_lyrics_panel || self.show_now_playing_panel || self.lyrics_fullscreen.is_some()
     }
 
@@ -16020,6 +16057,7 @@ impl App {
                 self.settings.sidebar_grid = grid;
                 self.mark_settings_dirty();
             }
+            Action::NudgeLyrics(step) => self.nudge_lyrics(step),
             Action::SetLyricsTrackOffset { key, ms } => {
                 self.lyrics_track_offsets.set(&key, ms);
                 self.session_dirty = true;
@@ -42099,6 +42137,22 @@ mod tests {
         assert_eq!(now.uri, "spotify:track:t1");
         assert_eq!(app.lyrics_offset_key(&now), "isrc:A");
         assert_eq!(app.lyrics_track_offset_ms(&now), 400);
+    }
+
+    /// Shift and a bracket move the playing song's own timing a step at a
+    /// time, and one message follows it.
+    #[test]
+    fn nudging_the_lyrics_moves_this_songs_timing_and_updates_one_toast() {
+        let mut app = app_with_local_manual_queue();
+        let now = app.now_playing().expect("a song");
+        app.nudge_lyrics(100);
+        app.nudge_lyrics(100);
+        assert_eq!(app.lyrics_track_offset_ms(&now), 200);
+        assert_eq!(app.toasts.len(), 1);
+        assert!(app.toasts[0].message.ends_with("+0.2 s"));
+        app.nudge_lyrics(-200);
+        assert_eq!(app.lyrics_track_offset_ms(&now), 0);
+        assert_eq!(app.toasts.len(), 1);
     }
 
     /// A relinked answer is cached under the id it names too, so the copy

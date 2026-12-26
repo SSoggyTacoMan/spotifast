@@ -355,6 +355,7 @@ Winamp skins do not yet have equivalent accessibility coverage.
 | `S` / `R` | Shuffle / cycle repeat |
 | `Q` | Queue panel, or the Up next page in full screen |
 | `L` | Lyrics view |
+| `Shift+[` / `Shift+]` | Show the playing song's words later or earlier, while lyrics are on screen |
 | `F` | Enter or leave full screen lyrics |
 | `N` / `P` | Full screen lyrics with the MilkDrop backdrop: next or previous preset |
 | `Ctrl+F` or `/` | Search |

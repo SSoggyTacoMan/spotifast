@@ -59,6 +59,14 @@ pub fn open_settings_window(ctx: &egui::Context) {
     settings_window::open(ctx);
 }
 
+/// How far one step moves a song's own lyrics timing.
+pub(crate) const TIMING_STEP_MS: i32 = settings_window::TRACK_OFFSET_STEP_MS;
+
+/// A song's own lyrics timing as text, such as `+0.3 s`.
+pub(crate) fn timing_label(ms: i32) -> String {
+    settings_window::offset_label(ms)
+}
+
 /// Opens the lyrics settings window on `category` in this context.
 #[cfg(test)]
 pub fn open_settings_window_on(ctx: &egui::Context, category: &str) {

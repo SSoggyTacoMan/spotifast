@@ -148,6 +148,17 @@ pub fn handle(app: &mut App, ctx: &egui::Context) {
                 key(Modifiers::NONE, Key::Q, Action::ToggleQueuePanel);
             }
             key(Modifiers::NONE, Key::L, Action::ToggleLyricsPanel);
+            if app.settings.lyrics_timing_keys && app.lyrics_on_screen() {
+                // Named by what Shift types, or by the key where it types
+                // nothing of its own.
+                let step = super::lyrics::TIMING_STEP_MS;
+                for name in [Key::OpenCurlyBracket, Key::OpenBracket] {
+                    key(Modifiers::SHIFT, name, Action::NudgeLyrics(-step));
+                }
+                for name in [Key::CloseCurlyBracket, Key::CloseBracket] {
+                    key(Modifiers::SHIFT, name, Action::NudgeLyrics(step));
+                }
+            }
             key(Modifiers::NONE, Key::Slash, Action::FocusSearch);
             key(
                 Modifiers::NONE,
@@ -303,6 +314,10 @@ pub fn shortcuts(locale: Locale) -> Vec<(Cow<'static, str>, Cow<'static, str>)> 
         (
             keys("[  /  ]"),
             gettext(locale, "Lyrics: seek to the previous or next line"),
+        ),
+        (
+            keys("Shift+[  /  Shift+]"),
+            gettext(locale, "Lyrics: show this song's words later or earlier"),
         ),
         (keys("C"), gettext(locale, "Lyrics: hold to see credits")),
         (keys("F"), gettext(locale, "Full screen lyrics")),

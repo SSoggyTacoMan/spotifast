@@ -1205,6 +1205,8 @@ pub enum Action {
     Previous,
     Seek(u32),
     SeekBy(i64),
+    /// Shows the playing song's words this many milliseconds earlier.
+    NudgeLyrics(i32),
     /// Sets one song's lyrics timing offset, by its recording key; zero
     /// forgets it.
     SetLyricsTrackOffset {
