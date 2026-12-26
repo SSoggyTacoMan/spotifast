@@ -6,7 +6,7 @@ msgstr ""
 "Project-Id-Version: Spotifast\n"
 "Report-Msgid-Bugs-To: https://github.com/SSoggyTacoMan/spotifast/issues/new?"
 "template=translation.yml\n"
-"POT-Creation-Date: 2026-12-26 11:59+0100\n"
+"POT-Creation-Date: 2026-12-26 15:00+0100\n"
 "PO-Revision-Date: 2026-09-09 13:30+0000\n"
 "Last-Translator: Spotifast contributors\n"
 "Language-Team: Japanese\n"
@@ -28,14 +28,14 @@ msgstr "{name}を一時停止"
 msgid "Play {name}"
 msgstr "{name}を再生"
 
-#: src/ui/sidebar.rs:316 src/app.rs:5224 src/app.rs:31186
+#: src/ui/sidebar.rs:316 src/app.rs:5224 src/app.rs:31201
 #: src/ui/collection.rs:3327 src/ui/collection.rs:3556
 #: src/ui/search_dropdown.rs:371 src/ui/search_dropdown.rs:372
 msgid "Playlist"
 msgstr "プレイリスト"
 
 #: src/ui/sidebar.rs:326 src/ui/sidebar.rs:848 src/ui/friends.rs:323
-#: src/ui/widgets.rs:1455 src/app.rs:5198 src/app.rs:31191
+#: src/ui/widgets.rs:1457 src/app.rs:5198 src/app.rs:31206
 #: src/ui/collection.rs:3549 src/ui/home.rs:93 src/ui/keys.rs:388
 #: src/ui/winamp/playlist.rs:658
 msgid "Liked Songs"
@@ -157,7 +157,7 @@ msgstr "グリッド表示"
 msgid "Search in Your Library"
 msgstr "ライブラリ内を検索"
 
-#: src/ui/sidebar.rs:2469 src/ui/widgets.rs:1884 src/app.rs:5259
+#: src/ui/sidebar.rs:2469 src/ui/widgets.rs:1886 src/app.rs:5259
 #: src/ui/artist.rs:267 src/ui/artist.rs:461 src/ui/home.rs:830
 #: src/ui/library.rs:102 src/ui/search.rs:176 src/ui/search.rs:507
 #: src/ui/winamp/playlist.rs:751 src/ui/search_dropdown.rs:358
@@ -182,9 +182,9 @@ msgstr "一致する項目はありません。"
 msgid "Sort by recently played"
 msgstr "最近再生した順に並べ替え"
 
-#: src/ui/sidebar.rs:3277 src/ui/player_bar.rs:950 src/ui/lyrics/mod.rs:1942
-#: src/ui/lyrics/mod.rs:3306 src/ui/lyrics/mod.rs:3855
-#: src/ui/lyrics/mod.rs:4061 src/ui/widgets.rs:1926 src/ui/artist.rs:543
+#: src/ui/sidebar.rs:3277 src/ui/player_bar.rs:984 src/ui/lyrics/mod.rs:1949
+#: src/ui/lyrics/mod.rs:3330 src/ui/lyrics/mod.rs:3901
+#: src/ui/lyrics/mod.rs:4107 src/ui/widgets.rs:1928 src/ui/artist.rs:543
 #: src/ui/collection.rs:417 src/ui/new_releases.rs:117 src/ui/prerelease.rs:374
 #: src/ui/search.rs:425 src/ui/show.rs:383 src/ui/search_dropdown.rs:504
 msgid "Play"
@@ -208,7 +208,7 @@ msgstr[0] "プレイリスト • {count}曲"
 #. Translators: Keep {count} exactly as written. It becomes a number of songs.
 #. Translators: Keep {count} exactly as written. It becomes the number of selected songs.
 #. Translators: {count} is a number of songs.
-#: src/i18n.rs:201 src/ui/widgets.rs:1112 src/ui/collection.rs:3651
+#: src/i18n.rs:201 src/ui/widgets.rs:1114 src/ui/collection.rs:3651
 #, rust-format
 msgid "{count} song"
 msgid_plural "{count} songs"
@@ -255,153 +255,158 @@ msgstr "曲、アルバム、プレイリストを選んでください"
 msgid "Now playing"
 msgstr "再生中"
 
-#: src/ui/player_bar.rs:548 src/ui/player_bar.rs:561 src/app.rs:5192
+#: src/ui/player_bar.rs:572 src/ui/player_bar.rs:585 src/app.rs:5192
 msgid "DJ"
 msgstr "DJ"
 
-#: src/ui/player_bar.rs:650 src/ui/widgets.rs:1190
+#: src/ui/player_bar.rs:676 src/ui/widgets.rs:1192
 msgid "Add to playlist"
 msgstr "プレイリストに追加"
 
-#: src/ui/player_bar.rs:657 src/ui/lyrics/mod.rs:3786 src/ui/lyrics/mod.rs:4038
-#: src/ui/widgets.rs:1155 src/ui/widgets.rs:1696 src/ui/search_dropdown.rs:622
+#: src/ui/player_bar.rs:683 src/ui/lyrics/mod.rs:3836 src/ui/lyrics/mod.rs:4084
+#: src/ui/widgets.rs:1157 src/ui/widgets.rs:1698 src/ui/widgets.rs:3428
+#: src/ui/search_dropdown.rs:622
 msgid "Save to Liked Songs"
 msgstr "お気に入りの曲に保存"
 
-#: src/ui/player_bar.rs:722 src/ui/dialogs.rs:36
+#: src/ui/player_bar.rs:748 src/ui/dialogs.rs:36
 msgid "Done"
 msgstr "完了"
 
-#: src/ui/player_bar.rs:780
+#: src/ui/player_bar.rs:806
 msgid "Smart Shuffle"
 msgstr "スマートシャッフル"
 
-#: src/ui/player_bar.rs:782 src/ui/collection.rs:471 src/ui/new_releases.rs:146
+#: src/ui/player_bar.rs:808 src/ui/collection.rs:471 src/ui/new_releases.rs:146
 msgid "Shuffle"
 msgstr "シャッフル"
 
-#: src/ui/player_bar.rs:905 src/ui/lyrics/mod.rs:3844 src/ui/lyrics/mod.rs:4087
+#: src/ui/player_bar.rs:939 src/ui/lyrics/mod.rs:3890 src/ui/lyrics/mod.rs:4133
 msgid "Previous"
 msgstr "前へ"
 
-#: src/ui/player_bar.rs:922 src/ui/widgets.rs:3649 src/ui/widgets.rs:3720
-#: src/ui/widgets.rs:3747 src/app.rs:17973 src/ui/collection.rs:1304
+#: src/ui/player_bar.rs:956 src/ui/widgets.rs:3754 src/ui/widgets.rs:3825
+#: src/ui/widgets.rs:3852 src/app.rs:17988 src/ui/collection.rs:1304
 msgid "Loading…"
 msgstr "読み込み中…"
 
-#: src/ui/player_bar.rs:948 src/ui/lyrics/mod.rs:3853 src/ui/lyrics/mod.rs:4059
+#: src/ui/player_bar.rs:982 src/ui/lyrics/mod.rs:3899 src/ui/lyrics/mod.rs:4105
 #: src/ui/friends.rs:227 src/ui/collection.rs:415
 msgid "Pause"
 msgstr "一時停止"
 
-#: src/ui/player_bar.rs:978 src/ui/lyrics/mod.rs:3883 src/ui/lyrics/mod.rs:4095
+#: src/ui/player_bar.rs:1012 src/ui/lyrics/mod.rs:3929
+#: src/ui/lyrics/mod.rs:4141
 msgid "Next"
 msgstr "次へ"
 
-#: src/ui/player_bar.rs:988 src/ui/lyrics/mod.rs:3892 src/ui/lyrics/mod.rs:4071
+#: src/ui/player_bar.rs:1022 src/ui/lyrics/mod.rs:3938
+#: src/ui/lyrics/mod.rs:4117
 msgid "Repeat"
 msgstr "リピート"
 
-#: src/ui/player_bar.rs:992 src/ui/lyrics/mod.rs:3893 src/ui/lyrics/mod.rs:4072
+#: src/ui/player_bar.rs:1026 src/ui/lyrics/mod.rs:3939
+#: src/ui/lyrics/mod.rs:4118
 msgid "Repeat one"
 msgstr "1曲リピート"
 
-#: src/ui/player_bar.rs:997 src/ui/lyrics/mod.rs:3894 src/ui/lyrics/mod.rs:4073
+#: src/ui/player_bar.rs:1031 src/ui/lyrics/mod.rs:3940
+#: src/ui/lyrics/mod.rs:4119
 msgid "Repeat off"
 msgstr "リピートをオフ"
 
-#: src/ui/player_bar.rs:1068 src/ui/lyrics/mod.rs:3620
-#: src/ui/lyrics/mod.rs:4183
+#: src/ui/player_bar.rs:1105 src/ui/lyrics/mod.rs:3670
+#: src/ui/lyrics/mod.rs:4228
 msgid "Playback position (%)"
 msgstr "再生位置 (%)"
 
-#: src/ui/player_bar.rs:1154 src/ui/lyrics/mod.rs:2957
+#: src/ui/player_bar.rs:1191 src/ui/lyrics/mod.rs:2974
 msgid "Leave full screen (Esc)"
 msgstr "全画面表示を終了 (Esc)"
 
-#: src/ui/player_bar.rs:1156 src/ui/lyrics/mod.rs:1461
-#: src/ui/lyrics/mod.rs:2968 src/ui/keys.rs:323
+#: src/ui/player_bar.rs:1193 src/ui/lyrics/mod.rs:1461
+#: src/ui/lyrics/mod.rs:2985 src/ui/keys.rs:323
 msgid "Full screen lyrics"
 msgstr "歌詞を全画面表示"
 
-#: src/ui/player_bar.rs:1167 src/ui/lyrics/mod.rs:3951
-#: src/ui/lyrics/mod.rs:4220
+#: src/ui/player_bar.rs:1204 src/ui/lyrics/mod.rs:3997
+#: src/ui/lyrics/mod.rs:4265
 msgid "Volume (%)"
 msgstr "音量 (%)"
 
-#: src/ui/player_bar.rs:1197
+#: src/ui/player_bar.rs:1234
 msgid "Unmute"
 msgstr "ミュートを解除"
 
-#: src/ui/player_bar.rs:1199 src/ui/lyrics/mod.rs:3938
+#: src/ui/player_bar.rs:1236 src/ui/lyrics/mod.rs:3984
 msgid "Mute"
 msgstr "ミュート"
 
-#: src/ui/player_bar.rs:1215
+#: src/ui/player_bar.rs:1252
 msgid "This device's volume can't be changed from Spotifast"
 msgstr "このデバイスの音量は Spotifast から変更できません"
 
-#: src/ui/player_bar.rs:1235 src/ui/devices.rs:400
+#: src/ui/player_bar.rs:1272 src/ui/devices.rs:400
 msgid "Connect to a device"
 msgstr "デバイスに接続"
 
-#: src/ui/player_bar.rs:1257 src/ui/queue.rs:25 src/ui/queue.rs:88
+#: src/ui/player_bar.rs:1294 src/ui/queue.rs:25 src/ui/queue.rs:88
 #: src/ui/queue.rs:238
 msgid "Queue"
 msgstr "再生待ちリスト"
 
-#: src/ui/player_bar.rs:1283 src/ui/lyrics/mod.rs:805 src/ui/lyrics/mod.rs:3079
+#: src/ui/player_bar.rs:1320 src/ui/lyrics/mod.rs:805 src/ui/lyrics/mod.rs:3096
 #: src/ui/lyrics/settings_window.rs:43 src/ui/settings.rs:190
 #: src/ui/settings.rs:1767
 msgid "Lyrics"
 msgstr "歌詞"
 
-#: src/ui/player_bar.rs:1303 src/ui/friends.rs:64
+#: src/ui/player_bar.rs:1340 src/ui/friends.rs:64
 msgid "Listening activity"
 msgstr "リスニングアクティビティ"
 
-#: src/ui/player_bar.rs:1363
+#: src/ui/player_bar.rs:1400
 msgid "Format"
 msgstr "フォーマット"
 
-#: src/ui/player_bar.rs:1365
+#: src/ui/player_bar.rs:1402
 msgid "lossless"
 msgstr "ロスレス"
 
-#: src/ui/player_bar.rs:1371
+#: src/ui/player_bar.rs:1408
 msgid "Bit depth"
 msgstr "ビット深度"
 
-#: src/ui/player_bar.rs:1375
+#: src/ui/player_bar.rs:1412
 msgid "Sample rate"
 msgstr "サンプルレート"
 
-#: src/ui/player_bar.rs:1381
+#: src/ui/player_bar.rs:1418
 msgid "Bitrate"
 msgstr "ビットレート"
 
-#: src/ui/player_bar.rs:1388
+#: src/ui/player_bar.rs:1425
 msgid "Quality tier"
 msgstr "音質ランク"
 
-#: src/ui/player_bar.rs:1395
+#: src/ui/player_bar.rs:1432
 msgid "Decoded as"
 msgstr "デコード形式"
 
-#: src/ui/player_bar.rs:1400
+#: src/ui/player_bar.rs:1437
 msgid "Output"
 msgstr "出力"
 
-#: src/ui/player_bar.rs:1403 src/ui/settings.rs:1570 src/settings.rs:379
+#: src/ui/player_bar.rs:1440 src/ui/settings.rs:1570 src/settings.rs:379
 #: src/settings.rs:423
 msgid "Off"
 msgstr "オフ"
 
-#: src/ui/player_bar.rs:1405
+#: src/ui/player_bar.rs:1442
 msgid "On"
 msgstr "オン"
 
-#: src/ui/player_bar.rs:1410
+#: src/ui/player_bar.rs:1447
 msgid "Normalization"
 msgstr "音量の均一化"
 
@@ -409,7 +414,7 @@ msgstr "音量の均一化"
 msgid "Recent"
 msgstr "履歴"
 
-#: src/ui/queue.rs:101 src/ui/queue.rs:251 src/ui/lyrics/mod.rs:2974
+#: src/ui/queue.rs:101 src/ui/queue.rs:251 src/ui/lyrics/mod.rs:2991
 #: src/ui/lyrics/settings_window.rs:289 src/ui/friends.rs:76 src/ui/mod.rs:1024
 #: src/window.rs:35
 msgid "Close"
@@ -427,7 +432,7 @@ msgstr "再生待ちリストをクリア"
 msgid "Playing from"
 msgstr "再生元"
 
-#: src/ui/queue.rs:513 src/ui/lyrics/mod.rs:3201
+#: src/ui/queue.rs:513 src/ui/lyrics/mod.rs:3218
 msgid "The DJ picks what plays next"
 msgstr "次に流す曲は DJ が選びます"
 
@@ -435,7 +440,7 @@ msgstr "次に流す曲は DJ が選びます"
 msgid "Songs you queue still play first."
 msgstr "再生待ちに追加した曲が先に再生されます。"
 
-#: src/ui/queue.rs:518 src/ui/lyrics/mod.rs:3203
+#: src/ui/queue.rs:518 src/ui/lyrics/mod.rs:3220
 msgid "Nothing queued"
 msgstr "再生待ちの曲はありません"
 
@@ -448,7 +453,7 @@ msgstr "再生待ちに追加した曲がここに表示されます。"
 msgid "Playing next"
 msgstr "次に再生"
 
-#: src/ui/queue.rs:667 src/ui/lyrics/mod.rs:3160
+#: src/ui/queue.rs:667 src/ui/lyrics/mod.rs:3177
 #, rust-format
 msgid "Next from {context}"
 msgstr "次に再生：{context}"
@@ -463,7 +468,7 @@ msgstr "このあと再生"
 msgid "The next set starts with {song}"
 msgstr "次のセットは {song} から始まります"
 
-#: src/ui/queue.rs:755 src/ui/queue.rs:788 src/ui/widgets.rs:3807
+#: src/ui/queue.rs:755 src/ui/queue.rs:788 src/ui/widgets.rs:3912
 #: src/ui/collection.rs:2370 src/ui/prerelease.rs:292
 msgid "Retry"
 msgstr "再試行"
@@ -514,7 +519,7 @@ msgstr "歌詞を取得できませんでした：{error}"
 msgid "Try again"
 msgstr "もう一度試す"
 
-#: src/ui/lyrics/mod.rs:175 src/ui/widgets.rs:1877
+#: src/ui/lyrics/mod.rs:175 src/ui/widgets.rs:1879
 msgid "Copy details"
 msgstr "詳細をコピー"
 
@@ -526,7 +531,7 @@ msgstr "この曲にはまだ歌詞がありません"
 msgid "Spicy Lyrics community syncs are unavailable here."
 msgstr "ここでは Spicy Lyrics コミュニティの同期歌詞を利用できません。"
 
-#: src/ui/lyrics/mod.rs:196 src/ui/widgets.rs:1907 src/ui/widgets.rs:2019
+#: src/ui/lyrics/mod.rs:196 src/ui/widgets.rs:1909 src/ui/widgets.rs:2021
 #: src/ui/prerelease.rs:280
 msgid "Open in Spotify"
 msgstr "Spotifyで開く"
@@ -559,7 +564,7 @@ msgstr "歌詞は曲でのみ利用でき、ポッドキャストのエピソー
 msgid "Loading lyrics"
 msgstr "歌詞を読み込み中"
 
-#: src/ui/lyrics/mod.rs:878 src/ui/lyrics/mod.rs:2947
+#: src/ui/lyrics/mod.rs:878 src/ui/lyrics/mod.rs:2964
 msgid "Lyrics settings"
 msgstr "歌詞の設定"
 
@@ -597,7 +602,7 @@ msgstr "すべての設定…"
 msgid "Show Now Playing view"
 msgstr "再生中ビューを表示"
 
-#: src/ui/lyrics/mod.rs:1324 src/ui/lyrics/mod.rs:4457
+#: src/ui/lyrics/mod.rs:1324 src/ui/lyrics/mod.rs:4502
 msgid "Double-click to play or pause"
 msgstr "ダブルクリックで再生/一時停止"
 
@@ -653,8 +658,8 @@ msgstr "3 曲後"
 msgid "Turn off timer"
 msgstr "タイマーをオフにする"
 
-#: src/ui/lyrics/mod.rs:1745 src/ui/lyrics/mod.rs:3080
-#: src/ui/lyrics/mod.rs:3161
+#: src/ui/lyrics/mod.rs:1745 src/ui/lyrics/mod.rs:3097
+#: src/ui/lyrics/mod.rs:3178
 msgid "Up next"
 msgstr "次に再生"
 
@@ -662,148 +667,148 @@ msgstr "次に再生"
 msgid "Open queue"
 msgstr "再生待ちリストを開く"
 
-#: src/ui/lyrics/mod.rs:1848 src/ui/lyrics/mod.rs:3172
+#: src/ui/lyrics/mod.rs:1848 src/ui/lyrics/mod.rs:3189
 #, rust-format
 msgid "{time} left in the queue"
 msgstr "再生待ちリストの残り {time}"
 
-#: src/ui/lyrics/mod.rs:2036
+#: src/ui/lyrics/mod.rs:2043
 msgid "About the artist"
 msgstr "アーティストについて"
 
 #. Translators: {count} is the number of people who listened
 #. to an artist in the last 28 days, as Spotify counts them.
-#: src/ui/lyrics/mod.rs:2066 src/ui/artist.rs:486
+#: src/ui/lyrics/mod.rs:2073 src/ui/artist.rs:486
 #, rust-format
 msgid "{count} monthly listener"
 msgid_plural "{count} monthly listeners"
 msgstr[0] "月間リスナー{count}人"
 
-#: src/ui/lyrics/mod.rs:2081 src/ui/widgets.rs:1814 src/ui/widgets.rs:1821
+#: src/ui/lyrics/mod.rs:2088 src/ui/widgets.rs:1816 src/ui/widgets.rs:1823
 msgid "Go to artist"
 msgstr "アーティストへ移動"
 
-#: src/ui/lyrics/mod.rs:2865
+#: src/ui/lyrics/mod.rs:2882
 msgid "Disable compact mode"
 msgstr "コンパクトモードをオフにする"
 
-#: src/ui/lyrics/mod.rs:2867
+#: src/ui/lyrics/mod.rs:2884
 msgid "Compact mode"
 msgstr "コンパクトモード"
 
-#: src/ui/lyrics/mod.rs:2875
+#: src/ui/lyrics/mod.rs:2892
 msgid "NowBar"
 msgstr "NowBar"
 
-#: src/ui/lyrics/mod.rs:2883
+#: src/ui/lyrics/mod.rs:2900
 msgid "Swap NowBar side"
 msgstr "NowBar の位置を入れ替える"
 
-#: src/ui/lyrics/mod.rs:2892
+#: src/ui/lyrics/mod.rs:2909
 msgid "Leave system full screen"
 msgstr "システムの全画面表示を終了"
 
-#: src/ui/lyrics/mod.rs:2894
+#: src/ui/lyrics/mod.rs:2911
 msgid "System full screen"
 msgstr "システムの全画面表示"
 
-#: src/ui/lyrics/mod.rs:3783 src/ui/lyrics/mod.rs:4035 src/ui/widgets.rs:1152
-#: src/ui/widgets.rs:1693 src/ui/search_dropdown.rs:623
+#: src/ui/lyrics/mod.rs:3833 src/ui/lyrics/mod.rs:4081 src/ui/widgets.rs:1154
+#: src/ui/widgets.rs:1695 src/ui/search_dropdown.rs:623
 msgid "Remove from Liked Songs"
 msgstr "お気に入りの曲から削除"
 
-#: src/ui/lyrics/mod.rs:4360
+#: src/ui/lyrics/mod.rs:4405
 msgid "Album cover: drag sideways to skip, double-click to play or pause"
 msgstr ""
 "アルバムのカバー：横にドラッグしてスキップ、ダブルクリックで再生/一時停止"
 
-#: src/ui/lyrics/mod.rs:4363
+#: src/ui/lyrics/mod.rs:4408
 msgid "Album cover: double-click to play or pause"
 msgstr "アルバムのカバー：ダブルクリックで再生/一時停止"
 
-#: src/ui/lyrics/mod.rs:4454
+#: src/ui/lyrics/mod.rs:4499
 msgid "Drag sideways to skip, double-click to play or pause"
 msgstr "横にドラッグしてスキップ、ダブルクリックで再生/一時停止"
 
 #. Translators: {ms} is a number of milliseconds, or "<1" under one.
-#: src/ui/lyrics/mod.rs:5053
+#: src/ui/lyrics/mod.rs:5125
 #, rust-format
 msgid "Loaded in {ms}ms · from cache"
 msgstr "{ms}ms で読み込み · キャッシュから"
 
 #. Translators: {ms} is a number of milliseconds, or "<1" under one.
-#: src/ui/lyrics/mod.rs:5056
+#: src/ui/lyrics/mod.rs:5128
 #, rust-format
 msgid "Loaded in {ms}ms"
 msgstr "{ms}ms で読み込み"
 
-#: src/ui/lyrics/mod.rs:5107 src/ui/lyrics/mod.rs:5291 src/lyrics/spicy.rs:44
+#: src/ui/lyrics/mod.rs:5179 src/ui/lyrics/mod.rs:5363 src/lyrics/spicy.rs:44
 msgid "Source unknown"
 msgstr "ソース不明"
 
-#: src/ui/lyrics/mod.rs:5144
+#: src/ui/lyrics/mod.rs:5216
 msgid "From this device's cache, while the source could not be reached"
 msgstr "取得元に接続できなかったため、このデバイスのキャッシュから"
 
-#: src/ui/lyrics/mod.rs:5147
+#: src/ui/lyrics/mod.rs:5219
 msgid "From this device's cache, no request needed"
 msgstr "このデバイスのキャッシュから（リクエストなし）"
 
-#: src/ui/lyrics/mod.rs:5149
+#: src/ui/lyrics/mod.rs:5221
 msgid "For the lyrics request"
 msgstr "歌詞のリクエスト"
 
-#: src/ui/lyrics/mod.rs:5169 src/ui/lyrics/settings_window.rs:893
+#: src/ui/lyrics/mod.rs:5241 src/ui/lyrics/settings_window.rs:893
 msgid "Timing"
 msgstr "タイミング"
 
-#: src/ui/lyrics/mod.rs:5174
+#: src/ui/lyrics/mod.rs:5246
 msgid "This read"
 msgstr "今回の読み込み"
 
-#: src/ui/lyrics/mod.rs:5176
+#: src/ui/lyrics/mod.rs:5248
 msgid "Request"
 msgstr "リクエスト"
 
-#: src/ui/lyrics/mod.rs:5183
+#: src/ui/lyrics/mod.rs:5255
 msgid "Details"
 msgstr "詳細"
 
-#: src/ui/lyrics/mod.rs:5187
+#: src/ui/lyrics/mod.rs:5259
 msgid "Source"
 msgstr "ソース"
 
 #. Translators: shown on the Copy button for a moment after it copied.
-#: src/ui/lyrics/mod.rs:5197 src/ui/widgets.rs:4636 src/app.rs:15701
+#: src/ui/lyrics/mod.rs:5269 src/ui/widgets.rs:4741 src/app.rs:15713
 msgid "Copied"
 msgstr "コピーしました"
 
-#: src/ui/lyrics/mod.rs:5199
+#: src/ui/lyrics/mod.rs:5271
 msgid "Copy stats"
 msgstr "統計をコピー"
 
-#: src/ui/lyrics/mod.rs:5231
+#: src/ui/lyrics/mod.rs:5303
 #, rust-format
 msgid "Spotifast loaded these lyrics in {ms}ms from the cache."
 msgstr "Spotifast はこの歌詞をキャッシュから {ms} ms で読み込みました。"
 
 #. Translators: {ms} is a number of milliseconds; {source} is where
 #. the lyrics came from, such as "Provided by LRCLIB".
-#: src/ui/lyrics/mod.rs:5236
+#: src/ui/lyrics/mod.rs:5308
 #, rust-format
 msgid "Spotifast loaded these lyrics in {ms}ms. {source}."
 msgstr "Spotifast はこの歌詞を {ms} ms で読み込みました。{source}。"
 
-#: src/ui/lyrics/mod.rs:5280
+#: src/ui/lyrics/mod.rs:5352
 #, rust-format
 msgid "Written by {names}"
 msgstr "作詞：{names}"
 
-#: src/ui/lyrics/mod.rs:5303
+#: src/ui/lyrics/mod.rs:5375
 msgid "Made by"
 msgstr "作成："
 
-#: src/ui/lyrics/mod.rs:5304
+#: src/ui/lyrics/mod.rs:5376
 msgid "Uploaded by"
 msgstr "アップロード："
 
@@ -1445,7 +1450,7 @@ msgstr ""
 "す。"
 
 #: src/ui/lyrics/settings_window.rs:1381 src/ui/lyrics/settings_window.rs:1409
-#: src/ui/widgets.rs:4319
+#: src/ui/widgets.rs:4424
 msgid "Clear"
 msgstr "クリア"
 
@@ -1485,8 +1490,8 @@ msgstr ""
 "バージョン、曲、歌詞の取得元、これらの設定をバグ報告用にコピーします。アカウ"
 "ント情報は含まれません。"
 
-#: src/ui/lyrics/settings_window.rs:1424 src/ui/widgets.rs:4139
-#: src/ui/widgets.rs:4634
+#: src/ui/lyrics/settings_window.rs:1424 src/ui/widgets.rs:4244
+#: src/ui/widgets.rs:4739
 msgid "Copy"
 msgstr "コピー"
 
@@ -1494,11 +1499,11 @@ msgstr "コピー"
 msgid "No sync type on"
 msgstr "有効な同期タイプがありません"
 
-#: src/ui/lyrics/settings_window.rs:1503 src/ui/widgets.rs:1744
+#: src/ui/lyrics/settings_window.rs:1503 src/ui/widgets.rs:1746
 msgid "Move down"
 msgstr "下に移動"
 
-#: src/ui/lyrics/settings_window.rs:1514 src/ui/widgets.rs:1731
+#: src/ui/lyrics/settings_window.rs:1514 src/ui/widgets.rs:1733
 msgid "Move up"
 msgstr "上に移動"
 
@@ -1540,144 +1545,153 @@ msgstr "{song} を再生"
 msgid "Listening now"
 msgstr "再生中"
 
-#: src/ui/widgets.rs:1126 src/ui/widgets.rs:1654
+#: src/ui/widgets.rs:1128 src/ui/widgets.rs:1656
 msgid "Play next"
 msgstr "次に再生"
 
-#: src/ui/widgets.rs:1137 src/ui/widgets.rs:1665 src/ui/widgets.rs:1948
+#: src/ui/widgets.rs:1139 src/ui/widgets.rs:1667 src/ui/widgets.rs:1950
 msgid "Add to queue"
 msgstr "再生待ちリストに追加"
 
-#: src/ui/widgets.rs:1171 src/ui/widgets.rs:1757 src/ui/keys.rs:342
+#: src/ui/widgets.rs:1173 src/ui/widgets.rs:1759 src/ui/keys.rs:342
 msgid "Remove from this playlist"
 msgstr "このプレイリストから削除"
 
-#: src/ui/widgets.rs:1411
+#: src/ui/widgets.rs:1413
 msgid "Filter playlists"
 msgstr "プレイリストを絞り込む"
 
-#: src/ui/widgets.rs:1422 src/ui/dialogs.rs:360
+#: src/ui/widgets.rs:1424 src/ui/dialogs.rs:360
 msgid "New playlist"
 msgstr "新しいプレイリスト"
 
-#: src/ui/widgets.rs:1472
+#: src/ui/widgets.rs:1474
 msgid "No editable playlists"
 msgstr "編集できるプレイリストはありません"
 
-#: src/ui/widgets.rs:1474
+#: src/ui/widgets.rs:1476
 msgid "No matching playlists"
 msgstr "一致するプレイリストはありません"
 
-#: src/ui/widgets.rs:1681
+#: src/ui/widgets.rs:1683
 msgid "Remove from queue"
 msgstr "再生待ちリストから削除"
 
-#: src/ui/widgets.rs:1706
+#: src/ui/widgets.rs:1708
 msgid "Save episode"
 msgstr "エピソードを保存"
 
-#: src/ui/widgets.rs:1778
+#: src/ui/widgets.rs:1780
 msgid "Show in this playlist"
 msgstr "このプレイリストで表示する"
 
-#: src/ui/widgets.rs:1780
+#: src/ui/widgets.rs:1782
 msgid "Hide in this playlist"
 msgstr "このプレイリストで非表示にする"
 
-#: src/ui/widgets.rs:1797
+#: src/ui/widgets.rs:1799
 msgid "Go to song radio"
 msgstr "曲のラジオへ移動"
 
-#: src/ui/widgets.rs:1839
+#: src/ui/widgets.rs:1841
 msgid "Go to album"
 msgstr "アルバムへ移動"
 
-#: src/ui/widgets.rs:1852
+#: src/ui/widgets.rs:1854
 msgid "Go to podcast"
 msgstr "ポッドキャストへ移動"
 
-#: src/ui/widgets.rs:1864 src/ui/widgets.rs:2011 src/ui/prerelease.rs:276
+#: src/ui/widgets.rs:1866 src/ui/widgets.rs:2013 src/ui/prerelease.rs:276
 msgid "Copy link"
 msgstr "リンクをコピー"
 
-#: src/ui/widgets.rs:1881
+#: src/ui/widgets.rs:1883
 msgid "Song title"
 msgstr "曲名"
 
-#: src/ui/widgets.rs:1893
+#: src/ui/widgets.rs:1895
 msgid "Artist and song title"
 msgstr "アーティスト名と曲名"
 
-#: src/ui/widgets.rs:1938
+#: src/ui/widgets.rs:1940
 msgid "Shuffle play"
 msgstr "シャッフル再生"
 
-#: src/ui/widgets.rs:1958 src/ui/search_dropdown.rs:625
+#: src/ui/widgets.rs:1960 src/ui/search_dropdown.rs:625
 msgctxt "artist"
 msgid "Unfollow"
 msgstr "フォロー解除"
 
-#: src/ui/widgets.rs:1959 src/ui/artist.rs:559 src/ui/search_dropdown.rs:624
+#: src/ui/widgets.rs:1961 src/ui/artist.rs:559 src/ui/search_dropdown.rs:624
 msgctxt "artist"
 msgid "Follow"
 msgstr "フォロー"
 
-#: src/ui/widgets.rs:1960 src/ui/collection.rs:3377 src/ui/collection.rs:3400
+#: src/ui/widgets.rs:1962 src/ui/collection.rs:3377 src/ui/collection.rs:3400
 #: src/ui/show.rs:242 src/ui/search_dropdown.rs:627
 msgid "Remove from Your Library"
 msgstr "マイライブラリから削除"
 
-#: src/ui/widgets.rs:1961 src/ui/collection.rs:3376
+#: src/ui/widgets.rs:1963 src/ui/collection.rs:3376
 #: src/ui/search_dropdown.rs:626
 msgid "Add to Your Library"
 msgstr "マイライブラリに追加"
 
-#: src/ui/widgets.rs:1971 src/ui/dialogs.rs:459
+#: src/ui/widgets.rs:1973 src/ui/dialogs.rs:459
 msgid "Edit details"
 msgstr "詳細を編集"
 
-#: src/ui/widgets.rs:1985 src/ui/dialogs.rs:98
+#: src/ui/widgets.rs:1987 src/ui/dialogs.rs:98
 msgid "Delete"
 msgstr "削除"
 
-#: src/ui/widgets.rs:1996
+#: src/ui/widgets.rs:1998
 msgid "Go to playlist radio"
 msgstr "プレイリストのラジオへ移動"
 
-#: src/ui/widgets.rs:1997
+#: src/ui/widgets.rs:1999
 msgid "Go to album radio"
 msgstr "アルバムのラジオへ移動"
 
-#: src/ui/widgets.rs:1998
+#: src/ui/widgets.rs:2000
 msgid "Go to artist radio"
 msgstr "アーティストのラジオへ移動"
 
 #. Translators: {title} is a song or episode name, {subtitle} its artists or podcast.
-#: src/ui/widgets.rs:2476
+#: src/ui/widgets.rs:2506
 #, rust-format
 msgid "Play {title}, {subtitle}"
 msgstr "{title}を再生、{subtitle}"
 
 #. Translators: The label beside the pointer while songs are dragged. {name} is the first song's name and {count} how many more songs are dragged with it.
-#: src/ui/widgets.rs:3270
+#: src/ui/widgets.rs:3299
 #, rust-format
 msgid "{name} + {count} more"
 msgid_plural "{name} + {count} more"
 msgstr[0] "{name} ほか{count}件"
 
-#: src/ui/widgets.rs:3340
+#: src/ui/widgets.rs:3390
 msgid "Suggested by Smart Shuffle"
 msgstr "スマートシャッフルのおすすめ"
 
-#: src/ui/widgets.rs:3760 src/app.rs:18255 src/app.rs:18272
+#: src/ui/widgets.rs:3419
+msgid "Remove this suggestion"
+msgstr "このおすすめを削除"
+
+#: src/ui/widgets.rs:3426
+#, rust-format
+msgid "Add to {playlist}"
+msgstr "{playlist} に追加"
+
+#: src/ui/widgets.rs:3865 src/app.rs:18270 src/app.rs:18287
 msgid "Network connection error. Check your connection."
 msgstr "ネットワーク接続エラーです。接続を確認してください。"
 
-#: src/ui/widgets.rs:3772
+#: src/ui/widgets.rs:3877
 msgid "Spotify has paused Spotifast's requests for now."
 msgstr "Spotify は Spotifast からのリクエストを一時的に止めています。"
 
-#: src/ui/widgets.rs:3780
+#: src/ui/widgets.rs:3885
 msgid ""
 "Spotify limits how many requests an app can make, and that allowance is used "
 "up. Your sign-in and your music are fine: playback, lyrics and the queue "
@@ -1691,49 +1705,49 @@ msgstr ""
 
 #. Translators: a button that opens a page explaining why
 #. the banner it sits in appeared.
-#: src/ui/widgets.rs:3844 src/ui/mod.rs:658 src/ui/mod.rs:690 src/ui/mod.rs:710
+#: src/ui/widgets.rs:3949 src/ui/mod.rs:658 src/ui/mod.rs:690 src/ui/mod.rs:710
 msgid "Why?"
 msgstr "なぜ？"
 
-#: src/ui/widgets.rs:4134
+#: src/ui/widgets.rs:4239
 msgid "Cut"
 msgstr "切り取り"
 
-#: src/ui/widgets.rs:4144
+#: src/ui/widgets.rs:4249
 msgid "Paste"
 msgstr "貼り付け"
 
-#: src/ui/widgets.rs:4161
+#: src/ui/widgets.rs:4266
 msgid "Select all"
 msgstr "すべて選択"
 
-#: src/ui/widgets.rs:4249 src/app.rs:11408 src/app.rs:11457 src/ui/keys.rs:367
+#: src/ui/widgets.rs:4354 src/app.rs:11408 src/app.rs:11457 src/ui/keys.rs:367
 msgid "Search"
 msgstr "検索"
 
 #. Translators: {name} is replaced by the author's name, shown as a link.
-#: src/ui/widgets.rs:4349
+#: src/ui/widgets.rs:4454
 #, rust-format
 msgid "Built with love by {name}"
 msgstr "{name}が心を込めて制作"
 
-#: src/ui/widgets.rs:4485
+#: src/ui/widgets.rs:4590
 msgid "Host"
 msgstr "ホスト"
 
-#: src/ui/widgets.rs:4502
+#: src/ui/widgets.rs:4607
 msgid "Port"
 msgstr "ポート"
 
-#: src/ui/widgets.rs:4520
+#: src/ui/widgets.rs:4625
 msgid "Username"
 msgstr "ユーザー名"
 
-#: src/ui/widgets.rs:4531
+#: src/ui/widgets.rs:4636
 msgid "Password"
 msgstr "パスワード"
 
-#: src/ui/widgets.rs:4549
+#: src/ui/widgets.rs:4654
 msgid ""
 "Proxy login applies to Web requests. Local playback uses this proxy only "
 "without a login."
@@ -1741,7 +1755,7 @@ msgstr ""
 "プロキシのログイン情報はWebリクエストに適用されます。ローカル再生では、ログイ"
 "ン情報がない場合のみこのプロキシを使用します。"
 
-#: src/ui/widgets.rs:4553
+#: src/ui/widgets.rs:4658
 msgid ""
 "Spotify hostnames are resolved by the proxy. Local playback connects "
 "directly."
@@ -2006,7 +2020,7 @@ msgid "DJ {date}"
 msgstr "DJ {date}"
 
 #. Translators: Keep {date} unchanged. It is a date in YYYY-MM-DD form.
-#: src/app.rs:9305 src/app.rs:31176
+#: src/app.rs:9305 src/app.rs:31191
 #, rust-format
 msgid "Queue {date}"
 msgstr "再生待ち {date}"
@@ -2221,24 +2235,24 @@ msgid "{count} pasted link could not be added"
 msgid_plural "{count} pasted links could not be added"
 msgstr[0] "貼り付けたリンクのうち{count}件を追加できませんでした"
 
-#: src/app.rs:15629
+#: src/app.rs:15641
 msgid "Spotify doesn't let apps remove a playlist description, so it was kept"
 msgstr ""
 "Spotifyではアプリからプレイリストの説明を削除できないため、説明はそのまま残り"
 "ました"
 
-#: src/app.rs:15695 src/app.rs:15714
+#: src/app.rs:15707 src/app.rs:15726
 msgid "Link copied"
 msgstr "リンクをコピーしました"
 
 #. Translators: {count} is a number of song links, always more than one.
-#: src/app.rs:15718
+#: src/app.rs:15730
 #, rust-format
 msgid "{count} link copied"
 msgid_plural "{count} links copied"
 msgstr[0] "{count}件のリンクをコピーしました"
 
-#: src/app.rs:16107
+#: src/app.rs:16119
 msgid ""
 "Spotify doesn't let apps reorder your playlists, so this order is saved on "
 "this computer"
@@ -2246,90 +2260,90 @@ msgstr ""
 "Spotifyではアプリからプレイリストを並べ替えられないため、この順序はこのコン"
 "ピューターに保存されます"
 
-#: src/app.rs:16284
+#: src/app.rs:16296
 msgid "Restarting local playback"
 msgstr "ローカル再生を再起動しています"
 
-#: src/app.rs:16320
+#: src/app.rs:16332
 msgid "Local playback needs Spotify Premium"
 msgstr "ローカル再生にはSpotify Premiumが必要です"
 
-#: src/app.rs:16379
+#: src/app.rs:16391
 msgid "Play history cleared"
 msgstr "再生履歴を消去しました"
 
 #. Translators: {size} is a size in megabytes, such as 12.5.
-#: src/app.rs:16398
+#: src/app.rs:16410
 #, rust-format
 msgid "Cleared {size} MB of artwork"
 msgstr "アートワークを{size} MB削除しました"
 
 #. Translators: {error} is an error message.
-#: src/app.rs:16404
+#: src/app.rs:16416
 #, rust-format
 msgid "Couldn't clear artwork: {error}"
 msgstr "アートワークを削除できませんでした：{error}"
 
 #. Translators: {name} is the name of a visualizer preset pack.
-#: src/app.rs:16706
+#: src/app.rs:16718
 #, rust-format
 msgid "Downloading {name} presets"
 msgstr "{name}のプリセットをダウンロード中"
 
-#: src/app.rs:16803
+#: src/app.rs:16818
 msgid "The update is installed. Restart your computer to finish it."
 msgstr ""
 "アップデートはインストールされました。完了するにはコンピューターを再起動して"
 "ください。"
 
-#: src/app.rs:18127
+#: src/app.rs:18142
 msgid "Couldn't start playback"
 msgstr "再生を開始できませんでした"
 
-#: src/app.rs:18128
+#: src/app.rs:18143
 msgid "Couldn't pause"
 msgstr "一時停止できませんでした"
 
-#: src/app.rs:18129
+#: src/app.rs:18144
 msgid "Couldn't skip"
 msgstr "スキップできませんでした"
 
-#: src/app.rs:18130
+#: src/app.rs:18145
 msgid "Couldn't go back"
 msgstr "前に戻れませんでした"
 
-#: src/app.rs:18131
+#: src/app.rs:18146
 msgid "Couldn't seek"
 msgstr "再生位置を変更できませんでした"
 
-#: src/app.rs:18132
+#: src/app.rs:18147
 msgid "Couldn't change the volume"
 msgstr "音量を変更できませんでした"
 
-#: src/app.rs:18133
+#: src/app.rs:18148
 msgid "Couldn't change shuffle"
 msgstr "シャッフルを変更できませんでした"
 
-#: src/app.rs:18134
+#: src/app.rs:18149
 msgid "Couldn't change repeat"
 msgstr "リピートを変更できませんでした"
 
-#: src/app.rs:18191
+#: src/app.rs:18206
 msgid ""
 "Spotify is rate limiting requests or having an outage; try again in a moment."
 msgstr ""
 "Spotifyがリクエストを制限しているか、障害が発生しています。しばらくしてからも"
 "う一度お試しください。"
 
-#: src/app.rs:18195
+#: src/app.rs:18210
 msgid "Choose a device from the devices menu first."
 msgstr "先にデバイスメニューからデバイスを選んでください。"
 
-#: src/app.rs:18239 src/ui/mod.rs:677
+#: src/app.rs:18254 src/ui/mod.rs:677
 msgid "Spotify won't let this computer play this song right now."
 msgstr "Spotifyが今このコンピューターでこの曲を再生させてくれません。"
 
-#: src/app.rs:18246
+#: src/app.rs:18261
 msgid ""
 "No audio output device was found. Connect or enable one, then press play "
 "again."
@@ -2337,19 +2351,19 @@ msgstr ""
 "音声出力デバイスが見つかりません。デバイスを接続するか有効にしてから、もう一"
 "度再生してください。"
 
-#: src/app.rs:18263
+#: src/app.rs:18278
 msgid ""
 "Spotify doesn't make this playlist's songs available to third-party apps."
 msgstr ""
 "Spotifyはこのプレイリストの曲をサードパーティ製アプリに提供していません。"
 
-#: src/app.rs:18476
+#: src/app.rs:18491
 msgid "Spotify sign-in expired. Sign in again, then retry the cover upload."
 msgstr ""
 "Spotifyのログインの有効期限が切れました。もう一度ログインしてから、カバーの"
 "アップロードをやり直してください。"
 
-#: src/app.rs:18481
+#: src/app.rs:18496
 msgid ""
 "Spotify refused this cover. Check that you own the playlist, then sign in "
 "again to grant image upload permission. If you use your own Client ID, "
@@ -2359,12 +2373,12 @@ msgstr ""
 "一度ログインして画像アップロードの権限を許可してください。自分のClient IDを"
 "使っている場合は、設定でも再度承認してください。"
 
-#: src/app.rs:18485
+#: src/app.rs:18500
 msgid "Spotify rejected the image size. Choose a smaller image."
 msgstr "Spotifyが画像サイズを拒否しました。もっと小さい画像を選んでください。"
 
 #. Translators: {error} is an error message.
-#: src/app.rs:18488
+#: src/app.rs:18503
 #, rust-format
 msgid "Couldn't upload the cover: {error}. Try again."
 msgstr ""
@@ -2372,7 +2386,7 @@ msgstr ""
 
 #. Translators: Keep {track} unchanged. It is the name of the song,
 #. playlist, album, or artist the radio is based on, not translated.
-#: src/app.rs:31196 src/app/radio.rs:38
+#: src/app.rs:31211 src/app/radio.rs:38
 #, rust-format
 msgid "{track} Radio"
 msgstr "{track} のラジオ"
@@ -3909,13 +3923,13 @@ msgstr "コンピレーション"
 msgid "Appears On"
 msgstr "参加作品"
 
-#: src/app/smart_shuffle.rs:133
+#: src/app/smart_shuffle.rs:204
 msgid ""
 "Smart Shuffle is on. Every third song is a suggestion from Spotify's radio."
 msgstr ""
 "スマートシャッフルがオンです。3曲に1曲は Spotify のラジオからのおすすめです。"
 
-#: src/app/smart_shuffle.rs:343
+#: src/app/smart_shuffle.rs:414
 msgid "Smart Shuffle found no suggestions for this music. Shuffle stays on."
 msgstr ""
 "この音楽に合うスマートシャッフルのおすすめが見つかりませんでした。シャッフル"
