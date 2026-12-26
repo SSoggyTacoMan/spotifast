@@ -181,6 +181,10 @@ counts once, and the notification reports only the rows actually added.
     half of the *Now playing* row, where a line shows it will play next, or
     on the player bar's Queue button.
 
+    Smart Shuffle queues its suggestions here too, one at a time and only
+    while you have queued nothing yourself. They carry a sparkle, can be
+    removed like your own songs, and are not saved when the app closes.
+
 12. **A song you queued can be removed on its own, only on this
     computer.** Right-click a row under *Playing next*, or open its **…**
     menu, and choose **Remove from queue**. Only that row leaves: other

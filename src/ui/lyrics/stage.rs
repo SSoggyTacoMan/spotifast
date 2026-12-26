@@ -109,6 +109,7 @@ fn options_key(options: &BuildOptions, config: &Config) -> u64 {
         options.merge as u8,
         options.pace,
         options.notes,
+        options.romanized,
     )
         .hash(&mut hasher);
     (
@@ -437,6 +438,9 @@ pub fn show(
         merge: settings.lyrics_syllable_merge,
         pace: settings.lyrics_syllable_pace,
         notes: settings.lyrics_show_translations,
+        romanized: settings.lyrics_show_translations
+            && settings.lyrics_romanization_display
+                == crate::settings::RomanizationDisplay::Replace,
     };
     let boost = if settings.lyrics_original_word_motion {
         1.0
@@ -1859,6 +1863,7 @@ mod tests {
             merge: crate::settings::SyllableMerge::Off,
             pace: false,
             notes: true,
+            romanized: false,
         }
     }
 
@@ -1941,6 +1946,13 @@ mod tests {
             options_key(
                 &BuildOptions {
                     notes: !options.notes,
+                    ..options
+                },
+                &config,
+            ),
+            options_key(
+                &BuildOptions {
+                    romanized: !options.romanized,
                     ..options
                 },
                 &config,

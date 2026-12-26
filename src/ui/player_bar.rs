@@ -705,6 +705,25 @@ fn transport_id(ui: &mut egui::Ui, name: &'static str) -> egui::Id {
     ui.scope_id().with(("transport", name))
 }
 
+/// What the shuffle button is called in its current mode.
+pub(super) fn shuffle_label(app: &App, smart: bool) -> std::borrow::Cow<'static, str> {
+    if smart {
+        gettext(app.locale, "Smart Shuffle")
+    } else {
+        gettext(app.locale, "Shuffle")
+    }
+}
+
+/// The sparkle that tells Smart Shuffle from shuffle, at the upper left of a
+/// shuffle icon `size` across, where its arrows leave room.
+pub(super) fn smart_mark(ui: &egui::Ui, centre: egui::Pos2, size: f32, color: Color32) {
+    let side = size * 0.6;
+    let at = centre + vec2(-size * 0.5, -size * 0.5);
+    Icon::Sparkles
+        .image(color, side)
+        .paint_at(ui, Rect::from_center_size(at, Vec2::splat(side)));
+}
+
 fn transport(app: &mut App, ui: &mut egui::Ui, now: Option<&NowPlaying>, region: Rect) {
     let palette = app.palette;
     // Everything here is placed with explicit rects: egui's implicit rows
@@ -754,13 +773,15 @@ fn transport(app: &mut App, ui: &mut egui::Ui, now: Option<&NowPlaying>, region:
         }
     } else {
         let shuffle_color = if shuffle { palette.accent } else { dim };
+        let smart = shuffle && app.smart_shuffle();
+        let shuffle_label = shuffle_label(app, smart);
         let shuffle_button = animated(
             ui,
             egui::Id::unique("bar-shuffle"),
             app.motion.reduced(),
             Glyph::Plain,
             |ui| {
-                theme::icon_button_in_cell(
+                let button = theme::icon_button_in_cell(
                     ui,
                     id,
                     shuffle_cell,
@@ -773,8 +794,12 @@ fn transport(app: &mut App, ui: &mut egui::Ui, now: Option<&NowPlaying>, region:
                         palette.text
                     },
                     hidden,
-                    &gettext(app.locale, "Shuffle"),
-                )
+                    &shuffle_label,
+                );
+                if smart && !hidden {
+                    smart_mark(ui, shuffle_cell.center(), 17.0, shuffle_color);
+                }
+                button
             },
         );
         shuffle_button.widget_info(|| {
@@ -782,11 +807,11 @@ fn transport(app: &mut App, ui: &mut egui::Ui, now: Option<&NowPlaying>, region:
                 egui::Role::CheckBox,
                 ui.is_enabled(),
                 shuffle,
-                gettext(app.locale, "Shuffle"),
+                shuffle_label.as_ref(),
             )
         });
         if shuffle_button.clicked() {
-            app.actions.push(Action::ToggleShuffle);
+            app.actions.push(Action::CycleShuffle);
         }
     }
 
