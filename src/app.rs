@@ -694,6 +694,8 @@ pub struct App {
     lyrics_translation_ask: u64,
     /// The listener just turned translating on and hears what comes of it.
     lyrics_translation_told: bool,
+    /// The running Soloist announces itself, whatever is allowed by now.
+    pub soloist_announced: bool,
     /// The system is asking for an administrator.
     pub soloist_hiding: bool,
     /// A translation key just typed, for the next request to keep.
@@ -1793,6 +1795,7 @@ impl App {
             lyrics_translation: None,
             lyrics_translation_ask: 0,
             lyrics_translation_told: false,
+            soloist_announced: false,
             soloist_hiding: false,
             lyrics_new_key: None,
             soloist_hide_offered: session.soloist_hide_offered,
@@ -3998,7 +4001,6 @@ impl App {
                     self.cover_chosen(&id, request, result);
                 }
                 Event::Soloist(update) => self.on_soloist(update),
-                Event::SoloistHide { hide, result } => self.on_soloist_hidden(hide, result),
                 Event::LyricsTranslated { ask, result } => self.on_lyrics_translated(ask, result),
                 Event::ShareCover { url, picture } => {
                     if let Some(Dialog::ShareLyrics(card)) = &mut self.dialog
@@ -4014,6 +4016,11 @@ impl App {
                     log::warn!("saving a share card failed: {error}");
                     self.toast_error(gettext(self.locale, "The image could not be saved."));
                 }
+                Event::SoloistHide {
+                    hide,
+                    result,
+                    network,
+                } => self.on_soloist_hidden(hide, result, network),
                 #[cfg(target_os = "macos")]
                 Event::KeychainUnavailable => self.keychain_unavailable = true,
                 Event::Auth(status) => self.handle_auth(status),
@@ -4388,6 +4395,7 @@ impl App {
             }
             Update::Audio(available) => self.soloist_audio = available && self.settings.soloist_enabled && matches!(self.soloist_status, Status::Ready { .. }),
             Update::Network(network) => self.soloist_network = network,
+            Update::Announced(announced) => self.soloist_announced = announced,
             Update::OutputVolume => self.session_dirty = true,
             Update::Changed { queue } => {
                 if self.soloist_device_id.is_some() {
@@ -4442,14 +4450,15 @@ impl App {
     fn on_soloist_hidden(
         &mut self,
         hide: bool,
-        result: Result<crate::soloist::hidden::Network, crate::soloist::hidden::Refused>,
+        result: Result<(), crate::soloist::hidden::Refused>,
+        network: crate::soloist::hidden::Network,
     ) {
         use crate::soloist::hidden::Refused;
         self.soloist_hiding = false;
+        self.soloist_network = network;
         match result {
             // Soloist restarts by itself, once nothing has played for a while.
-            Ok(network) => {
-                self.soloist_network = network;
+            Ok(()) => {
                 self.toast(if hide {
                     gettext(
                         self.locale,
@@ -42718,12 +42727,17 @@ mod tests {
         // Declining the system's question changes and says nothing.
         app.toasts.clear();
         app.soloist_hiding = true;
-        app.on_soloist_hidden(true, Err(Refused::Declined));
+        app.on_soloist_hidden(true, Err(Refused::Declined), Network::CanAsk);
         assert!(!app.soloist_hiding && app.toasts.is_empty());
         assert_eq!(app.soloist_network, Network::CanAsk);
-        app.on_soloist_hidden(true, Ok(Network::Hidden));
+        app.on_soloist_hidden(true, Ok(()), Network::Hidden);
         assert_eq!(app.soloist_network, Network::Hidden);
-        app.on_soloist_hidden(false, Err(Refused::Failed));
+        app.on_soloist_hidden(false, Err(Refused::Failed), Network::Ineffective);
+        assert_eq!(
+            app.soloist_network,
+            Network::Ineffective,
+            "it can be tried again"
+        );
         assert_eq!(app.toasts.last().unwrap().kind, ToastKind::Error);
     }
 
