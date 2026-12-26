@@ -17498,6 +17498,7 @@ impl App {
         if self.switch_intent {
             return;
         }
+        theme::use_system_lyrics_face(self.settings.lyrics_system_font);
         let ctx = ui.ctx().clone();
         let ctx = &ctx;
         self.pixels_per_point = ctx.pixels_per_point();

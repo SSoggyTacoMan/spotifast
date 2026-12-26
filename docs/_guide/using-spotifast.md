@@ -900,7 +900,7 @@ page; set **Album** to **Under the artists** in the lyrics settings to show
 the album's name as a link under them too. The cover has no controls of its
 own, since the player bar has them. Double-click the cover, here or in full
 screen, to play or pause; with **Swipe the cover to skip** on (experimental,
-under Content in the lyrics settings), drag it sideways to skip to the next or
+under Interface in the lyrics settings), drag it sideways to skip to the next or
 previous song. The card's right-hand button opens the
 Lyrics view, its gear holds the lyrics settings, and the button between them,
 **Expand lyrics**, spreads the card over the whole panel with larger words and
@@ -947,11 +947,25 @@ motion and its holding, glow and distance blur, as Spicy Lyrics draws them.
 Bloom is the softer alternative, closer to Apple Music.
 
 Where a source gives a translation or a romanisation, it shows as a smaller
-row under its line. Set **Romanisation** to **Replace the line**, under Content
+row under its line. Set **Romanisation** to **Replace the line**, under Lyrics
 in the lyrics settings, to show a line's romanisation in place of its words
 instead, as Spicy Lyrics can; a translation stays underneath. Word-synced
 lyrics need a romanisation of each word for that, so one written for the whole
 line stays under it.
+
+Words in brackets at the start or end of a synced line, such as
+`(Oh) I'm patient (so patient)`, show as its background vocals; directions such
+as `(x2)` stay in the line. **Background vocals in brackets** turns this off.
+**Current line at the top** holds the sung line a fifth of the way down the
+view instead of in its middle.
+
+Lyrics without timing stay where you leave them. **Auto-scroll unsynced
+lyrics**, off by default as in Spicy Lyrics, moves them evenly through the song,
+so they can drift from the singing. Spicy's version also skips quiet parts,
+with loudness data Spotify does not offer to other apps.
+
+**Pinned credits** keeps the credits at the bottom of the Lyrics view and full
+screen while the words scroll: all of them, or all but the songwriters.
 
 The unofficial renderer works without a Spicy Lyrics account. Live Spicy Lyrics
 syncs are unavailable while the native client has no approved access method.
@@ -994,8 +1008,8 @@ that much of the way to the glow, and at 0% it is sharp. **Cover ambience** glow
 left of the player bar.
 
 The gear beside the words, in the Now playing card, the Lyrics view or full
-screen, opens the lyrics settings window. **Look**, **Motion**,
-**Background**, **Content**, **Sources**, **Timing and window** and **Advanced** sit on the left and
+screen, opens the lyrics settings window. **Lyrics**, **Background**, **Playback**, **Interface** and **Appearance**, as in
+Spicy Lyrics, then **Sources** and **Advanced**, sit on the left and
 their settings on the right: Spring or Bloom, size, line spacing, glow,
 distance blur, fade away previous lines, duet padding; smooth scrolling, early
 scroll, syllable merging and its pace, background vocal pop-out, original word

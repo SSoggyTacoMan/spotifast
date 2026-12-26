@@ -358,6 +358,42 @@ impl RomanizationDisplay {
     }
 }
 
+/// Which credits stay at the foot of the lyrics while they scroll, Spicy
+/// Lyrics' Pinned Credits.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum PinnedCredits {
+    #[default]
+    Off,
+    /// The source and who made the lyrics; the songwriters scroll.
+    NoWriters,
+    Full,
+}
+
+impl PinnedCredits {
+    pub const ALL: [Self; 3] = [Self::Off, Self::NoWriters, Self::Full];
+
+    pub fn label(self, locale: crate::i18n::Locale) -> std::borrow::Cow<'static, str> {
+        use crate::i18n::gettext;
+        match self {
+            Self::Off => gettext(locale, "Off"),
+            Self::NoWriters => gettext(locale, "Without songwriters"),
+            Self::Full => gettext(locale, "All credits"),
+        }
+    }
+}
+
+/// How lyrics without timing follow the song. Spicy Lyrics' Advanced needs
+/// voice data Spotify gives no one else.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum StaticScroll {
+    #[default]
+    Off,
+    /// Evenly over the song.
+    Basic,
+}
+
 /// The lyrics defaults a settings file has taken.
 const LYRICS_DEFAULTS: u8 = 3;
 
@@ -809,6 +845,15 @@ pub struct Settings {
     /// in place of the line's own words.
     #[serde(default)]
     pub lyrics_romanization_display: RomanizationDisplay,
+    /// A bracket at either end of a synced line is its background vocal.
+    pub lyrics_bracket_vocals: bool,
+    pub lyrics_pinned_credits: PinnedCredits,
+    pub lyrics_static_scroll: StaticScroll,
+    /// Hold the sung line near the top of the view, not in its middle.
+    pub lyrics_line_at_top: bool,
+    /// Set lyrics in the system's face where it has one (San Francisco on
+    /// macOS), else in Spotifast's own.
+    pub lyrics_system_font: bool,
     /// Show the lyrics source and credits at the end.
     #[serde(default = "default_true")]
     pub lyrics_show_credits: bool,
@@ -1043,6 +1088,11 @@ impl Default for Settings {
             lyrics_duet_padding: true,
             lyrics_show_translations: true,
             lyrics_romanization_display: RomanizationDisplay::UnderLine,
+            lyrics_bracket_vocals: true,
+            lyrics_pinned_credits: PinnedCredits::Off,
+            lyrics_static_scroll: StaticScroll::Off,
+            lyrics_line_at_top: false,
+            lyrics_system_font: true,
             lyrics_show_credits: true,
             lyrics_background_pop: false,
             lyrics_smooth_scroll: false,
@@ -1199,6 +1249,11 @@ impl Settings {
         self.lyrics_duet_padding = fresh.lyrics_duet_padding;
         self.lyrics_show_translations = fresh.lyrics_show_translations;
         self.lyrics_romanization_display = fresh.lyrics_romanization_display;
+        self.lyrics_bracket_vocals = fresh.lyrics_bracket_vocals;
+        self.lyrics_pinned_credits = fresh.lyrics_pinned_credits;
+        self.lyrics_static_scroll = fresh.lyrics_static_scroll;
+        self.lyrics_line_at_top = fresh.lyrics_line_at_top;
+        self.lyrics_system_font = fresh.lyrics_system_font;
         self.lyrics_show_credits = fresh.lyrics_show_credits;
         self.lyrics_background_pop = fresh.lyrics_background_pop;
         self.lyrics_smooth_scroll = fresh.lyrics_smooth_scroll;
@@ -2004,6 +2059,34 @@ mod tests {
         );
         assert_eq!(ReleaseYear::AfterArtists.beside("Bonobo", None), "Bonobo");
         assert_eq!(ReleaseYear::BeforeArtists.beside("", year), "");
+    }
+
+    /// Spicy's defaults, for a file from before these settings: nothing
+    /// pinned and unsynced lyrics left still. Choices survive saving, and
+    /// reset takes them back.
+    #[test]
+    fn spicys_reading_settings_default_save_and_reset() {
+        use super::{PinnedCredits, StaticScroll};
+        let is_default = |s: &Settings| {
+            s.lyrics_bracket_vocals
+                && s.lyrics_system_font
+                && !s.lyrics_line_at_top
+                && s.lyrics_pinned_credits == PinnedCredits::Off
+                && s.lyrics_static_scroll == StaticScroll::Off
+        };
+        let older: Settings = serde_json::from_str(r#"{"lyrics_defaults": 3}"#).unwrap();
+        assert!(is_default(&older));
+        let changed: Settings = serde_json::from_str(
+            r#"{"lyrics_defaults": 3, "lyrics_bracket_vocals": false, "lyrics_system_font": false, "lyrics_line_at_top": true, "lyrics_pinned_credits": "no_writers", "lyrics_static_scroll": "basic"}"#,
+        )
+        .unwrap();
+        let mut saved: Settings = serde_json::from_str(&changed.encode().unwrap()).unwrap();
+        assert!(!saved.lyrics_bracket_vocals && !saved.lyrics_system_font);
+        assert!(saved.lyrics_line_at_top);
+        assert_eq!(saved.lyrics_pinned_credits, PinnedCredits::NoWriters);
+        assert_eq!(saved.lyrics_static_scroll, StaticScroll::Basic);
+        saved.reset_lyrics_to_defaults();
+        assert!(is_default(&saved));
     }
 
     /// A file from before the album line setting loads without the album

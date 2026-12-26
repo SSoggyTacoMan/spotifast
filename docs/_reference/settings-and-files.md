@@ -604,6 +604,8 @@ window itself, for shots at a chosen size.
 `lyrics-romanised`, given after a lyrics surface, puts the sample words in
 Russian with a romanisation and an English translation under each line;
 `lyrics-romanised-replace` also sets **Romanisation** to **Replace the line**.
+`lyrics-pinned-credits` and `lyrics-line-at-top`, also given after a lyrics
+surface, turn those two settings on.
 `rail` folds the library into the cover rail.
 `eq-user-presets` saves a sample equalizer preset and puts it in use.
 `start-in-tray` shows **Start with your computer** set to **In the tray**;

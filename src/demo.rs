@@ -2027,16 +2027,16 @@ pub fn apply_flags(app: &mut App, page: Option<&str>, show: Option<&str>) {
                 }
             }
             // The lyrics settings window, open on a category:
-            // `lyrics-settings` (Look), `lyrics-settings-motion` and so on.
+            // `lyrics-settings` (Lyrics), `lyrics-settings-playback` and so on.
             "lyrics-settings"
-            | "lyrics-settings-motion"
             | "lyrics-settings-background"
-            | "lyrics-settings-content"
+            | "lyrics-settings-playback"
+            | "lyrics-settings-interface"
+            | "lyrics-settings-appearance"
             | "lyrics-settings-sources"
-            | "lyrics-settings-timing"
             | "lyrics-settings-advanced" => {
                 crate::ui::lyrics::demo_open_settings(
-                    surface.strip_prefix("lyrics-settings-").unwrap_or("look"),
+                    surface.strip_prefix("lyrics-settings-").unwrap_or("lyrics"),
                 );
             }
             "light" => {
@@ -2435,6 +2435,12 @@ pub fn apply_flags(app: &mut App, page: Option<&str>, show: Option<&str>) {
                         crate::settings::RomanizationDisplay::Replace;
                 }
             }
+            // All credits held at the foot of the words, and the sung line
+            // near their top; give either after a lyrics surface.
+            "lyrics-pinned-credits" => {
+                app.settings.lyrics_pinned_credits = crate::settings::PinnedCredits::Full;
+            }
+            "lyrics-line-at-top" => app.settings.lyrics_line_at_top = true,
             // Emoji in titles, artists, playlist names and lyrics: joined
             // sequences, skin tones, flags and keycaps. Give it after
             // `lyrics` to put emoji in the words too.
@@ -5565,13 +5571,13 @@ mod tests {
         app.backend.shutdown();
     }
 
-    /// Background > Performance offers Spicy's Limit Frame Rate, off by
+    /// Appearance > Performance offers Spicy's Limit Frame Rate, off by
     /// default, and its switch turns the cap on.
     #[test]
     fn lyrics_settings_offer_the_frame_rate_limit() {
         use egui::accesskit::{Action as AccessibleAction, Role};
         let (ctx, mut app) = accessible_app("lyrics-settings-fps-cap");
-        crate::ui::lyrics::open_settings_window_on(&ctx, "background");
+        crate::ui::lyrics::open_settings_window_on(&ctx, "appearance");
         accessible_frame_height(&ctx, &mut app, vec![], 3000.0);
         let tree = accessible_frame_height(&ctx, &mut app, vec![], 3000.0);
         let limit = accessible_node(&tree, "Limit frame rate", Role::Switch);
@@ -5587,13 +5593,13 @@ mod tests {
         app.backend.shutdown();
     }
 
-    /// Background > Performance offers Pause with the Music, on by default,
+    /// Appearance > Performance offers Pause with the Music, on by default,
     /// and its switch turns it off.
     #[test]
     fn lyrics_settings_offer_pause_with_the_music() {
         use egui::accesskit::{Action as AccessibleAction, Role};
         let (ctx, mut app) = accessible_app("lyrics-settings-pause-with-music");
-        crate::ui::lyrics::open_settings_window_on(&ctx, "background");
+        crate::ui::lyrics::open_settings_window_on(&ctx, "appearance");
         accessible_frame_height(&ctx, &mut app, vec![], 3000.0);
         let tree = accessible_frame_height(&ctx, &mut app, vec![], 3000.0);
         let pause = accessible_node(&tree, "Pause with the music", Role::Switch);
@@ -5608,12 +5614,19 @@ mod tests {
         app.backend.shutdown();
     }
 
-    /// Content > Lines offers Spicy's Romanization, under each line unless
+    /// Lyrics > Lines offers Spicy's Romanization, under each line unless
     /// chosen otherwise, and shows the choice that is saved.
     #[test]
     fn lyrics_settings_offer_the_romanisation_display() {
         let (ctx, mut app) = accessible_app("lyrics-settings-romanisation");
-        crate::ui::lyrics::open_settings_window_on(&ctx, "content");
+        crate::ui::lyrics::open_settings_window_on(&ctx, "lyrics");
+        // Its row is far down a long page, where only drawn rows are painted.
+        ctx.data_mut(|data| {
+            data.insert_temp(
+                egui::Id::unique("lyrics-settings-window").with("query"),
+                "romanisation".to_owned(),
+            );
+        });
         let size = egui::vec2(1280.0, 800.0);
         // Row titles and a drop-down's choice are painted text, not named
         // nodes.
@@ -11311,6 +11324,84 @@ mod tests {
             step(&mut app, vec![]).2.is_empty(),
             "static lyrics do not highlight"
         );
+        app.backend.shutdown();
+    }
+
+    /// Spicy's Pinned Credits: the credits stand at the foot of the words
+    /// from the start of the song, where they otherwise scroll in at its end.
+    #[cfg(feature = "demo")]
+    #[test]
+    fn pinned_credits_stand_at_the_foot_of_the_words() {
+        use crate::settings::PinnedCredits;
+        let (ctx, mut app, size) = lyrics_panel_app("lyrics-pinned-credits");
+        apply_flags(&mut app, None, Some("lyrics"));
+        app.backend.set_offline(true);
+        let mut rows = |pinned| {
+            app.settings.lyrics_pinned_credits = pinned;
+            let mut drawn = Vec::new();
+            for _ in 0..6 {
+                drawn = view_frame_sized(&ctx, &mut app, Vec::new(), App::frame_ui, size);
+            }
+            let row = |text: &str| {
+                drawn
+                    .iter()
+                    .find(|(drawn, _)| drawn.starts_with(text))
+                    .map(|(_, rect)| *rect)
+            };
+            (
+                row("Written by Demo Writer"),
+                row("Uploaded by @night_driver"),
+            )
+        };
+        assert_eq!(rows(PinnedCredits::Off), (None, None));
+        let (writers, uploader) = rows(PinnedCredits::Full);
+        let (writers, uploader) = (writers.expect("writers"), uploader.expect("uploader"));
+        assert!(writers.bottom() < uploader.top());
+        assert!(writers.top() > size.y / 2.0, "at the foot: {writers:?}");
+        assert!(uploader.bottom() < size.y - 88.0, "over the player bar");
+        let (writers, again) = rows(PinnedCredits::NoWriters);
+        assert_eq!(writers, None, "the songwriters scroll");
+        assert!((again.expect("uploader").bottom() - uploader.bottom()).abs() < 1.0);
+        app.backend.shutdown();
+    }
+
+    /// Lyrics without timing stay put unless Auto-scroll is on, and Current
+    /// line at the top lifts the sung line of timed ones.
+    #[cfg(feature = "demo")]
+    #[test]
+    fn unsynced_lyrics_wait_and_the_sung_line_can_sit_at_the_top() {
+        let (ctx, mut app, size) = lyrics_panel_app("lyrics-static-scroll");
+        apply_flags(&mut app, None, Some("lyrics"));
+        app.backend.set_offline(true);
+        app.settings.lyrics_smooth_scroll = true;
+        if let Some(remote) = &mut app.remote {
+            remote.state.is_playing = false;
+        }
+        let mut lyrics = word_sample_lyrics();
+        let settled = |app: &mut App, lyrics: &crate::lyrics::Lyrics, text: &str| {
+            app.lyrics = Loadable::Loaded(Some(std::sync::Arc::new(lyrics.clone())));
+            let mut drawn = Vec::new();
+            for _ in 0..240 {
+                drawn = view_frame_sized(&ctx, app, Vec::new(), App::frame_ui, size);
+            }
+            drawn
+                .into_iter()
+                .find(|(line, _)| line == text)
+                .map(|(_, rect)| rect)
+        };
+        let sung = "But the night is wide and the road is long";
+        let middle = settled(&mut app, &lyrics, sung).expect("the sung line");
+        app.settings.lyrics_line_at_top = true;
+        let top = settled(&mut app, &lyrics, sung).expect("the sung line");
+        assert!(top.top() < middle.top() - 100.0, "{top:?} {middle:?}");
+        app.settings.lyrics_line_at_top = false;
+
+        lyrics.synced = false;
+        let first = lyrics.lines[0].text.clone();
+        let still = settled(&mut app, &lyrics, &first).expect("the song's first line");
+        app.settings.lyrics_static_scroll = crate::settings::StaticScroll::Basic;
+        let moved = settled(&mut app, &lyrics, &first);
+        assert!(moved.is_none_or(|rect| rect.top() < still.top() - 40.0));
         app.backend.shutdown();
     }
 
