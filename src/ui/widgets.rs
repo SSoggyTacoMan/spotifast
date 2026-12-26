@@ -323,8 +323,10 @@ fn cover_url_copy(
     if let Some(art) = art {
         art.touch(url);
     }
-    let scaled = (url.starts_with("https://") || url.starts_with("http://"))
-        .then(|| crate::images::scaled_uri(url, cover_copy_pixels(ui, rect)));
+    let scaled = (url.starts_with("https://")
+        || url.starts_with("http://")
+        || url.starts_with(crate::images::DEMO_ART_SCHEME))
+    .then(|| crate::images::scaled_uri(url, cover_copy_pixels(ui, rect)));
     let uri = scaled.as_deref().unwrap_or(url);
     let image = egui::Image::new(uri)
         .texture_options(crate::images::COVER_TEXTURE)

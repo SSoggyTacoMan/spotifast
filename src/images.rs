@@ -110,6 +110,12 @@ pub fn demo_art_url(seed: u32, size: u32) -> String {
     format!("{DEMO_ART_SCHEME}{seed}/{size}")
 }
 
+/// Whether only this app can read `url`: a local file's cover or demo art,
+/// which the desktop's media controls must be handed as a file.
+pub fn is_private_art(url: &str) -> bool {
+    url.starts_with(crate::local_tags::ART_SCHEME) || url.starts_with(DEMO_ART_SCHEME)
+}
+
 fn parse_demo_art(uri: &str) -> Option<(u32, u32)> {
     let rest = uri.strip_prefix(DEMO_ART_SCHEME)?;
     let (seed, size) = rest.split_once('/')?;
@@ -724,7 +730,10 @@ impl Inner {
             (Some(bytes), _) if !bytes.is_empty() => Arc::from(bytes),
             (_, Some((seed, size))) => {
                 let discarded = self.discarded(url);
-                let bytes: Arc<[u8]> = Arc::from(demo_art_png(seed, size));
+                let bytes = tokio::task::spawn_blocking(move || demo_art_png(seed, size))
+                    .await
+                    .map_err(|error| error.to_string())?;
+                let bytes: Arc<[u8]> = Arc::from(bytes);
                 let inner = Arc::clone(self);
                 let url = url.to_string();
                 let payload = Arc::clone(&bytes);
@@ -1663,6 +1672,12 @@ mod tests {
         assert!(is_art(&url));
         assert_eq!(parse_demo_art(&url), Some((42, 64)));
         assert_eq!(parse_demo_art("https://example.invalid/cover"), None);
+        assert_eq!(
+            parse_scaled(&scaled_uri(&url, 32)),
+            Some((url.as_str(), 32))
+        );
+        assert!(is_private_art(&url), "no desktop can fetch it");
+        assert!(!is_private_art("https://example.invalid/cover"));
         let first = demo_art_png(42, 64);
         assert_eq!(first, demo_art_png(42, 64), "the same cover stays the same");
         assert_ne!(first, demo_art_png(43, 64), "different seeds differ");
