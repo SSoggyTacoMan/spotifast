@@ -290,6 +290,35 @@ fn hide_soloist(app: &mut App, ui: &mut egui::Ui) {
     });
 }
 
+/// What is wrong with the key or the language, in the dialog's words.
+fn translation_problem(
+    setup: &crate::model::TranslationSetup,
+    mistyped: bool,
+    locale: crate::i18n::Locale,
+) -> Option<std::borrow::Cow<'static, str>> {
+    use crate::lyrics::translate::Failure;
+    match setup.failure {
+        _ if mistyped => Some(gettext(locale, "That does not look like a key.")),
+        Some(Failure::KeyRefused) => {
+            // Translators: {service} is DeepL or Google Cloud Translation.
+            Some(
+                gettext(locale, "{service} did not accept this key.")
+                    .replace("{service}", setup.translator.name())
+                    .into(),
+            )
+        }
+        Some(Failure::Language) => {
+            // Translators: {service} is DeepL or Google Cloud Translation.
+            Some(
+                gettext(locale, "{service} cannot translate into this language.")
+                    .replace("{service}", setup.translator.name())
+                    .into(),
+            )
+        }
+        _ => None,
+    }
+}
+
 /// Who translates lyrics, into what and with which key, and what they are
 /// sent. Nothing is sent before this is answered.
 fn translate_lyrics(app: &mut App, ui: &mut egui::Ui) {
@@ -390,28 +419,8 @@ fn translate_lyrics(app: &mut App, ui: &mut egui::Ui) {
     let typed = setup.key.trim();
     let saved = typed.is_empty() && setup.failure != Some(Failure::NoKey);
     let usable = saved || valid_key(typed);
-    let problem = match setup.failure {
-        _ if !usable && !typed.is_empty() => {
-            Some(gettext(locale, "That does not look like a key."))
-        }
-        Some(Failure::KeyRefused) => {
-            // Translators: {service} is DeepL or Google Cloud Translation.
-            Some(
-                gettext(locale, "{service} did not accept this key.")
-                    .replace("{service}", setup.translator.name())
-                    .into(),
-            )
-        }
-        Some(Failure::Language) => {
-            // Translators: {service} is DeepL or Google Cloud Translation.
-            Some(
-                gettext(locale, "{service} cannot translate into this language.")
-                    .replace("{service}", setup.translator.name())
-                    .into(),
-            )
-        }
-        _ => None,
-    };
+    let mistyped = !usable && !typed.is_empty();
+    let problem = translation_problem(setup, mistyped, locale);
     ui.add_space(4.0);
     if let Some(problem) = problem {
         paragraph(ui, &problem, palette.danger);

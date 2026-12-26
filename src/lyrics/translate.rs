@@ -14,7 +14,7 @@ use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
-use sha1::{Digest, Sha1};
+use sha2::{Digest, Sha256};
 
 use super::Lyrics;
 use crate::settings::LyricsTranslator;
@@ -230,7 +230,7 @@ struct Saved {
 }
 
 fn cache_key(translator: LyricsTranslator, lines: &[String], target: &Language) -> String {
-    let mut hash = Sha1::new();
+    let mut hash = Sha256::new();
     for line in lines {
         hash.update(line.as_bytes());
         hash.update(b"\n");
