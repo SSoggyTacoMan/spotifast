@@ -735,8 +735,8 @@ fn marquee_at(elapsed: f32, travel: f32, size: f32) -> (f32, f32) {
 }
 
 /// One line of text that, when it is too long for its room, scrolls across
-/// it as [`marquee_at`] says instead of fading out. A new text starts from
-/// its beginning. With `reduced` it sits still there. The full text shows on
+/// it at a reading pace instead of fading out, resting at each end. A new
+/// text starts from its beginning. With `reduced` it sits still there. The full text shows on
 /// hover.
 pub fn marquee_line(
     ui: &mut Ui,
