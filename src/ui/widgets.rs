@@ -113,20 +113,25 @@ pub(super) fn paint_cover_with_thumbnail(
     // The placeholder fades away over a cover it was standing in for, rather
     // than the cover cutting in. One that was here all along shows at once.
     let id = egui::Id::unique("cover-arrival").with((url, rect.width() as u32));
-    let waited = ui.data(|data| data.get_temp::<f64>(id));
-    let now = ui.input(|input| input.time);
+    // When it arrived, or `None` inside while it is still waited for.
+    let waited = ui.data(|data| data.get_temp::<Option<f64>>(id));
     if !loaded {
-        ui.data_mut(|data| data.insert_temp(id, now));
+        ui.data_mut(|data| data.insert_temp(id, None::<f64>));
         paint_cover_placeholder(ui, palette, rect, radius, fallback);
-    } else if let Some(waited) = waited {
-        let left = 1.0 - ((now - waited) / COVER_FADE_S) as f32;
+    } else if let Some(arrived) = waited {
+        let now = ui.input(|input| input.time);
+        let arrived = arrived.unwrap_or_else(|| {
+            ui.data_mut(|data| data.insert_temp(id, Some(now)));
+            now
+        });
+        let left = 1.0 - ((now - arrived) / COVER_FADE_S) as f32;
         if left > 0.0 && !crate::motion::reduced(ui.ctx()) {
             let mut painter = ui.painter().clone();
             painter.multiply_opacity(left);
             paint_placeholder(ui, &painter, palette, rect, radius, fallback);
             ui.ctx().request_repaint();
         } else {
-            ui.data_mut(|data| data.remove::<f64>(id));
+            ui.data_mut(|data| data.remove::<Option<f64>>(id));
         }
     }
 }

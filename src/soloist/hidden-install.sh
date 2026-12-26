@@ -7,7 +7,7 @@ uid=$PKEXEC_UID
 case $uid in '' | *[!0-9]*) exit 2 ;; esac
 user=$(id -un "$uid")
 case $user in '' | *[!A-Za-z0-9._-]*) exit 2 ;; esac
-nft=$(command -v nft)
+nft=$(command -v nft) || exit 3
 unit=spotifast-hide-soloist-$uid.service
 table=spotifast_$uid
 slice=user.slice/user-$uid.slice/user@$uid.service/spotifastsoloist.slice

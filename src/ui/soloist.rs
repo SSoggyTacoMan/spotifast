@@ -894,6 +894,10 @@ fn network_text(app: &App) -> Cow<'static, str> {
             "Hidden from other people once it is paired. Your own devices still list it.",
         ),
         Network::CanAsk => gettext(locale, "Everyone on your network can see it as a speaker."),
+        Network::Ineffective => gettext(
+            locale,
+            "The rule that hides it is there but has no effect, for example because the firewall is off. Everyone on your network can see it.",
+        ),
         Network::Announced => gettext(
             locale,
             "Everyone on your network can see it as a speaker. This computer has no way to hide it.",
@@ -997,7 +1001,7 @@ pub(super) fn settings(
     });
     let offer = match app.soloist_network {
         Network::CanAsk => Some((gettext(locale, "Hide…"), Action::AskHideSoloist)),
-        Network::Hidden if crate::soloist::hidden::REVERSIBLE => {
+        Network::Hidden | Network::Ineffective if crate::soloist::hidden::REVERSIBLE => {
             Some((gettext(locale, "Show again…"), Action::HideSoloist(false)))
         }
         _ => None,
