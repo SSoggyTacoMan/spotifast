@@ -1219,15 +1219,8 @@ fn extras(app: &mut App, ui: &mut egui::Ui, now: Option<&NowPlaying>, transport_
     }
     let controls = ui.add_enabled_ui(adjustable, |ui| {
         let id = egui::Id::unique("volume-slider");
-        // A drag under way when the slider goes ends where it was: nothing
-        // is left to hear the button come up.
-        let dropped = || {
-            ui.ctx()
-                .data_mut(|data| data.remove_temp::<f32>(id))
-                .map_or(SliderEvent::None, SliderEvent::Committed)
-        };
-        let slider = volume_slider_width(room).map_or_else(dropped, |width| {
-            thin_slider(
+        let slider = match volume_slider_width(room) {
+            Some(width) => thin_slider(
                 ui,
                 &palette,
                 id,
@@ -1235,8 +1228,13 @@ fn extras(app: &mut App, ui: &mut egui::Ui, now: Option<&NowPlaying>, transport_
                 shown as f32 / 100.0,
                 width,
                 Some(0.05),
-            )
-        });
+            ),
+            // A drag under way when the slider goes ends where it was:
+            // nothing is left to hear the button come up.
+            None => ui
+                .data_mut(|data| data.remove_temp::<f32>(id))
+                .map_or(SliderEvent::None, SliderEvent::Committed),
+        };
         match slider {
             SliderEvent::Dragging(value) => {
                 app.volume_preview = Some(value);
