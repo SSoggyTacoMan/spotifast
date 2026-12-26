@@ -1763,6 +1763,26 @@ pub fn apply_flags(app: &mut App, page: Option<&str>, show: Option<&str>) {
                     _ => {}
                 }
             }
+            // The page itself failed to load.
+            "page-error" => {
+                let error = || "Connection interrupted".to_string();
+                match app.page().clone() {
+                    Page::Playlist(id) => {
+                        app.playlist_pages.get_mut(&id).unwrap().playlist =
+                            Loadable::Failed(error());
+                    }
+                    Page::Album(id) => {
+                        app.album_pages.get_mut(&id).unwrap().album = Loadable::Failed(error());
+                    }
+                    Page::Artist(id) => {
+                        app.artist_pages.get_mut(&id).unwrap().artist = Loadable::Failed(error());
+                    }
+                    Page::Search => app.search.results = Loadable::Failed(error()),
+                    Page::Queue => app.queue = Loadable::Failed(error()),
+                    Page::TopSongs => app.home.top_songs = Loadable::Failed(error()),
+                    _ => {}
+                }
+            }
             "collection-loading" => match app.page().clone() {
                 Page::Playlist(id) => {
                     app.playlist_pages.get_mut(&id).unwrap().playlist = Loadable::Loading
@@ -5553,7 +5573,16 @@ mod tests {
         );
         assert_eq!(
             app.settings.lyrics_source_order,
-            ["amll", "unison", "lrc_red", "netease", "lrclib", "spotify"]
+            [
+                "amll",
+                "unison",
+                "lrc_red",
+                "better_lyrics",
+                "netease",
+                "lrcmux",
+                "lrclib",
+                "spotify"
+            ]
         );
         let tree = accessible_frame(&ctx, &mut app, vec![]);
         let netease = accessible_node(&tree, "NetEase Cloud Music", Role::Switch);

@@ -1173,6 +1173,16 @@ fn transport(app: &mut App, ui: &mut egui::Ui, now: Option<&NowPlaying>, region:
 /// its button, the devices, queue and lyrics buttons, and the gaps.
 const EXTRAS_WIDTH: f32 = 92.0 + 4.0 * (18.0 + theme::ICON_BUTTON_PAD) + 4.0 * 6.0 + 4.0;
 
+/// How long the volume slider is with `room` points right of the transport:
+/// it shortens, then goes, before the bar's buttons run into each other. The
+/// mute button and the volume keys stay.
+fn volume_slider_width(room: f32) -> Option<f32> {
+    const FULL: f32 = 92.0;
+    const LEAST: f32 = 40.0;
+    let width = (room - TRANSPORT_GAP - (EXTRAS_WIDTH - FULL)).min(FULL);
+    (width >= LEAST).then_some(width)
+}
+
 /// Whether the full screen button has room beside the rest, keeping clear of
 /// the transport, with `room` points to the right of it.
 fn full_screen_button_fits(room: f32) -> bool {
@@ -1208,15 +1218,18 @@ fn extras(app: &mut App, ui: &mut egui::Ui, now: Option<&NowPlaying>, transport_
         }
     }
     let controls = ui.add_enabled_ui(adjustable, |ui| {
-        match thin_slider(
-            ui,
-            &palette,
-            egui::Id::unique("volume-slider"),
-            &gettext(app.locale, "Volume (%)"),
-            shown as f32 / 100.0,
-            92.0,
-            Some(0.05),
-        ) {
+        let slider = volume_slider_width(room).map_or(SliderEvent::None, |width| {
+            thin_slider(
+                ui,
+                &palette,
+                egui::Id::unique("volume-slider"),
+                &gettext(app.locale, "Volume (%)"),
+                shown as f32 / 100.0,
+                width,
+                Some(0.05),
+            )
+        });
+        match slider {
             SliderEvent::Dragging(value) => {
                 app.volume_preview = Some(value);
                 app.actions
@@ -1477,6 +1490,23 @@ mod player_bar_tint_tests {
         );
         output.textures_delta.clear();
         fill
+    }
+
+    /// The minimum window and, under a tiling window manager, less than it.
+    #[test]
+    fn the_volume_slider_gives_way_before_the_buttons_touch() {
+        let room = |window: f32| (window - 32.0) / 2.0 - transport_width() / 2.0;
+        assert_eq!(volume_slider_width(room(1200.0)), Some(92.0));
+        assert_eq!(volume_slider_width(room(760.0)), Some(92.0));
+        for window in [560.0, 600.0, 660.0, 700.0] {
+            let slider = volume_slider_width(room(window));
+            let used = EXTRAS_WIDTH - 92.0 + slider.unwrap_or(0.0);
+            assert!(
+                used + TRANSPORT_GAP <= room(window) + 0.01,
+                "{window}: {slider:?}"
+            );
+        }
+        assert_eq!(volume_slider_width(room(560.0)), None);
     }
 
     #[test]

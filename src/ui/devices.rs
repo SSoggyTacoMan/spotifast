@@ -5,7 +5,7 @@ use fastframe_audio::DeviceInfo;
 
 use crate::api::models::Device;
 use crate::app::App;
-use crate::i18n::gettext;
+use crate::i18n::{gettext, pgettext};
 use crate::model::Action;
 use crate::theme::{self, Icon};
 
@@ -103,6 +103,25 @@ pub fn device_icon(kind: &str) -> Icon {
         "smartwatch" => Icon::Watch,
         "avr" | "stb" | "audio_dongle" => Icon::Monitor,
         _ => Icon::Speaker,
+    }
+}
+
+/// What kind of device it is, for the line under its name. A kind Spotify
+/// adds later reads as it was sent.
+fn kind_label(kind: &str, locale: crate::i18n::Locale) -> std::borrow::Cow<'_, str> {
+    match kind.to_ascii_lowercase().as_str() {
+        "computer" => pgettext(locale, "device", "Computer"),
+        "smartphone" => pgettext(locale, "device", "Phone"),
+        "tablet" => pgettext(locale, "device", "Tablet"),
+        "speaker" => pgettext(locale, "device", "Speaker"),
+        "tv" | "cast_video" | "castvideo" => pgettext(locale, "device", "TV"),
+        "game_console" => pgettext(locale, "device", "Game console"),
+        "automobile" => pgettext(locale, "device", "Car"),
+        "smartwatch" => pgettext(locale, "device", "Watch"),
+        "cast_audio" | "castaudio" | "avr" | "stb" | "audio_dongle" => {
+            pgettext(locale, "device", "Audio device")
+        }
+        _ => kind.replace('_', " ").into(),
     }
 }
 
@@ -570,7 +589,15 @@ pub fn popup(app: &mut App, ctx: &egui::Context) {
                                 response.widget_info(|| {
                                     egui::WidgetInfo::labeled(egui::Role::Button, true, &name)
                                 });
-                                row_light(ui, &palette, rect, response.id, response.hovered());
+                                if active {
+                                    ui.painter().rect_filled(
+                                        rect,
+                                        egui::CornerRadius::same(6),
+                                        super::blend(palette.surface, palette.accent, 0.10),
+                                    );
+                                } else {
+                                    row_light(ui, &palette, rect, response.id, response.hovered());
+                                }
                                 let color = if active && !is_soloist { palette.accent } else { palette.text };
                                 let icon_rect = Rect::from_center_size(
                                     pos2(rect.left() + 24.0, rect.center().y),
@@ -598,7 +625,7 @@ pub fn popup(app: &mut App, ctx: &egui::Context) {
                                 } else if is_local {
                                     gettext(locale, "Play here").into_owned()
                                 } else {
-                                    device.kind.replace('_', " ")
+                                    kind_label(&device.kind, locale).into_owned()
                                 };
                                 painter.text(
                                     pos2(rect.left() + 48.0, rect.center().y + 10.0),

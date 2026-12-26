@@ -36,7 +36,7 @@ cannot play music through Spotifast on this computer or another device.
 - **Library.** Browse playlists, Liked Songs, saved albums, followed artists,
   podcasts, and saved episodes. Create, edit, and reorder your playlists.
 - **Lyrics.** Spotify lyrics, or community word timing from Spicy Lyrics,
-  AMLL, Unison, lrc.red, NetEase and LRCLIB. Spicy Lyrics' Now Playing panel
+  AMLL, Unison, lrc.red, Better Lyrics, NetEase, lrcmux and LRCLIB. Spicy Lyrics' Now Playing panel
   opens beside any page with the cover, the lyrics card, Next up and the artist;
   the Lyrics view and full screen add Spring and Bloom motion, Spotify Canvas,
   Kawarp backgrounds, an Up next page and a lyrics settings window. A sleep

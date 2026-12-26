@@ -6,7 +6,7 @@ msgstr ""
 "Project-Id-Version: Spotifast\n"
 "Report-Msgid-Bugs-To: https://github.com/SSoggyTacoMan/spotifast/issues/new?"
 "template=translation.yml\n"
-"POT-Creation-Date: 2026-12-26 20:12+0100\n"
+"POT-Creation-Date: 2026-12-26 20:27+0100\n"
 "PO-Revision-Date: 2026-09-09 13:30+0000\n"
 "Last-Translator: Spotifast contributors\n"
 "Language-Team: Dutch\n"
@@ -29,14 +29,14 @@ msgid "Play {name}"
 msgstr "{name} afspelen"
 
 #: src/ui/sidebar.rs:316 src/app.rs:5285 src/app.rs:31297
-#: src/ui/collection.rs:3331 src/ui/collection.rs:3560
+#: src/ui/collection.rs:3335 src/ui/collection.rs:3564
 #: src/ui/search_dropdown.rs:371 src/ui/search_dropdown.rs:372
 msgid "Playlist"
 msgstr "Playlist"
 
 #: src/ui/sidebar.rs:326 src/ui/sidebar.rs:848 src/ui/friends.rs:324
 #: src/ui/widgets.rs:1502 src/app.rs:5259 src/app.rs:31302
-#: src/ui/collection.rs:3553 src/ui/home.rs:93 src/ui/keys.rs:388
+#: src/ui/collection.rs:3557 src/ui/home.rs:93 src/ui/keys.rs:388
 #: src/ui/winamp/playlist.rs:658
 msgid "Liked Songs"
 msgstr "Gelikete nummers"
@@ -45,8 +45,8 @@ msgstr "Gelikete nummers"
 msgid "Library order"
 msgstr "Bibliotheekvolgorde"
 
-#: src/ui/sidebar.rs:370 src/ui/home.rs:562 src/ui/home.rs:572
-#: src/ui/home.rs:599
+#: src/ui/sidebar.rs:370 src/ui/home.rs:564 src/ui/home.rs:574
+#: src/ui/home.rs:601
 msgid "Recently played"
 msgstr "Onlangs afgespeeld"
 
@@ -83,7 +83,7 @@ msgid "Folder"
 msgstr "Map"
 
 #. Translators: {owner} is the name of the playlist's owner.
-#: src/ui/sidebar.rs:2104 src/ui/search.rs:245
+#: src/ui/sidebar.rs:2104 src/ui/search.rs:256
 #, rust-format
 msgid "Playlist • {owner}"
 msgstr "Playlist • {owner}"
@@ -109,22 +109,22 @@ msgid "Expand library"
 msgstr "Bibliotheek uitvouwen"
 
 #: src/ui/sidebar.rs:2214 src/app.rs:11448 src/model.rs:811
-#: src/ui/search.rs:678
+#: src/ui/search.rs:689
 msgid "Playlists"
 msgstr "Playlists"
 
 #: src/ui/sidebar.rs:2215 src/model.rs:812 src/ui/library.rs:27
-#: src/ui/search.rs:728
+#: src/ui/search.rs:739
 msgid "Podcasts"
 msgstr "Podcasts"
 
 #: src/ui/sidebar.rs:2216 src/model.rs:810 src/model.rs:964
-#: src/ui/library.rs:17 src/ui/search.rs:606
+#: src/ui/library.rs:17 src/ui/search.rs:617
 msgid "Albums"
 msgstr "Albums"
 
 #: src/ui/sidebar.rs:2217 src/model.rs:809 src/ui/library.rs:22
-#: src/ui/search.rs:539
+#: src/ui/search.rs:550
 msgid "Artists"
 msgstr "Artiesten"
 
@@ -158,14 +158,14 @@ msgid "Search in Your Library"
 msgstr "Zoeken in je bibliotheek"
 
 #: src/ui/sidebar.rs:2469 src/ui/widgets.rs:1931 src/app.rs:5320
-#: src/ui/artist.rs:267 src/ui/artist.rs:461 src/ui/home.rs:834
-#: src/ui/library.rs:102 src/ui/search.rs:176 src/ui/search.rs:504
+#: src/ui/artist.rs:267 src/ui/artist.rs:461 src/ui/home.rs:836
+#: src/ui/library.rs:102 src/ui/search.rs:187 src/ui/search.rs:515
 #: src/ui/winamp/playlist.rs:751 src/ui/search_dropdown.rs:358
 msgid "Artist"
 msgstr "Artiest"
 
 #. Translators: {publisher} is the podcast's publisher.
-#: src/ui/sidebar.rs:2504 src/ui/search.rs:270
+#: src/ui/sidebar.rs:2504 src/ui/search.rs:281
 #, rust-format
 msgid "Podcast • {publisher}"
 msgstr "Podcast • {publisher}"
@@ -186,7 +186,7 @@ msgstr "Sorteren op onlangs afgespeeld"
 #: src/ui/lyrics/mod.rs:3342 src/ui/lyrics/mod.rs:3913
 #: src/ui/lyrics/mod.rs:4119 src/ui/widgets.rs:1973 src/ui/artist.rs:543
 #: src/ui/collection.rs:417 src/ui/new_releases.rs:117 src/ui/prerelease.rs:374
-#: src/ui/search.rs:422 src/ui/show.rs:383 src/ui/search_dropdown.rs:509
+#: src/ui/search.rs:433 src/ui/show.rs:383 src/ui/search_dropdown.rs:509
 msgid "Play"
 msgstr "Afspelen"
 
@@ -209,7 +209,7 @@ msgstr[1] "Playlist • {count} nummers"
 #. Translators: Keep {count} exactly as written. It becomes a number of songs.
 #. Translators: Keep {count} exactly as written. It becomes the number of selected songs.
 #. Translators: {count} is a number of songs.
-#: src/i18n.rs:201 src/ui/widgets.rs:1159 src/ui/collection.rs:3655
+#: src/i18n.rs:201 src/ui/widgets.rs:1159 src/ui/collection.rs:3659
 #, rust-format
 msgid "{count} song"
 msgid_plural "{count} songs"
@@ -324,93 +324,93 @@ msgstr "Herhalen uit"
 msgid "Playback position (%)"
 msgstr "Afspeelpositie (%)"
 
-#: src/ui/player_bar.rs:1202 src/ui/lyrics/mod.rs:2986
+#: src/ui/player_bar.rs:1212 src/ui/lyrics/mod.rs:2986
 msgid "Leave full screen (Esc)"
 msgstr "Volledig scherm verlaten (Esc)"
 
-#: src/ui/player_bar.rs:1204 src/ui/lyrics/mod.rs:1473
+#: src/ui/player_bar.rs:1214 src/ui/lyrics/mod.rs:1473
 #: src/ui/lyrics/mod.rs:2997 src/ui/keys.rs:323
 msgid "Full screen lyrics"
 msgstr "Songtekst op volledig scherm"
 
-#: src/ui/player_bar.rs:1215 src/ui/lyrics/mod.rs:4009
+#: src/ui/player_bar.rs:1226 src/ui/lyrics/mod.rs:4009
 #: src/ui/lyrics/mod.rs:4277
 msgid "Volume (%)"
 msgstr "Volume (%)"
 
-#: src/ui/player_bar.rs:1245
+#: src/ui/player_bar.rs:1258
 msgid "Unmute"
 msgstr "Geluid aan"
 
-#: src/ui/player_bar.rs:1247 src/ui/lyrics/mod.rs:3996
+#: src/ui/player_bar.rs:1260 src/ui/lyrics/mod.rs:3996
 msgid "Mute"
 msgstr "Dempen"
 
-#: src/ui/player_bar.rs:1263
+#: src/ui/player_bar.rs:1276
 msgid "This device's volume can't be changed from Spotifast"
 msgstr "Het volume van dit apparaat kan niet vanuit Spotifast worden gewijzigd"
 
-#: src/ui/player_bar.rs:1283 src/ui/devices.rs:421
+#: src/ui/player_bar.rs:1296 src/ui/devices.rs:440
 msgid "Connect to a device"
 msgstr "Verbinden met een apparaat"
 
-#: src/ui/player_bar.rs:1305 src/ui/queue.rs:25 src/ui/queue.rs:88
+#: src/ui/player_bar.rs:1318 src/ui/queue.rs:25 src/ui/queue.rs:88
 #: src/ui/queue.rs:238
 msgid "Queue"
 msgstr "Wachtrij"
 
-#: src/ui/player_bar.rs:1331 src/ui/lyrics/mod.rs:817 src/ui/lyrics/mod.rs:3108
+#: src/ui/player_bar.rs:1344 src/ui/lyrics/mod.rs:817 src/ui/lyrics/mod.rs:3108
 #: src/ui/lyrics/settings_window.rs:43 src/ui/settings.rs:190
 #: src/ui/settings.rs:1767
 msgid "Lyrics"
 msgstr "Songtekst"
 
-#: src/ui/player_bar.rs:1351 src/ui/friends.rs:64
+#: src/ui/player_bar.rs:1364 src/ui/friends.rs:64
 msgid "Listening activity"
 msgstr "Luisteractiviteit"
 
-#: src/ui/player_bar.rs:1411
+#: src/ui/player_bar.rs:1424
 msgid "Format"
 msgstr "Formaat"
 
-#: src/ui/player_bar.rs:1413
+#: src/ui/player_bar.rs:1426
 msgid "lossless"
 msgstr "verliesvrij"
 
-#: src/ui/player_bar.rs:1419
+#: src/ui/player_bar.rs:1432
 msgid "Bit depth"
 msgstr "Bitdiepte"
 
-#: src/ui/player_bar.rs:1423
+#: src/ui/player_bar.rs:1436
 msgid "Sample rate"
 msgstr "Samplefrequentie"
 
-#: src/ui/player_bar.rs:1429
+#: src/ui/player_bar.rs:1442
 msgid "Bitrate"
 msgstr "Bitrate"
 
-#: src/ui/player_bar.rs:1436
+#: src/ui/player_bar.rs:1449
 msgid "Quality tier"
 msgstr "Kwaliteitsniveau"
 
-#: src/ui/player_bar.rs:1443
+#: src/ui/player_bar.rs:1456
 msgid "Decoded as"
 msgstr "Gedecodeerd als"
 
-#: src/ui/player_bar.rs:1448
+#: src/ui/player_bar.rs:1461
 msgid "Output"
 msgstr "Uitvoer"
 
-#: src/ui/player_bar.rs:1451 src/ui/settings.rs:1570 src/settings.rs:379
+#: src/ui/player_bar.rs:1464 src/ui/settings.rs:1570 src/settings.rs:379
 #: src/settings.rs:423
 msgid "Off"
 msgstr "Uit"
 
-#: src/ui/player_bar.rs:1453
+#: src/ui/player_bar.rs:1466
 msgid "On"
 msgstr "Aan"
 
-#: src/ui/player_bar.rs:1458
+#: src/ui/player_bar.rs:1471
 msgid "Normalization"
 msgstr "Normalisatie"
 
@@ -473,7 +473,7 @@ msgid "The next set starts with {song}"
 msgstr "De volgende set begint met {song}"
 
 #: src/ui/queue.rs:755 src/ui/queue.rs:788 src/ui/widgets.rs:3966
-#: src/ui/collection.rs:2374 src/ui/prerelease.rs:292
+#: src/ui/widgets.rs:4037 src/ui/collection.rs:2378 src/ui/prerelease.rs:292
 msgid "Retry"
 msgstr "Opnieuw proberen"
 
@@ -494,19 +494,19 @@ msgid "Play a song to see its lyrics."
 msgstr "Speel een nummer af om de songtekst te zien."
 
 #: src/ui/lyrics/mod.rs:151 src/ui/artist.rs:324 src/ui/artist.rs:352
-#: src/ui/collection.rs:820 src/ui/collection.rs:2898 src/ui/collection.rs:3034
-#: src/ui/collection.rs:3060 src/ui/collection.rs:3131
-#: src/ui/collection.rs:3248 src/ui/collection.rs:3274
-#: src/ui/collection.rs:3533 src/ui/home.rs:25 src/ui/library.rs:264
-#: src/ui/search.rs:108 src/ui/show.rs:66 src/ui/show.rs:112 src/ui/show.rs:142
+#: src/ui/collection.rs:820 src/ui/collection.rs:2902 src/ui/collection.rs:3038
+#: src/ui/collection.rs:3064 src/ui/collection.rs:3135
+#: src/ui/collection.rs:3252 src/ui/collection.rs:3278
+#: src/ui/collection.rs:3537 src/ui/home.rs:25 src/ui/library.rs:264
+#: src/ui/search.rs:119 src/ui/show.rs:66 src/ui/show.rs:112 src/ui/show.rs:142
 msgid "You're offline"
 msgstr "Je bent offline"
 
 #: src/ui/lyrics/mod.rs:154 src/ui/artist.rs:327 src/ui/artist.rs:355
-#: src/ui/collection.rs:823 src/ui/collection.rs:2901 src/ui/collection.rs:3037
-#: src/ui/collection.rs:3063 src/ui/collection.rs:3134
-#: src/ui/collection.rs:3251 src/ui/collection.rs:3277
-#: src/ui/collection.rs:3536 src/ui/home.rs:34 src/ui/library.rs:267
+#: src/ui/collection.rs:823 src/ui/collection.rs:2905 src/ui/collection.rs:3041
+#: src/ui/collection.rs:3067 src/ui/collection.rs:3138
+#: src/ui/collection.rs:3255 src/ui/collection.rs:3281
+#: src/ui/collection.rs:3540 src/ui/home.rs:34 src/ui/library.rs:267
 #: src/ui/show.rs:69 src/ui/show.rs:115 src/ui/show.rs:145
 msgid "Spotifast will reconnect automatically when your connection returns."
 msgstr ""
@@ -791,7 +791,7 @@ msgid "Source"
 msgstr "Bron"
 
 #. Translators: shown on the Copy button for a moment after it copied.
-#: src/ui/lyrics/mod.rs:5281 src/ui/widgets.rs:4795 src/app.rs:15789
+#: src/ui/lyrics/mod.rs:5281 src/ui/widgets.rs:4829 src/app.rs:15789
 msgid "Copied"
 msgstr "Gekopieerd"
 
@@ -1489,7 +1489,7 @@ msgstr ""
 "songtekst opnieuw op."
 
 #: src/ui/lyrics/settings_window.rs:1391 src/ui/lyrics/settings_window.rs:1419
-#: src/ui/widgets.rs:4478
+#: src/ui/widgets.rs:4512
 msgid "Clear"
 msgstr "Wissen"
 
@@ -1531,8 +1531,8 @@ msgstr ""
 "Kopieert de versie, het nummer, de herkomst van de songtekst en deze "
 "instellingen, voor een bugmelding. Er zitten geen accountgegevens bij."
 
-#: src/ui/lyrics/settings_window.rs:1434 src/ui/widgets.rs:4298
-#: src/ui/widgets.rs:4793
+#: src/ui/lyrics/settings_window.rs:1434 src/ui/widgets.rs:4332
+#: src/ui/widgets.rs:4827
 msgid "Copy"
 msgstr "Kopiëren"
 
@@ -1668,12 +1668,12 @@ msgctxt "artist"
 msgid "Follow"
 msgstr "Volgen"
 
-#: src/ui/widgets.rs:2007 src/ui/collection.rs:3381 src/ui/collection.rs:3404
+#: src/ui/widgets.rs:2007 src/ui/collection.rs:3385 src/ui/collection.rs:3408
 #: src/ui/show.rs:242 src/ui/search_dropdown.rs:632
 msgid "Remove from Your Library"
 msgstr "Verwijderen uit Jouw bibliotheek"
 
-#: src/ui/widgets.rs:2008 src/ui/collection.rs:3380
+#: src/ui/widgets.rs:2008 src/ui/collection.rs:3384
 #: src/ui/search_dropdown.rs:631
 msgid "Add to Your Library"
 msgstr "Toevoegen aan Jouw bibliotheek"
@@ -1747,49 +1747,54 @@ msgstr ""
 
 #. Translators: a button that opens a page explaining why
 #. the banner it sits in appeared.
-#: src/ui/widgets.rs:4003 src/ui/mod.rs:670 src/ui/mod.rs:702 src/ui/mod.rs:722
+#: src/ui/widgets.rs:4003 src/ui/widgets.rs:4033 src/ui/mod.rs:670
+#: src/ui/mod.rs:702 src/ui/mod.rs:722
 msgid "Why?"
 msgstr "Waarom?"
 
-#: src/ui/widgets.rs:4293
+#: src/ui/widgets.rs:4022
+msgid "This didn't load"
+msgstr "Dit is niet geladen"
+
+#: src/ui/widgets.rs:4327
 msgid "Cut"
 msgstr "Knippen"
 
-#: src/ui/widgets.rs:4303
+#: src/ui/widgets.rs:4337
 msgid "Paste"
 msgstr "Plakken"
 
-#: src/ui/widgets.rs:4320
+#: src/ui/widgets.rs:4354
 msgid "Select all"
 msgstr "Alles selecteren"
 
-#: src/ui/widgets.rs:4408 src/app.rs:11483 src/app.rs:11532 src/ui/keys.rs:367
+#: src/ui/widgets.rs:4442 src/app.rs:11483 src/app.rs:11532 src/ui/keys.rs:367
 msgid "Search"
 msgstr "Zoeken"
 
 #. Translators: {name} is replaced by the author's name, shown as a link.
-#: src/ui/widgets.rs:4508
+#: src/ui/widgets.rs:4542
 #, rust-format
 msgid "Built with love by {name}"
 msgstr "Met liefde gemaakt door {name}"
 
-#: src/ui/widgets.rs:4644
+#: src/ui/widgets.rs:4678
 msgid "Host"
 msgstr "Host"
 
-#: src/ui/widgets.rs:4661
+#: src/ui/widgets.rs:4695
 msgid "Port"
 msgstr "Poort"
 
-#: src/ui/widgets.rs:4679
+#: src/ui/widgets.rs:4713
 msgid "Username"
 msgstr "Gebruikersnaam"
 
-#: src/ui/widgets.rs:4690
+#: src/ui/widgets.rs:4724
 msgid "Password"
 msgstr "Wachtwoord"
 
-#: src/ui/widgets.rs:4708
+#: src/ui/widgets.rs:4742
 msgid ""
 "Proxy login applies to Web requests. Local playback uses this proxy only "
 "without a login."
@@ -1797,7 +1802,7 @@ msgstr ""
 "Proxy-aanmelding geldt voor webverzoeken. Lokaal afspelen gebruikt deze "
 "proxy alleen zonder aanmelding."
 
-#: src/ui/widgets.rs:4712
+#: src/ui/widgets.rs:4746
 msgid ""
 "Spotify hostnames are resolved by the proxy. Local playback connects "
 "directly."
@@ -4076,11 +4081,11 @@ msgctxt "filter"
 msgid "All"
 msgstr "Alles"
 
-#: src/model.rs:808 src/ui/search.rs:455
+#: src/model.rs:808 src/ui/search.rs:466
 msgid "Songs"
 msgstr "Nummers"
 
-#: src/model.rs:813 src/ui/library.rs:32 src/ui/search.rs:303
+#: src/model.rs:813 src/ui/library.rs:32 src/ui/search.rs:314
 msgid "Episodes"
 msgstr "Afleveringen"
 
@@ -4349,7 +4354,7 @@ msgstr "Filteren"
 msgid "Refreshing…"
 msgstr "Vernieuwen…"
 
-#: src/ui/collection.rs:580 src/ui/devices.rs:434
+#: src/ui/collection.rs:580 src/ui/devices.rs:453
 msgid "Refresh"
 msgstr "Vernieuwen"
 
@@ -4382,32 +4387,32 @@ msgstr "KEER AFGESPEELD"
 msgid "Sort by duration"
 msgstr "Sorteren op duur"
 
-#: src/ui/collection.rs:2067
+#: src/ui/collection.rs:2071
 msgid "Nothing here yet"
 msgstr "Hier staat nog niets"
 
-#: src/ui/collection.rs:2068
+#: src/ui/collection.rs:2072
 msgid "Added songs appear here."
 msgstr "Toegevoegde nummers verschijnen hier."
 
-#: src/ui/collection.rs:2780 src/ui/home.rs:948
+#: src/ui/collection.rs:2784 src/ui/home.rs:950
 msgid "Your top songs"
 msgstr "Je topnummers"
 
-#: src/ui/collection.rs:3327
+#: src/ui/collection.rs:3331
 msgid "Collaborative Playlist"
 msgstr "Gezamenlijke playlist"
 
-#: src/ui/collection.rs:3329
+#: src/ui/collection.rs:3333
 msgid "Public Playlist"
 msgstr "Openbare playlist"
 
-#: src/ui/collection.rs:3403
+#: src/ui/collection.rs:3407
 msgid "Save to Your Library"
 msgstr "Opslaan in Jouw bibliotheek"
 
 #. Translators: {count} is the number of people who saved a playlist.
-#: src/ui/collection.rs:3667
+#: src/ui/collection.rs:3671
 #, rust-format
 msgid "{count} save"
 msgid_plural "{count} saves"
@@ -4416,7 +4421,7 @@ msgstr[1] "{count} keer opgeslagen"
 
 #. Translators: {count} is a number of songs and {duration} their total
 #. length, such as "2 hr 13 min".
-#: src/ui/collection.rs:3680
+#: src/ui/collection.rs:3684
 #, rust-format
 msgid "{count} song, {duration}"
 msgid_plural "{count} songs, {duration}"
@@ -4424,81 +4429,126 @@ msgstr[0] "{count} nummer, {duration}"
 msgstr[1] "{count} nummers, {duration}"
 
 #. Translators: {name} is the name of someone who added songs to the playlist.
-#: src/ui/collection.rs:3750
+#: src/ui/collection.rs:3754
 #, rust-format
 msgid "with {name}"
 msgstr "met {name}"
 
 #. Translators: {first} and {second} are names of people who added songs.
-#: src/ui/collection.rs:3754
+#: src/ui/collection.rs:3758
 #, rust-format
 msgid "with {first} and {second}"
 msgstr "met {first} en {second}"
 
 #. Translators: {count} is how many other people added songs to the playlist.
-#: src/ui/collection.rs:3761
+#: src/ui/collection.rs:3765
 #, rust-format
 msgid "and {count} other"
 msgid_plural "and {count} others"
 msgstr[0] "en {count} ander"
 msgstr[1] "en {count} anderen"
 
+#: src/ui/devices.rs:113
+msgctxt "device"
+msgid "Computer"
+msgstr "Computer"
+
+#: src/ui/devices.rs:114
+msgctxt "device"
+msgid "Phone"
+msgstr "Telefoon"
+
+#: src/ui/devices.rs:115
+msgctxt "device"
+msgid "Tablet"
+msgstr "Tablet"
+
+#: src/ui/devices.rs:116
+msgctxt "device"
+msgid "Speaker"
+msgstr "Speaker"
+
+#: src/ui/devices.rs:117
+msgctxt "device"
+msgid "TV"
+msgstr "Tv"
+
+#: src/ui/devices.rs:118
+msgctxt "device"
+msgid "Game console"
+msgstr "Spelcomputer"
+
+#: src/ui/devices.rs:119
+msgctxt "device"
+msgid "Car"
+msgstr "Auto"
+
+#: src/ui/devices.rs:120
+msgctxt "device"
+msgid "Watch"
+msgstr "Horloge"
+
+#: src/ui/devices.rs:122
+msgctxt "device"
+msgid "Audio device"
+msgstr "Audioapparaat"
+
 #. Translators: {name} is the name this computer uses in Spotify Connect.
-#: src/ui/devices.rs:137 src/ui/devices.rs:561
+#: src/ui/devices.rs:156 src/ui/devices.rs:580
 #, rust-format
 msgid "{name} (this computer)"
 msgstr "{name} (deze computer)"
 
-#: src/ui/devices.rs:145
+#: src/ui/devices.rs:164
 msgid "Setting up…"
 msgstr "Instellen…"
 
-#: src/ui/devices.rs:147
+#: src/ui/devices.rs:166
 msgid "Set up playback here"
 msgstr "Hier afspelen instellen"
 
-#: src/ui/devices.rs:231
+#: src/ui/devices.rs:250
 msgid "Connecting…"
 msgstr "Verbinden…"
 
-#: src/ui/devices.rs:233
+#: src/ui/devices.rs:252
 msgid "On your network, click to connect"
 msgstr "In je netwerk, klik om te verbinden"
 
-#: src/ui/devices.rs:277
+#: src/ui/devices.rs:296
 msgid "System default"
 msgstr "Systeemstandaard"
 
-#: src/ui/devices.rs:278
+#: src/ui/devices.rs:297
 msgid "Audio output"
 msgstr "Audio-uitvoer"
 
-#: src/ui/devices.rs:387
+#: src/ui/devices.rs:406
 msgid "Couldn't list this computer's audio outputs."
 msgstr "Kan de audio-uitvoer van deze computer niet weergeven."
 
-#: src/ui/devices.rs:391
+#: src/ui/devices.rs:410
 msgid "Finding audio outputs…"
 msgstr "Audio-uitvoer zoeken…"
 
-#: src/ui/devices.rs:540
+#: src/ui/devices.rs:559
 msgid "No devices found. Open Spotify on another device, then refresh."
 msgstr ""
 "Geen apparaten gevonden. Open Spotify op een ander apparaat en vernieuw dan."
 
-#: src/ui/devices.rs:558
+#: src/ui/devices.rs:577
 msgid "This computer"
 msgstr "Deze computer"
 
-#: src/ui/devices.rs:595
+#: src/ui/devices.rs:622
 msgid "Listening on this device"
 msgstr "Luisteren op dit apparaat"
 
-#: src/ui/devices.rs:597
+#: src/ui/devices.rs:624
 msgid "Restricted"
 msgstr "Beperkt"
 
-#: src/ui/devices.rs:599
+#: src/ui/devices.rs:626
 msgid "Play here"
 msgstr "Hier afspelen"
 
@@ -4708,49 +4758,49 @@ msgstr "Optionele beschrijving"
 msgid "Save"
 msgstr "Opslaan"
 
-#: src/ui/home.rs:372
+#: src/ui/home.rs:374
 msgid "Made for you"
 msgstr "Gemaakt voor jou"
 
-#: src/ui/home.rs:409
+#: src/ui/home.rs:411
 msgid "Your top mixes"
 msgstr "Je topmixen"
 
-#: src/ui/home.rs:430 src/ui/new_releases.rs:25
+#: src/ui/home.rs:432 src/ui/new_releases.rs:25
 msgid "New releases"
 msgstr "Nieuwe releases"
 
 #. Translators: {owner} is the name of the playlist's owner.
-#: src/ui/home.rs:499 src/ui/search.rs:634
+#: src/ui/home.rs:501 src/ui/search.rs:645
 #, rust-format
 msgid "By {owner}"
 msgstr "Door {owner}"
 
-#: src/ui/home.rs:735
+#: src/ui/home.rs:737
 msgid "Your podcasts"
 msgstr "Je podcasts"
 
 #. Translators: {time} is the time left in an episode, such as 12 min; {show} is the podcast's name.
-#: src/ui/home.rs:741
+#: src/ui/home.rs:743
 #, rust-format
 msgid "{time} left • {show}"
 msgstr "Nog {time} • {show}"
 
 #. Translators: {show} is the podcast's name.
-#: src/ui/home.rs:750
+#: src/ui/home.rs:752
 #, rust-format
 msgid "New • {show}"
 msgstr "Nieuw • {show}"
 
-#: src/ui/home.rs:797 src/ui/home.rs:807 src/ui/home.rs:822
+#: src/ui/home.rs:799 src/ui/home.rs:809 src/ui/home.rs:824
 msgid "Your top artists"
 msgstr "Je topartiesten"
 
-#: src/ui/home.rs:949
+#: src/ui/home.rs:951
 msgid "Show more top songs"
 msgstr "Meer topnummers tonen"
 
-#: src/ui/home.rs:1027
+#: src/ui/home.rs:1029
 msgid "Recommended for you"
 msgstr "Aanbevolen voor jou"
 
@@ -5253,44 +5303,44 @@ msgid "With {first}, {second}, {third} and more"
 msgstr "Met {first}, {second}, {third} en meer"
 
 #. Translators: {query} is the text the user searched for.
-#: src/ui/search.rs:74
+#: src/ui/search.rs:85
 #, rust-format
 msgid "No results for “{query}”"
 msgstr "Geen resultaten voor “{query}”"
 
-#: src/ui/search.rs:76
+#: src/ui/search.rs:87
 msgid "Check the spelling, or try fewer words."
 msgstr "Controleer de spelling of probeer minder woorden."
 
-#: src/ui/search.rs:111
+#: src/ui/search.rs:122
 msgid "Connect to the internet to search songs, artists, and playlists."
 msgstr ""
 "Maak verbinding met internet om nummers, artiesten en playlists te zoeken."
 
-#: src/ui/search.rs:121 src/ui/winamp/playlist.rs:652
+#: src/ui/search.rs:132 src/ui/winamp/playlist.rs:652
 msgid "Search Spotify"
 msgstr "Zoeken in Spotify"
 
-#: src/ui/search.rs:124
+#: src/ui/search.rs:135
 msgid "Find songs, artists, albums, playlists, and podcasts."
 msgstr "Vind nummers, artiesten, albums, playlists en podcasts."
 
-#: src/ui/search.rs:129 src/ui/search_dropdown.rs:300
+#: src/ui/search.rs:140 src/ui/search_dropdown.rs:300
 msgid "Recent searches"
 msgstr "Recente zoekopdrachten"
 
-#: src/ui/search.rs:168
+#: src/ui/search.rs:179
 msgid "Top result"
 msgstr "Beste resultaat"
 
 #. Translators: {artists} is the album's artist names.
-#: src/ui/search.rs:219
+#: src/ui/search.rs:230
 #, rust-format
 msgid "Album • {artists}"
 msgstr "Album • {artists}"
 
 #. Translators: Precedes the song's artist names, which follow as links.
-#: src/ui/search.rs:381
+#: src/ui/search.rs:392
 msgid "Song • "
 msgstr "Nummer • "
 

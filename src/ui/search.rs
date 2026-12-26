@@ -45,7 +45,18 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
         widgets::loading_row(ui, &palette, app.locale);
     }
     if let Some(error) = app.search.error.clone() {
-        widgets::error_row(ui, app, &error, None);
+        // Nothing came at all, or only some of it is missing.
+        if waiting
+            || app
+                .search
+                .results
+                .get()
+                .is_some_and(|results| !results.is_empty())
+        {
+            widgets::error_row(ui, app, &error, None);
+        } else {
+            widgets::error_state(ui, app, &error, None);
+        }
     }
     if waiting {
         widgets::skeleton_rows(ui, &palette, app.locale, 6);
@@ -57,7 +68,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
         Loadable::Failed(error) => {
             let error = error.clone();
             if app.search.error.is_none() {
-                widgets::error_row(ui, app, &error, None);
+                widgets::error_state(ui, app, &error, None);
             }
             return;
         }

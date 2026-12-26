@@ -7073,6 +7073,20 @@ async fn remote_lyrics(
                 )
             }
             .boxed(),
+            Source::BetterLyrics => async move {
+                (
+                    source,
+                    crate::lyrics::fetch_better_lyrics(http, cache_dir, query).await,
+                )
+            }
+            .boxed(),
+            Source::Lrcmux => async move {
+                (
+                    source,
+                    crate::lyrics::fetch_lrcmux(http, cache_dir, query).await,
+                )
+            }
+            .boxed(),
             Source::NetEase => async move {
                 (
                     source,

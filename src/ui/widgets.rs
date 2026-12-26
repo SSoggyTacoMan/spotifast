@@ -4007,6 +4007,40 @@ fn quota_row(ui: &mut Ui, app: &mut App, headline: &str) {
     });
 }
 
+/// What a page shows when all it was for failed to load: what happened and
+/// the one thing to do about it, where an empty page says why it is empty.
+/// A part of a page that failed keeps to its own line, [`error_row`].
+pub fn error_state(ui: &mut Ui, app: &mut App, message: &str, retry: Option<Page>) {
+    let palette = app.palette;
+    let locale = app.locale;
+    let message = sanitize_error_message(message, locale);
+    let quota = message == quota_headline(locale);
+    let (icon, title, body) = if quota {
+        let detail = quota_detail(locale).into();
+        (Icon::CircleAlert, message, detail)
+    } else {
+        let title = gettext(locale, "This didn't load");
+        (Icon::CircleAlert, title, message)
+    };
+    ui.add_space(48.0);
+    fastframe_ui::Empty::new()
+        .icon(icon.image(palette.dim, 40.0))
+        .title(title.as_ref())
+        .description(body.as_ref())
+        .show(ui, |ui| {
+            // Retrying cannot help until Spotify resets the allowance.
+            if quota {
+                if theme::pill_button(ui, &palette, &gettext(locale, "Why?"), false).clicked() {
+                    app.actions.push(Action::OpenUrl(QUOTA_GUIDE.into()));
+                }
+            } else if let Some(page) = retry
+                && theme::pill_button(ui, &palette, &gettext(locale, "Retry"), false).clicked()
+            {
+                app.actions.push(Action::Reload(page));
+            }
+        });
+}
+
 /// Where a page has nothing to show: fastframe-ui's empty state.
 pub fn empty_state(ui: &mut Ui, palette: &Palette, icon: Icon, title: &str, body: &str) {
     ui.add_space(48.0);

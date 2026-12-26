@@ -999,9 +999,10 @@ If no source finds lyrics, the notice explains that Spicy Lyrics community
 syncs are unavailable. Songs with lyrics from other sources play without
 that notice.
 
-When local lyrics lack timing, Spotifast asks four community catalogues at once.
-[AMLL TTML DB](https://github.com/amll-dev/amll-ttml-db), Unison, lrc.red and
-NetEase Cloud Music can each answer with word timing, line timing or plain
+When local lyrics lack timing, Spotifast asks six catalogues at once.
+[AMLL TTML DB](https://github.com/amll-dev/amll-ttml-db), Unison, lrc.red,
+[Better Lyrics](https://betterlyrics.org), NetEase Cloud Music and
+[lrcmux](https://lrcmux.dev) can each answer with word timing, line timing or plain
 words. Word timing wins over line timing, with ties settled in the order
 listed. Spotify and LRCLIB can supply missing line timing. Cached answers from
 these sources can remain available during temporary outages.

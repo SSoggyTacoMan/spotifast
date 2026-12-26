@@ -93,6 +93,14 @@ Spotifast connects only to the services below.
   [lrc.red](https://lrc.red) first. When that finds nothing, the title and
   artist go there, followed by a request for the matched recording by ISRC.
   Nothing identifying you is included. Answers are cached for 30 days.
+- **Better Lyrics.** The title, artist, album and length go to
+  [api.betterlyrics.org](https://betterlyrics.org), which returns community
+  timing it already holds. Nothing identifying you is included. Answers are
+  cached for 30 days.
+- **lrcmux.** The title, artist, album and length go to
+  [api.lrcmux.dev](https://lrcmux.dev), which asks Deezer, KuGou and YouTube
+  Music itself. Nothing identifying you is included. Answers are cached for 30
+  days.
 - **NetEase Cloud Music.** A search phrase built from the artist and title,
   then the matched song id, go to
   [music.163.com](https://music.163.com). Nothing identifying you is

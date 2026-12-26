@@ -723,8 +723,7 @@ pub fn focus_ring(ui: &egui::Ui, response: &Response) {
 pub const ICON_BUTTON_PAD: f32 = 12.0;
 
 /// A frameless icon control whose colour lifts on hover: a fastframe-ui
-/// icon-only button drawn with fastframe-ui's `FramelessIcon` (or
-/// [`crate::look::PlayIconStyle`] for a play triangle), at the control size
+/// icon-only button drawn with [`crate::look::IconStyle`], at the control size
 /// nearest `size + ICON_BUTTON_PAD`.
 pub fn icon_button(
     ui: &mut egui::Ui,

@@ -359,7 +359,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui, id: &str) {
                 if let Some(artist) = &preview {
                     ui.add_enabled_ui(false, |ui| artist_actions(app, ui, artist));
                 }
-                widgets::error_row(ui, app, &error, Some(Page::Artist(id.to_string())));
+                widgets::error_state(ui, app, &error, Some(Page::Artist(id.to_string())));
             }
         }
     }

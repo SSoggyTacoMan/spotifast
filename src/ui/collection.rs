@@ -2056,8 +2056,12 @@ fn table_contents(app: &mut App, ui: &mut egui::Ui, table: Table<'_>) {
     if finite.is_none()
         && let Some(error) = table.error
     {
-        ui.add_space(8.0);
-        widgets::error_row(ui, app, error, Some(table.page.clone()));
+        if rows == 0 {
+            widgets::error_state(ui, app, error, Some(table.page.clone()));
+        } else {
+            ui.add_space(8.0);
+            widgets::error_row(ui, app, error, Some(table.page.clone()));
+        }
     }
     if rows == 0 && needle.is_empty() && !table.loading && table.error.is_none() {
         widgets::empty_state(
@@ -2811,7 +2815,7 @@ pub fn top_songs(app: &mut App, ui: &mut egui::Ui) {
         }
         Loadable::Failed(error) => {
             let error = error.clone();
-            widgets::error_row(ui, app, &error, Some(Page::TopSongs));
+            widgets::error_state(ui, app, &error, Some(Page::TopSongs));
             return;
         }
     };
@@ -3064,7 +3068,7 @@ pub fn playlist(app: &mut App, ui: &mut egui::Ui, id: &str) {
                     ),
                 );
             } else {
-                widgets::error_row(ui, app, &error, Some(Page::Playlist(id.to_string())));
+                widgets::error_state(ui, app, &error, Some(Page::Playlist(id.to_string())));
             }
         }
     }
@@ -3278,7 +3282,7 @@ pub fn album(app: &mut App, ui: &mut egui::Ui, id: &str) {
                     ),
                 );
             } else {
-                widgets::error_row(ui, app, &error, Some(Page::Album(id.to_string())));
+                widgets::error_state(ui, app, &error, Some(Page::Album(id.to_string())));
             }
         }
     }
