@@ -535,6 +535,28 @@ pub(crate) fn dj_button(app: &mut App, ui: &mut egui::Ui, id: egui::Id, cell: Re
     }
 }
 
+/// Spotify's saved mark over `response`'s icon: a filled green disc with a
+/// dark check, green whatever colour the cover lends the interface.
+fn saved_mark(ui: &egui::Ui, response: &egui::Response, size: f32) {
+    if ui.opacity() <= 0.0 {
+        return;
+    }
+    let green = if response.hovered() {
+        Color32::from_rgb(0x3b, 0xe4, 0x77)
+    } else {
+        Color32::from_rgb(0x1e, 0xd7, 0x60)
+    };
+    let center = response.rect.center();
+    ui.painter().circle_filled(center, size * 0.43, green);
+    theme::paint_icon(
+        ui,
+        Icon::Check,
+        Rect::from_center_size(center, vec2(size * 0.55, size * 0.55)),
+        size * 0.55,
+        Color32::BLACK,
+    );
+}
+
 /// Spotify's plus: a song not yet saved shows a plus that likes it at once;
 /// a song in Liked Songs or in one of the account's playlists shows a green
 /// check that opens a checklist of Liked Songs and the playlists it can go
@@ -566,25 +588,15 @@ pub(crate) fn save_button(
             gettext(app.locale, "Save to Liked Songs"),
         )
     };
-    let response = theme::icon_button(ui, icon, size, color, hover, &tooltip);
-    if saved && ui.opacity() > 0.0 {
-        // Spotify's saved mark: a filled green disc with a dark check, green
-        // whatever colour the cover lends the interface.
-        let green = if response.hovered() {
-            Color32::from_rgb(0x3b, 0xe4, 0x77)
-        } else {
-            Color32::from_rgb(0x1e, 0xd7, 0x60)
-        };
-        let center = response.rect.center();
-        ui.painter().circle_filled(center, size * 0.43, green);
-        theme::paint_icon(
-            ui,
-            Icon::Check,
-            Rect::from_center_size(center, vec2(size * 0.55, size * 0.55)),
-            size * 0.55,
-            Color32::BLACK,
-        );
-    }
+    let reduced = app.motion.reduced();
+    let key = egui::Id::unique(("save-button", popup));
+    let response = animated(ui, key, reduced, Glyph::Plain, |ui| {
+        let response = theme::icon_button(ui, icon, size, color, hover, &tooltip);
+        if saved {
+            saved_mark(ui, &response, size);
+        }
+        response
+    });
     let popup_id = egui::Id::unique(popup);
     let query_id = popup_id.with("query");
     let checks_id = popup_id.with("checks");
@@ -742,20 +754,28 @@ fn transport(app: &mut App, ui: &mut egui::Ui, now: Option<&NowPlaying>, region:
         }
     } else {
         let shuffle_color = if shuffle { palette.accent } else { dim };
-        let shuffle_button = theme::icon_button_in_cell(
+        let shuffle_button = animated(
             ui,
-            id,
-            shuffle_cell,
-            Icon::Shuffle,
-            17.0,
-            shuffle_color,
-            if shuffle {
-                palette.accent_hover
-            } else {
-                palette.text
+            egui::Id::unique("bar-shuffle"),
+            app.motion.reduced(),
+            Glyph::Plain,
+            |ui| {
+                theme::icon_button_in_cell(
+                    ui,
+                    id,
+                    shuffle_cell,
+                    Icon::Shuffle,
+                    17.0,
+                    shuffle_color,
+                    if shuffle {
+                        palette.accent_hover
+                    } else {
+                        palette.text
+                    },
+                    hidden,
+                    &gettext(app.locale, "Shuffle"),
+                )
             },
-            hidden,
-            &gettext(app.locale, "Shuffle"),
         );
         shuffle_button.widget_info(|| {
             egui::WidgetInfo::selected(
@@ -884,20 +904,29 @@ fn transport(app: &mut App, ui: &mut egui::Ui, now: Option<&NowPlaying>, region:
         ),
     };
     let id = transport_id(ui, "repeat");
-    if theme::icon_button_in_cell(
+    let cell = slot(widths[4]);
+    if animated(
         ui,
-        id,
-        slot(widths[4]),
-        repeat_icon,
-        17.0,
-        repeat_color,
-        if repeat == RepeatMode::Off {
-            palette.text
-        } else {
-            palette.accent_hover
+        egui::Id::unique("bar-repeat"),
+        reduced,
+        Glyph::Plain,
+        |ui| {
+            theme::icon_button_in_cell(
+                ui,
+                id,
+                cell,
+                repeat_icon,
+                17.0,
+                repeat_color,
+                if repeat == RepeatMode::Off {
+                    palette.text
+                } else {
+                    palette.accent_hover
+                },
+                hidden,
+                &tooltip,
+            )
         },
-        hidden,
-        &tooltip,
     )
     .clicked()
     {

@@ -30,7 +30,7 @@ mod gpu;
 #[cfg(any(debug_assertions, feature = "demo"))]
 mod hud;
 mod layout;
-mod motion;
+pub(crate) mod motion;
 mod refined;
 mod scroll;
 mod settings_window;
@@ -3599,13 +3599,13 @@ fn dock_buttons(app: &mut App, ui: &mut egui::Ui, rect: Rect) {
             rect.left() + (size + theme::ICON_BUTTON_PAD) / 2.0 - 6.0,
             row_y,
         );
-        if theme::icon_button(
+        let reduced = app.motion.reduced();
+        if transport::animated(
             &mut button(ui, centre, size),
-            icon,
-            size,
-            white,
-            white,
-            &tip,
+            egui::Id::unique("dock-heart"),
+            reduced,
+            transport::Glyph::Plain,
+            |ui| theme::icon_button(ui, icon, size, white, white, &tip),
         )
         .clicked()
         {
@@ -3846,7 +3846,15 @@ fn cover_controls(app: &mut App, ui: &mut egui::Ui, art: Rect, timeline: bool) {
         } else {
             (Icon::Heart, gettext(locale, "Save to Liked Songs"))
         };
-        if theme::icon_button(&mut cell, icon, size * 0.24, white, white, &tip).clicked() {
+        if transport::animated(
+            &mut cell,
+            egui::Id::unique("cover-heart"),
+            app.motion.reduced(),
+            transport::Glyph::Plain,
+            |ui| theme::icon_button(ui, icon, size * 0.24, white, white, &tip),
+        )
+        .clicked()
+        {
             app.actions.push(Action::ToggleSaved(uri.clone()));
         }
     }
