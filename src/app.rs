@@ -5576,10 +5576,14 @@ impl App {
             // Any view showing the words—the Lyrics view, Now Playing's card,
             // or full screen—needs the new track's lyrics on a track change.
             self.request_lyrics();
-        } else if self.lyrics_uri.as_deref() != Some(now.uri.as_str())
-            && matches!(self.lyrics, Loadable::Loading)
-        {
-            // Nothing shows the old song's lookup: stop it asking sources.
+        } else if self.lyrics_uri.as_deref() != Some(now.uri.as_str()) {
+            self.stop_lyrics_lookup();
+        }
+    }
+
+    /// Nothing shows the lyrics being looked up: stop asking sources.
+    fn stop_lyrics_lookup(&mut self) {
+        if matches!(self.lyrics, Loadable::Loading) {
             self.cancel_lyrics_lookup();
             self.lyrics_retries = 0;
             self.lyrics_retry_at = None;
@@ -10973,6 +10977,7 @@ impl App {
             },
             ApiResponse::PlaylistItemsChanged {
                 id,
+                added,
                 message,
                 result,
             } => {
@@ -11000,7 +11005,9 @@ impl App {
                         self.playlist_edit_holds.insert(key, holds);
                     }
                 }
-                self.suggestion_kept(&id, result.is_ok());
+                if result.is_ok() {
+                    self.suggestions_added(&id, &added);
+                }
                 for (key, holds) in &self.playlist_edit_holds {
                     if key.0 == id {
                         self.playlist_holds.insert(key.clone(), *holds);
@@ -11252,6 +11259,9 @@ impl App {
                 match result {
                     Ok(()) => {
                         for uri in &current_uris {
+                            if saved {
+                                self.smart.accept(uri);
+                            }
                             self.set_saved_state(uri.clone(), saved);
                             match util::uri_kind(uri) {
                                 Some("track") => {
@@ -16191,6 +16201,8 @@ impl App {
                         || self.lyrics_uri != self.now_playing().map(|now| now.uri))
                 {
                     self.request_lyrics();
+                } else if !self.lyrics_on_screen() {
+                    self.stop_lyrics_lookup();
                 }
             }
             Action::SetStartWithComputer(start) => {
@@ -21026,6 +21038,7 @@ mod tests {
             ..Default::default()
         });
         app.local.playback = Playback::Playing;
+        app.show_lyrics_panel = true;
         app.request_lyrics();
         app.backend.take_lyrics_requests();
         app.lyrics = Loadable::Loaded(Some(std::sync::Arc::new(crate::lyrics::Lyrics::default())));
@@ -33561,6 +33574,7 @@ mod tests {
         ];
         assert_eq!(rows(&app), expected);
         app.handle_api(ApiResponse::PlaylistItemsChanged {
+            added: Vec::new(),
             id: "edited".into(),
             message: String::new(),
             result: Ok(Some("first-write".into())),
@@ -33588,6 +33602,7 @@ mod tests {
         }
         assert_eq!(rows(&app), expected, "one write is still pending");
         app.handle_api(ApiResponse::PlaylistItemsChanged {
+            added: Vec::new(),
             id: "edited".into(),
             message: String::new(),
             result: Ok(Some("second-write".into())),
@@ -35159,6 +35174,7 @@ mod tests {
         );
 
         app.handle_api(ApiResponse::PlaylistItemsChanged {
+            added: Vec::new(),
             id: "changed".into(),
             message: "Added to Playlist".into(),
             result: Ok(Some("new".into())),
@@ -35287,6 +35303,7 @@ mod tests {
         assert_eq!(page.cache_saved_through, None);
 
         app.handle_api(ApiResponse::PlaylistItemsChanged {
+            added: Vec::new(),
             id: "best".into(),
             message: "Added to The best music ever".into(),
             result: Ok(Some("new".into())),
@@ -35362,6 +35379,7 @@ mod tests {
             &egui::Context::default(),
         );
         app.handle_api(ApiResponse::PlaylistItemsChanged {
+            added: Vec::new(),
             id: "best".into(),
             message: String::new(),
             result: Ok(Some("new".into())),
@@ -35499,6 +35517,7 @@ mod tests {
                 held
             );
             app.handle_api(ApiResponse::PlaylistItemsChanged {
+                added: Vec::new(),
                 id: "target".into(),
                 message: String::new(),
                 result: Ok(Some("new-snapshot".into())),
@@ -35669,6 +35688,7 @@ mod tests {
                 if uris == &["spotify:track:aaa", "spotify:track:bbb"]
         ));
         app.handle_api(ApiResponse::PlaylistItemsChanged {
+            added: Vec::new(),
             id: "target".into(),
             message: String::new(),
             result: Ok(Some("after-paste".into())),
@@ -35840,6 +35860,7 @@ mod tests {
         app.reload(Page::Playlist("edited".into()));
         assert!(app.backend.take_playlist_item_requests().is_empty());
         app.handle_api(ApiResponse::PlaylistItemsChanged {
+            added: Vec::new(),
             id: "edited".into(),
             message: String::new(),
             result: Err(crate::api::ApiError::Network("offline".into())),
@@ -35914,6 +35935,7 @@ mod tests {
             }),
         };
         app.handle_api(ApiResponse::PlaylistItemsChanged {
+            added: Vec::new(),
             id: "edited".into(),
             message: String::new(),
             result: Ok(Some("first-write".into())),
@@ -35922,6 +35944,7 @@ mod tests {
         assert_eq!(app.playlist_pages["edited"].items.total, Some(3));
         assert!(app.backend.take_playlist_item_requests().is_empty());
         app.handle_api(ApiResponse::PlaylistItemsChanged {
+            added: Vec::new(),
             id: "edited".into(),
             message: String::new(),
             result: Ok(Some("second-write".into())),
@@ -36192,6 +36215,7 @@ mod tests {
             },
         );
         app.handle_api(ApiResponse::PlaylistItemsChanged {
+            added: Vec::new(),
             id: "best".into(),
             message: String::new(),
             result: Ok(Some("after".into())),
@@ -36586,6 +36610,7 @@ mod tests {
         assert_eq!(app.backend.take_playlist_add_requests().len(), 1);
 
         app.handle_api(ApiResponse::PlaylistItemsChanged {
+            added: Vec::new(),
             id: "mix".into(),
             message: String::new(),
             result: Ok(None),
@@ -36715,6 +36740,7 @@ mod tests {
             .clone();
         let uri = item.uri().to_string();
         let changed = |result| ApiResponse::PlaylistItemsChanged {
+            added: Vec::new(),
             id: "mix".into(),
             message: String::new(),
             result,
@@ -36769,6 +36795,7 @@ mod tests {
         let ctx = egui::Context::default();
         let song = |uri: &str| cached_playlist_row(uri).playable().unwrap().clone();
         let changed = |result| ApiResponse::PlaylistItemsChanged {
+            added: Vec::new(),
             id: "mix".into(),
             message: String::new(),
             result,
@@ -36943,6 +36970,7 @@ mod tests {
         assert_eq!(app.playlist_pages["mix"].cache_saved_through, None);
         for (snapshot, saved) in [("first-write", None), ("both-writes", None)] {
             app.handle_api(ApiResponse::PlaylistItemsChanged {
+                added: Vec::new(),
                 id: "mix".into(),
                 message: String::new(),
                 result: Ok(Some(snapshot.into())),
@@ -42272,6 +42300,13 @@ mod tests {
             app.retry_lyrics_when_due(Instant::now());
             assert_eq!(matches!(app.lyrics, Loadable::Loading), asked);
         }
+        // A lookup under way stops too.
+        app.settings.lyrics_line_in_player_bar = true;
+        app.request_lyrics();
+        assert!(matches!(app.lyrics, Loadable::Loading));
+        app.settings.lyrics_line_in_player_bar = false;
+        app.apply(Action::SettingsChanged, &egui::Context::default());
+        assert!(matches!(app.lyrics, Loadable::NotLoaded));
     }
 
     #[test]

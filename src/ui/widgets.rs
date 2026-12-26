@@ -3409,22 +3409,27 @@ pub(crate) fn suggestion_buttons(
     [dismiss, keep]: [Rect; 2],
     size: f32,
 ) {
-    let button = |id: &str, cell, icon, size, name: &str, parent: egui::Id| {
+    let button = |id: &str, cell, icon, waits: bool, name: &str, parent: egui::Id| {
+        let (color, hover) = if waits {
+            (palette.dim, palette.dim)
+        } else {
+            (palette.secondary, palette.text)
+        };
         theme::icon_button_in_cell(
             ui,
             parent.with(id),
             cell,
             icon,
             size,
-            palette.secondary,
-            palette.text,
+            color,
+            hover,
             false,
             name,
         )
     };
     let name = gettext(app.locale, "Remove this suggestion");
     if app.can_dismiss_suggestion(uri)
-        && button("dismiss", dismiss, Icon::X, size, &name, id).clicked()
+        && button("dismiss", dismiss, Icon::X, false, &name, id).clicked()
     {
         app.actions.push(Action::DismissSuggestion(uri.to_owned()));
     }
@@ -3435,7 +3440,8 @@ pub(crate) fn suggestion_buttons(
         }
         None => gettext(app.locale, "Save to Liked Songs").into_owned(),
     };
-    if button("keep", keep, Icon::CirclePlus, size, &name, id).clicked() {
+    let waits = app.keeping_suggestion(uri);
+    if button("keep", keep, Icon::CirclePlus, waits, &name, id).clicked() {
         app.actions.push(Action::KeepSuggestion(uri.to_owned()));
     }
 }

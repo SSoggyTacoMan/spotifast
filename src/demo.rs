@@ -3604,7 +3604,8 @@ mod tests {
         let remove = "Remove this suggestion";
         assert_eq!(accessible_bounds(&tree, remove, Role::Button).len(), 3);
 
-        app.apply(Action::KeepSuggestion(playing.clone()), &ctx);
+        let (id, _) = app.suggestion_playlist().unwrap();
+        app.suggestions_added(&id, std::slice::from_ref(&playing));
         app.apply(Action::DismissSuggestion(waiting.clone()), &ctx);
         assert!(!app.smart_suggestion(&playing) && !app.smart_suggestion(&waiting));
         let tree = accessible_frame(&ctx, &mut app, vec![]);

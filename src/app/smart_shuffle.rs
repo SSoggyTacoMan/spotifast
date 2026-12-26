@@ -34,8 +34,6 @@ pub(super) struct SmartShuffle {
     heard: VecDeque<(String, String)>,
     /// Suggestions the listener took out, kept until Spotifast closes.
     dismissed: Vec<(String, String)>,
-    /// The playlist and song of a suggestion on its way into that playlist.
-    keeping: Option<(String, String)>,
 }
 
 impl SmartShuffle {
@@ -51,7 +49,6 @@ impl SmartShuffle {
             playing: None,
             heard: VecDeque::new(),
             dismissed: Vec::new(),
-            keeping: None,
         }
     }
 
@@ -66,6 +63,12 @@ impl SmartShuffle {
         if self.queued(uri) {
             self.queued = None;
         }
+    }
+
+    /// The song `uri` is in the listener's library: no suggestion any more.
+    pub(super) fn accept(&mut self, uri: &str) {
+        self.forget(uri);
+        self.playing.take_if(|playing| playing == uri);
     }
 }
 
@@ -133,51 +136,53 @@ impl App {
         Some((id.to_owned(), playlist.name.clone()))
     }
 
+    /// Whether an answer from Spotify is awaited before `uri` can be kept.
+    pub fn keeping_suggestion(&self, uri: &str) -> bool {
+        self.playlist_busy || self.saved_writes.contains_key(uri)
+    }
+
     /// The listener wants the suggestion `uri`: it goes in the playlist, or
-    /// in Liked Songs, and is a song like any other from here on.
+    /// in Liked Songs. It stays a suggestion until Spotify has it there, so
+    /// a refused or cancelled add can be tried again.
     pub(super) fn keep_suggestion(&mut self, uri: &str) {
-        if !self.smart_suggestion(uri) {
+        if !self.smart_suggestion(uri) || self.keeping_suggestion(uri) {
             return;
         }
+        let Some((playlist_id, playlist_name)) = self.suggestion_playlist() else {
+            self.actions.push(Action::SetSavedMany {
+                uris: vec![uri.to_owned()],
+                saved: true,
+            });
+            return;
+        };
         let song = util::uri_id(uri)
             .and_then(|id| self.track_cache.get(id))
             .cloned()
             .map(PlayableItem::Track)
-            .or_else(|| self.now_playing_item().filter(|item| item.uri() == uri));
-        let destination = self.suggestion_playlist().zip(song);
-        self.smart.keeping = destination
-            .as_ref()
-            .map(|((playlist, _), _)| (playlist.clone(), uri.to_owned()));
-        self.actions.push(match destination {
-            Some(((playlist_id, playlist_name), song)) => Action::AddToPlaylist {
+            .or_else(|| self.now_playing_item().filter(|item| item.uri() == uri))
+            .or_else(|| {
+                let queue = self.queue.get()?;
+                queue.queue.iter().find(|item| item.uri() == uri).cloned()
+            });
+        if let Some(song) = song {
+            self.actions.push(Action::AddToPlaylist {
                 playlist_id,
                 playlist_name,
                 items: vec![song],
-            },
-            None => Action::SetSavedMany {
-                uris: vec![uri.to_owned()],
-                saved: true,
-            },
-        });
-        self.smart.forget(uri);
-        if self.smart.playing.as_deref() == Some(uri) {
-            self.smart.playing = None;
+            });
         }
     }
 
-    /// Spotify answered an edit to `playlist`. If it refused a suggestion
-    /// there, the song is a suggestion again, so it can be answered again.
-    pub(super) fn suggestion_kept(&mut self, playlist: &str, added: bool) {
-        let Some((_, uri)) = self.smart.keeping.take_if(|(id, _)| id == playlist) else {
-            return;
-        };
-        if added || !self.smart.on {
-            return;
-        }
-        if self.now_playing().is_some_and(|now| now.uri == uri) {
-            self.smart.playing = Some(uri);
-        } else if self.smart.queued.is_none() && self.manual_queue.contains(&uri) {
-            self.smart.queued = Some(uri);
+    /// Spotify added `uris` to `playlist`. A suggestion among them that was
+    /// made for it is a song like any other from here on.
+    pub(crate) fn suggestions_added(&mut self, playlist: &str, uris: &[String]) {
+        if self
+            .suggestion_playlist()
+            .is_some_and(|(id, _)| id == playlist)
+        {
+            for uri in uris {
+                self.smart.accept(uri);
+            }
         }
     }
 
@@ -590,6 +595,19 @@ mod tests {
             app.actions.as_slice(),
             [Action::SetSavedMany { uris, saved: true }] if *uris == [uri("p1")]
         ));
+        assert!(app.queued_suggestion(&uri("p1")), "until Spotify has it");
+        let saved = |result| ApiResponse::SavedChanged {
+            uris: vec![uri("p1")],
+            saved: true,
+            result,
+        };
+        let refused = || crate::api::client::ApiError::Status {
+            status: 403,
+            message: "no".into(),
+        };
+        app.handle_api(saved(Err(refused())));
+        assert!(app.queued_suggestion(&uri("p1")), "to be tried again");
+        app.handle_api(saved(Ok(())));
         assert_eq!(app.manual_queue, [uri("p1")], "it still plays");
         assert!(!app.smart_suggestion(&uri("p1")), "as the listener's own");
 
@@ -614,16 +632,23 @@ mod tests {
             [Action::AddToPlaylist { playlist_name, items, .. }]
                 if playlist_name == "Mine" && items[0].uri() == uri("p1")
         ));
-        // Refused, it is a suggestion again; another playlist's news is not
-        // its answer.
-        let playlist = util::uri_id(CONTEXT).unwrap();
-        app.suggestion_kept("another", false);
-        assert!(!app.queued_suggestion(&uri("p1")));
-        app.suggestion_kept(playlist, false);
+        // Only this song's own add settles it, and only once it is in.
+        let changed = |added: &[&str], result| ApiResponse::PlaylistItemsChanged {
+            id: util::uri_id(CONTEXT).unwrap().into(),
+            added: added.iter().map(|name| uri(name)).collect(),
+            message: String::new(),
+            result,
+        };
+        app.handle_api(changed(&["other"], Ok(None)));
+        app.handle_api(changed(&[], Ok(None)));
+        app.handle_api(changed(&["p1"], Err(refused())));
         assert!(app.queued_suggestion(&uri("p1")));
+        // A second press while the first is on its way does nothing.
+        app.actions.clear();
+        app.playlist_busy = true;
         app.keep_suggestion(&uri("p1"));
-        app.suggestion_kept(playlist, true);
-        app.suggestion_kept(playlist, false);
+        assert!(app.actions.is_empty());
+        app.handle_api(changed(&["p1"], Ok(None)));
         assert!(!app.queued_suggestion(&uri("p1")), "added for good");
     }
 

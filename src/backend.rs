@@ -559,6 +559,8 @@ pub enum ApiResponse {
     },
     PlaylistItemsChanged {
         id: String,
+        /// The songs this edit was to add; none for any other edit.
+        added: Vec<String>,
         message: String,
         result: ApiResult<Option<String>>,
     },
@@ -4864,6 +4866,7 @@ impl Worker {
         let answer = |id: String, result: Result<Option<String>, String>| {
             Event::Api(Box::new(ApiResponse::PlaylistItemsChanged {
                 id,
+                added: Vec::new(),
                 message: "Removed from playlist".to_string(),
                 result: result.map_err(|message| ApiError::Status { status: 0, message }),
             }))
@@ -6195,6 +6198,7 @@ async fn handle(
             position,
         } => ApiResponse::PlaylistItemsChanged {
             result: routed!(add_playlist_items(&playlist_id, &uris, position)),
+            added: uris,
             id: playlist_id,
             message: format!("Added to {playlist_name}"),
         },
@@ -6209,6 +6213,7 @@ async fn handle(
                 snapshot_id.as_deref()
             )),
             id: playlist_id,
+            added: Vec::new(),
             message: "Removed from playlist".to_string(),
         },
         ApiRequest::ReorderPlaylist {
@@ -6224,6 +6229,7 @@ async fn handle(
                 snapshot_id.as_deref()
             )),
             id: playlist_id,
+            added: Vec::new(),
             message: String::new(),
         },
         ApiRequest::FollowPlaylist { id, follow } => ApiResponse::PlaylistFollowChanged {
