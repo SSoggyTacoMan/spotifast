@@ -3625,6 +3625,7 @@ fn dock_buttons(app: &mut App, ui: &mut egui::Ui, rect: Rect) {
     let is_episode = now.is_episode;
     let uri = now.uri.clone();
     let shuffle = now.shuffle;
+    let smart = shuffle && app.smart_shuffle();
     let playing = now.playing;
     let repeat = now.repeat;
     let can_set_volume = now.can_set_volume;
@@ -3684,19 +3685,18 @@ fn dock_buttons(app: &mut App, ui: &mut egui::Ui, rect: Rect) {
             reduced,
             transport::Glyph::Plain,
             |ui| {
-                theme::icon_button(
-                    ui,
-                    Icon::Shuffle,
-                    small,
-                    lit(shuffle),
-                    white,
-                    &gettext(locale, "Shuffle"),
-                )
+                let label = super::player_bar::shuffle_label(app, smart);
+                let button =
+                    theme::icon_button(ui, Icon::Shuffle, small, lit(shuffle), white, &label);
+                if smart {
+                    super::player_bar::smart_mark(ui, button.rect.center(), small, lit(true));
+                }
+                button
             },
         )
         .clicked()
     {
-        app.actions.push(Action::ToggleShuffle);
+        app.actions.push(Action::CycleShuffle);
     }
     if row
         .control(
@@ -3861,6 +3861,7 @@ fn cover_controls(app: &mut App, ui: &mut egui::Ui, art: Rect, timeline: bool) {
     let playing = now.playing;
     let repeat = now.repeat;
     let shuffle = now.shuffle;
+    let smart = shuffle && app.smart_shuffle();
     let (position, duration) = (now.position_ms, now.duration_ms);
     let loading = now.loading;
     let can_set_volume = now.can_set_volume;
@@ -3938,8 +3939,8 @@ fn cover_controls(app: &mut App, ui: &mut egui::Ui, art: Rect, timeline: bool) {
             Icon::Shuffle,
             0.06,
             lit(shuffle),
-            gettext(locale, "Shuffle"),
-            Action::ToggleShuffle,
+            super::player_bar::shuffle_label(app, smart),
+            Action::CycleShuffle,
         ),
         (
             Icon::SkipBackFilled,
@@ -3989,7 +3990,13 @@ fn cover_controls(app: &mut App, ui: &mut egui::Ui, art: Rect, timeline: bool) {
                 egui::Id::unique(("cover-transport", index)),
                 reduced,
                 motion,
-                |ui| theme::icon_button(ui, icon, glyph, colour, white, &tip),
+                |ui| {
+                    let button = theme::icon_button(ui, icon, glyph, colour, white, &tip);
+                    if smart && matches!(action, Action::CycleShuffle) {
+                        super::player_bar::smart_mark(ui, button.rect.center(), glyph, colour);
+                    }
+                    button
+                },
             )
             .clicked()
         {

@@ -2699,9 +2699,14 @@ pub(crate) fn title_cell(
         .filter(|a| added && !a.starts_with("1970-01-01"));
     let clip = ui.clip_rect();
     ui.set_clip_rect(title_rect.intersect(clip));
+    let suggested =
+        matches!(row.context, RowContext::Queue) && app.smart_suggestion(row.item.uri());
     if row.thin {
         let mut line = Line::new(ui, id, title_rect, 6.0);
         line.text(row.item.name(), theme::medium(14.0), title_color);
+        if suggested {
+            suggestion_mark(&mut line, app, &palette);
+        }
         match row.item {
             PlayableItem::Track(track) => {
                 if track.explicit {
@@ -2770,6 +2775,9 @@ pub(crate) fn title_cell(
         let mut line = Line::new(ui, id.with(0), line_rect(top), 6.0);
         line.set_max_width(width);
         line.text(row.item.name(), theme::medium(14.5), title_color);
+        if suggested {
+            suggestion_mark(&mut line, app, &palette);
+        }
         let top = line.bottom() + 1.0;
         let mut line = Line::new(ui, id.with(1), line_rect(top), 6.0);
         line.set_max_width(width);
@@ -3294,6 +3302,17 @@ pub fn drag_ghost(ctx: &egui::Context, palette: &Palette, locale: Locale) {
                     });
                 });
         });
+}
+
+/// Marks a queued song Smart Shuffle added, which the listener did not pick.
+fn suggestion_mark(line: &mut Line<'_>, app: &App, palette: &Palette) {
+    let response = line.icon(14.0);
+    Icon::Sparkles
+        .image(palette.accent, 14.0)
+        .paint_at(line.ui(), response.rect);
+    let label = gettext(app.locale, "Suggested by Smart Shuffle");
+    response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Image, true, label.as_ref()));
+    response.on_hover_text(label.as_ref());
 }
 
 pub(crate) fn explicit_badge(line: &mut Line<'_>, palette: &Palette) {

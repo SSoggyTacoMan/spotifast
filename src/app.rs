@@ -1061,6 +1061,7 @@ pub struct App {
     )>,
     /// Requested shuffle mode, applied to every context until changed.
     shuffle_wanted: bool,
+    smart: smart_shuffle::SmartShuffle,
     /// The repeat mode saved by the last run, which the first local load
     /// starts with: the engine starts at off.
     repeat_wanted: RepeatMode,
@@ -1968,6 +1969,7 @@ impl App {
             played_row: None,
             local_files: None,
             shuffle_wanted: session.shuffle_on,
+            smart: smart_shuffle::SmartShuffle::restored(session.smart_shuffle),
             repeat_wanted: RepeatMode::from_api(&session.repeat),
             shuffle_set_at: None,
             unavailable_at: Vec::new(),
@@ -4122,7 +4124,10 @@ impl App {
                     seed,
                     generation,
                     result,
-                } => self.receive_radio(&seed, generation, result),
+                } => {
+                    self.receive_suggestions(&seed, &result);
+                    self.receive_radio(&seed, generation, result);
+                }
                 Event::Prerelease {
                     uri,
                     generation,
@@ -4500,6 +4505,7 @@ impl App {
                 self.premium_notice_shown = false;
                 self.local = LocalState::default();
                 self.local_ready = false;
+                self.smart = smart_shuffle::SmartShuffle::restored(self.smart.on);
                 self.local_device_id = None;
                 self.local_playback = LocalPlayback::Unavailable;
                 self.remote = None;
@@ -5499,6 +5505,7 @@ impl App {
         self.resume_context = self.playing_context_uri().map(std::borrow::Cow::into_owned);
         self.resume_track = Some(now.uri.clone());
         self.resume_position_ms = 0;
+        self.smart_song_started(&now);
         if now.local
             && !now.is_episode
             && let Some(id) = &now.id
@@ -13386,6 +13393,9 @@ impl App {
         }
         // A newer choice than the one the DJ set aside.
         self.shuffle_before_dj = None;
+        if !shuffle {
+            self.stop_smart_shuffle();
+        }
         self.shuffle_wanted = shuffle;
         self.shuffle_set_at = Some(Instant::now());
         self.session_dirty = true;
@@ -13807,6 +13817,7 @@ impl App {
     }
 
     fn show_queued_song(&mut self, uri: &str, label: &str) {
+        self.smart.forget(uri);
         let item = self.optimistic_queue_item(uri, label);
         self.pending_queue_adds.push(PendingQueueAdd {
             item: item.clone(),
@@ -14829,6 +14840,7 @@ impl App {
                     | Action::VolumeBy(_)
                     | Action::ToggleMute
                     | Action::ToggleShuffle
+                    | Action::CycleShuffle
                     | Action::CycleRepeat
                     | Action::SetShuffle(_)
                     | Action::SetRepeat(_)
@@ -15188,6 +15200,7 @@ impl App {
                     .map_or(self.shuffle_wanted, |now| now.shuffle);
                 self.set_shuffle(!shuffle);
             }
+            Action::CycleShuffle => self.cycle_shuffle(),
             Action::SetShuffle(shuffle) => self.set_shuffle(shuffle),
             Action::CycleRepeat => {
                 let mode = self.now_playing().map(|now| now.repeat).unwrap_or_default();
@@ -17685,7 +17698,11 @@ impl App {
                 lyrics_track_sources: self.lyrics_track_sources.clone(),
                 rootlist: self.rootlist_cache.clone(),
                 last_added_queue: if self.resume_queue.is_empty() {
-                    self.manual_queue.clone()
+                    self.manual_queue
+                        .iter()
+                        .filter(|uri| !self.smart.queued(uri))
+                        .cloned()
+                        .collect()
                 } else {
                     // Never resumed this session; the owed queue carries over.
                     self.resume_queue.clone()
@@ -17693,9 +17710,18 @@ impl App {
                 last_queue_rows: self
                     .queue
                     .get()
-                    .map(|queue| queue.queue.iter().take(30).cloned().collect())
+                    .map(|queue| {
+                        queue
+                            .queue
+                            .iter()
+                            .filter(|item| !self.smart.queued(item.uri()))
+                            .take(30)
+                            .cloned()
+                            .collect()
+                    })
                     .unwrap_or_default(),
                 shuffle_on: self.saved_shuffle(),
+                smart_shuffle: self.smart.on,
                 repeat: self.local_repeat().api_name().into(),
                 sorts: self
                     .table_sorts
@@ -18416,6 +18442,7 @@ fn cover_error(locale: Locale, error: &crate::api::client::ApiError) -> String {
 }
 
 mod radio;
+mod smart_shuffle;
 
 /// A list read before the playback session is up may come from a personal
 /// app, which cannot see Spotify's own playlists. The ones shown keep their
@@ -33043,7 +33070,7 @@ mod tests {
         assert_eq!(tray_tooltip(None), "Spotifast");
     }
 
-    fn headless_app() -> App {
+    pub(super) fn headless_app() -> App {
         let root =
             std::env::temp_dir().join(format!("spotifast-volume-test-{}", std::process::id()));
         let dirs = AppDirs {
