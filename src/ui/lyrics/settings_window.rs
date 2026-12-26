@@ -709,6 +709,16 @@ fn page(app: &mut App, ui: &mut egui::Ui, palette: &theme::Palette, category: Ca
                 ),
                 &mut s.lyrics_bracket_vocals,
             );
+            changed |= toggle(
+                ui,
+                palette,
+                &gettext(locale, "Switch sides with the singer"),
+                &gettext(
+                    locale,
+                    "Each change of singer moves to the other side. Off moves only lines marked as the second singer's.",
+                ),
+                &mut s.lyrics_alternate_sides,
+            );
             subheading(ui, palette, &gettext(locale, "Credits"));
             changed |= toggle(
                 ui,

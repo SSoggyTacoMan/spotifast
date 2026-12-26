@@ -966,6 +966,11 @@ line stays under it.
 Words in brackets at the start or end of a synced line, such as
 `(Oh) I'm patient (so patient)`, show as its background vocals; directions such
 as `(x2)` stay in the line. **Background vocals in brackets** turns this off.
+
+In a duet, the second singer's lines stand on the right. **Switch sides with the
+singer**, off by default, changes sides at every change of singer instead, which
+suits songs with three or more. It needs lyrics that name their singers; for a
+song looked up before this was added, use **Reload lyrics** first.
 **Current line at the top** holds the sung line a fifth of the way down the
 view instead of in its middle.
 

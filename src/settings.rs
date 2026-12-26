@@ -850,6 +850,9 @@ pub struct Settings {
     pub lyrics_romanization_display: RomanizationDisplay,
     /// A bracket at either end of a synced line is its background vocal.
     pub lyrics_bracket_vocals: bool,
+    /// Every change of singer changes sides, not only the lines a source
+    /// marks as the other singer's.
+    pub lyrics_alternate_sides: bool,
     pub lyrics_pinned_credits: PinnedCredits,
     pub lyrics_static_scroll: StaticScroll,
     /// Hold the sung line near the top of the view, not in its middle.
@@ -1096,6 +1099,7 @@ impl Default for Settings {
             lyrics_show_translations: true,
             lyrics_romanization_display: RomanizationDisplay::UnderLine,
             lyrics_bracket_vocals: true,
+            lyrics_alternate_sides: false,
             lyrics_pinned_credits: PinnedCredits::Off,
             lyrics_static_scroll: StaticScroll::Off,
             lyrics_line_at_top: false,
@@ -1259,6 +1263,7 @@ impl Settings {
         self.lyrics_show_translations = fresh.lyrics_show_translations;
         self.lyrics_romanization_display = fresh.lyrics_romanization_display;
         self.lyrics_bracket_vocals = fresh.lyrics_bracket_vocals;
+        self.lyrics_alternate_sides = fresh.lyrics_alternate_sides;
         self.lyrics_pinned_credits = fresh.lyrics_pinned_credits;
         self.lyrics_static_scroll = fresh.lyrics_static_scroll;
         self.lyrics_line_at_top = fresh.lyrics_line_at_top;
@@ -2081,18 +2086,19 @@ mod tests {
             s.lyrics_bracket_vocals
                 && s.lyrics_system_font
                 && !s.lyrics_line_at_top
+                && !s.lyrics_alternate_sides
                 && s.lyrics_pinned_credits == PinnedCredits::Off
                 && s.lyrics_static_scroll == StaticScroll::Off
         };
         let older: Settings = serde_json::from_str(r#"{"lyrics_defaults": 3}"#).unwrap();
         assert!(is_default(&older));
         let changed: Settings = serde_json::from_str(
-            r#"{"lyrics_defaults": 3, "lyrics_bracket_vocals": false, "lyrics_system_font": false, "lyrics_line_at_top": true, "lyrics_pinned_credits": "no_writers", "lyrics_static_scroll": "basic"}"#,
+            r#"{"lyrics_defaults": 3, "lyrics_bracket_vocals": false, "lyrics_system_font": false, "lyrics_line_at_top": true, "lyrics_alternate_sides": true, "lyrics_pinned_credits": "no_writers", "lyrics_static_scroll": "basic"}"#,
         )
         .unwrap();
         let mut saved: Settings = serde_json::from_str(&changed.encode().unwrap()).unwrap();
         assert!(!saved.lyrics_bracket_vocals && !saved.lyrics_system_font);
-        assert!(saved.lyrics_line_at_top);
+        assert!(saved.lyrics_line_at_top && saved.lyrics_alternate_sides);
         assert_eq!(saved.lyrics_pinned_credits, PinnedCredits::NoWriters);
         assert_eq!(saved.lyrics_static_scroll, StaticScroll::Basic);
         saved.reset_lyrics_to_defaults();

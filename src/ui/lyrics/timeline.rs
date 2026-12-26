@@ -96,6 +96,8 @@ pub struct BuildOptions {
     pub romanized: bool,
     /// Brackets at the ends of a line are its background vocals.
     pub split_backing: bool,
+    /// Every change of singer changes sides, not only the marked lines.
+    pub alternate: bool,
 }
 
 pub struct Timeline {
@@ -118,12 +120,22 @@ impl Timeline {
         // every untimed line made static songs quadratic to open.
         let mut starts = lyrics.lines.iter().filter_map(|line| line.at_ms).peekable();
         let mut lines = Vec::with_capacity(lyrics.lines.len());
+        let sides = options
+            .alternate
+            .then(|| alternating_sides(&lyrics.lines))
+            .flatten();
         for (group, line) in lyrics.lines.iter().enumerate() {
             if line.at_ms.is_some() {
                 starts.next();
             }
             let next_start = starts.peek().copied().map(f64::from);
+            let first = lines.len();
             lines.extend(convert(line, group, kind, next_start, options));
+            if let Some(sides) = &sides {
+                for line in &mut lines[first..] {
+                    line.opposite = sides[group];
+                }
+            }
         }
         if kind != Kind::Static {
             lines = display_timeline(
@@ -156,6 +168,29 @@ impl Timeline {
             last_end,
         }
     }
+}
+
+/// Which lines stand on the far side when every change of singer changes
+/// sides. A line that names no one singer stays where the last one was.
+/// `None` when the song does not name two singers: its own marks stand.
+fn alternating_sides(lines: &[Line]) -> Option<Vec<bool>> {
+    let mut singer = None;
+    let mut far = false;
+    let mut changed = false;
+    let sides = lines
+        .iter()
+        .map(|line| {
+            if let Some(name) = line.singer.as_deref() {
+                if singer.is_some_and(|singer| singer != name) {
+                    far = !far;
+                    changed = true;
+                }
+                singer = Some(name);
+            }
+            far
+        })
+        .collect();
+    changed.then_some(sides)
 }
 
 fn convert(
@@ -830,7 +865,49 @@ mod tests {
             notes: true,
             romanized: false,
             split_backing: true,
+            alternate: false,
         }
+    }
+
+    /// Three singers take turns: each change crosses over, and a line sung
+    /// by everyone stays put. Off, or with one singer, the marks stand.
+    #[test]
+    fn each_change_of_singer_can_change_sides() {
+        let line = |at, singer: Option<&str>, marked| Line {
+            singer: singer.map(Into::into),
+            opposite_aligned: marked,
+            ..Line::new(Some(at), "words")
+        };
+        let song = lyrics(vec![
+            line(1_000, Some("v1"), false),
+            line(2_000, Some("v1"), false),
+            line(3_000, Some("v2"), true),
+            line(4_000, None, false),
+            line(5_000, Some("v3"), false),
+            line(6_000, Some("v1"), false),
+        ]);
+        let sides = |song: &Lyrics, alternate| -> Vec<bool> {
+            let options = BuildOptions {
+                alternate,
+                ..options()
+            };
+            Timeline::build(song, options)
+                .lines
+                .iter()
+                .filter(|line| !line.is_interlude())
+                .map(|line| line.opposite)
+                .collect()
+        };
+        assert_eq!(sides(&song, true), [false, false, true, true, false, true]);
+        assert_eq!(
+            sides(&song, false),
+            [false, false, true, false, false, false]
+        );
+        let alone = lyrics(vec![
+            line(1_000, Some("v1"), false),
+            line(2_000, None, true),
+        ]);
+        assert_eq!(sides(&alone, true), [false, true]);
     }
 
     fn lyrics(lines: Vec<Line>) -> Lyrics {
