@@ -8,8 +8,8 @@ use crate::app::App;
 use crate::i18n::{gettext, ngettext};
 use crate::model::Action;
 use crate::settings::{
-    LYRICS_CACHE_DAYS, LyricsBackground, LyricsStyle, NowPlayingAlbum, ReleaseYear,
-    RomanizationDisplay, SyllableMerge, ViewControlsPosition,
+    LYRICS_CACHE_DAYS, LyricsBackground, LyricsStyle, NowPlayingAlbum, PinnedCredits, ReleaseYear,
+    RomanizationDisplay, StaticScroll, SyllableMerge, ViewControlsPosition,
 };
 use crate::theme::{self, Icon};
 
@@ -18,37 +18,49 @@ use super::super::widgets;
 #[derive(Clone, Copy, PartialEq, Eq, Default)]
 enum Category {
     #[default]
-    Look,
-    Motion,
+    Lyrics,
     Background,
-    Content,
-    Sources,
     Playback,
+    Interface,
+    Appearance,
+    Sources,
     Advanced,
 }
 
 impl Category {
     const ALL: [Self; 7] = [
-        Self::Look,
-        Self::Motion,
+        Self::Lyrics,
         Self::Background,
-        Self::Content,
-        Self::Sources,
         Self::Playback,
+        Self::Interface,
+        Self::Appearance,
+        Self::Sources,
         Self::Advanced,
     ];
 
     fn title(self, locale: crate::i18n::Locale) -> String {
         match self {
-            Self::Look => gettext(locale, "Look"),
-            Self::Motion => gettext(locale, "Motion"),
+            Self::Lyrics => gettext(locale, "Lyrics"),
             Self::Background => gettext(locale, "Background"),
-            Self::Content => gettext(locale, "Content"),
+            Self::Playback => gettext(locale, "Playback"),
+            Self::Interface => gettext(locale, "Interface"),
+            Self::Appearance => gettext(locale, "Appearance"),
             Self::Sources => gettext(locale, "Sources"),
-            Self::Playback => gettext(locale, "Timing"),
             Self::Advanced => gettext(locale, "Advanced"),
         }
         .to_string()
+    }
+
+    fn icon(self) -> Icon {
+        match self {
+            Self::Lyrics => Icon::Mic,
+            Self::Background => Icon::Monitor,
+            Self::Playback => Icon::Clock,
+            Self::Interface => Icon::LayoutPanelTop,
+            Self::Appearance => Icon::Sparkles,
+            Self::Sources => Icon::ListMusic,
+            Self::Advanced => Icon::Settings,
+        }
     }
 }
 
@@ -66,36 +78,28 @@ pub fn open(ctx: &egui::Context) {
 #[cfg(feature = "demo")]
 pub static DEMO_OPEN: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::new(0);
 
+/// Where the category called `name` is, in English and lower case; the first
+/// for any other name.
+#[cfg(any(test, feature = "demo"))]
+fn named(name: &str) -> usize {
+    Category::ALL
+        .iter()
+        .position(|each| each.title(crate::i18n::Locale::English).to_lowercase() == name)
+        .unwrap_or(0)
+}
+
 /// The categories the demo can open the window on, by surface name.
 #[cfg(feature = "demo")]
 pub fn demo_open(category: &str) {
-    let index = match category {
-        "motion" => 1,
-        "background" => 2,
-        "content" => 3,
-        "sources" => 4,
-        "timing" => 5,
-        "advanced" => 6,
-        _ => 0,
-    };
-    DEMO_OPEN.store(index + 1, std::sync::atomic::Ordering::Relaxed);
+    let index = named(category);
+    DEMO_OPEN.store(index as u8 + 1, std::sync::atomic::Ordering::Relaxed);
 }
 
 /// Opens the window on the category the demo calls `category`, for this
 /// context only, so tests running side by side do not race.
 #[cfg(test)]
 pub fn open_on(ctx: &egui::Context, category: &str) {
-    let index = match category {
-        "motion" => 1,
-        "background" => 2,
-        "content" => 3,
-        _ => 0,
-    };
-    let category = Category::ALL
-        .iter()
-        .copied()
-        .find(|each| each.title(crate::i18n::Locale::English).to_lowercase() == category)
-        .unwrap_or(Category::ALL[index]);
+    let category = Category::ALL[named(category)];
     open(ctx);
     ctx.data_mut(|data| data.insert_temp(id(), category));
 }
@@ -115,7 +119,12 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
     if !open {
         return;
     }
-    let palette = app.palette;
+    // The window's light cards are lighter than the usual controls already.
+    let palette = if app.palette.dark {
+        app.palette.on_card()
+    } else {
+        app.palette
+    };
     let locale = app.locale;
     let mut category = ctx.data(|data| data.get_temp::<Category>(id()).unwrap_or_default());
     let mut query = ctx.data(|data| data.get_temp::<String>(query_id()).unwrap_or_default());
@@ -177,7 +186,12 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
         .show(ctx, |ui| {
             theme::apply_local(ui, &palette);
             let (whole, _) = ui.allocate_exact_size(size, Sense::hover());
-            let nav = egui::Rect::from_min_size(whole.min, vec2(NAV_WIDTH, size.y));
+            let nav_width = if size.x < 640.0 {
+                NARROW_NAV
+            } else {
+                NAV_WIDTH
+            };
+            let nav = egui::Rect::from_min_size(whole.min, vec2(nav_width, size.y));
             let body = egui::Rect::from_min_max(egui::pos2(nav.right(), whole.top()), whole.max);
             ui.painter().rect_filled(
                 nav,
@@ -232,36 +246,12 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
             egui::ScrollArea::vertical()
                 .id_salt("lyrics-settings-nav")
                 .show(&mut list, |list| {
-                    for (choice, icon, label) in [
-                        (Category::Look, Icon::Sparkles, gettext(locale, "Look")),
-                        (
-                            Category::Motion,
-                            Icon::AudioLines,
-                            gettext(locale, "Motion"),
-                        ),
-                        (
-                            Category::Background,
-                            Icon::Monitor,
-                            gettext(locale, "Background"),
-                        ),
-                        (Category::Content, Icon::Mic, gettext(locale, "Content")),
-                        (
-                            Category::Sources,
-                            Icon::ListMusic,
-                            gettext(locale, "Sources"),
-                        ),
-                        (Category::Playback, Icon::Clock, gettext(locale, "Timing")),
-                        (
-                            Category::Advanced,
-                            Icon::Settings,
-                            gettext(locale, "Advanced"),
-                        ),
-                    ] {
+                    for choice in Category::ALL {
                         if nav_item(
                             list,
                             &palette,
-                            icon,
-                            &label,
+                            choice.icon(),
+                            &choice.title(locale),
                             !searching && category == choice,
                         ) {
                             category = choice;
@@ -386,6 +376,8 @@ fn kept_row_id() -> egui::Id {
 
 /// The category list's width.
 const NAV_WIDTH: f32 = 236.0;
+/// The same in the smallest window, so its rows keep room for a drop-down.
+const NARROW_NAV: f32 = 184.0;
 
 /// Where the search field's text is kept between frames; while drawing a
 /// page it holds the lowercase query the rows are matched against.
@@ -515,7 +507,7 @@ fn page(app: &mut App, ui: &mut egui::Ui, palette: &theme::Palette, category: Ca
     let lyrics_loaded = lyrics_shown && matches!(app.lyrics, crate::model::Loadable::Loaded(_));
     let s = &mut app.settings;
     match category {
-        Category::Look => {
+        Category::Lyrics => {
             subheading(ui, palette, &gettext(locale, "Text"));
             changed |= slider(
                 ui,
@@ -589,58 +581,6 @@ fn page(app: &mut App, ui: &mut egui::Ui, palette: &theme::Palette, category: Ca
                 &gettext(locale, "Sung lines fade out in full screen."),
                 &mut s.lyrics_minimal_mode,
             );
-            subheading(ui, palette, &gettext(locale, "Lines"));
-            changed |= toggle(
-                ui,
-                palette,
-                &gettext(locale, "Duet padding"),
-                &gettext(locale, "Step duet lines in from the singer's side."),
-                &mut s.lyrics_duet_padding,
-            );
-            changed |= toggle(
-                ui,
-                palette,
-                &gettext(locale, "Highlight on hover"),
-                &gettext(
-                    locale,
-                    "Light up the line under the pointer. A click still plays from it.",
-                ),
-                &mut s.lyrics_hover_highlight,
-            );
-        }
-        Category::Motion => {
-            subheading(ui, palette, &gettext(locale, "Scrolling"));
-            changed |= toggle(
-                ui,
-                palette,
-                &gettext(locale, "Smooth scrolling"),
-                &gettext(locale, "Glide between lines instead of springing to them."),
-                &mut s.lyrics_smooth_scroll,
-            );
-            changed |= toggle(
-                ui,
-                palette,
-                &gettext(locale, "Back to the current line button"),
-                &gettext(
-                    locale,
-                    "Show a button back to the sung line after you scroll away from it.",
-                ),
-                &mut s.lyrics_scroll_to_active,
-            );
-            let mut ms = s.lyrics_early_scroll_ms.min(800);
-            if slider(
-                ui,
-                palette,
-                &gettext(locale, "Early scroll"),
-                &gettext(locale, "Move to the next line before it starts sounding."),
-                &mut ms,
-                0..=800,
-                50.0,
-                " ms",
-            ) {
-                s.lyrics_early_scroll_ms = ms;
-                changed = true;
-            }
             subheading(ui, palette, &gettext(locale, "Words"));
             row(
                 ui,
@@ -693,10 +633,145 @@ fn page(app: &mut App, ui: &mut egui::Ui, palette: &theme::Palette, category: Ca
             changed |= toggle(
                 ui,
                 palette,
+                &gettext(locale, "Duet padding"),
+                &gettext(locale, "Step duet lines in from the singer's side."),
+                &mut s.lyrics_duet_padding,
+            );
+            changed |= toggle(
+                ui,
+                palette,
+                &gettext(locale, "Highlight on hover"),
+                &gettext(
+                    locale,
+                    "Light up the line under the pointer. A click still plays from it.",
+                ),
+                &mut s.lyrics_hover_highlight,
+            );
+            changed |= toggle(
+                ui,
+                palette,
                 &gettext(locale, "Keep overlapping lines"),
                 &gettext(locale, "Keep a line lit while the next one starts over it."),
                 &mut s.lyrics_keep_overlapping_lines,
             );
+            changed |= toggle(
+                ui,
+                palette,
+                &gettext(locale, "Translations"),
+                &gettext(
+                    locale,
+                    "Show translations and romanisations under the words.",
+                ),
+                &mut s.lyrics_show_translations,
+            );
+            ui.add_enabled_ui(s.lyrics_show_translations, |ui| {
+                row(
+                    ui,
+                    palette,
+                    &gettext(locale, "Romanisation"),
+                    &gettext(
+                        locale,
+                        "Show a line's romanisation in place of its words, or as a smaller row under them.",
+                    ),
+                    |ui| {
+                        let labels: Vec<String> = RomanizationDisplay::ALL
+                            .iter()
+                            .map(|choice| choice.label(locale).to_string())
+                            .collect();
+                        let chosen = RomanizationDisplay::ALL
+                            .iter()
+                            .position(|choice| *choice == s.lyrics_romanization_display)
+                            .unwrap_or(0);
+                        if let Some(i) = choice(ui, "lyrics-romanization", &labels, chosen) {
+                            s.lyrics_romanization_display = RomanizationDisplay::ALL[i];
+                            changed = true;
+                        }
+                    },
+                );
+            });
+            changed |= toggle(
+                ui,
+                palette,
+                &gettext(locale, "No lyrics notice"),
+                &gettext(
+                    locale,
+                    "Say so when a song has no lyrics. Errors show either way.",
+                ),
+                &mut s.lyrics_no_lyrics_notice,
+            );
+            changed |= toggle(
+                ui,
+                palette,
+                &gettext(locale, "Background vocals in brackets"),
+                &gettext(
+                    locale,
+                    "Words in brackets at the start or end of a synced line show as its background vocals.",
+                ),
+                &mut s.lyrics_bracket_vocals,
+            );
+            subheading(ui, palette, &gettext(locale, "Credits"));
+            changed |= toggle(
+                ui,
+                palette,
+                &gettext(locale, "Credits"),
+                &gettext(locale, "Show the lyrics source and credits at the end."),
+                &mut s.lyrics_show_credits,
+            );
+            ui.add_enabled_ui(s.lyrics_show_credits, |ui| {
+                changed |= toggle(
+                    ui,
+                    palette,
+                    &gettext(locale, "Refined credits"),
+                    &gettext(
+                        locale,
+                        "Show the credits as quiet type close under the last line, dim until the song is sung.",
+                    ),
+                    &mut s.lyrics_refined_credits,
+                );
+                changed |= toggle(
+                    ui,
+                    palette,
+                    &gettext(locale, "Credits follow the last singer"),
+                    &gettext(
+                        locale,
+                        "Place the credits on the side of the last duet line.",
+                    ),
+                    &mut s.lyrics_credits_follow_last_line,
+                );
+                changed |= toggle(
+                    ui,
+                    palette,
+                    &gettext(locale, "Load stats"),
+                    &gettext(
+                        locale,
+                        "Say under the credits how long the lyrics took to load, and when they came from the cache.",
+                    ),
+                    &mut s.lyrics_load_stats,
+                );
+                row(
+                    ui,
+                    palette,
+                    &gettext(locale, "Pinned credits"),
+                    &gettext(
+                        locale,
+                        "Keep the credits at the bottom of the lyrics while they scroll.",
+                    ),
+                    |ui| {
+                        let labels: Vec<String> = PinnedCredits::ALL
+                            .iter()
+                            .map(|choice| choice.label(locale).to_string())
+                            .collect();
+                        let chosen = PinnedCredits::ALL
+                            .iter()
+                            .position(|choice| *choice == s.lyrics_pinned_credits)
+                            .unwrap_or(0);
+                        if let Some(i) = choice(ui, "lyrics-pinned-credits", &labels, chosen) {
+                            s.lyrics_pinned_credits = PinnedCredits::ALL[i];
+                            changed = true;
+                        }
+                    },
+                );
+            });
         }
         Category::Background => {
             subheading(ui, palette, &gettext(locale, "Lyrics view"));
@@ -813,242 +888,6 @@ fn page(app: &mut App, ui: &mut egui::Ui, palette: &theme::Palette, category: Ca
                 ),
                 &mut s.cover_ambience,
             );
-            subheading(ui, palette, &gettext(locale, "Performance"));
-            changed |= toggle(
-                ui,
-                palette,
-                &gettext(locale, "Low performance"),
-                &gettext(
-                    locale,
-                    "No blur, glow or background motion, for slower machines.",
-                ),
-                &mut s.lyrics_low_performance,
-            );
-            changed |= toggle(
-                ui,
-                palette,
-                &gettext(locale, "Pause with the music"),
-                &gettext(
-                    locale,
-                    "The background and the Canvas hold their frame while the music is paused.",
-                ),
-                &mut s.lyrics_pause_with_music,
-            );
-            changed |= toggle(
-                ui,
-                palette,
-                &gettext(locale, "Limit frame rate"),
-                &gettext(
-                    locale,
-                    "Redraw the lyrics, background and scroll less often to save CPU, especially on high refresh rate displays.",
-                ),
-                &mut s.lyrics_fps_cap_enabled,
-            );
-            let mut fps = s
-                .lyrics_fps_cap
-                .clamp(super::frame::MIN_FPS_CAP, super::frame::MAX_FPS_CAP);
-            if ui
-                .add_enabled_ui(s.lyrics_fps_cap_enabled, |ui| {
-                    slider(
-                        ui,
-                        palette,
-                        &gettext(locale, "Frame rate"),
-                        &gettext(locale, "Frames per second while the limit is on."),
-                        &mut fps,
-                        super::frame::MIN_FPS_CAP..=super::frame::MAX_FPS_CAP,
-                        5.0,
-                        " FPS",
-                    )
-                })
-                .inner
-            {
-                s.lyrics_fps_cap = fps;
-                changed = true;
-            }
-        }
-        Category::Content => {
-            subheading(ui, palette, &gettext(locale, "Lines"));
-            changed |= toggle(
-                ui,
-                palette,
-                &gettext(locale, "Translations"),
-                &gettext(
-                    locale,
-                    "Show translations and romanisations under the words.",
-                ),
-                &mut s.lyrics_show_translations,
-            );
-            ui.add_enabled_ui(s.lyrics_show_translations, |ui| {
-                row(
-                    ui,
-                    palette,
-                    &gettext(locale, "Romanisation"),
-                    &gettext(
-                        locale,
-                        "Show a line's romanisation in place of its words, or as a smaller row under them.",
-                    ),
-                    |ui| {
-                        let labels: Vec<String> = RomanizationDisplay::ALL
-                            .iter()
-                            .map(|choice| choice.label(locale).to_string())
-                            .collect();
-                        let chosen = RomanizationDisplay::ALL
-                            .iter()
-                            .position(|choice| *choice == s.lyrics_romanization_display)
-                            .unwrap_or(0);
-                        if let Some(i) = choice(ui, "lyrics-romanization", &labels, chosen) {
-                            s.lyrics_romanization_display = RomanizationDisplay::ALL[i];
-                            changed = true;
-                        }
-                    },
-                );
-            });
-            changed |= toggle(
-                ui,
-                palette,
-                &gettext(locale, "No lyrics notice"),
-                &gettext(
-                    locale,
-                    "Say so when a song has no lyrics. Errors show either way.",
-                ),
-                &mut s.lyrics_no_lyrics_notice,
-            );
-            subheading(ui, palette, &gettext(locale, "Song details"));
-            row(
-                ui,
-                palette,
-                &gettext(locale, "Release year"),
-                &gettext(
-                    locale,
-                    "Show the year the song came out beside its artists.",
-                ),
-                |ui| {
-                    let labels: Vec<String> = ReleaseYear::ALL
-                        .iter()
-                        .map(|choice| choice.label(locale).to_string())
-                        .collect();
-                    let chosen = ReleaseYear::ALL
-                        .iter()
-                        .position(|choice| *choice == s.lyrics_release_year)
-                        .unwrap_or(0);
-                    if let Some(i) = choice(ui, "lyrics-release-year", &labels, chosen) {
-                        s.lyrics_release_year = ReleaseYear::ALL[i];
-                        changed = true;
-                    }
-                },
-            );
-            subheading(ui, palette, &gettext(locale, "Now Playing panel"));
-            row(
-                ui,
-                palette,
-                &gettext(locale, "Album"),
-                &gettext(
-                    locale,
-                    "Show the song's album under its artists, as a link to the album.",
-                ),
-                |ui| {
-                    let labels: Vec<String> = NowPlayingAlbum::ALL
-                        .iter()
-                        .map(|choice| choice.label(locale).to_string())
-                        .collect();
-                    let chosen = NowPlayingAlbum::ALL
-                        .iter()
-                        .position(|choice| *choice == s.lyrics_now_playing_album)
-                        .unwrap_or(0);
-                    if let Some(i) = choice(ui, "lyrics-now-playing-album", &labels, chosen) {
-                        s.lyrics_now_playing_album = NowPlayingAlbum::ALL[i];
-                        changed = true;
-                    }
-                },
-            );
-            changed |= toggle(
-                ui,
-                palette,
-                &gettext(locale, "Lyrics card"),
-                &gettext(locale, "Show the lyrics card in the Now Playing panel."),
-                &mut s.now_playing_lyrics_card,
-            );
-            ui.add_enabled_ui(s.now_playing_lyrics_card, |ui| {
-                changed |= toggle(
-                    ui,
-                    palette,
-                    &gettext(locale, "Hide when there are no lyrics"),
-                    &gettext(locale, "Leave the card out for songs without lyrics."),
-                    &mut s.now_playing_hide_empty_card,
-                );
-            });
-            changed |= toggle(
-                ui,
-                palette,
-                &gettext(locale, "Swipe the cover to skip"),
-                &gettext(
-                    locale,
-                    "Experimental. Drag the cover sideways to skip to the next or previous song, in Now Playing and full screen.",
-                ),
-                &mut s.lyrics_cover_swipe,
-            );
-            subheading(ui, palette, &gettext(locale, "Credits"));
-            changed |= toggle(
-                ui,
-                palette,
-                &gettext(locale, "Credits"),
-                &gettext(locale, "Show the lyrics source and credits at the end."),
-                &mut s.lyrics_show_credits,
-            );
-            ui.add_enabled_ui(s.lyrics_show_credits, |ui| {
-                changed |= toggle(
-                    ui,
-                    palette,
-                    &gettext(locale, "Refined credits"),
-                    &gettext(
-                        locale,
-                        "Show the credits as quiet type close under the last line, dim until the song is sung.",
-                    ),
-                    &mut s.lyrics_refined_credits,
-                );
-                changed |= toggle(
-                    ui,
-                    palette,
-                    &gettext(locale, "Credits follow the last singer"),
-                    &gettext(
-                        locale,
-                        "Place the credits on the side of the last duet line.",
-                    ),
-                    &mut s.lyrics_credits_follow_last_line,
-                );
-                changed |= toggle(
-                    ui,
-                    palette,
-                    &gettext(locale, "Load stats"),
-                    &gettext(
-                        locale,
-                        "Say under the credits how long the lyrics took to load, and when they came from the cache.",
-                    ),
-                    &mut s.lyrics_load_stats,
-                );
-            });
-        }
-        Category::Sources => {
-            subheading(ui, palette, &gettext(locale, "Sources"));
-            if !searching(ui) {
-                // The group's card starts here, so the note takes a row's padding.
-                Frame::new()
-                    .inner_margin(Margin::symmetric(18, 12))
-                    .show(ui, |ui| {
-                        ui.add(
-                            egui::Label::new(
-                                egui::RichText::new(gettext(
-                                    locale,
-                                    "Synced local lyrics take priority. Otherwise, the most precise timing wins. For equal timing, the higher source wins.",
-                                ))
-                                .font(theme::regular(12.5))
-                                .color(palette.secondary),
-                            )
-                            .wrap(),
-                        );
-                    });
-            }
-            changed |= sources_page(ui, palette, locale, s);
         }
         Category::Playback => {
             subheading(ui, palette, &gettext(locale, "Timing"));
@@ -1170,6 +1009,142 @@ fn page(app: &mut App, ui: &mut egui::Ui, palette: &theme::Palette, category: Ca
                 ),
                 &mut s.lyrics_seek_fade_compensation,
             );
+            subheading(ui, palette, &gettext(locale, "Scrolling"));
+            changed |= toggle(
+                ui,
+                palette,
+                &gettext(locale, "Smooth scrolling"),
+                &gettext(locale, "Glide between lines instead of springing to them."),
+                &mut s.lyrics_smooth_scroll,
+            );
+            changed |= toggle(
+                ui,
+                palette,
+                &gettext(locale, "Back to the current line button"),
+                &gettext(
+                    locale,
+                    "Show a button back to the sung line after you scroll away from it.",
+                ),
+                &mut s.lyrics_scroll_to_active,
+            );
+            let mut ms = s.lyrics_early_scroll_ms.min(800);
+            if slider(
+                ui,
+                palette,
+                &gettext(locale, "Early scroll"),
+                &gettext(locale, "Move to the next line before it starts sounding."),
+                &mut ms,
+                0..=800,
+                50.0,
+                " ms",
+            ) {
+                s.lyrics_early_scroll_ms = ms;
+                changed = true;
+            }
+            let mut follow = s.lyrics_static_scroll == StaticScroll::Basic;
+            if toggle(
+                ui,
+                palette,
+                &gettext(locale, "Auto-scroll unsynced lyrics"),
+                &gettext(
+                    locale,
+                    "Scroll lyrics without timing evenly through the song. They can drift from the singing.",
+                ),
+                &mut follow,
+            ) {
+                s.lyrics_static_scroll = if follow {
+                    StaticScroll::Basic
+                } else {
+                    StaticScroll::Off
+                };
+                changed = true;
+            }
+            changed |= toggle(
+                ui,
+                palette,
+                &gettext(locale, "Current line at the top"),
+                &gettext(
+                    locale,
+                    "Keep the line being sung near the top, so more of what's next fits.",
+                ),
+                &mut s.lyrics_line_at_top,
+            );
+        }
+        Category::Interface => {
+            subheading(ui, palette, &gettext(locale, "Song details"));
+            row(
+                ui,
+                palette,
+                &gettext(locale, "Release year"),
+                &gettext(
+                    locale,
+                    "Show the year the song came out beside its artists.",
+                ),
+                |ui| {
+                    let labels: Vec<String> = ReleaseYear::ALL
+                        .iter()
+                        .map(|choice| choice.label(locale).to_string())
+                        .collect();
+                    let chosen = ReleaseYear::ALL
+                        .iter()
+                        .position(|choice| *choice == s.lyrics_release_year)
+                        .unwrap_or(0);
+                    if let Some(i) = choice(ui, "lyrics-release-year", &labels, chosen) {
+                        s.lyrics_release_year = ReleaseYear::ALL[i];
+                        changed = true;
+                    }
+                },
+            );
+            subheading(ui, palette, &gettext(locale, "Now Playing panel"));
+            row(
+                ui,
+                palette,
+                &gettext(locale, "Album"),
+                &gettext(
+                    locale,
+                    "Show the song's album under its artists, as a link to the album.",
+                ),
+                |ui| {
+                    let labels: Vec<String> = NowPlayingAlbum::ALL
+                        .iter()
+                        .map(|choice| choice.label(locale).to_string())
+                        .collect();
+                    let chosen = NowPlayingAlbum::ALL
+                        .iter()
+                        .position(|choice| *choice == s.lyrics_now_playing_album)
+                        .unwrap_or(0);
+                    if let Some(i) = choice(ui, "lyrics-now-playing-album", &labels, chosen) {
+                        s.lyrics_now_playing_album = NowPlayingAlbum::ALL[i];
+                        changed = true;
+                    }
+                },
+            );
+            changed |= toggle(
+                ui,
+                palette,
+                &gettext(locale, "Lyrics card"),
+                &gettext(locale, "Show the lyrics card in the Now Playing panel."),
+                &mut s.now_playing_lyrics_card,
+            );
+            ui.add_enabled_ui(s.now_playing_lyrics_card, |ui| {
+                changed |= toggle(
+                    ui,
+                    palette,
+                    &gettext(locale, "Hide when there are no lyrics"),
+                    &gettext(locale, "Leave the card out for songs without lyrics."),
+                    &mut s.now_playing_hide_empty_card,
+                );
+            });
+            changed |= toggle(
+                ui,
+                palette,
+                &gettext(locale, "Swipe the cover to skip"),
+                &gettext(
+                    locale,
+                    "Experimental. Drag the cover sideways to skip to the next or previous song, in Now Playing and full screen.",
+                ),
+                &mut s.lyrics_cover_swipe,
+            );
             subheading(ui, palette, &gettext(locale, "Window"));
             changed |= toggle(
                 ui,
@@ -1249,6 +1224,95 @@ fn page(app: &mut App, ui: &mut egui::Ui, palette: &theme::Palette, category: Ca
                     app.actions.push(Action::Open(crate::model::Page::Settings));
                 }
             }
+        }
+        Category::Appearance => {
+            if theme::has_system_lyrics_face() {
+                subheading(ui, palette, &gettext(locale, "Text"));
+                changed |= toggle(
+                    ui,
+                    palette,
+                    &gettext(locale, "Use system font"),
+                    &gettext(
+                        locale,
+                        "Set the lyrics in San Francisco. Off uses Inter, like the rest of Spotifast.",
+                    ),
+                    &mut s.lyrics_system_font,
+                );
+            }
+            subheading(ui, palette, &gettext(locale, "Performance"));
+            changed |= toggle(
+                ui,
+                palette,
+                &gettext(locale, "Low performance"),
+                &gettext(
+                    locale,
+                    "No blur, glow or background motion, for slower machines.",
+                ),
+                &mut s.lyrics_low_performance,
+            );
+            changed |= toggle(
+                ui,
+                palette,
+                &gettext(locale, "Pause with the music"),
+                &gettext(
+                    locale,
+                    "The background and the Canvas hold their frame while the music is paused.",
+                ),
+                &mut s.lyrics_pause_with_music,
+            );
+            changed |= toggle(
+                ui,
+                palette,
+                &gettext(locale, "Limit frame rate"),
+                &gettext(
+                    locale,
+                    "Redraw the lyrics, background and scroll less often to save CPU, especially on high refresh rate displays.",
+                ),
+                &mut s.lyrics_fps_cap_enabled,
+            );
+            let mut fps = s
+                .lyrics_fps_cap
+                .clamp(super::frame::MIN_FPS_CAP, super::frame::MAX_FPS_CAP);
+            if ui
+                .add_enabled_ui(s.lyrics_fps_cap_enabled, |ui| {
+                    slider(
+                        ui,
+                        palette,
+                        &gettext(locale, "Frame rate"),
+                        &gettext(locale, "Frames per second while the limit is on."),
+                        &mut fps,
+                        super::frame::MIN_FPS_CAP..=super::frame::MAX_FPS_CAP,
+                        5.0,
+                        " FPS",
+                    )
+                })
+                .inner
+            {
+                s.lyrics_fps_cap = fps;
+                changed = true;
+            }
+        }
+        Category::Sources => {
+            subheading(ui, palette, &gettext(locale, "Sources"));
+            if !searching(ui) {
+                // The group's card starts here, so the note takes a row's padding.
+                Frame::new()
+                    .inner_margin(Margin::symmetric(18, 12))
+                    .show(ui, |ui| {
+                        ui.add(
+                            egui::Label::new(
+                                egui::RichText::new(gettext(
+                                    locale,
+                                    "Synced local lyrics take priority. Otherwise, the most precise timing wins. For equal timing, the higher source wins.",
+                                ))
+                                .font(theme::regular(12.5))
+                                .color(palette.secondary),
+                            )
+                            .wrap(),
+                        );
+                    });
+            }
+            changed |= sources_page(ui, palette, locale, s);
         }
         Category::Advanced => {
             subheading(ui, palette, &gettext(locale, "Lyrics cache"));
@@ -1384,17 +1448,9 @@ fn sources_page(
         // Scoped by source, so a control keeps focus as its card moves.
         ui.push_id(source.id(), |ui| {
             card(ui, palette, false, |ui| {
-                egui::Sides::new().shrink_left().spacing(20.0).show(
-                    ui,
-                    |ui| label(ui, palette, &title, &summary),
-                    |ui| {
-                        ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                            ui.spacing_mut().item_spacing.x = 6.0;
-                            changed |=
-                                source_controls(ui, palette, locale, s, source, &mut order, place);
-                        });
-                    },
-                );
+                text_and_control(ui, palette, &title, &summary, STACK_WIDTH, |ui| {
+                    changed |= source_controls(ui, palette, locale, s, source, &mut order, place);
+                });
                 changed |= source_sync_types(ui, palette, locale, s, source, &kinds);
             })
         });
@@ -1678,21 +1734,55 @@ fn row(
     detail: &str,
     control: impl FnOnce(&mut egui::Ui),
 ) {
+    row_beside(ui, palette, title, detail, STACK_WIDTH, control);
+}
+
+/// The width under which a row's control goes below its text: a drop-down
+/// beside it would leave the text a letter wide.
+const STACK_WIDTH: f32 = 380.0;
+
+/// [`row`], with `control` beside the text down to `least` points wide.
+fn row_beside(
+    ui: &mut egui::Ui,
+    palette: &theme::Palette,
+    title: &str,
+    detail: &str,
+    least: f32,
+    control: impl FnOnce(&mut egui::Ui),
+) {
     if !shown(ui, title, detail) {
         return;
     }
     card(ui, palette, false, |ui| {
+        text_and_control(ui, palette, title, detail, least, control);
+    });
+}
+
+fn text_and_control(
+    ui: &mut egui::Ui,
+    palette: &theme::Palette,
+    title: &str,
+    detail: &str,
+    least: f32,
+    control: impl FnOnce(&mut egui::Ui),
+) {
+    let control = |ui: &mut egui::Ui| {
+        ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+            ui.spacing_mut().item_spacing.x = 6.0;
+            control(ui);
+        });
+    };
+    if ui.available_width() < least {
+        label(ui, palette, title, detail);
+        ui.add_space(8.0);
+        ui.horizontal(control);
+    } else {
         egui::Sides::new().shrink_left().spacing(20.0).show(
             ui,
             |ui| label(ui, palette, title, detail),
-            |ui| {
-                ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                    ui.spacing_mut().item_spacing.x = 6.0;
-                    control(ui);
-                });
-            },
+            control,
         );
-    });
+    }
 }
 
 fn toggle(
@@ -1703,7 +1793,7 @@ fn toggle(
     on: &mut bool,
 ) -> bool {
     let mut changed = false;
-    row(ui, palette, title, detail, |ui| {
+    row_beside(ui, palette, title, detail, 0.0, |ui| {
         changed = widgets::switch(ui, palette, title, on).changed();
     });
     changed
