@@ -158,8 +158,8 @@ fn demo_art_png(seed: u32, size: u32) -> Vec<u8> {
             let dy = y as f32 - cy;
             let d2 = dx * dx + dy * dy;
             let glow = (1.0 - d2 / (radius * radius)).clamp(0.0, 1.0) * 0.35;
-            for channel in 0..3 {
-                rgb[channel] = (rgb[channel] as f32 + (255.0 - rgb[channel] as f32) * glow) as u8;
+            for channel in &mut rgb {
+                *channel = (f32::from(*channel) + (255.0 - f32::from(*channel)) * glow) as u8;
             }
             image.put_pixel(x, y, image::Rgba([rgb[0], rgb[1], rgb[2], 255]));
         }

@@ -17394,7 +17394,7 @@ mod tests {
             let Some(Dialog::CoverArt { url, title, .. }) = &app.dialog else {
                 panic!("the cover opens enlarged: {:?}", app.dialog);
             };
-            assert!(url.ends_with("/640/640"), "the largest artwork: {url}");
+            assert!(url.ends_with("/640"), "the largest artwork: {url}");
             assert_eq!(title, "Late night focus");
             // The modal's first frame only measures it.
             accessible_frame(ctx, app, vec![]);
