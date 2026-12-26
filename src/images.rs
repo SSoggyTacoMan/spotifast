@@ -97,13 +97,89 @@ pub fn forget_decoded(ctx: &egui::Context, url: &str) {
     }
 }
 
-/// What this loader answers for: artwork fetched over the network, and the
-/// cover embedded in a local file. egui offers it every URI, and any other
-/// belongs to another loader.
+/// Scheme for the synthetic cover art that demo mode shows.
+///
+/// Demo art is generated in memory, so demos, screenshots and tests never
+/// reach a remote placeholder service. Not even `cargo test`, which creates a
+/// fresh demo app in many tests: every launch used to pull these images over
+/// the network, which multiplied into millions of requests.
+pub const DEMO_ART_SCHEME: &str = "spotifast-demo-art:";
+
+/// The URI of a synthetic demo cover `size` pixels square, derived from `seed`.
+pub fn demo_art_url(seed: u32, size: u32) -> String {
+    format!("{DEMO_ART_SCHEME}{seed}/{size}")
+}
+
+fn parse_demo_art(uri: &str) -> Option<(u32, u32)> {
+    let rest = uri.strip_prefix(DEMO_ART_SCHEME)?;
+    let (seed, size) = rest.split_once('/')?;
+    let seed = seed.parse().ok()?;
+    let size = size.parse().ok()?;
+    (1..=4096).contains(&size).then_some((seed, size))
+}
+
+/// A deterministic, colourful gradient cover for `seed`. `seed` picks both
+/// colours and where the highlight sits, so every album and every size differs
+/// while the same URI always produces the same picture and accent colour.
+fn demo_art_png(seed: u32, size: u32) -> Vec<u8> {
+    let mut state = seed.wrapping_mul(0x9E37_79B9).wrapping_add(0x85EB_CA6B);
+    let mut next = move || {
+        state ^= state << 13;
+        state ^= state >> 17;
+        state ^= state << 5;
+        state
+    };
+    let color = |value: u32| {
+        [
+            (value & 0xff) as f32,
+            ((value >> 8) & 0xff) as f32,
+            ((value >> 16) & 0xff) as f32,
+        ]
+    };
+    let mut a = color(next());
+    let mut b = color(next());
+    // Keep the two ends in a pleasing, saturated range instead of mud.
+    for channel in a.iter_mut().chain(b.iter_mut()) {
+        *channel = 40.0 + (*channel / 255.0) * 190.0;
+    }
+    let cx = (next() % (size * 2)) as f32 / 2.0;
+    let cy = (next() % (size * 2)) as f32 / 2.0;
+    let radius = size as f32 * (0.22 + (next() % 30) as f32 / 100.0);
+    let mut image = image::RgbaImage::new(size, size);
+    let span = ((size.saturating_sub(1)).max(1) * 2) as f32;
+    for y in 0..size {
+        for x in 0..size {
+            let t = (x + y) as f32 / span;
+            let mut rgb = [0u8; 3];
+            for (channel, out) in rgb.iter_mut().enumerate() {
+                *out = (a[channel] + (b[channel] - a[channel]) * t).clamp(0.0, 255.0) as u8;
+            }
+            let dx = x as f32 - cx;
+            let dy = y as f32 - cy;
+            let d2 = dx * dx + dy * dy;
+            let glow = (1.0 - d2 / (radius * radius)).clamp(0.0, 1.0) * 0.35;
+            for channel in 0..3 {
+                rgb[channel] = (rgb[channel] as f32 + (255.0 - rgb[channel] as f32) * glow) as u8;
+            }
+            image.put_pixel(x, y, image::Rgba([rgb[0], rgb[1], rgb[2], 255]));
+        }
+    }
+    let mut bytes = Vec::new();
+    let _ = image.write_to(
+        &mut std::io::Cursor::new(&mut bytes),
+        image::ImageFormat::Png,
+    );
+    bytes
+}
+
+/// What this loader answers for: artwork fetched over the network, the cover
+/// embedded in a local file, and the synthetic covers of demo mode. egui
+/// offers it every URI, and any other belongs to another loader.
 fn is_art(uri: &str) -> bool {
     uri.starts_with("https://")
         || uri.starts_with("http://")
         || uri.starts_with(crate::local_tags::ART_SCHEME)
+        || uri.starts_with(DEMO_ART_SCHEME)
 }
 
 enum Entry {
@@ -644,8 +720,18 @@ impl Inner {
         .await
         .ok()
         .flatten();
-        let bytes: Arc<[u8]> = match cached {
-            Some(bytes) if !bytes.is_empty() => Arc::from(bytes),
+        let bytes: Arc<[u8]> = match (cached, parse_demo_art(url)) {
+            (Some(bytes), _) if !bytes.is_empty() => Arc::from(bytes),
+            (_, Some((seed, size))) => {
+                let discarded = self.discarded(url);
+                let bytes: Arc<[u8]> = Arc::from(demo_art_png(seed, size));
+                let inner = Arc::clone(self);
+                let url = url.to_string();
+                let payload = Arc::clone(&bytes);
+                self.runtime
+                    .spawn_blocking(move || inner.write_cache(&url, &payload, discarded));
+                bytes
+            }
             _ => {
                 // Read before asking: a discard while the request is out may
                 // be of the same bad bytes this response brings.
@@ -1570,6 +1656,19 @@ impl ImageLoader for CoverScaler {
 mod tests {
     use super::*;
     use std::time::Duration;
+
+    #[test]
+    fn demo_art_is_local_deterministic_and_decodable() {
+        let url = demo_art_url(42, 64);
+        assert!(is_art(&url));
+        assert_eq!(parse_demo_art(&url), Some((42, 64)));
+        assert_eq!(parse_demo_art("https://example.invalid/cover"), None);
+        let first = demo_art_png(42, 64);
+        assert_eq!(first, demo_art_png(42, 64), "the same cover stays the same");
+        assert_ne!(first, demo_art_png(43, 64), "different seeds differ");
+        let decoded = decode(&first).expect("the generated cover decodes");
+        assert_eq!((decoded.width(), decoded.height()), (64, 64));
+    }
 
     async fn serve_artwork(status: &str, bytes: Vec<u8>) -> (String, tokio::task::JoinHandle<()>) {
         serve_artwork_sized(status, bytes, true).await
