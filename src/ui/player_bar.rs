@@ -326,7 +326,13 @@ fn now_playing_block(
     // yet: nothing to save.
     let saveable = !now.is_episode && now.uri != crate::dj::DJ_CONTEXT_URI;
     let dj_status = dj_status(app, now);
-    let heart_width = if saveable { 42.0 } else { 0.0 };
+    let suggested = saveable && app.smart_suggestion(&now.uri);
+    let heart_width = match (saveable, suggested) {
+        (false, _) => 0.0,
+        (true, false) => 42.0,
+        (true, true) => 42.0 + 30.0,
+    };
+    let badge_width = if suggested { 14.0 + 6.0 } else { 0.0 };
     let text_left = cover_rect.right() + 12.0;
     let text_width = (region.right() - text_left - heart_width).max(40.0);
     let displayed_text_width: f32 = {
@@ -340,7 +346,11 @@ fn now_playing_block(
         let subtitle = ui
             .painter()
             .layout_no_wrap(line, theme::regular(12.0), palette.secondary);
-        title.size().x.max(subtitle.size().x).min(text_width)
+        title
+            .size()
+            .x
+            .max(subtitle.size().x + badge_width)
+            .min(text_width)
     };
     // The sung line takes a row under the song, which moves up to stay
     // centred with it.
@@ -386,6 +396,11 @@ fn now_playing_block(
     }
     let mut responses = vec![cover_response, title_response];
     text_ui.horizontal_top(|ui| {
+        if suggested {
+            ui.spacing_mut().item_spacing.x = 0.0;
+            super::widgets::suggestion_badge(ui, &palette, app.locale, 14.0);
+            ui.add_space(6.0);
+        }
         if now.artists.is_empty() {
             let response = theme::link(ui, &now.subtitle, theme::regular(12.0), palette.secondary)
                 .interact(drag_sense);
@@ -461,6 +476,14 @@ fn now_playing_block(
 
     if !saveable {
         text_left + displayed_text_width
+    } else if suggested {
+        // The X, then the plus, as Spotify has them.
+        let first = (text_left + displayed_text_width + 21.0).min(region.right() - 51.0);
+        let cells = [0.0, 30.0]
+            .map(|right| Rect::from_center_size(pos2(first + right, cy), Vec2::splat(30.0)));
+        let id = egui::Id::unique("bar-suggestion");
+        super::widgets::suggestion_buttons(ui, app, &palette, &now.uri, id, cells, 17.0);
+        cells[1].right()
     } else {
         // Sit the button just past the actual text, not at the region's far
         // edge, so it stays visually attached to the title.
@@ -474,6 +497,7 @@ fn now_playing_block(
         save_button(
             app,
             &mut heart_ui,
+            &palette,
             &now.uri,
             song.as_ref(),
             LIKED_POPUP_ID,
@@ -630,10 +654,12 @@ fn saved_mark(ui: &egui::Ui, response: &egui::Response, size: f32) {
 /// a song in Liked Songs or in one of the account's playlists shows a green
 /// check that opens a checklist of Liked Songs and the playlists it can go
 /// in. Only playlists whose rows were read or asked about count; `popup`
-/// names the checklist, one per place.
+/// names the checklist, one per place, and `on` has the colours of the
+/// surface the button sits on.
 pub(crate) fn save_button(
     app: &mut App,
     ui: &mut egui::Ui,
+    on: &theme::Palette,
     uri: &str,
     song: Option<&crate::api::models::PlayableItem>,
     popup: &str,
@@ -652,8 +678,8 @@ pub(crate) fn save_button(
     } else {
         (
             Icon::CirclePlus,
-            palette.secondary,
-            palette.text,
+            on.secondary,
+            on.text,
             gettext(app.locale, "Save to Liked Songs"),
         )
     };
@@ -783,14 +809,21 @@ pub(super) fn shuffle_label(app: &App, smart: bool) -> std::borrow::Cow<'static,
     }
 }
 
-/// The sparkle that tells Smart Shuffle from shuffle, at the upper left of a
-/// shuffle icon `size` across, where its arrows leave room.
-pub(super) fn smart_mark(ui: &egui::Ui, centre: egui::Pos2, size: f32, color: Color32) {
-    let side = size * 0.6;
-    let at = centre + vec2(-size * 0.5, -size * 0.5);
-    Icon::Sparkles
-        .image(color, side)
-        .paint_at(ui, Rect::from_center_size(at, Vec2::splat(side)));
+/// Shuffle's glyph at `size`, and the size to draw it at. Smart Shuffle's is
+/// one drawing with a star for the first strand, larger so its arrows keep
+/// their weight.
+pub(super) fn shuffle_glyph(smart: bool, size: f32) -> (Icon, f32) {
+    if smart {
+        (Icon::ShuffleSmart, (size * 1.2).round())
+    } else {
+        (Icon::Shuffle, size)
+    }
+}
+
+/// The dot under a shuffle or repeat that is on, as Spotify's bar has it.
+fn on_dot(ui: &egui::Ui, cell: Rect, color: Color32) {
+    ui.painter()
+        .circle_filled(cell.center() + vec2(0.0, 15.0), 2.0, color);
 }
 
 fn transport(app: &mut App, ui: &mut egui::Ui, now: Option<&NowPlaying>, region: Rect) {
@@ -844,6 +877,7 @@ fn transport(app: &mut App, ui: &mut egui::Ui, now: Option<&NowPlaying>, region:
         let shuffle_color = if shuffle { palette.accent } else { dim };
         let smart = shuffle && app.smart_shuffle();
         let shuffle_label = shuffle_label(app, smart);
+        let (icon, size) = shuffle_glyph(smart, 17.0);
         let shuffle_button = animated(
             ui,
             egui::Id::unique("bar-shuffle"),
@@ -854,8 +888,8 @@ fn transport(app: &mut App, ui: &mut egui::Ui, now: Option<&NowPlaying>, region:
                     ui,
                     id,
                     shuffle_cell,
-                    Icon::Shuffle,
-                    17.0,
+                    icon,
+                    size,
                     shuffle_color,
                     if shuffle {
                         palette.accent_hover
@@ -865,8 +899,8 @@ fn transport(app: &mut App, ui: &mut egui::Ui, now: Option<&NowPlaying>, region:
                     hidden,
                     &shuffle_label,
                 );
-                if smart && !hidden {
-                    smart_mark(ui, shuffle_cell.center(), 17.0, shuffle_color);
+                if shuffle && !hidden {
+                    on_dot(ui, shuffle_cell, shuffle_color);
                 }
                 button
             },
@@ -1005,6 +1039,9 @@ fn transport(app: &mut App, ui: &mut egui::Ui, now: Option<&NowPlaying>, region:
         reduced,
         Glyph::Plain,
         |ui| {
+            if repeat != RepeatMode::Off && !hidden {
+                on_dot(ui, cell, repeat_color);
+            }
             theme::icon_button_in_cell(
                 ui,
                 id,

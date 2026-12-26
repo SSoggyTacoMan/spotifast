@@ -1916,6 +1916,7 @@ fn next_up_card(
                         .layout(Layout::top_down(Align::Min)),
                 );
                 words.spacing_mut().item_spacing.y = 1.0;
+                words.spacing_mut().interact_size.y = 0.0;
                 widgets::marquee_line(
                     &mut words,
                     item.name(),
@@ -1923,13 +1924,19 @@ fn next_up_card(
                     palette.text,
                     reduced,
                 );
-                widgets::marquee_line(
-                    &mut words,
-                    &item.subtitle(),
-                    theme::regular(12.0),
-                    palette.secondary,
-                    reduced,
-                );
+                words.horizontal(|ui| {
+                    ui.spacing_mut().item_spacing.x = 6.0;
+                    if app.smart_suggestion(item.uri()) {
+                        widgets::suggestion_badge(ui, palette, locale, 14.0);
+                    }
+                    widgets::marquee_line(
+                        ui,
+                        &item.subtitle(),
+                        theme::regular(12.0),
+                        palette.secondary,
+                        reduced,
+                    );
+                });
                 ui.painter().text(
                     pos2(rect.right(), rect.center().y),
                     egui::Align2::RIGHT_CENTER,
@@ -2153,12 +2160,14 @@ fn song_row(
 ) {
     let song = app.now_playing_item();
     let reduced = app.motion.reduced();
+    let suggested = !now.is_episode && app.smart_suggestion(&now.uri);
     let style = SongStyle {
         title: theme::bold(20.0),
         title_color: palette.text,
         by: theme::regular(14.0),
         by_color: palette.secondary,
         reduced,
+        suggested: suggested.then_some((*palette, app.locale)),
     };
     let artists_line = byline(app, now);
     let (picked, ()) = egui::Sides::new().shrink_left().spacing(8.0).show(
@@ -2184,11 +2193,19 @@ fn song_row(
             if now.is_episode {
                 return;
             }
+            if suggested {
+                let (rect, _) = ui.allocate_exact_size(vec2(68.0, 34.0), Sense::hover());
+                let (dismiss, keep) = rect.split_left_right_at_fraction(0.5);
+                let id = egui::Id::unique("now-playing-suggestion");
+                widgets::suggestion_buttons(ui, app, palette, &now.uri, id, [dismiss, keep], 22.0);
+                return;
+            }
             // Spotify's plus: likes the song, then opens the playlists it
             // can go in.
             super::player_bar::save_button(
                 app,
                 ui,
+                palette,
                 &now.uri,
                 song.as_ref(),
                 "now-playing-liked-playlists",
@@ -3280,6 +3297,7 @@ fn up_next_page(app: &mut App, ui: &mut egui::Ui, page: Rect) {
                             .layout(Layout::top_down(Align::Min)),
                     );
                     words.spacing_mut().item_spacing.y = 2.0;
+                    words.spacing_mut().interact_size.y = 0.0;
                     widgets::marquee_line(
                         &mut words,
                         item.name(),
@@ -3287,13 +3305,19 @@ fn up_next_page(app: &mut App, ui: &mut egui::Ui, page: Rect) {
                         Color32::WHITE,
                         reduced,
                     );
-                    widgets::marquee_line(
-                        &mut words,
-                        &item.subtitle(),
-                        theme::regular(15.0),
-                        Color32::from_white_alpha(170),
-                        reduced,
-                    );
+                    words.horizontal(|ui| {
+                        ui.spacing_mut().item_spacing.x = 7.0;
+                        if app.smart_suggestion(item.uri()) {
+                            widgets::suggestion_badge(ui, &palette, locale, 16.0);
+                        }
+                        widgets::marquee_line(
+                            ui,
+                            &item.subtitle(),
+                            theme::regular(15.0),
+                            Color32::from_white_alpha(170),
+                            reduced,
+                        );
+                    });
                     ui.painter().text(
                         pos2(rect.right(), rect.center().y),
                         egui::Align2::RIGHT_CENTER,
@@ -3471,12 +3495,38 @@ fn dock(
         Color32::WHITE,
         reduced,
     );
-    widgets::fading_line(
-        &mut text,
-        &byline(app, now),
-        theme::medium(17.0),
-        Color32::from_white_alpha(175),
-    );
+    let by = |ui: &mut egui::Ui| {
+        widgets::fading_line(
+            ui,
+            &byline(app, now),
+            theme::medium(17.0),
+            Color32::from_white_alpha(175),
+        );
+    };
+    if !now.is_episode && app.playing_suggestion(&now.uri) {
+        // The badge comes before the artists on either side of the screen.
+        text.spacing_mut().interact_size.y = 0.0;
+        text.spacing_mut().item_spacing.x = 7.0;
+        let badge = |ui: &mut egui::Ui| {
+            widgets::suggestion_badge(ui, &theme::Palette::dark(), app.locale, 17.0);
+        };
+        if right {
+            let line = vec2(text.available_width(), 21.0);
+            text.allocate_ui_with_layout(line, Layout::right_to_left(Align::Center), |ui| {
+                // The badge's room, kept from a line too long for it.
+                let words = vec2((ui.available_width() - 24.0).max(0.0), 21.0);
+                ui.allocate_ui(words, by);
+                badge(ui);
+            });
+        } else {
+            text.horizontal(|ui| {
+                badge(ui);
+                by(ui);
+            });
+        }
+    } else {
+        by(&mut text);
+    }
     let controls = Rect::from_min_max(pos2(rect.left(), rect.top() + DOCK_HEAD), rect.max);
     if timeline {
         let bar = Rect::from_min_size(
@@ -3816,12 +3866,8 @@ fn dock_buttons(app: &mut App, ui: &mut egui::Ui, rect: Rect) {
             transport::Glyph::Plain,
             |ui| {
                 let label = super::player_bar::shuffle_label(app, smart);
-                let button =
-                    theme::icon_button(ui, Icon::Shuffle, small, lit(shuffle), white, &label);
-                if smart {
-                    super::player_bar::smart_mark(ui, button.rect.center(), small, lit(true));
-                }
-                button
+                let (icon, size) = super::player_bar::shuffle_glyph(smart, small);
+                theme::icon_button(ui, icon, size, lit(shuffle), white, &label)
             },
         )
         .clicked()
@@ -4114,6 +4160,11 @@ fn cover_controls(app: &mut App, ui: &mut egui::Ui, art: Rect, timeline: bool) {
         };
         let centre = pos2(left + slot * (index as f32 + 0.5), row_y);
         let glyph = size * scale;
+        let (icon, glyph) = if matches!(action, Action::CycleShuffle) {
+            super::player_bar::shuffle_glyph(smart, glyph)
+        } else {
+            (icon, glyph)
+        };
         let mut cell = over.new_child(
             UiBuilder::new()
                 .max_rect(Rect::from_center_size(
@@ -4128,13 +4179,7 @@ fn cover_controls(app: &mut App, ui: &mut egui::Ui, art: Rect, timeline: bool) {
                 egui::Id::unique(("cover-transport", index)),
                 reduced,
                 motion,
-                |ui| {
-                    let button = theme::icon_button(ui, icon, glyph, colour, white, &tip);
-                    if smart && matches!(action, Action::CycleShuffle) {
-                        super::player_bar::smart_mark(ui, button.rect.center(), glyph, colour);
-                    }
-                    button
-                },
+                |ui| theme::icon_button(ui, icon, glyph, colour, white, &tip),
             )
             .clicked()
         {
@@ -4488,6 +4533,8 @@ fn song_text(
         by: theme::regular(artists),
         by_color: Color32::from_white_alpha(179),
         reduced,
+        suggested: (!now.is_episode && app.smart_suggestion(&now.uri))
+            .then(|| (theme::Palette::dark(), app.locale)),
     };
     let key = text.scope_id().with("song-text-swap");
     let artists_line = byline(app, now);
@@ -4515,6 +4562,8 @@ struct SongStyle {
     by: egui::FontId,
     by_color: Color32,
     reduced: bool,
+    /// Smart Shuffle suggested the song: its badge goes before the artists.
+    suggested: Option<(theme::Palette, crate::i18n::Locale)>,
 }
 
 /// The page a click on the song's title opens: its album, or an episode's
@@ -4569,6 +4618,29 @@ fn song_lines(
     {
         picked = Some(Action::Open(page));
     }
+    let Some((palette, locale)) = style.suggested.as_ref().filter(|_| live) else {
+        return artists_line(ui, now, by, live, style).or(picked);
+    };
+    let side = (style.by.size * 1.1).round();
+    ui.spacing_mut().interact_size.y = 0.0;
+    ui.horizontal(|ui| {
+        ui.spacing_mut().item_spacing.x = side * 0.45;
+        widgets::suggestion_badge(ui, palette, *locale, side);
+        artists_line(ui, now, by, live, style)
+    })
+    .inner
+    .or(picked)
+}
+
+/// The song's artists, for [`song_lines`].
+fn artists_line(
+    ui: &mut egui::Ui,
+    now: &crate::app::NowPlaying,
+    by: &str,
+    live: bool,
+    style: &SongStyle,
+) -> Option<Action> {
+    let mut picked = None;
     let size = crate::bidi::layout_line(ui.painter(), by, style.by.clone(), style.by_color).size();
     let width = size.x;
     // With the release year beside them, the line is no longer just the

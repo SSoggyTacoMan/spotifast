@@ -182,7 +182,7 @@ counts once, and the notification reports only the rows actually added.
     on the player bar's Queue button.
 
     Smart Shuffle queues its suggestions here too, one at a time and only
-    while you have queued nothing yourself. They carry a sparkle, can be
+    while you have queued nothing yourself. They carry a green badge, can be
     removed like your own songs, and are not saved when the app closes.
 
 12. **A song you queued can be removed on its own, only on this

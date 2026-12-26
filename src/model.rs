@@ -1227,6 +1227,11 @@ pub enum Action {
     ToggleShuffle,
     /// Off, shuffle, Smart Shuffle: the shuffle buttons that show which.
     CycleShuffle,
+    /// Puts Smart Shuffle's suggestion in the playlist it is playing in, or
+    /// in Liked Songs where that playlist takes no songs.
+    KeepSuggestion(String),
+    /// Takes Smart Shuffle's suggestion out, skipping it if it plays.
+    DismissSuggestion(String),
     CycleRepeat,
     SetShuffle(bool),
     SetRepeat(crate::player::RepeatMode),

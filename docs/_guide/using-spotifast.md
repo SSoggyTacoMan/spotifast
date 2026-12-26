@@ -177,8 +177,13 @@ starting the playlist. Select Shuffle first, then press **Play**.
 The Shuffle button in the player bar and in the lyrics views has a third
 step: off, Shuffle, **Smart Shuffle**. Smart Shuffle keeps shuffling the
 playlist, album, artist or Liked Songs you are playing, and adds one suggestion
-after every second song. A sparkle on the button shows it is on, and a sparkle
-beside a song in the queue marks a suggestion before and while it plays.
+after every second song. The button's arrows gain a star while it is on.
+
+A green badge before the artist marks a suggestion, in the queue and while it
+plays. Beside it, **X** removes the suggestion, skipping it if it is playing,
+and it is not suggested again until you restart Spotifast. **+** adds it to the
+playlist you are playing, or to Liked Songs when that playlist is not yours to
+change.
 
 This is Spotifast's own version. Spotify's Smart Shuffle is made for Spotify's
 own apps and is not available to others, so the picks here are different ones.

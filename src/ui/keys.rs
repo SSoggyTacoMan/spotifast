@@ -148,7 +148,7 @@ pub fn handle(app: &mut App, ctx: &egui::Context) {
                 key(Modifiers::NONE, Key::Q, Action::ToggleQueuePanel);
             }
             key(Modifiers::NONE, Key::L, Action::ToggleLyricsPanel);
-            if app.settings.lyrics_timing_keys && app.lyrics_on_screen() {
+            if app.settings.lyrics_timing_keys && app.lyrics_visible() {
                 // Named by what Shift types, or by the key where it types
                 // nothing of its own.
                 let step = super::lyrics::TIMING_STEP_MS;

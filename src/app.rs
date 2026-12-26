@@ -3548,8 +3548,8 @@ impl App {
         let after = message(self);
         match self
             .toasts
-            .last_mut()
-            .filter(|toast| toast.message == before)
+            .iter_mut()
+            .rfind(|toast| toast.message == before)
         {
             Some(toast) => {
                 toast.message = after;
@@ -14722,11 +14722,20 @@ impl App {
 
     /// Whether any view on screen shows the words: the Lyrics view, the Now
     /// Playing panel's card, or full screen.
-    pub fn lyrics_on_screen(&self) -> bool {
+    fn lyrics_on_screen(&self) -> bool {
         self.show_lyrics_panel
             || self.show_now_playing_panel
             || self.lyrics_fullscreen.is_some()
             || self.settings.lyrics_line_in_player_bar
+    }
+
+    /// Whether the words themselves show, for keys that adjust them: the
+    /// Now Playing panel can go without its lyrics card.
+    pub fn lyrics_visible(&self) -> bool {
+        self.show_lyrics_panel
+            || self.lyrics_fullscreen.is_some()
+            || self.settings.lyrics_line_in_player_bar
+            || (self.show_now_playing_panel && self.settings.now_playing_lyrics_card)
     }
 
     /// The Queue or Friend activity takes the right side: remember how Now
@@ -14889,6 +14898,7 @@ impl App {
                     | Action::ToggleMute
                     | Action::ToggleShuffle
                     | Action::CycleShuffle
+                    | Action::DismissSuggestion(_)
                     | Action::CycleRepeat
                     | Action::SetShuffle(_)
                     | Action::SetRepeat(_)
@@ -15249,6 +15259,8 @@ impl App {
                 self.set_shuffle(!shuffle);
             }
             Action::CycleShuffle => self.cycle_shuffle(),
+            Action::KeepSuggestion(uri) => self.keep_suggestion(&uri),
+            Action::DismissSuggestion(uri) => self.dismiss_suggestion(&uri),
             Action::SetShuffle(shuffle) => self.set_shuffle(shuffle),
             Action::CycleRepeat => {
                 let mode = self.now_playing().map(|now| now.repeat).unwrap_or_default();
@@ -16760,7 +16772,9 @@ impl App {
             kind: ToastKind::Info,
             created: Instant::now(),
         });
-        self.toasts.truncate(4);
+        // The newest is news: older ones make way for it.
+        let extra = self.toasts.len().saturating_sub(4);
+        self.toasts.drain(..extra);
     }
 
     pub fn toast_error(&mut self, message: impl Into<String>) {
@@ -42210,6 +42224,31 @@ mod tests {
         app.nudge_lyrics(-200);
         assert_eq!(app.lyrics_track_offset_ms(&now), 0);
         assert_eq!(app.toasts.len(), 1);
+        // Other news in between does not leave the old value standing, nor
+        // does a full stack hide the new one.
+        app.toast("Something else");
+        app.nudge_lyrics(100);
+        assert_eq!(app.toasts.len(), 2);
+        assert!(app.toasts[0].message.ends_with("+0.1 s"));
+        app.toasts.clear();
+        for other in ["a", "b", "c", "d"] {
+            app.toast(other);
+        }
+        app.nudge_lyrics(100);
+        assert_eq!(app.toasts.len(), 4);
+        assert!(app.toasts[3].message.ends_with("+0.2 s"));
+    }
+
+    #[test]
+    fn the_timing_keys_need_words_on_screen() {
+        let mut app = headless_app();
+        app.show_lyrics_panel = false;
+        app.show_now_playing_panel = true;
+        assert!(app.lyrics_visible());
+        app.settings.now_playing_lyrics_card = false;
+        assert!(!app.lyrics_visible());
+        app.settings.lyrics_line_in_player_bar = true;
+        assert!(app.lyrics_visible());
     }
 
     /// A relinked answer is cached under the id it names too, so the copy

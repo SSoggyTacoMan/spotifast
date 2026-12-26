@@ -1639,9 +1639,10 @@ pub fn apply_flags(app: &mut App, page: Option<&str>, show: Option<&str>) {
             }
             // Smart Shuffle on, with a suggestion waiting; give it after
             // `queue` to see the suggestion in its row.
-            "smart-shuffle" => {
+            // `smart-shuffle-playing` plays a suggestion too.
+            "smart-shuffle" | "smart-shuffle-playing" => {
                 play_here(app);
-                app.demo_smart_shuffle();
+                app.demo_smart_shuffle(surface == "smart-shuffle-playing");
             }
             "friends" => {
                 app.show_friends_panel = true;
@@ -3576,6 +3577,37 @@ mod tests {
         let tree = accessible_frame(&ctx, &mut app, vec![]);
         accessible_node(&tree, "Shuffle", Role::CheckBox);
         assert!(accessible_bounds(&tree, "Suggested by Smart Shuffle", Role::Image).is_empty());
+        app.backend.shutdown();
+    }
+
+    /// A suggestion can be answered in the queue and while it plays: the X
+    /// takes it out, and the plus adds it to the playlist it came for.
+    #[cfg(feature = "demo")]
+    #[test]
+    fn a_suggestion_can_be_added_or_removed_where_it_shows() {
+        use egui::accesskit::Role;
+        let (ctx, mut app) = accessible_app("smart-shuffle-answers");
+        app.backend.set_offline(true);
+        apply_flags(&mut app, None, Some("queue,smart-shuffle-playing"));
+        app.show_now_playing_panel = false;
+        let playing = app.now_playing().unwrap().uri;
+        let waiting = app.queue.get().unwrap().queue[0].uri().to_owned();
+        accessible_frame(&ctx, &mut app, vec![]);
+        let tree = accessible_frame(&ctx, &mut app, vec![]);
+        // The queue's two rows and the player bar.
+        let count = |name| accessible_bounds(&tree, name, Role::Image).len();
+        assert_eq!(count("Suggested by Smart Shuffle"), 3);
+        let (_, playlist) = app.suggestion_playlist().expect("a playlist of one's own");
+        let add = format!("Add to {playlist}");
+        assert_eq!(accessible_bounds(&tree, &add, Role::Button).len(), 3);
+        let remove = "Remove this suggestion";
+        assert_eq!(accessible_bounds(&tree, remove, Role::Button).len(), 3);
+
+        app.apply(Action::KeepSuggestion(playing.clone()), &ctx);
+        app.apply(Action::DismissSuggestion(waiting.clone()), &ctx);
+        assert!(!app.smart_suggestion(&playing) && !app.smart_suggestion(&waiting));
+        let tree = accessible_frame(&ctx, &mut app, vec![]);
+        assert!(accessible_bounds(&tree, remove, Role::Button).is_empty());
         app.backend.shutdown();
     }
 

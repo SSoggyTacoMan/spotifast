@@ -2340,9 +2340,23 @@ fn track_row_contents(
     let right_fixed = cols.heart + cols.duration + cols.more + 8.0;
     let text_right =
         rect.right() - right_fixed - cols.plays - cols.added - cols.added_by - cols.album;
+    // A suggestion's X and plus take the Like button's place, or the
+    // length's in a compact row, and what more they need from the title.
+    let suggested = suggested(app, &row);
+    let answers = suggested.then(|| {
+        let length = if row.compact { 0.0 } else { cols.duration };
+        let right = rect.right() - 8.0 - cols.more - length;
+        [2.0, 1.0].map(|place| {
+            Rect::from_min_size(
+                pos2(right - place * ANSWER_WIDTH, rect.top()),
+                vec2(ANSWER_WIDTH, row_height),
+            )
+        })
+    });
+    let title_right = answers.map_or(text_right, |[first, _]| first.left().min(text_right));
     let title_rect = Rect::from_min_max(
         pos2(x, rect.top()),
-        pos2((text_right - 12.0).max(x), rect.bottom()),
+        pos2((title_right - 12.0).max(x), rect.bottom()),
     );
     let id = ids.next();
     title_cell(ui, id, app, &row, &look, title_rect, cols.added == 0.0);
@@ -2352,7 +2366,13 @@ fn track_row_contents(
     if cols.album > 0.0 {
         let cell = Rect::from_min_max(
             pos2(x, rect.top()),
-            pos2(x + cols.album - 12.0, rect.bottom()),
+            pos2(
+                answers
+                    .map_or(f32::INFINITY, |[first, _]| first.left())
+                    .min(x + cols.album)
+                    - 12.0,
+                rect.bottom(),
+            ),
         );
         let id = ids.next();
         album_cell(ui, id, app, &row, &look, cell);
@@ -2385,14 +2405,22 @@ fn track_row_contents(
         let cell = Rect::from_min_size(pos2(x, rect.top()), vec2(cols.heart, row_height));
         if row.item.is_track() {
             let id = ids.button_in_child();
-            heart_cell(ui, app, &row, &look, cell, id);
+            if !suggested {
+                heart_cell(ui, app, &row, &look, cell, id);
+            }
         }
         x += cols.heart;
     }
 
     // Duration.
     let duration_rect = Rect::from_min_size(pos2(x, rect.top()), vec2(cols.duration, row_height));
-    duration_cell(ui, &palette, &row, duration_rect);
+    if !(suggested && row.compact) {
+        duration_cell(ui, &palette, &row, duration_rect);
+    }
+    if let Some(cells) = answers {
+        let id = ids.scope.with("suggestion");
+        suggestion_buttons(ui, app, &palette, row.item.uri(), id, cells, 16.0);
+    }
     x += cols.duration;
 
     // More.
@@ -2728,14 +2756,10 @@ pub(crate) fn title_cell(
         .filter(|a| added && !a.starts_with("1970-01-01"));
     let clip = ui.clip_rect();
     ui.set_clip_rect(title_rect.intersect(clip));
-    let suggested =
-        matches!(row.context, RowContext::Queue) && app.smart_suggestion(row.item.uri());
+    let suggested = suggested(app, row);
     if row.thin {
         let mut line = Line::new(ui, id, title_rect, 6.0);
         line.text(row.item.name(), theme::medium(14.0), title_color);
-        if suggested {
-            suggestion_mark(&mut line, app, &palette);
-        }
         match row.item {
             PlayableItem::Track(track) => {
                 if track.explicit {
@@ -2746,6 +2770,9 @@ pub(crate) fn title_cell(
                     theme::regular(12.0),
                     palette.secondary.gamma_multiply(0.6),
                 );
+                if suggested {
+                    suggestion_mark(&mut line, app, &palette);
+                }
                 artist_links(
                     &mut line,
                     app,
@@ -2804,9 +2831,6 @@ pub(crate) fn title_cell(
         let mut line = Line::new(ui, id.with(0), line_rect(top), 6.0);
         line.set_max_width(width);
         line.text(row.item.name(), theme::medium(14.5), title_color);
-        if suggested {
-            suggestion_mark(&mut line, app, &palette);
-        }
         let top = line.bottom() + 1.0;
         let mut line = Line::new(ui, id.with(1), line_rect(top), 6.0);
         line.set_max_width(width);
@@ -2814,6 +2838,9 @@ pub(crate) fn title_cell(
             PlayableItem::Track(track) => {
                 if track.explicit {
                     explicit_badge(&mut line, &palette);
+                }
+                if suggested {
+                    suggestion_mark(&mut line, app, &palette);
                 }
                 artist_links(
                     &mut line,
@@ -3333,15 +3360,91 @@ pub fn drag_ghost(ctx: &egui::Context, palette: &Palette, locale: Locale) {
         });
 }
 
-/// Marks a queued song Smart Shuffle added, which the listener did not pick.
+/// The width of the cell for a suggestion's X, and for its plus.
+const ANSWER_WIDTH: f32 = 30.0;
+
+/// Marks a song Smart Shuffle added, which the listener did not pick.
 fn suggestion_mark(line: &mut Line<'_>, app: &App, palette: &Palette) {
     let response = line.icon(14.0);
-    Icon::Sparkles
-        .image(palette.accent, 14.0)
-        .paint_at(line.ui(), response.rect);
-    let label = gettext(app.locale, "Suggested by Smart Shuffle");
+    paint_suggestion(line.ui(), response.rect, palette);
+    name_suggestion(response, app.locale);
+}
+
+/// [`suggestion_mark`] before the artists' line, `side` points across.
+pub(crate) fn suggestion_badge(ui: &mut Ui, palette: &Palette, locale: Locale, side: f32) {
+    let (rect, response) = ui.allocate_exact_size(Vec2::splat(side), Sense::hover());
+    paint_suggestion(ui, rect, palette);
+    name_suggestion(response, locale);
+}
+
+/// Spotify's badge for a suggestion: two stars on a green tile.
+fn paint_suggestion(ui: &Ui, rect: Rect, palette: &Palette) {
+    ui.painter()
+        .rect_filled(rect, rect.width() * 0.14, palette.accent);
+    Icon::Suggestion
+        .image(palette.on_accent, rect.width())
+        .paint_at(ui, rect);
+}
+
+fn name_suggestion(response: egui::Response, locale: Locale) {
+    let label = gettext(locale, "Suggested by Smart Shuffle");
     response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Image, true, label.as_ref()));
     response.on_hover_text(label.as_ref());
+}
+
+/// The two answers to a suggestion, each centred in its cell: the X that
+/// takes it out, and the plus that adds it to the playlist it came for.
+pub(crate) fn suggestion_buttons(
+    ui: &Ui,
+    app: &mut App,
+    palette: &Palette,
+    uri: &str,
+    id: egui::Id,
+    [dismiss, keep]: [Rect; 2],
+    size: f32,
+) {
+    let button = |id: &str, cell, icon, size, name: &str, parent: egui::Id| {
+        theme::icon_button_in_cell(
+            ui,
+            parent.with(id),
+            cell,
+            icon,
+            size,
+            palette.secondary,
+            palette.text,
+            false,
+            name,
+        )
+    };
+    let name = gettext(app.locale, "Remove this suggestion");
+    if button("dismiss", dismiss, Icon::X, size, &name, id).clicked() {
+        app.actions.push(Action::DismissSuggestion(uri.to_owned()));
+    }
+    let name = match app.suggestion_playlist() {
+        // Translators: {playlist} is the name of a playlist.
+        Some((_, playlist)) => {
+            gettext(app.locale, "Add to {playlist}").replace("{playlist}", &playlist)
+        }
+        None => gettext(app.locale, "Save to Liked Songs").into_owned(),
+    };
+    if button("keep", keep, Icon::CirclePlus, size, &name, id).clicked() {
+        app.actions.push(Action::KeepSuggestion(uri.to_owned()));
+    }
+}
+
+/// Whether `row`, in the queue or as the playing song over it, is a
+/// suggestion waiting for an answer.
+fn suggested(app: &App, row: &TrackRow<'_>) -> bool {
+    let uri = row.item.uri();
+    match row.context {
+        RowContext::Queue => app.smart_suggestion(uri),
+        RowContext::Uris(uris) => {
+            row.number.is_some()
+                && matches!(uris.as_ref(), [only] if only == uri)
+                && app.playing_suggestion(uri)
+        }
+        RowContext::Context { .. } | RowContext::View { .. } => false,
+    }
 }
 
 pub(crate) fn explicit_badge(line: &mut Line<'_>, palette: &Palette) {
