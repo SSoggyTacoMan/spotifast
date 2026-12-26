@@ -45,7 +45,7 @@ this computer plays the music; it starts the DJ with a fresh set, and the
 **DJ** button in the player bar changes to its next set. While the DJ talks the
 song's clock waits and the lyrics say so. **Save as a playlist** in the queue saves the
 song playing and those still queued, named after the DJ and the day; songs that
-have already played are not included. A DJ playing on another
+have already played are not included. A link to the DJ opens a page with its start button. A DJ playing on another
 device shows here too, but changes its sets only in Spotify. Soloist cannot play
 the DJ, so its card is hidden while Soloist is chosen.
 
@@ -960,6 +960,18 @@ opening one closes the others.
 Word-synced lyrics follow each word and fill it in as it is sung, with Spring
 motion and its holding, glow and distance blur, as Spicy Lyrics draws them.
 Bloom is the softer alternative, closer to Apple Music.
+
+**Translate lyrics**, in the More menu of the Now playing panel, in the view
+controls over the lyrics and in the lyrics settings, translates each song as
+its lyrics load. It uses DeepL or Google Cloud Translation with your own key,
+which the first use asks for; DeepL gives a free one. The words of the songs you
+read go to that service, and translations are kept with the saved lyrics. A line
+already in your language is left alone. **Translated lines** sets whether a
+translation shows under its line or in its place, where it is timed by the line.
+Google's free web translator is not used: Google does not offer it to apps.
+
+**Share lyrics**, in the same More menu, makes a picture of up to six lines with
+the song's cover, to save or copy.
 
 Where a source gives a translation or a romanisation, it shows as a smaller
 row under its line. Set **Romanisation** to **Replace the line**, under Lyrics

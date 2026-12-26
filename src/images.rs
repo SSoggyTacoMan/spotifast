@@ -498,6 +498,18 @@ impl ArtLoader {
             .then_some(path)
     }
 
+    /// The picture at `url`, if it is on this computer already. Reads and
+    /// decodes a file, so never on the UI thread.
+    pub fn picture(&self, url: &str) -> Option<egui::ColorImage> {
+        let bytes = match parse_demo_art(url) {
+            Some((seed, size)) => demo_art_png(seed, size),
+            None => std::fs::read(self.cached_file(url)?).ok()?,
+        };
+        let picture = image::load_from_memory(&bytes).ok()?.to_rgb8();
+        let size = [picture.width() as usize, picture.height() as usize];
+        Some(egui::ColorImage::from_rgb(size, picture.as_raw()))
+    }
+
     /// Starts the download for `url` while nothing is drawing it, so the
     /// media controls have a file to hand the platform, and answers whether
     /// this call is what started it.

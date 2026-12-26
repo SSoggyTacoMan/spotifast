@@ -24,6 +24,7 @@ pub mod search;
 pub mod search_dropdown;
 pub mod settings;
 pub(crate) mod shape;
+pub mod share;
 pub mod show;
 pub mod sidebar;
 pub mod skin_cards;

@@ -495,6 +495,10 @@ main fields are:
 | `lyrics_keep_overlapping_lines` | `true` | Keep a line that ends while the one above it is still being sung |
 | `lyrics_duet_padding` | `true` | Step duet lines in from the singer's side |
 | `lyrics_show_translations` | `true` | Show translations and romanisations under the words |
+| `lyrics_translate` | `false` | Translate each song's lyrics as they load. |
+| `lyrics_translator` | `deepl` | Who translates: `deepl` or `google` (Google Cloud Translation). Your key for it is kept in the system credential store, not here. |
+| `lyrics_translate_to` | not set | The language to translate into, such as `nl` or `pt-BR`. Not set follows the app's language. |
+| `lyrics_translation_display` | `under_line` | Where a translation shows: `under_line` or `replace`. |
 | `lyrics_romanization_display` | `under_line` | Where a line's romanisation shows while `lyrics_show_translations` is on: `under_line`, a smaller row under the line, or `replace`, in place of its words. Word-synced lyrics need a romanisation of each word to be replaced; one for the whole line stays under it |
 | `lyrics_show_credits` | `true` | Show the lyrics source and credits at the end |
 | `lyrics_background_pop` | `false` | Show background vocals while their lead is sung, then tuck them away |

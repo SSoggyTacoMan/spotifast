@@ -2464,6 +2464,25 @@ pub fn apply_flags(app: &mut App, page: Option<&str>, show: Option<&str>) {
                         crate::settings::RomanizationDisplay::Replace;
                 }
             }
+            // The translation dialog, and the share card with a cover.
+            "translate-setup" => app.actions.push(Action::OpenTranslationSetup),
+            // Translated lyrics, without asking anyone. Give it after `lyrics`.
+            "lyrics-translated" => {
+                app.settings.lyrics_translate = true;
+                if let Loadable::Loaded(Some(lyrics)) = &mut app.lyrics {
+                    let lines = [
+                        "Laat de radio maar zacht aan staan",
+                        "We hoeven nergens heen vannacht",
+                        "En de weg is lang en breed",
+                    ];
+                    let words = std::sync::Arc::make_mut(lyrics);
+                    let sung = words.lines.iter_mut().filter(|line| !line.text.is_empty());
+                    for (line, text) in sung.zip(lines.iter().cycle()) {
+                        line.translated = Some((*text).to_owned());
+                    }
+                }
+            }
+            "share-lyrics" => app.actions.push(Action::ShareLyrics),
             // All credits held at the foot of the words, and the sung line
             // near their top; give either after a lyrics surface.
             "lyrics-pinned-credits" => {
@@ -9376,7 +9395,7 @@ mod tests {
                 pointer_click(details, egui::PointerButton::Primary),
             );
             search_frame(&ctx, &mut app, vec![]);
-            let output = ctx.run_ui(
+            let mut output = ctx.run_ui(
                 egui::RawInput {
                     screen_rect: Some(egui::Rect::from_min_size(
                         egui::Pos2::ZERO,
@@ -9386,6 +9405,8 @@ mod tests {
                 },
                 |ui| crate::ui::search::show(&mut app, ui),
             );
+            // A cover may arrive on this very frame.
+            output.textures_delta.clear();
             let text = menu_text(&output);
             let tree = output.platform_output.accesskit_update.unwrap();
             // A menu item spans its menu, so its width is the menu's.

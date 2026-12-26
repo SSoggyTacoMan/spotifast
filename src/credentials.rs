@@ -30,16 +30,18 @@ pub enum Slot {
     Playback,
     Proxy,
     Soloist,
+    Translation,
 }
 
 impl Slot {
     pub const SPOTIFY: [Self; 3] = [Self::Shared, Self::Personal, Self::Playback];
-    pub const ALL: [Self; 5] = [
+    pub const ALL: [Self; 6] = [
         Self::Shared,
         Self::Personal,
         Self::Playback,
         Self::Proxy,
         Self::Soloist,
+        Self::Translation,
     ];
     pub(crate) fn index(self) -> usize {
         self as usize
@@ -51,6 +53,7 @@ impl Slot {
             Self::Playback => "playback",
             Self::Proxy => "proxy-password",
             Self::Soloist => "soloist-key",
+            Self::Translation => "translation-keys",
         }
     }
 }
@@ -62,6 +65,7 @@ pub enum Grant {
     Playback(Credentials),
     Proxy(ProxyPassword),
     Soloist(crate::soloist::Key),
+    Translation(crate::lyrics::translate::Keys),
 }
 
 /// No Debug implementation: the password is usable, and the username is private.
@@ -105,6 +109,7 @@ impl Grant {
             }
             (Slot::Proxy, Self::Proxy(password)) => password.valid(),
             (Slot::Soloist, Self::Soloist(key)) => key.valid(),
+            (Slot::Translation, Self::Translation(keys)) => keys.valid(),
             _ => false,
         }
     }
@@ -774,7 +779,7 @@ type Job = Box<dyn FnOnce(&mut dyn ProtectedStore) + Send>;
 struct Inner {
     dirs: AppDirs,
     profile: String,
-    generations: [AtomicU64; 5],
+    generations: [AtomicU64; Slot::ALL.len()],
     // Held only around the tiny local marker files, never a native store call.
     markers: Mutex<()>,
     jobs: mpsc::SyncSender<Job>,
@@ -999,7 +1004,7 @@ impl Store {
     }
 
     fn legacy_paths(&self, slot: Slot) -> Vec<PathBuf> {
-        if slot == Slot::Soloist {
+        if matches!(slot, Slot::Soloist | Slot::Translation) {
             return Vec::new();
         }
         if slot == Slot::Proxy {
@@ -1012,7 +1017,7 @@ impl Store {
             Slot::Personal => dirs.personal_web_token_file(),
             Slot::Playback => dirs.credentials_dir().join("credentials.json"),
             Slot::Proxy => unreachable!("proxy legacy paths handled above"),
-            Slot::Soloist => unreachable!("Soloist has no legacy files"),
+            Slot::Soloist | Slot::Translation => unreachable!("newer than the legacy files"),
         };
         let mut paths = vec![path.clone(), path.with_extension("json.tmp")];
         if slot != Slot::Playback {
@@ -1660,7 +1665,7 @@ mod tests {
             Grant::Web(token) => serde_json::to_vec(token).unwrap(),
             Grant::Playback(credentials) => serde_json::to_vec(credentials).unwrap(),
             Grant::Proxy(password) => password.password.as_bytes().to_vec(),
-            Grant::Soloist(_) => panic!("Soloist has no legacy format"),
+            Grant::Soloist(_) | Grant::Translation(_) => panic!("newer than the legacy format"),
         };
         std::fs::write(path, bytes).unwrap();
     }
@@ -1810,6 +1815,10 @@ mod tests {
             Grant::Soloist(crate::soloist::Key {
                 account: "dummy-account".into(),
                 value: "dummy-soloist-key".into(),
+            }),
+            Grant::Translation(crate::lyrics::translate::Keys {
+                deepl: "dummy-translation-key".into(),
+                ..Default::default()
             }),
         ];
         for (slot, grant) in Slot::ALL.into_iter().zip(grants.iter()) {
@@ -2244,6 +2253,10 @@ mod tests {
             Grant::Soloist(crate::soloist::Key {
                 account: "dummy-account".into(),
                 value: "dummy-soloist-key".into(),
+            }),
+            Grant::Translation(crate::lyrics::translate::Keys {
+                deepl: "dummy-translation-key".into(),
+                ..Default::default()
             }),
         ];
         for (slot, grant) in Slot::ALL.into_iter().zip(grants.iter()) {
