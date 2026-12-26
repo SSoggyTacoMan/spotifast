@@ -1040,7 +1040,7 @@ pub fn blend(base: Color32, tint: Color32, amount: f32) -> Color32 {
     color
 }
 
-fn toasts(app: &mut App, ctx: &egui::Context, bottom_offset: f32) {
+pub(crate) fn toasts(app: &mut App, ctx: &egui::Context, bottom_offset: f32) {
     if app.toasts.is_empty() {
         return;
     }
@@ -1100,16 +1100,20 @@ fn toasts(app: &mut App, ctx: &egui::Context, bottom_offset: f32) {
                 let height = ui.min_rect().bottom() - top;
                 drawn.push((start, end(ui.ctx()), height, arrived));
             }
-            if app.motion.reduced() {
-                return;
-            }
+            // The area was placed for the stack it held last frame, so a
+            // toast that has just come or gone leaves its foot out of place.
+            let foot = ctx.content_rect().bottom() - bottom_offset;
+            let settle = foot - ui.min_rect().bottom();
+            let settle = if settle.abs() < 1.0 { 0.0 } else { settle };
             // Each comes up from under the stack, and the ones above it make
             // room as it does rather than jump by its height.
+            let reduced = app.motion.reduced();
             let mut below = 0.0;
             for (start, end, height, arrived) in drawn.into_iter().rev() {
-                let shift = below + TOAST_RISE * (1.0 - arrived);
-                below += (height + gap) * (1.0 - arrived);
-                if shift > 0.0 {
+                let left = if reduced { 0.0 } else { 1.0 - arrived };
+                let shift = settle + below + TOAST_RISE * left;
+                below += (height + gap) * left;
+                if shift != 0.0 {
                     let down = egui::emath::TSTransform::from_translation(vec2(0.0, shift));
                     ctx.graphics_mut(|graphics| {
                         graphics.entry(layer).transform_range(start, end, down);

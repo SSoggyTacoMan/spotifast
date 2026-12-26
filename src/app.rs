@@ -33085,6 +33085,45 @@ mod tests {
         assert_eq!(tray_tooltip(None), "Spotifast");
     }
 
+    /// The stack is placed by its height a frame ago, which must not show:
+    /// a toast already there sets off from where it was.
+    #[test]
+    fn a_new_toast_does_not_throw_the_one_above_it() {
+        let ctx = egui::Context::default();
+        crate::theme::install(&ctx);
+        let mut app = headless_app();
+        let frame = |app: &mut App| {
+            let input = egui::RawInput {
+                screen_rect: Some(egui::Rect::from_min_size(
+                    egui::Pos2::ZERO,
+                    egui::vec2(800.0, 600.0),
+                )),
+                ..Default::default()
+            };
+            let mut output = ctx.run_ui(input, |ui| crate::ui::toasts(app, ui.ctx(), 20.0));
+            output.textures_delta.clear();
+            output
+                .shapes
+                .iter()
+                .find_map(|clipped| match &clipped.shape {
+                    egui::Shape::Text(text) if text.galley.text() == "First" => Some(text.pos.y),
+                    _ => None,
+                })
+        };
+        app.toast("First");
+        app.toasts[0].created = Instant::now().checked_sub(Duration::from_secs(1)).unwrap();
+        for _ in 0..3 {
+            frame(&mut app);
+        }
+        let rest = frame(&mut app).expect("the first toast");
+        app.toast("Second");
+        let next = frame(&mut app).expect("still there");
+        assert!((next - rest).abs() < 6.0, "{rest} to {next}");
+        app.toasts[1].created = Instant::now().checked_sub(Duration::from_secs(1)).unwrap();
+        let risen = frame(&mut app).expect("above the second");
+        assert!(risen < rest - 30.0, "{rest} to {risen}");
+    }
+
     pub(super) fn headless_app() -> App {
         let root =
             std::env::temp_dir().join(format!("spotifast-volume-test-{}", std::process::id()));
