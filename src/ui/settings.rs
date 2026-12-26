@@ -75,7 +75,7 @@ fn eq_preset_controls(app: &mut App, ui: &mut egui::Ui, current: Option<&str>) {
     ui.horizontal_wrapped(|ui| {
         ui.spacing_mut().item_spacing = Vec2::splat(8.0);
         let field = Frame::new()
-            .fill(palette.surface)
+            .fill(palette.on_card().surface)
             .corner_radius(CornerRadius::same(6))
             .inner_margin(Margin::symmetric(10, 6))
             .show(ui, |ui| {
@@ -253,6 +253,7 @@ fn slider_rail_style(style: &mut egui::Style, palette: &Palette) {
 /// Shapes a settings slider's value box like the pill-shaped buttons in the
 /// other settings rows.
 fn slider_value_style(style: &mut egui::Style, palette: &Palette) {
+    let palette = palette.on_card();
     style.visuals.widgets.inactive.bg_fill = palette.surface;
     style.visuals.widgets.hovered.bg_fill = palette.surface_hover;
     style.visuals.widgets.active.bg_fill = palette.surface_active;
@@ -541,6 +542,8 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
     let needle = filter.trim().to_lowercase();
     ui.data_mut(|data| data.insert_temp(egui::Id::unique(SETTINGS_FILTER_ID), filter));
     ui.add_space(4.0);
+    // Everything below sits on the sections' cards.
+    theme::fill_controls(ui, &palette.on_card());
     let dirty_id = egui::Id::unique(PLAYBACK_DIRTY_ID);
     let mut playback_dirty = ui
         .data(|data| data.get_temp::<bool>(dirty_id))
@@ -694,7 +697,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
                 .unwrap_or_else(|| app.settings.web_client_id.clone().unwrap_or_default());
             filtered_row(ui, &palette, &needle, &account, &account_rows[0], |ui| {
                 let response = Frame::new()
-                    .fill(palette.surface)
+                    .fill(palette.on_card().surface)
                     .corner_radius(CornerRadius::same(6))
                     .inner_margin(Margin::symmetric(10, 6))
                     .show(ui, |ui| {
@@ -943,7 +946,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
             });
             filtered_row(ui, &palette, &needle, &playback, &playback_rows[1], |ui| {
                 let response = Frame::new()
-                    .fill(palette.surface)
+                    .fill(palette.on_card().surface)
                     .corner_radius(CornerRadius::same(6))
                     .inner_margin(Margin::symmetric(10, 6))
                     .show(ui, |ui| {

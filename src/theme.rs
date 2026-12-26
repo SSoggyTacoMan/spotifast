@@ -62,6 +62,24 @@ impl Palette {
         }
     }
 
+    /// The palette for controls on a card, which is `surface` itself: their
+    /// fills set apart from it, lighter in the dark and white in the light.
+    pub fn on_card(self) -> Self {
+        if !self.dark {
+            return Self {
+                surface: self.panel,
+                ..self
+            };
+        }
+        let lift = |fill| crate::ui::blend(fill, Color32::WHITE, 0.02);
+        Self {
+            surface: lift(self.surface),
+            surface_hover: lift(self.surface_hover),
+            surface_active: lift(self.surface_active),
+            ..self
+        }
+    }
+
     pub fn light() -> Self {
         Self {
             dark: false,
@@ -428,6 +446,23 @@ pub fn apply_local(ui: &mut egui::Ui, palette: &Palette) {
     apply_to_style(ui.style_mut(), palette);
 }
 
+/// Gives this `ui`'s drop-downs, buttons and sliders `palette`'s fills.
+pub fn fill_controls(ui: &mut egui::Ui, palette: &Palette) {
+    control_fills(&mut ui.style_mut().visuals.widgets, palette);
+}
+
+fn control_fills(widgets: &mut egui::style::Widgets, palette: &Palette) {
+    for (widget, fill) in [
+        (&mut widgets.inactive, palette.surface),
+        (&mut widgets.hovered, palette.surface_hover),
+        (&mut widgets.active, palette.surface_active),
+        (&mut widgets.open, palette.surface_hover),
+    ] {
+        widget.bg_fill = fill;
+        widget.weak_bg_fill = fill;
+    }
+}
+
 fn apply_to_style(style: &mut egui::Style, palette: &Palette) {
     let visuals = &mut style.visuals;
     *visuals = if palette.dark {
@@ -481,14 +516,7 @@ fn apply_to_style(style: &mut egui::Style, palette: &Palette) {
     visuals.widgets.noninteractive.bg_fill = palette.panel;
     visuals.widgets.noninteractive.bg_stroke = Stroke::new(1.0, palette.outline);
     visuals.widgets.noninteractive.fg_stroke = Stroke::new(1.0, palette.text);
-    visuals.widgets.inactive.bg_fill = palette.surface;
-    visuals.widgets.inactive.weak_bg_fill = palette.surface;
-    visuals.widgets.hovered.bg_fill = palette.surface_hover;
-    visuals.widgets.hovered.weak_bg_fill = palette.surface_hover;
-    visuals.widgets.active.bg_fill = palette.surface_active;
-    visuals.widgets.active.weak_bg_fill = palette.surface_active;
-    visuals.widgets.open.bg_fill = palette.surface_hover;
-    visuals.widgets.open.weak_bg_fill = palette.surface_hover;
+    control_fills(&mut visuals.widgets, palette);
     visuals.text_cursor.stroke = Stroke::new(2.0, palette.accent);
     visuals.grid.striped = false;
     visuals.table.striped = false;
@@ -1289,6 +1317,17 @@ pub fn subtle(ui: &mut egui::Ui, palette: &Palette, label: &str) -> Response {
 #[cfg(test)]
 pub(crate) mod tests {
     use super::*;
+
+    /// A field on a settings card shows where it is.
+    #[test]
+    fn controls_on_a_card_stand_out_from_it() {
+        for palette in [Palette::dark(), Palette::light()] {
+            let lifted = palette.on_card();
+            let apart = lifted.surface.r().abs_diff(palette.surface.r());
+            assert!(apart >= 15, "dark {}: {apart}", palette.dark);
+            assert_ne!(lifted.surface, lifted.surface_hover);
+        }
+    }
 
     /// The transport and heart glyphs are pure fills on the shared 24-unit
     /// grid (roadmap 7.16): stroking a filled path fattens every edge and

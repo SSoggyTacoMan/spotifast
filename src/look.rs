@@ -162,9 +162,10 @@ impl ButtonStyle for SoftStyle {
         let fill = if state.selected {
             theme.foreground
         } else if state.hovered {
-            theme.secondary.hover
+            ui.visuals().widgets.hovered.weak_bg_fill
         } else {
-            theme.secondary.background
+            // The place's own: a card can be as light as the usual one.
+            ui.visuals().widgets.inactive.weak_bg_fill
         };
         let text = if state.selected {
             theme.background

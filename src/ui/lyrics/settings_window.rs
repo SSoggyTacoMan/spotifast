@@ -119,7 +119,12 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
     if !open {
         return;
     }
-    let palette = app.palette;
+    // The window's light cards are lighter than the usual controls already.
+    let palette = if app.palette.dark {
+        app.palette.on_card()
+    } else {
+        app.palette
+    };
     let locale = app.locale;
     let mut category = ctx.data(|data| data.get_temp::<Category>(id()).unwrap_or_default());
     let mut query = ctx.data(|data| data.get_temp::<String>(query_id()).unwrap_or_default());
