@@ -2,8 +2,9 @@
 //!
 //! Nothing here talks to Spotify: the backend is switched offline, the
 //! session is marked connected, and every page is filled with plausible
-//! content. Cover art comes from a public placeholder service so the artwork
-//! pipeline (download, disk cache, accent colour) is exercised too.
+//! content. Cover art is generated locally (see [`crate::images::demo_art_url`])
+//! so the artwork pipeline (disk cache, decode, accent colour) is exercised
+//! without touching the network.
 
 use std::time::Instant;
 
@@ -20,23 +21,14 @@ use crate::backend::AuthStatus;
 use crate::model::*;
 
 fn image(seed: u32) -> Vec<Image> {
-    vec![
-        Image {
-            url: format!("https://picsum.photos/seed/spotifast{seed}/640/640"),
-            width: Some(640),
-            height: Some(640),
-        },
-        Image {
-            url: format!("https://picsum.photos/seed/spotifast{seed}/300/300"),
-            width: Some(300),
-            height: Some(300),
-        },
-        Image {
-            url: format!("https://picsum.photos/seed/spotifast{seed}/64/64"),
-            width: Some(64),
-            height: Some(64),
-        },
-    ]
+    [(640u32, 640u32), (300, 300), (64, 64)]
+        .into_iter()
+        .map(|(width, height)| Image {
+            url: crate::images::demo_art_url(seed, width),
+            width: Some(width),
+            height: Some(height),
+        })
+        .collect()
 }
 
 const ARTISTS: &[&str] = &[
@@ -17505,7 +17497,7 @@ mod tests {
             let Some(Dialog::CoverArt { url, title, .. }) = &app.dialog else {
                 panic!("the cover opens enlarged: {:?}", app.dialog);
             };
-            assert!(url.ends_with("/640/640"), "the largest artwork: {url}");
+            assert!(url.ends_with("/640"), "the largest artwork: {url}");
             assert_eq!(title, "Late night focus");
             // The modal's first frame only measures it.
             accessible_frame(ctx, app, vec![]);
