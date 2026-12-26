@@ -6,7 +6,7 @@ msgstr ""
 "Project-Id-Version: Spotifast\n"
 "Report-Msgid-Bugs-To: https://github.com/SSoggyTacoMan/spotifast/issues/new?"
 "template=translation.yml\n"
-"POT-Creation-Date: 2026-12-22 22:14+0100\n"
+"POT-Creation-Date: 2026-12-25 22:16+0100\n"
 "PO-Revision-Date: 2026-09-23 20:00+0000\n"
 "Last-Translator: Spotifast contributors\n"
 "Language-Team: Russian\n"
@@ -397,7 +397,7 @@ msgstr "Декодировано как"
 msgid "Output"
 msgstr "Вывод"
 
-#: src/ui/player_bar.rs:1280 src/ui/settings.rs:1567 src/settings.rs:364
+#: src/ui/player_bar.rs:1280 src/ui/settings.rs:1567 src/settings.rs:387
 msgid "Off"
 msgstr "Выкл."
 
@@ -589,7 +589,7 @@ msgstr "Межстрочный интервал"
 msgid "Show credits"
 msgstr "Показывать авторов"
 
-#: src/ui/lyrics/mod.rs:808 src/ui/lyrics/settings_window.rs:1219
+#: src/ui/lyrics/mod.rs:808 src/ui/lyrics/settings_window.rs:1244
 msgid "All settings…"
 msgstr "Все настройки…"
 
@@ -759,7 +759,7 @@ msgid "For the lyrics request"
 msgstr "Для запроса текста"
 
 #: src/ui/lyrics/mod.rs:4963 src/ui/lyrics/settings_window.rs:48
-#: src/ui/lyrics/settings_window.rs:253 src/ui/lyrics/settings_window.rs:1029
+#: src/ui/lyrics/settings_window.rs:253 src/ui/lyrics/settings_window.rs:1054
 msgid "Timing"
 msgstr "Синхронизация"
 
@@ -831,7 +831,7 @@ msgid "Content"
 msgstr "Содержимое"
 
 #: src/ui/lyrics/settings_window.rs:47 src/ui/lyrics/settings_window.rs:251
-#: src/ui/lyrics/settings_window.rs:1007
+#: src/ui/lyrics/settings_window.rs:1032
 msgid "Sources"
 msgstr "Источники"
 
@@ -1023,7 +1023,7 @@ msgstr "Размытие изображения"
 msgid "Softens the Artist image and Cover art backgrounds."
 msgstr "Смягчает фоны «Фото исполнителя» и «Обложка»."
 
-#: src/ui/lyrics/settings_window.rs:752 src/ui/lyrics/settings_window.rs:915
+#: src/ui/lyrics/settings_window.rs:752 src/ui/lyrics/settings_window.rs:940
 msgid "Now Playing panel"
 msgstr "Панель «Сейчас играет»"
 
@@ -1130,56 +1130,68 @@ msgstr "Переводы"
 msgid "Show translations and romanisations under the words."
 msgstr "Показывать переводы и транслитерацию под словами."
 
-#: src/ui/lyrics/settings_window.rs:884
+#: src/ui/lyrics/settings_window.rs:885
+msgid "Romanisation"
+msgstr "Транслитерация"
+
+#: src/ui/lyrics/settings_window.rs:888
+msgid ""
+"Show a line's romanisation in place of its words, or as a smaller row under "
+"them."
+msgstr ""
+"Показывать транслитерацию строки вместо её слов или более мелкой строкой под "
+"ними."
+
+#: src/ui/lyrics/settings_window.rs:909
 msgid "No lyrics notice"
 msgstr "Уведомление об отсутствии текста"
 
-#: src/ui/lyrics/settings_window.rs:887
+#: src/ui/lyrics/settings_window.rs:912
 msgid "Say so when a song has no lyrics. Errors show either way."
 msgstr "Сообщает, если у трека нет текста. Ошибки показываются всегда."
 
-#: src/ui/lyrics/settings_window.rs:891
+#: src/ui/lyrics/settings_window.rs:916
 msgid "Song details"
 msgstr "Сведения о треке"
 
-#: src/ui/lyrics/settings_window.rs:895
+#: src/ui/lyrics/settings_window.rs:920
 msgid "Release year"
 msgstr "Год выпуска"
 
-#: src/ui/lyrics/settings_window.rs:898
+#: src/ui/lyrics/settings_window.rs:923
 msgid "Show the year the song came out beside its artists."
 msgstr "Показывает год выхода трека рядом с исполнителями."
 
-#: src/ui/lyrics/settings_window.rs:919 src/app.rs:5197 src/api/models.rs:324
+#: src/ui/lyrics/settings_window.rs:944 src/app.rs:5197 src/api/models.rs:324
 #: src/ui/artist.rs:378 src/ui/prerelease.rs:81 src/ui/search_dropdown.rs:364
 msgid "Album"
 msgstr "Альбом"
 
-#: src/ui/lyrics/settings_window.rs:922
+#: src/ui/lyrics/settings_window.rs:947
 msgid "Show the song's album under its artists, as a link to the album."
 msgstr "Показывает альбом трека под исполнителями в виде ссылки на альбом."
 
-#: src/ui/lyrics/settings_window.rs:942
+#: src/ui/lyrics/settings_window.rs:967
 msgid "Lyrics card"
 msgstr "Карточка текста"
 
-#: src/ui/lyrics/settings_window.rs:943
+#: src/ui/lyrics/settings_window.rs:968
 msgid "Show the lyrics card in the Now Playing panel."
 msgstr "Показывает карточку текста на панели «Сейчас играет»."
 
-#: src/ui/lyrics/settings_window.rs:950
+#: src/ui/lyrics/settings_window.rs:975
 msgid "Hide when there are no lyrics"
 msgstr "Скрывать, если нет текста"
 
-#: src/ui/lyrics/settings_window.rs:951
+#: src/ui/lyrics/settings_window.rs:976
 msgid "Leave the card out for songs without lyrics."
 msgstr "Убирает карточку для треков без текста."
 
-#: src/ui/lyrics/settings_window.rs:958
+#: src/ui/lyrics/settings_window.rs:983
 msgid "Swipe the cover to skip"
 msgstr "Пролистывать обложкой"
 
-#: src/ui/lyrics/settings_window.rs:961
+#: src/ui/lyrics/settings_window.rs:986
 msgid ""
 "Experimental. Drag the cover sideways to skip to the next or previous song, "
 "in Now Playing and full screen."
@@ -1187,20 +1199,20 @@ msgstr ""
 "Экспериментально. Потяни обложку в сторону, чтобы перейти к следующей или "
 "предыдущей песне, в «Сейчас играет» и в полноэкранном режиме."
 
-#: src/ui/lyrics/settings_window.rs:965 src/ui/lyrics/settings_window.rs:969
+#: src/ui/lyrics/settings_window.rs:990 src/ui/lyrics/settings_window.rs:994
 #: src/ui/settings.rs:1860
 msgid "Credits"
 msgstr "Авторы"
 
-#: src/ui/lyrics/settings_window.rs:970 src/ui/settings.rs:1861
+#: src/ui/lyrics/settings_window.rs:995 src/ui/settings.rs:1861
 msgid "Show the lyrics source and credits at the end."
 msgstr "Показывать источник текста и авторов в конце."
 
-#: src/ui/lyrics/settings_window.rs:977 src/ui/settings.rs:1864
+#: src/ui/lyrics/settings_window.rs:1002 src/ui/settings.rs:1864
 msgid "Refined credits"
 msgstr "Аккуратные титры"
 
-#: src/ui/lyrics/settings_window.rs:980 src/ui/settings.rs:1867
+#: src/ui/lyrics/settings_window.rs:1005 src/ui/settings.rs:1867
 msgid ""
 "Show the credits as quiet type close under the last line, dim until the song "
 "is sung."
@@ -1208,19 +1220,19 @@ msgstr ""
 "Показывать авторов скромным шрифтом прямо под последней строкой, "
 "приглушённо, пока песня не спета."
 
-#: src/ui/lyrics/settings_window.rs:987 src/ui/settings.rs:1871
+#: src/ui/lyrics/settings_window.rs:1012 src/ui/settings.rs:1871
 msgid "Credits follow the last singer"
 msgstr "Авторы следуют за последним исполнителем"
 
-#: src/ui/lyrics/settings_window.rs:990 src/ui/settings.rs:1874
+#: src/ui/lyrics/settings_window.rs:1015 src/ui/settings.rs:1874
 msgid "Place the credits on the side of the last duet line."
 msgstr "Размещать авторов на стороне последней строки дуэта."
 
-#: src/ui/lyrics/settings_window.rs:997
+#: src/ui/lyrics/settings_window.rs:1022
 msgid "Load stats"
 msgstr "Статистика загрузки"
 
-#: src/ui/lyrics/settings_window.rs:1000
+#: src/ui/lyrics/settings_window.rs:1025
 msgid ""
 "Say under the credits how long the lyrics took to load, and when they came "
 "from the cache."
@@ -1228,7 +1240,7 @@ msgstr ""
 "Показывать под списком авторов, сколько загружался текст и когда он взят из "
 "кэша."
 
-#: src/ui/lyrics/settings_window.rs:1017
+#: src/ui/lyrics/settings_window.rs:1042
 msgid ""
 "Synced local lyrics take priority. Otherwise, the most precise timing wins. "
 "For equal timing, the higher source wins."
@@ -1237,19 +1249,19 @@ msgstr ""
 "выбирается самая точная синхронизация. При равной точности предпочтение "
 "отдаётся источнику выше в списке."
 
-#: src/ui/lyrics/settings_window.rs:1034 src/ui/settings.rs:1885
+#: src/ui/lyrics/settings_window.rs:1059 src/ui/settings.rs:1885
 msgid "Timing offset"
 msgstr "Сдвиг синхронизации"
 
-#: src/ui/lyrics/settings_window.rs:1037 src/ui/settings.rs:1888
+#: src/ui/lyrics/settings_window.rs:1062 src/ui/settings.rs:1888
 msgid "Shift lyrics timing earlier or later to match audio."
 msgstr "Сдвинуть текст раньше или позже, чтобы он совпадал со звуком."
 
-#: src/ui/lyrics/settings_window.rs:1051
+#: src/ui/lyrics/settings_window.rs:1076
 msgid "This song"
 msgstr "Этот трек"
 
-#: src/ui/lyrics/settings_window.rs:1054
+#: src/ui/lyrics/settings_window.rs:1079
 msgid ""
 "Timing for this song only, added to the offset above. Positive shows the "
 "words earlier."
@@ -1257,15 +1269,15 @@ msgstr ""
 "Синхронизация только для этого трека, прибавляется к сдвигу выше. "
 "Положительное значение показывает слова раньше."
 
-#: src/ui/lyrics/settings_window.rs:1065 src/ui/lyrics/settings_window.rs:1286
+#: src/ui/lyrics/settings_window.rs:1090 src/ui/lyrics/settings_window.rs:1311
 msgid "Reset"
 msgstr "Сбросить"
 
-#: src/ui/lyrics/settings_window.rs:1116
+#: src/ui/lyrics/settings_window.rs:1141
 msgid "Source for this song"
 msgstr "Источник для этой песни"
 
-#: src/ui/lyrics/settings_window.rs:1119
+#: src/ui/lyrics/settings_window.rs:1144
 msgid ""
 "Ask only this source for the playing song's lyrics. Auto follows the Sources "
 "page."
@@ -1273,46 +1285,46 @@ msgstr ""
 "Искать текст играющей песни только в этом источнике. «Автоматически» следует "
 "странице «Источники»."
 
-#: src/ui/lyrics/settings_window.rs:1122
+#: src/ui/lyrics/settings_window.rs:1147
 msgid "Auto"
 msgstr "Автоматически"
 
-#: src/ui/lyrics/settings_window.rs:1141 src/ui/settings.rs:1846
+#: src/ui/lyrics/settings_window.rs:1166 src/ui/settings.rs:1846
 msgid "Seek fade compensation"
 msgstr "Компенсация затухания при перемотке"
 
-#: src/ui/lyrics/settings_window.rs:1144
+#: src/ui/lyrics/settings_window.rs:1169
 msgid "Start the line's fade early after a seek, so it lands on time."
 msgstr ""
 "Начинать затухание строки раньше после перемотки, чтобы она появилась "
 "вовремя."
 
-#: src/ui/lyrics/settings_window.rs:1148
+#: src/ui/lyrics/settings_window.rs:1173
 msgid "Window"
 msgstr "Окно"
 
-#: src/ui/lyrics/settings_window.rs:1152 src/ui/settings.rs:1892
+#: src/ui/lyrics/settings_window.rs:1177 src/ui/settings.rs:1892
 msgid "In-window full screen"
 msgstr "Полноэкранный режим в окне"
 
-#: src/ui/lyrics/settings_window.rs:1155
+#: src/ui/lyrics/settings_window.rs:1180
 msgid ""
 "Fill the application window instead of entering the system's full screen."
 msgstr "Заполнять окно приложения вместо системного полноэкранного режима."
 
-#: src/ui/lyrics/settings_window.rs:1162
+#: src/ui/lyrics/settings_window.rs:1187
 msgid "View controls position"
 msgstr "Расположение кнопок вида"
 
-#: src/ui/lyrics/settings_window.rs:1165
+#: src/ui/lyrics/settings_window.rs:1190
 msgid "Where the Lyrics view's buttons sit, above or below the words."
 msgstr "Где находятся кнопки вида текста песни: над текстом или под ним."
 
-#: src/ui/lyrics/settings_window.rs:1185
+#: src/ui/lyrics/settings_window.rs:1210
 msgid "Timeline outside the cover"
 msgstr "Шкала времени вне обложки"
 
-#: src/ui/lyrics/settings_window.rs:1188
+#: src/ui/lyrics/settings_window.rs:1213
 msgid ""
 "In full screen, keep the progress bar under the cover, always in view, "
 "instead of with the controls. Compact mode keeps it with the controls."
@@ -1320,11 +1332,11 @@ msgstr ""
 "В полноэкранном режиме шкала прогресса всегда видна под обложкой, а не "
 "вместе с кнопками управления. В компактном режиме она остаётся с кнопками."
 
-#: src/ui/lyrics/settings_window.rs:1195
+#: src/ui/lyrics/settings_window.rs:1220
 msgid "Show the queue when a song has no lyrics"
 msgstr "Показывать очередь, если у трека нет текста"
 
-#: src/ui/lyrics/settings_window.rs:1198
+#: src/ui/lyrics/settings_window.rs:1223
 msgid ""
 "In full screen, open Up Next in place of the lyrics. It closes again on the "
 "next song with lyrics."
@@ -1332,23 +1344,23 @@ msgstr ""
 "В полноэкранном режиме открывает очередь вместо текста. Она снова "
 "закрывается на следующем треке с текстом."
 
-#: src/ui/lyrics/settings_window.rs:1205
+#: src/ui/lyrics/settings_window.rs:1230
 msgid "Volume slider"
 msgstr "Ползунок громкости"
 
-#: src/ui/lyrics/settings_window.rs:1206
+#: src/ui/lyrics/settings_window.rs:1231
 msgid "Show a volume control in full screen's player."
 msgstr "Показывает регулятор громкости в плеере полноэкранного режима."
 
-#: src/ui/lyrics/settings_window.rs:1229
+#: src/ui/lyrics/settings_window.rs:1254
 msgid "Lyrics cache"
 msgstr "Кэш текстов"
 
-#: src/ui/lyrics/settings_window.rs:1233
+#: src/ui/lyrics/settings_window.rs:1258
 msgid "Keep lyrics for"
 msgstr "Хранить тексты"
 
-#: src/ui/lyrics/settings_window.rs:1236
+#: src/ui/lyrics/settings_window.rs:1261
 msgid ""
 "How long saved lyrics are used before Spotifast looks them up again. Older "
 "ones still fill in while a source is down."
@@ -1356,7 +1368,7 @@ msgstr ""
 "Сколько сохранённые тексты используются, прежде чем Spotifast снова их "
 "найдёт. Более старые по-прежнему выручают, пока источник недоступен."
 
-#: src/ui/lyrics/settings_window.rs:1242
+#: src/ui/lyrics/settings_window.rs:1267
 #, rust-format
 msgid "{count} day"
 msgid_plural "{count} days"
@@ -1364,35 +1376,35 @@ msgstr[0] "{count} день"
 msgstr[1] "{count} дня"
 msgstr[2] "{count} дней"
 
-#: src/ui/lyrics/settings_window.rs:1266
+#: src/ui/lyrics/settings_window.rs:1291
 msgid "Clear this song's cache"
 msgstr "Очистить кэш этой песни"
 
-#: src/ui/lyrics/settings_window.rs:1269
+#: src/ui/lyrics/settings_window.rs:1294
 msgid ""
 "Remove everything saved for the song that's playing now, and look its lyrics "
 "up again."
 msgstr "Удалить всё, что сохранено для играющей песни, и снова найти её текст."
 
-#: src/ui/lyrics/settings_window.rs:1272 src/ui/lyrics/settings_window.rs:1300
+#: src/ui/lyrics/settings_window.rs:1297 src/ui/lyrics/settings_window.rs:1325
 #: src/ui/widgets.rs:4273
 msgid "Clear"
 msgstr "Очистить"
 
-#: src/ui/lyrics/settings_window.rs:1280
+#: src/ui/lyrics/settings_window.rs:1305
 msgid "Reset this song's lyrics"
 msgstr "Сбросить текст этой песни"
 
-#: src/ui/lyrics/settings_window.rs:1283
+#: src/ui/lyrics/settings_window.rs:1308
 msgid "Drop the playing song's lyrics from memory only, so they load again."
 msgstr ""
 "Убрать текст играющей песни только из памяти, чтобы он загрузился снова."
 
-#: src/ui/lyrics/settings_window.rs:1294
+#: src/ui/lyrics/settings_window.rs:1319
 msgid "Clear stored lyrics"
 msgstr "Удалить сохранённые тексты"
 
-#: src/ui/lyrics/settings_window.rs:1297
+#: src/ui/lyrics/settings_window.rs:1322
 msgid ""
 "Delete all saved lyrics. Each song looks its lyrics up again the next time "
 "it plays."
@@ -1400,15 +1412,15 @@ msgstr ""
 "Удалить все сохранённые тексты. Каждая песня снова найдёт свой текст при "
 "следующем воспроизведении."
 
-#: src/ui/lyrics/settings_window.rs:1305
+#: src/ui/lyrics/settings_window.rs:1330
 msgid "Developer"
 msgstr "Разработчик"
 
-#: src/ui/lyrics/settings_window.rs:1309
+#: src/ui/lyrics/settings_window.rs:1334
 msgid "Copy debug info"
 msgstr "Скопировать отладочные данные"
 
-#: src/ui/lyrics/settings_window.rs:1312
+#: src/ui/lyrics/settings_window.rs:1337
 msgid ""
 "Copy the version, the song, where its lyrics came from and these settings, "
 "for a bug report. No account details are included."
@@ -1416,24 +1428,24 @@ msgstr ""
 "Скопировать версию, песню, источник текста и эти настройки для отчёта об "
 "ошибке. Данные аккаунта не включаются."
 
-#: src/ui/lyrics/settings_window.rs:1315 src/ui/widgets.rs:4093
+#: src/ui/lyrics/settings_window.rs:1340 src/ui/widgets.rs:4093
 #: src/ui/widgets.rs:4588
 msgid "Copy"
 msgstr "Копировать"
 
-#: src/ui/lyrics/settings_window.rs:1343
+#: src/ui/lyrics/settings_window.rs:1368
 msgid "No sync type on"
 msgstr "Ни один тип синхронизации не включён"
 
-#: src/ui/lyrics/settings_window.rs:1402 src/ui/widgets.rs:1717
+#: src/ui/lyrics/settings_window.rs:1427 src/ui/widgets.rs:1717
 msgid "Move down"
 msgstr "Переместить вниз"
 
-#: src/ui/lyrics/settings_window.rs:1413 src/ui/widgets.rs:1704
+#: src/ui/lyrics/settings_window.rs:1438 src/ui/widgets.rs:1704
 msgid "Move up"
 msgstr "Переместить вверх"
 
-#: src/ui/lyrics/stage.rs:1507
+#: src/ui/lyrics/stage.rs:1511
 msgid "Back to the current line"
 msgstr "Вернуться к текущей строке"
 
@@ -3970,36 +3982,46 @@ msgctxt "view controls position"
 msgid "Bottom"
 msgstr "Снизу"
 
-#: src/settings.rs:365
+#: src/settings.rs:355
+msgctxt "romanisation"
+msgid "Replace the line"
+msgstr "Заменять строку"
+
+#: src/settings.rs:356
+msgctxt "romanisation"
+msgid "Under each line"
+msgstr "Под каждой строкой"
+
+#: src/settings.rs:388
 msgid "Full"
 msgstr "Полностью"
 
-#: src/settings.rs:366
+#: src/settings.rs:389
 msgid "Steadily sung words"
 msgstr "Ровно спетые слова"
 
-#: src/settings.rs:367
+#: src/settings.rs:390
 msgid "Held words only"
 msgstr "Только протяжные слова"
 
-#: src/settings.rs:386
+#: src/settings.rs:409
 msgid "Word synced"
 msgstr "Синхронизация по словам"
 
-#: src/settings.rs:387
+#: src/settings.rs:410
 msgid "Line synced"
 msgstr "Синхронизация по строкам"
 
-#: src/settings.rs:388
+#: src/settings.rs:411
 msgid "Unsynced"
 msgstr "Без синхронизации"
 
-#: src/settings.rs:399
+#: src/settings.rs:422
 msgctxt "proxy"
 msgid "Off"
 msgstr "Выкл."
 
-#: src/settings.rs:400
+#: src/settings.rs:423
 msgctxt "proxy"
 msgid "System"
 msgstr "Системный"
