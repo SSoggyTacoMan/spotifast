@@ -7414,7 +7414,7 @@ impl App {
     /// file's cover has no URL the desktop can fetch, so every platform
     /// gets the copy the art loader keeps of it.
     fn media_art_file(&mut self, ctx: &egui::Context, url: &str) -> Option<PathBuf> {
-        let local = url.starts_with(crate::local_tags::ART_SCHEME);
+        let local = crate::images::is_private_art(url);
         if cfg!(target_os = "linux") && !local {
             return None;
         }
@@ -7493,7 +7493,7 @@ impl App {
                     art_url: now
                         .art_url
                         .clone()
-                        .filter(|url| !url.starts_with(crate::local_tags::ART_SCHEME)),
+                        .filter(|url| !crate::images::is_private_art(url)),
                     url: Some(now.uri.clone()),
                     ..MediaTrack::default()
                 }),
