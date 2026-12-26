@@ -42,7 +42,11 @@ shows approximate matches found through a Web API playlist search, which can
 be rate-limited. If a refresh fails, cards already on screen remain available;
 **Retry** is shown when the first load fails. Spotify DJ's card shows when
 this computer plays the music; it starts the DJ with a fresh set, and the
-**DJ** button in the player bar changes to its next set.
+**DJ** button in the player bar changes to its next set. While the DJ talks the
+song's clock waits and the lyrics say so. **Save as a playlist** in the queue keeps the
+songs of a set you liked, named after the DJ and the day. A DJ playing on another
+device shows here too, but changes its sets only in Spotify. Soloist cannot play
+the DJ, so its card is hidden while Soloist is chosen.
 
 **Your top mixes** follows Made for you with the artist, genre and decade
 mixes Spotify builds from your listening, in Spotify's order. It comes from
