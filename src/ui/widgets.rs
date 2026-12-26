@@ -692,34 +692,52 @@ pub fn as_link(ui: &Ui, response: egui::Response, text: &str, color: Color32) ->
     response.on_hover_cursor(egui::CursorIcon::PointingHand)
 }
 
-/// One pass of a [`marquee_line`]'s scroll, in seconds. Each pass holds
-/// still for its first and last tenth, slides linearly in between, and
-/// every other pass runs backwards, as Spicy Lyrics' header marquee does.
-const MARQUEE_PASS_S: f64 = 25.0;
+/// How a [`marquee_line`] moves, Spicy Lyrics' `TextScroller`: it holds at
+/// the start, slides to its end at a reading pace, holds, and slides back.
+const MARQUEE_START_HOLD_S: f32 = 3.0;
+const MARQUEE_END_HOLD_S: f32 = 2.0;
+/// The pace, in ems of the text's own size a second.
+const MARQUEE_EMS_PER_S: f32 = 2.0;
+/// How long a slide takes to gather speed, and to lose it again.
+const MARQUEE_RAMP_S: f32 = 0.6;
+/// The shortest slide, so a few points of overflow glide.
+const MARQUEE_SLIDE_S: f32 = 1.2;
 
-/// How far through its pass a scrolling line is at `time`, 0..1.
-pub fn marquee_phase(time: f64) -> f32 {
-    let t = time.max(0.0);
-    let pass = (t / MARQUEE_PASS_S).floor();
-    let local = (t % MARQUEE_PASS_S) / MARQUEE_PASS_S;
-    let forward = if local <= 0.1 {
-        0.0
-    } else if local >= 0.9 {
-        1.0
-    } else {
-        ((local - 0.1) / 0.8) as f32
+/// How much of `travel` a scrolling line set at `size` has covered `elapsed`
+/// seconds after it appeared, 0..1, and how long it then stays put.
+fn marquee_at(elapsed: f32, travel: f32, size: f32) -> (f32, f32) {
+    let slide = (travel / (size * MARQUEE_EMS_PER_S) + MARQUEE_RAMP_S).max(MARQUEE_SLIDE_S);
+    let cycle = MARQUEE_START_HOLD_S + slide + MARQUEE_END_HOLD_S + slide;
+    let at = elapsed.max(0.0) % cycle;
+    // Speeding up, an even middle, slowing down.
+    let ramp = (MARQUEE_RAMP_S / slide).min(0.5);
+    let peak = 1.0 / (1.0 - ramp);
+    let covered = |t: f32| {
+        if t < ramp {
+            peak * t * t / (2.0 * ramp)
+        } else if t > 1.0 - ramp {
+            1.0 - peak * (1.0 - t) * (1.0 - t) / (2.0 * ramp)
+        } else {
+            peak * (t - ramp / 2.0)
+        }
     };
-    if (pass as i64) % 2 == 0 {
-        forward
+    let end = MARQUEE_START_HOLD_S + slide;
+    let back = end + MARQUEE_END_HOLD_S;
+    if at < MARQUEE_START_HOLD_S {
+        (0.0, MARQUEE_START_HOLD_S - at)
+    } else if at < end {
+        (covered((at - MARQUEE_START_HOLD_S) / slide), 0.0)
+    } else if at < back {
+        (1.0, back - at)
     } else {
-        1.0 - forward
+        (1.0 - covered((at - back) / slide), 0.0)
     }
 }
 
 /// One line of text that, when it is too long for its room, scrolls across
-/// it in passes of `MARQUEE_PASS_S` instead of fading out, the way Spicy
-/// Lyrics' marquees run a long title. With `reduced` it sits still at its
-/// start. The full text shows on hover.
+/// it as [`marquee_at`] says instead of fading out. A new text starts from
+/// its beginning. With `reduced` it sits still there. The full text shows on
+/// hover.
 pub fn marquee_line(
     ui: &mut Ui,
     text: &str,
@@ -727,6 +745,7 @@ pub fn marquee_line(
     color: Color32,
     reduced: bool,
 ) -> egui::Response {
+    let em = font.size;
     let galley = crate::bidi::layout_line(ui.painter(), text, font, color);
     let room = ui.available_width().max(0.0);
     let size = galley.size();
@@ -749,7 +768,20 @@ pub fn marquee_line(
     let phase = if reduced {
         0.0
     } else {
-        marquee_phase(ui.input(|input| input.time))
+        let now = ui.input(|input| input.time);
+        let shown = egui::Id::unique(text);
+        let since = ui.data_mut(|data| {
+            let begun = data.get_temp_mut_or(response.id.with("marquee"), (shown, now));
+            if begun.0 != shown {
+                *begun = (shown, now);
+            }
+            begun.1
+        });
+        let (phase, rest) = marquee_at((now - since) as f32, travel, em);
+        // Asleep while it holds, and a frame at a time while it moves.
+        ui.ctx()
+            .request_repaint_after(std::time::Duration::from_secs_f32(rest));
+        phase
     };
     let at = if crate::bidi::is_rtl(text) {
         pos2(rect.right() - size.x + travel * phase, rect.top())
@@ -759,11 +791,6 @@ pub fn marquee_line(
     ui.painter()
         .with_clip_rect(rect.intersect(ui.clip_rect()))
         .galley(at, galley, color);
-    if !reduced {
-        // Keep the passes coming while the line is too long to sit still.
-        ui.ctx()
-            .request_repaint_after(std::time::Duration::from_millis(50));
-    }
     response.on_hover_text(text)
 }
 
@@ -4676,6 +4703,24 @@ pub fn copyable_text(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Spicy's TextScroller: read, slide at two ems a second, read, return.
+    #[test]
+    fn a_long_line_scrolls_at_a_reading_pace_and_rests_at_its_ends() {
+        // 200 points of overflow at 20 points: five seconds and a ramp.
+        let at = |seconds| super::marquee_at(seconds, 200.0, 20.0);
+        assert_eq!(at(0.0), (0.0, 3.0));
+        assert_eq!(at(2.0), (0.0, 1.0), "asleep until it moves");
+        let (middle, rest) = at(3.0 + 2.8);
+        assert!((middle - 0.5).abs() < 0.001 && rest == 0.0);
+        let pace = (at(6.0).0 - at(5.0).0) * 200.0;
+        assert!((pace - 40.0).abs() < 0.5, "two ems a second: {pace}");
+        assert_eq!(at(3.0 + 5.6 + 0.5).0, 1.0, "the end is held too");
+        let (returning, _) = at(3.0 + 5.6 + 2.0 + 2.8);
+        assert!((returning - 0.5).abs() < 0.001);
+        // A few points glide rather than twitch.
+        assert!(super::marquee_at(3.6, 4.0, 20.0).0 < 0.6);
+    }
 
     #[test]
     fn a_long_line_fades_out_at_its_end_only() {

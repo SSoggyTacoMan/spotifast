@@ -930,6 +930,10 @@ Release it to resume the previous view. Press **[** to replay the most recent
 line start and **]** to jump to the next one. Both keys skip backing
 vocals and instrumental breaks and respect your timing offsets.
 
+While lyrics load, soft lines stand where the words will be, with **Loading
+lyrics** in the corner. A song title too long for its place waits, scrolls to its
+end at a reading pace and comes back; Reduce motion keeps it still.
+
 Synced lyrics follow the playing line automatically. Scroll to pause following;
 the view returns to the song after a moment once the sung line is in sight, or
 choose a line to jump to that part of the song.

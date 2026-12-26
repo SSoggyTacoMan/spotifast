@@ -3979,7 +3979,7 @@ mod tests {
                 for (state, messages) in [
                     (
                         Loadable::Loading,
-                        vec![gettext(locale, "Loading…").into_owned()],
+                        vec![gettext(locale, "Loading lyrics").into_owned()],
                     ),
                     (
                         Loadable::Failed("fixture {count} 42".into()),

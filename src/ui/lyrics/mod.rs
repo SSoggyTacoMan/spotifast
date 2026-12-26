@@ -1,9 +1,7 @@
 //! The words of the playing track: Spicy Lyrics Mobile's renderer, in the
 //! Now Playing panel's card, the Lyrics view and full screen.
 
-use egui::{
-    Align, Color32, CornerRadius, Frame, Layout, Margin, Rect, Sense, UiBuilder, pos2, vec2,
-};
+use egui::{Align, Color32, Frame, Layout, Margin, Rect, Sense, UiBuilder, pos2, vec2};
 
 use std::sync::Arc;
 
@@ -137,7 +135,7 @@ fn missing(app: &mut App, ui: &mut egui::Ui, why: Missing) {
             &gettext(locale, "Nothing playing"),
             &gettext(locale, "Play a song to see its lyrics."),
         ),
-        Missing::Loading => loading_skeleton(ui, &palette, locale),
+        Missing::Loading => widgets::loading_row(ui, &palette, locale),
         Missing::Offline => widgets::empty_state(
             ui,
             &palette,
@@ -226,35 +224,109 @@ fn missing(app: &mut App, ui: &mut egui::Ui, why: Missing) {
     }
 }
 
-/// The loading skeleton: ragged placeholder lines under the spinner,
-/// softly pulsing, filling the height the words will use so the card never
-/// sits empty while it waits. The bars are the width of wrapped lyric rows.
-fn loading_skeleton(ui: &mut egui::Ui, palette: &theme::Palette, locale: crate::i18n::Locale) {
-    widgets::loading_row(ui, palette, locale);
-    let rect = ui.available_rect_before_wrap();
+/// The widths of the loading skeleton's lines, as shares of the lyrics'
+/// column: ragged like lyrics, and the same every time.
+const SKELETON_WIDTHS: [f32; 16] = [
+    0.74, 0.58, 0.86, 0.49, 0.68, 0.81, 0.55, 0.72, 0.63, 0.84, 0.52, 0.77, 0.66, 0.88, 0.57, 0.70,
+];
+
+/// Spicy Lyrics' loading skeleton: ragged lines where the words will land,
+/// at their size, with a light sweeping down over them, and what is being
+/// waited for in the corner. Reduced motion leaves the lines still.
+fn loading_skeleton(app: &App, ui: &mut egui::Ui, rect: Rect, look: &stage::Look) {
     if rect.width() < 40.0 || rect.height() < 40.0 {
         return;
     }
+    let reduced = app.motion.reduced();
     let now = ui.input(|input| input.time) as f32;
-    let pulse = 0.5 + 0.5 * (now * 2.2).sin();
-    let color = Color32::from_white_alpha((26.0 + 14.0 * pulse).round() as u8);
-    let widths = [0.86, 0.61, 0.93, 0.74, 0.57, 0.82, 0.49, 0.68, 0.78, 0.54];
-    let bar_h = (rect.width() * 0.05).clamp(12.0, 26.0);
-    let gap = bar_h * 0.9;
-    let mut top = rect.top() + 12.0;
-    let mut index = 0;
-    while top + bar_h <= rect.bottom() - 4.0 {
-        let bar = Rect::from_min_size(
-            pos2(rect.left() + 8.0, top),
-            vec2((rect.width() - 16.0) * widths[index % widths.len()], bar_h),
+    let painter = ui.painter().with_clip_rect(rect.intersect(ui.clip_rect()));
+    let left = rect.left() + look.pad_left;
+    let column = (rect.width() - look.pad_left - look.pad_right).max(1.0);
+    let height = look.font * 0.72;
+    let mut top = rect.top()
+        + match look.anchor {
+            stage::Anchor::Center { .. } => rect.height() * 0.25,
+            stage::Anchor::Top(top) => top.min(rect.height() * 0.25),
+        };
+    let foot = rect.top() + rect.height() * 0.97;
+    let fade_from = rect.top() + rect.height() * 0.72;
+    for (index, share) in SKELETON_WIDTHS.iter().enumerate() {
+        if top > foot {
+            break;
+        }
+        let bar = Rect::from_min_size(pos2(left, top), vec2(column * share, height));
+        let shown = ((foot - bar.center().y) / (foot - fade_from)).clamp(0.0, 1.0);
+        painter.rect_filled(
+            bar,
+            look.font * 0.18,
+            Color32::from_white_alpha((23.0 * shown) as u8),
         );
-        ui.painter()
-            .rect_filled(bar, CornerRadius::same((bar_h * 0.45) as u8), color);
-        top += bar_h + gap;
-        index += 1;
+        if !reduced {
+            // Lines further down trail, so it reads as one diagonal pass.
+            let pass = ((now - index as f32 * 0.06) / 1.6).rem_euclid(1.0);
+            let shift = 2.0 * motion::Bezier(0.45, 0.0, 0.55, 1.0).ease(pass) - 1.0;
+            let light = Color32::from_white_alpha((26.0 * shown) as u8);
+            sweep(
+                &painter.with_clip_rect(bar.intersect(painter.clip_rect())),
+                bar,
+                shift,
+                light,
+            );
+        }
+        top += height + look.font * 0.62;
     }
-    ui.ctx()
-        .request_repaint_after(std::time::Duration::from_millis(50));
+    let label = gettext(app.locale, "Loading lyrics");
+    let colour = Color32::from_white_alpha(184);
+    let text = painter.text(
+        pos2(rect.left() + 20.0, rect.bottom() - 18.0),
+        egui::Align2::LEFT_BOTTOM,
+        &label,
+        theme::semibold(13.0),
+        colour,
+    );
+    for dot in 0..3 {
+        let lit = if reduced {
+            0.6
+        } else {
+            let t = ((now - dot as f32 * 0.16) / 1.2).rem_euclid(1.0);
+            let rise = if t < 0.4 { t / 0.4 } else { (1.0 - t) / 0.6 };
+            rise * rise * (3.0 - 2.0 * rise)
+        };
+        painter.circle_filled(
+            pos2(
+                text.right() + 7.0 + dot as f32 * 6.5,
+                text.bottom() - 5.0 - 2.3 * lit,
+            ),
+            2.0,
+            colour.gamma_multiply(0.25 + 0.75 * lit),
+        );
+    }
+    ui.interact(text, ui.scope_id().with("loading-lyrics"), Sense::hover())
+        .widget_info(|| egui::WidgetInfo::labeled(egui::Role::Label, true, label.as_ref()));
+    if !reduced {
+        ui.ctx().request_repaint();
+    }
+}
+
+/// A band of `light` across `bar`, moved by `shift` of its width: nothing at
+/// its ends, full in the middle tenth.
+fn sweep(painter: &egui::Painter, bar: Rect, shift: f32, light: Color32) {
+    let mut mesh = egui::Mesh::default();
+    for (at, colour) in [
+        (0.0, Color32::TRANSPARENT),
+        (0.45, light),
+        (0.55, light),
+        (1.0, Color32::TRANSPARENT),
+    ] {
+        let x = bar.left() + bar.width() * (at + shift);
+        mesh.colored_vertex(pos2(x, bar.top()), colour);
+        mesh.colored_vertex(pos2(x, bar.bottom()), colour);
+    }
+    for i in [0, 2, 4] {
+        mesh.add_triangle(i, i + 1, i + 2);
+        mesh.add_triangle(i + 1, i + 3, i + 2);
+    }
+    painter.add(egui::Shape::mesh(mesh));
 }
 
 /// The lyric size for a view `width` points wide: Spicy's
@@ -277,6 +349,10 @@ fn notice_hidden(app: &App, why: &Missing) -> bool {
 fn lyrics_view(app: &mut App, ui: &mut egui::Ui, rect: Rect, id: &str, mut look: stage::Look) {
     let lyrics = match shown_lyrics(app) {
         Ok(lyrics) => lyrics,
+        Err(Missing::Loading) => {
+            loading_skeleton(app, ui, rect, &look);
+            return;
+        }
         // The Now Playing card keeps its notice: it has a switch of its own
         // to leave the card out for such a song.
         Err(why) if id != PANEL_VIEW && notice_hidden(app, &why) => return,
@@ -2170,8 +2246,8 @@ fn fullscreen_page(app: &mut App, ui: &mut egui::Ui, rect: Rect) {
     let page = Rect::from_min_max(pos2(rect.left(), rect.top() + top), rect.max);
     let (w, h) = (page.width(), page.height());
     // No words while the DJ speaks over the last song (`shown_lyrics`).
-    let words = !app.dj().speaking
-        && matches!(&app.lyrics, Loadable::Loaded(Some(lyrics)) if !lyrics.instrumental && !lyrics.lines.is_empty());
+    // While they load, their skeleton stands where they will.
+    let words = matches!(shown_lyrics(app), Ok(_) | Err(Missing::Loading));
     let queue = app.show_queue_panel;
     // Below 1000 points the two halves are too narrow; compact is the only
     // layout that fits.
@@ -4465,7 +4541,7 @@ fn song_lines(
         );
         return picked;
     }
-    let response = widgets::fading_line(ui, by, style.by.clone(), style.by_color);
+    let response = widgets::marquee_line(ui, by, style.by.clone(), style.by_color, style.reduced);
     if live
         && let Some(page) = by_page(now)
         && widgets::as_link(ui, response, by, style.by_color).clicked()
