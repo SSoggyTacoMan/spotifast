@@ -110,7 +110,10 @@ impl Card {
         let artist = lay(&self.artist, font(theme::medium, 40.0), soft, beside, 1);
         let credit = lay(credit, font(theme::medium, 28.0), soft, room, 1);
         // Long lines shrink until they all fit under the header.
-        let head = PAD + COVER + 72.0;
+        // Without a cover the header is only as tall as the names in it.
+        let names = (title.size().y + artist.size().y) * scale + 8.0;
+        let header = if self.cover.is_some() { COVER } else { names };
+        let head = PAD + header + 72.0;
         let foot = 48.0 + credit.size().y * scale + PAD;
         let (mut size, mut lines);
         let mut words: f32;
@@ -147,8 +150,7 @@ impl Card {
             picture.cover(cover, rect, 18.0);
             left += COVER + 36.0;
         }
-        let names = (title.size().y + artist.size().y) * scale + 8.0;
-        let mut top = PAD + (COVER - names) / 2.0;
+        let mut top = PAD + (header - names) / 2.0;
         for (galley, color) in [(&title, Color32::WHITE), (&artist, soft)] {
             let place = Rect::from_min_size(pos2(left, top), vec2(beside, 0.0));
             picture.text(&atlas, (galley, color), place, scale);
@@ -338,7 +340,8 @@ pub fn dialog(app: &mut App, ui: &mut egui::Ui) {
         preview
     });
 
-    let height = 300.0;
+    // In a short window the lines give way, not the buttons under them.
+    let height = (ui.ctx().content_rect().height() - 300.0).clamp(160.0, 300.0);
     ui.horizontal_top(|ui| {
         ui.spacing_mut().item_spacing.x = 16.0;
         let (slot, _) = ui.allocate_exact_size(vec2(170.0, height), egui::Sense::hover());

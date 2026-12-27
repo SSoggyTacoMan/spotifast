@@ -413,6 +413,9 @@ fn translate_lyrics(app: &mut App, ui: &mut egui::Ui) {
             )
         })
         .inner;
+    if ui.memory(|memory| memory.focused().is_none()) {
+        field.request_focus();
+    }
     if field.changed() && setup.failure != Some(Failure::NoKey) {
         setup.failure = None;
     }
