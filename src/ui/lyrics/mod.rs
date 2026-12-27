@@ -1493,8 +1493,6 @@ fn panel_header(app: &mut App, ui: &mut egui::Ui, palette: &theme::Palette, card
                     {
                         app.actions.push(Action::ReloadLyrics);
                     }
-                    widgets::menu_separator(menu, palette);
-                    sleep_timer_menu(app, menu, palette);
                 });
             }
         },
@@ -1512,69 +1510,6 @@ fn panel_header(app: &mut App, ui: &mut egui::Ui, palette: &theme::Palette, card
             Action::SetLyricsFullscreen(true)
         });
     }
-}
-
-/// The sleep timer's choices, Spotify's mobile ones, with what is left of
-/// a running one and a way to turn it off.
-fn sleep_timer_menu(app: &mut App, ui: &mut fastframe_ui::MenuUi<'_>, palette: &theme::Palette) {
-    use crate::app::SleepTimer;
-    let locale = app.locale;
-    let now = std::time::Instant::now();
-    let heading = match app.sleep_timer {
-        Some(SleepTimer::At(at)) => gettext(locale, "Sleep timer: {minutes} min left").replace(
-            "{minutes}",
-            &at.saturating_duration_since(now)
-                .as_secs()
-                .div_ceil(60)
-                .to_string(),
-        ),
-        Some(SleepTimer::Songs(1)) => gettext(locale, "Sleep timer: end of this song").to_string(),
-        Some(SleepTimer::Songs(songs)) => gettext(locale, "Sleep timer: {songs} songs left")
-            .replace("{songs}", &songs.to_string()),
-        None => gettext(locale, "Sleep timer").to_string(),
-    };
-    widgets::menu_submenu(ui, palette, None, &heading, |ui| {
-        let mut chosen = None;
-        for minutes in [5, 10, 15, 30, 45, 60] {
-            let label =
-                gettext(locale, "{minutes} minutes").replace("{minutes}", &minutes.to_string());
-            if widgets::menu_item(ui, palette, Some(Icon::Clock), &label) {
-                chosen = Some(Some(SleepTimer::At(
-                    now + std::time::Duration::from_secs(minutes * 60),
-                )));
-            }
-        }
-        if widgets::menu_item(
-            ui,
-            palette,
-            Some(Icon::Music),
-            &gettext(locale, "End of this song"),
-        ) {
-            chosen = Some(Some(SleepTimer::Songs(1)));
-        }
-        if widgets::menu_item(
-            ui,
-            palette,
-            Some(Icon::ListMusic),
-            &gettext(locale, "After 3 songs"),
-        ) {
-            chosen = Some(Some(SleepTimer::Songs(3)));
-        }
-        if app.sleep_timer.is_some()
-            && widgets::menu_item(
-                ui,
-                palette,
-                Some(Icon::X),
-                &gettext(locale, "Turn off timer"),
-            )
-        {
-            chosen = Some(None);
-        }
-        // A chosen item closes the menu on its own.
-        if let Some(timer) = chosen {
-            app.actions.push(Action::SetSleepTimer(timer));
-        }
-    });
 }
 
 /// How long the rest of the queue plays, Queue Time's sum of what is left of

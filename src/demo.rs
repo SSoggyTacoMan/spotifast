@@ -17944,6 +17944,68 @@ mod tests {
         app.backend.shutdown();
     }
 
+    /// The sleep timer belongs to the song that plays now: its menu (in a
+    /// list, on the player bar and in the Now Playing panel, which all use
+    /// `item_menu`) offers the fork's timer, and another song's does not.
+    #[test]
+    fn the_sleep_timer_is_offered_only_in_the_playing_songs_menu() {
+        let (ctx, mut app) = accessible_app("sleep-timer-menu");
+        let playing = app.queue.get().unwrap().currently_playing.clone().unwrap();
+        let other = PlayableItem::Track(track(1));
+        assert_ne!(playing.uri(), other.uri());
+        let paint = |app: &mut App, item: &PlayableItem| {
+            let draw = |app: &mut App| {
+                let mut output = ctx.run_ui(
+                    egui::RawInput {
+                        screen_rect: Some(egui::Rect::from_min_size(
+                            egui::Pos2::ZERO,
+                            egui::vec2(760.0, 620.0),
+                        )),
+                        ..Default::default()
+                    },
+                    |ui| {
+                        crate::ui::widgets::open_menu(ui, |ui| {
+                            crate::ui::widgets::item_menu(ui, app, item, None, None)
+                        });
+                    },
+                );
+                output.textures_delta.clear();
+                output
+            };
+            // A menu's first frame only measures it.
+            draw(app);
+            menu_text(&draw(app))
+        };
+        let labels = |painted: &[(String, egui::Rect)]| -> Vec<String> {
+            painted.iter().map(|(text, _)| text.clone()).collect()
+        };
+        let playing_menu = labels(&paint(&mut app, &playing));
+        assert!(
+            playing_menu.iter().any(|label| label == "Sleep timer"),
+            "the playing song's menu offers the sleep timer: {playing_menu:?}"
+        );
+        let other_menu = labels(&paint(&mut app, &other));
+        assert!(
+            !other_menu
+                .iter()
+                .any(|label| label.starts_with("Sleep timer")),
+            "another song's menu leaves the timer out: {other_menu:?}"
+        );
+        app.sleep_timer = Some(crate::app::SleepTimer::Songs(1));
+        let running = labels(&paint(&mut app, &playing));
+        assert!(
+            running
+                .iter()
+                .any(|label| label == "Sleep timer: end of this song"),
+            "the running timer shows what is left: {running:?}"
+        );
+        assert!(
+            !other_menu.iter().any(|label| label == "Turn off timer"),
+            "only the playing song's menu turns the timer off: {other_menu:?}"
+        );
+        app.backend.shutdown();
+    }
+
     #[test]
     fn sorted_playlist_view_keeps_remove_but_not_moves() {
         let (ctx, mut app) = accessible_app("sorted-remove-menu");

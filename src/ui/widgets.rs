@@ -1847,6 +1847,68 @@ fn picker_row(
     (response, clicked)
 }
 
+/// Sets, shows and cancels the sleep timer, in the menu of what is playing.
+fn sleep_timer_menu(ui: &mut MenuUi<'_>, app: &mut App, palette: &Palette) {
+    use crate::app::SleepTimer;
+    let locale = app.locale;
+    let now = std::time::Instant::now();
+    let heading = match app.sleep_timer {
+        Some(SleepTimer::At(at)) => gettext(locale, "Sleep timer: {minutes} min left").replace(
+            "{minutes}",
+            &at.saturating_duration_since(now)
+                .as_secs()
+                .div_ceil(60)
+                .to_string(),
+        ),
+        Some(SleepTimer::Songs(1)) => gettext(locale, "Sleep timer: end of this song").to_string(),
+        Some(SleepTimer::Songs(songs)) => gettext(locale, "Sleep timer: {songs} songs left")
+            .replace("{songs}", &songs.to_string()),
+        None => gettext(locale, "Sleep timer").to_string(),
+    };
+    menu_submenu(ui, palette, None, &heading, |ui| {
+        let mut chosen = None;
+        for minutes in [5, 10, 15, 30, 45, 60] {
+            let label =
+                gettext(locale, "{minutes} minutes").replace("{minutes}", &minutes.to_string());
+            if menu_item(ui, palette, Some(Icon::Clock), &label) {
+                chosen = Some(Some(SleepTimer::At(
+                    now + std::time::Duration::from_secs(minutes * 60),
+                )));
+            }
+        }
+        if menu_item(
+            ui,
+            palette,
+            Some(Icon::Music),
+            &gettext(locale, "End of this song"),
+        ) {
+            chosen = Some(Some(SleepTimer::Songs(1)));
+        }
+        if menu_item(
+            ui,
+            palette,
+            Some(Icon::ListMusic),
+            &gettext(locale, "After 3 songs"),
+        ) {
+            chosen = Some(Some(SleepTimer::Songs(3)));
+        }
+        if app.sleep_timer.is_some()
+            && menu_item(
+                ui,
+                palette,
+                Some(Icon::X),
+                &gettext(locale, "Turn off timer"),
+            )
+        {
+            chosen = Some(None);
+        }
+        // A chosen item closes the menu on its own.
+        if let Some(timer) = chosen {
+            app.actions.push(Action::SetSleepTimer(timer));
+        }
+    });
+}
+
 pub fn item_menu(
     ui: &mut MenuUi<'_>,
     app: &mut App,
@@ -1912,6 +1974,10 @@ fn item_menu_at(
         app.actions.push(Action::RemoveFromQueue {
             rows: vec![(index, uri.clone())],
         });
+    }
+    // The timer pauses what plays now, so only that item's menu offers it.
+    if app.current_track_uri().as_deref() == Some(uri.as_str()) {
+        sleep_timer_menu(ui, app, &palette);
     }
     if item.is_track() {
         let saved = app.is_saved(&uri).unwrap_or(false);
