@@ -6,7 +6,7 @@ msgstr ""
 "Project-Id-Version: Spotifast\n"
 "Report-Msgid-Bugs-To: https://github.com/SSoggyTacoMan/spotifast/issues/new?"
 "template=translation.yml\n"
-"POT-Creation-Date: 2026-12-27 11:35+0100\n"
+"POT-Creation-Date: 2026-12-27 11:48+0100\n"
 "PO-Revision-Date: 2026-09-09 13:30+0000\n"
 "Last-Translator: Spotifast contributors\n"
 "Language-Team: Simplified Chinese\n"
@@ -28,14 +28,14 @@ msgstr "暂停 {name}"
 msgid "Play {name}"
 msgstr "播放 {name}"
 
-#: src/ui/sidebar.rs:316 src/app.rs:5347 src/app.rs:31595
+#: src/ui/sidebar.rs:316 src/app.rs:5359 src/app.rs:31607
 #: src/ui/collection.rs:3405 src/ui/collection.rs:3634
 #: src/ui/search_dropdown.rs:371 src/ui/search_dropdown.rs:372
 msgid "Playlist"
 msgstr "歌单"
 
 #: src/ui/sidebar.rs:326 src/ui/sidebar.rs:848 src/ui/friends.rs:324
-#: src/ui/widgets.rs:1507 src/app.rs:5321 src/app.rs:31600
+#: src/ui/widgets.rs:1507 src/app.rs:5333 src/app.rs:31612
 #: src/ui/collection.rs:3627 src/ui/home.rs:93 src/ui/keys.rs:388
 #: src/ui/winamp/playlist.rs:658
 msgid "Liked Songs"
@@ -108,7 +108,7 @@ msgstr "恢复音乐库宽度"
 msgid "Expand library"
 msgstr "展开音乐库"
 
-#: src/ui/sidebar.rs:2214 src/app.rs:11707 src/model.rs:811
+#: src/ui/sidebar.rs:2214 src/app.rs:11719 src/model.rs:811
 #: src/ui/search.rs:689
 msgid "Playlists"
 msgstr "歌单"
@@ -157,7 +157,7 @@ msgstr "显示为网格"
 msgid "Search in Your Library"
 msgstr "在音乐库中搜索"
 
-#: src/ui/sidebar.rs:2469 src/ui/widgets.rs:1936 src/app.rs:5382
+#: src/ui/sidebar.rs:2469 src/ui/widgets.rs:1936 src/app.rs:5394
 #: src/ui/artist.rs:267 src/ui/artist.rs:461 src/ui/home.rs:836
 #: src/ui/library.rs:102 src/ui/search.rs:187 src/ui/search.rs:515
 #: src/ui/winamp/playlist.rs:751 src/ui/search_dropdown.rs:358
@@ -170,7 +170,7 @@ msgstr "艺人"
 msgid "Podcast • {publisher}"
 msgstr "播客 • {publisher}"
 
-#: src/ui/sidebar.rs:2610 src/app.rs:13093
+#: src/ui/sidebar.rs:2610 src/app.rs:13105
 msgid "Nothing here yet."
 msgstr "这里还没有内容。"
 
@@ -246,7 +246,7 @@ msgstr "首页"
 msgid "Nothing playing"
 msgstr "暂无播放曲目"
 
-#: src/ui/player_bar.rs:259 src/ui/lyrics/mod.rs:1103 src/app.rs:13511
+#: src/ui/player_bar.rs:259 src/ui/lyrics/mod.rs:1103 src/app.rs:13523
 msgid "Pick a song, album, or playlist"
 msgstr "选择歌曲、专辑或歌单"
 
@@ -255,7 +255,7 @@ msgstr "选择歌曲、专辑或歌单"
 msgid "Now playing"
 msgstr "正在播放"
 
-#: src/ui/player_bar.rs:583 src/ui/player_bar.rs:596 src/app.rs:5315
+#: src/ui/player_bar.rs:583 src/ui/player_bar.rs:596 src/app.rs:5327
 msgid "DJ"
 msgstr "DJ"
 
@@ -286,7 +286,7 @@ msgid "Previous"
 msgstr "上一首"
 
 #: src/ui/player_bar.rs:967 src/ui/widgets.rs:3813 src/ui/widgets.rs:3884
-#: src/ui/widgets.rs:3911 src/app.rs:18380 src/ui/collection.rs:1325
+#: src/ui/widgets.rs:3911 src/app.rs:18392 src/ui/collection.rs:1325
 msgid "Loading…"
 msgstr "加载中…"
 
@@ -791,7 +791,7 @@ msgid "Source"
 msgstr "来源"
 
 #. Translators: shown on the Copy button for a moment after it copied.
-#: src/ui/lyrics/mod.rs:5323 src/ui/widgets.rs:4834 src/app.rs:16048
+#: src/ui/lyrics/mod.rs:5323 src/ui/widgets.rs:4834 src/app.rs:16060
 msgid "Copied"
 msgstr "已复制"
 
@@ -1296,7 +1296,7 @@ msgid ""
 "play."
 msgstr "在歌曲下方显示正在演唱的歌词。会为你播放的每首歌查找歌词。"
 
-#: src/ui/lyrics/settings_window.rs:1188 src/app.rs:5363 src/api/models.rs:324
+#: src/ui/lyrics/settings_window.rs:1188 src/app.rs:5375 src/api/models.rs:324
 #: src/ui/artist.rs:378 src/ui/prerelease.rs:81 src/ui/search_dropdown.rs:364
 msgid "Album"
 msgstr "专辑"
@@ -1702,7 +1702,7 @@ msgstr "移除此推荐"
 msgid "Add to {playlist}"
 msgstr "添加到“{playlist}”"
 
-#: src/ui/widgets.rs:3924 src/app.rs:18662 src/app.rs:18679
+#: src/ui/widgets.rs:3924 src/app.rs:18674 src/app.rs:18691
 msgid "Network connection error. Check your connection."
 msgstr "网络连接错误。请检查连接。"
 
@@ -1744,7 +1744,7 @@ msgstr "粘贴"
 msgid "Select all"
 msgstr "全选"
 
-#: src/ui/widgets.rs:4447 src/app.rs:11742 src/app.rs:11791 src/ui/keys.rs:367
+#: src/ui/widgets.rs:4447 src/app.rs:11754 src/app.rs:11803 src/ui/keys.rs:367
 msgid "Search"
 msgstr "搜索"
 
@@ -1874,22 +1874,28 @@ msgstr "音频缓存文件夹是符号链接。"
 msgid "Couldn't clear audio cache: {error}"
 msgstr "无法清除音频缓存：{error}"
 
-#: src/app.rs:4016
+#: src/app.rs:4015
+msgid ""
+"The key works, but could not be saved. You will need it again after a "
+"restart."
+msgstr "密钥可用，但无法保存。重启后需要重新输入。"
+
+#: src/app.rs:4028
 msgid "The image was saved."
 msgstr "图片已保存。"
 
-#: src/app.rs:4020
+#: src/app.rs:4032
 msgid "The image could not be saved."
 msgstr "无法保存图片。"
 
 #. Translators: {name} is the name of a speaker or other playback device.
-#: src/app.rs:4061
+#: src/app.rs:4073
 #, rust-format
 msgid "{name} is ready"
 msgstr "{name} 已就绪"
 
 #. Translators: {error} is a sentence saying why the proxy password could not be stored.
-#: src/app.rs:4116
+#: src/app.rs:4128
 #, rust-format
 msgid ""
 "{error} The original settings file is kept intact; changed preferences are "
@@ -1897,28 +1903,28 @@ msgid ""
 msgstr "{error}原始设置文件保持不变，更改的偏好设置尚未保存。"
 
 #. Translators: {version} is a version number such as 1.4.0.
-#: src/app.rs:4315
+#: src/app.rs:4327
 #, rust-format
 msgid "Spotifast {version} is available"
 msgstr "Spotifast {version} 已推出"
 
-#: src/app.rs:4326
+#: src/app.rs:4338
 msgid "Spotifast is up to date"
 msgstr "Spotifast 已是最新版本"
 
 #. Translators: {error} is an error message.
-#: src/app.rs:4334
+#: src/app.rs:4346
 #, rust-format
 msgid "Couldn't check for updates: {error}"
 msgstr "无法检查更新：{error}"
 
-#: src/app.rs:4410
+#: src/app.rs:4422
 msgid ""
 "Soloist could not download its renewal. It will retry tomorrow; the current "
 "build is still installed."
 msgstr "Soloist 无法下载新版本。明天会重试，当前版本仍保留安装。"
 
-#: src/app.rs:4411
+#: src/app.rs:4423
 msgid ""
 "Spotify's new Soloist build kept crashing on this computer, so Spotifast "
 "went back to the previous one."
@@ -1926,7 +1932,7 @@ msgstr ""
 "Spotify 新的 Soloist 版本在这台电脑上反复崩溃，因此 Spotifast 已恢复为之前的"
 "版本。"
 
-#: src/app.rs:4422
+#: src/app.rs:4434
 msgid ""
 "Soloist will use this key until Spotifast quits, but can't save it: no "
 "Secret portal backend answered. Enable one, such as GNOME Keyring or "
@@ -1935,7 +1941,7 @@ msgstr ""
 "在退出 Spotifast 之前，Soloist 会使用此密钥，但无法保存它：没有 Secret 门户后"
 "端响应。请启用一个后端（例如 GNOME Keyring 或 KWallet）以保留密钥。"
 
-#: src/app.rs:4424
+#: src/app.rs:4436
 msgid ""
 "Soloist will use this key until Spotifast quits, but can't save it: the "
 "system credential store is unavailable. Unlock or enable it to keep the key."
@@ -1943,462 +1949,462 @@ msgstr ""
 "在退出 Spotifast 之前，Soloist 会使用此密钥，但无法保存它：系统凭据存储不可"
 "用。请解锁或启用它以保留密钥。"
 
-#: src/app.rs:4468
+#: src/app.rs:4480
 msgid ""
 "Soloist will be hidden from your network once it has been idle for a minute."
 msgstr "Soloist 闲置一分钟后将在你的网络中隐藏。"
 
-#: src/app.rs:4473
+#: src/app.rs:4485
 msgid "Soloist will show on your network once it has been idle for a minute."
 msgstr "Soloist 闲置一分钟后将在你的网络中显示。"
 
-#: src/app.rs:4480
+#: src/app.rs:4492
 msgid "The network rule for Soloist could not be changed."
 msgstr "无法更改 Soloist 的网络规则。"
 
-#: src/app.rs:4756
+#: src/app.rs:4768
 #, rust-format
 msgid "Spotify connection: {error}"
 msgstr "Spotify 连接：{error}"
 
-#: src/app.rs:4758
+#: src/app.rs:4770
 #, rust-format
 msgid "Local playback: {error}"
 msgstr "本地播放：{error}"
 
-#: src/app.rs:4766
+#: src/app.rs:4778
 msgid "Opening your browser to connect Spotify"
 msgstr "正在打开浏览器以连接 Spotify"
 
-#: src/app.rs:4768
+#: src/app.rs:4780
 msgid "Opening your browser to set up local playback"
 msgstr "正在打开浏览器以设置本地播放"
 
-#: src/app.rs:5168
+#: src/app.rs:5180
 msgid "The DJ moved on before the set changed. Try again."
 msgstr "曲集切换前 DJ 已经继续播放。请重试。"
 
-#: src/app.rs:5201
+#: src/app.rs:5213
 msgid "Spotify audio disconnected. Reconnecting local playback"
 msgstr "Spotify 音频已断开，正在重新连接本地播放"
 
-#: src/app.rs:5329 src/app/radio.rs:191 src/ui/radio.rs:35 src/ui/radio.rs:77
+#: src/app.rs:5341 src/app/radio.rs:191 src/ui/radio.rs:35 src/ui/radio.rs:77
 msgid "Radio"
 msgstr "电台"
 
-#: src/app.rs:5401 src/ui/show.rs:189
+#: src/app.rs:5413 src/ui/show.rs:189
 msgid "Podcast"
 msgstr "播客"
 
 #. Translators: {language} is a language's own name.
-#: src/app.rs:5997
+#: src/app.rs:6009
 #, rust-format
 msgid "These lyrics are already in {language}."
 msgstr "这些歌词已经是{language}。"
 
-#: src/app.rs:6019
+#: src/app.rs:6031
 msgid "Your translation allowance is used up for now."
 msgstr "你的翻译额度暂时用完了。"
 
-#: src/app.rs:6024
+#: src/app.rs:6036
 msgid ""
 "These lyrics could not be translated. The next song will be tried again."
 msgstr "无法翻译这些歌词。下一首歌会再试一次。"
 
 #. Translators: {count} is the number of visualizer presets added.
-#: src/app.rs:6579
+#: src/app.rs:6591
 #, rust-format
 msgid "Added {count} MilkDrop preset"
 msgid_plural "Added {count} MilkDrop presets"
 msgstr[0] "已添加 {count} 个 MilkDrop 预设"
 
 #. Translators: {error} is an error message.
-#: src/app.rs:6600
+#: src/app.rs:6612
 #, rust-format
 msgid "Couldn't fetch presets: {error}"
 msgstr "无法获取预设：{error}"
 
-#: src/app.rs:6694
+#: src/app.rs:6706
 msgid "Downloading MilkDrop preset packs"
 msgstr "正在下载 MilkDrop 预设包"
 
 #. Translators: {folder} is a folder path and {error} is an error message.
-#: src/app.rs:6897
+#: src/app.rs:6909
 #, rust-format
 msgid "Couldn't open {folder}: {error}"
 msgstr "无法打开 {folder}：{error}"
 
 #. Translators: {skin} is the name of a Winamp skin.
-#: src/app.rs:7189
+#: src/app.rs:7201
 #, rust-format
 msgid "Added {skin} skin"
 msgstr "已添加皮肤“{skin}”"
 
-#: src/app.rs:7293
+#: src/app.rs:7305
 msgid "Proxy applied. Restarting local playback."
 msgstr "代理已应用，正在重启本地播放。"
 
-#: src/app.rs:7295
+#: src/app.rs:7307
 msgid "Proxy settings applied"
 msgstr "代理设置已应用"
 
 #. Translators: {error} is an error message.
-#: src/app.rs:7302
+#: src/app.rs:7314
 #, rust-format
 msgid ""
 "Proxy could not be applied: {error}. Previous connection settings are still "
 "in use."
 msgstr "无法应用代理：{error}。仍在使用之前的连接设置。"
 
-#: src/app.rs:9081
+#: src/app.rs:9093
 msgid ""
 "Spotify hasn't confirmed your playlist changes yet. Try refreshing again."
 msgstr "Spotify 尚未确认你的歌单更改，请再次刷新。"
 
-#: src/app.rs:9596
+#: src/app.rs:9608
 msgid "Queue cleared"
 msgstr "播放队列已清空"
 
 #. Translators: The name of a playlist saved from Spotify's DJ.
 #. Keep {date} unchanged. It is a date in YYYY-MM-DD form.
-#: src/app.rs:9629
+#: src/app.rs:9641
 #, rust-format
 msgid "DJ {date}"
 msgstr "DJ {date}"
 
 #. Translators: Keep {date} unchanged. It is a date in YYYY-MM-DD form.
-#: src/app.rs:9632 src/app.rs:31585
+#: src/app.rs:9644 src/app.rs:31597
 #, rust-format
 msgid "Queue {date}"
 msgstr "播放队列 {date}"
 
-#: src/app.rs:10300 src/ui/login.rs:185
+#: src/app.rs:10312 src/ui/login.rs:185
 msgid "Your Spotify sign-in expired. Please sign in again."
 msgstr "你的 Spotify 登录已过期，请重新登录。"
 
 #. Translators: {error} is an error message.
-#: src/app.rs:10307
+#: src/app.rs:10319
 #, rust-format
 msgid "Couldn't load your profile: {error}"
 msgstr "无法加载你的个人资料：{error}"
 
 #. Translators: {error} is an error message.
-#: src/app.rs:10371
+#: src/app.rs:10383
 #, rust-format
 msgid "Couldn't list devices: {error}"
 msgstr "无法列出设备：{error}"
 
 #. Translators: {error} is an error message.
-#: src/app.rs:10873
+#: src/app.rs:10885
 #, rust-format
 msgid "Couldn't load more playlists: {error}"
 msgstr "无法加载更多歌单：{error}"
 
 #. Translators: {name} is a playlist name.
-#: src/app.rs:11121
+#: src/app.rs:11133
 #, rust-format
 msgid "Created {name}"
 msgstr "已创建 {name}"
 
 #. Translators: {error} is an error message.
-#: src/app.rs:11150
+#: src/app.rs:11162
 #, rust-format
 msgid "Couldn't create the playlist: {error}"
 msgstr "无法创建歌单：{error}"
 
-#: src/app.rs:11204
+#: src/app.rs:11216
 msgid "Playlist cover updated"
 msgstr "歌单封面已更新"
 
-#: src/app.rs:11213
+#: src/app.rs:11225
 msgid "Playlist updated"
 msgstr "歌单已更新"
 
 #. Translators: {error} is an error message.
-#: src/app.rs:11223 src/app.rs:11413
+#: src/app.rs:11235 src/app.rs:11425
 #, rust-format
 msgid "Couldn't update the playlist: {error}"
 msgstr "无法更新歌单：{error}"
 
 #. Translators: {error} is an error message.
-#: src/app.rs:11369
+#: src/app.rs:11381
 #, rust-format
 msgid "Playlist change failed: {error}"
 msgstr "歌单更改失败：{error}"
 
-#: src/app.rs:11397
+#: src/app.rs:11409
 msgid "Added to Your Library"
 msgstr "已添加到音乐库"
 
-#: src/app.rs:11399 src/app.rs:11611
+#: src/app.rs:11411 src/app.rs:11623
 msgid "Removed from Your Library"
 msgstr "已从音乐库中移除"
 
-#: src/app.rs:11604
+#: src/app.rs:11616
 msgid "Added to Liked Songs"
 msgstr "已添加到已点赞的歌曲"
 
-#: src/app.rs:11606
+#: src/app.rs:11618
 msgid "Removed from Liked Songs"
 msgstr "已从已点赞的歌曲中移除"
 
-#: src/app.rs:11608
+#: src/app.rs:11620
 msgid "Following artist"
 msgstr "已关注艺人"
 
-#: src/app.rs:11609
+#: src/app.rs:11621
 msgid "Unfollowed artist"
 msgstr "已取消关注艺人"
 
-#: src/app.rs:11610
+#: src/app.rs:11622
 msgid "Saved to Your Library"
 msgstr "已保存到音乐库"
 
 #. Translators: {error} is an error message.
-#: src/app.rs:11625
+#: src/app.rs:11637
 #, rust-format
 msgid "Couldn't update your library: {error}"
 msgstr "无法更新你的音乐库：{error}"
 
 #. Translators: {query} is the words someone searched for.
-#: src/app.rs:11677
+#: src/app.rs:11689
 #, rust-format
 msgid "Nothing on Spotify matches “{query}”"
 msgstr "Spotify 上没有与“{query}”匹配的内容"
 
 #. Translators: {query} is the words someone searched for; {error} is an error message.
-#: src/app.rs:11685
+#: src/app.rs:11697
 #, rust-format
 msgid "Couldn't search for “{query}”: {error}"
 msgstr "无法搜索“{query}”：{error}"
 
 #. Translators: {error} is an error message.
-#: src/app.rs:12030
+#: src/app.rs:12042
 #, rust-format
 msgid "Cannot open this song: {error}"
 msgstr "无法打开这首歌曲：{error}"
 
-#: src/app.rs:12044
+#: src/app.rs:12056
 msgid "This episode's podcast is not on Spotify"
 msgstr "这个单集所属的播客不在 Spotify 上"
 
 #. Translators: {error} is an error message.
-#: src/app.rs:12049
+#: src/app.rs:12061
 #, rust-format
 msgid "Cannot open this episode: {error}"
 msgstr "无法打开这个单集：{error}"
 
 #. Translators: {error} is an error message.
-#: src/app.rs:12122
+#: src/app.rs:12134
 #, rust-format
 msgid "Couldn't switch device: {error}"
 msgstr "无法切换设备：{error}"
 
 #. Translators: {error} is an error message.
-#: src/app.rs:12133 src/app.rs:12157
+#: src/app.rs:12145 src/app.rs:12169
 #, rust-format
 msgid "Couldn't add to queue: {error}"
 msgstr "无法添加到播放队列：{error}"
 
-#: src/app.rs:12341
+#: src/app.rs:12353
 msgid "This song's album is not on Spotify"
 msgstr "这首歌曲所属的专辑不在 Spotify 上"
 
-#: src/app.rs:12358
+#: src/app.rs:12370
 msgid "Spotifast cannot open this kind of Spotify link"
 msgstr "Spotifast 无法打开这类 Spotify 链接"
 
-#: src/app.rs:12607
+#: src/app.rs:12619
 msgid "Nothing is playing. Pick something first"
 msgstr "当前没有播放内容，请先选择要播放的内容"
 
-#: src/app.rs:13058
+#: src/app.rs:13070
 msgid "Choose a device, or enable playback on this computer"
 msgstr "请选择一个设备，或在这台电脑上启用播放"
 
-#: src/app.rs:13090 src/ui/collection.rs:1323
+#: src/app.rs:13102 src/ui/collection.rs:1323
 msgid "You're offline. Reconnect to load more songs."
 msgstr "当前处于离线状态。请重新连接以加载更多歌曲。"
 
-#: src/app.rs:13494 src/app.rs:13499
+#: src/app.rs:13506 src/app.rs:13511
 msgid "Pick something to play"
 msgstr "选择要播放的内容"
 
 #. Translators: {name} is an album name.
-#: src/app.rs:13996
+#: src/app.rs:14008
 #, rust-format
 msgid "Loading {name} to queue…"
 msgstr "正在将 {name} 添加到播放队列…"
 
-#: src/app.rs:14015
+#: src/app.rs:14027
 msgid "Playback device changed. Add the album to queue again"
 msgstr "播放设备已更改，请重新将专辑添加到播放队列"
 
-#: src/app.rs:14024 src/app.rs:14042 src/app.rs:14051
+#: src/app.rs:14036 src/app.rs:14054 src/app.rs:14063
 msgid "Couldn't load the album's songs in order. Try again"
 msgstr "无法按顺序加载专辑中的歌曲，请重试"
 
 #. Translators: {name} is an album name and {error} is an error message.
-#: src/app.rs:14031
+#: src/app.rs:14043
 #, rust-format
 msgid "Couldn't add {name} to queue: {error}"
 msgstr "无法将 {name} 添加到播放队列：{error}"
 
-#: src/app.rs:14089
+#: src/app.rs:14101
 msgid "This album has no playable songs to queue"
 msgstr "这张专辑没有可添加到播放队列的歌曲"
 
 #. Translators: {count} is a number of songs and {name} is an album name.
-#: src/app.rs:14098
+#: src/app.rs:14110
 #, rust-format
 msgid "{count} song from {name} added to queue"
 msgid_plural "{count} songs from {name} added to queue"
 msgstr[0] "已将 {name} 中的 {count} 首歌曲添加到播放队列"
 
 #. Translators: {count} is a number of songs.
-#: src/app.rs:14146
+#: src/app.rs:14158
 #, rust-format
 msgid "{count} song added to queue"
 msgid_plural "{count} songs added to queue"
 msgstr[0] "已将 {count} 首歌曲添加到播放队列"
 
 #. Translators: {name} is a song, episode, album, or playlist name.
-#: src/app.rs:14186
+#: src/app.rs:14198
 #, rust-format
 msgid "{name} added to queue"
 msgstr "已将 {name} 添加到播放队列"
 
-#: src/app.rs:14921
+#: src/app.rs:14933
 msgid "The clipboard has no Spotify song links"
 msgstr "剪贴板中没有 Spotify 歌曲链接"
 
 #. Translators: {count} is the number of pasted links that failed.
-#: src/app.rs:15002
+#: src/app.rs:15014
 #, rust-format
 msgid "{count} pasted link could not be added"
 msgid_plural "{count} pasted links could not be added"
 msgstr[0] "有 {count} 个粘贴的链接无法添加"
 
-#: src/app.rs:15976
+#: src/app.rs:15988
 msgid "Spotify doesn't let apps remove a playlist description, so it was kept"
 msgstr "Spotify 不允许应用删除歌单简介，因此简介已保留"
 
-#: src/app.rs:16042 src/app.rs:16061
+#: src/app.rs:16054 src/app.rs:16073
 msgid "Link copied"
 msgstr "链接已复制"
 
 #. Translators: {count} is a number of song links, always more than one.
-#: src/app.rs:16065
+#: src/app.rs:16077
 #, rust-format
 msgid "{count} link copied"
 msgid_plural "{count} links copied"
 msgstr[0] "已复制 {count} 个链接"
 
-#: src/app.rs:16454
+#: src/app.rs:16466
 msgid ""
 "Spotify doesn't let apps reorder your playlists, so this order is saved on "
 "this computer"
 msgstr "Spotify 不允许应用调整歌单顺序，因此此顺序保存在这台电脑上"
 
-#: src/app.rs:16655
+#: src/app.rs:16667
 msgid "Image copied."
 msgstr "已复制图片。"
 
-#: src/app.rs:16688
+#: src/app.rs:16700
 msgid "Restarting local playback"
 msgstr "正在重启本地播放"
 
-#: src/app.rs:16724
+#: src/app.rs:16736
 msgid "Local playback needs Spotify Premium"
 msgstr "本地播放需要 Spotify Premium"
 
-#: src/app.rs:16783
+#: src/app.rs:16795
 msgid "Play history cleared"
 msgstr "播放记录已清除"
 
 #. Translators: {size} is a size in megabytes, such as 12.5.
-#: src/app.rs:16802
+#: src/app.rs:16814
 #, rust-format
 msgid "Cleared {size} MB of artwork"
 msgstr "已清除 {size} MB 封面图片"
 
 #. Translators: {error} is an error message.
-#: src/app.rs:16808
+#: src/app.rs:16820
 #, rust-format
 msgid "Couldn't clear artwork: {error}"
 msgstr "无法清除封面图片：{error}"
 
 #. Translators: {name} is the name of a visualizer preset pack.
-#: src/app.rs:17110
+#: src/app.rs:17122
 #, rust-format
 msgid "Downloading {name} presets"
 msgstr "正在下载 {name} 预设"
 
-#: src/app.rs:17209
+#: src/app.rs:17221
 msgid "The update is installed. Restart your computer to finish it."
 msgstr "更新已安装。请重新启动电脑以完成更新。"
 
-#: src/app.rs:18534
+#: src/app.rs:18546
 msgid "Couldn't start playback"
 msgstr "无法开始播放"
 
-#: src/app.rs:18535
+#: src/app.rs:18547
 msgid "Couldn't pause"
 msgstr "无法暂停"
 
-#: src/app.rs:18536
+#: src/app.rs:18548
 msgid "Couldn't skip"
 msgstr "无法跳过"
 
-#: src/app.rs:18537
+#: src/app.rs:18549
 msgid "Couldn't go back"
 msgstr "无法返回上一首"
 
-#: src/app.rs:18538
+#: src/app.rs:18550
 msgid "Couldn't seek"
 msgstr "无法调整播放进度"
 
-#: src/app.rs:18539
+#: src/app.rs:18551
 msgid "Couldn't change the volume"
 msgstr "无法调整音量"
 
-#: src/app.rs:18540
+#: src/app.rs:18552
 msgid "Couldn't change shuffle"
 msgstr "无法切换随机播放"
 
-#: src/app.rs:18541
+#: src/app.rs:18553
 msgid "Couldn't change repeat"
 msgstr "无法切换循环模式"
 
-#: src/app.rs:18598
+#: src/app.rs:18610
 msgid ""
 "Spotify is rate limiting requests or having an outage; try again in a moment."
 msgstr "Spotify 正在限制请求或发生故障。请稍后重试。"
 
-#: src/app.rs:18602
+#: src/app.rs:18614
 msgid "Choose a device from the devices menu first."
 msgstr "请先在设备菜单中选择一个设备。"
 
-#: src/app.rs:18646 src/ui/mod.rs:690
+#: src/app.rs:18658 src/ui/mod.rs:690
 msgid "Spotify won't let this computer play this song right now."
 msgstr "Spotify 现在不让这台电脑播放这首歌。"
 
-#: src/app.rs:18653
+#: src/app.rs:18665
 msgid ""
 "No audio output device was found. Connect or enable one, then press play "
 "again."
 msgstr "未找到音频输出设备。请连接或启用一个设备，然后再次点击播放。"
 
-#: src/app.rs:18670
+#: src/app.rs:18682
 msgid ""
 "Spotify doesn't make this playlist's songs available to third-party apps."
 msgstr "Spotify 不向第三方应用提供此歌单中的歌曲。"
 
-#: src/app.rs:18883
+#: src/app.rs:18895
 msgid "Spotify sign-in expired. Sign in again, then retry the cover upload."
 msgstr "Spotify 登录已过期。请重新登录，然后重试上传封面。"
 
-#: src/app.rs:18888
+#: src/app.rs:18900
 msgid ""
 "Spotify refused this cover. Check that you own the playlist, then sign in "
 "again to grant image upload permission. If you use your own Client ID, "
@@ -2407,19 +2413,19 @@ msgstr ""
 "Spotify 拒绝了此封面。请确认你是歌单的所有者，然后重新登录以授予上传图片的权"
 "限。如果使用你自己的 Client ID，也请在设置中重新授权。"
 
-#: src/app.rs:18892
+#: src/app.rs:18904
 msgid "Spotify rejected the image size. Choose a smaller image."
 msgstr "Spotify 拒绝了此图片尺寸，请选择更小的图片。"
 
 #. Translators: {error} is an error message.
-#: src/app.rs:18895
+#: src/app.rs:18907
 #, rust-format
 msgid "Couldn't upload the cover: {error}. Try again."
 msgstr "无法上传封面：{error}。请重试。"
 
 #. Translators: Keep {track} unchanged. It is the name of the song,
 #. playlist, album, or artist the radio is based on, not translated.
-#: src/app.rs:31605 src/app/radio.rs:38
+#: src/app.rs:31617 src/app/radio.rs:38
 #, rust-format
 msgid "{track} Radio"
 msgstr "{track} 电台"

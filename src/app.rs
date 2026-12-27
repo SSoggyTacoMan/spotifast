@@ -4004,7 +4004,19 @@ impl App {
                     self.cover_chosen(&id, request, result);
                 }
                 Event::Soloist(update) => self.on_soloist(update),
-                Event::LyricsTranslated { ask, result } => self.on_lyrics_translated(ask, result),
+                Event::LyricsTranslated {
+                    ask,
+                    result,
+                    unsaved,
+                } => {
+                    if unsaved {
+                        self.toast_error(gettext(
+                            self.locale,
+                            "The key works, but could not be saved. You will need it again after a restart.",
+                        ));
+                    }
+                    self.on_lyrics_translated(ask, result);
+                }
                 Event::ShareCover { url, picture } => {
                     if let Some(Dialog::ShareLyrics(card)) = &mut self.dialog
                         && card.cover_url.as_deref() == Some(url.as_str())

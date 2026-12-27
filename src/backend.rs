@@ -68,42 +68,105 @@ impl TranslationKeys {
             .map(str::to_owned)
     }
 
-    /// Uses `key` from now on. Returns what to put in the store, or nothing
-    /// while what is there is not known.
-    fn keep(
+    /// Whether `key` is used without being the one in the store.
+    fn unkept(&self, translator: crate::settings::LyricsTranslator, key: &str) -> bool {
+        self.stored
+            .as_ref()
+            .is_some_and(|stored| stored.get(translator) != key)
+    }
+
+    /// Takes in what came of `key` on the service. Only one it accepted takes
+    /// the place of a saved one, and is returned with the others to be saved,
+    /// or without them while the store cannot be read. One that could not be
+    /// tried is used until it can be, and a refused one is let go of.
+    fn tried(
         &mut self,
         translator: crate::settings::LyricsTranslator,
         key: String,
-    ) -> Option<crate::lyrics::translate::Keys> {
-        self.typed.set(translator, key.clone());
-        let stored = self.stored.as_mut()?;
-        stored.set(translator, key);
-        Some(stored.clone())
+        result: &Result<crate::lyrics::translate::Translations, crate::lyrics::translate::Failure>,
+    ) -> Option<Option<crate::lyrics::translate::Keys>> {
+        use crate::lyrics::translate::Failure;
+        match result {
+            Err(Failure::KeyRefused) => {
+                if self.typed.get(translator) == key {
+                    self.typed.set(translator, String::new());
+                }
+                None
+            }
+            // A used-up allowance is the key's own.
+            Ok(_) | Err(Failure::Quota) => {
+                self.typed.set(translator, key.clone());
+                Some(self.stored.as_mut().map(|stored| {
+                    stored.set(translator, key);
+                    stored.clone()
+                }))
+            }
+            Err(_) => {
+                self.typed.set(translator, key);
+                None
+            }
+        }
     }
 }
 
 #[cfg(test)]
 mod translation_key_tests {
     use super::TranslationKeys;
-    use crate::lyrics::translate::Keys;
+    use crate::lyrics::translate::{Failure, Keys, Translations};
     use crate::settings::LyricsTranslator::{DeepL, Google};
 
     /// A key for one service never costs the other's, and nothing is written
     /// over a store that could not be read.
     #[test]
     fn a_typed_key_joins_the_saved_ones() {
+        let works = Ok(Translations::new());
         let mut keys = TranslationKeys::default();
-        assert!(keys.keep(Google, "typed".into()).is_none(), "store unread");
+        assert_eq!(
+            keys.tried(Google, "typed".into(), &works)
+                .map(|g| g.is_some()),
+            Some(false),
+            "it works, but the store is unread"
+        );
         assert_eq!(keys.get(Google).as_deref(), Some("typed"));
         assert_eq!(keys.get(DeepL), None);
         keys.stored = Some(Keys {
             deepl: "saved".into(),
             ..Keys::default()
         });
+        assert!(keys.unkept(Google, "typed"), "saved once it can be");
         assert_eq!(keys.get(DeepL).as_deref(), Some("saved"));
-        let grant = keys.keep(Google, "newer".into()).expect("to store");
-        assert_eq!((grant.get(DeepL), grant.get(Google)), ("saved", "newer"));
-        assert_eq!(keys.get(Google).as_deref(), Some("newer"));
+        let grant = keys.tried(Google, "typed".into(), &works).flatten();
+        let grant = grant.expect("to store");
+        assert_eq!((grant.get(DeepL), grant.get(Google)), ("saved", "typed"));
+        assert!(!keys.unkept(Google, "typed"));
+    }
+
+    /// Only a key the service accepted takes the place of one that works.
+    #[test]
+    fn a_working_key_outlasts_a_slip() {
+        let mut keys = TranslationKeys {
+            stored: Some(Keys {
+                deepl: "works".into(),
+                ..Keys::default()
+            }),
+            ..TranslationKeys::default()
+        };
+        assert!(
+            keys.tried(DeepL, "slip".into(), &Err(Failure::Unavailable))
+                .is_none()
+        );
+        assert_eq!(
+            keys.get(DeepL).as_deref(),
+            Some("slip"),
+            "until it can be tried"
+        );
+        assert_eq!(keys.stored.as_ref().unwrap().get(DeepL), "works");
+        assert!(keys.unkept(DeepL, "slip"));
+        assert!(
+            keys.tried(DeepL, "slip".into(), &Err(Failure::KeyRefused))
+                .is_none()
+        );
+        assert_eq!(keys.get(DeepL).as_deref(), Some("works"));
     }
 }
 
@@ -1164,6 +1227,8 @@ pub enum Event {
     LyricsTranslated {
         ask: u64,
         result: Result<crate::lyrics::translate::Translations, crate::lyrics::translate::Failure>,
+        /// The key just typed works, but could not be saved.
+        unsaved: bool,
     },
     ShareCover {
         url: String,
@@ -5282,28 +5347,39 @@ impl Worker {
             let typed = key.is_some();
             let key = key.or_else(|| keys.get(translator));
             let to = translate::target(&to);
+            let mut unsaved = false;
             let result = match (&http, key) {
                 (Ok(http), Some(key)) => {
-                    let held = typed.then_some(&mut keys);
+                    // A key not kept yet is tried on the service, not on what
+                    // is saved of the song.
+                    let trying = typed || keys.unkept(translator, &key);
                     let result = translate::translate(
-                        http, &cache, translator, &key, &lines, to, typed, generation,
+                        http, &cache, translator, &key, &lines, to, trying, generation,
                     )
                     .await;
-                    // Kept unless refused: it may be a slip in place of one
-                    // that works.
-                    if let Some(keys) = held
-                        && result != Err(translate::Failure::KeyRefused)
-                        && let Some(grant) = keys.keep(translator, key)
-                        && let Err(error) = lease.save(StoredGrant::Translation(grant)).await
-                    {
-                        log::warn!("the translation key could not be saved: {error:?}");
+                    if trying && let Some(grant) = keys.tried(translator, key, &result) {
+                        let saved = match grant {
+                            Some(grant) => lease
+                                .save(StoredGrant::Translation(grant))
+                                .await
+                                .inspect_err(|error| {
+                                    log::warn!("the translation key could not be saved: {error:?}");
+                                })
+                                .is_ok(),
+                            None => false,
+                        };
+                        unsaved = typed && !saved;
                     }
                     result
                 }
                 (Ok(_), None) if keys.stored.is_some() => Err(translate::Failure::NoKey),
                 _ => Err(translate::Failure::Unavailable),
             };
-            let _ = events.send(Event::LyricsTranslated { ask, result });
+            let _ = events.send(Event::LyricsTranslated {
+                ask,
+                result,
+                unsaved,
+            });
             waker.wake();
         });
     }

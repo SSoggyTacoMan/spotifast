@@ -45,7 +45,9 @@ this computer plays the music; it starts the DJ with a fresh set, and the
 **DJ** button in the player bar changes to its next set. While the DJ talks the
 song's clock waits and the lyrics say so. **Save as a playlist** in the queue saves the
 song playing and those still queued, named after the DJ and the day; songs that
-have already played are not included. A link to the DJ opens a page with its start button. A DJ playing on another
+have already played are not included. A link to the DJ opens
+a page that starts it, or lets you choose this computer first when another
+device is chosen. A DJ playing on another
 device shows here too, but changes its sets only in Spotify. Soloist cannot play
 the DJ, so its card is hidden while Soloist is chosen.
 
