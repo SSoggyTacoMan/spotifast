@@ -6,7 +6,7 @@ msgstr ""
 "Project-Id-Version: Spotifast\n"
 "Report-Msgid-Bugs-To: https://github.com/SSoggyTacoMan/spotifast/issues/new?"
 "template=translation.yml\n"
-"POT-Creation-Date: 2026-12-27 20:49+0100\n"
+"POT-Creation-Date: 2026-12-27 22:28+0100\n"
 "PO-Revision-Date: 2026-12-18 15:14+0800\n"
 "Last-Translator: Spotifast contributors\n"
 "Language-Team: Indonesian\n"
@@ -29,14 +29,14 @@ msgid "Play {name}"
 msgstr "Putar {name}"
 
 #: src/ui/sidebar.rs:351 src/app.rs:5859 src/app.rs:37791
-#: src/ui/collection.rs:3759 src/ui/collection.rs:4054
+#: src/ui/collection.rs:3762 src/ui/collection.rs:4057
 #: src/ui/search_dropdown.rs:371 src/ui/search_dropdown.rs:372
 msgid "Playlist"
 msgstr "Playlist"
 
 #: src/ui/sidebar.rs:357 src/ui/sidebar.rs:879 src/ui/friends.rs:324
 #: src/ui/widgets.rs:1683 src/app.rs:5833 src/app.rs:37796 src/ui/artist.rs:444
-#: src/ui/artist.rs:471 src/ui/artist.rs:599 src/ui/collection.rs:4046
+#: src/ui/artist.rs:471 src/ui/artist.rs:599 src/ui/collection.rs:4049
 #: src/ui/home.rs:93 src/ui/keys.rs:411 src/ui/palette.rs:126
 #: src/ui/winamp/playlist.rs:658
 msgid "Liked Songs"
@@ -186,7 +186,7 @@ msgstr "Urutkan berdasarkan terakhir diputar"
 #: src/ui/sidebar.rs:3309 src/ui/player_bar.rs:1017 src/ui/lyrics/mod.rs:1896
 #: src/ui/lyrics/mod.rs:3277 src/ui/lyrics/mod.rs:3860
 #: src/ui/lyrics/mod.rs:4066 src/ui/widgets.rs:2220 src/ui/artist.rs:864
-#: src/ui/collection.rs:434 src/ui/new_releases.rs:117 src/ui/prerelease.rs:382
+#: src/ui/collection.rs:437 src/ui/new_releases.rs:117 src/ui/prerelease.rs:382
 #: src/ui/search.rs:433 src/ui/show.rs:395 src/ui/search_dropdown.rs:509
 msgid "Play"
 msgstr "Putar"
@@ -209,7 +209,7 @@ msgstr[0] "Playlist • {count} lagu"
 #. Translators: Keep {count} exactly as written. It becomes a number of songs.
 #. Translators: Keep {count} exactly as written. It becomes the number of selected songs.
 #. Translators: {count} is a number of songs.
-#: src/i18n.rs:213 src/ui/widgets.rs:1340 src/ui/collection.rs:4162
+#: src/i18n.rs:213 src/ui/widgets.rs:1340 src/ui/collection.rs:4165
 #, rust-format
 msgid "{count} song"
 msgid_plural "{count} songs"
@@ -266,7 +266,7 @@ msgid "Add to playlist"
 msgstr "Tambahkan ke playlist"
 
 #: src/ui/player_bar.rs:707 src/ui/lyrics/mod.rs:3795 src/ui/lyrics/mod.rs:4043
-#: src/ui/widgets.rs:1383 src/ui/widgets.rs:1990 src/ui/widgets.rs:3841
+#: src/ui/widgets.rs:1383 src/ui/widgets.rs:1990 src/ui/widgets.rs:3844
 #: src/ui/search_dropdown.rs:627
 msgid "Save to Liked Songs"
 msgstr "Simpan ke Lagu yang Disukai"
@@ -279,7 +279,7 @@ msgstr "Selesai"
 msgid "Smart Shuffle"
 msgstr ""
 
-#: src/ui/player_bar.rs:832 src/ui/collection.rs:488 src/ui/new_releases.rs:146
+#: src/ui/player_bar.rs:832 src/ui/collection.rs:491 src/ui/new_releases.rs:146
 msgid "Shuffle"
 msgstr "Acak"
 
@@ -287,14 +287,14 @@ msgstr "Acak"
 msgid "Previous"
 msgstr "Sebelumnya"
 
-#: src/ui/player_bar.rs:989 src/ui/widgets.rs:4277 src/ui/widgets.rs:4348
-#: src/ui/widgets.rs:4375 src/app.rs:15779 src/app.rs:15836 src/app.rs:20546
-#: src/ui/collection.rs:1414
+#: src/ui/player_bar.rs:989 src/ui/widgets.rs:4280 src/ui/widgets.rs:4351
+#: src/ui/widgets.rs:4378 src/app.rs:15779 src/app.rs:15836 src/app.rs:20546
+#: src/ui/collection.rs:1417
 msgid "Loading…"
 msgstr "Memuat…"
 
 #: src/ui/player_bar.rs:1015 src/ui/lyrics/mod.rs:3858
-#: src/ui/lyrics/mod.rs:4064 src/ui/friends.rs:228 src/ui/collection.rs:432
+#: src/ui/lyrics/mod.rs:4064 src/ui/friends.rs:228 src/ui/collection.rs:435
 msgid "Pause"
 msgstr "Jeda"
 
@@ -475,8 +475,8 @@ msgstr "Selanjutnya"
 msgid "The next set starts with {song}"
 msgstr ""
 
-#: src/ui/queue.rs:776 src/ui/queue.rs:809 src/ui/widgets.rs:4435
-#: src/ui/widgets.rs:4506 src/ui/collection.rs:2668 src/ui/prerelease.rs:300
+#: src/ui/queue.rs:776 src/ui/queue.rs:809 src/ui/widgets.rs:4438
+#: src/ui/widgets.rs:4509 src/ui/collection.rs:2671 src/ui/prerelease.rs:300
 msgid "Retry"
 msgstr "Coba lagi"
 
@@ -497,20 +497,20 @@ msgid "Play a song to see its lyrics."
 msgstr "Putar lagu untuk melihat liriknya."
 
 #: src/ui/lyrics/mod.rs:151 src/ui/artist.rs:351 src/ui/artist.rs:379
-#: src/ui/artist.rs:523 src/ui/collection.rs:864 src/ui/collection.rs:3251
-#: src/ui/collection.rs:3389 src/ui/collection.rs:3415
-#: src/ui/collection.rs:3579 src/ui/collection.rs:3697
-#: src/ui/collection.rs:3723 src/ui/collection.rs:4026 src/ui/home.rs:25
+#: src/ui/artist.rs:523 src/ui/collection.rs:867 src/ui/collection.rs:3254
+#: src/ui/collection.rs:3392 src/ui/collection.rs:3418
+#: src/ui/collection.rs:3582 src/ui/collection.rs:3700
+#: src/ui/collection.rs:3726 src/ui/collection.rs:4029 src/ui/home.rs:25
 #: src/ui/library.rs:281 src/ui/search.rs:119 src/ui/show.rs:66
 #: src/ui/show.rs:112 src/ui/show.rs:142
 msgid "You're offline"
 msgstr "Anda sedang offline"
 
 #: src/ui/lyrics/mod.rs:154 src/ui/artist.rs:354 src/ui/artist.rs:382
-#: src/ui/artist.rs:526 src/ui/collection.rs:867 src/ui/collection.rs:3254
-#: src/ui/collection.rs:3392 src/ui/collection.rs:3418
-#: src/ui/collection.rs:3582 src/ui/collection.rs:3700
-#: src/ui/collection.rs:3726 src/ui/collection.rs:4029 src/ui/home.rs:34
+#: src/ui/artist.rs:526 src/ui/collection.rs:870 src/ui/collection.rs:3257
+#: src/ui/collection.rs:3395 src/ui/collection.rs:3421
+#: src/ui/collection.rs:3585 src/ui/collection.rs:3703
+#: src/ui/collection.rs:3729 src/ui/collection.rs:4032 src/ui/home.rs:34
 #: src/ui/library.rs:284 src/ui/show.rs:69 src/ui/show.rs:115
 #: src/ui/show.rs:145
 msgid "Spotifast will reconnect automatically when your connection returns."
@@ -624,7 +624,7 @@ msgstr ""
 msgid "Expand Now Playing view"
 msgstr ""
 
-#: src/ui/lyrics/mod.rs:1477 src/ui/artist.rs:894 src/ui/collection.rs:541
+#: src/ui/lyrics/mod.rs:1477 src/ui/artist.rs:894 src/ui/collection.rs:544
 #: src/ui/show.rs:261 src/ui/show.rs:473
 msgid "More"
 msgstr "Lainnya"
@@ -753,7 +753,7 @@ msgid "Source"
 msgstr ""
 
 #. Translators: shown on the Copy button for a moment after it copied.
-#: src/ui/lyrics/mod.rs:5228 src/ui/widgets.rs:5298 src/app.rs:18112
+#: src/ui/lyrics/mod.rs:5228 src/ui/widgets.rs:5301 src/app.rs:18112
 msgid "Copied"
 msgstr "Tersalin"
 
@@ -1394,7 +1394,7 @@ msgid ""
 msgstr ""
 
 #: src/ui/lyrics/settings_window.rs:1391 src/ui/lyrics/settings_window.rs:1419
-#: src/ui/widgets.rs:4981
+#: src/ui/widgets.rs:4984
 msgid "Clear"
 msgstr "Bersihkan"
 
@@ -1430,8 +1430,8 @@ msgid ""
 "for a bug report. No account details are included."
 msgstr ""
 
-#: src/ui/lyrics/settings_window.rs:1434 src/ui/widgets.rs:4801
-#: src/ui/widgets.rs:5296
+#: src/ui/lyrics/settings_window.rs:1434 src/ui/widgets.rs:4804
+#: src/ui/widgets.rs:5299
 msgid "Copy"
 msgstr "Salin"
 
@@ -1606,12 +1606,12 @@ msgctxt "artist"
 msgid "Follow"
 msgstr "Ikuti"
 
-#: src/ui/widgets.rs:2254 src/ui/collection.rs:3841 src/ui/collection.rs:3864
+#: src/ui/widgets.rs:2254 src/ui/collection.rs:3844 src/ui/collection.rs:3867
 #: src/ui/show.rs:243 src/ui/search_dropdown.rs:632
 msgid "Remove from Your Library"
 msgstr "Hapus dari Koleksi Anda"
 
-#: src/ui/widgets.rs:2255 src/ui/collection.rs:3840
+#: src/ui/widgets.rs:2255 src/ui/collection.rs:3843
 #: src/ui/search_dropdown.rs:631
 msgid "Add to Your Library"
 msgstr "Tambahkan ke Koleksi Anda"
@@ -1643,42 +1643,42 @@ msgid "Play {title}, {subtitle}"
 msgstr "Putar {title}, {subtitle}"
 
 #. Translators: The label beside the pointer while songs are dragged. {name} is the first song's name and {count} how many more songs are dragged with it.
-#: src/ui/widgets.rs:3701
+#: src/ui/widgets.rs:3704
 #, rust-format
 msgid "{name} + {count} more"
 msgid_plural "{name} + {count} more"
 msgstr[0] "{name} + {count} lainnya"
 
-#: src/ui/widgets.rs:3796
+#: src/ui/widgets.rs:3799
 msgid "Suggested by Smart Shuffle"
 msgstr ""
 
-#: src/ui/widgets.rs:3830
+#: src/ui/widgets.rs:3833
 msgid "Remove this suggestion"
 msgstr ""
 
-#: src/ui/widgets.rs:3839
+#: src/ui/widgets.rs:3842
 #, rust-format
 msgid "Add to {playlist}"
 msgstr ""
 
-#: src/ui/widgets.rs:4200
+#: src/ui/widgets.rs:4203
 msgid "Scroll left"
 msgstr "Gulir ke kiri"
 
-#: src/ui/widgets.rs:4207
+#: src/ui/widgets.rs:4210
 msgid "Scroll right"
 msgstr "Gulir ke kanan"
 
-#: src/ui/widgets.rs:4388 src/app.rs:20943 src/app.rs:20960
+#: src/ui/widgets.rs:4391 src/app.rs:20943 src/app.rs:20960
 msgid "Network connection error. Check your connection."
 msgstr "Kesalahan koneksi jaringan. Periksa koneksi Anda."
 
-#: src/ui/widgets.rs:4400
+#: src/ui/widgets.rs:4403
 msgid "Spotify has paused Spotifast's requests for now."
 msgstr ""
 
-#: src/ui/widgets.rs:4408
+#: src/ui/widgets.rs:4411
 msgid ""
 "Spotify limits how many requests an app can make, and that allowance is used "
 "up. Your sign-in and your music are fine: playback, lyrics and the queue "
@@ -1688,55 +1688,55 @@ msgstr ""
 
 #. Translators: a button that opens a page explaining why
 #. the banner it sits in appeared.
-#: src/ui/widgets.rs:4472 src/ui/widgets.rs:4502 src/ui/mod.rs:699
+#: src/ui/widgets.rs:4475 src/ui/widgets.rs:4505 src/ui/mod.rs:699
 #: src/ui/mod.rs:731 src/ui/mod.rs:751
 msgid "Why?"
 msgstr "Kenapa?"
 
-#: src/ui/widgets.rs:4491
+#: src/ui/widgets.rs:4494
 msgid "This didn't load"
 msgstr ""
 
-#: src/ui/widgets.rs:4796
+#: src/ui/widgets.rs:4799
 msgid "Cut"
 msgstr "Potong"
 
-#: src/ui/widgets.rs:4806
+#: src/ui/widgets.rs:4809
 msgid "Paste"
 msgstr "Tempel"
 
-#: src/ui/widgets.rs:4823
+#: src/ui/widgets.rs:4826
 msgid "Select all"
 msgstr "Pilih semua"
 
-#: src/ui/widgets.rs:4911 src/app.rs:12604 src/app.rs:12661 src/ui/keys.rs:386
+#: src/ui/widgets.rs:4914 src/app.rs:12604 src/app.rs:12661 src/ui/keys.rs:386
 #: src/ui/palette.rs:124
 msgid "Search"
 msgstr "Cari"
 
 #. Translators: {name} is replaced by the author's name, shown as a link.
-#: src/ui/widgets.rs:5011
+#: src/ui/widgets.rs:5014
 #, rust-format
 msgid "Built with love by {name}"
 msgstr "Dibuat dengan cinta oleh {name}"
 
-#: src/ui/widgets.rs:5147
+#: src/ui/widgets.rs:5150
 msgid "Host"
 msgstr "Host"
 
-#: src/ui/widgets.rs:5164
+#: src/ui/widgets.rs:5167
 msgid "Port"
 msgstr "Port"
 
-#: src/ui/widgets.rs:5182
+#: src/ui/widgets.rs:5185
 msgid "Username"
 msgstr "Nama pengguna"
 
-#: src/ui/widgets.rs:5193
+#: src/ui/widgets.rs:5196
 msgid "Password"
 msgstr "Kata sandi"
 
-#: src/ui/widgets.rs:5211
+#: src/ui/widgets.rs:5214
 msgid ""
 "Proxy login applies to Web requests. Local playback uses this proxy only "
 "without a login."
@@ -1744,7 +1744,7 @@ msgstr ""
 "Login proxy berlaku untuk permintaan Web. Pemutaran lokal hanya memakai "
 "proxy ini tanpa login."
 
-#: src/ui/widgets.rs:5215
+#: src/ui/widgets.rs:5218
 msgid ""
 "Spotify hostnames are resolved by the proxy. Local playback connects "
 "directly."
@@ -2168,7 +2168,7 @@ msgstr "Tidak dapat memuat lagu album secara berurutan. Coba lagi"
 msgid "Nothing is playing. Pick something first"
 msgstr "Tidak ada yang diputar. Pilih sesuatu dulu"
 
-#: src/app.rs:14080 src/ui/collection.rs:1412
+#: src/app.rs:14080 src/ui/collection.rs:1415
 msgid "You're offline. Reconnect to load more songs."
 msgstr "Anda offline. Sambungkan kembali untuk memuat lebih banyak lagu."
 
@@ -3343,7 +3343,7 @@ msgstr "Sesi masuk disimpan di penyimpanan kredensial sistem bila tersedia."
 msgid "Checking…"
 msgstr "Memeriksa…"
 
-#: src/ui/settings.rs:2904 src/ui/collection.rs:1406 src/ui/collection.rs:1438
+#: src/ui/settings.rs:2904 src/ui/collection.rs:1409 src/ui/collection.rs:1441
 msgid "Unavailable"
 msgstr "Tidak tersedia"
 
@@ -4229,7 +4229,7 @@ msgid "{count} follower"
 msgid_plural "{count} followers"
 msgstr[0] "{count} pengikut"
 
-#: src/ui/artist.rs:855 src/ui/collection.rs:420 src/ui/show.rs:220
+#: src/ui/artist.rs:855 src/ui/collection.rs:423 src/ui/show.rs:220
 #: src/ui/show.rs:386
 msgid "Starting…"
 msgstr "Memulai…"
@@ -4243,100 +4243,100 @@ msgstr "Mengikuti"
 msgid "Enlarge cover"
 msgstr "Perbesar sampul"
 
-#: src/ui/collection.rs:439
+#: src/ui/collection.rs:442
 msgid "No playable songs in this view"
 msgstr "Tidak ada lagu yang dapat diputar dalam tampilan ini"
 
-#: src/ui/collection.rs:486 src/ui/new_releases.rs:144
+#: src/ui/collection.rs:489 src/ui/new_releases.rs:144
 msgid "Shuffle off"
 msgstr "Acak nonaktif"
 
-#: src/ui/collection.rs:524 src/ui/collection.rs:552
+#: src/ui/collection.rs:527 src/ui/collection.rs:555
 msgid "Save as playlist"
 msgstr "Simpan sebagai playlist"
 
-#: src/ui/collection.rs:582 src/ui/collection.rs:597
+#: src/ui/collection.rs:585 src/ui/collection.rs:600
 msgid "Filter"
 msgstr "Filter"
 
-#: src/ui/collection.rs:615
+#: src/ui/collection.rs:618
 msgid "Refreshing…"
 msgstr "Menyegarkan…"
 
-#: src/ui/collection.rs:617 src/ui/devices.rs:453
+#: src/ui/collection.rs:620 src/ui/devices.rs:453
 msgid "Refresh"
 msgstr "Segarkan"
 
-#: src/ui/collection.rs:911
+#: src/ui/collection.rs:914
 msgctxt "column heading"
 msgid "ARTIST"
 msgstr "ARTIS"
 
-#: src/ui/collection.rs:913
+#: src/ui/collection.rs:916
 msgctxt "column heading"
 msgid "TITLE"
 msgstr ""
 
-#: src/ui/collection.rs:914
+#: src/ui/collection.rs:917
 msgctxt "column heading"
 msgid "ALBUM"
 msgstr ""
 
-#: src/ui/collection.rs:915
+#: src/ui/collection.rs:918
 msgctxt "column heading"
 msgid "ADDED BY"
 msgstr ""
 
-#: src/ui/collection.rs:916
+#: src/ui/collection.rs:919
 msgctxt "column heading"
 msgid "DATE ADDED"
 msgstr ""
 
-#: src/ui/collection.rs:917
+#: src/ui/collection.rs:920
 msgctxt "column heading"
 msgid "PLAYS"
 msgstr ""
 
-#: src/ui/collection.rs:1077
+#: src/ui/collection.rs:1080
 msgid "Sort by duration"
 msgstr "Urutkan berdasarkan durasi"
 
-#: src/ui/collection.rs:2304
+#: src/ui/collection.rs:2307
 msgid "Nothing here yet"
 msgstr "Belum ada apa pun di sini"
 
-#: src/ui/collection.rs:2305
+#: src/ui/collection.rs:2308
 msgid "Added songs appear here."
 msgstr "Lagu yang ditambahkan muncul di sini."
 
 #. Translators: {number} is the disc's number on an album of several discs.
-#: src/ui/collection.rs:2634
+#: src/ui/collection.rs:2637
 #, rust-format
 msgid "Disc {number}"
 msgstr "Disk {number}"
 
-#: src/ui/collection.rs:3132 src/ui/home.rs:984
+#: src/ui/collection.rs:3135 src/ui/home.rs:984
 msgid "Your top songs"
 msgstr "Lagu teratas Anda"
 
-#: src/ui/collection.rs:3750
+#: src/ui/collection.rs:3753
 msgid "Collaborative Playlist"
 msgstr "Playlist kolaboratif"
 
-#: src/ui/collection.rs:3755
+#: src/ui/collection.rs:3758
 msgid "Public Playlist"
 msgstr "Playlist publik"
 
-#: src/ui/collection.rs:3757
+#: src/ui/collection.rs:3760
 msgid "Private Playlist"
 msgstr "Playlist pribadi"
 
-#: src/ui/collection.rs:3863
+#: src/ui/collection.rs:3866
 msgid "Save to Your Library"
 msgstr "Simpan ke Koleksi Anda"
 
 #. Translators: {count} is the number of people who saved a playlist.
-#: src/ui/collection.rs:4174
+#: src/ui/collection.rs:4177
 #, rust-format
 msgid "{count} save"
 msgid_plural "{count} saves"
@@ -4344,26 +4344,26 @@ msgstr[0] "{count} kali disimpan"
 
 #. Translators: {count} is a number of songs and {duration} their total
 #. length, such as "2 hr 13 min".
-#: src/ui/collection.rs:4187
+#: src/ui/collection.rs:4190
 #, rust-format
 msgid "{count} song, {duration}"
 msgid_plural "{count} songs, {duration}"
 msgstr[0] "{count} lagu, {duration}"
 
 #. Translators: {name} is the name of someone who added songs to the playlist.
-#: src/ui/collection.rs:4257
+#: src/ui/collection.rs:4260
 #, rust-format
 msgid "with {name}"
 msgstr "dengan {name}"
 
 #. Translators: {first} and {second} are names of people who added songs.
-#: src/ui/collection.rs:4261
+#: src/ui/collection.rs:4264
 #, rust-format
 msgid "with {first} and {second}"
 msgstr "dengan {first} dan {second}"
 
 #. Translators: {count} is how many other people added songs to the playlist.
-#: src/ui/collection.rs:4268
+#: src/ui/collection.rs:4271
 #, rust-format
 msgid "and {count} other"
 msgid_plural "and {count} others"
