@@ -13,7 +13,7 @@ The Linux build jobs also build the AppImages (`appimage-amd64`,
 `appimage-arm64`) from the archives they just made, each with a `.zsync`
 file beside it, so the signed `checksums.txt` lists both and the app's
 updater can replace an AppImage with a signed one. Each AppImage carries the
-update information `gh-releases-zsync|crmne|spotifast|latest|spotifast-*-ARCH.AppImage.zsync`
+update information `gh-releases-zsync|SSoggyTacoMan|spotifast|latest|spotifast-*-ARCH.AppImage.zsync`
 for AppImageUpdate and the updaters built on it; `packaging/release-names.py`
 reads it back and checks each `.zsync` file before anything is signed.
 The shared packaging workflow then verifies their published checksums and attaches
