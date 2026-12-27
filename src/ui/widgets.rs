@@ -3263,6 +3263,9 @@ pub(crate) fn album_cell(
         && let Some(album) = &track.album
         && !album.id.is_empty()
     {
+        // The album name drags with the primary button only, as a row does,
+        // so a middle press on it still starts autoscroll.
+        crate::autoscroll::row(ui, &response);
         set_album_drag(
             ui.ctx(),
             &response,

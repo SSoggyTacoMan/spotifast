@@ -185,6 +185,9 @@ pub(super) fn hero(app: &mut App, ui: &mut egui::Ui, hero: Hero<'_>) {
                 if let Some(uri) = hero.album_uri {
                     let response =
                         theme::draggable_text(ui, hero.title, theme::bold(size), palette.text);
+                    // Dragging the title is a primary-button gesture, so a
+                    // middle press on it still starts autoscroll.
+                    crate::autoscroll::row(ui, &response);
                     widgets::set_album_drag(
                         ui.ctx(),
                         &response,
