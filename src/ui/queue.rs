@@ -351,10 +351,15 @@ const SECTION_GAP: f32 = 14.0;
 fn contents(app: &mut App, ui: &mut egui::Ui, compact: bool) {
     let palette = app.palette;
     // Neither the Web API nor librespot can reorder or insert into a live
-    // remote queue, so without local playback active every drop just
-    // appends, same as the "Add to queue" menu item.
+    // remote queue, so without local playback active a song dropped from
+    // elsewhere just appends, same as the "Add to queue" menu item.
     let reorderable = app.queue_locally_reorderable();
-    if !reorderable && let Some(track) = queue_drop(ui, ui.clip_rect()) {
+    if !reorderable
+        && let Some(track) = queue_drop(ui, ui.clip_rect())
+        // A row of the queue itself is queued already and cannot move
+        // here, so appending it would only queue the song a second time.
+        && !track.from_queue
+    {
         app.actions.push(Action::QueueMany {
             songs: track
                 .items
@@ -454,6 +459,7 @@ fn contents(app: &mut App, ui: &mut egui::Ui, compact: bool) {
                 show_album: !compact,
                 added_at: None,
                 added_by: None,
+                added_by_id: None,
                 show_added_by: false,
                 show_plays: false,
                 compact,
@@ -500,7 +506,12 @@ fn contents(app: &mut App, ui: &mut egui::Ui, compact: bool) {
     if queue_is_empty(app) {
         // Nothing queued at all yet: the only slot a drop could land on is
         // the first one.
-        if reorderable && let Some(track) = queue_drop(ui, ui.clip_rect()) {
+        if reorderable
+            && let Some(track) = queue_drop(ui, ui.clip_rect())
+            // A queue row still held once the queue has emptied is the
+            // song that just started, not a song to queue again.
+            && !track.from_queue
+        {
             app.actions.push(Action::InsertInQueue {
                 items: track.items.clone(),
                 position: 0,
@@ -577,7 +588,14 @@ fn contents(app: &mut App, ui: &mut egui::Ui, compact: bool) {
         );
         let move_slot = reorderable
             .then(|| {
-                egui::DragAndDrop::payload::<DragTrack>(ui.ctx())?;
+                let held = egui::DragAndDrop::payload::<DragTrack>(ui.ctx())?;
+                // A queue row that carries no place to move from is a
+                // Next up row, or one picked up while another device was
+                // playing. It cannot move, and inserting it would queue a
+                // second copy of its song, so it gets no slot.
+                if held.from_queue && held.from.is_none() {
+                    return None;
+                }
                 if !ui.rect_contains_pointer(section_rect) {
                     return None;
                 }
@@ -589,6 +607,7 @@ fn contents(app: &mut App, ui: &mut egui::Ui, compact: bool) {
                 (row >= 0.0).then(|| (row.round() as usize).min(queued_len))
             })
             .flatten();
+        warm_queue_covers(ui, app, 0, queued_len, row_height + gap, compact);
         let mut glide = Glide::begin(ui, ui.scope_id().with("queue-glide"), app.motion.reduced());
         widgets::virtual_rows(ui, queued_len, row_height + gap, |ui, index| {
             let width = ui.available_width();
@@ -681,6 +700,8 @@ fn contents(app: &mut App, ui: &mut egui::Ui, compact: bool) {
             theme::text(ui, note, theme::regular(13.0), palette.secondary);
         }
         ui.add_space(4.0);
+        let unqueued = queue_len - queued_len;
+        warm_queue_covers(ui, app, queued_len, unqueued, row_height, compact);
         let mut glide = Glide::begin(
             ui,
             ui.scope_id().with("next-up-glide"),
@@ -815,6 +836,7 @@ fn recents_contents(app: &mut App, ui: &mut egui::Ui) {
                 show_album: false,
                 added_at: entry.played_at.as_deref(),
                 added_by: None,
+                added_by_id: None,
                 show_added_by: false,
                 show_plays: false,
                 compact: true,
@@ -881,6 +903,22 @@ fn glide_counts(queue: &[PlayableItem]) -> Vec<usize> {
     counts
 }
 
+/// Fetches the covers of the queue's songs a little past those on screen,
+/// for the `count` rows from `first` on that one `virtual_rows` call lays out.
+fn warm_queue_covers(
+    ui: &egui::Ui,
+    app: &App,
+    first: usize,
+    count: usize,
+    row_height: f32,
+    compact: bool,
+) {
+    let songs = app.queue.get().map(|queue| queue.queue.as_slice());
+    widgets::warm_row_covers(ui, app, count, row_height, compact, |index| {
+        songs?.get(first + index)
+    });
+}
+
 /// One row of the queue, numbered and indexed by its place in the whole
 /// queue, whichever section it sits in. `shift` parts rows around the slot
 /// a dragged row would land in, in the "Playing next" section only.
@@ -912,6 +950,7 @@ fn queue_row(
             show_album: !compact,
             added_at: None,
             added_by: None,
+            added_by_id: None,
             show_added_by: false,
             show_plays: false,
             compact,

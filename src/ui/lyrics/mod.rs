@@ -3500,20 +3500,31 @@ fn dock(
     text.spacing_mut().item_spacing.y = 1.0;
     // A long title scrolls across, as Spicy's does.
     let reduced = app.motion.reduced();
-    widgets::marquee_line(
+    let title = widgets::marquee_line(
         &mut text,
         &now.title,
         theme::lyrics_face(800, 27.0),
         Color32::WHITE,
         reduced,
     );
-    let by = |ui: &mut egui::Ui| {
-        widgets::fading_line(
-            ui,
-            &byline(app, now),
-            theme::medium(17.0),
-            Color32::from_white_alpha(175),
-        );
+    let mut picked = None;
+    if let Some(page) = title_page(now)
+        && widgets::as_link(&text, title, &now.title, Color32::WHITE).clicked()
+    {
+        picked = Some(Action::Open(page));
+    }
+    let style = SongStyle {
+        title: theme::lyrics_face(800, 27.0),
+        title_color: Color32::WHITE,
+        by: theme::medium(17.0),
+        by_color: Color32::from_white_alpha(175),
+        reduced,
+        suggested: None,
+    };
+    let line = byline(app, now);
+    let mut by = |ui: &mut egui::Ui| {
+        let clicked = artists_line(ui, now, &line, true, &style);
+        picked = clicked.or(picked.take());
     };
     if !now.is_episode && app.playing_suggestion(&now.uri) {
         // The badge comes before the artists on either side of the screen.
@@ -3539,6 +3550,7 @@ fn dock(
     } else {
         by(&mut text);
     }
+    app.actions.extend(picked);
     let controls = Rect::from_min_max(pos2(rect.left(), rect.top() + DOCK_HEAD), rect.max);
     if timeline {
         let bar = Rect::from_min_size(

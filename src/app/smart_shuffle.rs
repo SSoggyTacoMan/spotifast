@@ -604,9 +604,10 @@ mod tests {
             [Action::SetSavedMany { uris, saved: true }] if *uris == [uri("p1")]
         ));
         assert!(app.queued_suggestion(&uri("p1")), "until Spotify has it");
-        let saved = |result| ApiResponse::SavedChanged {
+        let saved = |result: Result<(), crate::api::client::ApiError>| ApiResponse::SavedChanged {
             uris: vec![uri("p1")],
             saved: true,
+            done: usize::from(result.is_ok()),
             result,
         };
         let refused = || crate::api::client::ApiError::Status {
