@@ -2890,6 +2890,8 @@ fn dj_page(app: &mut App, ui: &mut egui::Ui, id: &str) {
             locale,
             "The DJ plays on this computer's built-in player only. Choose it in the devices list, or start the DJ in Spotify.",
         )
+    } else if playing && !app.believed_playing() {
+        gettext(locale, "DJ paused")
     } else if playing {
         gettext(
             locale,

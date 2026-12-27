@@ -56,11 +56,16 @@ static CACHE_WRITE: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
 /// Saves `found` unless the cache was cleared since `generation` was read.
 pub fn store_if_current(path: &Path, found: &Option<Lyrics>, generation: u64) {
+    write_if_current(generation, || write_cache(path, found));
+}
+
+/// Runs `write` unless the cache was cleared since `generation` was read.
+fn write_if_current(generation: u64, write: impl FnOnce()) {
     let _write = CACHE_WRITE
         .lock()
         .unwrap_or_else(std::sync::PoisonError::into_inner);
     if CACHE_GEN.load(std::sync::atomic::Ordering::SeqCst) == generation {
-        write_cache(path, found);
+        write();
     }
 }
 
