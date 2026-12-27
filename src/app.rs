@@ -5846,6 +5846,13 @@ impl App {
             && playing.is_some()
             && self.lyrics_uri == playing;
         if loaded {
+            let translated = self.lyrics_translation.take();
+            let own = translated.map(|translation| translation.original);
+            if let Some(lyrics) = own.or_else(|| self.lyrics.get().cloned().flatten()) {
+                self.backend.send(Command::ForgetTranslations(
+                    crate::lyrics::translate::lines(&lyrics),
+                ));
+            }
             self.lyrics = Loadable::NotLoaded;
         }
         self.ask_for_lyrics(loaded);
@@ -5872,6 +5879,11 @@ impl App {
     }
 
     fn open_translation_setup(&mut self, failure: Option<crate::lyrics::translate::Failure>) {
+        // What is being filled in stays; only what is wrong is new.
+        if let Some(Dialog::TranslateLyrics(setup)) = &mut self.dialog {
+            setup.failure = failure;
+            return;
+        }
         self.dialog = Some(Dialog::TranslateLyrics(crate::model::TranslationSetup {
             translator: self.settings.lyrics_translator,
             to: self.lyrics_translate_to().to_owned(),
@@ -16614,10 +16626,16 @@ impl App {
             Action::OpenTranslationSetup => self.open_translation_setup(None),
             Action::SetUpTranslation(setup) => {
                 self.dialog = None;
+                // A key typed before that no song has used yet still counts,
+                // for the service it was typed for.
+                if !setup.key.is_empty() {
+                    self.lyrics_new_key = Some(setup.key);
+                } else if setup.translator != self.settings.lyrics_translator {
+                    self.lyrics_new_key = None;
+                }
                 self.settings.lyrics_translator = setup.translator;
                 self.settings.lyrics_translate_to =
                     (setup.to != self.locale.tag()).then_some(setup.to);
-                self.lyrics_new_key = Some(setup.key).filter(|key| !key.is_empty());
                 self.forget_translation();
                 self.apply(Action::TranslateLyrics(true), ctx);
             }
@@ -42711,6 +42729,18 @@ mod tests {
         app.sync_lyrics_translation();
         app.on_lyrics_translated(app.lyrics_translation_ask, Err(Failure::NoKey));
         assert!(matches!(app.dialog, Some(Dialog::TranslateLyrics(_))));
+
+        // An answer that comes while the dialog is filled in leaves it be.
+        if let Some(Dialog::TranslateLyrics(setup)) = &mut app.dialog {
+            setup.key = "half a key".into();
+        }
+        app.open_translation_setup(Some(Failure::KeyRefused));
+        assert!(matches!(
+            &app.dialog,
+            Some(Dialog::TranslateLyrics(setup))
+                if setup.key == "half a key" && setup.failure == Some(Failure::KeyRefused)
+        ));
+        app.dialog = None;
 
         // An allowance used up is said once, not at every song.
         app.toasts.clear();

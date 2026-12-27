@@ -386,6 +386,9 @@ fn translate_lyrics(app: &mut App, ui: &mut egui::Ui) {
                 let chosen = setup.to == language.tag;
                 if ui.selectable_label(chosen, language.name).clicked() {
                     setup.to = language.tag.to_owned();
+                    if setup.failure == Some(Failure::Language) {
+                        setup.failure = None;
+                    }
                 }
             }
         });

@@ -49,6 +49,64 @@ const RADIO_TIMEOUT: Duration = Duration::from_secs(20);
 /// they play for, found exactly as the player finds them, so the songs a
 /// playlist lists that will play are the ones shown as playable, and each
 /// one's file can be read for its cover and lyrics.
+/// The keys lyrics are translated with.
+#[derive(Default)]
+struct TranslationKeys {
+    /// What the credential store holds, once it could be read.
+    stored: Option<crate::lyrics::translate::Keys>,
+    /// Typed since the app started, and not refused. They work for this run
+    /// even where the store will not keep them.
+    typed: crate::lyrics::translate::Keys,
+}
+
+impl TranslationKeys {
+    fn get(&self, translator: crate::settings::LyricsTranslator) -> Option<String> {
+        std::iter::once(&self.typed)
+            .chain(&self.stored)
+            .map(|keys| keys.get(translator))
+            .find(|key| !key.is_empty())
+            .map(str::to_owned)
+    }
+
+    /// Uses `key` from now on. Returns what to put in the store, or nothing
+    /// while what is there is not known.
+    fn keep(
+        &mut self,
+        translator: crate::settings::LyricsTranslator,
+        key: String,
+    ) -> Option<crate::lyrics::translate::Keys> {
+        self.typed.set(translator, key.clone());
+        let stored = self.stored.as_mut()?;
+        stored.set(translator, key);
+        Some(stored.clone())
+    }
+}
+
+#[cfg(test)]
+mod translation_key_tests {
+    use super::TranslationKeys;
+    use crate::lyrics::translate::Keys;
+    use crate::settings::LyricsTranslator::{DeepL, Google};
+
+    /// A key for one service never costs the other's, and nothing is written
+    /// over a store that could not be read.
+    #[test]
+    fn a_typed_key_joins_the_saved_ones() {
+        let mut keys = TranslationKeys::default();
+        assert!(keys.keep(Google, "typed".into()).is_none(), "store unread");
+        assert_eq!(keys.get(Google).as_deref(), Some("typed"));
+        assert_eq!(keys.get(DeepL), None);
+        keys.stored = Some(Keys {
+            deepl: "saved".into(),
+            ..Keys::default()
+        });
+        assert_eq!(keys.get(DeepL).as_deref(), Some("saved"));
+        let grant = keys.keep(Google, "newer".into()).expect("to store");
+        assert_eq!((grant.get(DeepL), grant.get(Google)), ("saved", "newer"));
+        assert_eq!(keys.get(Google).as_deref(), Some("newer"));
+    }
+}
+
 /// Writes `image`, which has no see-through pixels, as a PNG at `path`.
 fn write_png(path: &std::path::Path, image: &egui::ColorImage) -> Result<(), String> {
     let rgb: Vec<u8> = image
@@ -845,7 +903,9 @@ pub enum Command {
         to: String,
         key: Option<String>,
     },
-    /// Read a cover on this computer for the share card.
+    /// Delete what is saved of these lines' translations.
+    ForgetTranslations(Vec<String>),
+    /// Get a cover for the share card.
     ShareCover(String),
     SaveShareCard {
         image: Arc<egui::ColorImage>,
@@ -2066,7 +2126,7 @@ struct Worker {
     /// The Soloist key entered this session, kept for later starts in case
     /// the credential store could not save it (#1473). Signing out drops it.
     soloist_session_key: Option<String>,
-    translation_keys: Arc<tokio::sync::Mutex<Option<crate::lyrics::translate::Keys>>>,
+    translation_keys: Arc<tokio::sync::Mutex<TranslationKeys>>,
     dirs: AppDirs,
     credentials: CredentialStore,
     web_tokens: [Option<Arc<WebTokens>>; 2],
@@ -2709,12 +2769,18 @@ impl Worker {
                     to,
                     key,
                 } => self.translate_lyrics(ask, lines, translator, to, key),
+                Command::ForgetTranslations(lines) => {
+                    let cache = self.dirs.lyrics_cache_dir();
+                    tokio::task::spawn_blocking(move || {
+                        crate::lyrics::translate::forget(&cache, &lines);
+                    });
+                }
                 Command::ShareCover(url) => {
                     let events = self.events.clone();
                     let waker = self.waker.clone();
                     let art = self.art.clone();
-                    tokio::task::spawn_blocking(move || {
-                        if let Some(picture) = art.picture(&url).map(Arc::new) {
+                    tokio::spawn(async move {
+                        if let Some(picture) = art.picture(&url).await.map(Arc::new) {
                             let _ = events.send(Event::ShareCover { url, picture });
                             waker.wake();
                         }
@@ -5194,39 +5260,49 @@ impl Worker {
         let cache = self.dirs.lyrics_cache_dir();
         let lease = self.credentials.lease(CredentialSlot::Translation);
         let keys = Arc::clone(&self.translation_keys);
+        let generation = crate::lyrics::cache_generation();
         tokio::spawn(async move {
-            // A typed key works at once, but is kept only if it is not refused:
-            // it may be a slip in place of one that works.
-            let (key, before) = {
-                let mut keys = keys.lock().await;
-                if keys.is_none() {
-                    let loaded = lease.load().await.ok().and_then(|loaded| loaded.grant);
-                    *keys = Some(match loaded {
-                        Some(StoredGrant::Translation(keys)) => keys,
-                        _ => translate::Keys::default(),
-                    });
-                }
-                let keys = keys.get_or_insert_default();
-                let before = key.map(|key| keys.replace(translator, key));
-                (keys.get(translator).to_owned(), before)
-            };
-            let to = translate::target(&to);
-            let result = match &http {
-                Ok(http) => translate::translate(http, &cache, translator, &key, &lines, to).await,
-                Err(_) => Err(translate::Failure::Unavailable),
-            };
-            if let Some(before) = before {
-                let mut keys = keys.lock().await;
-                let keys = keys.get_or_insert_default();
-                if matches!(result, Err(translate::Failure::KeyRefused)) {
-                    if keys.get(translator) == key {
-                        keys.set(translator, before);
+            // Held while a typed key is tried, so that the next song waits to
+            // hear which key to use.
+            let mut keys = keys.lock().await;
+            // A store that cannot be read, such as a locked keychain, is
+            // asked again next time, and never written over.
+            if keys.stored.is_none() {
+                keys.stored = match lease.load().await.map(|loaded| loaded.grant) {
+                    Ok(Some(StoredGrant::Translation(stored))) => Some(stored),
+                    Ok(_) | Err(crate::credentials::Error::Invalid) => {
+                        Some(translate::Keys::default())
                     }
-                } else if let Err(error) = lease.save(StoredGrant::Translation(keys.clone())).await
-                {
-                    log::warn!("the translation key could not be saved: {error:?}");
-                }
+                    Err(error) => {
+                        log::warn!("the translation keys could not be read: {error:?}");
+                        None
+                    }
+                };
             }
+            let typed = key.is_some();
+            let key = key.or_else(|| keys.get(translator));
+            let to = translate::target(&to);
+            let result = match (&http, key) {
+                (Ok(http), Some(key)) => {
+                    let held = typed.then_some(&mut keys);
+                    let result = translate::translate(
+                        http, &cache, translator, &key, &lines, to, typed, generation,
+                    )
+                    .await;
+                    // Kept unless refused: it may be a slip in place of one
+                    // that works.
+                    if let Some(keys) = held
+                        && result != Err(translate::Failure::KeyRefused)
+                        && let Some(grant) = keys.keep(translator, key)
+                        && let Err(error) = lease.save(StoredGrant::Translation(grant)).await
+                    {
+                        log::warn!("the translation key could not be saved: {error:?}");
+                    }
+                    result
+                }
+                (Ok(_), None) if keys.stored.is_some() => Err(translate::Failure::NoKey),
+                _ => Err(translate::Failure::Unavailable),
+            };
             let _ = events.send(Event::LyricsTranslated { ask, result });
             waker.wake();
         });

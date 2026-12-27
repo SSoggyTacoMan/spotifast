@@ -498,16 +498,17 @@ impl ArtLoader {
             .then_some(path)
     }
 
-    /// The picture at `url`, if it is on this computer already. Reads and
-    /// decodes a file, so never on the UI thread.
-    pub fn picture(&self, url: &str) -> Option<egui::ColorImage> {
-        let bytes = match parse_demo_art(url) {
-            Some((seed, size)) => demo_art_png(seed, size),
-            None => std::fs::read(self.cached_file(url)?).ok()?,
-        };
-        let picture = image::load_from_memory(&bytes).ok()?.to_rgb8();
-        let size = [picture.width() as usize, picture.height() as usize];
-        Some(egui::ColorImage::from_rgb(size, picture.as_raw()))
+    /// The picture at `url`, fetched if it is not here yet and decoded off the
+    /// UI thread, within the same limits as the covers on screen.
+    pub async fn picture(&self, url: &str) -> Option<egui::ColorImage> {
+        let bytes = self.fetch(url).await.ok()?;
+        tokio::task::spawn_blocking(move || {
+            let picture = decode(&bytes).ok()?.to_rgb8();
+            let size = [picture.width() as usize, picture.height() as usize];
+            Some(egui::ColorImage::from_rgb(size, picture.as_raw()))
+        })
+        .await
+        .ok()?
     }
 
     /// Starts the download for `url` while nothing is drawing it, so the

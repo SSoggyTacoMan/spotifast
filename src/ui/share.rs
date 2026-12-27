@@ -109,7 +109,6 @@ impl Card {
         );
         let artist = lay(&self.artist, font(theme::medium, 40.0), soft, beside, 1);
         let credit = lay(credit, font(theme::medium, 28.0), soft, room, 1);
-        // Long lines shrink until they all fit under the header.
         // Without a cover the header is only as tall as the names in it.
         let names = (title.size().y + artist.size().y) * scale + 8.0;
         let header = if self.cover.is_some() { COVER } else { names };
@@ -118,23 +117,26 @@ impl Card {
         let (mut size, mut lines);
         let mut words: f32;
         size = LINE_SIZE;
+        let picked = self.lines();
+        let most = MOST_HEIGHT as f32 - head - foot;
+        // Long lines shrink until they all fit under the header, and are cut
+        // where they would be too small to read.
         loop {
-            lines = self
-                .lines()
+            let last = size < 30.0;
+            let each = most / picked.len().max(1) as f32 - size * 0.5;
+            let rows = if last {
+                ((each / (size * 1.4)) as usize).max(1)
+            } else {
+                usize::MAX
+            };
+            lines = picked
                 .iter()
-                .map(|line| {
-                    lay(
-                        line,
-                        font(theme::bold, size),
-                        Color32::WHITE,
-                        room,
-                        usize::MAX,
-                    )
-                })
+                .map(|line| lay(line, font(theme::bold, size), Color32::WHITE, room, rows))
                 .collect::<Vec<_>>();
+            let wide = lines.iter().any(|line| line.size().x * scale > room + 1.0);
             let gaps = size * 0.5 * lines.len().saturating_sub(1) as f32;
             words = lines.iter().map(|line| line.size().y * scale).sum::<f32>() + gaps;
-            if head + words + foot <= MOST_HEIGHT as f32 || size < 30.0 {
+            if (words <= most && !wide) || last {
                 break;
             }
             size *= 0.9;
@@ -542,6 +544,21 @@ mod tests {
         }
         let image = draw(&tall);
         assert!(image.resolution()[1] <= MOST_HEIGHT && image.resolution()[1] > LEAST_HEIGHT);
+        // Lines no size could fit are cut above the credit.
+        let endless = "hello ".repeat(500);
+        let mut full = card(&[endless.as_str(); 6], None);
+        for index in 3..6 {
+            full.toggle(index);
+        }
+        let cut = draw(&full);
+        let height = cut.resolution()[1];
+        assert!(height <= MOST_HEIGHT);
+        let above_credit = (height - PAD as usize - 70) * WIDTH;
+        let gap = &cut.pixels()[above_credit..above_credit + 20 * WIDTH];
+        assert!(
+            gap.iter().all(|pixel| pixel.r() < 200),
+            "room for the credit"
+        );
         let last = &image.pixels()[(image.resolution()[1] - 40) * WIDTH..];
         assert!(last.iter().all(|pixel| pixel.r() < 200), "nothing runs off");
     }

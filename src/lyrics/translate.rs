@@ -55,13 +55,6 @@ impl Keys {
         }
     }
 
-    /// Uses `key` from now on; returns the one it takes the place of.
-    pub fn replace(&mut self, translator: LyricsTranslator, key: String) -> String {
-        let before = self.get(translator).to_owned();
-        self.set(translator, key);
-        before
-    }
-
     pub fn valid(&self) -> bool {
         let fits = |key: &String| key.is_empty() || valid_key(key);
         (!self.deepl.is_empty() || !self.google.is_empty())
@@ -190,6 +183,9 @@ pub fn apply(lyrics: &Lyrics, found: &Translations, replace: bool) -> Lyrics {
 }
 
 /// Translates `lines`, from the cache when they were translated before.
+/// `fresh` asks the service all the same: a key just typed is tried on it.
+/// Nothing is saved once the cache was cleared after `generation`.
+#[allow(clippy::too_many_arguments)]
 pub async fn translate(
     http: &reqwest::Client,
     cache_dir: &Path,
@@ -197,15 +193,19 @@ pub async fn translate(
     key: &str,
     lines: &[String],
     target: &Language,
+    fresh: bool,
+    generation: u64,
 ) -> Result<Translations, Failure> {
-    let path = cache_dir.join(format!("{}.json", cache_key(translator, lines, target)));
-    let cached = path.clone();
-    let cached = tokio::task::spawn_blocking(move || {
-        let bytes = std::fs::read(cached).ok()?;
-        serde_json::from_slice::<Saved>(&bytes).ok()
-    });
-    if let Ok(Some(saved)) = cached.await {
-        return Ok(saved.translations);
+    let path = cache_dir.join(file_name(translator, &digest(lines), target));
+    if !fresh {
+        let cached = path.clone();
+        let cached = tokio::task::spawn_blocking(move || {
+            let bytes = std::fs::read(cached).ok()?;
+            serde_json::from_slice::<Saved>(&bytes).ok()
+        });
+        if let Ok(Some(saved)) = cached.await {
+            return Ok(saved.translations);
+        }
     }
     if key.is_empty() {
         return Err(Failure::NoKey);
@@ -219,16 +219,32 @@ pub async fn translate(
     let saved = Saved {
         translations: translations.clone(),
     };
-    let _ = tokio::task::spawn_blocking(move || {
-        let bytes = serde_json::to_vec(&saved)?;
-        if let Some(folder) = path.parent() {
-            std::fs::create_dir_all(folder)?;
-        }
-        fastframe_file::write_private(&path, bytes)
-    })
-    .await
-    .map(|result| result.inspect_err(|error| log::debug!("translation not cached: {error}")));
+    let _ = tokio::task::spawn_blocking(move || save(&path, &saved, generation)).await;
     Ok(translations)
+}
+
+fn save(path: &Path, saved: &Saved, generation: u64) {
+    super::write_if_current(generation, || {
+        let written = serde_json::to_vec(saved)
+            .map_err(std::io::Error::from)
+            .and_then(|bytes| {
+                std::fs::create_dir_all(path.parent().unwrap_or(Path::new(".")))?;
+                fastframe_file::write_private(path, bytes)
+            });
+        if let Err(error) = written {
+            log::debug!("translation not cached: {error}");
+        }
+    });
+}
+
+/// Deletes what is saved of `lines` in every language, from either service.
+pub fn forget(cache_dir: &Path, lines: &[String]) {
+    let digest = digest(lines);
+    for target in &LANGUAGES {
+        for translator in LyricsTranslator::ALL {
+            let _ = std::fs::remove_file(cache_dir.join(file_name(translator, &digest, target)));
+        }
+    }
 }
 
 #[derive(Serialize, Deserialize)]
@@ -236,21 +252,23 @@ struct Saved {
     translations: Translations,
 }
 
-fn cache_key(translator: LyricsTranslator, lines: &[String], target: &Language) -> String {
+/// Names `lines`. Each goes in with its length: one with a break in it is not
+/// the same as two.
+fn digest(lines: &[String]) -> String {
     let mut hash = Sha256::new();
     for line in lines {
+        hash.update((line.len() as u64).to_le_bytes());
         hash.update(line.as_bytes());
-        hash.update(b"\n");
     }
-    format!(
-        "translation-{}-{}-{:x}",
-        match translator {
-            LyricsTranslator::DeepL => "deepl",
-            LyricsTranslator::Google => "google",
-        },
-        target.tag,
-        hash.finalize()
-    )
+    format!("{:x}", hash.finalize())
+}
+
+fn file_name(translator: LyricsTranslator, digest: &str, target: &Language) -> String {
+    let service = match translator {
+        LyricsTranslator::DeepL => "deepl",
+        LyricsTranslator::Google => "google",
+    };
+    format!("translation-{service}-{}-{digest}.json", target.tag)
 }
 
 /// `lines` in groups both services take.
@@ -526,18 +544,43 @@ mod tests {
     }
 
     #[test]
+    fn a_saved_translation_is_its_own_songs_and_can_be_forgotten() {
+        assert_ne!(
+            digest(&owned(&["Hola", "Adiós"])),
+            digest(&owned(&["Hola\nAdiós"]))
+        );
+        let root = std::env::temp_dir().join(format!("spotifast-forget-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        let file = |lines: &[String], tag| {
+            root.join(file_name(
+                LyricsTranslator::DeepL,
+                &digest(lines),
+                target(tag),
+            ))
+        };
+        let (song, other) = (owned(&["Hola"]), owned(&["Adiós"]));
+        let saved = Saved {
+            translations: Translations::new(),
+        };
+        std::fs::create_dir_all(&root).unwrap();
+        for path in [file(&song, "en"), file(&song, "nl"), file(&other, "en")] {
+            std::fs::write(path, serde_json::to_vec(&saved).unwrap()).unwrap();
+        }
+        forget(&root, &song);
+        assert!(!file(&song, "en").exists() && !file(&song, "nl").exists());
+        assert!(file(&other, "en").exists());
+        // An answer that comes after the cache was cleared is not put back.
+        save(&file(&song, "en"), &saved, u64::MAX);
+        assert!(!file(&song, "en").exists());
+        let _ = std::fs::remove_dir_all(root);
+    }
+
+    #[test]
     fn a_key_is_checked_before_it_is_sent_anywhere() {
         assert!(valid_key("0123456789abcdef:fx"));
         for bad in ["", "short", "has a space in the key", "ключ-ключ-ключ-ключ"] {
             assert!(!valid_key(bad), "{bad:?}");
         }
         assert!(!Keys::default().valid());
-        let mut keys = Keys::default();
-        assert_eq!(keys.replace(LyricsTranslator::DeepL, "first".into()), "");
-        let before = keys.replace(LyricsTranslator::DeepL, "slip".into());
-        assert_eq!(
-            (before.as_str(), keys.get(LyricsTranslator::DeepL)),
-            ("first", "slip")
-        );
     }
 }
