@@ -1,6 +1,7 @@
 //! Window layout: panels, overlays, keyboard shortcuts.
 
 use std::sync::Arc;
+use std::time::Duration;
 
 pub mod artist;
 pub mod collection;
@@ -1148,6 +1149,19 @@ fn toast_motion(age: f32) -> (f32, f32) {
     (alpha, EASE_OUT.ease(age / 0.25))
 }
 
+/// How soon a toast of `age` needs drawing again: every `frame` while
+/// [`toast_motion`] moves it, otherwise when it starts to fade.
+pub(crate) fn toast_redraw(age: Duration, frame: Duration) -> Duration {
+    // A little after it has arrived, as it was drawn slightly younger.
+    const SETTLED: Duration = Duration::from_millis(300);
+    const FADES: Duration = Duration::from_millis(2800);
+    if age < SETTLED {
+        frame
+    } else {
+        FADES.saturating_sub(age).max(frame)
+    }
+}
+
 #[cfg(test)]
 mod toast_tests {
     use super::*;
@@ -1162,6 +1176,28 @@ mod toast_tests {
         assert!(alpha > 0.0 && alpha < 1.0);
         assert_eq!(arrived, 1.0, "it fades where it stands");
         assert_eq!(toast_motion(3.2).0, 0.0);
+    }
+
+    /// A toast is drawn every frame while it comes and goes, so it leaves on
+    /// time, and once in between: any longer wait is over a still toast.
+    #[test]
+    fn a_still_toast_waits_until_it_fades() {
+        let frame = Duration::from_millis(16);
+        let redraw = |age| toast_redraw(Duration::from_millis(age), frame);
+        for moving in [0, 150, 250, 2800, 3000, 3199, 3200] {
+            assert_eq!(redraw(moving), frame, "{moving} ms");
+        }
+        assert_eq!(redraw(300), Duration::from_millis(2500));
+        assert_eq!(redraw(2795), frame, "never sooner than a frame");
+        for age in (0..=3200).map(Duration::from_millis) {
+            let wait = toast_redraw(age, frame);
+            if wait > frame {
+                for at in [age, age + wait] {
+                    let (alpha, arrived) = toast_motion(at.as_secs_f32());
+                    assert!(alpha > 0.999 && arrived > 0.999, "{at:?}");
+                }
+            }
+        }
     }
 }
 

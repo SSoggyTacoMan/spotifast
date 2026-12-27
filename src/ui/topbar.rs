@@ -708,10 +708,14 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
                             egui::Color32::WHITE,
                         );
                     }
-                    response.on_hover_text(gettext(
+                    let status = gettext(
                         locale,
                         "Spotifast is offline. Reconnecting automatically when connection returns.",
-                    ));
+                    );
+                    response.widget_info(|| {
+                        egui::WidgetInfo::labeled(egui::Role::Image, true, status.as_ref())
+                    });
+                    response.on_hover_text(status.as_ref());
                 }
                 ui.add_space(4.0);
                 if theme::icon_button(

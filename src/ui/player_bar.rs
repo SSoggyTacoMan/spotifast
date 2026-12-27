@@ -258,7 +258,7 @@ fn now_playing_block(
             &mut text_ui,
             gettext(app.locale, "Pick a song, album, or playlist"),
             theme::regular(12.0),
-            palette.dim,
+            palette.secondary,
         );
         return text_ui.min_rect().right();
     };
@@ -305,18 +305,24 @@ fn now_playing_block(
     if cover_response.clicked() && !over_expand {
         app.actions.push(Action::OpenNowPlayingPanel);
     }
-    if offer_expand && (cover_response.hovered() || over_expand) {
-        let expand = ui.interact(
-            expand_rect,
-            egui::Id::unique("now-playing-art-expand"),
-            Sense::click(),
-        );
+    let expand_id = egui::Id::unique("now-playing-art-expand");
+    // Focus keeps the button up once Tab has reached it.
+    let expand_focused = ui.memory(|memory| memory.has_focus(expand_id));
+    if offer_expand && (cover_response.hovered() || over_expand || expand_focused) {
+        let label = gettext(app.locale, "Enlarge cover");
+        let expand = ui
+            .interact(expand_rect, expand_id, Sense::click())
+            .on_hover_text(label.as_ref());
+        expand.widget_info(|| {
+            egui::WidgetInfo::labeled(egui::Role::Button, ui.is_enabled(), label.as_ref())
+        });
         ui.painter()
             .circle_filled(expand_rect.center(), 9.0, palette.panel.gamma_multiply(0.9));
         Icon::ChevronUp.image(palette.text, 12.0).paint_at(
             ui,
             Rect::from_center_size(expand_rect.center(), Vec2::splat(12.0)),
         );
+        theme::focus_ring(ui, &expand);
         if expand.clicked() {
             app.settings.art_expanded = true;
             app.actions.push(Action::SettingsChanged);

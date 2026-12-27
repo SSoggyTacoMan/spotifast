@@ -56,7 +56,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui, id: &str) {
             }
             theme::section_title(ui, &palette, &gettext(locale, "All episodes"));
             ui.add_space(6.0);
-            let episodes = page.episodes.items.clone();
+            let episodes = &page.episodes.items;
             let show_image = pick_image(&show.images, app.art_px(EPISODE_ART)).map(str::to_string);
             if episodes.is_empty() && !app.network_reachable {
                 widgets::empty_state(

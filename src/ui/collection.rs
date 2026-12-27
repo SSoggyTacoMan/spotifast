@@ -205,7 +205,27 @@ pub(super) fn hero(app: &mut App, ui: &mut egui::Ui, hero: Hero<'_>) {
                     }
                     for (index, (text, page)) in hero.byline.iter().enumerate() {
                         if index > 0 {
-                            theme::text(ui, "•", theme::regular(14.0), palette.secondary);
+                            let font = match page {
+                                Some(_) => theme::semibold(14.0),
+                                None => theme::regular(14.0),
+                            };
+                            let width = |text: &str, font: egui::FontId| {
+                                ui.painter()
+                                    .layout_no_wrap(text.to_owned(), font, palette.text)
+                                    .size()
+                                    .x
+                            };
+                            let needed = width("•", theme::regular(14.0))
+                                + ui.spacing().item_spacing.x
+                                + width(text, font);
+                            let room = ui.available_size_before_wrap().x;
+                            if needed <= room {
+                                theme::text(ui, "•", theme::regular(14.0), palette.secondary);
+                            } else {
+                                // The entry starts the next line, so no
+                                // bullet ends this one or leads that one.
+                                ui.add_space(room);
+                            }
                         }
                         let response = match page {
                             Some(page) => {
@@ -3936,6 +3956,113 @@ mod tests {
                 "{date}: {shown:?}"
             );
         }
+    }
+
+    /// However narrow the header, a byline's bullet has the entry it
+    /// precedes on its right and another on its left, on the same line.
+    #[test]
+    fn a_wrapped_byline_leaves_no_bullet_at_either_end_of_a_line() {
+        fn texts(shape: &egui::epaint::Shape, found: &mut Vec<(String, Rect)>) {
+            match shape {
+                egui::epaint::Shape::Text(text) => found.push((
+                    text.galley.text().to_string(),
+                    text.galley.rect.translate(text.pos.to_vec2()),
+                )),
+                egui::epaint::Shape::Vec(shapes) => {
+                    shapes.iter().for_each(|shape| texts(shape, found));
+                }
+                _ => {}
+            }
+        }
+        const ENTRIES: [&str; 4] = ["Carmine", "12,346 saves", "Kasia and Sam", "37 songs"];
+        let mut app = test_app();
+        let ctx = egui::Context::default();
+        theme::install(&ctx);
+        let mut wrapped = 0;
+        for width in (200..=900).step_by(20) {
+            let mut drawn = Vec::new();
+            for _ in 0..3 {
+                let mut output = ctx.run_ui(
+                    egui::RawInput {
+                        screen_rect: Some(Rect::from_min_size(
+                            egui::Pos2::ZERO,
+                            vec2(width as f32, 600.0),
+                        )),
+                        ..Default::default()
+                    },
+                    |ui| {
+                        hero(
+                            &mut app,
+                            ui,
+                            Hero {
+                                images: HeroImages::default(),
+                                liked: false,
+                                kind: Cow::Borrowed("Playlist"),
+                                title: "Mix",
+                                description: None,
+                                byline: ENTRIES
+                                    .iter()
+                                    .enumerate()
+                                    .map(|(index, entry)| {
+                                        let page = (index == 0).then_some(Page::LikedSongs);
+                                        (entry.to_string(), page)
+                                    })
+                                    .collect(),
+                                byline_tooltip: None,
+                                avatar: Some(Avatar::Placeholder),
+                                round: false,
+                            },
+                        );
+                    },
+                );
+                output.textures_delta.clear();
+                drawn.clear();
+                output
+                    .shapes
+                    .iter()
+                    .for_each(|clipped| texts(&clipped.shape, &mut drawn));
+            }
+            let entries: Vec<Rect> = ENTRIES
+                .iter()
+                .map(|entry| {
+                    drawn
+                        .iter()
+                        .find_map(|(text, rect)| (text == entry).then_some(*rect))
+                        .unwrap_or_else(|| panic!("{entry} at {width}: {drawn:?}"))
+                })
+                .collect();
+            let beside = |a: &Rect, b: &Rect| (a.center().y - b.center().y).abs() < 4.0;
+            let bullets: Vec<Rect> = drawn
+                .iter()
+                .filter_map(|(text, rect)| (text == "•").then_some(*rect))
+                .collect();
+            for bullet in &bullets {
+                assert!(
+                    entries
+                        .iter()
+                        .any(|entry| beside(entry, bullet) && entry.left() > bullet.right()),
+                    "a bullet ends a line at {width}: {drawn:?}"
+                );
+                assert!(
+                    entries
+                        .iter()
+                        .any(|entry| beside(entry, bullet) && entry.right() < bullet.left()),
+                    "a bullet starts a line at {width}: {drawn:?}"
+                );
+            }
+            // One bullet between each two entries that share a line.
+            let pairs = entries
+                .windows(2)
+                .filter(|pair| beside(&pair[0], &pair[1]))
+                .count();
+            assert_eq!(bullets.len(), pairs, "at {width}: {drawn:?}");
+            wrapped += usize::from(pairs < 3);
+            if width == 900 {
+                assert_eq!(pairs, 3, "a wide header keeps one line");
+            }
+        }
+        assert!(wrapped > 0, "some widths wrap the byline");
+        app.backend.shutdown();
     }
 
     /// A link in a playlist's description opens what it points to, and

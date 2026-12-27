@@ -2821,7 +2821,9 @@ mod tests {
             tree.nodes
                 .iter()
                 .find(|(_, node)| {
-                    node.role() == egui::accesskit::Role::Button && node.label() == Some(name)
+                    node.role() == egui::accesskit::Role::Button
+                        && node.label() == Some(name)
+                        && node.bounds().is_some_and(|bounds| bounds.x0 < 250.0)
                 })
                 .and_then(|(_, node)| node.bounds())
                 .unwrap_or_else(|| panic!("missing visible playlist {name}"))
@@ -4506,8 +4508,12 @@ mod tests {
                 // The sidebar's row is a button; the menu's rows are
                 // fastframe-ui menu items.
                 .find(|(_, node)| {
+                    // Home has a tile of the same name.
+                    let here = node.role() == Role::MenuItem
+                        || node.bounds().is_some_and(|bounds| bounds.x0 < 250.0);
                     matches!(node.role(), Role::Button | Role::MenuItem)
                         && node.label() == Some(label)
+                        && here
                 })
                 .unwrap_or_else(|| panic!("missing button {label}"))
                 .1
@@ -4680,6 +4686,7 @@ mod tests {
                 (node.role() == Role::Button && node.label() == Some("Liked Songs"))
                     .then(|| node.bounds())
                     .flatten()
+                    .filter(|bounds| bounds.x0 < 250.0)
             })
             .expect("Liked Songs card");
         let pos = egui::pos2(liked.x0 as f32 + 24.0, liked.y0 as f32 + 24.0);
@@ -11037,6 +11044,10 @@ mod tests {
     #[test]
     fn the_now_playing_panel_draws_the_song_and_lyrics_card() {
         let (ctx, mut app, size) = lyrics_panel_app("lyrics-panel-words");
+        // Held, or a slow run of the tests sings past the line looked for.
+        if let Some(remote) = &mut app.remote {
+            remote.state.is_playing = false;
+        }
         let drawn = view_frame_sized(&ctx, &mut app, Vec::new(), App::frame_ui, size);
         for text in ["Lyrics", "Rosewood", "Bonobo"] {
             assert!(
@@ -11406,6 +11417,10 @@ mod tests {
     fn pinned_credits_stand_at_the_foot_of_the_words() {
         use crate::settings::PinnedCredits;
         let (ctx, mut app, size) = lyrics_panel_app("lyrics-pinned-credits");
+        // Held, or a slow run of the tests sings past the line looked for.
+        if let Some(remote) = &mut app.remote {
+            remote.state.is_playing = false;
+        }
         apply_flags(&mut app, None, Some("lyrics"));
         app.backend.set_offline(true);
         let mut rows = |pinned| {
@@ -11958,6 +11973,10 @@ mod tests {
     #[test]
     fn now_playing_always_keeps_the_song_above_its_card() {
         let (ctx, mut app, size) = lyrics_panel_app("lyrics-panel-brief");
+        // Held, or a slow run of the tests sings past the line looked for.
+        if let Some(remote) = &mut app.remote {
+            remote.state.is_playing = false;
+        }
         app.settings.lyrics_now_playing_header = false;
         let drawn = view_frame_sized(&ctx, &mut app, Vec::new(), App::frame_ui, size);
         let song = drawn
@@ -12505,6 +12524,11 @@ mod tests {
         app.lyrics = Loadable::Loaded(Some(std::sync::Arc::new(word_sample_lyrics())));
         app.local.position_ms = 80_400;
         app.local.position_at = None;
+        // Held, or a slow run of the tests sings past the line looked for.
+        if let Some(remote) = &mut app.remote {
+            remote.state.is_playing = false;
+            remote.state.progress_ms = Some(80_400);
+        }
         let size = egui::vec2(1400.0, 900.0);
         for _ in 0..5 {
             view_frame_sized(&ctx, &mut app, Vec::new(), App::frame_ui, size);
@@ -12737,6 +12761,11 @@ mod tests {
         app.lyrics = Loadable::Loaded(Some(std::sync::Arc::new(word_sample_lyrics())));
         app.local.position_ms = 80_400;
         app.local.position_at = None;
+        // Held, or a slow run of the tests sings past the line looked for.
+        if let Some(remote) = &mut app.remote {
+            remote.state.is_playing = false;
+            remote.state.progress_ms = Some(80_400);
+        }
         app.settings.lyrics_split_view = true;
         app.lyrics_fullscreen = Some(false);
         let size = egui::vec2(1400.0, 900.0);
@@ -12764,6 +12793,11 @@ mod tests {
     #[test]
     fn the_now_playing_button_opens_its_own_panel() {
         let (ctx, mut app) = accessible_app("now-playing-button");
+        // Held, or a slow run of the tests sings past the line looked for.
+        if let Some(remote) = &mut app.remote {
+            remote.state.is_playing = false;
+            remote.state.progress_ms = Some(80_400);
+        }
         app.lyrics_uri = app.now_playing().map(|now| now.uri);
         app.lyrics = Loadable::Loaded(Some(std::sync::Arc::new(word_sample_lyrics())));
         let size = egui::vec2(1280.0, 900.0);
@@ -12960,6 +12994,10 @@ mod tests {
     #[test]
     fn full_screen_lyrics_sit_beside_the_cover() {
         let (ctx, mut app, _) = lyrics_panel_app("lyrics-fullscreen-layout");
+        // Held, or a slow run of the tests sings past the line looked for.
+        if let Some(remote) = &mut app.remote {
+            remote.state.is_playing = false;
+        }
         app.apply(Action::SetLyricsFullscreen(true), &ctx);
         app.lyrics = Loadable::Loaded(Some(std::sync::Arc::new(word_sample_lyrics())));
         for (size, beside) in [
@@ -13987,13 +14025,14 @@ mod tests {
         for _ in 0..3 {
             view_frame_sized(&ctx, &mut app, vec![], App::frame_ui, size);
         }
-        let output = ctx.run_ui(
+        let mut output = ctx.run_ui(
             egui::RawInput {
                 screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, size)),
                 ..Default::default()
             },
             |ui| app.frame_ui(ui),
         );
+        output.textures_delta.clear();
         let text = output
             .shapes
             .iter()
