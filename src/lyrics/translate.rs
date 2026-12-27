@@ -55,6 +55,13 @@ impl Keys {
         }
     }
 
+    /// Uses `key` from now on; returns the one it takes the place of.
+    pub fn replace(&mut self, translator: LyricsTranslator, key: String) -> String {
+        let before = self.get(translator).to_owned();
+        self.set(translator, key);
+        before
+    }
+
     pub fn valid(&self) -> bool {
         let fits = |key: &String| key.is_empty() || valid_key(key);
         (!self.deepl.is_empty() || !self.google.is_empty())
@@ -525,5 +532,12 @@ mod tests {
             assert!(!valid_key(bad), "{bad:?}");
         }
         assert!(!Keys::default().valid());
+        let mut keys = Keys::default();
+        assert_eq!(keys.replace(LyricsTranslator::DeepL, "first".into()), "");
+        let before = keys.replace(LyricsTranslator::DeepL, "slip".into());
+        assert_eq!(
+            (before.as_str(), keys.get(LyricsTranslator::DeepL)),
+            ("first", "slip")
+        );
     }
 }

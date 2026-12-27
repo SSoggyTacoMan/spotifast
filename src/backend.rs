@@ -5195,7 +5195,9 @@ impl Worker {
         let lease = self.credentials.lease(CredentialSlot::Translation);
         let keys = Arc::clone(&self.translation_keys);
         tokio::spawn(async move {
-            let key = {
+            // A typed key works at once, but is kept only if it is not refused:
+            // it may be a slip in place of one that works.
+            let (key, before) = {
                 let mut keys = keys.lock().await;
                 if keys.is_none() {
                     let loaded = lease.load().await.ok().and_then(|loaded| loaded.grant);
@@ -5205,20 +5207,26 @@ impl Worker {
                     });
                 }
                 let keys = keys.get_or_insert_default();
-                if let Some(key) = key {
-                    keys.set(translator, key);
-                    let grant = StoredGrant::Translation(keys.clone());
-                    if let Err(error) = lease.save(grant).await {
-                        log::warn!("the translation key could not be saved: {error:?}");
-                    }
-                }
-                keys.get(translator).to_owned()
+                let before = key.map(|key| keys.replace(translator, key));
+                (keys.get(translator).to_owned(), before)
             };
             let to = translate::target(&to);
             let result = match &http {
                 Ok(http) => translate::translate(http, &cache, translator, &key, &lines, to).await,
                 Err(_) => Err(translate::Failure::Unavailable),
             };
+            if let Some(before) = before {
+                let mut keys = keys.lock().await;
+                let keys = keys.get_or_insert_default();
+                if matches!(result, Err(translate::Failure::KeyRefused)) {
+                    if keys.get(translator) == key {
+                        keys.set(translator, before);
+                    }
+                } else if let Err(error) = lease.save(StoredGrant::Translation(keys.clone())).await
+                {
+                    log::warn!("the translation key could not be saved: {error:?}");
+                }
+            }
             let _ = events.send(Event::LyricsTranslated { ask, result });
             waker.wake();
         });

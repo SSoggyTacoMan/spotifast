@@ -694,6 +694,8 @@ pub struct App {
     lyrics_translation_ask: u64,
     /// The listener just turned translating on and hears what comes of it.
     lyrics_translation_told: bool,
+    /// What the last translation failed on, until one works.
+    lyrics_translation_failed: Option<crate::lyrics::translate::Failure>,
     /// The running Soloist announces itself, whatever is allowed by now.
     pub soloist_announced: bool,
     /// The system is asking for an administrator.
@@ -1795,6 +1797,7 @@ impl App {
             lyrics_translation: None,
             lyrics_translation_ask: 0,
             lyrics_translation_told: false,
+            lyrics_translation_failed: None,
             soloist_announced: false,
             soloist_hiding: false,
             lyrics_new_key: None,
@@ -5975,6 +5978,7 @@ impl App {
         let told = std::mem::take(&mut self.lyrics_translation_told);
         match result {
             Ok(found) => {
+                self.lyrics_translation_failed = None;
                 if told && found.is_empty() {
                     let name = target(self.lyrics_translate_to()).name;
                     // Translators: {language} is a language's own name.
@@ -5992,18 +5996,25 @@ impl App {
                 self.settings.lyrics_translate = false;
                 self.mark_settings_dirty();
                 self.forget_translation();
-                if told || failure != Failure::NoKey {
-                    self.open_translation_setup(Some(failure));
-                }
+                self.open_translation_setup(Some(failure));
             }
-            Err(Failure::Quota) => self.toast_error(gettext(
-                self.locale,
-                "Your translation allowance is used up for now.",
-            )),
-            Err(Failure::Unavailable) => self.toast_error(gettext(
-                self.locale,
-                "These lyrics could not be translated. The next song will be tried again.",
-            )),
+            Err(failure) => {
+                // Every song is tried, but the same trouble is said once.
+                if told || self.lyrics_translation_failed != Some(failure) {
+                    self.toast_error(if failure == Failure::Quota {
+                        gettext(
+                            self.locale,
+                            "Your translation allowance is used up for now.",
+                        )
+                    } else {
+                        gettext(
+                            self.locale,
+                            "These lyrics could not be translated. The next song will be tried again.",
+                        )
+                    });
+                }
+                self.lyrics_translation_failed = Some(failure);
+            }
         }
     }
 
@@ -42694,6 +42705,24 @@ mod tests {
             &app.dialog,
             Some(Dialog::TranslateLyrics(setup)) if setup.failure == Some(Failure::NoKey)
         ));
+        // A key gone since is asked for too, not only one just missed.
+        app.dialog = None;
+        app.settings.lyrics_translate = true;
+        app.sync_lyrics_translation();
+        app.on_lyrics_translated(app.lyrics_translation_ask, Err(Failure::NoKey));
+        assert!(matches!(app.dialog, Some(Dialog::TranslateLyrics(_))));
+
+        // An allowance used up is said once, not at every song.
+        app.toasts.clear();
+        for _ in 0..3 {
+            app.settings.lyrics_translate = true;
+            app.lyrics_translation = None;
+            app.sync_lyrics_translation();
+            app.on_lyrics_translated(app.lyrics_translation_ask, Err(Failure::Quota));
+        }
+        assert_eq!(app.toasts.len(), 1);
+        app.lyrics_translation = None;
+
         // The next song's words are its own.
         app.settings.lyrics_translate = true;
         app.sync_lyrics_translation();
