@@ -2716,11 +2716,12 @@ fn contents(app: &mut App, ui: &mut egui::Ui, grid_art: Option<Rect>) {
                     if active {
                         ui.painter()
                             .rect_filled(rect, CornerRadius::same(6), palette.surface);
-                    } else if response.hovered() {
+                    } else {
+                        let lit = crate::motion::fade(ui, response.id, response.hovered());
                         ui.painter().rect_filled(
                             rect,
                             CornerRadius::same(6),
-                            palette.surface_hover.gamma_multiply(0.6),
+                            palette.surface_hover.gamma_multiply(0.6 * lit),
                         );
                     }
                     if drop_hover {
@@ -3080,11 +3081,12 @@ fn library_grid(
                                     CornerRadius::same(6),
                                     palette.surface,
                                 );
-                            } else if response.hovered() {
+                            } else {
+                                let lit = crate::motion::fade(ui, response.id, response.hovered());
                                 ui.painter().rect_filled(
                                     rect,
                                     CornerRadius::same(6),
-                                    palette.surface_hover.gamma_multiply(0.6),
+                                    palette.surface_hover.gamma_multiply(0.6 * lit),
                                 );
                             }
                             if entry.liked {

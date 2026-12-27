@@ -151,7 +151,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui, id: &str) {
                         show_actions(app, ui, show, None, true);
                     });
                 }
-                widgets::error_row(ui, app, &error, Some(Page::Show(id.to_string())));
+                widgets::error_state(ui, app, &error, Some(Page::Show(id.to_string())));
             }
         }
     }

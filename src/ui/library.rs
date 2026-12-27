@@ -273,10 +273,15 @@ fn footer(
         ui.add_space(8.0);
         widgets::loading_row(ui, &palette, app.locale);
     }
+    let failed = error.is_some();
     if let Some(error) = error {
-        widgets::error_row(ui, app, &error, Some(page.clone()));
+        if empty {
+            widgets::error_state(ui, app, &error, Some(page.clone()));
+        } else {
+            widgets::error_row(ui, app, &error, Some(page.clone()));
+        }
     }
-    if empty && !loading {
+    if empty && !loading && !failed {
         widgets::empty_state(ui, &palette, icon, empty_title, empty_body);
     }
     widgets::load_more_when_near_end(ui, app, page, can_load && !loading);

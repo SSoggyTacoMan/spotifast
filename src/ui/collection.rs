@@ -104,13 +104,14 @@ pub(super) fn hero(app: &mut App, ui: &mut egui::Ui, hero: Hero<'_>) {
         .thumbnail
         .and_then(|uri| app.softened_covers.texture(ui.ctx(), &art, uri));
     ui.add_space(20.0);
-    let cover_size = if ui.available_width() > 720.0 {
-        HERO_ART
-    } else {
-        160.0
+    // Beside a wide cover a narrow page has no room left for the name.
+    let (cover_size, gap) = match ui.available_width() {
+        width if width > 720.0 => (HERO_ART, 32.0),
+        width if width > 420.0 => (160.0, 32.0),
+        _ => (96.0, 16.0),
     };
     ui.horizontal(|ui| {
-        ui.spacing_mut().item_spacing.x = 32.0;
+        ui.spacing_mut().item_spacing.x = gap;
         // Clicking the cover shows it enlarged (#586).
         let enlarged = hero.images.enlarged.filter(|_| !hero.liked);
         let (rect, response) = ui.allocate_exact_size(
@@ -371,7 +372,7 @@ pub fn actions_row(
     app: &mut App,
     ui: &mut egui::Ui,
     actions: Actions<'_>,
-    filter: Option<&mut String>,
+    mut filter: Option<&mut String>,
 ) {
     let palette = app.palette;
     let locale = app.locale;
@@ -547,7 +548,10 @@ pub fn actions_row(
                 }
             });
         }
-        if let Some(filter) = filter {
+        // On a row of its own where it would run into the buttons.
+        if ui.available_width() >= 150.0
+            && let Some(filter) = filter.take()
+        {
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                 widgets::search_field(
                     ui,
@@ -561,6 +565,19 @@ pub fn actions_row(
             });
         }
     });
+    if let Some(filter) = filter {
+        ui.add_space(8.0);
+        let width = ui.available_width();
+        widgets::search_field(
+            ui,
+            &palette,
+            locale,
+            egui::Id::unique(("collection-filter", actions.name)),
+            filter,
+            &gettext(locale, "Filter"),
+            width,
+        );
+    }
     ui.add_space(14.0);
 }
 
@@ -1071,13 +1088,17 @@ impl fastframe_ui::TableStyle for SongTableStyle {
             return;
         }
         let palette = &self.palette;
+        let ctx = row.painter().ctx();
+        let lit = ctx.animate_bool_with_time(
+            egui::Id::unique("song-table-row").with(row.row),
+            row.state.hovered,
+            crate::motion::seconds(ctx, crate::motion::ANIMATION_TIME),
+        );
         let fill = if row.state.selected {
             // Neutral, so picking a song does not mark it as playing.
-            palette
-                .secondary
-                .gamma_multiply(if row.state.hovered { 0.30 } else { 0.20 })
-        } else if row.state.hovered {
-            widgets::row_hover_fill(palette)
+            palette.secondary.gamma_multiply(0.20 + 0.10 * lit)
+        } else if lit > 0.0 {
+            widgets::row_hover_fill(palette).gamma_multiply(lit)
         } else {
             return;
         };
@@ -1376,7 +1397,7 @@ impl SongRows<'_, '_> {
         // (SongTableStyle); a row reached with the keyboard keeps the hover
         // wash the song lists give it, which the table does not know of.
         if drawn.response.has_focus() && !track_row.picked && !ui.rect_contains_pointer(shifted) {
-            widgets::paint_row_fill(ui, &palette, shifted, false, true, true);
+            widgets::paint_row_fill(ui, &palette, shifted, false, 1.0);
         }
         ui.set_clip_rect(cell_clip);
         self.drawn.push(drawn);
@@ -2052,8 +2073,12 @@ fn table_contents(app: &mut App, ui: &mut egui::Ui, table: Table<'_>) {
     if finite.is_none()
         && let Some(error) = table.error
     {
-        ui.add_space(8.0);
-        widgets::error_row(ui, app, error, Some(table.page.clone()));
+        if rows == 0 {
+            widgets::error_state(ui, app, error, Some(table.page.clone()));
+        } else {
+            ui.add_space(8.0);
+            widgets::error_row(ui, app, error, Some(table.page.clone()));
+        }
     }
     if rows == 0 && needle.is_empty() && !table.loading && table.error.is_none() {
         widgets::empty_state(
@@ -2807,7 +2832,7 @@ pub fn top_songs(app: &mut App, ui: &mut egui::Ui) {
         }
         Loadable::Failed(error) => {
             let error = error.clone();
-            widgets::error_row(ui, app, &error, Some(Page::TopSongs));
+            widgets::error_state(ui, app, &error, Some(Page::TopSongs));
             return;
         }
     };
@@ -3060,7 +3085,7 @@ pub fn playlist(app: &mut App, ui: &mut egui::Ui, id: &str) {
                     ),
                 );
             } else {
-                widgets::error_row(ui, app, &error, Some(Page::Playlist(id.to_string())));
+                widgets::error_state(ui, app, &error, Some(Page::Playlist(id.to_string())));
             }
         }
     }
@@ -3274,7 +3299,7 @@ pub fn album(app: &mut App, ui: &mut egui::Ui, id: &str) {
                     ),
                 );
             } else {
-                widgets::error_row(ui, app, &error, Some(Page::Album(id.to_string())));
+                widgets::error_state(ui, app, &error, Some(Page::Album(id.to_string())));
             }
         }
     }
@@ -6661,7 +6686,11 @@ mod tests {
         };
 
         draw(vec![]);
-        let tints = draw(vec![egui::Event::PointerMoved(egui::pos2(87.0, 28.0))]);
+        // The highlight fades in.
+        for _ in 0..20 {
+            draw(vec![egui::Event::PointerMoved(egui::pos2(87.0, 28.0))]);
+        }
+        let tints = draw(vec![]);
 
         assert!(
             tints.contains(&app.palette.accent_hover),

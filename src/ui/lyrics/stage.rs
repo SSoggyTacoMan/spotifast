@@ -117,6 +117,7 @@ fn options_key(options: &BuildOptions, config: &Config) -> u64 {
         options.notes,
         options.romanized,
         options.split_backing,
+        options.alternate,
     )
         .hash(&mut hasher);
     (
@@ -463,6 +464,7 @@ pub fn show(
             && settings.lyrics_romanization_display
                 == crate::settings::RomanizationDisplay::Replace,
         split_backing: settings.lyrics_bracket_vocals,
+        alternate: settings.lyrics_alternate_sides,
     };
     let static_scroll = settings.lyrics_static_scroll == crate::settings::StaticScroll::Basic;
     let system_font = settings.lyrics_system_font;
@@ -1889,6 +1891,7 @@ mod tests {
             notes: true,
             romanized: false,
             split_backing: true,
+            alternate: false,
         }
     }
 

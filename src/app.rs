@@ -663,6 +663,13 @@ pub struct App {
     pub soloist_streams: Vec<crate::soloist::quality::Stream>,
     pub soloist_prefs_changed: Option<Instant>,
     pub soloist_onboarding: crate::settings::SoloistOnboarding,
+    /// Who on the local network can see this computer's Soloist.
+    pub soloist_network: crate::soloist::hidden::Network,
+    /// The running Soloist announces itself, whatever is allowed by now.
+    pub soloist_announced: bool,
+    /// The system is asking for an administrator.
+    pub soloist_hiding: bool,
+    soloist_hide_offered: bool,
     pub soloist_key: String,
     pub soloist_device_id: Option<String>,
     pub soloist_update: Option<String>,
@@ -1753,6 +1760,10 @@ impl App {
             soloist_streams: Vec::new(),
             soloist_prefs_changed: None,
             soloist_onboarding,
+            soloist_network: Default::default(),
+            soloist_announced: false,
+            soloist_hiding: false,
+            soloist_hide_offered: session.soloist_hide_offered,
             soloist_key: String::new(),
             soloist_device_id: None,
             soloist_update: None,
@@ -3955,6 +3966,11 @@ impl App {
                     self.cover_chosen(&id, request, result);
                 }
                 Event::Soloist(update) => self.on_soloist(update),
+                Event::SoloistHide {
+                    hide,
+                    result,
+                    network,
+                } => self.on_soloist_hidden(hide, result, network),
                 #[cfg(target_os = "macos")]
                 Event::KeychainUnavailable => self.keychain_unavailable = true,
                 Event::Auth(status) => self.handle_auth(status),
@@ -4328,6 +4344,8 @@ impl App {
                 }
             }
             Update::Audio(available) => self.soloist_audio = available && self.settings.soloist_enabled && matches!(self.soloist_status, Status::Ready { .. }),
+            Update::Network(network) => self.soloist_network = network,
+            Update::Announced(announced) => self.soloist_announced = announced,
             Update::OutputVolume => self.session_dirty = true,
             Update::Changed { queue } => {
                 if self.soloist_device_id.is_some() {
@@ -4360,6 +4378,54 @@ impl App {
                     self.devices_fetched_at = None;
                 }
             }
+        }
+    }
+
+    /// Offers once to hide Soloist from the local network where that takes an
+    /// administrator, when it is set up and nothing else wants an answer.
+    fn offer_to_hide_soloist(&mut self) {
+        if !self.soloist_hide_offered
+            && self.soloist_network == crate::soloist::hidden::Network::CanAsk
+            && self.soloist_device_id.is_some()
+            && !self.show_soloist_onboarding()
+            && self.dialog.is_none()
+            && self.lyrics_fullscreen.is_none()
+        {
+            self.soloist_hide_offered = true;
+            self.session_dirty = true;
+            self.dialog = Some(Dialog::HideSoloist);
+        }
+    }
+
+    fn on_soloist_hidden(
+        &mut self,
+        hide: bool,
+        result: Result<(), crate::soloist::hidden::Refused>,
+        network: crate::soloist::hidden::Network,
+    ) {
+        use crate::soloist::hidden::Refused;
+        self.soloist_hiding = false;
+        self.soloist_network = network;
+        match result {
+            // Soloist restarts by itself, once nothing has played for a while.
+            Ok(()) => {
+                self.toast(if hide {
+                    gettext(
+                        self.locale,
+                        "Soloist will be hidden from your network once it has been idle for a minute.",
+                    )
+                } else {
+                    gettext(
+                        self.locale,
+                        "Soloist will show on your network once it has been idle for a minute.",
+                    )
+                });
+            }
+            Err(Refused::Declined) => {}
+            Err(Refused::Failed) => self.toast_error(gettext(
+                self.locale,
+                "The network rule for Soloist could not be changed.",
+            )),
         }
     }
 
@@ -14731,6 +14797,7 @@ impl App {
             actions = std::mem::take(&mut self.actions);
         }
         self.sync_auto_queue();
+        self.offer_to_hide_soloist();
         // A waiting duplicate question shows once no other dialog is open,
         // however that one closed.
         if self.dialog.is_none() {
@@ -16298,6 +16365,15 @@ impl App {
                     prefs: self.soloist_prefs(),
                 });
             }
+            Action::AskHideSoloist => self.dialog = Some(Dialog::HideSoloist),
+            Action::HideSoloist(hide) => {
+                if matches!(self.dialog, Some(Dialog::HideSoloist)) {
+                    self.dialog = None;
+                }
+                if !std::mem::replace(&mut self.soloist_hiding, true) {
+                    self.backend.send(Command::SoloistHide(hide));
+                }
+            }
             Action::RetrySoloist => {
                 // Stops whatever is left first: a player that is only slow
                 // still runs, and starting it again would change nothing.
@@ -17775,6 +17851,7 @@ impl App {
         if !self.offline {
             let session = SessionState {
                 soloist_onboarding: self.soloist_onboarding,
+                soloist_hide_offered: self.soloist_hide_offered,
                 soloist_output_volume: Some(self.backend.soloist_output_volume.percent()),
                 soloist_volume: self.backend.soloist_output_volume.remembered(),
                 device_history: self.device_history.clone(),
@@ -42307,6 +42384,44 @@ mod tests {
         app.settings.lyrics_line_in_player_bar = false;
         app.apply(Action::SettingsChanged, &egui::Context::default());
         assert!(matches!(app.lyrics, Loadable::NotLoaded));
+    }
+
+    /// The offer to hide Soloist comes once, when it is set up on a computer
+    /// that needs permission for it, and saying no is the end of it.
+    #[test]
+    fn hiding_soloist_is_offered_once_and_only_where_it_can_be() {
+        use crate::soloist::hidden::{Network, Refused};
+        let ctx = egui::Context::default();
+        let mut app = headless_app();
+        app.soloist_onboarding = crate::settings::SoloistOnboarding::Complete;
+        app.soloist_device_id = Some("mine".into());
+        for network in [Network::Announced, Network::Hidden] {
+            app.soloist_network = network;
+            app.offer_to_hide_soloist();
+            assert!(app.dialog.is_none(), "{network:?}");
+        }
+        app.soloist_network = Network::CanAsk;
+        app.offer_to_hide_soloist();
+        assert!(matches!(app.dialog, Some(Dialog::HideSoloist)));
+        app.apply(Action::CloseDialog, &ctx);
+        app.offer_to_hide_soloist();
+        assert!(app.dialog.is_none(), "not twice");
+
+        // Declining the system's question changes and says nothing.
+        app.toasts.clear();
+        app.soloist_hiding = true;
+        app.on_soloist_hidden(true, Err(Refused::Declined), Network::CanAsk);
+        assert!(!app.soloist_hiding && app.toasts.is_empty());
+        assert_eq!(app.soloist_network, Network::CanAsk);
+        app.on_soloist_hidden(true, Ok(()), Network::Hidden);
+        assert_eq!(app.soloist_network, Network::Hidden);
+        app.on_soloist_hidden(false, Err(Refused::Failed), Network::Ineffective);
+        assert_eq!(
+            app.soloist_network,
+            Network::Ineffective,
+            "it can be tried again"
+        );
+        assert_eq!(app.toasts.last().unwrap().kind, ToastKind::Error);
     }
 
     #[test]

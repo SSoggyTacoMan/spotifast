@@ -200,6 +200,14 @@ impl App {
         }
         let key = util::uri_id(uri)
             .and_then(|id| self.track_cache.get(id))
+            .or_else(|| {
+                // The cache lets go of songs; the queue still has this one.
+                let queue = self.queue.get()?;
+                queue.queue.iter().find_map(|item| match item {
+                    PlayableItem::Track(track) if track.uri == uri => Some(track),
+                    _ => None,
+                })
+            })
             .map(track_key)
             .unwrap_or_default();
         self.smart.dismissed.push((uri.to_owned(), key));

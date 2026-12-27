@@ -203,11 +203,12 @@ fn row(
                 Icon::User,
                 Some(app.backend.art()),
             );
-            if response.hovered() {
+            let lit = crate::motion::fade(ui, response.id, response.hovered());
+            if lit > 0.0 {
                 ui.painter().circle_filled(
                     rect.center(),
                     AVATAR / 2.0,
-                    egui::Color32::from_black_alpha(140),
+                    egui::Color32::from_black_alpha((140.0 * lit) as u8),
                 );
                 let icon = if playing_here == Some(true) {
                     Icon::PauseFilled

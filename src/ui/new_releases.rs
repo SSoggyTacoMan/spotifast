@@ -43,7 +43,7 @@ pub fn page(app: &mut App, ui: &mut egui::Ui) {
         && app.home.new_release_tracks.get().is_none()
     {
         let error = error.clone();
-        widgets::error_row(ui, app, &error, Some(Page::NewReleases));
+        widgets::error_state(ui, app, &error, Some(Page::NewReleases));
         return;
     }
     if app
@@ -72,7 +72,7 @@ pub fn page(app: &mut App, ui: &mut egui::Ui) {
         }
         Loadable::Failed(error) => {
             let error = error.clone();
-            widgets::error_row(ui, app, &error, Some(Page::NewReleases));
+            widgets::error_state(ui, app, &error, Some(Page::NewReleases));
             return;
         }
     };

@@ -83,8 +83,25 @@ be paired. Soloist's own port stays open while it is hidden: someone who
 already knows the address and port could still reach it.
 
 Someone else on your network cannot choose this computer as a speaker while it
-is hidden, not even with your permission. On Linux and Windows Soloist is still
-announced: neither lets Spotifast set such a rule without an administrator.
+is hidden, not even with your permission.
+
+**On Windows and Linux** hiding takes an administrator once. Spotifast offers it
+after setup, and **Settings → Spotify Soloist → On your local network** has it
+too. The system then asks for permission, and the same row undoes it.
+
+- On Windows it adds one outbound firewall rule, named *Spotifast - Soloist off
+  the local network*, that blocks UDP port 5353 for the hidden copy of Soloist
+  and nothing else. It needs Windows Defender Firewall to be on.
+- On Linux it adds a systemd unit, `spotifast-hide-soloist-<uid>.service`, which
+  sets one nftables rule on the control group Soloist runs in, and a polkit rule
+  that lets you start that unit without a password. It needs systemd, nftables
+  and polkit 0.106 or later, so it is not offered on Ubuntu 22.04, NixOS, in
+  Flatpak or in Snap. Reloading the whole firewall while Soloist runs drops the rule
+  until Spotifast next starts Soloist.
+
+Where it is not offered, Soloist is still announced. Uninstalling Spotifast does
+not remove the rule: choose **Show again** first. A leftover rule only blocks
+Soloist.
 Spotifast shows its managed player as **This computer**, with a small Soloist
 label in the device picker. It does not show a remote-playback badge for it.
 Once Soloist is ready, the inactive built-in player's duplicate entry is hidden.

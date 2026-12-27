@@ -69,6 +69,19 @@ pub fn apply(ctx: &egui::Context, reduced: bool) {
     ctx.data_mut(|data| data.insert_temp(reduced_id(), reduced));
 }
 
+/// How far `on` has faded in for the control `id`, 0 to 1: under a pointer, a
+/// highlight comes and goes rather than flicking. At once under reduced
+/// motion.
+pub fn fade(ui: &egui::Ui, id: egui::Id, on: bool) -> f32 {
+    ui.ctx()
+        .animate_bool_with_time(id.with("fade"), on, ui.style().animation_time)
+}
+
+/// `from` on its way to `to`, for fills that may be see-through.
+pub fn mix(from: egui::Color32, to: egui::Color32, amount: f32) -> egui::Color32 {
+    from.lerp_to_gamma(to, amount)
+}
+
 fn reduced_id() -> egui::Id {
     egui::Id::unique("spotifast-reduced-motion")
 }

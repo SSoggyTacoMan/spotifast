@@ -1,7 +1,7 @@
 //! Optional, user-installed Spotify Soloist. Spotifast owns only the child it
 //! started, and keeps its files and credentials separate from librespot.
 mod audio;
-mod hidden;
+pub mod hidden;
 pub mod install;
 mod owned;
 #[cfg(target_os = "linux")]
@@ -155,6 +155,11 @@ impl Status {
 pub enum Update {
     Status(Status),
     Audio(bool),
+    /// Who on the local network can see this computer's Soloist.
+    Network(hidden::Network),
+    /// Whether the Soloist now running announces itself. An allowed rule
+    /// takes hold only when it next starts.
+    Announced(bool),
     OutputVolume,
     Changed {
         queue: bool,
@@ -221,6 +226,11 @@ impl Drop for Handle {
         self.client.clear();
         let _ = self.stop.send(true);
     }
+}
+
+/// Where Soloist's builds are kept.
+pub fn builds(dirs: &AppDirs) -> PathBuf {
+    dirs.state.join("soloist").join("builds")
 }
 
 fn account_dir(dirs: &AppDirs, account: &str) -> PathBuf {
@@ -331,7 +341,7 @@ async fn run(args: Config, client: Client, mut stopped: watch::Receiver<bool>) -
                 }
             }
         };
-        let root = dirs.state.join("soloist").join("builds");
+        let root = builds(&dirs);
         let data = account_dir(&dirs, &account);
         let prepare_root = root.clone();
         let prepare_data = data.clone();
@@ -397,12 +407,15 @@ async fn run(args: Config, client: Client, mut stopped: watch::Receiver<bool>) -
     let mut expired_retries = 0;
     // Pairing needs Spotify's apps to find Soloist on the network; nothing
     // after it does.
-    let can_hide = hidden::available().await;
-    let mut hide = can_hide && hidden::paired(&data);
+    let mut hide = hidden::paired(&data);
     loop {
         if *stopped.borrow() {
             return Ok(());
         }
+        // Before every start: an administrator may have taken the rule out,
+        // and on Linux looking is also what puts it back in the firewall.
+        notify(Update::Network(hidden::check(&root).await));
+        hide &= hidden::ready();
         let previous = install::saved(&root, "current.json").await;
         let outcome = process(
             Player {
@@ -418,7 +431,6 @@ async fn run(args: Config, client: Client, mut stopped: watch::Receiver<bool>) -
                 output_volume: &output_volume,
                 prefs,
                 hidden: hide,
-                can_hide,
             },
             stopped.clone(),
         )
@@ -488,7 +500,7 @@ async fn run(args: Config, client: Client, mut stopped: watch::Receiver<bool>) -
                 hide = true;
             }
             Outcome::Show => {
-                log::info!("Soloist is not signed in; restarting it where Spotify can find it");
+                log::info!("Restarting Soloist where Spotify can find it on the network");
                 hide = false;
             }
             Outcome::Expired if expired_retries == 0 => {
@@ -568,7 +580,7 @@ enum Outcome {
     Update(install::Build),
     /// Paired and idle, but still announced on the local network.
     Hide,
-    /// Hidden, but without a session: it has to be found to be paired.
+    /// Hidden, but it has to be found to be paired, or may no longer hide.
     Show,
     Expired,
     /// The player exited by itself after its API came up.
@@ -589,7 +601,6 @@ struct Player<'a> {
     output_volume: &'a OutputVolume,
     prefs: quality::Prefs,
     hidden: bool,
-    can_hide: bool,
 }
 struct CancelDownload(tokio::task::AbortHandle);
 impl Drop for CancelDownload {
@@ -611,7 +622,6 @@ async fn process(player: Player<'_>, mut stopped: watch::Receiver<bool>) -> Resu
         output_volume,
         prefs,
         hidden,
-        can_hide,
     } = player;
     for file in ["ws.addr", "ws.port"] {
         let _ = tokio::fs::remove_file(data.join(file)).await;
@@ -634,7 +644,9 @@ async fn process(player: Player<'_>, mut stopped: watch::Receiver<bool>) -> Resu
     } else {
         None
     };
-    let mut command = hidden::command(&build.path(root), hidden);
+    let mut command = hidden::command(&build.path(root), root, hidden)
+        .await
+        .context(Failure::NotReady)?;
     #[cfg(target_os = "linux")]
     if let Some(bridge) = &bridge {
         command.args(["--pipewire-device", &bridge.name]);
@@ -681,6 +693,7 @@ async fn process(player: Player<'_>, mut stopped: watch::Receiver<bool>) -> Resu
     // The bond ends the child with Spotifast however Spotifast exits, and
     // is let go only after the child has been reaped below.
     let (mut child, bond) = owned::spawn(command).await.context(Failure::NotReady)?;
+    notify(Update::Announced(!hidden));
     let started = Instant::now();
     let listening = Arc::new(tokio::sync::Notify::new());
     let mut outputs: Vec<Output> = Vec::new();
@@ -925,8 +938,11 @@ async fn process(player: Player<'_>, mut stopped: watch::Receiver<bool>) -> Resu
             }
             // Not at once: a Soloist just paired is about to be used.
             idle_since = (idle && logged_in).then(|| idle_since.unwrap_or_else(Instant::now));
-            if can_hide && !hidden && idle_since.is_some_and(|at| at.elapsed() >= HIDE_AFTER) {
-                return Ok(Outcome::Hide);
+            // `ready` changes while this Soloist runs when an administrator
+            // allows the rule or takes it out.
+            let settled = idle_since.is_some_and(|at| at.elapsed() >= HIDE_AFTER);
+            if settled && hidden::ready() != hidden {
+                return Ok(if hidden { Outcome::Show } else { Outcome::Hide });
             }
         }
     };

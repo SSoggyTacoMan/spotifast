@@ -411,7 +411,20 @@ fn parse_root(root: &Element) -> Option<Lyrics> {
         LyricsType::Static => static_lines(&divs, &mut translated),
         LyricsType::Line => line_lines(&divs, &transliterations, &mut translated),
         LyricsType::Syllable => {
-            syllable_lines(&divs, body, &transliterations, &mut translated, &opposite)
+            let together: Vec<&str> = metadata
+                .into_iter()
+                .flat_map(|metadata| metadata.elements("ttm:agent"))
+                .filter(|agent| agent.attr("type") == Some("group"))
+                .filter_map(|agent| agent.attr("xml:id"))
+                .collect();
+            syllable_lines(
+                &divs,
+                body,
+                &transliterations,
+                &mut translated,
+                &opposite,
+                &together,
+            )
         }
     };
     let lines = place_untimed(timed);
@@ -604,6 +617,7 @@ fn syllable_lines(
     transliterations: &HashMap<String, TransliterationLine>,
     translated: &mut TranslationLookup,
     opposite_agents: &[String],
+    together: &[&str],
 ) -> Vec<(Line, bool)> {
     let mut lines = Vec::new();
     for div in divs {
@@ -734,6 +748,9 @@ fn syllable_lines(
                     syllables: words,
                     background,
                     opposite_aligned: opposite,
+                    singer: agent
+                        .filter(|agent| !together.contains(agent))
+                        .map(ToString::to_string),
                     transliterated: lead_roman,
                     translated: translated.lead(p),
                 },
@@ -1447,6 +1464,21 @@ mod tests {
                 .collect::<Vec<_>>(),
             [false, true, false]
         );
+    }
+
+    #[test]
+    fn a_line_names_its_singer_unless_everyone_sings_it() {
+        let head =
+            r#"<ttm:agent type="person" xml:id="v1"/><ttm:agent type="group" xml:id="v1000"/>"#;
+        let body: String = [r#" ttm:agent="v1""#, r#" ttm:agent="v1000""#, ""]
+            .into_iter()
+            .map(|agent| {
+                format!(r#"<p begin="1" end="2"{agent}><span begin="1" end="2">x</span></p>"#)
+            })
+            .collect();
+        let lyrics = parse_xml(&doc(&format!("<div>{body}</div>"), Some("Word"), head));
+        let singers: Vec<_> = lyrics.lines.iter().map(|l| l.singer.as_deref()).collect();
+        assert_eq!(singers, [Some("v1"), None, None]);
     }
 
     #[test]

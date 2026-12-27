@@ -1093,6 +1093,9 @@ pub struct DragEntry {
 
 #[derive(Clone, Debug)]
 pub enum Dialog {
+    /// Hiding Soloist from the local network, before the system asks for an
+    /// administrator.
+    HideSoloist,
     /// A page's header cover, enlarged. Clicking anywhere or Esc closes it.
     CoverArt {
         /// The largest artwork Spotify has.
@@ -1490,6 +1493,10 @@ pub enum Action {
     },
     SetSoloist(bool),
     RetrySoloist,
+    /// Explain what hiding Soloist from the local network takes.
+    AskHideSoloist,
+    /// Hide it, or show it again, with an administrator's permission.
+    HideSoloist(bool),
     StartSoloistSetup,
     EnableSoloist,
     LeaveSoloistSetup,

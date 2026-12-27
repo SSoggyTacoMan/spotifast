@@ -26,7 +26,7 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
         .padding(24.0)
         .close_button(false)
         .centered()
-        .entrance(fastframe_ui::DialogEntrance::Fade);
+        .entrance(fastframe_ui::DialogEntrance::FadeSlide);
     if matches!(dialog, Dialog::Shortcuts) {
         // The shortcuts list is longer than a short window is tall. Done
         // sits in the dialog's footer, which stays in view while the list
@@ -59,6 +59,7 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
                         }
                     });
                 }
+                Dialog::HideSoloist => hide_soloist(app, ui),
                 Dialog::CreatePlaylist { .. } => create_playlist(app, ui),
                 Dialog::EditPlaylist { .. } => edit_playlist(app, ui),
                 Dialog::ConfirmDeletePlaylist { id, name, owned } => {
@@ -234,6 +235,59 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
 }
 
 // Keep button rows content-sized when the shared modal area last held a taller dialog.
+/// What hiding Soloist does and takes, before the system's own question.
+fn hide_soloist(app: &mut App, ui: &mut egui::Ui) {
+    let palette = app.palette;
+    let locale = app.locale;
+    theme::text(
+        ui,
+        gettext(locale, "Hide this computer from others?"),
+        theme::bold(20.0),
+        palette.text,
+    );
+    let says = if cfg!(windows) {
+        gettext(
+            locale,
+            "Windows will ask for permission, because this adds a firewall rule for Soloist only.",
+        )
+    } else {
+        gettext(
+            locale,
+            "Your system will ask for an administrator's password, because this adds a firewall rule for Soloist only.",
+        )
+    };
+    for text in [
+        gettext(
+            locale,
+            "Everyone on your network can see Soloist as a speaker and play to it. Hidden, only your own Spotify devices list it. Your music plays as before.",
+        ),
+        says,
+        gettext(
+            locale,
+            "You can undo it in Settings, under Spotify Soloist.",
+        ),
+    ] {
+        ui.add_space(10.0);
+        ui.add(
+            egui::Label::new(
+                egui::RichText::new(text)
+                    .font(theme::regular(14.0))
+                    .color(palette.secondary),
+            )
+            .wrap(),
+        );
+    }
+    ui.add_space(20.0);
+    buttons(ui, |ui| {
+        if theme::pill_button(ui, &palette, &gettext(locale, "Hide"), true).clicked() {
+            app.actions.push(Action::HideSoloist(true));
+        }
+        if theme::pill_button(ui, &palette, &gettext(locale, "Not now"), false).clicked() {
+            app.actions.push(Action::CloseDialog);
+        }
+    });
+}
+
 fn buttons(ui: &mut egui::Ui, add_buttons: impl FnOnce(&mut egui::Ui)) {
     ui.allocate_ui_with_layout(
         egui::vec2(ui.available_width(), ui.spacing().interact_size.y),

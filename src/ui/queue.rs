@@ -371,7 +371,7 @@ fn contents(app: &mut App, ui: &mut egui::Ui, compact: bool) {
         }
         Loadable::Failed(error) => {
             let error = error.clone();
-            widgets::error_row(ui, app, &error, Some(crate::model::Page::Queue));
+            widgets::error_state(ui, app, &error, Some(crate::model::Page::Queue));
             return;
         }
     };

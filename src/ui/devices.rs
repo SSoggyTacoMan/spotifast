@@ -1,11 +1,11 @@
 //! The Spotify Connect device picker.
 
-use egui::{Align, CornerRadius, Layout, Rect, Sense, pos2, vec2};
+use egui::{Align, Layout, Rect, Sense, pos2, vec2};
 use fastframe_audio::DeviceInfo;
 
 use crate::api::models::Device;
 use crate::app::App;
-use crate::i18n::gettext;
+use crate::i18n::{gettext, pgettext};
 use crate::model::Action;
 use crate::theme::{self, Icon};
 
@@ -106,6 +106,25 @@ pub fn device_icon(kind: &str) -> Icon {
     }
 }
 
+/// What kind of device it is, for the line under its name. A kind Spotify
+/// adds later reads as it was sent.
+fn kind_label(kind: &str, locale: crate::i18n::Locale) -> std::borrow::Cow<'_, str> {
+    match kind.to_ascii_lowercase().as_str() {
+        "computer" => pgettext(locale, "device", "Computer"),
+        "smartphone" => pgettext(locale, "device", "Phone"),
+        "tablet" => pgettext(locale, "device", "Tablet"),
+        "speaker" => pgettext(locale, "device", "Speaker"),
+        "tv" | "cast_video" | "castvideo" => pgettext(locale, "device", "TV"),
+        "game_console" => pgettext(locale, "device", "Game console"),
+        "automobile" => pgettext(locale, "device", "Car"),
+        "smartwatch" => pgettext(locale, "device", "Watch"),
+        "cast_audio" | "castaudio" | "avr" | "stb" | "audio_dongle" => {
+            pgettext(locale, "device", "Audio device")
+        }
+        _ => kind.replace('_', " ").into(),
+    }
+}
+
 /// A row offering to authorize local playback on this computer.
 fn enable_playback_row(app: &mut App, ui: &mut egui::Ui) {
     use egui::{Rect, Sense, Vec2, pos2, vec2};
@@ -117,10 +136,13 @@ fn enable_playback_row(app: &mut App, ui: &mut egui::Ui) {
             | crate::backend::LocalPlayback::WaitingForNetwork
     );
     let (rect, response) = ui.allocate_exact_size(vec2(ui.available_width(), 52.0), Sense::click());
-    if response.hovered() && !authorizing {
-        ui.painter()
-            .rect_filled(rect, egui::CornerRadius::same(6), palette.surface_hover);
-    }
+    row_light(
+        ui,
+        &palette,
+        rect,
+        response.id,
+        response.hovered() && !authorizing,
+    );
     let icon_rect =
         Rect::from_center_size(pos2(rect.left() + 24.0, rect.center().y), Vec2::splat(22.0));
     Icon::Laptop
@@ -170,6 +192,24 @@ fn enable_playback_row(app: &mut App, ui: &mut egui::Ui) {
     ui.add_space(4.0);
 }
 
+/// Lights a row of the list up under the pointer.
+fn row_light(
+    ui: &egui::Ui,
+    palette: &crate::theme::Palette,
+    rect: egui::Rect,
+    id: egui::Id,
+    on: bool,
+) {
+    let lit = crate::motion::fade(ui, id, on);
+    if lit > 0.0 {
+        ui.painter().rect_filled(
+            rect,
+            egui::CornerRadius::same(6),
+            palette.surface_hover.gamma_multiply(lit),
+        );
+    }
+}
+
 /// A receiver announced on the local network but not yet in the account.
 /// Choosing it hands over the account, after which it behaves like any other
 /// Spotify Connect device.
@@ -178,10 +218,13 @@ fn receiver_row(app: &mut App, ui: &mut egui::Ui, receiver: &crate::zeroconf::Re
     let palette = app.palette;
     let activating = app.activating_receiver.as_deref() == Some(receiver.name.as_str());
     let (rect, response) = ui.allocate_exact_size(vec2(ui.available_width(), 52.0), Sense::click());
-    if response.hovered() && !activating {
-        ui.painter()
-            .rect_filled(rect, egui::CornerRadius::same(6), palette.surface_hover);
-    }
+    row_light(
+        ui,
+        &palette,
+        rect,
+        response.id,
+        response.hovered() && !activating,
+    );
     let icon_rect =
         Rect::from_center_size(pos2(rect.left() + 24.0, rect.center().y), Vec2::splat(22.0));
     let icon = if receiver.cast {
@@ -262,10 +305,7 @@ fn output_picker(app: &mut App, ui: &mut egui::Ui) {
         .map(|saved| saved_output_name(saved, listed).to_string());
     let (rect, response) = ui.allocate_exact_size(vec2(ui.available_width(), 44.0), Sense::click());
     response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, label.as_ref()));
-    if response.hovered() {
-        ui.painter()
-            .rect_filled(rect, CornerRadius::same(6), palette.surface_hover);
-    }
+    row_light(ui, &palette, rect, response.id, response.hovered());
     Icon::Volume2.image(palette.secondary, 18.0).paint_at(
         ui,
         Rect::from_center_size(
@@ -549,12 +589,14 @@ pub fn popup(app: &mut App, ctx: &egui::Context) {
                                 response.widget_info(|| {
                                     egui::WidgetInfo::labeled(egui::Role::Button, true, &name)
                                 });
-                                if response.hovered() {
+                                if active {
                                     ui.painter().rect_filled(
                                         rect,
-                                        CornerRadius::same(6),
-                                        palette.surface_hover,
+                                        egui::CornerRadius::same(6),
+                                        super::blend(palette.surface, palette.accent, 0.10),
                                     );
+                                } else {
+                                    row_light(ui, &palette, rect, response.id, response.hovered());
                                 }
                                 let color = if active && !is_soloist { palette.accent } else { palette.text };
                                 let icon_rect = Rect::from_center_size(
@@ -583,7 +625,7 @@ pub fn popup(app: &mut App, ctx: &egui::Context) {
                                 } else if is_local {
                                     gettext(locale, "Play here").into_owned()
                                 } else {
-                                    device.kind.replace('_', " ")
+                                    kind_label(&device.kind, locale).into_owned()
                                 };
                                 painter.text(
                                     pos2(rect.left() + 48.0, rect.center().y + 10.0),

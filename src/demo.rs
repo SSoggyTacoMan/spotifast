@@ -1763,6 +1763,26 @@ pub fn apply_flags(app: &mut App, page: Option<&str>, show: Option<&str>) {
                     _ => {}
                 }
             }
+            // The page itself failed to load.
+            "page-error" => {
+                let error = || "Connection interrupted".to_string();
+                match app.page().clone() {
+                    Page::Playlist(id) => {
+                        app.playlist_pages.get_mut(&id).unwrap().playlist =
+                            Loadable::Failed(error());
+                    }
+                    Page::Album(id) => {
+                        app.album_pages.get_mut(&id).unwrap().album = Loadable::Failed(error());
+                    }
+                    Page::Artist(id) => {
+                        app.artist_pages.get_mut(&id).unwrap().artist = Loadable::Failed(error());
+                    }
+                    Page::Search => app.search.results = Loadable::Failed(error()),
+                    Page::Queue => app.queue = Loadable::Failed(error()),
+                    Page::TopSongs => app.home.top_songs = Loadable::Failed(error()),
+                    _ => {}
+                }
+            }
             "collection-loading" => match app.page().clone() {
                 Page::Playlist(id) => {
                     app.playlist_pages.get_mut(&id).unwrap().playlist = Loadable::Loading
@@ -1976,6 +1996,11 @@ pub fn apply_flags(app: &mut App, page: Option<&str>, show: Option<&str>) {
                 app.show_update = true;
             }
             "personal-app" => app.dialog = Some(Dialog::PersonalAppIntro),
+            // The offer to hide Soloist, and its row in Settings.
+            "soloist-hide" => {
+                app.soloist_network = crate::soloist::hidden::Network::CanAsk;
+                app.dialog = Some(Dialog::HideSoloist);
+            }
             "slow-banner" => app.slow_banner = true,
             "audio-key-banner" => app.audio_key_banner = true,
             "many-devices" => {
@@ -5548,7 +5573,16 @@ mod tests {
         );
         assert_eq!(
             app.settings.lyrics_source_order,
-            ["amll", "unison", "lrc_red", "netease", "lrclib", "spotify"]
+            [
+                "amll",
+                "unison",
+                "lrc_red",
+                "better_lyrics",
+                "netease",
+                "lrcmux",
+                "lrclib",
+                "spotify"
+            ]
         );
         let tree = accessible_frame(&ctx, &mut app, vec![]);
         let netease = accessible_node(&tree, "NetEase Cloud Music", Role::Switch);
@@ -11862,6 +11896,10 @@ mod tests {
         for width in [280.0, 360.0, 640.0] {
             let (ctx, mut app, _) =
                 lyrics_panel_app_sized(&format!("lyrics-card-fit-{width}"), width, size);
+            // Held, or a slow run of the tests sings past the line looked for.
+            if let Some(remote) = &mut app.remote {
+                remote.state.is_playing = false;
+            }
             app.motion.set(true);
             for expanded in [false, true] {
                 app.now_playing_lyrics_expanded = expanded;
@@ -12811,6 +12849,10 @@ mod tests {
     #[test]
     fn line_spacing_moves_the_lines_apart() {
         let (ctx, mut app, _) = lyrics_panel_app("lyrics-spacing");
+        // Held, or a slow run of the tests sings past the line looked for.
+        if let Some(remote) = &mut app.remote {
+            remote.state.is_playing = false;
+        }
         // At the demo's 900pt height the card under the cover and song is
         // shorter than the sung line's three wrapped rows plus the following
         // line, so the following line falls below the card body and is not
@@ -17625,7 +17667,10 @@ mod tests {
                     (bounds.x0 + bounds.x1) as f32 / 2.0,
                     (bounds.y0 + bounds.y1) as f32 / 2.0,
                 );
-                frame(vec![egui::Event::PointerMoved(centre)]);
+                // The highlight fades in.
+                for _ in 0..20 {
+                    frame(vec![egui::Event::PointerMoved(centre)]);
+                }
                 let output = frame(vec![egui::Event::PointerMoved(centre)]);
                 // Icons are textured rects tinted by their fill.
                 let tints: Vec<_> = output

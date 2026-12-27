@@ -9,7 +9,7 @@ use crate::{
     i18n::gettext,
     model::Action,
     settings::SoloistOnboarding,
-    soloist::{Failure, Status},
+    soloist::{Failure, Status, hidden::Network},
     theme,
 };
 use egui::{Align, CornerRadius, Frame, Layout, Margin, Stroke, Vec2};
@@ -823,8 +823,9 @@ const VERSION: usize = 2;
 const QUALITY: usize = 3;
 const NORMALIZE: usize = 4;
 const ACCESS: usize = 5;
-const TURN_OFF: usize = 6;
-const ROWS: usize = 7;
+const NETWORK: usize = 6;
+const TURN_OFF: usize = 7;
+const ROWS: usize = 8;
 
 /// What the Settings section's rows say, for drawing and for searching.
 pub(super) fn rows(app: &App) -> [RowText<'static>; ROWS] {
@@ -873,6 +874,7 @@ pub(super) fn rows(app: &App) -> [RowText<'static>; ROWS] {
             ),
         )
         .when(enabled),
+        RowText::new(gettext(locale, "On your local network"), network_text(app)).when(enabled),
         RowText::new(
             gettext(locale, "Turn off Soloist"),
             gettext(
@@ -882,6 +884,30 @@ pub(super) fn rows(app: &App) -> [RowText<'static>; ROWS] {
         )
         .when(enabled),
     ]
+}
+
+fn network_text(app: &App) -> Cow<'static, str> {
+    let locale = app.locale;
+    let running = matches!(app.soloist_status, Status::Ready { .. });
+    match app.soloist_network {
+        Network::Hidden if running && app.soloist_announced => gettext(
+            locale,
+            "Still showing on your network. It hides once it has been idle for a minute.",
+        ),
+        Network::Hidden => gettext(
+            locale,
+            "Hidden from other people once it is paired. Your own devices still list it.",
+        ),
+        Network::CanAsk => gettext(locale, "Everyone on your network can see it as a speaker."),
+        Network::Ineffective => gettext(
+            locale,
+            "The rule that hides it is there but has no effect, for example because the firewall is off. Everyone on your network can see it.",
+        ),
+        Network::Announced => gettext(
+            locale,
+            "Everyone on your network can see it as a speaker. This computer has no way to hide it.",
+        ),
+    }
 }
 
 fn status_text(app: &App) -> Cow<'static, str> {
@@ -978,6 +1004,27 @@ pub(super) fn settings(
     filtered_row(ui, &palette, needle, section, &rows[ACCESS], |ui| {
         super::settings::spotify_access_control(app, ui);
     });
+    let offer = match app.soloist_network {
+        Network::CanAsk => Some((gettext(locale, "Hide…"), Action::AskHideSoloist)),
+        Network::Hidden | Network::Ineffective if crate::soloist::hidden::REVERSIBLE => {
+            Some((gettext(locale, "Show again…"), Action::HideSoloist(false)))
+        }
+        _ => None,
+    };
+    if let Some((label, action)) = offer {
+        filtered_row(ui, &palette, needle, section, &rows[NETWORK], |ui| {
+            let clicked = ui
+                .add_enabled_ui(!app.soloist_hiding, |ui| {
+                    theme::pill_button(ui, &palette, &label, false).clicked()
+                })
+                .inner;
+            if clicked {
+                app.actions.push(action);
+            }
+        });
+    } else {
+        filtered_note(ui, &palette, needle, section, &rows[NETWORK]);
+    }
     filtered_row(ui, &palette, needle, section, &rows[TURN_OFF], |ui| {
         if theme::pill_button(ui, &palette, &gettext(locale, "Turn off"), false).clicked() {
             app.actions.push(Action::SetSoloist(false));
