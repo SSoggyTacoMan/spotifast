@@ -86,7 +86,7 @@ jobs:
           name: spotifast-${{ github.ref_name }}-${{ matrix.target }}
       - name: Windows build
         if: runner.os == 'Windows'
-        run: cargo build --release --target ${{ matrix.target }} ${{ matrix.features }}
+        run: cargo build --release --locked --target ${{ matrix.target }} ${{ matrix.features }}
 
       # The zip and installer must run on a clean Windows machine without a
       # separately installed Visual C++ redistributable.

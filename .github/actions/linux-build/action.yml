@@ -20,7 +20,7 @@ runs:
     # restored from an Actions cache.
     - name: Build
       shell: bash
-      run: cargo build --release --target "${{ inputs.target }}"
+      run: cargo build --release --locked --target "${{ inputs.target }}"
     - name: Package
       shell: bash
       run: |
