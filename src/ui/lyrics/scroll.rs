@@ -152,20 +152,41 @@ fn last_started(lines: &[TLine], t: f64) -> Option<usize> {
         .or_else(|| lines.iter().position(|l| l.role != Role::Background))
 }
 
-/// The least and the most time a Handover move takes.
+/// The least and the most time a Handover move takes, where the lines leave
+/// it that much.
 const RUN_UP_MS: (f64, f64) = (320.0, 540.0);
+/// The least it takes for lines that follow each other faster than that.
+const RUSHED_MS: f64 = 120.0;
+/// How far past a line's start Handover looks. Most lyrics end a line where
+/// the next one starts, and at that very moment the first still holds.
+const PAST_START_MS: f64 = 1.0;
 const HANDOVER_EASE: Bezier = Bezier(0.45, 0.0, 0.15, 1.0);
 /// How much later each row under the line sets off, as a part of the move,
 /// and how many rows down that still grows.
 const HANDOVER_ROW_DELAY: f32 = 0.06;
 const HANDOVER_ROWS: isize = 3;
 
-/// How long before the line after `time` Handover sets off for it: the pause
-/// before the line, within bounds.
-pub fn run_up_ms(lines: &[TLine], time: f64) -> f64 {
+/// Handover at one moment of a song.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Handover {
+    /// How far ahead of the song to look: at the next line's start from the
+    /// moment to set off for it, and at the song itself the rest of the time.
+    /// It never looks back, nor past the next line.
+    pub lead: f64,
+    /// How long a move that starts now takes, to end as the line starts.
+    pub ms: u32,
+}
+
+pub fn handover(lines: &[TLine], time: f64) -> Handover {
     let (least, most) = RUN_UP_MS;
-    let Some(next) = next_lead(lines, time) else {
-        return most;
+    let Some(next) = lines
+        .iter()
+        .find(|line| line.role == Role::Lead && line.start + PAST_START_MS > time)
+    else {
+        return Handover {
+            lead: 0.0,
+            ms: most as u32,
+        };
     };
     let quiet_from = lines
         .iter()
@@ -178,23 +199,18 @@ pub fn run_up_ms(lines: &[TLine], time: f64) -> f64 {
                 .unwrap_or(line.end)
         })
         .fold(f64::NEG_INFINITY, f64::max);
-    (next.start - quiet_from).clamp(least, most)
-}
-
-/// How far ahead of `time` Handover looks: at the next line's start from the
-/// moment it sets off for it, and at the song itself the rest of the time.
-/// It never looks back, nor past the next line.
-pub fn handover_lead(lines: &[TLine], time: f64) -> f64 {
-    next_lead(lines, time)
-        .map(|next| next.start - time)
-        .filter(|left| *left <= run_up_ms(lines, time))
-        .unwrap_or(0.0)
-}
-
-fn next_lead(lines: &[TLine], time: f64) -> Option<&TLine> {
-    lines
-        .iter()
-        .find(|line| line.role == Role::Lead && line.start > time)
+    let run_up = (next.start - quiet_from).clamp(least, most);
+    let left = next.start - time;
+    if left > run_up {
+        return Handover {
+            lead: 0.0,
+            ms: run_up as u32,
+        };
+    }
+    Handover {
+        lead: left + PAST_START_MS,
+        ms: left.max(RUSHED_MS) as u32,
+    }
 }
 
 pub struct Manager {
@@ -253,6 +269,7 @@ impl Manager {
         (-content.max(0.0)).min(self.top)
     }
 
+    /// Moves on by `dt`, and answers whether it jumped to its place at once.
     #[allow(clippy::too_many_arguments)]
     pub fn update(
         &mut self,
@@ -263,14 +280,14 @@ impl Manager {
         target_y: Option<f32>,
         snap: bool,
         target_visible: f32,
-    ) {
+    ) -> bool {
         let top = self.top;
         let bottom = self.bottom(content);
         let mut y = self.scroll;
         if target_y.is_none() && self.snap_next {
             self.scroll = top;
             self.snap_next = false;
-            return;
+            return true;
         }
         if let Some(goal) = target_y
             && (snap || self.snap_next)
@@ -279,7 +296,7 @@ impl Manager {
             self.take_back(target_index, y);
             self.snap_next = false;
             self.scroll = y;
-            return;
+            return true;
         }
         if self.user_scrolling {
             self.last_user_move = now_ms;
@@ -327,6 +344,7 @@ impl Manager {
             }
         }
         self.scroll = y;
+        false
     }
 
     /// The same lyrics were laid out again: jump to the line's new place.
@@ -690,41 +708,68 @@ mod tests {
         assert_eq!(select_target(&lines, 1300.0), Some(2));
     }
 
+    /// Plays `lines` through a frame at a time, and answers when Handover set
+    /// off for each line and how long it gave the move.
+    fn handovers(lines: &[TLine]) -> Vec<(usize, f64, f64)> {
+        let mut policy = Policy::default();
+        let (mut at, mut held) = (0.0, None);
+        let mut moves = Vec::new();
+        for time in 0..12_000 {
+            let time = f64::from(time);
+            let now = handover(lines, time);
+            assert!(time + now.lead >= at, "it looks back at {time}");
+            at = time + now.lead;
+            let (target, _) = policy.decide(lines, time, now.lead);
+            if target != held {
+                assert!(target > held, "back to {target:?} at {time}");
+                held = target;
+                moves.push((target.unwrap(), time, f64::from(now.ms)));
+            }
+        }
+        moves
+    }
+
     /// Handover sets off in the pause before a line, not before the pause,
-    /// and what it looks at only ever moves forward with the song.
+    /// and every move ends as its line starts.
     #[test]
     fn handover_sets_off_in_the_pause_before_a_line() {
         let mut lines = vec![
             line(1_000.0, 2_000.0, Role::Lead),
-            line(2_400.0, 2_600.0, Role::Lead),
-            line(2_650.0, 4_000.0, Role::Lead),
+            line(2_400.0, 2_500.0, Role::Lead),
+            line(2_600.0, 4_000.0, Role::Lead),
             line(9_000.0, 10_000.0, Role::Lead),
         ];
-        assert_eq!(run_up_ms(&lines, 0.0), 540.0, "nothing is sung before");
-        assert_eq!(run_up_ms(&lines, 1_500.0), 400.0, "the pause itself");
-        assert_eq!(run_up_ms(&lines, 2_500.0), 320.0, "no less than this");
-        assert_eq!(run_up_ms(&lines, 5_000.0), 540.0, "no more than this");
-        assert_eq!(handover_lead(&lines, 1_999.0), 0.0);
-        assert_eq!(handover_lead(&lines, 2_000.0), 400.0);
-        assert_eq!(handover_lead(&lines, 9_500.0), 0.0, "after the last line");
-
-        let mut policy = Policy::default();
-        let (mut at, mut held) = (0.0, 0);
-        for time in 0..1_100 {
-            let time = f64::from(time) * 10.0;
-            let lead = handover_lead(&lines, time);
-            assert!(time + lead >= at, "it looks back at {time}");
-            at = time + lead;
-            if let (Some(target), _) = policy.decide(&lines, time, lead) {
-                assert!(target == held || target == held + 1, "{target} at {time}");
-                held = target;
-            }
+        assert_eq!(handover(&lines, 0.0).ms, 540, "nothing is sung before");
+        assert_eq!(handover(&lines, 1_999.0).lead, 0.0);
+        assert_eq!(handover(&lines, 9_500.0).lead, 0.0, "after the last line");
+        let moves = handovers(&lines);
+        assert_eq!(moves[1], (1, 2_000.0, 400.0), "the pause itself");
+        assert_eq!(moves[2].0, 2);
+        assert_eq!(moves[3], (3, 8_460.0, 540.0), "no more than this");
+        for (index, from, ms) in &moves[1..] {
+            let late = from + ms - lines[*index].start;
+            assert!(late.abs() <= 1.0, "line {index} is {late} ms late");
         }
-        assert_eq!(held, 3);
 
         // The dots of an interlude are gone to as they come, not early.
         lines[3] = line(4_000.0, 9_000.0, Role::Interlude);
-        assert_eq!(handover_lead(&lines, 3_900.0), 0.0);
+        assert_eq!(handover(&lines, 3_900.0).lead, 0.0);
+    }
+
+    /// Lyrics timed by the line end each line where the next one starts.
+    #[test]
+    fn handover_is_on_time_without_a_pause() {
+        let lines: Vec<TLine> = [1_000.0, 3_000.0, 5_000.0, 5_200.0, 9_000.0]
+            .windows(2)
+            .map(|edges| line(edges[0], edges[1], Role::Lead))
+            .collect();
+        let moves = handovers(&lines);
+        assert_eq!(moves.len(), 4);
+        assert_eq!(moves[1], (1, 2_680.0, 320.0));
+        assert_eq!(moves[2], (2, 4_680.0, 320.0));
+        let (index, from, ms) = moves[3];
+        assert_eq!(index, 3);
+        assert!((from + ms - 5_200.0).abs() <= 1.0, "{from} {ms}");
     }
 
     /// The line itself moves for exactly the run-up; the rows under it set
@@ -924,8 +969,10 @@ mod tests {
         let mut manager = Manager::default();
         manager.update(0.0, 0.016, 1_000.0, Some(0), Some(-100.0), false, 100.0);
         assert_eq!(manager.scroll, -100.0);
+        assert!(!manager.update(8.0, 0.016, 1_000.0, Some(0), Some(-100.0), false, 100.0));
         manager.relayout();
-        manager.update(16.0, 0.016, 1_000.0, Some(1), Some(-300.0), false, 100.0);
+        let snapped = manager.update(16.0, 0.016, 1_000.0, Some(1), Some(-300.0), false, 100.0);
+        assert!(snapped, "rows that move on their own hear of it");
         assert_eq!(manager.scroll, -300.0);
     }
 

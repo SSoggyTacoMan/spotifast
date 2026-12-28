@@ -168,7 +168,8 @@ requires a browser page. No personal Spicy Lyrics key is needed.
 Beyond Spotify's own lyrics and LRCLIB, Spotifast asks AMLL, Unison, lrc.red, Better Lyrics, NetEase and lrcmux for community timing, and draws
 word-synced words with Spicy's Spring and Bloom motion, held letters, glow,
 distance blur, background vocals, duets and interlude dots. The gear opens the
-lyrics settings window: Spring or Bloom, size, spacing, motion, translations,
+lyrics settings window: Spring or Bloom, size, spacing, motion, whether lines move
+on as they start (Spicy) or in the pause before (Handover), translations,
 credits, timing, the background (Kawarp, the artist's image, the cover, the
 cover's colours or none), Spotify Canvas, Cover ambience and a low performance
 mode. Canvas fills the top of the Now Playing panel and the song's half of full

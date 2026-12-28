@@ -680,16 +680,13 @@ pub fn show(
     let gap = metrics.line_gap();
     let row_height = metrics.line_height(metrics.font);
 
-    let timed = if handover {
-        Some(Timed::Handover(scroll::run_up_ms(lines, time) as u32))
+    let handover = handover.then(|| scroll::handover(lines, time));
+    let timed = if let Some(handover) = handover {
+        Some(Timed::Handover(handover.ms))
     } else {
         (bloom_style && !minimal).then(|| Timed::Bloom(bloom::scroll_ms(lines, time)))
     };
-    let lead = if handover {
-        early.max(scroll::handover_lead(lines, time))
-    } else {
-        early
-    };
+    let lead = handover.map_or(early, |handover| early.max(handover.lead));
     let (target, motion) = stage.policy.decide(lines, time, lead);
     let sweeps = &stage.sweeps;
     let hide_blur = stage.manager.hide_blur;
@@ -899,7 +896,7 @@ pub fn show(
     let peek =
         shortcuts && ui.input(|input| input.modifiers.is_none() && input.key_down(egui::Key::C));
     let before = stage.manager.scroll;
-    stage.manager.update(
+    let snapped = stage.manager.update(
         now_ms,
         dt,
         content,
@@ -928,7 +925,7 @@ pub fn show(
             center,
             height,
             dt,
-            motion == Motion::Snap || reduced_motion,
+            snapped || motion == Motion::Snap || reduced_motion,
             stage.manager.hide_blur,
             timed,
         );

@@ -11995,6 +11995,26 @@ mod tests {
         );
         let ready = place(LineMotion::Handover, starts - 60);
         assert!((ready - sung).abs() < 6.0, "in place: {ready} {sung}");
+
+        // Played through, a frame at a time: there as it starts, and not by
+        // jumping.
+        place(LineMotion::Handover, starts - 3_000);
+        place(LineMotion::Handover, starts - 1_200);
+        let (mut last, mut longest) = (waiting, 0.0_f32);
+        for frame in 0..=72 {
+            let remote = app.remote.as_mut().expect("the demo's remote");
+            remote.state.progress_ms = Some(starts - 1_200 + frame * 1_000 / 60);
+            let drawn = view_frame_sized(&ctx, &mut app, Vec::new(), App::frame_ui, size);
+            let now = drawn
+                .into_iter()
+                .find(|(line, _)| *line == next)
+                .map(|(_, rect)| rect.center().y)
+                .expect("the next line");
+            longest = longest.max((last - now).abs());
+            last = now;
+        }
+        assert!((last - sung).abs() < 6.0, "on time: {last} {sung}");
+        assert!(longest < (waiting - sung) / 3.0, "{longest} in one frame");
         app.backend.shutdown();
     }
 
