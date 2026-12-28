@@ -1,7 +1,6 @@
 //! Window layout: panels, overlays, keyboard shortcuts.
 
 use std::sync::Arc;
-use std::time::Duration;
 
 pub mod artist;
 pub mod collection;
@@ -17,6 +16,7 @@ pub(crate) mod lyrics;
 #[cfg(feature = "demo")]
 pub use lyrics::enable_frame_hud;
 pub mod new_releases;
+pub mod palette;
 pub mod player_bar;
 mod prerelease;
 pub mod queue;
@@ -55,6 +55,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
     if !signed_in {
         player_bar::end_tint_session(ctx);
         login::show(app, ui, connecting);
+        keep_room_for_panels(app, ctx);
         update::show(app, ctx);
         toasts(app, ctx, 20.0);
         caption_buttons(ui, &app.palette, app.locale);
@@ -69,6 +70,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
         } else {
             soloist::onboarding(app, ui);
         }
+        keep_room_for_panels(app, ctx);
         toasts(app, ctx, 20.0);
         caption_buttons(ui, &app.palette, app.locale);
         fastframe_titlebar::resize(ui);
@@ -80,8 +82,10 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
             player_bar::show(app, ui);
         }
         lyrics::immersive_click(app, ui);
-        devices::popup(app, ctx);
-        dialogs::show(app, ctx);
+        // The same overlays the ordinary window draws, from the same function:
+        // full screen MilkDrop and lyrics take the whole window, but Cmd+K and
+        // every dialog still open over them.
+        modals(app, ctx);
         toasts(app, ctx, theme::PLAYER_BAR_HEIGHT + 16.0);
         return;
     }
@@ -126,9 +130,9 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
         }
     }
     keep_room_for_panels(app, ctx);
-    lyrics::settings_window(app, ctx);
-    devices::popup(app, ctx);
-    dialogs::show(app, ctx);
+    // The same overlays the immersive branch draws. Both call this one
+    // function, so neither can be missing an overlay the other has.
+    modals(app, ctx);
     update::show(app, ctx);
     widgets::drag_ghost(ctx, &app.palette, app.locale);
     toasts(app, ctx, theme::PLAYER_BAR_HEIGHT + 16.0);
@@ -303,15 +307,33 @@ pub(crate) fn round_card_corners(painter: &egui::Painter, rect: Rect, around: Co
     shape::mask_corners(painter, rect, CARD_RADIUS, around);
 }
 
-/// The main window's narrowest width with these panels open: their least
-/// widths and the page's.
-fn main_min_width(page: f32, sidebar: f32, right_panel: bool) -> f32 {
+/// Everything drawn over the page, whichever view is under it: the device
+/// picker, a dialog, and the Go to palette. Both the ordinary window and the
+/// immersive one call this, so an overlay cannot be present in one and missing
+/// from the other.
+pub(crate) fn modals(app: &mut App, ctx: &Context) {
+    lyrics::settings_window(app, ctx);
+    devices::popup(app, ctx);
+    // `dialogs::show` steps aside for the palette, which draws its own modal.
+    dialogs::show(app, ctx);
+    palette::show(app, ctx);
+}
+
+/// Prefer room for the panels and page without demanding a window wider
+/// than its monitor. Keep the base minimum on very small screens.
+fn main_min_width(page: f32, sidebar: f32, right_panel: bool, monitor: Option<f32>) -> f32 {
     let right = if right_panel {
         theme::SIDE_PANEL_MIN_WIDTH
     } else {
         0.0
     };
-    (sidebar + right + page).max(crate::window::MAIN_MIN_SIZE[0])
+    let desired = sidebar + right + page;
+    // Keep room for the native window frame on a portrait display, even
+    // when open panels would prefer more width than the screen can hold.
+    let available = monitor
+        .filter(|width| width.is_finite() && *width > 0.0)
+        .map_or(f32::INFINITY, |width| (width - 16.0).floor());
+    desired.min(available).max(crate::window::MAIN_MIN_SIZE[0])
 }
 
 /// The sidebar's narrowest width.
@@ -321,6 +343,7 @@ pub(crate) const SIDEBAR_MIN_WIDTH: f32 = 160.0;
 /// its narrowest the page or Lyrics view beside the panel keeps the room its
 /// top bar needs (#624), and lower it again once it closes. Window managers
 /// that tile ignore the minimum; the panels still give way there.
+/// The monitor's width caps this request so portrait displays can hold it.
 ///
 /// Full-screen lyrics draw no sidebar or side panel (an open queue becomes a
 /// column inside them), so they ask for no room for them. A screen narrower
@@ -330,7 +353,10 @@ fn keep_room_for_panels(app: &App, ctx: &Context) {
     if crate::window::fixed_size() {
         return;
     }
-    let panels = app.lyrics_fullscreen.is_none();
+    let panels = app.lyrics_fullscreen.is_none()
+        && app.is_connected()
+        && app.user.is_some()
+        && app.soloist_view() == crate::app::SoloistView::App;
     let sidebar = if panels && app.settings.sidebar_visible {
         if app.settings.sidebar_rail {
             sidebar::RAIL_MIN_WIDTH
@@ -344,14 +370,15 @@ fn keep_room_for_panels(app: &App, ctx: &Context) {
         topbar::least_width(ctx),
         sidebar,
         panels && (app.show_queue_panel || app.show_friends_panel || app.show_now_playing_panel),
+        ctx.input(|input| input.viewport().monitor_size.map(|size| size.x)),
     )
     .round();
     let id = Id::unique("main-min-width");
-    let sent = ctx.data(|data| data.get_temp::<f32>(id));
-    // The window starts at MAIN_MIN_SIZE, so there is nothing to send until
-    // the panels need more.
-    if sent.unwrap_or(crate::window::MAIN_MIN_SIZE[0]) != width {
-        ctx.data_mut(|data| data.insert_temp(id, width));
+    let target = (width, ctx.pixels_per_point());
+    // The backend stores a physical minimum. Apply it on startup and again
+    // after a DPI or zoom change, even when the logical width stays the same.
+    if ctx.data(|data| data.get_temp::<(f32, f32)>(id)) != Some(target) {
+        ctx.data_mut(|data| data.insert_temp(id, target));
         ctx.send_viewport_cmd(egui::ViewportCommand::MinInnerSize(vec2(
             width,
             crate::window::MAIN_MIN_SIZE[1],
@@ -474,7 +501,7 @@ fn page_tint(app: &mut App) -> Option<Color32> {
             .or_else(|| app.known_album(id))
             .and_then(|album| pick_image(&album.images, 64))
             .map(str::to_string),
-        Page::Artist(id) => app
+        Page::Artist(id) | Page::ArtistLikedSongs(id) => app
             .artist_pages
             .get(id)
             .and_then(|page| page.artist.get())
@@ -613,6 +640,7 @@ fn central(app: &mut App, ui: &mut egui::Ui) {
                                 Page::Playlist(id) => collection::playlist(app, ui, &id),
                                 Page::Album(id) => collection::album(app, ui, &id),
                                 Page::Artist(id) => artist::show(app, ui, &id),
+                                Page::ArtistLikedSongs(id) => artist::liked_songs(app, ui, &id),
                                 Page::Show(id) => show::show(app, ui, &id),
                                 Page::Radio(seed) => radio::radio(app, ui, &seed),
                                 Page::Queue => queue::page(app, ui),
@@ -1053,6 +1081,35 @@ pub fn blend(base: Color32, tint: Color32, amount: f32) -> Color32 {
     color
 }
 
+/// How long a toast takes to fade in, and to fade out at the end of its
+/// life.
+const TOAST_FADE_IN: f32 = 0.15;
+const TOAST_FADE_OUT: f32 = 0.4;
+/// How long a toast takes to rise into place.
+const TOAST_ARRIVAL: f32 = 0.25;
+
+/// When the toasts of these `ages` next need a frame: at once while one
+/// fades, otherwise when the next starts to fade out or, `unfaded`, leaves.
+/// `None` with no toasts.
+pub(crate) fn toast_wake(
+    ages: impl Iterator<Item = f32>,
+    unfaded: bool,
+) -> Option<std::time::Duration> {
+    let life = crate::app::TOAST_LIFETIME.as_secs_f32();
+    ages.map(|age| {
+        let fades_out = life - TOAST_FADE_OUT;
+        let wait = if unfaded {
+            life - age
+        } else if age < TOAST_ARRIVAL || age >= fades_out {
+            0.0
+        } else {
+            fades_out - age
+        };
+        std::time::Duration::from_secs_f32(wait.max(0.0))
+    })
+    .min()
+}
+
 pub(crate) fn toasts(app: &mut App, ctx: &egui::Context, bottom_offset: f32) {
     if app.toasts.is_empty() {
         return;
@@ -1062,6 +1119,9 @@ pub(crate) fn toasts(app: &mut App, ctx: &egui::Context, bottom_offset: f32) {
         .anchor(Align2::RIGHT_BOTTOM, vec2(-20.0, -bottom_offset))
         .order(egui::Order::Tooltip)
         .interactable(false)
+        // Each toast fades itself in; the area's own fade would ask for
+        // frames at the display's rate on top.
+        .fade_in(false)
         .show(ctx, |ui| {
             let gap = 8.0;
             ui.spacing_mut().item_spacing.y = gap;
@@ -1075,12 +1135,7 @@ pub(crate) fn toasts(app: &mut App, ctx: &egui::Context, bottom_offset: f32) {
             };
             let mut drawn = Vec::with_capacity(app.toasts.len());
             for toast in &app.toasts {
-                let age = toast.created.elapsed();
-                let (alpha, arrived) = toast_motion(age.as_secs_f32());
-                // By the age it is drawn at: after a slow frame it is older,
-                // and would be left standing half come in.
-                let wait = toast_redraw(age, crate::app::TOAST_FRAME);
-                ui.ctx().request_repaint_after(wait);
+                let (alpha, arrived) = toast_motion(toast.created.elapsed().as_secs_f32());
                 let start = end(ui.ctx());
                 let top = ui.cursor().top();
                 ui.set_opacity(alpha);
@@ -1150,21 +1205,11 @@ const TOAST_RISE: f32 = 12.0;
 /// A toast's opacity and how far it has come into place, `age` seconds after
 /// it was made.
 fn toast_motion(age: f32) -> (f32, f32) {
-    let alpha = (age / 0.15).min((3.2 - age) / 0.4).clamp(0.0, 1.0);
-    (alpha, EASE_OUT.ease(age / 0.25))
-}
-
-/// How soon a toast of `age` needs drawing again: every `frame` while
-/// [`toast_motion`] moves it, otherwise when it starts to fade.
-pub(crate) fn toast_redraw(age: Duration, frame: Duration) -> Duration {
-    // A little after it has arrived, as it was drawn slightly younger.
-    const SETTLED: Duration = Duration::from_millis(300);
-    const FADES: Duration = Duration::from_millis(2800);
-    if age < SETTLED {
-        frame
-    } else {
-        FADES.saturating_sub(age).max(frame)
-    }
+    let life = crate::app::TOAST_LIFETIME.as_secs_f32();
+    let alpha = (age / TOAST_FADE_IN)
+        .min((life - age) / TOAST_FADE_OUT)
+        .clamp(0.0, 1.0);
+    (alpha, EASE_OUT.ease(age / TOAST_ARRIVAL))
 }
 
 #[cfg(test)]
@@ -1182,64 +1227,25 @@ mod toast_tests {
         assert_eq!(arrived, 1.0, "it fades where it stands");
         assert_eq!(toast_motion(3.2).0, 0.0);
     }
+}
 
-    /// However slow the frame, a toast drawn half come in asks for the next
-    /// one at once: nothing after the drawing has to know.
-    #[test]
-    fn a_toast_drawn_on_its_way_in_asks_for_the_next_frame() {
-        let root = std::env::temp_dir().join(format!("spotifast-toast-{}", std::process::id()));
-        let mut app = App::new(
-            &crate::backend::Waker::default(),
-            crate::paths::AppDirs {
-                config: root.join("config"),
-                state: root.join("state"),
-                cache: root.join("cache"),
-            },
-            crate::settings::Settings::default(),
-            crate::app::AppOptions {
-                media_controls: false,
-                restore_sign_in: false,
-                tray: false,
-                autostart: false,
-            },
-        );
-        let ctx = egui::Context::default();
-        theme::install(&ctx);
-        let wait = |app: &mut App| {
-            let mut output = ctx.run_ui(egui::RawInput::default(), |_| toasts(app, &ctx, 20.0));
-            output.textures_delta.clear();
-            output.viewport_output[&egui::ViewportId::ROOT].repaint_delay
-        };
-        app.toast("Saved");
-        for _ in 0..3 {
-            wait(&mut app);
-        }
-        app.toasts[0].created = std::time::Instant::now();
-        assert!(wait(&mut app) <= crate::app::TOAST_FRAME);
-        app.backend.shutdown();
-        let _ = std::fs::remove_dir_all(root);
-    }
+#[cfg(test)]
+mod toast_wake_tests {
+    use super::*;
+    use std::time::Duration;
 
-    /// A toast is drawn every frame while it comes and goes, so it leaves on
-    /// time, and once in between: any longer wait is over a still toast.
+    /// Toasts ask for frames only while one fades in or out, and wait for
+    /// the next fade otherwise. Unfaded, they wait until one leaves.
     #[test]
-    fn a_still_toast_waits_until_it_fades() {
-        let frame = Duration::from_millis(16);
-        let redraw = |age| toast_redraw(Duration::from_millis(age), frame);
-        for moving in [0, 150, 250, 2800, 3000, 3199, 3200] {
-            assert_eq!(redraw(moving), frame, "{moving} ms");
-        }
-        assert_eq!(redraw(300), Duration::from_millis(2500));
-        assert_eq!(redraw(2795), frame, "never sooner than a frame");
-        for age in (0..=3200).map(Duration::from_millis) {
-            let wait = toast_redraw(age, frame);
-            if wait > frame {
-                for at in [age, age + wait] {
-                    let (alpha, arrived) = toast_motion(at.as_secs_f32());
-                    assert!(alpha > 0.999 && arrived > 0.999, "{at:?}");
-                }
-            }
-        }
+    fn toasts_wake_the_window_only_to_fade() {
+        let wake = |ages: &[f32], unfaded| toast_wake(ages.iter().copied(), unfaded);
+        assert_eq!(wake(&[], false), None);
+        assert_eq!(wake(&[0.05], false), Some(Duration::ZERO));
+        let held = wake(&[1.0], false).unwrap().as_secs_f32();
+        assert!((held - 1.8).abs() < 1e-3, "{held}");
+        assert_eq!(wake(&[1.0, 2.9], false), Some(Duration::ZERO));
+        let leaves = wake(&[1.0], true).unwrap().as_secs_f32();
+        assert!((leaves - 2.2).abs() < 1e-3, "{leaves}");
     }
 }
 
@@ -1400,6 +1406,32 @@ mod tests {
             draw(Some(row), false, false);
             assert_eq!(draw(Some(row), false, true), Some(changed));
         }
+    }
+
+    #[test]
+    fn panel_minimum_fits_a_portrait_monitor() {
+        let desired = main_min_width(700.0, SIDEBAR_MIN_WIDTH, true, None);
+        assert!(desired > 1080.0);
+        for monitor in [1080.0, 864.0] {
+            let width = main_min_width(700.0, SIDEBAR_MIN_WIDTH, true, Some(monitor));
+            assert_eq!(width, desired.min(monitor - 16.0));
+            assert!(width < monitor);
+        }
+        assert_eq!(
+            main_min_width(700.0, SIDEBAR_MIN_WIDTH, true, Some(2560.0)),
+            desired
+        );
+        for monitor in [0.0, f32::NAN, f32::INFINITY] {
+            assert_eq!(
+                main_min_width(700.0, SIDEBAR_MIN_WIDTH, true, Some(monitor)),
+                desired
+            );
+        }
+        assert_eq!(main_min_width(0.0, 0.0, false, None), 760.0);
+        assert_eq!(
+            main_min_width(700.0, SIDEBAR_MIN_WIDTH, true, Some(720.0)),
+            760.0
+        );
     }
 
     /// A page fades from its cover's colour while art tints the interface,

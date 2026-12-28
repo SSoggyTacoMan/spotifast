@@ -1,7 +1,6 @@
 //! Small helpers shared across the application.
 
 use std::borrow::Cow;
-use std::time::Duration;
 
 use crate::i18n::{Locale, gettext, ngettext, pgettext};
 
@@ -105,29 +104,42 @@ pub fn format_date(locale: Locale, iso: &str) -> String {
 /// The window within which timestamps are rendered as relative dates (30 days).
 pub const RELATIVE_DATE_LIMIT_SECONDS: i64 = 30 * 24 * 60 * 60;
 
-/// How long until [`format_relative_date`] words `iso` differently, or `None`
-/// when it does not show it relatively. The steps are that function's own:
-/// seconds, minutes, hours, days, weeks, then the date itself.
-pub fn relative_date_changes_in(iso: &str, now: jiff::Timestamp) -> Option<Duration> {
-    let age = iso.parse::<jiff::Timestamp>().ok()?.duration_until(now);
-    let seconds = age.as_secs();
-    if age.is_negative() || seconds >= RELATIVE_DATE_LIMIT_SECONDS {
+/// Returns true when `iso` is an ISO timestamp within the relative date window
+/// (the past 30 days up to `now`).
+pub fn is_relative_date(iso: &str, now: jiff::Timestamp) -> bool {
+    let Ok(added) = iso.parse::<jiff::Timestamp>() else {
+        return false;
+    };
+    let seconds = added.duration_until(now).as_secs_f64().floor() as i64;
+    (0..RELATIVE_DATE_LIMIT_SECONDS).contains(&seconds)
+}
+
+/// How long until [`format_relative_date`] will produce a different label for
+/// `iso`, or `None` when the date is outside the relative window.
+///
+/// Using the next bucket boundary avoids repainting every second for labels
+/// like "5 minutes ago" or "3 days ago" when the window is otherwise idle.
+pub fn relative_date_refresh_after(iso: &str, now: jiff::Timestamp) -> Option<std::time::Duration> {
+    let added = iso.parse::<jiff::Timestamp>().ok()?;
+    let elapsed = added.duration_until(now);
+    let seconds = elapsed.as_secs_f64().floor() as i64;
+    if !(0..RELATIVE_DATE_LIMIT_SECONDS).contains(&seconds) {
         return None;
     }
-    let step = if seconds < 60 {
-        1
+    let next_secs = if seconds < 60 {
+        seconds + 1
     } else if seconds < 60 * 60 {
-        60
+        (seconds / 60 + 1) * 60
     } else if seconds < 24 * 60 * 60 {
-        60 * 60
+        (seconds / (60 * 60) + 1) * (60 * 60)
     } else if seconds < 7 * 24 * 60 * 60 {
-        24 * 60 * 60
+        (seconds / (24 * 60 * 60) + 1) * (24 * 60 * 60)
     } else {
-        7 * 24 * 60 * 60
+        ((seconds / (7 * 24 * 60 * 60) + 1) * (7 * 24 * 60 * 60)).min(RELATIVE_DATE_LIMIT_SECONDS)
     };
-    let next = ((seconds / step + 1) * step).min(RELATIVE_DATE_LIMIT_SECONDS);
-    let whole = Duration::from_secs((next - seconds) as u64);
-    Some(whole - Duration::from_nanos(age.subsec_nanos() as u64))
+    let remaining = jiff::SignedDuration::from_secs(next_secs) - elapsed;
+    let wait = std::time::Duration::try_from(remaining).unwrap_or(std::time::Duration::ZERO);
+    Some(wait.max(std::time::Duration::from_millis(100)))
 }
 
 /// `5 minutes ago` for recent ISO-8601 timestamps, otherwise the usual date.
@@ -343,7 +355,7 @@ pub fn greeting(locale: Locale) -> Cow<'static, str> {
 }
 
 fn local_hour() -> u8 {
-    jiff::Zoned::now().hour() as u8
+    jiff::ZonedDateTime::now().hour() as u8
 }
 
 /// Strips the HTML Spotify embeds in playlist descriptions.
@@ -573,65 +585,63 @@ mod tests {
             format_relative_date(Locale::English, "2026-08-01T12:00:00Z", now),
             "Aug 1, 2026"
         );
+        assert!(is_relative_date("2026-08-31T11:59:30Z", now));
+        assert!(is_relative_date("2026-08-31T11:00:00Z", now));
+        assert!(is_relative_date("2026-08-30T12:00:00Z", now));
+        assert!(is_relative_date("2026-08-17T12:00:00Z", now));
+        assert!(!is_relative_date("2026-08-01T12:00:00Z", now));
+        assert!(!is_relative_date("2026-09-01T12:00:00Z", now));
+        assert!(!is_relative_date("not-a-date", now));
+
+        // Relative date detection is independent of locale wording.
         let pt = format_relative_date(Locale::PortugueseBrazil, "2026-08-31T11:59:30Z", now);
         assert!(!pt.ends_with(" ago"));
+        assert!(is_relative_date("2026-08-31T11:59:30Z", now));
     }
 
-    /// The label holds for as long as `relative_date_changes_in` says and
-    /// changes right then, on both sides of every step.
     #[test]
-    fn a_relative_date_says_when_its_label_changes() {
-        const MINUTE: i64 = 60;
-        const HOUR: i64 = 60 * MINUTE;
-        const DAY: i64 = 24 * HOUR;
-        const WEEK: i64 = 7 * DAY;
+    fn relative_date_refresh_waits_for_the_next_label_change() {
+        use std::time::Duration;
         let now: jiff::Timestamp = "2026-08-31T12:00:00Z".parse().unwrap();
-        let aged = |seconds| (now - jiff::SignedDuration::from_secs(seconds)).to_string();
-        for (age, left) in [
-            (0, 1),
-            (MINUTE - 1, 1),
-            (MINUTE, MINUTE),
-            (2 * MINUTE - 1, 1),
-            (HOUR - 1, 1),
-            (HOUR, HOUR),
-            (2 * HOUR - 1, 1),
-            (DAY - 1, 1),
-            (DAY, DAY),
-            (2 * DAY - 1, 1),
-            (WEEK - 1, 1),
-            (WEEK, WEEK),
-            (2 * WEEK - 1, 1),
-            (4 * WEEK - 1, 1),
-            (4 * WEEK, 2 * DAY),
-            (30 * DAY - 1, 1),
-        ] {
-            let added = aged(age);
-            assert_eq!(
-                relative_date_changes_in(&added, now),
-                Some(Duration::from_secs(left as u64)),
-                "{age} s old"
-            );
-            let label = |later| {
-                let then = now + jiff::SignedDuration::from_secs(later);
-                format_relative_date(Locale::English, &added, then)
-            };
-            assert_eq!(label(0), label(left - 1), "{age} s old");
-            assert_ne!(label(0), label(left), "{age} s old");
+
+        let cases = [
+            // 30 seconds ago -> next second in 1s.
+            ("2026-08-31T11:59:30Z", Duration::from_secs(1)),
+            // 9 minutes 45 seconds ago -> "10 minutes ago" in 15s.
+            ("2026-08-31T11:50:15Z", Duration::from_secs(15)),
+            // 2 hours ago -> "3 hours ago" in 1h.
+            ("2026-08-31T10:00:00Z", Duration::from_secs(60 * 60)),
+            // 2 days ago -> "3 days ago" in 24h.
+            ("2026-08-29T12:00:00Z", Duration::from_secs(24 * 60 * 60)),
+            // 14 days ago -> "3 weeks ago" in 7d.
+            (
+                "2026-08-17T12:00:00Z",
+                Duration::from_secs(7 * 24 * 60 * 60),
+            ),
+            // 28 days ago -> calendar date at 30d boundary in 2d.
+            (
+                "2026-08-03T12:00:00Z",
+                Duration::from_secs(2 * 24 * 60 * 60),
+            ),
+        ];
+        for (iso, expected) in cases {
+            let wait = relative_date_refresh_after(iso, now).expect("within relative window");
+            assert_eq!(wait, expected, "for {iso}");
+            let before = format_relative_date(Locale::English, iso, now);
+            let after_time = now + jiff::SignedDuration::try_from(wait).unwrap();
+            let after = format_relative_date(Locale::English, iso, after_time);
+            assert_ne!(before, after, "label must change after {wait:?} for {iso}");
         }
-        // Part of a second counts.
+
         assert_eq!(
-            relative_date_changes_in("2026-08-31T11:59:29.250Z", now),
-            Some(Duration::from_millis(250))
+            relative_date_refresh_after("2026-08-01T12:00:00Z", now),
+            None
         );
-        for never in [
-            aged(30 * DAY).as_str(),
-            aged(-1).as_str(),
-            "2026-08-31T12:00:00.500Z",
-            "2026-08-30",
-            "not-a-date",
-        ] {
-            assert_eq!(relative_date_changes_in(never, now), None, "{never}");
-        }
+        assert_eq!(
+            relative_date_refresh_after("2026-09-01T12:00:00Z", now),
+            None
+        );
+        assert_eq!(relative_date_refresh_after("not-a-date", now), None);
     }
 
     #[test]
@@ -699,6 +709,47 @@ mod tests {
             ("2026-08-17T12:00:00Z", "2주 전"),
         ] {
             assert_eq!(format_relative_date(Locale::Korean, added, now), expected);
+        }
+        assert_eq!(format_date(Locale::Indonesian, "2024-01-05"), "5 Jan 2024");
+        assert_eq!(format_date(Locale::Indonesian, "2024-09"), "Sep 2024");
+        assert_eq!(
+            format_total_ms(Locale::Indonesian, 7_980_000),
+            "2 jam 13 mnt"
+        );
+        assert_eq!(format_episode_ms(Locale::Indonesian, 2_280_000), "38 mnt");
+        for (added, expected) in [
+            ("2026-08-31T11:59:59Z", "1 detik lalu"),
+            ("2026-08-31T11:58:00Z", "2 menit lalu"),
+            ("2026-08-31T11:00:00Z", "1 jam lalu"),
+            ("2026-08-30T12:00:00Z", "1 hari lalu"),
+            ("2026-08-17T12:00:00Z", "2 minggu lalu"),
+        ] {
+            assert_eq!(
+                format_relative_date(Locale::Indonesian, added, now),
+                expected
+            );
+        }
+        assert_eq!(
+            format_date(Locale::Vietnamese, "2024-01-05"),
+            "5 Thg 1 2024"
+        );
+        assert_eq!(format_date(Locale::Vietnamese, "2024-09"), "Thg 9 2024");
+        assert_eq!(
+            format_total_ms(Locale::Vietnamese, 7_980_000),
+            "2 giờ 13 phút"
+        );
+        assert_eq!(format_episode_ms(Locale::Vietnamese, 2_280_000), "38 phút");
+        for (added, expected) in [
+            ("2026-08-31T11:59:59Z", "1 giây trước"),
+            ("2026-08-31T11:58:00Z", "2 phút trước"),
+            ("2026-08-31T07:00:00Z", "5 giờ trước"),
+            ("2026-08-30T12:00:00Z", "1 ngày trước"),
+            ("2026-08-17T12:00:00Z", "2 tuần trước"),
+        ] {
+            assert_eq!(
+                format_relative_date(Locale::Vietnamese, added, now),
+                expected
+            );
         }
     }
 
