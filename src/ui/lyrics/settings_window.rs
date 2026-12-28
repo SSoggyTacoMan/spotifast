@@ -6,7 +6,7 @@ use egui::{Align, Color32, Frame, Layout, Margin, Sense, vec2};
 
 use crate::app::App;
 use crate::i18n::{gettext, ngettext};
-use crate::model::Action;
+use crate::model::{Action, Dialog};
 use crate::settings::{
     LYRICS_CACHE_DAYS, LineMotion, LyricsBackground, LyricsStyle, NowPlayingAlbum, PinnedCredits,
     ReleaseYear, RomanizationDisplay, StaticScroll, SyllableMerge, ViewControlsPosition,
@@ -1520,7 +1520,8 @@ fn page(app: &mut App, ui: &mut egui::Ui, palette: &theme::Palette, category: Ca
                 ),
                 |ui| {
                     if button(ui, &gettext(locale, "Clear"), true) {
-                        app.actions.push(Action::ClearLyricsCache);
+                        app.actions
+                            .push(Action::ShowDialog(Dialog::ConfirmClearLyrics));
                     }
                 },
             );

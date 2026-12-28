@@ -1299,6 +1299,8 @@ pub enum Dialog {
         name: String,
         owned: bool,
     },
+    /// Before every saved lyric and translation is deleted.
+    ConfirmClearLyrics,
     ConfirmPlaylistDuplicates {
         playlist_id: String,
         playlist_name: String,

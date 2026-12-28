@@ -68,6 +68,7 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
                     });
                 }
                 Dialog::HideSoloist => hide_soloist(app, ui),
+                Dialog::ConfirmClearLyrics => clear_lyrics(app, ui),
                 Dialog::TranslateLyrics(_) => translate_lyrics(app, ui),
                 Dialog::ShareLyrics(_) => super::share::dialog(app, ui),
                 Dialog::CreatePlaylist { .. } => create_playlist(app, ui),
@@ -261,6 +262,40 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
 
 // Keep button rows content-sized when the shared modal area last held a taller dialog.
 /// What hiding Soloist does and takes, before the system's own question.
+fn clear_lyrics(app: &mut App, ui: &mut egui::Ui) {
+    let palette = app.palette;
+    let locale = app.locale;
+    theme::text(
+        ui,
+        gettext(locale, "Clear stored lyrics?"),
+        theme::bold(20.0),
+        palette.text,
+    );
+    ui.add_space(8.0);
+    let body = gettext(
+        locale,
+        "Every saved lyric and translation is deleted. Translating a song again uses your allowance again.",
+    );
+    ui.add(
+        egui::Label::new(
+            egui::RichText::new(body)
+                .font(theme::regular(14.0))
+                .color(palette.secondary),
+        )
+        .wrap(),
+    );
+    ui.add_space(20.0);
+    buttons(ui, |ui| {
+        if theme::pill_button(ui, &palette, &gettext(locale, "Clear"), true).clicked() {
+            app.actions.push(Action::ClearLyricsCache);
+            app.actions.push(Action::CloseDialog);
+        }
+        if theme::pill_button(ui, &palette, &gettext(locale, "Cancel"), false).clicked() {
+            app.actions.push(Action::CloseDialog);
+        }
+    });
+}
+
 fn hide_soloist(app: &mut App, ui: &mut egui::Ui) {
     let palette = app.palette;
     let locale = app.locale;
