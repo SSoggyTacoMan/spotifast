@@ -8,10 +8,13 @@ use std::sync::{Arc, Mutex};
 
 use egui::{Color32, CornerRadius, Rect, TextureHandle, pos2};
 
+use super::motion::Bezier;
 use crate::app::App;
 
-/// How long the loop takes to replace the still cover.
-const FADE_S: f64 = 0.6;
+/// How long the loop takes to replace the still cover or the loop before it,
+/// and its curve: Spicy's `--CanvasFade` and `--CanvasEaseOut`.
+const FADE_S: f64 = 0.9;
+const FADE_EASE: Bezier = Bezier(0.23, 1.0, 0.32, 1.0);
 /// How often to repaint while the loop plays; frames arrive at their own rate.
 const FRAME_MS: u64 = 10;
 
@@ -172,6 +175,11 @@ pub fn smoothstep(from: f32, to: f32, x: f32) -> f32 {
     t * t * (3.0 - 2.0 * t)
 }
 
+/// A loop's opacity `age` seconds after its first frame.
+fn fade_in(age: f64) -> f32 {
+    FADE_EASE.ease((age / FADE_S).clamp(0.0, 1.0) as f32)
+}
+
 /// The loop's frames for the lyrics background below full Canvas Blur, as
 /// [`frames`] gives them: the same player the cover uses, so the loop is
 /// decoded once however many places show it.
@@ -310,8 +318,7 @@ fn frames(app: &App, ui: &egui::Ui) -> Vec<(TextureHandle, f32)> {
         return shown;
     };
     let since = *state.since.get_or_insert(now);
-    let fade = ((now - since) / FADE_S).clamp(0.0, 1.0) as f32;
-    let alpha = fade * fade * (3.0 - 2.0 * fade);
+    let alpha = fade_in(now - since);
     shown.push((texture, alpha));
     if alpha >= 1.0 {
         state.held = None;
@@ -361,6 +368,16 @@ mod tests {
         assert!((uv.min.y - min.1).abs() < 1e-5, "{uv:?}");
         assert!((uv.max.x - max.0).abs() < 1e-5, "{uv:?}");
         assert!((uv.max.y - max.1).abs() < 1e-5, "{uv:?}");
+    }
+
+    /// Spicy's 900 ms ease-out: most of the way in early, whole at the end.
+    #[test]
+    fn a_loop_fades_in_over_spicys_900_ms() {
+        assert_eq!(fade_in(0.0), 0.0);
+        assert!(fade_in(0.3) > 0.7, "{}", fade_in(0.3));
+        assert!(fade_in(0.6) < 1.0, "{}", fade_in(0.6));
+        assert_eq!(fade_in(0.9), 1.0);
+        assert_eq!(fade_in(5.0), 1.0);
     }
 
     #[test]

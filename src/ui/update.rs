@@ -9,6 +9,14 @@ use crate::theme::{self, Icon};
 use crate::updates::{DownloadState, Manager, Origin, Route};
 
 pub fn show(app: &mut App, ctx: &egui::Context) {
+    // Asked while closed too, so the next opening starts from there. It
+    // comes in from part way, since from nothing it blinks, and goes at once.
+    let arrived = ctx.animate_bool_with_time(
+        egui::Id::unique("spotifast-update").with("arrive"),
+        app.show_update,
+        crate::motion::seconds(ctx, if app.show_update { 0.18 } else { 0.0 }),
+    );
+    let shown: f32 = egui::lerp(0.35..=1.0, arrived);
     if !app.show_update {
         return;
     }
@@ -20,16 +28,17 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
     let locale = app.locale;
     let title = gettext(locale, "Update Spotifast");
     let mut close = ctx.input(|input| input.key_pressed(egui::Key::Escape));
+    // The window paints its frame outside the contents, so each fades itself.
     let frame = Frame::new()
-        .fill(palette.overlay)
-        .stroke(Stroke::new(1.0, palette.outline))
+        .fill(palette.overlay.gamma_multiply(shown))
+        .stroke(Stroke::new(1.0, palette.outline.gamma_multiply(shown)))
         .corner_radius(CornerRadius::same(theme::RADIUS + 4))
         .inner_margin(Margin::same(24))
         .shadow(egui::epaint::Shadow {
             offset: [0, 10],
             blur: 40,
             spread: 0,
-            color: palette.shadow,
+            color: palette.shadow.gamma_multiply(shown),
         });
     egui::Window::new(title.as_ref())
         .id(egui::Id::unique("spotifast-update"))
@@ -37,9 +46,11 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
         .resizable(false)
         .auto_sized()
         .frame(frame)
+        .fade_in(false)
         .default_width(420.0)
         .anchor(egui::Align2::CENTER_CENTER, egui::Vec2::ZERO)
         .show(ctx, |ui| {
+            ui.multiply_opacity(shown);
             ui.set_width(420.0_f32.min((ctx.content_rect().width() - 64.0).max(240.0)));
             ui.horizontal(|ui| {
                 theme::text(ui, title.as_ref(), theme::bold(20.0), palette.text);
