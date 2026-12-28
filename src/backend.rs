@@ -3091,9 +3091,12 @@ impl Worker {
                 } => self.translate_lyrics(ask, lines, translator, to, key),
                 Command::ForgetTranslations(lines) => {
                     let cache = self.dirs.lyrics_cache_dir();
-                    tokio::task::spawn_blocking(move || {
+                    // Done before the next command, which may ask for them
+                    // again.
+                    let _ = tokio::task::spawn_blocking(move || {
                         crate::lyrics::translate::forget(&cache, &lines);
-                    });
+                    })
+                    .await;
                 }
                 Command::ShareCover(url) => {
                     let events = self.events.clone();
