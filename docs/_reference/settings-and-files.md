@@ -20,6 +20,7 @@ Spotifast follows each platform's conventions. On Linux:
 | Legacy shared Web API grant | `~/.local/state/spotifast/shared_web_api_token.json` | Removed after migration or sign-out |
 | Legacy personal Web API grant | `~/.local/state/spotifast/personal_web_api_token.json` | Removed after migration or sign-out |
 | Legacy playback credential | `~/.local/state/spotifast/credentials/` | Removed after migration or sign-out |
+| Your DeepL and Google Cloud Translation keys | System credential store | Use Sign out in Settings |
 | Proxy password | System credential store | Clear the password and apply the manual proxy settings |
 | Legacy proxy password | `~/.local/state/spotifast/proxy_password` | Removed after protected migration |
 | Last session | `~/.local/state/spotifast/session.json` | Yes |

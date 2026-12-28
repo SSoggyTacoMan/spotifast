@@ -110,7 +110,8 @@ Spotifast connects only to the services below.
   go to the one you chose, with the language to translate into and your key.
   Translations are kept with the saved lyrics: **Clear this song's cache**
   removes those of the lyrics it shows, and **Clear stored lyrics** removes them
-  all.
+  all. Your key is kept in the system credential store, and **Sign out**
+  removes it.
 - **GitHub.** Once a day, Spotifast asks GitHub for the latest release. You
   can turn automatic checks off in Settings. Downloading an update, and the
   first opening of MilkDrop, also fetch files from GitHub. No Spotify data is
