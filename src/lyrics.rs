@@ -61,12 +61,19 @@ pub fn store_if_current(path: &Path, found: &Option<Lyrics>, generation: u64) {
 
 /// Runs `write` unless the cache was cleared since `generation` was read.
 fn write_if_current(generation: u64, write: impl FnOnce()) {
+    holding_cache(|| {
+        if CACHE_GEN.load(std::sync::atomic::Ordering::SeqCst) == generation {
+            write();
+        }
+    });
+}
+
+/// Runs `change` while nothing else writes to the cache or clears it.
+fn holding_cache(change: impl FnOnce()) {
     let _write = CACHE_WRITE
         .lock()
         .unwrap_or_else(std::sync::PoisonError::into_inner);
-    if CACHE_GEN.load(std::sync::atomic::Ordering::SeqCst) == generation {
-        write();
-    }
+    change();
 }
 
 tokio::task_local! {

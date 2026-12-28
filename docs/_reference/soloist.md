@@ -97,7 +97,8 @@ too. The system then asks for permission, and the same row undoes it.
   that lets you start that unit without a password. It needs systemd, nftables
   and polkit 0.106 or later, so it is not offered on Ubuntu 22.04, NixOS, in
   Flatpak or in Snap. Reloading the whole firewall drops the
-  rule; Spotifast puts it back within five minutes, and before each start.
+  rule, and Soloist can be seen again until it is back: Spotifast tries to put it
+  back every five minutes, and before each start.
 
 Where it is not offered, Soloist is still announced. Uninstalling Spotifast does
 not remove the rule: choose **Show again** first. A leftover rule only blocks
