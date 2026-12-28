@@ -48,6 +48,9 @@ const HOME_PODCASTS_FRESH: Duration = Duration::from_secs(60 * 60);
 const REMOTE_COMMAND_WINDOW: Duration = Duration::from_secs(10);
 /// With nobody able to see the window and nothing playing anywhere.
 const REMOTE_POLL_UNSEEN: Duration = Duration::from_secs(30);
+/// The same, while the playback session pushes every change and no song waits
+/// on another device.
+const REMOTE_POLL_UNSEEN_PUSHED: Duration = Duration::from_secs(5 * 60);
 /// How long an answer about another device is believed. Longer than
 /// `REMOTE_POLL_PUSHED` with room for a slow answer, or a song playing
 /// there would vanish for a moment before each regular poll.
@@ -2821,18 +2824,21 @@ impl App {
     /// Playback on another device, playing or holding a song to resume. The
     /// Web API reports a Sonos without its device id.
     fn remote_elsewhere(&self) -> Option<&RemoteSnapshot> {
-        self.remote_fresh().filter(|remote| {
-            let device = remote.state.device.as_ref();
-            let is_local = device
-                .and_then(|device| device.id.as_deref())
-                .is_some_and(|id| Some(id) == self.local_device_id.as_deref());
-            // A paused DJ voice clip comes with no item, and still holds
-            // the session to resume.
-            !is_local
-                && (remote.state.is_playing
-                    || remote.state.item.is_some()
-                    || web_api_dj(&remote.state).session)
-        })
+        self.remote_fresh()
+            .filter(|remote| self.is_elsewhere(remote))
+    }
+
+    fn is_elsewhere(&self, remote: &RemoteSnapshot) -> bool {
+        let device = remote.state.device.as_ref();
+        let is_local = device
+            .and_then(|device| device.id.as_deref())
+            .is_some_and(|id| Some(id) == self.local_device_id.as_deref());
+        // A paused DJ voice clip comes with no item, and still holds
+        // the session to resume.
+        !is_local
+            && (remote.state.is_playing
+                || remote.state.item.is_some()
+                || web_api_dj(&remote.state).session)
     }
 
     /// Where playback commands go: this computer's player or a remote device.
@@ -7062,13 +7068,16 @@ impl App {
                 }
                 self.poll_remote(true);
             }
+            // Lists nobody can see wait until somebody can: each is due at
+            // once then.
+            let visible = self.budget != crate::power::Budget::Background;
             let awaited = self.soloist_device_awaited();
             let fresh = if self.soloist_device_retry_soon() {
                 SOLOIST_DEVICE_RETRY
             } else {
                 DEVICES_FRESH
             };
-            if (self.show_devices || awaited)
+            if ((self.show_devices && visible) || awaited)
                 && !self.devices_loading
                 && self
                     .devices_fetched_at
@@ -7077,7 +7086,8 @@ impl App {
                 self.refresh_devices();
             }
             let playlist_open = self.settings.winamp_window && self.settings.playlist_open;
-            if (self.show_queue_panel || matches!(self.page(), Page::Queue) || playlist_open)
+            if visible
+                && (self.show_queue_panel || matches!(self.page(), Page::Queue) || playlist_open)
                 && !self.queue.is_loading()
                 && self
                     .queue_fetched_at
@@ -7085,7 +7095,7 @@ impl App {
             {
                 self.refresh_queue(false);
             }
-            if self.show_friends_panel && !self.friends_in_flight {
+            if self.show_friends_panel && visible && !self.friends_in_flight {
                 match self.friends_fetched_at.map(|at| at.elapsed()) {
                     Some(elapsed) if elapsed < FRIENDS_POLL => {
                         ctx.request_repaint_after(FRIENDS_POLL - elapsed);
@@ -20452,12 +20462,25 @@ impl App {
     /// Playback polls start from this interval too, but outside a command
     /// window they go out no more often than `REMOTE_POLL_MIN`.
     fn connected_repaint_interval(&self) -> Duration {
-        let unseen = self.budget == crate::power::Budget::Background && !self.frame_now_playing();
         match self.target() {
             Target::Local if self.local.is_active() => REMOTE_POLL_IDLE,
-            _ if unseen => REMOTE_POLL_UNSEEN,
+            _ if self.unseen() => REMOTE_POLL_UNSEEN,
             _ => REMOTE_POLL_ACTIVE,
         }
+    }
+
+    /// Nobody can see the window and nothing plays anywhere.
+    fn unseen(&self) -> bool {
+        self.budget == crate::power::Budget::Background && !self.frame_now_playing()
+    }
+
+    /// Another device holds something to resume. It is shown only as long as
+    /// `REMOTE_FRESH`, so it needs the usual polls to stay, also when an
+    /// answer was so slow that it went.
+    fn held_elsewhere(&self) -> bool {
+        self.remote
+            .as_ref()
+            .is_some_and(|remote| self.is_elsewhere(remote))
     }
 
     /// The regular gap between playback polls: never shorter than
@@ -20470,6 +20493,8 @@ impl App {
             .is_some_and(|at| at.elapsed() < REMOTE_COMMAND_WINDOW)
         {
             Duration::ZERO
+        } else if self.local_ready && self.unseen() && !self.held_elsewhere() {
+            REMOTE_POLL_UNSEEN_PUSHED
         } else if self.local_ready {
             REMOTE_POLL_PUSHED
         } else {
@@ -41333,6 +41358,63 @@ mod tests {
         assert_eq!(app.connected_repaint_interval(), REMOTE_POLL_ACTIVE);
     }
 
+    /// With the session pushing changes, an app nobody can see and that plays
+    /// nothing hardly asks at all, unless a song waits on another device.
+    #[test]
+    fn an_unseen_idle_window_leaves_the_news_to_the_session() {
+        let mut app = headless_app();
+        app.local_ready = true;
+        app.budget = crate::power::Budget::Background;
+        assert_eq!(app.regular_poll_interval(), REMOTE_POLL_UNSEEN_PUSHED);
+        app.remote = Some(RemoteSnapshot {
+            state: PlaybackState {
+                item: Some(queued_song("spotify:track:a")),
+                ..Default::default()
+            },
+            received_at: Instant::now(),
+        });
+        assert_eq!(app.regular_poll_interval(), REMOTE_POLL_PUSHED);
+        // The DJ paused while speaking has no song, and is there to resume.
+        let remote = app.remote.as_mut().unwrap();
+        remote.state.item = None;
+        assert_eq!(app.regular_poll_interval(), REMOTE_POLL_UNSEEN_PUSHED);
+        let remote = app.remote.as_mut().unwrap();
+        remote.state.context = Some(crate::api::models::Context {
+            uri: crate::dj::DJ_CONTEXT_URI.into(),
+            ..Default::default()
+        });
+        assert_eq!(app.regular_poll_interval(), REMOTE_POLL_PUSHED);
+        app.remote = None;
+        app.remote_command_at = Some(Instant::now());
+        assert_eq!(app.regular_poll_interval(), REMOTE_POLL_UNSEEN);
+        app.remote_command_at = None;
+        app.budget = crate::power::Budget::Normal;
+        assert_eq!(app.regular_poll_interval(), REMOTE_POLL_PUSHED);
+        app.backend.shutdown();
+    }
+
+    /// An open queue or device list is read again only while it can be seen,
+    /// and at once when it is seen again.
+    #[test]
+    fn open_lists_are_not_read_while_nobody_sees_them() {
+        let mut app = headless_app();
+        let ctx = egui::Context::default();
+        app.auth = AuthStatus::Connected {
+            username: "alice".into(),
+        };
+        app.show_queue_panel = true;
+        app.show_devices = true;
+        app.budget = crate::power::Budget::Background;
+        app.tick(&ctx);
+        assert_eq!(app.queue_seq, 0);
+        assert!(!app.devices_loading);
+        app.budget = crate::power::Budget::Normal;
+        app.tick(&ctx);
+        assert_eq!(app.queue_seq, 1);
+        assert!(app.devices_loading);
+        app.backend.shutdown();
+    }
+
     /// A poll asked for soon, after a transfer or a remote command, stays
     /// soon while nobody can see the window.
     #[test]
@@ -41508,6 +41590,12 @@ mod tests {
         // Paused here needs the playback session, whose pushes slow the
         // regular poll to a safety net.
         app.local_ready = true;
+        assert_eq!(
+            app.remote_poll_interval(),
+            (REMOTE_POLL_UNSEEN_PUSHED, false),
+            "still unseen"
+        );
+        app.budget = crate::power::Budget::Normal;
         assert_eq!(app.remote_poll_interval(), (REMOTE_POLL_PUSHED, false));
     }
 
