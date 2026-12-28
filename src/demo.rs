@@ -7332,7 +7332,8 @@ mod tests {
         use egui::PointerButton::Primary;
         // The line being sung at the demo's 1:23.
         const LINE: &str = "But the night is wide and the road is long";
-        const BAR: &str = "1:23";
+        // Not to the second: the song plays on while a slow run catches up.
+        const BAR: &str = "1:2";
         let (ctx, mut app) = immersive_app("immersive");
         // Near the cover's top left, clear of the controls that fade in over
         // its middle and foot while it is hovered.

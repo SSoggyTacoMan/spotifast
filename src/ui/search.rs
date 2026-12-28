@@ -420,12 +420,20 @@ fn top_result(
                 );
             }
         }
-        if hovered && let Some(uri) = &play_uri {
+        if lit > 0.0
+            && let Some(uri) = &play_uri
+        {
             let button = Rect::from_center_size(
-                pos2(rect.right() - 44.0, rect.bottom() - 44.0),
+                pos2(
+                    rect.right() - 44.0,
+                    rect.bottom() - 44.0 + 8.0 * (1.0 - lit),
+                ),
                 Vec2::splat(48.0),
             );
-            if theme::circle_button_in_cell(
+            // It comes up into its place, faded as one with the card.
+            let opacity = ui.opacity();
+            ui.multiply_opacity(lit);
+            let play = theme::circle_button_in_cell(
                 ui,
                 play_id,
                 button,
@@ -435,9 +443,9 @@ fn top_result(
                 palette.accent_hover,
                 palette.on_accent,
                 &gettext(app.locale, "Play"),
-            )
-            .clicked()
-            {
+            );
+            ui.set_opacity(opacity);
+            if play.clicked() {
                 if uri.starts_with("spotify:track:") {
                     app.actions.push(Action::PlayUris {
                         uris: vec![uri.clone()],
