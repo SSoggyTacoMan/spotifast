@@ -147,14 +147,15 @@ pub fn target(tag: &str) -> &'static Language {
 }
 
 /// The lines of `lyrics` to translate, each once, in order. Marks without a
-/// letter in them, such as a lone note, are left out.
+/// letter in them, such as a lone note, are left out, and so is a line that
+/// would not fit in a request: no lyric, and it would fail the whole song.
 pub fn lines(lyrics: &Lyrics) -> Vec<String> {
     let mut seen = std::collections::HashSet::new();
     lyrics
         .lines
         .iter()
         .map(|line| line.text.trim())
-        .filter(|text| text.chars().any(char::is_alphabetic))
+        .filter(|text| text.len() <= BATCH_BYTES && text.chars().any(char::is_alphabetic))
         .filter(|text| seen.insert(*text))
         .map(str::to_owned)
         .collect()
@@ -465,9 +466,16 @@ mod tests {
     #[test]
     fn each_different_line_goes_once() {
         let lyrics = Lyrics {
-            lines: ["Hola", "♪", "", " Hola ", "Adiós"]
-                .map(|text| Line::new(None, text))
-                .into(),
+            lines: [
+                "Hola",
+                "♪",
+                "",
+                " Hola ",
+                &"la ".repeat(BATCH_BYTES),
+                "Adiós",
+            ]
+            .map(|text| Line::new(None, text))
+            .into(),
             ..Lyrics::default()
         };
         assert_eq!(lines(&lyrics), owned(&["Hola", "Adiós"]));

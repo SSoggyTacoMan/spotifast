@@ -6555,7 +6555,8 @@ impl App {
             let Loadable::Loaded(Some(lyrics)) = &self.lyrics else {
                 return;
             };
-            if lyrics.instrumental || !self.lyrics_on_screen() {
+            // Only for words that are read: it spends the listener's allowance.
+            if lyrics.instrumental || !self.lyrics_visible() {
                 return;
             }
             let original = std::sync::Arc::clone(lyrics);
@@ -6597,7 +6598,13 @@ impl App {
         result: Result<crate::lyrics::translate::Translations, crate::lyrics::translate::Failure>,
     ) {
         use crate::lyrics::translate::{Failure, target};
-        if ask != self.lyrics_translation_ask || self.lyrics_translation.is_none() {
+        // Not for a song that made way for another in the same breath.
+        if ask != self.lyrics_translation_ask
+            || !self
+                .lyrics_translation
+                .as_ref()
+                .is_some_and(|translation| translation.is_of(&self.lyrics))
+        {
             return;
         }
         let told = std::mem::take(&mut self.lyrics_translation_told);
@@ -51778,6 +51785,22 @@ mod tests {
         app.lyrics = Loadable::Loaded(Some(next.clone()));
         app.on_lyrics_translated(app.lyrics_translation_ask, Ok(found));
         assert!(std::sync::Arc::ptr_eq(&shown(&app), &next));
+        app.toasts.clear();
+        app.lyrics_translation_told = true;
+        app.on_lyrics_translated(app.lyrics_translation_ask, Ok(Translations::new()));
+        assert!(app.toasts.is_empty(), "nothing is said of the last song");
+
+        // Words nobody can see are not translated.
+        app.show_lyrics_panel = false;
+        app.show_now_playing_panel = true;
+        app.settings.now_playing_lyrics_card = false;
+        app.lyrics = Loadable::Loaded(Some(std::sync::Arc::new((*original).clone())));
+        let ask = app.lyrics_translation_ask;
+        app.sync_lyrics_translation();
+        assert_eq!(app.lyrics_translation_ask, ask);
+        app.settings.now_playing_lyrics_card = true;
+        app.sync_lyrics_translation();
+        assert_eq!(app.lyrics_translation_ask, ask + 1);
     }
 
     /// The offer to hide Soloist comes once, when it is set up on a computer
