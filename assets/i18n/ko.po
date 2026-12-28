@@ -6,7 +6,7 @@ msgstr ""
 "Project-Id-Version: Spotifast\n"
 "Report-Msgid-Bugs-To: https://github.com/SSoggyTacoMan/spotifast/issues/new?"
 "template=translation.yml\n"
-"POT-Creation-Date: 2026-12-28 17:49+0100\n"
+"POT-Creation-Date: 2026-12-28 19:50+0100\n"
 "PO-Revision-Date: 2026-10-15 12:00+0900\n"
 "Last-Translator: Spotifast contributors\n"
 "Language-Team: Korean\n"
@@ -51,7 +51,7 @@ msgstr "라이브러리 순서"
 msgid "Recently played"
 msgstr "최근"
 
-#: src/ui/sidebar.rs:405 src/ui/dialogs.rs:623 src/ui/dialogs.rs:780
+#: src/ui/sidebar.rs:405 src/ui/dialogs.rs:658 src/ui/dialogs.rs:815
 msgid "Name"
 msgstr "이름"
 
@@ -97,7 +97,7 @@ msgstr "플레이리스트 • {owner}"
 msgid "Your Library"
 msgstr "내 라이브러리"
 
-#: src/ui/sidebar.rs:2164 src/ui/dialogs.rs:672
+#: src/ui/sidebar.rs:2164 src/ui/dialogs.rs:707
 msgid "Create"
 msgstr "만들기"
 
@@ -645,7 +645,7 @@ msgid "Show the original words only"
 msgstr "원래 가사만 표시"
 
 #: src/ui/lyrics/mod.rs:1528 src/ui/lyrics/mod.rs:2910
-#: src/ui/lyrics/settings_window.rs:717 src/ui/dialogs.rs:372
+#: src/ui/lyrics/settings_window.rs:717 src/ui/dialogs.rs:407
 msgid "Translate lyrics"
 msgstr "가사 번역"
 
@@ -1492,7 +1492,7 @@ msgid ""
 msgstr "지금 재생 중인 곡에 저장된 모든 것을 지우고 가사를 다시 찾습니다."
 
 #: src/ui/lyrics/settings_window.rs:1494 src/ui/lyrics/settings_window.rs:1522
-#: src/ui/widgets.rs:5001
+#: src/ui/widgets.rs:5001 src/ui/dialogs.rs:289
 msgid "Clear"
 msgstr "지우기"
 
@@ -1515,15 +1515,15 @@ msgid ""
 msgstr ""
 "저장된 모든 가사를 삭제합니다. 각 곡은 다음에 재생될 때 가사를 다시 찾습니다."
 
-#: src/ui/lyrics/settings_window.rs:1527
+#: src/ui/lyrics/settings_window.rs:1528
 msgid "Developer"
 msgstr "개발자"
 
-#: src/ui/lyrics/settings_window.rs:1531
+#: src/ui/lyrics/settings_window.rs:1532
 msgid "Copy debug info"
 msgstr "디버그 정보 복사"
 
-#: src/ui/lyrics/settings_window.rs:1534
+#: src/ui/lyrics/settings_window.rs:1535
 msgid ""
 "Copy the version, the song, where its lyrics came from and these settings, "
 "for a bug report. No account details are included."
@@ -1531,20 +1531,20 @@ msgstr ""
 "버그 신고용으로 버전, 곡, 가사 출처와 이 설정들을 복사합니다. 계정 정보는 포"
 "함되지 않습니다."
 
-#: src/ui/lyrics/settings_window.rs:1537 src/ui/widgets.rs:4821
+#: src/ui/lyrics/settings_window.rs:1538 src/ui/widgets.rs:4821
 #: src/ui/widgets.rs:5316
 msgid "Copy"
 msgstr "복사"
 
-#: src/ui/lyrics/settings_window.rs:1571
+#: src/ui/lyrics/settings_window.rs:1572
 msgid "No sync type on"
 msgstr "켜진 동기화 유형 없음"
 
-#: src/ui/lyrics/settings_window.rs:1622 src/ui/widgets.rs:2038
+#: src/ui/lyrics/settings_window.rs:1623 src/ui/widgets.rs:2038
 msgid "Move down"
 msgstr "아래로 이동"
 
-#: src/ui/lyrics/settings_window.rs:1633 src/ui/widgets.rs:2025
+#: src/ui/lyrics/settings_window.rs:1634 src/ui/widgets.rs:2025
 msgid "Move up"
 msgstr "위로 이동"
 
@@ -1606,7 +1606,7 @@ msgstr "이 플레이리스트에서 삭제"
 msgid "Filter playlists"
 msgstr "플레이리스트 필터"
 
-#: src/ui/widgets.rs:1650 src/ui/dialogs.rs:616
+#: src/ui/widgets.rs:1650 src/ui/dialogs.rs:651
 msgid "New playlist"
 msgstr "새 플레이리스트"
 
@@ -1717,11 +1717,11 @@ msgstr "내 라이브러리에서 삭제"
 msgid "Add to Your Library"
 msgstr "내 라이브러리에 추가"
 
-#: src/ui/widgets.rs:2265 src/ui/dialogs.rs:715
+#: src/ui/widgets.rs:2265 src/ui/dialogs.rs:750
 msgid "Edit details"
 msgstr "세부 정보 편집"
 
-#: src/ui/widgets.rs:2279 src/ui/dialogs.rs:109
+#: src/ui/widgets.rs:2279 src/ui/dialogs.rs:110
 msgid "Delete"
 msgstr "삭제"
 
@@ -2907,7 +2907,7 @@ msgstr "검은색"
 msgid "Choose folder"
 msgstr "폴더 선택"
 
-#: src/ui/settings.rs:1201 src/ui/dialogs.rs:111
+#: src/ui/settings.rs:1201 src/ui/dialogs.rs:112
 msgid "Remove"
 msgstr "삭제"
 
@@ -3537,7 +3537,7 @@ msgstr ""
 msgid "Check for updates"
 msgstr "업데이트 확인"
 
-#: src/ui/settings.rs:3011 src/ui/dialogs.rs:183 src/ui/keys.rs:453
+#: src/ui/settings.rs:3011 src/ui/dialogs.rs:184 src/ui/keys.rs:453
 #: src/ui/topbar.rs:754
 msgid "Keyboard shortcuts"
 msgstr "키보드 단축키"
@@ -3622,7 +3622,7 @@ msgctxt "language"
 msgid "System"
 msgstr "시스템"
 
-#: src/ui/soloist.rs:131 src/ui/dialogs.rs:65 src/ui/dialogs.rs:310
+#: src/ui/soloist.rs:131 src/ui/dialogs.rs:65 src/ui/dialogs.rs:345
 msgid "Not now"
 msgstr "나중에"
 
@@ -4662,53 +4662,54 @@ msgstr ""
 "이를 제공하지 않으며, Spotify는 언제든지 허용하지 않을 수 있습니다. 음악이 끊"
 "기지 않도록 Spotifast를 등록하세요. 약 2분이면 됩니다."
 
-#: src/ui/dialogs.rs:79
+#: src/ui/dialogs.rs:80
 msgid "Delete playlist?"
 msgstr "플레이리스트를 삭제하시겠습니까?"
 
-#: src/ui/dialogs.rs:81
+#: src/ui/dialogs.rs:82
 msgid "Remove from Your Library?"
 msgstr "내 라이브러리에서 삭제하시겠습니까?"
 
 #. Translators: {name} is a playlist name.
-#: src/ui/dialogs.rs:89
+#: src/ui/dialogs.rs:90
 #, rust-format
 msgid "Delete “{name}”? You can recover it from Spotify for 90 days."
 msgstr ""
 "“{name}”을(를) 삭제하시겠습니까? 90일 동안 Spotify에서 복구할 수 있습니다."
 
 #. Translators: {name} is a playlist name.
-#: src/ui/dialogs.rs:92
+#: src/ui/dialogs.rs:93
 #, rust-format
 msgid "“{name}” will no longer appear in Your Library."
 msgstr "“{name}”이(가) 더 이상 내 라이브러리에 표시되지 않습니다."
 
-#: src/ui/dialogs.rs:119 src/ui/dialogs.rs:177 src/ui/dialogs.rs:487
-#: src/ui/dialogs.rs:682 src/ui/dialogs.rs:863 src/ui/login.rs:264
+#: src/ui/dialogs.rs:120 src/ui/dialogs.rs:178 src/ui/dialogs.rs:293
+#: src/ui/dialogs.rs:522 src/ui/dialogs.rs:717 src/ui/dialogs.rs:898
+#: src/ui/login.rs:264
 msgid "Cancel"
 msgstr "취소"
 
-#: src/ui/dialogs.rs:136
+#: src/ui/dialogs.rs:137
 msgid "Songs already in this playlist"
 msgstr "이미 이 플레이리스트에 있는 곡"
 
-#: src/ui/dialogs.rs:138
+#: src/ui/dialogs.rs:139
 msgid "Song already in this playlist"
 msgstr "이미 이 플레이리스트에 있는 곡"
 
-#: src/ui/dialogs.rs:158
+#: src/ui/dialogs.rs:159
 msgid "Add anyway"
 msgstr "그래도 추가"
 
-#: src/ui/dialogs.rs:167
+#: src/ui/dialogs.rs:168
 msgid "Skip duplicates"
 msgstr "중복 건너뛰기"
 
-#: src/ui/dialogs.rs:229
+#: src/ui/dialogs.rs:230
 msgid "This account cannot play music here"
 msgstr "이 계정으로는 여기에서 음악을 재생할 수 없습니다"
 
-#: src/ui/dialogs.rs:238
+#: src/ui/dialogs.rs:239
 msgid ""
 "Playback needs Spotify Premium. Free accounts can browse and search, but "
 "cannot play music through Spotifast."
@@ -4716,22 +4717,34 @@ msgstr ""
 "재생하려면 Spotify Premium이 필요합니다. 무료 계정은 둘러보기와 검색은 가능하"
 "지만 Spotifast에서 음악을 재생할 수는 없습니다."
 
-#: src/ui/dialogs.rs:247
+#: src/ui/dialogs.rs:248
 msgid "OK"
 msgstr "확인"
 
-#: src/ui/dialogs.rs:269
+#: src/ui/dialogs.rs:270
+msgid "Clear stored lyrics?"
+msgstr "저장된 가사를 지울까요?"
+
+#: src/ui/dialogs.rs:277
+msgid ""
+"Every saved lyric and translation is deleted. Translating a song again uses "
+"your allowance again."
+msgstr ""
+"저장된 가사와 번역이 모두 삭제됩니다. 곡을 다시 번역하면 사용 한도가 다시 차"
+"감됩니다."
+
+#: src/ui/dialogs.rs:304
 msgid "Hide this computer from others?"
 msgstr "다른 사람에게 이 컴퓨터를 숨길까요?"
 
-#: src/ui/dialogs.rs:276
+#: src/ui/dialogs.rs:311
 msgid ""
 "Windows will ask for permission, because this adds a firewall rule for "
 "Soloist only."
 msgstr ""
 "Soloist에만 적용되는 방화벽 규칙을 추가하므로 Windows가 권한을 요청합니다."
 
-#: src/ui/dialogs.rs:281
+#: src/ui/dialogs.rs:316
 msgid ""
 "Your system will ask for an administrator's password, because this adds a "
 "firewall rule for Soloist only."
@@ -4739,7 +4752,7 @@ msgstr ""
 "Soloist에만 적용되는 방화벽 규칙을 추가하므로 시스템이 관리자 암호를 요청합니"
 "다."
 
-#: src/ui/dialogs.rs:287
+#: src/ui/dialogs.rs:322
 msgid ""
 "Everyone on your network can see Soloist as a speaker and play to it. "
 "Hidden, only your own Spotify devices list it. Your music plays as before."
@@ -4747,29 +4760,29 @@ msgstr ""
 "네트워크의 누구나 Soloist를 스피커로 보고 재생할 수 있습니다. 숨기면 내 "
 "Spotify 기기에만 표시됩니다. 음악은 이전과 똑같이 재생됩니다."
 
-#: src/ui/dialogs.rs:292
+#: src/ui/dialogs.rs:327
 msgid "You can undo it in Settings, under Spotify Soloist."
 msgstr "설정의 Spotify Soloist에서 되돌릴 수 있습니다."
 
-#: src/ui/dialogs.rs:307
+#: src/ui/dialogs.rs:342
 msgid "Hide"
 msgstr "숨기기"
 
-#: src/ui/dialogs.rs:324
+#: src/ui/dialogs.rs:359
 msgid "That does not look like a key."
 msgstr "키가 아닌 것 같습니다."
 
-#: src/ui/dialogs.rs:328
+#: src/ui/dialogs.rs:363
 #, rust-format
 msgid "{service} did not accept this key."
 msgstr "{service}에서 이 키를 받아들이지 않았습니다."
 
-#: src/ui/dialogs.rs:336
+#: src/ui/dialogs.rs:371
 #, rust-format
 msgid "{service} cannot translate into this language."
 msgstr "{service}은(는) 이 언어로 번역할 수 없습니다."
 
-#: src/ui/dialogs.rs:380
+#: src/ui/dialogs.rs:415
 #, rust-format
 msgid ""
 "The words of each song you read are sent to {service} under your own key, "
@@ -4779,61 +4792,61 @@ msgstr ""
 "읽는 각 곡의 가사가 내 키로 {service}에 전송되며, 나와 내 계정에 관한 정보는 "
 "전송되지 않습니다. 번역은 이 컴퓨터에 보관됩니다."
 
-#: src/ui/dialogs.rs:388
+#: src/ui/dialogs.rs:423
 msgid "Translate with"
 msgstr "번역 서비스"
 
-#: src/ui/dialogs.rs:402
+#: src/ui/dialogs.rs:437
 msgid "Translate into"
 msgstr "번역할 언어"
 
-#: src/ui/dialogs.rs:418
+#: src/ui/dialogs.rs:453
 msgid "Your key"
 msgstr "내 키"
 
-#: src/ui/dialogs.rs:420
+#: src/ui/dialogs.rs:455
 msgid "Paste it here"
 msgstr "여기에 붙여넣기"
 
-#: src/ui/dialogs.rs:422
+#: src/ui/dialogs.rs:457
 msgid "Leave empty to use the saved key"
 msgstr "비워 두면 저장된 키를 사용합니다"
 
-#: src/ui/dialogs.rs:459
+#: src/ui/dialogs.rs:494
 msgid "Get a free DeepL key"
 msgstr "무료 DeepL 키 받기"
 
-#: src/ui/dialogs.rs:463
+#: src/ui/dialogs.rs:498
 msgid "How to get a Google key"
 msgstr "Google 키를 받는 방법"
 
-#: src/ui/dialogs.rs:481
+#: src/ui/dialogs.rs:516
 msgid "Translate"
 msgstr "번역"
 
-#: src/ui/dialogs.rs:520
+#: src/ui/dialogs.rs:555
 #, rust-format
 msgid "This song is already in “{playlist}”. Add it again?"
 msgstr "이 곡은 이미 “{playlist}”에 있습니다. 다시 추가하시겠습니까?"
 
-#: src/ui/dialogs.rs:527
+#: src/ui/dialogs.rs:562
 #, rust-format
 msgid "This song is already in “{playlist}”. Add them anyway?"
 msgstr "이 곡은 이미 “{playlist}”에 있습니다. 그래도 모두 추가하시겠습니까?"
 
 #. Translators: {name} is a song name and {playlist} a playlist name.
-#: src/ui/dialogs.rs:532
+#: src/ui/dialogs.rs:567
 #, rust-format
 msgid "“{name}” is already in “{playlist}”. Add it again?"
 msgstr "“{name}”은(는) 이미 “{playlist}”에 있습니다. 다시 추가하시겠습니까?"
 
-#: src/ui/dialogs.rs:540
+#: src/ui/dialogs.rs:575
 #, rust-format
 msgid "“{name}” is already in “{playlist}”. Add them anyway?"
 msgstr ""
 "“{name}”은(는) 이미 “{playlist}”에 있습니다. 그래도 모두 추가하시겠습니까?"
 
-#: src/ui/dialogs.rs:549
+#: src/ui/dialogs.rs:584
 #, rust-format
 msgid "“{first}” and “{second}” are already in “{playlist}”. Add them anyway?"
 msgstr ""
@@ -4841,7 +4854,7 @@ msgstr ""
 "니까?"
 
 #. Translators: {first} and {second} are song names, {count} is how many more songs are already in the playlist, and {playlist} is a playlist name.
-#: src/ui/dialogs.rs:558
+#: src/ui/dialogs.rs:593
 #, rust-format
 msgid ""
 "“{first}”, “{second}”, and {count} more are already in “{playlist}”. Add "
@@ -4853,59 +4866,59 @@ msgstr[0] ""
 "“{first}”, “{second}” 외 {count}곡은 이미 “{playlist}”에 있습니다. 그래도 추"
 "가하시겠습니까?"
 
-#: src/ui/dialogs.rs:633
+#: src/ui/dialogs.rs:668
 msgid "My playlist"
 msgstr "내 플레이리스트"
 
-#: src/ui/dialogs.rs:638 src/ui/dialogs.rs:641 src/ui/dialogs.rs:828
-#: src/ui/dialogs.rs:837
+#: src/ui/dialogs.rs:673 src/ui/dialogs.rs:676 src/ui/dialogs.rs:863
+#: src/ui/dialogs.rs:872
 msgid "Public playlist"
 msgstr "공개 플레이리스트"
 
 #. Translators: {count} is the number of songs.
-#: src/ui/dialogs.rs:654
+#: src/ui/dialogs.rs:689
 #, rust-format
 msgid "{count} song will be added."
 msgid_plural "{count} songs will be added."
 msgstr[0] "{count}곡이 추가됩니다."
 
-#: src/ui/dialogs.rs:731
+#: src/ui/dialogs.rs:766
 msgid "Selected playlist cover"
 msgstr "선택한 플레이리스트 커버"
 
-#: src/ui/dialogs.rs:738
+#: src/ui/dialogs.rs:773
 msgid "Current playlist cover"
 msgstr "현재 플레이리스트 커버"
 
-#: src/ui/dialogs.rs:747
+#: src/ui/dialogs.rs:782
 msgid "Uploading cover…"
 msgstr "커버 업로드 중…"
 
-#: src/ui/dialogs.rs:749
+#: src/ui/dialogs.rs:784
 msgid "Choosing cover…"
 msgstr "커버 선택 중…"
 
-#: src/ui/dialogs.rs:755
+#: src/ui/dialogs.rs:790
 msgid "Change cover"
 msgstr "커버 변경"
 
-#: src/ui/dialogs.rs:764
+#: src/ui/dialogs.rs:799
 msgid "Upload cover"
 msgstr "커버 업로드"
 
-#: src/ui/dialogs.rs:790
+#: src/ui/dialogs.rs:825
 msgid "Playlist name"
 msgstr "플레이리스트 이름"
 
-#: src/ui/dialogs.rs:796
+#: src/ui/dialogs.rs:831
 msgid "Description"
 msgstr "설명"
 
-#: src/ui/dialogs.rs:811
+#: src/ui/dialogs.rs:846
 msgid "Optional description"
 msgstr "설명 (선택 사항)"
 
-#: src/ui/dialogs.rs:853
+#: src/ui/dialogs.rs:888
 msgid "Save"
 msgstr "저장"
 

@@ -6,7 +6,7 @@ msgstr ""
 "Project-Id-Version: Spotifast\n"
 "Report-Msgid-Bugs-To: https://github.com/SSoggyTacoMan/spotifast/issues/new?"
 "template=translation.yml\n"
-"POT-Creation-Date: 2026-12-28 17:49+0100\n"
+"POT-Creation-Date: 2026-12-28 19:50+0100\n"
 "PO-Revision-Date: 2026-12-03 03:20+0700\n"
 "Last-Translator: Spotifast contributors\n"
 "Language-Team: Vietnamese\n"
@@ -51,7 +51,7 @@ msgstr "Thứ tự thư viện"
 msgid "Recently played"
 msgstr "Phát gần đây"
 
-#: src/ui/sidebar.rs:405 src/ui/dialogs.rs:623 src/ui/dialogs.rs:780
+#: src/ui/sidebar.rs:405 src/ui/dialogs.rs:658 src/ui/dialogs.rs:815
 msgid "Name"
 msgstr "Tên"
 
@@ -97,7 +97,7 @@ msgstr "Danh sách phát • {owner}"
 msgid "Your Library"
 msgstr ""
 
-#: src/ui/sidebar.rs:2164 src/ui/dialogs.rs:672
+#: src/ui/sidebar.rs:2164 src/ui/dialogs.rs:707
 msgid "Create"
 msgstr "Tạo"
 
@@ -645,7 +645,7 @@ msgid "Show the original words only"
 msgstr ""
 
 #: src/ui/lyrics/mod.rs:1528 src/ui/lyrics/mod.rs:2910
-#: src/ui/lyrics/settings_window.rs:717 src/ui/dialogs.rs:372
+#: src/ui/lyrics/settings_window.rs:717 src/ui/dialogs.rs:407
 msgid "Translate lyrics"
 msgstr ""
 
@@ -1454,7 +1454,7 @@ msgid ""
 msgstr ""
 
 #: src/ui/lyrics/settings_window.rs:1494 src/ui/lyrics/settings_window.rs:1522
-#: src/ui/widgets.rs:5001
+#: src/ui/widgets.rs:5001 src/ui/dialogs.rs:289
 msgid "Clear"
 msgstr "Xóa"
 
@@ -1476,34 +1476,34 @@ msgid ""
 "it plays."
 msgstr ""
 
-#: src/ui/lyrics/settings_window.rs:1527
+#: src/ui/lyrics/settings_window.rs:1528
 msgid "Developer"
 msgstr ""
 
-#: src/ui/lyrics/settings_window.rs:1531
+#: src/ui/lyrics/settings_window.rs:1532
 msgid "Copy debug info"
 msgstr ""
 
-#: src/ui/lyrics/settings_window.rs:1534
+#: src/ui/lyrics/settings_window.rs:1535
 msgid ""
 "Copy the version, the song, where its lyrics came from and these settings, "
 "for a bug report. No account details are included."
 msgstr ""
 
-#: src/ui/lyrics/settings_window.rs:1537 src/ui/widgets.rs:4821
+#: src/ui/lyrics/settings_window.rs:1538 src/ui/widgets.rs:4821
 #: src/ui/widgets.rs:5316
 msgid "Copy"
 msgstr "Sao chép"
 
-#: src/ui/lyrics/settings_window.rs:1571
+#: src/ui/lyrics/settings_window.rs:1572
 msgid "No sync type on"
 msgstr ""
 
-#: src/ui/lyrics/settings_window.rs:1622 src/ui/widgets.rs:2038
+#: src/ui/lyrics/settings_window.rs:1623 src/ui/widgets.rs:2038
 msgid "Move down"
 msgstr "Di chuyển xuống"
 
-#: src/ui/lyrics/settings_window.rs:1633 src/ui/widgets.rs:2025
+#: src/ui/lyrics/settings_window.rs:1634 src/ui/widgets.rs:2025
 msgid "Move up"
 msgstr "Di chuyển lên"
 
@@ -1565,7 +1565,7 @@ msgstr "Xóa khỏi danh sách phát này"
 msgid "Filter playlists"
 msgstr "Lọc danh sách phát"
 
-#: src/ui/widgets.rs:1650 src/ui/dialogs.rs:616
+#: src/ui/widgets.rs:1650 src/ui/dialogs.rs:651
 msgid "New playlist"
 msgstr "Danh sách phát mới"
 
@@ -1676,11 +1676,11 @@ msgstr "Xóa khỏi Thư viện"
 msgid "Add to Your Library"
 msgstr "Thêm vào Thư viện"
 
-#: src/ui/widgets.rs:2265 src/ui/dialogs.rs:715
+#: src/ui/widgets.rs:2265 src/ui/dialogs.rs:750
 msgid "Edit details"
 msgstr "Chỉnh sửa thông tin"
 
-#: src/ui/widgets.rs:2279 src/ui/dialogs.rs:109
+#: src/ui/widgets.rs:2279 src/ui/dialogs.rs:110
 msgid "Delete"
 msgstr "Xóa"
 
@@ -2866,7 +2866,7 @@ msgstr "Đen"
 msgid "Choose folder"
 msgstr "Chọn thư mục"
 
-#: src/ui/settings.rs:1201 src/ui/dialogs.rs:111
+#: src/ui/settings.rs:1201 src/ui/dialogs.rs:112
 msgid "Remove"
 msgstr "Xóa"
 
@@ -3495,7 +3495,7 @@ msgstr ""
 msgid "Check for updates"
 msgstr "Kiểm tra cập nhật"
 
-#: src/ui/settings.rs:3011 src/ui/dialogs.rs:183 src/ui/keys.rs:453
+#: src/ui/settings.rs:3011 src/ui/dialogs.rs:184 src/ui/keys.rs:453
 #: src/ui/topbar.rs:754
 msgid "Keyboard shortcuts"
 msgstr "Phím tắt"
@@ -3579,7 +3579,7 @@ msgctxt "language"
 msgid "System"
 msgstr "Hệ thống"
 
-#: src/ui/soloist.rs:131 src/ui/dialogs.rs:65 src/ui/dialogs.rs:310
+#: src/ui/soloist.rs:131 src/ui/dialogs.rs:65 src/ui/dialogs.rs:345
 msgid "Not now"
 msgstr "Để sau"
 
@@ -4610,52 +4610,53 @@ msgstr ""
 "nào. Hãy đăng ký Spotifast để việc nghe nhạc không bị gián đoạn. Chỉ mất "
 "khoảng hai phút."
 
-#: src/ui/dialogs.rs:79
+#: src/ui/dialogs.rs:80
 msgid "Delete playlist?"
 msgstr "Xóa danh sách phát?"
 
-#: src/ui/dialogs.rs:81
+#: src/ui/dialogs.rs:82
 msgid "Remove from Your Library?"
 msgstr "Xóa khỏi Thư viện?"
 
 #. Translators: {name} is a playlist name.
-#: src/ui/dialogs.rs:89
+#: src/ui/dialogs.rs:90
 #, rust-format
 msgid "Delete “{name}”? You can recover it from Spotify for 90 days."
 msgstr "Xóa “{name}”? Bạn có thể khôi phục từ Spotify trong vòng 90 ngày."
 
 #. Translators: {name} is a playlist name.
-#: src/ui/dialogs.rs:92
+#: src/ui/dialogs.rs:93
 #, rust-format
 msgid "“{name}” will no longer appear in Your Library."
 msgstr "“{name}” sẽ không còn xuất hiện trong Thư viện của bạn."
 
-#: src/ui/dialogs.rs:119 src/ui/dialogs.rs:177 src/ui/dialogs.rs:487
-#: src/ui/dialogs.rs:682 src/ui/dialogs.rs:863 src/ui/login.rs:264
+#: src/ui/dialogs.rs:120 src/ui/dialogs.rs:178 src/ui/dialogs.rs:293
+#: src/ui/dialogs.rs:522 src/ui/dialogs.rs:717 src/ui/dialogs.rs:898
+#: src/ui/login.rs:264
 msgid "Cancel"
 msgstr "Hủy"
 
-#: src/ui/dialogs.rs:136
+#: src/ui/dialogs.rs:137
 msgid "Songs already in this playlist"
 msgstr "Bài hát đã có trong danh sách phát này"
 
-#: src/ui/dialogs.rs:138
+#: src/ui/dialogs.rs:139
 msgid "Song already in this playlist"
 msgstr "Bài hát đã có trong danh sách phát này"
 
-#: src/ui/dialogs.rs:158
+#: src/ui/dialogs.rs:159
 msgid "Add anyway"
 msgstr "Vẫn thêm"
 
-#: src/ui/dialogs.rs:167
+#: src/ui/dialogs.rs:168
 msgid "Skip duplicates"
 msgstr "Bỏ qua bài trùng lặp"
 
-#: src/ui/dialogs.rs:229
+#: src/ui/dialogs.rs:230
 msgid "This account cannot play music here"
 msgstr "Tài khoản này không thể phát nhạc tại đây"
 
-#: src/ui/dialogs.rs:238
+#: src/ui/dialogs.rs:239
 msgid ""
 "Playback needs Spotify Premium. Free accounts can browse and search, but "
 "cannot play music through Spotifast."
@@ -4663,55 +4664,65 @@ msgstr ""
 "Cần Spotify Premium để phát nhạc. Tài khoản miễn phí có thể duyệt và tìm "
 "kiếm, nhưng không thể phát nhạc qua Spotifast."
 
-#: src/ui/dialogs.rs:247
+#: src/ui/dialogs.rs:248
 msgid "OK"
 msgstr "OK"
 
-#: src/ui/dialogs.rs:269
+#: src/ui/dialogs.rs:270
+msgid "Clear stored lyrics?"
+msgstr ""
+
+#: src/ui/dialogs.rs:277
+msgid ""
+"Every saved lyric and translation is deleted. Translating a song again uses "
+"your allowance again."
+msgstr ""
+
+#: src/ui/dialogs.rs:304
 msgid "Hide this computer from others?"
 msgstr ""
 
-#: src/ui/dialogs.rs:276
+#: src/ui/dialogs.rs:311
 msgid ""
 "Windows will ask for permission, because this adds a firewall rule for "
 "Soloist only."
 msgstr ""
 
-#: src/ui/dialogs.rs:281
+#: src/ui/dialogs.rs:316
 msgid ""
 "Your system will ask for an administrator's password, because this adds a "
 "firewall rule for Soloist only."
 msgstr ""
 
-#: src/ui/dialogs.rs:287
+#: src/ui/dialogs.rs:322
 msgid ""
 "Everyone on your network can see Soloist as a speaker and play to it. "
 "Hidden, only your own Spotify devices list it. Your music plays as before."
 msgstr ""
 
-#: src/ui/dialogs.rs:292
+#: src/ui/dialogs.rs:327
 msgid "You can undo it in Settings, under Spotify Soloist."
 msgstr ""
 
-#: src/ui/dialogs.rs:307
+#: src/ui/dialogs.rs:342
 msgid "Hide"
 msgstr ""
 
-#: src/ui/dialogs.rs:324
+#: src/ui/dialogs.rs:359
 msgid "That does not look like a key."
 msgstr ""
 
-#: src/ui/dialogs.rs:328
+#: src/ui/dialogs.rs:363
 #, rust-format
 msgid "{service} did not accept this key."
 msgstr ""
 
-#: src/ui/dialogs.rs:336
+#: src/ui/dialogs.rs:371
 #, rust-format
 msgid "{service} cannot translate into this language."
 msgstr ""
 
-#: src/ui/dialogs.rs:380
+#: src/ui/dialogs.rs:415
 #, rust-format
 msgid ""
 "The words of each song you read are sent to {service} under your own key, "
@@ -4719,66 +4730,66 @@ msgid ""
 "computer."
 msgstr ""
 
-#: src/ui/dialogs.rs:388
+#: src/ui/dialogs.rs:423
 msgid "Translate with"
 msgstr ""
 
-#: src/ui/dialogs.rs:402
+#: src/ui/dialogs.rs:437
 msgid "Translate into"
 msgstr ""
 
-#: src/ui/dialogs.rs:418
+#: src/ui/dialogs.rs:453
 msgid "Your key"
 msgstr ""
 
-#: src/ui/dialogs.rs:420
+#: src/ui/dialogs.rs:455
 msgid "Paste it here"
 msgstr ""
 
-#: src/ui/dialogs.rs:422
+#: src/ui/dialogs.rs:457
 msgid "Leave empty to use the saved key"
 msgstr ""
 
-#: src/ui/dialogs.rs:459
+#: src/ui/dialogs.rs:494
 msgid "Get a free DeepL key"
 msgstr ""
 
-#: src/ui/dialogs.rs:463
+#: src/ui/dialogs.rs:498
 msgid "How to get a Google key"
 msgstr ""
 
-#: src/ui/dialogs.rs:481
+#: src/ui/dialogs.rs:516
 msgid "Translate"
 msgstr ""
 
-#: src/ui/dialogs.rs:520
+#: src/ui/dialogs.rs:555
 #, rust-format
 msgid "This song is already in “{playlist}”. Add it again?"
 msgstr "Bài hát này đã có trong “{playlist}”. Thêm lại chứ?"
 
-#: src/ui/dialogs.rs:527
+#: src/ui/dialogs.rs:562
 #, rust-format
 msgid "This song is already in “{playlist}”. Add them anyway?"
 msgstr "Bài hát này đã có trong “{playlist}”. Vẫn thêm chứ?"
 
 #. Translators: {name} is a song name and {playlist} a playlist name.
-#: src/ui/dialogs.rs:532
+#: src/ui/dialogs.rs:567
 #, rust-format
 msgid "“{name}” is already in “{playlist}”. Add it again?"
 msgstr "“{name}” đã có trong “{playlist}”. Thêm lại chứ?"
 
-#: src/ui/dialogs.rs:540
+#: src/ui/dialogs.rs:575
 #, rust-format
 msgid "“{name}” is already in “{playlist}”. Add them anyway?"
 msgstr "“{name}” đã có trong “{playlist}”. Vẫn thêm chứ?"
 
-#: src/ui/dialogs.rs:549
+#: src/ui/dialogs.rs:584
 #, rust-format
 msgid "“{first}” and “{second}” are already in “{playlist}”. Add them anyway?"
 msgstr "“{first}” và “{second}” đã có trong “{playlist}”. Vẫn thêm chứ?"
 
 #. Translators: {first} and {second} are song names, {count} is how many more songs are already in the playlist, and {playlist} is a playlist name.
-#: src/ui/dialogs.rs:558
+#: src/ui/dialogs.rs:593
 #, rust-format
 msgid ""
 "“{first}”, “{second}”, and {count} more are already in “{playlist}”. Add "
@@ -4790,59 +4801,59 @@ msgstr[0] ""
 "“{first}”, “{second}” và {count} bài khác đã có trong “{playlist}”. Vẫn thêm "
 "chứ?"
 
-#: src/ui/dialogs.rs:633
+#: src/ui/dialogs.rs:668
 msgid "My playlist"
 msgstr "Danh sách phát của tôi"
 
-#: src/ui/dialogs.rs:638 src/ui/dialogs.rs:641 src/ui/dialogs.rs:828
-#: src/ui/dialogs.rs:837
+#: src/ui/dialogs.rs:673 src/ui/dialogs.rs:676 src/ui/dialogs.rs:863
+#: src/ui/dialogs.rs:872
 msgid "Public playlist"
 msgstr "Danh sách phát công khai"
 
 #. Translators: {count} is the number of songs.
-#: src/ui/dialogs.rs:654
+#: src/ui/dialogs.rs:689
 #, rust-format
 msgid "{count} song will be added."
 msgid_plural "{count} songs will be added."
 msgstr[0] "Sẽ thêm {count} bài hát."
 
-#: src/ui/dialogs.rs:731
+#: src/ui/dialogs.rs:766
 msgid "Selected playlist cover"
 msgstr "Ảnh bìa danh sách phát đã chọn"
 
-#: src/ui/dialogs.rs:738
+#: src/ui/dialogs.rs:773
 msgid "Current playlist cover"
 msgstr "Ảnh bìa danh sách phát hiện tại"
 
-#: src/ui/dialogs.rs:747
+#: src/ui/dialogs.rs:782
 msgid "Uploading cover…"
 msgstr "Đang tải ảnh bìa lên…"
 
-#: src/ui/dialogs.rs:749
+#: src/ui/dialogs.rs:784
 msgid "Choosing cover…"
 msgstr "Đang chọn ảnh bìa…"
 
-#: src/ui/dialogs.rs:755
+#: src/ui/dialogs.rs:790
 msgid "Change cover"
 msgstr "Đổi ảnh bìa"
 
-#: src/ui/dialogs.rs:764
+#: src/ui/dialogs.rs:799
 msgid "Upload cover"
 msgstr "Tải ảnh bìa lên"
 
-#: src/ui/dialogs.rs:790
+#: src/ui/dialogs.rs:825
 msgid "Playlist name"
 msgstr "Tên danh sách phát"
 
-#: src/ui/dialogs.rs:796
+#: src/ui/dialogs.rs:831
 msgid "Description"
 msgstr "Mô tả"
 
-#: src/ui/dialogs.rs:811
+#: src/ui/dialogs.rs:846
 msgid "Optional description"
 msgstr "Mô tả (không bắt buộc)"
 
-#: src/ui/dialogs.rs:853
+#: src/ui/dialogs.rs:888
 msgid "Save"
 msgstr "Lưu"
 

@@ -6,7 +6,7 @@ msgstr ""
 "Project-Id-Version: Spotifast\n"
 "Report-Msgid-Bugs-To: https://github.com/SSoggyTacoMan/spotifast/issues/new?"
 "template=translation.yml\n"
-"POT-Creation-Date: 2026-12-28 17:49+0100\n"
+"POT-Creation-Date: 2026-12-28 19:50+0100\n"
 "PO-Revision-Date: 2026-09-23 20:00+0000\n"
 "Last-Translator: Spotifast contributors\n"
 "Language-Team: European Portuguese\n"
@@ -51,7 +51,7 @@ msgstr "Ordem da biblioteca"
 msgid "Recently played"
 msgstr "Reproduzidos recentemente"
 
-#: src/ui/sidebar.rs:405 src/ui/dialogs.rs:623 src/ui/dialogs.rs:780
+#: src/ui/sidebar.rs:405 src/ui/dialogs.rs:658 src/ui/dialogs.rs:815
 msgid "Name"
 msgstr "Nome"
 
@@ -97,7 +97,7 @@ msgstr "Playlist • {owner}"
 msgid "Your Library"
 msgstr "A tua Biblioteca"
 
-#: src/ui/sidebar.rs:2164 src/ui/dialogs.rs:672
+#: src/ui/sidebar.rs:2164 src/ui/dialogs.rs:707
 msgid "Create"
 msgstr "Criar"
 
@@ -653,7 +653,7 @@ msgid "Show the original words only"
 msgstr "Mostrar só a letra original"
 
 #: src/ui/lyrics/mod.rs:1528 src/ui/lyrics/mod.rs:2910
-#: src/ui/lyrics/settings_window.rs:717 src/ui/dialogs.rs:372
+#: src/ui/lyrics/settings_window.rs:717 src/ui/dialogs.rs:407
 msgid "Translate lyrics"
 msgstr "Traduzir a letra"
 
@@ -1532,7 +1532,7 @@ msgstr ""
 "de novo."
 
 #: src/ui/lyrics/settings_window.rs:1494 src/ui/lyrics/settings_window.rs:1522
-#: src/ui/widgets.rs:5001
+#: src/ui/widgets.rs:5001 src/ui/dialogs.rs:289
 msgid "Clear"
 msgstr "Limpar"
 
@@ -1558,15 +1558,15 @@ msgstr ""
 "Apaga todas as letras guardadas. Cada música procura a letra de novo na "
 "próxima vez que tocar."
 
-#: src/ui/lyrics/settings_window.rs:1527
+#: src/ui/lyrics/settings_window.rs:1528
 msgid "Developer"
 msgstr "Programador"
 
-#: src/ui/lyrics/settings_window.rs:1531
+#: src/ui/lyrics/settings_window.rs:1532
 msgid "Copy debug info"
 msgstr "Copiar informações de depuração"
 
-#: src/ui/lyrics/settings_window.rs:1534
+#: src/ui/lyrics/settings_window.rs:1535
 msgid ""
 "Copy the version, the song, where its lyrics came from and these settings, "
 "for a bug report. No account details are included."
@@ -1574,20 +1574,20 @@ msgstr ""
 "Copia a versão, a música, a origem da letra e estas definições, para um "
 "relatório de erro. Não inclui dados da conta."
 
-#: src/ui/lyrics/settings_window.rs:1537 src/ui/widgets.rs:4821
+#: src/ui/lyrics/settings_window.rs:1538 src/ui/widgets.rs:4821
 #: src/ui/widgets.rs:5316
 msgid "Copy"
 msgstr "Copiar"
 
-#: src/ui/lyrics/settings_window.rs:1571
+#: src/ui/lyrics/settings_window.rs:1572
 msgid "No sync type on"
 msgstr "Nenhum tipo de sincronização ativado"
 
-#: src/ui/lyrics/settings_window.rs:1622 src/ui/widgets.rs:2038
+#: src/ui/lyrics/settings_window.rs:1623 src/ui/widgets.rs:2038
 msgid "Move down"
 msgstr "Mover para baixo"
 
-#: src/ui/lyrics/settings_window.rs:1633 src/ui/widgets.rs:2025
+#: src/ui/lyrics/settings_window.rs:1634 src/ui/widgets.rs:2025
 msgid "Move up"
 msgstr "Mover para cima"
 
@@ -1649,7 +1649,7 @@ msgstr "Remover desta playlist"
 msgid "Filter playlists"
 msgstr "Filtrar playlists"
 
-#: src/ui/widgets.rs:1650 src/ui/dialogs.rs:616
+#: src/ui/widgets.rs:1650 src/ui/dialogs.rs:651
 msgid "New playlist"
 msgstr "Nova playlist"
 
@@ -1760,11 +1760,11 @@ msgstr "Remover da tua biblioteca"
 msgid "Add to Your Library"
 msgstr "Adicionar à tua biblioteca"
 
-#: src/ui/widgets.rs:2265 src/ui/dialogs.rs:715
+#: src/ui/widgets.rs:2265 src/ui/dialogs.rs:750
 msgid "Edit details"
 msgstr "Editar detalhes"
 
-#: src/ui/widgets.rs:2279 src/ui/dialogs.rs:109
+#: src/ui/widgets.rs:2279 src/ui/dialogs.rs:110
 msgid "Delete"
 msgstr "Eliminar"
 
@@ -2976,7 +2976,7 @@ msgstr "Preto"
 msgid "Choose folder"
 msgstr "Escolher pasta"
 
-#: src/ui/settings.rs:1201 src/ui/dialogs.rs:111
+#: src/ui/settings.rs:1201 src/ui/dialogs.rs:112
 msgid "Remove"
 msgstr "Remover"
 
@@ -3633,7 +3633,7 @@ msgstr "Feito com Rust, egui, fastframe e librespot. Sem afiliação ao Spotify.
 msgid "Check for updates"
 msgstr "Procurar atualizações"
 
-#: src/ui/settings.rs:3011 src/ui/dialogs.rs:183 src/ui/keys.rs:453
+#: src/ui/settings.rs:3011 src/ui/dialogs.rs:184 src/ui/keys.rs:453
 #: src/ui/topbar.rs:754
 msgid "Keyboard shortcuts"
 msgstr "Atalhos de teclado"
@@ -3722,7 +3722,7 @@ msgctxt "language"
 msgid "System"
 msgstr "Sistema"
 
-#: src/ui/soloist.rs:131 src/ui/dialogs.rs:65 src/ui/dialogs.rs:310
+#: src/ui/soloist.rs:131 src/ui/dialogs.rs:65 src/ui/dialogs.rs:345
 msgid "Not now"
 msgstr "Agora não"
 
@@ -4782,52 +4782,53 @@ msgstr ""
 "qualquer momento. Regista o Spotifast para que nada pare a tua música. "
 "Demora cerca de dois minutos."
 
-#: src/ui/dialogs.rs:79
+#: src/ui/dialogs.rs:80
 msgid "Delete playlist?"
 msgstr "Eliminar playlist?"
 
-#: src/ui/dialogs.rs:81
+#: src/ui/dialogs.rs:82
 msgid "Remove from Your Library?"
 msgstr "Remover da tua biblioteca?"
 
 #. Translators: {name} is a playlist name.
-#: src/ui/dialogs.rs:89
+#: src/ui/dialogs.rs:90
 #, rust-format
 msgid "Delete “{name}”? You can recover it from Spotify for 90 days."
 msgstr "Eliminar “{name}”? Podes recuperá-la no Spotify durante 90 dias."
 
 #. Translators: {name} is a playlist name.
-#: src/ui/dialogs.rs:92
+#: src/ui/dialogs.rs:93
 #, rust-format
 msgid "“{name}” will no longer appear in Your Library."
 msgstr "“{name}” deixará de aparecer na tua biblioteca."
 
-#: src/ui/dialogs.rs:119 src/ui/dialogs.rs:177 src/ui/dialogs.rs:487
-#: src/ui/dialogs.rs:682 src/ui/dialogs.rs:863 src/ui/login.rs:264
+#: src/ui/dialogs.rs:120 src/ui/dialogs.rs:178 src/ui/dialogs.rs:293
+#: src/ui/dialogs.rs:522 src/ui/dialogs.rs:717 src/ui/dialogs.rs:898
+#: src/ui/login.rs:264
 msgid "Cancel"
 msgstr "Cancelar"
 
-#: src/ui/dialogs.rs:136
+#: src/ui/dialogs.rs:137
 msgid "Songs already in this playlist"
 msgstr "Músicas já presentes nesta playlist"
 
-#: src/ui/dialogs.rs:138
+#: src/ui/dialogs.rs:139
 msgid "Song already in this playlist"
 msgstr "Música já presente nesta playlist"
 
-#: src/ui/dialogs.rs:158
+#: src/ui/dialogs.rs:159
 msgid "Add anyway"
 msgstr "Adicionar na mesma"
 
-#: src/ui/dialogs.rs:167
+#: src/ui/dialogs.rs:168
 msgid "Skip duplicates"
 msgstr "Ignorar duplicados"
 
-#: src/ui/dialogs.rs:229
+#: src/ui/dialogs.rs:230
 msgid "This account cannot play music here"
 msgstr "Esta conta não pode reproduzir música aqui"
 
-#: src/ui/dialogs.rs:238
+#: src/ui/dialogs.rs:239
 msgid ""
 "Playback needs Spotify Premium. Free accounts can browse and search, but "
 "cannot play music through Spotifast."
@@ -4835,15 +4836,27 @@ msgstr ""
 "A reprodução requer o Spotify Premium. As contas gratuitas podem navegar e "
 "pesquisar, mas não podem reproduzir música no Spotifast."
 
-#: src/ui/dialogs.rs:247
+#: src/ui/dialogs.rs:248
 msgid "OK"
 msgstr "OK"
 
-#: src/ui/dialogs.rs:269
+#: src/ui/dialogs.rs:270
+msgid "Clear stored lyrics?"
+msgstr "Limpar as letras guardadas?"
+
+#: src/ui/dialogs.rs:277
+msgid ""
+"Every saved lyric and translation is deleted. Translating a song again uses "
+"your allowance again."
+msgstr ""
+"Todas as letras e traduções guardadas são eliminadas. Traduzir uma música de "
+"novo volta a gastar a sua quota."
+
+#: src/ui/dialogs.rs:304
 msgid "Hide this computer from others?"
 msgstr "Ocultar este computador das outras pessoas?"
 
-#: src/ui/dialogs.rs:276
+#: src/ui/dialogs.rs:311
 msgid ""
 "Windows will ask for permission, because this adds a firewall rule for "
 "Soloist only."
@@ -4851,7 +4864,7 @@ msgstr ""
 "O Windows irá pedir permissão, porque isto adiciona uma regra de firewall "
 "apenas para o Soloist."
 
-#: src/ui/dialogs.rs:281
+#: src/ui/dialogs.rs:316
 msgid ""
 "Your system will ask for an administrator's password, because this adds a "
 "firewall rule for Soloist only."
@@ -4859,7 +4872,7 @@ msgstr ""
 "O sistema irá pedir a palavra-passe de um administrador, porque isto "
 "adiciona uma regra de firewall apenas para o Soloist."
 
-#: src/ui/dialogs.rs:287
+#: src/ui/dialogs.rs:322
 msgid ""
 "Everyone on your network can see Soloist as a speaker and play to it. "
 "Hidden, only your own Spotify devices list it. Your music plays as before."
@@ -4868,29 +4881,29 @@ msgstr ""
 "nele. Oculto, só os seus dispositivos Spotify o mostram. A sua música toca "
 "como antes."
 
-#: src/ui/dialogs.rs:292
+#: src/ui/dialogs.rs:327
 msgid "You can undo it in Settings, under Spotify Soloist."
 msgstr "Pode anular isto nas Definições, em Spotify Soloist."
 
-#: src/ui/dialogs.rs:307
+#: src/ui/dialogs.rs:342
 msgid "Hide"
 msgstr "Ocultar"
 
-#: src/ui/dialogs.rs:324
+#: src/ui/dialogs.rs:359
 msgid "That does not look like a key."
 msgstr "Isso não parece uma chave."
 
-#: src/ui/dialogs.rs:328
+#: src/ui/dialogs.rs:363
 #, rust-format
 msgid "{service} did not accept this key."
 msgstr "{service} não aceitou esta chave."
 
-#: src/ui/dialogs.rs:336
+#: src/ui/dialogs.rs:371
 #, rust-format
 msgid "{service} cannot translate into this language."
 msgstr "{service} não traduz para este idioma."
 
-#: src/ui/dialogs.rs:380
+#: src/ui/dialogs.rs:415
 #, rust-format
 msgid ""
 "The words of each song you read are sent to {service} under your own key, "
@@ -4900,67 +4913,67 @@ msgstr ""
 "A letra de cada música que lê é enviada para {service} com a sua própria "
 "chave, e nada sobre si ou a sua conta. As traduções ficam neste computador."
 
-#: src/ui/dialogs.rs:388
+#: src/ui/dialogs.rs:423
 msgid "Translate with"
 msgstr "Traduzir com"
 
-#: src/ui/dialogs.rs:402
+#: src/ui/dialogs.rs:437
 msgid "Translate into"
 msgstr "Traduzir para"
 
-#: src/ui/dialogs.rs:418
+#: src/ui/dialogs.rs:453
 msgid "Your key"
 msgstr "A sua chave"
 
-#: src/ui/dialogs.rs:420
+#: src/ui/dialogs.rs:455
 msgid "Paste it here"
 msgstr "Cole-a aqui"
 
-#: src/ui/dialogs.rs:422
+#: src/ui/dialogs.rs:457
 msgid "Leave empty to use the saved key"
 msgstr "Deixe vazio para usar a chave guardada"
 
-#: src/ui/dialogs.rs:459
+#: src/ui/dialogs.rs:494
 msgid "Get a free DeepL key"
 msgstr "Obter uma chave gratuita do DeepL"
 
-#: src/ui/dialogs.rs:463
+#: src/ui/dialogs.rs:498
 msgid "How to get a Google key"
 msgstr "Como obter uma chave do Google"
 
-#: src/ui/dialogs.rs:481
+#: src/ui/dialogs.rs:516
 msgid "Translate"
 msgstr "Traduzir"
 
-#: src/ui/dialogs.rs:520
+#: src/ui/dialogs.rs:555
 #, rust-format
 msgid "This song is already in “{playlist}”. Add it again?"
 msgstr "Esta música já está em “{playlist}”. Adicionar novamente?"
 
-#: src/ui/dialogs.rs:527
+#: src/ui/dialogs.rs:562
 #, rust-format
 msgid "This song is already in “{playlist}”. Add them anyway?"
 msgstr "Esta música já está em “{playlist}”. Adicioná-las na mesma?"
 
 #. Translators: {name} is a song name and {playlist} a playlist name.
-#: src/ui/dialogs.rs:532
+#: src/ui/dialogs.rs:567
 #, rust-format
 msgid "“{name}” is already in “{playlist}”. Add it again?"
 msgstr "“{name}” já está em “{playlist}”. Adicionar novamente?"
 
-#: src/ui/dialogs.rs:540
+#: src/ui/dialogs.rs:575
 #, rust-format
 msgid "“{name}” is already in “{playlist}”. Add them anyway?"
 msgstr "“{name}” já está em “{playlist}”. Adicioná-las na mesma?"
 
-#: src/ui/dialogs.rs:549
+#: src/ui/dialogs.rs:584
 #, rust-format
 msgid "“{first}” and “{second}” are already in “{playlist}”. Add them anyway?"
 msgstr ""
 "“{first}” e “{second}” já estão em “{playlist}”. Adicioná-las na mesma?"
 
 #. Translators: {first} and {second} are song names, {count} is how many more songs are already in the playlist, and {playlist} is a playlist name.
-#: src/ui/dialogs.rs:558
+#: src/ui/dialogs.rs:593
 #, rust-format
 msgid ""
 "“{first}”, “{second}”, and {count} more are already in “{playlist}”. Add "
@@ -4975,60 +4988,60 @@ msgstr[1] ""
 "“{first}”, “{second}” e mais {count} músicas já estão em “{playlist}”. "
 "Adicioná-las na mesma?"
 
-#: src/ui/dialogs.rs:633
+#: src/ui/dialogs.rs:668
 msgid "My playlist"
 msgstr "A minha playlist"
 
-#: src/ui/dialogs.rs:638 src/ui/dialogs.rs:641 src/ui/dialogs.rs:828
-#: src/ui/dialogs.rs:837
+#: src/ui/dialogs.rs:673 src/ui/dialogs.rs:676 src/ui/dialogs.rs:863
+#: src/ui/dialogs.rs:872
 msgid "Public playlist"
 msgstr "Playlist pública"
 
 #. Translators: {count} is the number of songs.
-#: src/ui/dialogs.rs:654
+#: src/ui/dialogs.rs:689
 #, rust-format
 msgid "{count} song will be added."
 msgid_plural "{count} songs will be added."
 msgstr[0] "{count} música será adicionada."
 msgstr[1] "{count} músicas serão adicionadas."
 
-#: src/ui/dialogs.rs:731
+#: src/ui/dialogs.rs:766
 msgid "Selected playlist cover"
 msgstr "Capa da playlist selecionada"
 
-#: src/ui/dialogs.rs:738
+#: src/ui/dialogs.rs:773
 msgid "Current playlist cover"
 msgstr "Capa atual da playlist"
 
-#: src/ui/dialogs.rs:747
+#: src/ui/dialogs.rs:782
 msgid "Uploading cover…"
 msgstr "A carregar capa…"
 
-#: src/ui/dialogs.rs:749
+#: src/ui/dialogs.rs:784
 msgid "Choosing cover…"
 msgstr "A escolher capa…"
 
-#: src/ui/dialogs.rs:755
+#: src/ui/dialogs.rs:790
 msgid "Change cover"
 msgstr "Alterar capa"
 
-#: src/ui/dialogs.rs:764
+#: src/ui/dialogs.rs:799
 msgid "Upload cover"
 msgstr "Carregar capa"
 
-#: src/ui/dialogs.rs:790
+#: src/ui/dialogs.rs:825
 msgid "Playlist name"
 msgstr "Nome da playlist"
 
-#: src/ui/dialogs.rs:796
+#: src/ui/dialogs.rs:831
 msgid "Description"
 msgstr "Descrição"
 
-#: src/ui/dialogs.rs:811
+#: src/ui/dialogs.rs:846
 msgid "Optional description"
 msgstr "Descrição opcional"
 
-#: src/ui/dialogs.rs:853
+#: src/ui/dialogs.rs:888
 msgid "Save"
 msgstr "Guardar"
 

@@ -6,7 +6,7 @@ msgstr ""
 "Project-Id-Version: Spotifast\n"
 "Report-Msgid-Bugs-To: https://github.com/SSoggyTacoMan/spotifast/issues/new?"
 "template=translation.yml\n"
-"POT-Creation-Date: 2026-12-28 17:49+0100\n"
+"POT-Creation-Date: 2026-12-28 19:50+0100\n"
 "PO-Revision-Date: 2026-12-18 15:14+0800\n"
 "Last-Translator: Spotifast contributors\n"
 "Language-Team: Indonesian\n"
@@ -51,7 +51,7 @@ msgstr "Urutan koleksi"
 msgid "Recently played"
 msgstr "Terakhir diputar"
 
-#: src/ui/sidebar.rs:405 src/ui/dialogs.rs:623 src/ui/dialogs.rs:780
+#: src/ui/sidebar.rs:405 src/ui/dialogs.rs:658 src/ui/dialogs.rs:815
 msgid "Name"
 msgstr "Nama"
 
@@ -97,7 +97,7 @@ msgstr "Playlist • {owner}"
 msgid "Your Library"
 msgstr ""
 
-#: src/ui/sidebar.rs:2164 src/ui/dialogs.rs:672
+#: src/ui/sidebar.rs:2164 src/ui/dialogs.rs:707
 msgid "Create"
 msgstr "Buat"
 
@@ -646,7 +646,7 @@ msgid "Show the original words only"
 msgstr ""
 
 #: src/ui/lyrics/mod.rs:1528 src/ui/lyrics/mod.rs:2910
-#: src/ui/lyrics/settings_window.rs:717 src/ui/dialogs.rs:372
+#: src/ui/lyrics/settings_window.rs:717 src/ui/dialogs.rs:407
 msgid "Translate lyrics"
 msgstr ""
 
@@ -1455,7 +1455,7 @@ msgid ""
 msgstr ""
 
 #: src/ui/lyrics/settings_window.rs:1494 src/ui/lyrics/settings_window.rs:1522
-#: src/ui/widgets.rs:5001
+#: src/ui/widgets.rs:5001 src/ui/dialogs.rs:289
 msgid "Clear"
 msgstr "Bersihkan"
 
@@ -1477,34 +1477,34 @@ msgid ""
 "it plays."
 msgstr ""
 
-#: src/ui/lyrics/settings_window.rs:1527
+#: src/ui/lyrics/settings_window.rs:1528
 msgid "Developer"
 msgstr ""
 
-#: src/ui/lyrics/settings_window.rs:1531
+#: src/ui/lyrics/settings_window.rs:1532
 msgid "Copy debug info"
 msgstr ""
 
-#: src/ui/lyrics/settings_window.rs:1534
+#: src/ui/lyrics/settings_window.rs:1535
 msgid ""
 "Copy the version, the song, where its lyrics came from and these settings, "
 "for a bug report. No account details are included."
 msgstr ""
 
-#: src/ui/lyrics/settings_window.rs:1537 src/ui/widgets.rs:4821
+#: src/ui/lyrics/settings_window.rs:1538 src/ui/widgets.rs:4821
 #: src/ui/widgets.rs:5316
 msgid "Copy"
 msgstr "Salin"
 
-#: src/ui/lyrics/settings_window.rs:1571
+#: src/ui/lyrics/settings_window.rs:1572
 msgid "No sync type on"
 msgstr ""
 
-#: src/ui/lyrics/settings_window.rs:1622 src/ui/widgets.rs:2038
+#: src/ui/lyrics/settings_window.rs:1623 src/ui/widgets.rs:2038
 msgid "Move down"
 msgstr "Pindah ke bawah"
 
-#: src/ui/lyrics/settings_window.rs:1633 src/ui/widgets.rs:2025
+#: src/ui/lyrics/settings_window.rs:1634 src/ui/widgets.rs:2025
 msgid "Move up"
 msgstr "Pindah ke atas"
 
@@ -1566,7 +1566,7 @@ msgstr "Hapus dari playlist ini"
 msgid "Filter playlists"
 msgstr "Filter playlist"
 
-#: src/ui/widgets.rs:1650 src/ui/dialogs.rs:616
+#: src/ui/widgets.rs:1650 src/ui/dialogs.rs:651
 msgid "New playlist"
 msgstr "Playlist baru"
 
@@ -1677,11 +1677,11 @@ msgstr "Hapus dari Koleksi Anda"
 msgid "Add to Your Library"
 msgstr "Tambahkan ke Koleksi Anda"
 
-#: src/ui/widgets.rs:2265 src/ui/dialogs.rs:715
+#: src/ui/widgets.rs:2265 src/ui/dialogs.rs:750
 msgid "Edit details"
 msgstr "Edit detail"
 
-#: src/ui/widgets.rs:2279 src/ui/dialogs.rs:109
+#: src/ui/widgets.rs:2279 src/ui/dialogs.rs:110
 msgid "Delete"
 msgstr "Hapus"
 
@@ -2865,7 +2865,7 @@ msgstr "Hitam"
 msgid "Choose folder"
 msgstr "Pilih folder"
 
-#: src/ui/settings.rs:1201 src/ui/dialogs.rs:111
+#: src/ui/settings.rs:1201 src/ui/dialogs.rs:112
 msgid "Remove"
 msgstr "Hapus"
 
@@ -3496,7 +3496,7 @@ msgstr ""
 msgid "Check for updates"
 msgstr "Periksa pembaruan"
 
-#: src/ui/settings.rs:3011 src/ui/dialogs.rs:183 src/ui/keys.rs:453
+#: src/ui/settings.rs:3011 src/ui/dialogs.rs:184 src/ui/keys.rs:453
 #: src/ui/topbar.rs:754
 msgid "Keyboard shortcuts"
 msgstr "Pintasan keyboard"
@@ -3579,7 +3579,7 @@ msgctxt "language"
 msgid "System"
 msgstr "Sistem"
 
-#: src/ui/soloist.rs:131 src/ui/dialogs.rs:65 src/ui/dialogs.rs:310
+#: src/ui/soloist.rs:131 src/ui/dialogs.rs:65 src/ui/dialogs.rs:345
 msgid "Not now"
 msgstr "Nanti saja"
 
@@ -4613,52 +4613,53 @@ msgstr ""
 "Daftarkan Spotifast agar musik Anda tidak terhenti. Prosesnya sekitar dua "
 "menit."
 
-#: src/ui/dialogs.rs:79
+#: src/ui/dialogs.rs:80
 msgid "Delete playlist?"
 msgstr "Hapus playlist?"
 
-#: src/ui/dialogs.rs:81
+#: src/ui/dialogs.rs:82
 msgid "Remove from Your Library?"
 msgstr "Hapus dari Koleksi Anda?"
 
 #. Translators: {name} is a playlist name.
-#: src/ui/dialogs.rs:89
+#: src/ui/dialogs.rs:90
 #, rust-format
 msgid "Delete “{name}”? You can recover it from Spotify for 90 days."
 msgstr "Hapus “{name}”? Anda dapat memulihkannya dari Spotify selama 90 hari."
 
 #. Translators: {name} is a playlist name.
-#: src/ui/dialogs.rs:92
+#: src/ui/dialogs.rs:93
 #, rust-format
 msgid "“{name}” will no longer appear in Your Library."
 msgstr "“{name}” tidak akan muncul lagi di Koleksi Anda."
 
-#: src/ui/dialogs.rs:119 src/ui/dialogs.rs:177 src/ui/dialogs.rs:487
-#: src/ui/dialogs.rs:682 src/ui/dialogs.rs:863 src/ui/login.rs:264
+#: src/ui/dialogs.rs:120 src/ui/dialogs.rs:178 src/ui/dialogs.rs:293
+#: src/ui/dialogs.rs:522 src/ui/dialogs.rs:717 src/ui/dialogs.rs:898
+#: src/ui/login.rs:264
 msgid "Cancel"
 msgstr "Batal"
 
-#: src/ui/dialogs.rs:136
+#: src/ui/dialogs.rs:137
 msgid "Songs already in this playlist"
 msgstr "Lagu sudah ada di playlist ini"
 
-#: src/ui/dialogs.rs:138
+#: src/ui/dialogs.rs:139
 msgid "Song already in this playlist"
 msgstr "Lagu sudah ada di playlist ini"
 
-#: src/ui/dialogs.rs:158
+#: src/ui/dialogs.rs:159
 msgid "Add anyway"
 msgstr "Tetap tambahkan"
 
-#: src/ui/dialogs.rs:167
+#: src/ui/dialogs.rs:168
 msgid "Skip duplicates"
 msgstr "Lewati duplikat"
 
-#: src/ui/dialogs.rs:229
+#: src/ui/dialogs.rs:230
 msgid "This account cannot play music here"
 msgstr "Akun ini tidak dapat memutar musik di sini"
 
-#: src/ui/dialogs.rs:238
+#: src/ui/dialogs.rs:239
 msgid ""
 "Playback needs Spotify Premium. Free accounts can browse and search, but "
 "cannot play music through Spotifast."
@@ -4666,55 +4667,65 @@ msgstr ""
 "Pemutaran memerlukan Spotify Premium. Akun Free dapat menelusuri dan "
 "mencari, tetapi tidak dapat memutar musik melalui Spotifast."
 
-#: src/ui/dialogs.rs:247
+#: src/ui/dialogs.rs:248
 msgid "OK"
 msgstr "OK"
 
-#: src/ui/dialogs.rs:269
+#: src/ui/dialogs.rs:270
+msgid "Clear stored lyrics?"
+msgstr ""
+
+#: src/ui/dialogs.rs:277
+msgid ""
+"Every saved lyric and translation is deleted. Translating a song again uses "
+"your allowance again."
+msgstr ""
+
+#: src/ui/dialogs.rs:304
 msgid "Hide this computer from others?"
 msgstr ""
 
-#: src/ui/dialogs.rs:276
+#: src/ui/dialogs.rs:311
 msgid ""
 "Windows will ask for permission, because this adds a firewall rule for "
 "Soloist only."
 msgstr ""
 
-#: src/ui/dialogs.rs:281
+#: src/ui/dialogs.rs:316
 msgid ""
 "Your system will ask for an administrator's password, because this adds a "
 "firewall rule for Soloist only."
 msgstr ""
 
-#: src/ui/dialogs.rs:287
+#: src/ui/dialogs.rs:322
 msgid ""
 "Everyone on your network can see Soloist as a speaker and play to it. "
 "Hidden, only your own Spotify devices list it. Your music plays as before."
 msgstr ""
 
-#: src/ui/dialogs.rs:292
+#: src/ui/dialogs.rs:327
 msgid "You can undo it in Settings, under Spotify Soloist."
 msgstr ""
 
-#: src/ui/dialogs.rs:307
+#: src/ui/dialogs.rs:342
 msgid "Hide"
 msgstr ""
 
-#: src/ui/dialogs.rs:324
+#: src/ui/dialogs.rs:359
 msgid "That does not look like a key."
 msgstr ""
 
-#: src/ui/dialogs.rs:328
+#: src/ui/dialogs.rs:363
 #, rust-format
 msgid "{service} did not accept this key."
 msgstr ""
 
-#: src/ui/dialogs.rs:336
+#: src/ui/dialogs.rs:371
 #, rust-format
 msgid "{service} cannot translate into this language."
 msgstr ""
 
-#: src/ui/dialogs.rs:380
+#: src/ui/dialogs.rs:415
 #, rust-format
 msgid ""
 "The words of each song you read are sent to {service} under your own key, "
@@ -4722,66 +4733,66 @@ msgid ""
 "computer."
 msgstr ""
 
-#: src/ui/dialogs.rs:388
+#: src/ui/dialogs.rs:423
 msgid "Translate with"
 msgstr ""
 
-#: src/ui/dialogs.rs:402
+#: src/ui/dialogs.rs:437
 msgid "Translate into"
 msgstr ""
 
-#: src/ui/dialogs.rs:418
+#: src/ui/dialogs.rs:453
 msgid "Your key"
 msgstr ""
 
-#: src/ui/dialogs.rs:420
+#: src/ui/dialogs.rs:455
 msgid "Paste it here"
 msgstr ""
 
-#: src/ui/dialogs.rs:422
+#: src/ui/dialogs.rs:457
 msgid "Leave empty to use the saved key"
 msgstr ""
 
-#: src/ui/dialogs.rs:459
+#: src/ui/dialogs.rs:494
 msgid "Get a free DeepL key"
 msgstr ""
 
-#: src/ui/dialogs.rs:463
+#: src/ui/dialogs.rs:498
 msgid "How to get a Google key"
 msgstr ""
 
-#: src/ui/dialogs.rs:481
+#: src/ui/dialogs.rs:516
 msgid "Translate"
 msgstr ""
 
-#: src/ui/dialogs.rs:520
+#: src/ui/dialogs.rs:555
 #, rust-format
 msgid "This song is already in “{playlist}”. Add it again?"
 msgstr "Lagu ini sudah ada di “{playlist}”. Tambahkan lagi?"
 
-#: src/ui/dialogs.rs:527
+#: src/ui/dialogs.rs:562
 #, rust-format
 msgid "This song is already in “{playlist}”. Add them anyway?"
 msgstr "Lagu-lagu ini sudah ada di “{playlist}”. Tetap tambahkan?"
 
 #. Translators: {name} is a song name and {playlist} a playlist name.
-#: src/ui/dialogs.rs:532
+#: src/ui/dialogs.rs:567
 #, rust-format
 msgid "“{name}” is already in “{playlist}”. Add it again?"
 msgstr "“{name}” sudah ada di “{playlist}”. Tambahkan lagi?"
 
-#: src/ui/dialogs.rs:540
+#: src/ui/dialogs.rs:575
 #, rust-format
 msgid "“{name}” is already in “{playlist}”. Add them anyway?"
 msgstr "“{name}” sudah ada di “{playlist}”. Tetap tambahkan?"
 
-#: src/ui/dialogs.rs:549
+#: src/ui/dialogs.rs:584
 #, rust-format
 msgid "“{first}” and “{second}” are already in “{playlist}”. Add them anyway?"
 msgstr "“{first}” dan “{second}” sudah ada di “{playlist}”. Tetap tambahkan?"
 
 #. Translators: {first} and {second} are song names, {count} is how many more songs are already in the playlist, and {playlist} is a playlist name.
-#: src/ui/dialogs.rs:558
+#: src/ui/dialogs.rs:593
 #, rust-format
 msgid ""
 "“{first}”, “{second}”, and {count} more are already in “{playlist}”. Add "
@@ -4793,59 +4804,59 @@ msgstr[0] ""
 "“{first}”, “{second}”, dan {count} lainnya sudah ada di “{playlist}”. Tetap "
 "tambahkan?"
 
-#: src/ui/dialogs.rs:633
+#: src/ui/dialogs.rs:668
 msgid "My playlist"
 msgstr "Playlist saya"
 
-#: src/ui/dialogs.rs:638 src/ui/dialogs.rs:641 src/ui/dialogs.rs:828
-#: src/ui/dialogs.rs:837
+#: src/ui/dialogs.rs:673 src/ui/dialogs.rs:676 src/ui/dialogs.rs:863
+#: src/ui/dialogs.rs:872
 msgid "Public playlist"
 msgstr "Playlist publik"
 
 #. Translators: {count} is the number of songs.
-#: src/ui/dialogs.rs:654
+#: src/ui/dialogs.rs:689
 #, rust-format
 msgid "{count} song will be added."
 msgid_plural "{count} songs will be added."
 msgstr[0] "{count} lagu akan ditambahkan."
 
-#: src/ui/dialogs.rs:731
+#: src/ui/dialogs.rs:766
 msgid "Selected playlist cover"
 msgstr "Sampul playlist terpilih"
 
-#: src/ui/dialogs.rs:738
+#: src/ui/dialogs.rs:773
 msgid "Current playlist cover"
 msgstr "Sampul playlist saat ini"
 
-#: src/ui/dialogs.rs:747
+#: src/ui/dialogs.rs:782
 msgid "Uploading cover…"
 msgstr "Mengunggah sampul…"
 
-#: src/ui/dialogs.rs:749
+#: src/ui/dialogs.rs:784
 msgid "Choosing cover…"
 msgstr "Memilih sampul…"
 
-#: src/ui/dialogs.rs:755
+#: src/ui/dialogs.rs:790
 msgid "Change cover"
 msgstr "Ganti sampul"
 
-#: src/ui/dialogs.rs:764
+#: src/ui/dialogs.rs:799
 msgid "Upload cover"
 msgstr "Unggah sampul"
 
-#: src/ui/dialogs.rs:790
+#: src/ui/dialogs.rs:825
 msgid "Playlist name"
 msgstr "Nama playlist"
 
-#: src/ui/dialogs.rs:796
+#: src/ui/dialogs.rs:831
 msgid "Description"
 msgstr "Deskripsi"
 
-#: src/ui/dialogs.rs:811
+#: src/ui/dialogs.rs:846
 msgid "Optional description"
 msgstr "Deskripsi opsional"
 
-#: src/ui/dialogs.rs:853
+#: src/ui/dialogs.rs:888
 msgid "Save"
 msgstr "Simpan"
 
