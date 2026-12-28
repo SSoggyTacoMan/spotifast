@@ -6,7 +6,7 @@ msgstr ""
 "Project-Id-Version: Spotifast\n"
 "Report-Msgid-Bugs-To: https://github.com/SSoggyTacoMan/spotifast/issues/new?"
 "template=translation.yml\n"
-"POT-Creation-Date: 2026-12-28 15:40+0100\n"
+"POT-Creation-Date: 2026-12-28 16:04+0100\n"
 "PO-Revision-Date: 2026-09-23 20:00+0000\n"
 "Last-Translator: Spotifast contributors\n"
 "Language-Team: Russian\n"
@@ -38,7 +38,7 @@ msgstr "Плейлист"
 #: src/ui/sidebar.rs:357 src/ui/sidebar.rs:879 src/ui/friends.rs:324
 #: src/ui/widgets.rs:1683 src/app.rs:5917 src/app.rs:38125 src/ui/artist.rs:444
 #: src/ui/artist.rs:471 src/ui/artist.rs:599 src/ui/collection.rs:4122
-#: src/ui/home.rs:93 src/ui/keys.rs:411 src/ui/palette.rs:126
+#: src/ui/home.rs:93 src/ui/keys.rs:411 src/ui/palette.rs:201
 #: src/ui/winamp/playlist.rs:658
 msgid "Liked Songs"
 msgstr "Любимые треки"
@@ -120,17 +120,17 @@ msgid "Playlists"
 msgstr "Плейлисты"
 
 #: src/ui/sidebar.rs:2252 src/model.rs:923 src/ui/library.rs:27
-#: src/ui/palette.rs:133 src/ui/search.rs:755
+#: src/ui/palette.rs:209 src/ui/search.rs:755
 msgid "Podcasts"
 msgstr "Подкасты"
 
 #: src/ui/sidebar.rs:2253 src/model.rs:921 src/model.rs:1092
-#: src/ui/library.rs:17 src/ui/palette.rs:131 src/ui/search.rs:631
+#: src/ui/library.rs:17 src/ui/palette.rs:207 src/ui/search.rs:631
 msgid "Albums"
 msgstr "Альбомы"
 
 #: src/ui/sidebar.rs:2254 src/model.rs:920 src/ui/library.rs:22
-#: src/ui/palette.rs:132 src/ui/search.rs:556
+#: src/ui/palette.rs:208 src/ui/search.rs:556
 msgid "Artists"
 msgstr "Исполнители"
 
@@ -252,7 +252,7 @@ msgstr "{name}, папка, свёрнута"
 msgid "{name}, folder, expanded"
 msgstr "{name}, папка, развёрнута"
 
-#: src/i18n.rs:283 src/i18n.rs:286 src/ui/keys.rs:407 src/ui/palette.rs:123
+#: src/i18n.rs:283 src/i18n.rs:286 src/ui/keys.rs:407 src/ui/palette.rs:198
 #: src/ui/topbar.rs:563
 msgid "Home"
 msgstr "Главная"
@@ -379,7 +379,7 @@ msgid "Connect to a device"
 msgstr "Подключиться к устройству"
 
 #: src/ui/player_bar.rs:1375 src/ui/queue.rs:25 src/ui/queue.rs:88
-#: src/ui/queue.rs:238 src/ui/palette.rs:130
+#: src/ui/queue.rs:238 src/ui/palette.rs:206
 msgid "Queue"
 msgstr "Очередь"
 
@@ -846,7 +846,7 @@ msgid "Advanced"
 msgstr "Дополнительно"
 
 #: src/ui/lyrics/settings_window.rs:243 src/ui/settings.rs:521
-#: src/ui/keys.rs:443 src/ui/palette.rs:129 src/ui/topbar.rs:754
+#: src/ui/keys.rs:443 src/ui/palette.rs:205 src/ui/topbar.rs:754
 #: src/ui/topbar.rs:819
 msgid "Settings"
 msgstr "Настройки"
@@ -1840,7 +1840,7 @@ msgid "Select all"
 msgstr "Выделить всё"
 
 #: src/ui/widgets.rs:4922 src/app.rs:12891 src/app.rs:12948 src/ui/keys.rs:386
-#: src/ui/palette.rs:124
+#: src/ui/palette.rs:199
 msgid "Search"
 msgstr "Поиск"
 
@@ -5153,7 +5153,7 @@ msgid "Show or hide the sidebar"
 msgstr "Показать или скрыть боковую панель"
 
 #. Translators: The hint in the text field of the box Ctrl+K opens.
-#: src/ui/keys.rs:394 src/ui/palette.rs:462
+#: src/ui/keys.rs:394 src/ui/palette.rs:695
 msgid "Go to a page, playlist or recent search"
 msgstr "Перейти к странице, плейлисту или недавнему запросу"
 
@@ -5449,20 +5449,20 @@ msgstr "Развернуть"
 msgid "Restore"
 msgstr "Восстановить"
 
-#: src/ui/palette.rs:154
+#: src/ui/palette.rs:232
 #, rust-format
 msgid "Search Spotify for “{query}”"
 msgstr "Искать «{query}» в Spotify"
 
-#: src/ui/palette.rs:168
+#: src/ui/palette.rs:248
 msgid "Go to"
 msgstr "Перейти"
 
-#: src/ui/palette.rs:169
+#: src/ui/palette.rs:249
 msgid "Your playlists"
 msgstr "Ваши плейлисты"
 
-#: src/ui/palette.rs:170 src/ui/search.rs:140 src/ui/search_dropdown.rs:319
+#: src/ui/palette.rs:250 src/ui/search.rs:140 src/ui/search_dropdown.rs:319
 msgid "Recent searches"
 msgstr "Недавние запросы"
 

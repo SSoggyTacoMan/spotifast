@@ -680,6 +680,7 @@ fastframe_icons::icons! {
         Clock => lucide "clock",
         Compass => "compass",
         Copy => lucide "copy",
+        CornerDownLeft => "corner-down-left",
         Disc => "disc-3",
         Ellipsis => lucide "ellipsis",
         Expand => "expand",
