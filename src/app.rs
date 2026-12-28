@@ -6517,9 +6517,18 @@ impl App {
         self.lyrics = Loadable::Loaded(Some(lyrics));
     }
 
+    /// Lets go of the translation, and of the request for one still waiting.
+    fn take_translation(&mut self) -> Option<LyricsTranslation> {
+        let translation = self.lyrics_translation.take()?;
+        if translation.found.is_none() {
+            self.backend.send(Command::StopTranslating);
+        }
+        Some(translation)
+    }
+
     /// Puts the song's own words back.
     fn forget_translation(&mut self) {
-        if let Some(translation) = self.lyrics_translation.take()
+        if let Some(translation) = self.take_translation()
             && translation.is_of(&self.lyrics)
         {
             self.swap_lyrics(translation.original);
@@ -6536,7 +6545,7 @@ impl App {
             .is_some_and(|translation| !translation.is_of(&self.lyrics))
         {
             // Another song's, or the same song asked for again.
-            self.lyrics_translation = None;
+            self.take_translation();
         }
         if !self.settings.lyrics_translate {
             self.forget_translation();
@@ -6556,7 +6565,8 @@ impl App {
                 return;
             };
             // Only for words that are read: it spends the listener's allowance.
-            if lyrics.instrumental || !self.lyrics_visible() {
+            let window = !self.window_hidden && !self.settings.winamp_window;
+            if lyrics.instrumental || !window || !self.lyrics_visible() {
                 return;
             }
             let original = std::sync::Arc::clone(lyrics);
@@ -6598,12 +6608,14 @@ impl App {
         result: Result<crate::lyrics::translate::Translations, crate::lyrics::translate::Failure>,
     ) {
         use crate::lyrics::translate::{Failure, target};
-        // Not for a song that made way for another in the same breath.
+        // Not for a song that made way for another in the same breath, nor
+        // for a language or a service no longer chosen.
         if ask != self.lyrics_translation_ask
-            || !self
-                .lyrics_translation
-                .as_ref()
-                .is_some_and(|translation| translation.is_of(&self.lyrics))
+            || !self.lyrics_translation.as_ref().is_some_and(|translation| {
+                translation.is_of(&self.lyrics)
+                    && translation.by == self.settings.lyrics_translator
+                    && translation.to == self.lyrics_translate_to()
+            })
         {
             return;
         }
@@ -18536,6 +18548,11 @@ impl App {
             }
             Action::SignOut => {
                 self.backend.send(Command::SignOut);
+                // Its key goes with the other credentials.
+                self.settings.lyrics_translate = false;
+                self.settings_dirty = true;
+                self.lyrics_new_key = None;
+                self.forget_translation();
                 self.show_friends_panel = false;
                 self.history = vec![Page::Home];
                 self.history_index = 0;
@@ -51801,8 +51818,30 @@ mod tests {
         app.sync_lyrics_translation();
         assert_eq!(app.lyrics_translation_ask, ask);
         app.settings.now_playing_lyrics_card = true;
+        // Nor while the window is closed to the tray or the mini player is up.
+        app.window_hidden = true;
+        app.sync_lyrics_translation();
+        app.window_hidden = false;
+        app.settings.winamp_window = true;
+        app.sync_lyrics_translation();
+        assert_eq!(app.lyrics_translation_ask, ask);
+        app.settings.winamp_window = false;
         app.sync_lyrics_translation();
         assert_eq!(app.lyrics_translation_ask, ask + 1);
+
+        // An answer in the language chosen before says nothing of the new one.
+        app.lyrics_translation_told = true;
+        app.settings.lyrics_translate_to = Some("nl".into());
+        app.on_lyrics_translated(ask + 1, Ok(Translations::new()));
+        assert!(app.toasts.is_empty());
+        app.sync_lyrics_translation();
+        assert_eq!(app.lyrics_translation_ask, ask + 2);
+
+        // Signing out takes the key, so translating stops with it.
+        app.lyrics_new_key = Some("typed".into());
+        app.apply(Action::SignOut, &ctx);
+        assert!(!app.settings.lyrics_translate);
+        assert!(app.lyrics_new_key.is_none() && app.lyrics_translation.is_none());
     }
 
     /// The offer to hide Soloist comes once, when it is set up on a computer

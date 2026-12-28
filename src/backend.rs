@@ -8,6 +8,7 @@
 
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet, VecDeque};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{Duration, Instant};
 
 use librespot_core::authentication::Credentials;
@@ -68,7 +69,8 @@ struct TranslationKeys {
 
 impl TranslationKeys {
     fn get(&self, translator: crate::settings::LyricsTranslator) -> Option<String> {
-        std::iter::once(&self.typed)
+        [&self.typed, &self.accepted]
+            .into_iter()
             .chain(&self.stored)
             .map(|keys| keys.get(translator))
             .find(|key| !key.is_empty())
@@ -80,18 +82,24 @@ impl TranslationKeys {
         self.typed.get(translator) == key && self.accepted.get(translator) != key
     }
 
-    /// Lets go of a typed key the service has not accepted, where there is a
-    /// saved one to use instead.
+    /// Lets go of a typed key the service has not accepted, where there is
+    /// one that works to use instead.
     fn use_saved(&mut self, translator: crate::settings::LyricsTranslator) {
-        let saved = self
-            .stored
-            .as_ref()
-            .is_some_and(|stored| !stored.get(translator).is_empty());
-        if saved && self.accepted.get(translator).is_empty() {
+        if std::iter::once(&self.accepted)
+            .chain(&self.stored)
+            .any(|keys| !keys.get(translator).is_empty())
+        {
             self.typed.set(translator, String::new());
-        } else if saved {
-            let accepted = self.accepted.get(translator).to_owned();
-            self.typed.set(translator, accepted);
+        }
+    }
+
+    /// Keeps what setup said of the key for the next song, when this one is
+    /// no longer to be translated.
+    fn put_aside(&mut self, translator: crate::settings::LyricsTranslator, key: Option<String>) {
+        match key {
+            Some(key) if key.is_empty() => self.use_saved(translator),
+            Some(key) => self.typed.set(translator, key),
+            None => {}
         }
     }
 
@@ -233,11 +241,23 @@ mod translation_key_tests {
         keys.use_saved(DeepL);
         assert_eq!(keys.get(DeepL).as_deref(), Some("only"), "none is saved");
         keys.stored.as_mut().unwrap().set(DeepL, "works".into());
-        keys.typed.set(DeepL, String::new());
+        // A song let go of leaves the key it brought for the next one.
+        keys.put_aside(DeepL, Some("brought".into()));
+        assert!(keys.untried(DeepL, "brought"));
+        keys.put_aside(DeepL, None);
+        assert_eq!(keys.get(DeepL).as_deref(), Some("brought"));
+        keys.put_aside(DeepL, Some(String::new()));
+        assert_eq!(keys.get(DeepL).as_deref(), Some("works"));
         // An outage makes no newcomer of the saved key: what is saved of a
         // song is still shown.
         keys.tried(DeepL, "works", &Err(Failure::Unavailable));
         assert!(!keys.untried(DeepL, "works"));
+        // One that works but could not be saved outlasts a slip too.
+        keys = TranslationKeys::default();
+        keys.tried(DeepL, "unsaved", &Ok(Translations::new()));
+        keys.tried(DeepL, "slip", &Err(Failure::Unavailable));
+        keys.tried(DeepL, "slip", &Err(Failure::KeyRefused));
+        assert_eq!(keys.get(DeepL).as_deref(), Some("unsaved"));
     }
 }
 
@@ -1073,6 +1093,8 @@ pub enum Command {
         /// before that the service has not accepted.
         key: Option<String>,
     },
+    /// The translation last asked for is no longer wanted.
+    StopTranslating,
     /// Delete what is saved of these lines' translations.
     ForgetTranslations(Vec<String>),
     /// Get a cover for the share card.
@@ -2419,6 +2441,8 @@ struct Worker {
     /// the credential store could not save it (#1473). Signing out drops it.
     soloist_session_key: Option<String>,
     translation_keys: Arc<tokio::sync::Mutex<TranslationKeys>>,
+    /// The last translation asked for, or 0 once nothing wants it any more.
+    translation_wanted: Arc<AtomicU64>,
     /// What the running Soloist was started with, for the settings Spotify
     /// keeps for its device.
     soloist_prefs: crate::soloist::quality::Prefs,
@@ -2596,6 +2620,7 @@ impl Worker {
             soloist_generation: 0,
             soloist_session_key: None,
             translation_keys: Arc::default(),
+            translation_wanted: Arc::default(),
             soloist_prefs: crate::soloist::quality::Prefs::default(),
             soloist_device: None,
             soloist_settings_task: None,
@@ -3123,6 +3148,7 @@ impl Worker {
                     to,
                     key,
                 } => self.translate_lyrics(ask, lines, translator, to, key),
+                Command::StopTranslating => self.translation_wanted.store(0, Ordering::SeqCst),
                 Command::ForgetTranslations(lines) => {
                     let cache = self.dirs.lyrics_cache_dir();
                     // Done before the next command, which may ask for them
@@ -4374,9 +4400,11 @@ impl Worker {
         self.pending_authorization = None;
         self.api.clear_all();
         self.soloist_session_key = None;
+        self.translation_wanted.store(0, Ordering::SeqCst);
+        self.translation_keys = Arc::default();
         for slot in CredentialSlot::SPOTIFY
             .into_iter()
-            .chain([CredentialSlot::Soloist])
+            .chain([CredentialSlot::Soloist, CredentialSlot::Translation])
         {
             self.delete_stored_grant(slot);
         }
@@ -5749,6 +5777,8 @@ impl Worker {
         let lease = self.credentials.lease(CredentialSlot::Translation);
         let keys = Arc::clone(&self.translation_keys);
         let mark = translate::CacheMark::of(&lines);
+        let wanted = Arc::clone(&self.translation_wanted);
+        wanted.store(ask, Ordering::SeqCst);
         tokio::spawn(async move {
             // Held while a typed key is tried, so that the next song waits to
             // hear which key to use.
@@ -5766,6 +5796,12 @@ impl Worker {
                         None
                     }
                 };
+            }
+            // Turned off, or on to another song, while it waited: the words
+            // are not sent.
+            if wanted.load(Ordering::SeqCst) != ask {
+                keys.put_aside(translator, key);
+                return;
             }
             if key.as_ref().is_some_and(String::is_empty) {
                 keys.use_saved(translator);

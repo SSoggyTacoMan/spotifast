@@ -953,7 +953,10 @@ impl Store {
 
     pub fn revoke_spotify(&self) -> Result<(), Error> {
         let mut error = None;
-        for slot in Slot::SPOTIFY.into_iter().chain([Slot::Soloist]) {
+        for slot in Slot::SPOTIFY
+            .into_iter()
+            .chain([Slot::Soloist, Slot::Translation])
+        {
             if let Err(failure) = self.revoke(slot) {
                 error = Some(failure);
             }
@@ -1752,8 +1755,19 @@ mod tests {
             .save(web(SHARED_CLIENT))
             .await
             .unwrap();
+        let keys = crate::lyrics::translate::Keys {
+            deepl: "a-translation-key".into(),
+            ..Default::default()
+        };
+        f.store
+            .lease(Slot::Translation)
+            .save(Grant::Translation(keys))
+            .await
+            .unwrap();
         f.store.revoke_spotify().unwrap();
         let restarted = f.restart();
+        let translation = restarted.lease(Slot::Translation).load().await.unwrap();
+        assert!(translation.grant.is_none(), "it goes with the account");
         assert!(restarted.lease(Slot::Proxy).load().await.unwrap().grant == Some(password));
         assert!(
             restarted

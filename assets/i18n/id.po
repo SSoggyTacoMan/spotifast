@@ -6,7 +6,7 @@ msgstr ""
 "Project-Id-Version: Spotifast\n"
 "Report-Msgid-Bugs-To: https://github.com/SSoggyTacoMan/spotifast/issues/new?"
 "template=translation.yml\n"
-"POT-Creation-Date: 2026-12-28 16:04+0100\n"
+"POT-Creation-Date: 2026-12-28 16:23+0100\n"
 "PO-Revision-Date: 2026-12-18 15:14+0800\n"
 "Last-Translator: Spotifast contributors\n"
 "Language-Team: Indonesian\n"
@@ -28,14 +28,14 @@ msgstr "Jeda {name}"
 msgid "Play {name}"
 msgstr "Putar {name}"
 
-#: src/ui/sidebar.rs:353 src/app.rs:5943 src/app.rs:38120
+#: src/ui/sidebar.rs:353 src/app.rs:5943 src/app.rs:38137
 #: src/ui/collection.rs:3835 src/ui/collection.rs:4130
 #: src/ui/search_dropdown.rs:406 src/ui/search_dropdown.rs:407
 msgid "Playlist"
 msgstr "Playlist"
 
 #: src/ui/sidebar.rs:359 src/ui/sidebar.rs:881 src/ui/friends.rs:324
-#: src/ui/widgets.rs:1683 src/app.rs:5917 src/app.rs:38125 src/ui/artist.rs:444
+#: src/ui/widgets.rs:1683 src/app.rs:5917 src/app.rs:38142 src/ui/artist.rs:444
 #: src/ui/artist.rs:471 src/ui/artist.rs:599 src/ui/collection.rs:4122
 #: src/ui/home.rs:93 src/ui/keys.rs:411 src/ui/palette.rs:201
 #: src/ui/winamp/playlist.rs:658
@@ -113,7 +113,7 @@ msgstr ""
 msgid "Expand library"
 msgstr ""
 
-#: src/ui/sidebar.rs:2246 src/app.rs:12856 src/model.rs:922
+#: src/ui/sidebar.rs:2246 src/app.rs:12868 src/model.rs:922
 #: src/ui/search.rs:712
 msgid "Playlists"
 msgstr "Playlist"
@@ -175,7 +175,7 @@ msgstr "Artis"
 msgid "Podcast • {publisher}"
 msgstr "Podcast • {publisher}"
 
-#: src/ui/sidebar.rs:2643 src/app.rs:14380
+#: src/ui/sidebar.rs:2643 src/app.rs:14392
 msgid "Nothing here yet."
 msgstr "Belum ada apa pun di sini."
 
@@ -252,7 +252,7 @@ msgstr "Beranda"
 msgid "Nothing playing"
 msgstr "Tidak ada yang sedang diputar"
 
-#: src/ui/player_bar.rs:259 src/ui/lyrics/mod.rs:1102 src/app.rs:15133
+#: src/ui/player_bar.rs:259 src/ui/lyrics/mod.rs:1102 src/app.rs:15145
 msgid "Pick a song, album, or playlist"
 msgstr "Pilih lagu, album, atau playlist"
 
@@ -296,7 +296,7 @@ msgid "Previous"
 msgstr "Sebelumnya"
 
 #: src/ui/player_bar.rs:995 src/ui/widgets.rs:4297 src/ui/widgets.rs:4368
-#: src/ui/widgets.rs:4395 src/app.rs:16066 src/app.rs:16123 src/app.rs:20875
+#: src/ui/widgets.rs:4395 src/app.rs:16078 src/app.rs:16135 src/app.rs:20892
 #: src/ui/collection.rs:1437
 msgid "Loading…"
 msgstr "Memuat…"
@@ -774,7 +774,7 @@ msgid "Source"
 msgstr ""
 
 #. Translators: shown on the Copy button for a moment after it copied.
-#: src/ui/lyrics/mod.rs:5328 src/ui/widgets.rs:5318 src/app.rs:18399
+#: src/ui/lyrics/mod.rs:5328 src/ui/widgets.rs:5318 src/app.rs:18411
 msgid "Copied"
 msgstr "Tersalin"
 
@@ -1721,7 +1721,7 @@ msgstr "Gulir ke kiri"
 msgid "Scroll right"
 msgstr "Gulir ke kanan"
 
-#: src/ui/widgets.rs:4408 src/app.rs:21272 src/app.rs:21289
+#: src/ui/widgets.rs:4408 src/app.rs:21289 src/app.rs:21306
 msgid "Network connection error. Check your connection."
 msgstr "Kesalahan koneksi jaringan. Periksa koneksi Anda."
 
@@ -1760,7 +1760,7 @@ msgstr "Tempel"
 msgid "Select all"
 msgstr "Pilih semua"
 
-#: src/ui/widgets.rs:4931 src/app.rs:12891 src/app.rs:12948 src/ui/keys.rs:386
+#: src/ui/widgets.rs:4931 src/app.rs:12903 src/app.rs:12960 src/ui/keys.rs:386
 #: src/ui/palette.rs:199
 msgid "Search"
 msgstr "Cari"
@@ -2024,59 +2024,59 @@ msgid "Podcast"
 msgstr "Podcast"
 
 #. Translators: {language} is a language's own name.
-#: src/app.rs:6617
+#: src/app.rs:6629
 #, rust-format
 msgid "These lyrics are already in {language}."
 msgstr ""
 
-#: src/app.rs:6639
+#: src/app.rs:6651
 msgid "Your translation allowance is used up for now."
 msgstr ""
 
-#: src/app.rs:6644
+#: src/app.rs:6656
 msgid ""
 "These lyrics could not be translated. The next song will be tried again."
 msgstr ""
 
 #. Translators: {count} is the number of visualizer presets added.
-#: src/app.rs:7224
+#: src/app.rs:7236
 #, rust-format
 msgid "Added {count} MilkDrop preset"
 msgid_plural "Added {count} MilkDrop presets"
 msgstr[0] "Menambahkan {count} preset MilkDrop"
 
 #. Translators: {error} is an error message.
-#: src/app.rs:7245
+#: src/app.rs:7257
 #, rust-format
 msgid "Couldn't fetch presets: {error}"
 msgstr "Tidak dapat mengambil preset: {error}"
 
-#: src/app.rs:7339
+#: src/app.rs:7351
 msgid "Downloading MilkDrop preset packs"
 msgstr "Mengunduh paket preset MilkDrop"
 
 #. Translators: {folder} is a folder path and {error} is an error message.
-#: src/app.rs:7547
+#: src/app.rs:7559
 #, rust-format
 msgid "Couldn't open {folder}: {error}"
 msgstr "Tidak dapat membuka {folder}: {error}"
 
 #. Translators: {skin} is the name of a Winamp skin.
-#: src/app.rs:7838
+#: src/app.rs:7850
 #, rust-format
 msgid "Added {skin} skin"
 msgstr "Menambahkan skin {skin}"
 
-#: src/app.rs:7942
+#: src/app.rs:7954
 msgid "Proxy applied. Restarting local playback."
 msgstr "Proxy diterapkan. Memulai ulang pemutaran lokal."
 
-#: src/app.rs:7944
+#: src/app.rs:7956
 msgid "Proxy settings applied"
 msgstr "Pengaturan proxy diterapkan"
 
 #. Translators: {error} is an error message.
-#: src/app.rs:7951
+#: src/app.rs:7963
 #, rust-format
 msgid ""
 "Proxy could not be applied: {error}. Previous connection settings are still "
@@ -2085,260 +2085,260 @@ msgstr ""
 "Proxy tidak dapat diterapkan: {error}. Pengaturan koneksi sebelumnya tetap "
 "digunakan."
 
-#: src/app.rs:9779
+#: src/app.rs:9791
 msgid ""
 "Spotify hasn't confirmed your playlist changes yet. Try refreshing again."
 msgstr ""
 "Spotify belum mengonfirmasi perubahan playlist Anda. Coba muat ulang lagi."
 
-#: src/app.rs:10403
+#: src/app.rs:10415
 msgid "Queue cleared"
 msgstr "Antrean dikosongkan"
 
 #. Translators: The name of a playlist saved from Spotify's DJ.
 #. Keep {date} unchanged. It is a date in YYYY-MM-DD form.
-#: src/app.rs:10436
+#: src/app.rs:10448
 #, rust-format
 msgid "DJ {date}"
 msgstr ""
 
 #. Translators: Keep {date} unchanged. It is a date in YYYY-MM-DD form.
-#: src/app.rs:10439 src/app.rs:38110
+#: src/app.rs:10451 src/app.rs:38127
 #, rust-format
 msgid "Queue {date}"
 msgstr "Antrean {date}"
 
-#: src/app.rs:11281 src/ui/login.rs:185
+#: src/app.rs:11293 src/ui/login.rs:185
 msgid "Your Spotify sign-in expired. Please sign in again."
 msgstr "Masuk Spotify Anda telah berakhir. Silakan masuk lagi."
 
 #. Translators: {error} is an error message.
-#: src/app.rs:11288
+#: src/app.rs:11300
 #, rust-format
 msgid "Couldn't load your profile: {error}"
 msgstr "Tidak dapat memuat profil Anda: {error}"
 
 #. Translators: {error} is an error message.
-#: src/app.rs:11359
+#: src/app.rs:11371
 #, rust-format
 msgid "Couldn't list devices: {error}"
 msgstr "Tidak dapat menampilkan daftar perangkat: {error}"
 
 #. Translators: {error} is an error message.
-#: src/app.rs:11876
+#: src/app.rs:11888
 #, rust-format
 msgid "Couldn't load more playlists: {error}"
 msgstr "Tidak dapat memuat lebih banyak playlist: {error}"
 
 #. Translators: {name} is a playlist name.
-#: src/app.rs:12169
+#: src/app.rs:12181
 #, rust-format
 msgid "Created {name}"
 msgstr "Dibuat {name}"
 
 #. Translators: {error} is an error message.
-#: src/app.rs:12204
+#: src/app.rs:12216
 #, rust-format
 msgid "Couldn't create the playlist: {error}"
 msgstr "Tidak dapat membuat playlist: {error}"
 
-#: src/app.rs:12259
+#: src/app.rs:12271
 msgid "Playlist cover updated"
 msgstr "Sampul playlist diperbarui"
 
-#: src/app.rs:12268
+#: src/app.rs:12280
 msgid "Playlist updated"
 msgstr "Playlist diperbarui"
 
 #. Translators: {error} is an error message.
-#: src/app.rs:12278 src/app.rs:12502
+#: src/app.rs:12290 src/app.rs:12514
 #, rust-format
 msgid "Couldn't update the playlist: {error}"
 msgstr "Tidak dapat memperbarui playlist: {error}"
 
 #. Translators: {error} is an error message.
-#: src/app.rs:12439
+#: src/app.rs:12451
 #, rust-format
 msgid "Playlist change failed: {error}"
 msgstr "Perubahan playlist gagal: {error}"
 
-#: src/app.rs:12484
+#: src/app.rs:12496
 msgid "Added to Your Library"
 msgstr "Ditambahkan ke Koleksi Anda"
 
-#: src/app.rs:12486 src/app.rs:12764
+#: src/app.rs:12498 src/app.rs:12776
 msgid "Removed from Your Library"
 msgstr "Dihapus dari Koleksi Anda"
 
-#: src/app.rs:12757
+#: src/app.rs:12769
 msgid "Added to Liked Songs"
 msgstr "Ditambahkan ke Lagu yang Disukai"
 
-#: src/app.rs:12759
+#: src/app.rs:12771
 msgid "Removed from Liked Songs"
 msgstr "Dihapus dari Lagu yang Disukai"
 
-#: src/app.rs:12761
+#: src/app.rs:12773
 msgid "Following artist"
 msgstr "Mengikuti artis"
 
-#: src/app.rs:12762
+#: src/app.rs:12774
 msgid "Unfollowed artist"
 msgstr "Berhenti mengikuti artis"
 
-#: src/app.rs:12763
+#: src/app.rs:12775
 msgid "Saved to Your Library"
 msgstr "Disimpan ke Koleksi Anda"
 
 #. Translators: {error} is an error message.
-#: src/app.rs:12774
+#: src/app.rs:12786
 #, rust-format
 msgid "Couldn't update your library: {error}"
 msgstr "Tidak dapat memperbarui koleksi Anda: {error}"
 
 #. Translators: {query} is the words someone searched for.
-#: src/app.rs:12826
+#: src/app.rs:12838
 #, rust-format
 msgid "Nothing on Spotify matches “{query}”"
 msgstr "Tidak ada di Spotify yang cocok dengan “{query}”"
 
 #. Translators: {query} is the words someone searched for; {error} is an error message.
-#: src/app.rs:12834
+#: src/app.rs:12846
 #, rust-format
 msgid "Couldn't search for “{query}”: {error}"
 msgstr "Tidak dapat mencari “{query}”: {error}"
 
 #. Translators: {error} is an error message.
-#: src/app.rs:13221
+#: src/app.rs:13233
 #, rust-format
 msgid "Cannot open this song: {error}"
 msgstr "Tidak dapat membuka lagu ini: {error}"
 
-#: src/app.rs:13235
+#: src/app.rs:13247
 msgid "This episode's podcast is not on Spotify"
 msgstr "Podcast episode ini tidak ada di Spotify"
 
 #. Translators: {error} is an error message.
-#: src/app.rs:13240
+#: src/app.rs:13252
 #, rust-format
 msgid "Cannot open this episode: {error}"
 msgstr "Tidak dapat membuka episode ini: {error}"
 
 #. Translators: {error} is an error message.
-#: src/app.rs:13375 src/app.rs:13399
+#: src/app.rs:13387 src/app.rs:13411
 #, rust-format
 msgid "Couldn't add to queue: {error}"
 msgstr "Tidak dapat menambahkan ke antrean: {error}"
 
-#: src/app.rs:13584
+#: src/app.rs:13596
 msgid "This song's album is not on Spotify"
 msgstr "Album lagu ini tidak ada di Spotify"
 
-#: src/app.rs:13601
+#: src/app.rs:13613
 msgid "Spotifast cannot open this kind of Spotify link"
 msgstr "Spotifast tidak dapat membuka jenis tautan Spotify ini"
 
-#: src/app.rs:13627 src/app.rs:16004 src/app.rs:16022 src/app.rs:16031
-#: src/app.rs:16087 src/app.rs:16147 src/app.rs:16160 src/app.rs:16169
-#: src/app.rs:16190
+#: src/app.rs:13639 src/app.rs:16016 src/app.rs:16034 src/app.rs:16043
+#: src/app.rs:16099 src/app.rs:16159 src/app.rs:16172 src/app.rs:16181
+#: src/app.rs:16202
 msgid "Couldn't load the album's songs in order. Try again"
 msgstr "Tidak dapat memuat lagu album secara berurutan. Coba lagi"
 
-#: src/app.rs:14002
+#: src/app.rs:14014
 msgid "Nothing is playing. Pick something first"
 msgstr "Tidak ada yang diputar. Pilih sesuatu dulu"
 
-#: src/app.rs:14367 src/ui/collection.rs:1435
+#: src/app.rs:14379 src/ui/collection.rs:1435
 msgid "You're offline. Reconnect to load more songs."
 msgstr "Anda offline. Sambungkan kembali untuk memuat lebih banyak lagu."
 
-#: src/app.rs:14605
+#: src/app.rs:14617
 msgid "Choose a device, or enable playback on this computer"
 msgstr "Pilih perangkat, atau aktifkan pemutaran di komputer ini"
 
-#: src/app.rs:15105
+#: src/app.rs:15117
 msgid "Pick something to play"
 msgstr "Pilih sesuatu untuk diputar"
 
 #. Translators: {error} is an error message.
-#: src/app.rs:15857
+#: src/app.rs:15869
 #, rust-format
 msgid "Couldn't switch device: {error}"
 msgstr "Tidak dapat mengganti perangkat: {error}"
 
 #. Translators: {name} is an album name.
-#: src/app.rs:15976
+#: src/app.rs:15988
 #, rust-format
 msgid "Loading {name} to queue…"
 msgstr "Memuat {name} ke antrean…"
 
-#: src/app.rs:15995
+#: src/app.rs:16007
 msgid "Playback device changed. Add the album to queue again"
 msgstr "Perangkat pemutaran berubah. Tambahkan album ke antrean lagi"
 
 #. Translators: {name} is an album name and {error} is an error message.
-#: src/app.rs:16011
+#: src/app.rs:16023
 #, rust-format
 msgid "Couldn't add {name} to queue: {error}"
 msgstr "Tidak dapat menambahkan {name} ke antrean: {error}"
 
-#: src/app.rs:16241
+#: src/app.rs:16253
 msgid "This album has no playable songs to queue"
 msgstr "Album ini tidak memiliki lagu yang dapat diputar untuk antrean"
 
 #. Translators: {count} is a number of songs and {name} is an album name.
-#: src/app.rs:16250
+#: src/app.rs:16262
 #, rust-format
 msgid "{count} song from {name} added to queue"
 msgid_plural "{count} songs from {name} added to queue"
 msgstr[0] "{count} lagu dari {name} ditambahkan ke antrean"
 
 #. Translators: {count} is a number of songs.
-#: src/app.rs:16298
+#: src/app.rs:16310
 #, rust-format
 msgid "{count} song added to queue"
 msgid_plural "{count} songs added to queue"
 msgstr[0] "{count} lagu ditambahkan ke antrean"
 
 #. Translators: {name} is a song, episode, album, or playlist name.
-#: src/app.rs:16338
+#: src/app.rs:16350
 #, rust-format
 msgid "{name} added to queue"
 msgstr "{name} ditambahkan ke antrean"
 
-#: src/app.rs:16844
+#: src/app.rs:16856
 msgid "This episode is only for the podcast's subscribers."
 msgstr "Episode ini hanya untuk pelanggan podcast ini."
 
-#: src/app.rs:17207
+#: src/app.rs:17219
 msgid "The clipboard has no Spotify song links"
 msgstr "Papan klip tidak memiliki tautan lagu Spotify"
 
 #. Translators: {count} is the number of pasted links that failed.
-#: src/app.rs:17288
+#: src/app.rs:17300
 #, rust-format
 msgid "{count} pasted link could not be added"
 msgid_plural "{count} pasted links could not be added"
 msgstr[0] "{count} tautan tempelan tidak dapat ditambahkan"
 
-#: src/app.rs:18325
+#: src/app.rs:18337
 msgid "Spotify doesn't let apps remove a playlist description, so it was kept"
 msgstr ""
 "Spotify tidak mengizinkan aplikasi menghapus deskripsi playlist, jadi "
 "deskripsi tetap disimpan"
 
-#: src/app.rs:18393 src/app.rs:18412
+#: src/app.rs:18405 src/app.rs:18424
 msgid "Link copied"
 msgstr "Tautan tersalin"
 
 #. Translators: {count} is a number of song links, always more than one.
-#: src/app.rs:18416
+#: src/app.rs:18428
 #, rust-format
 msgid "{count} link copied"
 msgid_plural "{count} links copied"
 msgstr[0] "{count} tautan tersalin"
 
-#: src/app.rs:18806
+#: src/app.rs:18823
 msgid ""
 "Spotify doesn't let apps reorder your playlists, so this order is saved on "
 "this computer"
@@ -2346,92 +2346,92 @@ msgstr ""
 "Spotify tidak mengizinkan aplikasi menyusun ulang playlist Anda, jadi urutan "
 "ini disimpan di komputer ini"
 
-#: src/app.rs:19009
+#: src/app.rs:19026
 msgid "Image copied."
 msgstr ""
 
-#: src/app.rs:19042
+#: src/app.rs:19059
 msgid "Restarting local playback"
 msgstr "Memulai ulang pemutaran lokal"
 
-#: src/app.rs:19078
+#: src/app.rs:19095
 msgid "Local playback needs Spotify Premium"
 msgstr "Pemutaran lokal memerlukan Spotify Premium"
 
-#: src/app.rs:19137
+#: src/app.rs:19154
 msgid "Play history cleared"
 msgstr "Riwayat putar dibersihkan"
 
 #. Translators: {size} is a size in megabytes, such as 12.5.
-#: src/app.rs:19156
+#: src/app.rs:19173
 #, rust-format
 msgid "Cleared {size} MB of artwork"
 msgstr "Menghapus {size} MB sampul"
 
 #. Translators: {error} is an error message.
-#: src/app.rs:19162
+#: src/app.rs:19179
 #, rust-format
 msgid "Couldn't clear artwork: {error}"
 msgstr "Tidak dapat membersihkan sampul: {error}"
 
 #. Translators: {name} is the name of a visualizer preset pack.
-#: src/app.rs:19464
+#: src/app.rs:19481
 #, rust-format
 msgid "Downloading {name} presets"
 msgstr "Mengunduh preset {name}"
 
-#: src/app.rs:19563
+#: src/app.rs:19580
 msgid "The update is installed. Restart your computer to finish it."
 msgstr "Pembaruan terpasang. Mulai ulang komputer Anda untuk menyelesaikannya."
 
-#: src/app.rs:21144
+#: src/app.rs:21161
 msgid "Couldn't start playback"
 msgstr "Tidak dapat memulai pemutaran"
 
-#: src/app.rs:21145
+#: src/app.rs:21162
 msgid "Couldn't pause"
 msgstr "Tidak dapat menjeda"
 
-#: src/app.rs:21146
+#: src/app.rs:21163
 msgid "Couldn't skip"
 msgstr "Tidak dapat melewati"
 
-#: src/app.rs:21147
+#: src/app.rs:21164
 msgid "Couldn't go back"
 msgstr "Tidak dapat kembali"
 
-#: src/app.rs:21148
+#: src/app.rs:21165
 msgid "Couldn't seek"
 msgstr "Tidak dapat berpindah posisi"
 
-#: src/app.rs:21149
+#: src/app.rs:21166
 msgid "Couldn't change the volume"
 msgstr "Tidak dapat mengubah volume"
 
-#: src/app.rs:21150
+#: src/app.rs:21167
 msgid "Couldn't change shuffle"
 msgstr "Tidak dapat mengubah acak"
 
-#: src/app.rs:21151
+#: src/app.rs:21168
 msgid "Couldn't change repeat"
 msgstr "Tidak dapat mengubah ulangi"
 
-#: src/app.rs:21208
+#: src/app.rs:21225
 msgid ""
 "Spotify is rate limiting requests or having an outage; try again in a moment."
 msgstr ""
 "Spotify sedang membatasi permintaan atau mengalami gangguan; coba lagi "
 "sebentar lagi."
 
-#: src/app.rs:21212
+#: src/app.rs:21229
 msgid "Choose a device from the devices menu first."
 msgstr "Pilih perangkat dari menu perangkat terlebih dahulu."
 
-#: src/app.rs:21256 src/ui/mod.rs:719
+#: src/app.rs:21273 src/ui/mod.rs:719
 msgid "Spotify won't let this computer play this song right now."
 msgstr "Spotify tidak mengizinkan komputer ini memutar lagu ini saat ini."
 
-#: src/app.rs:21263
+#: src/app.rs:21280
 msgid ""
 "No audio output device was found. Connect or enable one, then press play "
 "again."
@@ -2439,17 +2439,17 @@ msgstr ""
 "Tidak ditemukan perangkat output audio. Hubungkan atau aktifkan satu, lalu "
 "tekan putar lagi."
 
-#: src/app.rs:21280
+#: src/app.rs:21297
 msgid ""
 "Spotify doesn't make this playlist's songs available to third-party apps."
 msgstr ""
 "Spotify tidak menyediakan lagu playlist ini untuk aplikasi pihak ketiga."
 
-#: src/app.rs:21528
+#: src/app.rs:21545
 msgid "Spotify sign-in expired. Sign in again, then retry the cover upload."
 msgstr "Masuk Spotify berakhir. Masuk lagi, lalu coba unggah sampul lagi."
 
-#: src/app.rs:21533
+#: src/app.rs:21550
 msgid ""
 "Spotify refused this cover. Check that you own the playlist, then sign in "
 "again to grant image upload permission. If you use your own Client ID, "
@@ -2459,19 +2459,19 @@ msgstr ""
 "lagi untuk memberikan izin unggah gambar. Jika Anda memakai Client ID "
 "sendiri, otorisasikan lagi di Pengaturan juga."
 
-#: src/app.rs:21537
+#: src/app.rs:21554
 msgid "Spotify rejected the image size. Choose a smaller image."
 msgstr "Spotify menolak ukuran gambar. Pilih gambar yang lebih kecil."
 
 #. Translators: {error} is an error message.
-#: src/app.rs:21540
+#: src/app.rs:21557
 #, rust-format
 msgid "Couldn't upload the cover: {error}. Try again."
 msgstr "Tidak dapat mengunggah sampul: {error}. Coba lagi."
 
 #. Translators: Keep {track} unchanged. It is the name of the song,
 #. playlist, album, or artist the radio is based on, not translated.
-#: src/app.rs:38130 src/app/radio.rs:38
+#: src/app.rs:38147 src/app/radio.rs:38
 #, rust-format
 msgid "{track} Radio"
 msgstr "Radio {track}"
