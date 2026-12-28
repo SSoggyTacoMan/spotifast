@@ -149,6 +149,34 @@ mod translation_key_tests {
         assert!(keys.owed().is_none());
     }
 
+    #[test]
+    fn a_failed_write_leaves_the_replacement_pending() {
+        let mut keys = TranslationKeys {
+            stored: Some(Keys {
+                deepl: "previous".into(),
+                ..Keys::default()
+            }),
+            ..TranslationKeys::default()
+        };
+        keys.tried(DeepL, "replacement", &Err(Failure::Unavailable));
+        let retained = keys.get(DeepL).expect("retained after the outage");
+        assert!(keys.untried(DeepL, &retained));
+        assert!(keys.owed().is_none());
+        keys.tried(DeepL, &retained, &Ok(Translations::new()));
+
+        // A failed write leaves the last saved key intact and the accepted
+        // replacement eligible for another save without revalidating it.
+        assert_eq!(keys.owed().unwrap().get(DeepL), "replacement");
+        assert_eq!(keys.stored.as_ref().unwrap().get(DeepL), "previous");
+        let retained = keys.get(DeepL).expect("retained after the failed write");
+        assert_eq!(retained, "replacement");
+        assert!(!keys.untried(DeepL, &retained));
+        let retry = keys.owed().expect("pending write can be retried");
+        assert_eq!(retry.get(DeepL), "replacement");
+        keys.stored = Some(retry);
+        assert!(keys.owed().is_none());
+    }
+
     /// Only a key the service accepted takes the place of one that works.
     #[test]
     fn a_working_key_outlasts_a_slip() {
@@ -1275,6 +1303,8 @@ pub enum Event {
     ShareCover {
         url: String,
         picture: Arc<egui::ColorImage>,
+        /// The strongest first; none for a cover without any.
+        colours: Vec<[u8; 3]>,
     },
     ShareCardSaved(Result<(), String>),
     /// The folder picked in the local files dialog; `None` when cancelled.
@@ -3058,8 +3088,13 @@ impl Worker {
                     let waker = self.waker.clone();
                     let art = self.art.clone();
                     tokio::spawn(async move {
-                        if let Some(picture) = art.picture(&url).await.map(Arc::new) {
-                            let _ = events.send(Event::ShareCover { url, picture });
+                        if let Some((picture, colours)) = art.picture(&url).await {
+                            let picture = Arc::new(picture);
+                            let _ = events.send(Event::ShareCover {
+                                url,
+                                picture,
+                                colours,
+                            });
                             waker.wake();
                         }
                     });

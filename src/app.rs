@@ -4360,6 +4360,7 @@ impl App {
                     Event::Accent { .. }
                         | Event::AudioCacheCleared(_)
                         | Event::LyricsCacheCleared(_)
+                        | Event::ShareCover { .. }
                 )
                 && (self.update_source.is_github()
                     || !matches!(
@@ -4473,11 +4474,16 @@ impl App {
                     }
                     self.on_lyrics_translated(ask, result);
                 }
-                Event::ShareCover { url, picture } => {
+                Event::ShareCover {
+                    url,
+                    picture,
+                    colours,
+                } => {
                     if let Some(Dialog::ShareLyrics(card)) = &mut self.dialog
                         && card.cover_url.as_deref() == Some(url.as_str())
                     {
                         card.cover = Some(picture);
+                        card.colours = colours;
                     }
                 }
                 Event::ShareCardSaved(Ok(())) => {
@@ -6648,9 +6654,8 @@ impl App {
             .now_playing_art_colours()
             .map(<[_]>::to_vec)
             .unwrap_or_default();
-        card.cover_url = self
-            .now_playing_art_url()
-            .map(|url| url.as_str().to_owned());
+        // The large one: the card is a picture to keep, not a thumbnail.
+        card.cover_url = now.art_url.or(now.art_small);
         if let Some(url) = &card.cover_url {
             self.backend.send(Command::ShareCover(url.clone()));
         }

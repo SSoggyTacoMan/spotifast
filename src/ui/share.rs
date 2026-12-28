@@ -131,7 +131,21 @@ impl Card {
             };
             lines = picked
                 .iter()
-                .map(|line| lay(line, font(theme::bold, size), Color32::WHITE, room, rows))
+                .map(|line| {
+                    // A word too long for the card shrinks with the rest, and
+                    // is cut only at the smallest size.
+                    let mark = last.then_some('…');
+                    let font = font(theme::bold, size);
+                    crate::bidi::layout(
+                        painter,
+                        line,
+                        font,
+                        Color32::WHITE,
+                        room / scale,
+                        rows,
+                        mark,
+                    )
+                })
                 .collect::<Vec<_>>();
             let wide = lines.iter().any(|line| line.size().x * scale > room + 1.0);
             let gaps = size * 0.5 * lines.len().saturating_sub(1) as f32;

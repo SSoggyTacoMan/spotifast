@@ -128,45 +128,48 @@ fn break_rows(
         }
     }
     rows.push(row);
-    // The last row can be wider than the column even when nothing was cut:
-    // the first word of a row is taken whatever it measures, because a row
-    // has to hold something, and a word longer than the column has nowhere
-    // to break. `layout` hands the finished rows to epaint with no wrap
-    // width of its own -- the fitting is meant to have happened here -- so a
-    // row left too wide is drawn straight past the edge it was given.
+    // A row can be wider than the column even when nothing was cut: its first
+    // word is taken whatever it measures, because a row has to hold something,
+    // and a word longer than the column has nowhere to break. `layout` hands
+    // the finished rows to epaint with no wrap width of its own -- the fitting
+    // is meant to have happened here -- so a row left too wide is drawn
+    // straight past the edge it was given.
     if let Some(mark) = overflow {
-        let last = rows.last_mut().expect("one row at least");
-        if cut || last.1 > wrap_width {
-            // Each candidate is measured as `layout` will draw it: shaped
-            // whole, mark included. Letters join and ligate, so what is left
-            // of a word cannot be worked out from the widths of the letters
-            // taken away. Reordering moves shaped runs without changing their
-            // widths, so logical order measures the same.
-            let drawn = |row: &str| width(&format!("{row}{mark}"));
-            while drawn(&last.0) > wrap_width
-                && let Some(at) = last.0.rfind(' ')
+        // Each candidate is measured as `layout` will draw it: shaped whole,
+        // mark included. Letters join and ligate, so what is left of a word
+        // cannot be worked out from the widths of the letters taken away.
+        // Reordering moves shaped runs without changing their widths, so
+        // logical order measures the same.
+        let drawn = |row: &str| width(&format!("{row}{mark}"));
+        let end = rows.len() - 1;
+        for (index, row) in rows.iter_mut().enumerate() {
+            if row.1 <= wrap_width && !(cut && index == end) {
+                continue;
+            }
+            while drawn(&row.0) > wrap_width
+                && let Some(at) = row.0.rfind(' ')
             {
-                last.0.truncate(at);
+                row.0.truncate(at);
             }
             // A single word with no space left to give up: letters go
             // instead, which is the only way the ellipsis can mean anything.
             // A piece is kept only once it has been measured to fit, so what
             // is drawn fits even where a shorter piece joins into a wider
             // form.
-            if !last.0.is_empty() && drawn(&last.0) > wrap_width {
-                let cuts = cuts(&last.0);
+            if !row.0.is_empty() && drawn(&row.0) > wrap_width {
+                let cuts = cuts(&row.0);
                 let (mut fits, mut over) = (0, cuts.len());
                 while over - fits > 1 {
                     let middle = (fits + over) / 2;
-                    if drawn(&last.0[..cuts[middle]]) <= wrap_width {
+                    if drawn(&row.0[..cuts[middle]]) <= wrap_width {
                         fits = middle;
                     } else {
                         over = middle;
                     }
                 }
-                last.0.truncate(cuts[fits]);
+                row.0.truncate(cuts[fits]);
             }
-            last.0.push(mark);
+            row.0.push(mark);
         }
     }
     rows.into_iter().map(|(text, _)| text).collect()
@@ -399,6 +402,22 @@ mod tests {
             break_rows("واحد\nاثنان", 200.0, 1, Some(ELLIPSIS), width),
             vec!["واحد\u{2026}".to_string()]
         );
+    }
+
+    /// A word longer than the column is cut on whichever row it lands, not
+    /// only on the last.
+    #[test]
+    fn every_row_fits_its_column() {
+        let width = |text: &str| text.chars().count() as f32;
+        let text = "והתקשרויותיהםוהתקשרויותיהם אב והתקשרויותיהם גד";
+        let rows = break_rows(text, 10.0, usize::MAX, Some(ELLIPSIS), width);
+        assert_eq!(rows.len(), 4, "{rows:?}");
+        for (row, cut) in rows.iter().zip([true, false, true, false]) {
+            assert!(width(row) <= 10.0, "{rows:?}");
+            assert_eq!(row.ends_with(ELLIPSIS), cut, "{rows:?}");
+        }
+        let whole = break_rows(text, 10.0, usize::MAX, None, width);
+        assert!(width(&whole[0]) > 10.0, "nothing is cut without a mark");
     }
 
     /// Wrapped text keeps its first words on the first row, and a cut
