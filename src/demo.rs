@@ -2045,6 +2045,7 @@ pub fn apply_flags(app: &mut App, page: Option<&str>, show: Option<&str>) {
                 app.search.focus_requested = true;
             }
             "shortcuts" => app.dialog = Some(Dialog::Shortcuts),
+            "clear-lyrics" => app.dialog = Some(Dialog::ConfirmClearLyrics),
             // The Go to palette. `palette=QUERY` opens it with that text
             // already typed, for captures of a filtered list; a capture
             // cannot type into the field by itself.
@@ -11948,6 +11949,40 @@ mod tests {
         app.backend.shutdown();
     }
 
+    /// Saved lyrics, and the translations that cost an allowance, go only
+    /// after a yes.
+    #[cfg(feature = "demo")]
+    #[test]
+    fn clearing_stored_lyrics_asks_first() {
+        for (button, clears) in [("Cancel", false), ("Clear", true)] {
+            let (ctx, mut app) = accessible_app("clear-lyrics");
+            app.backend.set_offline(true);
+            app.dialog = Some(Dialog::ConfirmClearLyrics);
+            let draw = |app: &mut App, ui: &mut egui::Ui| crate::ui::modals(app, ui.ctx());
+            let mut drawn = Vec::new();
+            for _ in 0..30 {
+                drawn = view_frame(&ctx, &mut app, Vec::new(), draw);
+            }
+            let at = drawn
+                .iter()
+                .find(|(text, _)| text == button)
+                .expect("the button")
+                .1
+                .center();
+            app.actions.clear();
+            let click = pointer_click(at, egui::PointerButton::Primary);
+            view_frame(&ctx, &mut app, click, draw);
+            let has = |wanted: fn(&Action) -> bool| app.actions.iter().any(wanted);
+            assert!(has(|action| matches!(action, Action::CloseDialog)));
+            assert_eq!(
+                has(|action| matches!(action, Action::ClearLyricsCache)),
+                clears,
+                "{button}"
+            );
+            app.backend.shutdown();
+        }
+    }
+
     /// Just before a line starts, Handover already holds it where Spicy still
     /// holds the line before.
     #[cfg(feature = "demo")]
@@ -14938,6 +14973,7 @@ mod tests {
                 name: "x".into(),
                 owned: true,
             },
+            Dialog::ConfirmClearLyrics,
             Dialog::ConfirmPlaylistDuplicates {
                 position: None,
                 playlist_id: "pl1".into(),

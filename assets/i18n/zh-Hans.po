@@ -6,7 +6,7 @@ msgstr ""
 "Project-Id-Version: Spotifast\n"
 "Report-Msgid-Bugs-To: https://github.com/SSoggyTacoMan/spotifast/issues/new?"
 "template=translation.yml\n"
-"POT-Creation-Date: 2026-12-28 17:49+0100\n"
+"POT-Creation-Date: 2026-12-28 19:50+0100\n"
 "PO-Revision-Date: 2026-09-09 13:30+0000\n"
 "Last-Translator: Spotifast contributors\n"
 "Language-Team: Simplified Chinese\n"
@@ -51,7 +51,7 @@ msgstr "音乐库顺序"
 msgid "Recently played"
 msgstr "最近播放"
 
-#: src/ui/sidebar.rs:405 src/ui/dialogs.rs:623 src/ui/dialogs.rs:780
+#: src/ui/sidebar.rs:405 src/ui/dialogs.rs:658 src/ui/dialogs.rs:815
 msgid "Name"
 msgstr "名称"
 
@@ -97,7 +97,7 @@ msgstr "歌单 • {owner}"
 msgid "Your Library"
 msgstr "你的音乐库"
 
-#: src/ui/sidebar.rs:2164 src/ui/dialogs.rs:672
+#: src/ui/sidebar.rs:2164 src/ui/dialogs.rs:707
 msgid "Create"
 msgstr "创建"
 
@@ -645,7 +645,7 @@ msgid "Show the original words only"
 msgstr "仅显示原歌词"
 
 #: src/ui/lyrics/mod.rs:1528 src/ui/lyrics/mod.rs:2910
-#: src/ui/lyrics/settings_window.rs:717 src/ui/dialogs.rs:372
+#: src/ui/lyrics/settings_window.rs:717 src/ui/dialogs.rs:407
 msgid "Translate lyrics"
 msgstr "翻译歌词"
 
@@ -1466,7 +1466,7 @@ msgid ""
 msgstr "删除为当前播放歌曲保存的所有内容，并重新查找歌词。"
 
 #: src/ui/lyrics/settings_window.rs:1494 src/ui/lyrics/settings_window.rs:1522
-#: src/ui/widgets.rs:5001
+#: src/ui/widgets.rs:5001 src/ui/dialogs.rs:289
 msgid "Clear"
 msgstr "清除"
 
@@ -1488,34 +1488,34 @@ msgid ""
 "it plays."
 msgstr "删除所有已保存的歌词。每首歌下次播放时会重新查找歌词。"
 
-#: src/ui/lyrics/settings_window.rs:1527
+#: src/ui/lyrics/settings_window.rs:1528
 msgid "Developer"
 msgstr "开发者"
 
-#: src/ui/lyrics/settings_window.rs:1531
+#: src/ui/lyrics/settings_window.rs:1532
 msgid "Copy debug info"
 msgstr "复制调试信息"
 
-#: src/ui/lyrics/settings_window.rs:1534
+#: src/ui/lyrics/settings_window.rs:1535
 msgid ""
 "Copy the version, the song, where its lyrics came from and these settings, "
 "for a bug report. No account details are included."
 msgstr "复制版本、歌曲、歌词来源和这些设置，用于报告问题。不包含任何账号信息。"
 
-#: src/ui/lyrics/settings_window.rs:1537 src/ui/widgets.rs:4821
+#: src/ui/lyrics/settings_window.rs:1538 src/ui/widgets.rs:4821
 #: src/ui/widgets.rs:5316
 msgid "Copy"
 msgstr "复制"
 
-#: src/ui/lyrics/settings_window.rs:1571
+#: src/ui/lyrics/settings_window.rs:1572
 msgid "No sync type on"
 msgstr "未开启任何同步类型"
 
-#: src/ui/lyrics/settings_window.rs:1622 src/ui/widgets.rs:2038
+#: src/ui/lyrics/settings_window.rs:1623 src/ui/widgets.rs:2038
 msgid "Move down"
 msgstr "下移"
 
-#: src/ui/lyrics/settings_window.rs:1633 src/ui/widgets.rs:2025
+#: src/ui/lyrics/settings_window.rs:1634 src/ui/widgets.rs:2025
 msgid "Move up"
 msgstr "上移"
 
@@ -1577,7 +1577,7 @@ msgstr "从此歌单中移除"
 msgid "Filter playlists"
 msgstr "筛选歌单"
 
-#: src/ui/widgets.rs:1650 src/ui/dialogs.rs:616
+#: src/ui/widgets.rs:1650 src/ui/dialogs.rs:651
 msgid "New playlist"
 msgstr "新建歌单"
 
@@ -1688,11 +1688,11 @@ msgstr "从音乐库中移除"
 msgid "Add to Your Library"
 msgstr "添加到音乐库"
 
-#: src/ui/widgets.rs:2265 src/ui/dialogs.rs:715
+#: src/ui/widgets.rs:2265 src/ui/dialogs.rs:750
 msgid "Edit details"
 msgstr "编辑详情"
 
-#: src/ui/widgets.rs:2279 src/ui/dialogs.rs:109
+#: src/ui/widgets.rs:2279 src/ui/dialogs.rs:110
 msgid "Delete"
 msgstr "删除"
 
@@ -2849,7 +2849,7 @@ msgstr "黑色"
 msgid "Choose folder"
 msgstr "选择文件夹"
 
-#: src/ui/settings.rs:1201 src/ui/dialogs.rs:111
+#: src/ui/settings.rs:1201 src/ui/dialogs.rs:112
 msgid "Remove"
 msgstr "移除"
 
@@ -3455,7 +3455,7 @@ msgstr "使用 Rust、egui、fastframe 和 librespot 构建。与 Spotify 无关
 msgid "Check for updates"
 msgstr "检查更新"
 
-#: src/ui/settings.rs:3011 src/ui/dialogs.rs:183 src/ui/keys.rs:453
+#: src/ui/settings.rs:3011 src/ui/dialogs.rs:184 src/ui/keys.rs:453
 #: src/ui/topbar.rs:754
 msgid "Keyboard shortcuts"
 msgstr "键盘快捷键"
@@ -3537,7 +3537,7 @@ msgctxt "language"
 msgid "System"
 msgstr "系统"
 
-#: src/ui/soloist.rs:131 src/ui/dialogs.rs:65 src/ui/dialogs.rs:310
+#: src/ui/soloist.rs:131 src/ui/dialogs.rs:65 src/ui/dialogs.rs:345
 msgid "Not now"
 msgstr "以后再说"
 
@@ -4540,52 +4540,53 @@ msgstr ""
 "你正在使用 Spotifast 以前使用的共享登录。Spotifast 已不再提供它，Spotify 也随"
 "时可能停止接受它。请注册 Spotifast，让音乐不会中断。大约需要两分钟。"
 
-#: src/ui/dialogs.rs:79
+#: src/ui/dialogs.rs:80
 msgid "Delete playlist?"
 msgstr "要删除歌单吗？"
 
-#: src/ui/dialogs.rs:81
+#: src/ui/dialogs.rs:82
 msgid "Remove from Your Library?"
 msgstr "要从音乐库中移除吗？"
 
 #. Translators: {name} is a playlist name.
-#: src/ui/dialogs.rs:89
+#: src/ui/dialogs.rs:90
 #, rust-format
 msgid "Delete “{name}”? You can recover it from Spotify for 90 days."
 msgstr "要删除“{name}”吗？你可以在 90 天内通过 Spotify 恢复它。"
 
 #. Translators: {name} is a playlist name.
-#: src/ui/dialogs.rs:92
+#: src/ui/dialogs.rs:93
 #, rust-format
 msgid "“{name}” will no longer appear in Your Library."
 msgstr "“{name}”将不再显示在你的音乐库中。"
 
-#: src/ui/dialogs.rs:119 src/ui/dialogs.rs:177 src/ui/dialogs.rs:487
-#: src/ui/dialogs.rs:682 src/ui/dialogs.rs:863 src/ui/login.rs:264
+#: src/ui/dialogs.rs:120 src/ui/dialogs.rs:178 src/ui/dialogs.rs:293
+#: src/ui/dialogs.rs:522 src/ui/dialogs.rs:717 src/ui/dialogs.rs:898
+#: src/ui/login.rs:264
 msgid "Cancel"
 msgstr "取消"
 
-#: src/ui/dialogs.rs:136
+#: src/ui/dialogs.rs:137
 msgid "Songs already in this playlist"
 msgstr "歌单中已有这些歌曲"
 
-#: src/ui/dialogs.rs:138
+#: src/ui/dialogs.rs:139
 msgid "Song already in this playlist"
 msgstr "歌单中已有这首歌曲"
 
-#: src/ui/dialogs.rs:158
+#: src/ui/dialogs.rs:159
 msgid "Add anyway"
 msgstr "仍然添加"
 
-#: src/ui/dialogs.rs:167
+#: src/ui/dialogs.rs:168
 msgid "Skip duplicates"
 msgstr "跳过重复项"
 
-#: src/ui/dialogs.rs:229
+#: src/ui/dialogs.rs:230
 msgid "This account cannot play music here"
 msgstr "此账户无法在此播放音乐"
 
-#: src/ui/dialogs.rs:238
+#: src/ui/dialogs.rs:239
 msgid ""
 "Playback needs Spotify Premium. Free accounts can browse and search, but "
 "cannot play music through Spotifast."
@@ -4593,28 +4594,38 @@ msgstr ""
 "播放需要 Spotify Premium。免费账户可以浏览和搜索，但无法通过 Spotifast 播放音"
 "乐。"
 
-#: src/ui/dialogs.rs:247
+#: src/ui/dialogs.rs:248
 msgid "OK"
 msgstr "确定"
 
-#: src/ui/dialogs.rs:269
+#: src/ui/dialogs.rs:270
+msgid "Clear stored lyrics?"
+msgstr "清除已保存的歌词？"
+
+#: src/ui/dialogs.rs:277
+msgid ""
+"Every saved lyric and translation is deleted. Translating a song again uses "
+"your allowance again."
+msgstr "所有已保存的歌词和翻译都会被删除。再次翻译歌曲会再次消耗你的额度。"
+
+#: src/ui/dialogs.rs:304
 msgid "Hide this computer from others?"
 msgstr "对其他人隐藏这台电脑？"
 
-#: src/ui/dialogs.rs:276
+#: src/ui/dialogs.rs:311
 msgid ""
 "Windows will ask for permission, because this adds a firewall rule for "
 "Soloist only."
 msgstr "Windows 会请求许可，因为这会添加一条仅针对 Soloist 的防火墙规则。"
 
-#: src/ui/dialogs.rs:281
+#: src/ui/dialogs.rs:316
 msgid ""
 "Your system will ask for an administrator's password, because this adds a "
 "firewall rule for Soloist only."
 msgstr ""
 "系统会要求输入管理员密码，因为这会添加一条仅针对 Soloist 的防火墙规则。"
 
-#: src/ui/dialogs.rs:287
+#: src/ui/dialogs.rs:322
 msgid ""
 "Everyone on your network can see Soloist as a speaker and play to it. "
 "Hidden, only your own Spotify devices list it. Your music plays as before."
@@ -4622,29 +4633,29 @@ msgstr ""
 "你网络中的任何人都能看到 Soloist 这个扬声器，并在上面播放。隐藏后，只有你自己"
 "的 Spotify 设备会列出它。你的音乐照常播放。"
 
-#: src/ui/dialogs.rs:292
+#: src/ui/dialogs.rs:327
 msgid "You can undo it in Settings, under Spotify Soloist."
 msgstr "你可以在设置的 Spotify Soloist 中撤销。"
 
-#: src/ui/dialogs.rs:307
+#: src/ui/dialogs.rs:342
 msgid "Hide"
 msgstr "隐藏"
 
-#: src/ui/dialogs.rs:324
+#: src/ui/dialogs.rs:359
 msgid "That does not look like a key."
 msgstr "这看起来不像密钥。"
 
-#: src/ui/dialogs.rs:328
+#: src/ui/dialogs.rs:363
 #, rust-format
 msgid "{service} did not accept this key."
 msgstr "{service} 不接受此密钥。"
 
-#: src/ui/dialogs.rs:336
+#: src/ui/dialogs.rs:371
 #, rust-format
 msgid "{service} cannot translate into this language."
 msgstr "{service} 无法翻译为该语言。"
 
-#: src/ui/dialogs.rs:380
+#: src/ui/dialogs.rs:415
 #, rust-format
 msgid ""
 "The words of each song you read are sent to {service} under your own key, "
@@ -4654,66 +4665,66 @@ msgstr ""
 "你阅读的每首歌的歌词会使用你自己的密钥发送到 {service}，不包含任何关于你或你"
 "账户的信息。译文保存在这台电脑上。"
 
-#: src/ui/dialogs.rs:388
+#: src/ui/dialogs.rs:423
 msgid "Translate with"
 msgstr "翻译服务"
 
-#: src/ui/dialogs.rs:402
+#: src/ui/dialogs.rs:437
 msgid "Translate into"
 msgstr "翻译为"
 
-#: src/ui/dialogs.rs:418
+#: src/ui/dialogs.rs:453
 msgid "Your key"
 msgstr "你的密钥"
 
-#: src/ui/dialogs.rs:420
+#: src/ui/dialogs.rs:455
 msgid "Paste it here"
 msgstr "粘贴到这里"
 
-#: src/ui/dialogs.rs:422
+#: src/ui/dialogs.rs:457
 msgid "Leave empty to use the saved key"
 msgstr "留空则使用已保存的密钥"
 
-#: src/ui/dialogs.rs:459
+#: src/ui/dialogs.rs:494
 msgid "Get a free DeepL key"
 msgstr "获取免费的 DeepL 密钥"
 
-#: src/ui/dialogs.rs:463
+#: src/ui/dialogs.rs:498
 msgid "How to get a Google key"
 msgstr "如何获取 Google 密钥"
 
-#: src/ui/dialogs.rs:481
+#: src/ui/dialogs.rs:516
 msgid "Translate"
 msgstr "翻译"
 
-#: src/ui/dialogs.rs:520
+#: src/ui/dialogs.rs:555
 #, rust-format
 msgid "This song is already in “{playlist}”. Add it again?"
 msgstr "这首歌曲已在“{playlist}”中。要再次添加吗？"
 
-#: src/ui/dialogs.rs:527
+#: src/ui/dialogs.rs:562
 #, rust-format
 msgid "This song is already in “{playlist}”. Add them anyway?"
 msgstr "这首歌曲已在“{playlist}”中。仍要添加吗？"
 
 #. Translators: {name} is a song name and {playlist} a playlist name.
-#: src/ui/dialogs.rs:532
+#: src/ui/dialogs.rs:567
 #, rust-format
 msgid "“{name}” is already in “{playlist}”. Add it again?"
 msgstr "“{name}”已在“{playlist}”中。要再次添加吗？"
 
-#: src/ui/dialogs.rs:540
+#: src/ui/dialogs.rs:575
 #, rust-format
 msgid "“{name}” is already in “{playlist}”. Add them anyway?"
 msgstr "“{name}”已在“{playlist}”中。仍要添加吗？"
 
-#: src/ui/dialogs.rs:549
+#: src/ui/dialogs.rs:584
 #, rust-format
 msgid "“{first}” and “{second}” are already in “{playlist}”. Add them anyway?"
 msgstr "“{first}”和“{second}”已在“{playlist}”中。仍要添加吗？"
 
 #. Translators: {first} and {second} are song names, {count} is how many more songs are already in the playlist, and {playlist} is a playlist name.
-#: src/ui/dialogs.rs:558
+#: src/ui/dialogs.rs:593
 #, rust-format
 msgid ""
 "“{first}”, “{second}”, and {count} more are already in “{playlist}”. Add "
@@ -4724,59 +4735,59 @@ msgid_plural ""
 msgstr[0] ""
 "“{first}”、“{second}”及另外 {count} 首歌曲已在“{playlist}”中。仍要添加吗？"
 
-#: src/ui/dialogs.rs:633
+#: src/ui/dialogs.rs:668
 msgid "My playlist"
 msgstr "我的歌单"
 
-#: src/ui/dialogs.rs:638 src/ui/dialogs.rs:641 src/ui/dialogs.rs:828
-#: src/ui/dialogs.rs:837
+#: src/ui/dialogs.rs:673 src/ui/dialogs.rs:676 src/ui/dialogs.rs:863
+#: src/ui/dialogs.rs:872
 msgid "Public playlist"
 msgstr "公开歌单"
 
 #. Translators: {count} is the number of songs.
-#: src/ui/dialogs.rs:654
+#: src/ui/dialogs.rs:689
 #, rust-format
 msgid "{count} song will be added."
 msgid_plural "{count} songs will be added."
 msgstr[0] "将添加 {count} 首歌曲。"
 
-#: src/ui/dialogs.rs:731
+#: src/ui/dialogs.rs:766
 msgid "Selected playlist cover"
 msgstr "已选择的歌单封面"
 
-#: src/ui/dialogs.rs:738
+#: src/ui/dialogs.rs:773
 msgid "Current playlist cover"
 msgstr "当前歌单封面"
 
-#: src/ui/dialogs.rs:747
+#: src/ui/dialogs.rs:782
 msgid "Uploading cover…"
 msgstr "正在上传封面…"
 
-#: src/ui/dialogs.rs:749
+#: src/ui/dialogs.rs:784
 msgid "Choosing cover…"
 msgstr "正在选择封面…"
 
-#: src/ui/dialogs.rs:755
+#: src/ui/dialogs.rs:790
 msgid "Change cover"
 msgstr "更换封面"
 
-#: src/ui/dialogs.rs:764
+#: src/ui/dialogs.rs:799
 msgid "Upload cover"
 msgstr "上传封面"
 
-#: src/ui/dialogs.rs:790
+#: src/ui/dialogs.rs:825
 msgid "Playlist name"
 msgstr "歌单名称"
 
-#: src/ui/dialogs.rs:796
+#: src/ui/dialogs.rs:831
 msgid "Description"
 msgstr "简介"
 
-#: src/ui/dialogs.rs:811
+#: src/ui/dialogs.rs:846
 msgid "Optional description"
 msgstr "可选简介"
 
-#: src/ui/dialogs.rs:853
+#: src/ui/dialogs.rs:888
 msgid "Save"
 msgstr "保存"
 
