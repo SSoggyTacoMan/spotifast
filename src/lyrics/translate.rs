@@ -103,7 +103,7 @@ const fn language(
     }
 }
 
-pub const LANGUAGES: [Language; 33] = [
+pub const LANGUAGES: [Language; 34] = [
     language("ar", "العربية", Some("AR"), "ar"),
     language("bg", "Български", Some("BG"), "bg"),
     language("cs", "Čeština", Some("CS"), "cs"),
@@ -135,6 +135,7 @@ pub const LANGUAGES: [Language; 33] = [
     language("sv", "Svenska", Some("SV"), "sv"),
     language("tr", "Türkçe", Some("TR"), "tr"),
     language("uk", "Українська", Some("UK"), "uk"),
+    language("vi", "Tiếng Việt", Some("VI"), "vi"),
     language("zh-Hans", "简体中文", Some("ZH-HANS"), "zh-CN"),
     language("zh-Hant", "繁體中文", Some("ZH-HANT"), "zh-TW"),
 ];
@@ -184,7 +185,7 @@ pub fn apply(lyrics: &Lyrics, found: &Translations, replace: bool) -> Lyrics {
 
 /// Translates `lines`, from the cache when they were translated before.
 /// `fresh` asks the service all the same: a key just typed is tried on it.
-/// Nothing is saved once the cache was cleared after `generation`.
+/// Nothing is saved once the cache or the song was cleared after `mark`.
 #[allow(clippy::too_many_arguments)]
 pub async fn translate(
     http: &reqwest::Client,
@@ -194,9 +195,10 @@ pub async fn translate(
     lines: &[String],
     target: &Language,
     fresh: bool,
-    generation: u64,
+    mark: CacheMark,
 ) -> Result<Translations, Failure> {
-    let path = cache_dir.join(file_name(translator, &digest(lines), target));
+    let digest = digest(lines);
+    let path = cache_dir.join(file_name(translator, &digest, target));
     if !fresh {
         let cached = path.clone();
         let cached = tokio::task::spawn_blocking(move || {
@@ -219,12 +221,43 @@ pub async fn translate(
     let saved = Saved {
         translations: translations.clone(),
     };
-    let _ = tokio::task::spawn_blocking(move || save(&path, &saved, generation)).await;
+    let _ = tokio::task::spawn_blocking(move || save(&path, &digest, &saved, mark)).await;
     Ok(translations)
 }
 
-fn save(path: &Path, saved: &Saved, generation: u64) {
-    super::write_if_current(generation, || {
+/// How often each song's translations were forgotten since the app started,
+/// by the song's digest. Changed and compared while the cache is held.
+static FORGOTTEN: std::sync::Mutex<std::collections::BTreeMap<String, u64>> =
+    std::sync::Mutex::new(std::collections::BTreeMap::new());
+
+fn times_forgotten(digest: &str) -> u64 {
+    let forgotten = FORGOTTEN
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    forgotten.get(digest).copied().unwrap_or_default()
+}
+
+/// The cache as it was when a translation was asked for.
+#[derive(Clone, Copy)]
+pub struct CacheMark {
+    generation: u64,
+    forgotten: u64,
+}
+
+impl CacheMark {
+    pub fn of(lines: &[String]) -> Self {
+        Self {
+            generation: super::cache_generation(),
+            forgotten: times_forgotten(&digest(lines)),
+        }
+    }
+}
+
+fn save(path: &Path, digest: &str, saved: &Saved, mark: CacheMark) {
+    super::write_if_current(mark.generation, || {
+        if times_forgotten(digest) != mark.forgotten {
+            return;
+        }
         let written = serde_json::to_vec(saved)
             .map_err(std::io::Error::from)
             .and_then(|bytes| {
@@ -240,11 +273,19 @@ fn save(path: &Path, saved: &Saved, generation: u64) {
 /// Deletes what is saved of `lines` in every language, from either service.
 pub fn forget(cache_dir: &Path, lines: &[String]) {
     let digest = digest(lines);
-    for target in &LANGUAGES {
-        for translator in LyricsTranslator::ALL {
-            let _ = std::fs::remove_file(cache_dir.join(file_name(translator, &digest, target)));
+    super::holding_cache(|| {
+        for target in &LANGUAGES {
+            for translator in LyricsTranslator::ALL {
+                let name = file_name(translator, &digest, target);
+                let _ = std::fs::remove_file(cache_dir.join(name));
+            }
         }
-    }
+        *FORGOTTEN
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .entry(digest)
+            .or_default() += 1;
+    });
 }
 
 #[derive(Serialize, Deserialize)]
@@ -566,11 +607,18 @@ mod tests {
         for path in [file(&song, "en"), file(&song, "nl"), file(&other, "en")] {
             std::fs::write(path, serde_json::to_vec(&saved).unwrap()).unwrap();
         }
+        let before = CacheMark::of(&song);
         forget(&root, &song);
         assert!(!file(&song, "en").exists() && !file(&song, "nl").exists());
         assert!(file(&other, "en").exists());
-        // An answer that comes after the cache was cleared is not put back.
-        save(&file(&song, "en"), &saved, u64::MAX);
+        // An answer asked for before either clear is not put back.
+        save(&file(&song, "en"), &digest(&song), &saved, before);
+        assert!(!file(&song, "en").exists());
+        let cleared = CacheMark {
+            generation: u64::MAX,
+            ..CacheMark::of(&song)
+        };
+        save(&file(&song, "en"), &digest(&song), &saved, cleared);
         assert!(!file(&song, "en").exists());
         let _ = std::fs::remove_dir_all(root);
     }

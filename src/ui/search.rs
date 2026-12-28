@@ -341,8 +341,15 @@ fn top_result(
     let mut subtitle_clicked = false;
     let (rect, response) =
         ui.allocate_exact_size(vec2(ui.available_width(), 232.0), Sense::click());
+    response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, ui.is_enabled(), title));
     if ui.is_rect_visible(rect) {
-        let hovered = ui.rect_contains_pointer(rect);
+        // Focus lights the card too, and keeps it lit as Tab moves on to its
+        // play button, as on the other cards.
+        let play_id = response.id.with("play");
+        let hovered = ui.rect_contains_pointer(rect)
+            || response.has_focus()
+            || response.lost_focus()
+            || ui.memory(|memory| memory.has_focus(play_id));
         let lit = crate::motion::fade(ui, response.id, hovered);
         let fill = crate::motion::mix(palette.surface, palette.surface_hover, lit);
         ui.painter()
@@ -423,23 +430,22 @@ fn top_result(
                 ),
                 Vec2::splat(48.0),
             );
-            let mut child = ui.new_child(
-                egui::UiBuilder::new()
-                    .max_rect(button)
-                    .layout(Layout::centered_and_justified(egui::Direction::LeftToRight)),
-            );
-            child.multiply_opacity(lit);
-            if theme::circle_button(
-                &mut child,
+            // It comes up into its place, faded as one with the card.
+            let opacity = ui.opacity();
+            ui.multiply_opacity(lit);
+            let play = theme::circle_button_in_cell(
+                ui,
+                play_id,
+                button,
                 Icon::PlayFilled,
                 48.0,
                 palette.accent,
                 palette.accent_hover,
                 palette.on_accent,
                 &gettext(app.locale, "Play"),
-            )
-            .clicked()
-            {
+            );
+            ui.set_opacity(opacity);
+            if play.clicked() {
                 if uri.starts_with("spotify:track:") {
                     app.actions.push(Action::PlayUris {
                         uris: vec![uri.clone()],

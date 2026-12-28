@@ -116,6 +116,14 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
         }
     }
     let open = ctx.data(|data| data.get_temp::<bool>(id().with("open")).unwrap_or(false));
+    // Asked while closed too, so the next opening starts from there. It
+    // comes in from part way, since from nothing it blinks, and goes at once.
+    let arrived = ctx.animate_bool_with_time(
+        id().with("arrive"),
+        open,
+        crate::motion::seconds(ctx, if open { 0.18 } else { 0.0 }),
+    );
+    let arrived: f32 = egui::lerp(0.35..=1.0, arrived);
     if !open {
         return;
     }
@@ -142,9 +150,12 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
         }
         None => data.remove::<egui::Id>(kept_row_id()),
     });
-    let peek =
-        ctx.animate_bool_with_time(id().with("peek-fade"), held || dragged_row.is_some(), 0.15);
-    let shown = 1.0 - peek;
+    let peek = ctx.animate_bool_with_time(
+        id().with("peek-fade"),
+        held || dragged_row.is_some(),
+        crate::motion::seconds(ctx, 0.15),
+    );
+    let shown = (1.0 - peek) * arrived;
     let screen = ctx.content_rect();
     let size = vec2(
         (screen.width() - 80.0).clamp(520.0, 880.0),
@@ -169,6 +180,7 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
         .now_playing_tint()
         .map_or(base, |tint| super::super::blend(base, tint, 0.16));
     let modal = egui::Modal::new(id())
+        .area(egui::Modal::default_area(id()).fade_in(false))
         .backdrop_color(Color32::from_black_alpha((150.0 * shown) as u8))
         .frame(
             Frame::new()
@@ -292,6 +304,8 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
             }
             let eye = close.translate(vec2(-46.0, 0.0));
             let mut eye_ui = ui.new_child(egui::UiBuilder::new().max_rect(eye));
+            // The eye stays while it is held, so it only follows the opening.
+            eye_ui.multiply_opacity(arrived);
             let peeking = round_button(
                 &mut eye_ui,
                 &palette,
@@ -421,9 +435,11 @@ fn nav_item(
     chosen: bool,
 ) -> bool {
     let (rect, response) = ui.allocate_exact_size(vec2(ui.available_width(), 38.0), Sense::click());
-    let lit = ui
-        .ctx()
-        .animate_bool_with_time(response.id, chosen || response.hovered(), 0.12);
+    let lit = ui.ctx().animate_bool_with_time(
+        response.id,
+        chosen || response.hovered(),
+        crate::motion::seconds(ui.ctx(), 0.12),
+    );
     if lit > 0.0 {
         let alpha = if chosen { 1.0 } else { 0.55 * lit };
         ui.painter()
@@ -462,9 +478,11 @@ fn round_button(
     label: &str,
 ) -> egui::Response {
     let (rect, response) = ui.allocate_exact_size(vec2(36.0, 36.0), Sense::click());
-    let lit = ui
-        .ctx()
-        .animate_bool_with_time(response.id, response.hovered(), 0.12);
+    let lit = ui.ctx().animate_bool_with_time(
+        response.id,
+        response.hovered(),
+        crate::motion::seconds(ui.ctx(), 0.12),
+    );
     let back = if palette.dark {
         Color32::from_white_alpha((14.0 + 14.0 * lit) as u8)
     } else {

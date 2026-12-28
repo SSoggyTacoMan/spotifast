@@ -513,6 +513,19 @@ impl LikedSongs {
         self.server.fail(error);
     }
 
+    /// Now, or just after the last song liked here where the clock has not
+    /// moved since: songs liked together keep their order.
+    fn liked_now(&self) -> jiff::Timestamp {
+        let now = jiff::Timestamp::now();
+        self.changes
+            .values()
+            .filter(|change| !change.server_origin)
+            .filter_map(|change| track_timestamp(&change.item))
+            .max()
+            .and_then(|last| last.checked_add(jiff::SignedDuration::from_micros(1)).ok())
+            .map_or(now, |next| next.max(now))
+    }
+
     pub fn change(&mut self, uri: String, saved: bool, track: Track) {
         self.synced = None;
         let (item, server_origin) = self
@@ -528,7 +541,7 @@ impl LikedSongs {
             .unwrap_or_else(|| {
                 (
                     SavedTrack {
-                        added_at: Some(jiff::Timestamp::now().to_string()),
+                        added_at: Some(self.liked_now().to_string()),
                         track,
                     },
                     false,
@@ -656,7 +669,8 @@ impl LikedSongs {
             }
         }
         removed.sort_unstable();
-        additions.sort_by(|a, b| b.added_at.cmp(&a.added_at));
+        // By the time itself: as text, a time with fewer decimals sorts wrong.
+        additions.sort_by_key(|item| std::cmp::Reverse(track_timestamp(item)));
         let shift = Shift {
             added: additions.len() as u32,
             removed,
@@ -1050,6 +1064,32 @@ mod tests {
         assert_eq!(view.items[0].track.uri, item(888).track.uri);
         assert_eq!(view.items[1].track.uri, item(999).track.uri);
         assert_eq!(view.items[2].track.uri, item(0).track.uri);
+    }
+
+    /// The clock may stand still between two likes, and a time's text may
+    /// leave out decimals another one has.
+    #[test]
+    fn songs_liked_at_once_keep_their_order() {
+        let mut songs = loaded(50, 50);
+        for n in 100..400 {
+            songs.change(item(n).track.uri, true, item(n).track);
+        }
+        let mut view = PagedList::default();
+        songs.sync_view(&mut view);
+        for (index, n) in (100..400).rev().enumerate() {
+            assert_eq!(view.items[index].track.uri, item(n).track.uri);
+        }
+        for (n, at) in [
+            (399, "2026-09-09T10:00:00.1Z"),
+            (398, "2026-09-09T10:00:00.12Z"),
+        ] {
+            let change = songs.changes.get_mut(&item(n).track.uri).unwrap();
+            change.item.added_at = Some(at.into());
+        }
+        songs.synced = None;
+        songs.sync_view(&mut view);
+        assert_eq!(view.items[298].track.uri, item(398).track.uri);
+        assert_eq!(view.items[299].track.uri, item(399).track.uri);
     }
 
     /// Syncs, then checks the view against a rebuild from scratch, so the

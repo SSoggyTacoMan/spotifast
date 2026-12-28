@@ -412,8 +412,20 @@ fn output_picker(app: &mut App, ui: &mut egui::Ui) {
     }
 }
 
+/// How long the picker takes to come and go, and how far under its place it
+/// starts.
+const POPUP_FADE_S: f32 = 0.16;
+const POPUP_RISE: f32 = 6.0;
+
 pub fn popup(app: &mut App, ctx: &egui::Context) {
-    if !app.show_devices {
+    let open = app.show_devices;
+    let id = egui::Id::unique("devices-popup");
+    let shown = ctx.animate_bool_with_time(
+        id.with("shown"),
+        open,
+        crate::motion::seconds(ctx, POPUP_FADE_S),
+    );
+    if !open && shown <= 0.0 {
         return;
     }
     let palette = app.palette;
@@ -426,11 +438,19 @@ pub fn popup(app: &mut App, ctx: &egui::Context) {
         (button.right() - width).max(8.0),
         (button.top() - 12.0).max(8.0),
     );
-    let area = egui::Area::new(egui::Id::unique("devices-popup"))
+    // On its way out it is only a picture: clicks go to what is behind it,
+    // and disabled, its rows drop keyboard focus too.
+    let area = egui::Area::new(id)
         .order(egui::Order::Foreground)
         .fixed_pos(position)
         .pivot(egui::Align2::LEFT_BOTTOM)
+        .fade_in(false)
+        .interactable(open)
+        .enabled(open)
         .show(ctx, |ui| {
+            // Set, not multiplied: a disabled area is dimmed already, which
+            // would show as a step the moment it closes.
+            ui.set_opacity(shown);
             super::widgets::menu_frame(&palette).show(ui, |ui| {
                 ui.set_width(width);
                 ui.horizontal(|ui| {
@@ -662,6 +682,15 @@ pub fn popup(app: &mut App, ctx: &egui::Context) {
                 }
             });
         });
+    // Only the picture moves; the rows are hit where they will come to rest.
+    let below = POPUP_RISE * (1.0 - super::EASE_OUT.ease(shown));
+    ctx.transform_layer_shapes_after_rounding(
+        area.response.layer_id,
+        egui::emath::TSTransform::from_translation(vec2(0.0, below)),
+    );
+    if !open {
+        return;
+    }
     let popup_rect = area.response.rect;
     let clicked_outside = ctx.input(|input| {
         input.pointer.any_pressed()
@@ -678,6 +707,95 @@ pub fn popup(app: &mut App, ctx: &egui::Context) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Closed, the picker fades where it stands at its own size, and is only
+    /// a picture: a click on it goes to what is behind.
+    #[test]
+    fn a_closing_picker_lets_clicks_through_and_goes() {
+        let root = std::env::temp_dir().join(format!("spotifast-picker-{}", std::process::id()));
+        let mut app = App::new(
+            &crate::backend::Waker::default(),
+            crate::paths::AppDirs {
+                config: root.join("config"),
+                state: root.join("state"),
+                cache: root.join("cache"),
+            },
+            crate::settings::Settings::default(),
+            crate::app::AppOptions {
+                media_controls: false,
+                restore_sign_in: false,
+                tray: false,
+                autostart: false,
+            },
+        );
+        app.local_ready = true;
+        let ctx = egui::Context::default();
+        theme::install(&ctx);
+        ctx.data_mut(|data| {
+            data.insert_temp(
+                egui::Id::unique(BUTTON_RECT_ID),
+                Rect::from_min_size(pos2(680.0, 580.0), vec2(32.0, 32.0)),
+            );
+        });
+        // Whether the page behind the picker was clicked.
+        let frame = |app: &mut App, events: Vec<egui::Event>| {
+            let mut behind = false;
+            let mut output = ctx.run_ui(
+                egui::RawInput {
+                    screen_rect: Some(Rect::from_min_size(pos2(0.0, 0.0), vec2(760.0, 620.0))),
+                    events,
+                    ..Default::default()
+                },
+                |ui| {
+                    behind |= ui
+                        .interact(ui.max_rect(), egui::Id::unique("behind"), Sense::click())
+                        .clicked();
+                    popup(app, &ctx);
+                },
+            );
+            output.textures_delta.clear();
+            behind
+        };
+        let click = |pos| {
+            let button = |pressed| egui::Event::PointerButton {
+                pos,
+                button: egui::PointerButton::Primary,
+                pressed,
+                modifiers: egui::Modifiers::NONE,
+            };
+            vec![egui::Event::PointerMoved(pos), button(true), button(false)]
+        };
+        let id = egui::Id::unique("devices-popup");
+        let rect = || egui::AreaState::load(&ctx, id).expect("drawn").rect();
+        let drawn = || {
+            let layer = egui::LayerId::new(egui::Order::Foreground, id);
+            ctx.memory(|memory| memory.areas().visible_last_frame(&layer))
+        };
+
+        frame(&mut app, vec![]);
+        assert!(!drawn(), "closed");
+        app.show_devices = true;
+        for _ in 0..20 {
+            frame(&mut app, vec![]);
+        }
+        let open = rect();
+        // On the heading, which does nothing itself.
+        let at = open.left_top() + vec2(24.0, 18.0);
+        assert!(!frame(&mut app, click(at)), "open, it is in front");
+        assert!(app.show_devices, "a click inside keeps it open");
+
+        app.show_devices = false;
+        frame(&mut app, vec![]);
+        assert!(drawn(), "it fades rather than vanishing");
+        assert_eq!(rect(), open, "in place, at its size");
+        assert!(frame(&mut app, click(at)), "a click passes through");
+        for _ in 0..20 {
+            frame(&mut app, vec![]);
+        }
+        assert!(!drawn(), "gone");
+        app.backend.shutdown();
+        let _ = std::fs::remove_dir_all(root);
+    }
 
     #[test]
     fn active_then_frequent_outputs_rank_across_both_kinds_of_row() {

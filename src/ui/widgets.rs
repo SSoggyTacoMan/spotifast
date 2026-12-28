@@ -3907,8 +3907,8 @@ pub fn ellipsized(
 }
 
 pub struct CardResponse {
-    /// Give attached menus an item-based ID: hovering a Play button can shift
-    /// later cards' automatic response IDs.
+    /// Give attached menus an item-based ID: this one is automatic, so it
+    /// changes with the widgets drawn before the card.
     pub response: egui::Response,
     pub clicked: bool,
     pub play: bool,
@@ -4011,7 +4011,14 @@ pub fn card(
     }
     let mut play = false;
     if ui.is_rect_visible(rect) {
-        let hovered = ui.rect_contains_pointer(rect);
+        // Focus lights the card too. The play button is there only while the
+        // card is lit, so it stays so on the frame Tab moves on to the button
+        // and for as long as the button holds the focus.
+        let play_id = response.id.with("play");
+        let hovered = ui.rect_contains_pointer(rect)
+            || response.has_focus()
+            || response.lost_focus()
+            || ui.memory(|memory| memory.has_focus(play_id));
         let lit = crate::motion::fade(ui, response.id, hovered);
         if lit > 0.0 {
             ui.painter().rect_filled(
@@ -4075,14 +4082,14 @@ pub fn card(
                 ),
                 Vec2::splat(44.0),
             );
-            let mut child = ui.new_child(
-                UiBuilder::new()
-                    .max_rect(button_rect)
-                    .layout(Layout::centered_and_justified(egui::Direction::LeftToRight)),
-            );
-            child.multiply_opacity(lit);
-            play = theme::circle_button(
-                &mut child,
+            // Under its own ID, not an automatic one: that would shift the
+            // cards after it as it comes and goes, and lose their focus.
+            let opacity = ui.opacity();
+            ui.multiply_opacity(lit);
+            play = theme::circle_button_in_cell(
+                ui,
+                play_id,
+                button_rect,
                 if playing {
                     Icon::PauseFilled
                 } else {
@@ -4095,6 +4102,7 @@ pub fn card(
                 &gettext(app.locale, if playing { "Pause" } else { "Play" }),
             )
             .clicked();
+            ui.set_opacity(opacity);
         }
     }
     crate::autoscroll::row(ui, &response);
@@ -6480,6 +6488,57 @@ mod tests {
                 assert_eq!(rect.height(), theme::ROW_HEIGHT);
                 assert!(app.actions.is_empty());
             }
+        }
+    }
+
+    /// Tab lights a card as the pointer does, then goes to its play button,
+    /// which stays for as long as it has the focus, then to the next card.
+    #[test]
+    fn tab_goes_through_a_cards_play_button_to_the_next_card() {
+        for reduced in [false, true] {
+            let mut app = test_app();
+            let ctx = egui::Context::default();
+            theme::install(&ctx);
+            crate::motion::apply(&ctx, reduced);
+            let size = vec2(500.0, 320.0);
+            let clip = Rect::from_min_size(pos2(0.0, 0.0), size);
+            let mut cards = [egui::Id::NULL; 2];
+            let mut frame = |tab: bool| {
+                let events = tab.then_some(egui::Event::Key {
+                    key: egui::Key::Tab,
+                    physical_key: None,
+                    pressed: true,
+                    repeat: false,
+                    modifiers: egui::Modifiers::NONE,
+                });
+                run_on(&ctx, size, clip, events.into_iter().collect(), |ui| {
+                    ui.horizontal(|ui| {
+                        for (id, title) in cards.iter_mut().zip(["One", "Two"]) {
+                            let cover = CardCover::square(false);
+                            let drawn = card(ui, &mut app, None, title, "Artist", cover);
+                            *id = drawn.response.id;
+                        }
+                    });
+                });
+                (cards, ctx.memory(|memory| memory.focused()))
+            };
+            frame(false);
+            let (drawn, focused) = frame(true);
+            assert_eq!(focused, Some(drawn[0]), "reduced: {reduced}");
+            frame(false);
+            frame(true);
+            // Well past the fade.
+            for _ in 0..20 {
+                frame(false);
+            }
+            let (drawn, focused) = frame(false);
+            assert_eq!(focused, Some(drawn[0].with("play")), "reduced: {reduced}");
+            frame(true);
+            for _ in 0..20 {
+                frame(false);
+            }
+            let (drawn, focused) = frame(false);
+            assert_eq!(focused, Some(drawn[1]), "reduced: {reduced}");
         }
     }
 

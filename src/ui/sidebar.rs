@@ -1826,12 +1826,17 @@ fn paint_expanded_art(app: &mut App, ui: &mut egui::Ui, rect: Rect) {
         Vec2::splat(20.0),
     );
     let over_chevron = ui.rect_contains_pointer(chevron_rect);
-    if art.hovered() || over_chevron {
-        let chevron = ui.interact(
-            chevron_rect,
-            egui::Id::unique("sidebar-art-collapse"),
-            Sense::click(),
-        );
+    let chevron_id = egui::Id::unique("sidebar-art-collapse");
+    // Focus keeps the button up once Tab has reached it.
+    let chevron_focused = ui.memory(|memory| memory.has_focus(chevron_id));
+    if art.hovered() || over_chevron || chevron_focused {
+        let label = gettext(app.locale, "Shrink cover");
+        let chevron = ui
+            .interact(chevron_rect, chevron_id, Sense::click())
+            .on_hover_text(label.as_ref());
+        chevron.widget_info(|| {
+            egui::WidgetInfo::labeled(egui::Role::Button, ui.is_enabled(), label.as_ref())
+        });
         ui.painter().circle_filled(
             chevron_rect.center(),
             10.0,
@@ -1841,6 +1846,7 @@ fn paint_expanded_art(app: &mut App, ui: &mut egui::Ui, rect: Rect) {
             ui,
             Rect::from_center_size(chevron_rect.center(), Vec2::splat(14.0)),
         );
+        theme::focus_ring(ui, &chevron);
         if chevron.clicked() {
             app.settings.art_expanded = false;
             app.actions.push(Action::SettingsChanged);

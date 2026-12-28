@@ -625,6 +625,9 @@ struct NotchController {
     /// When set, the card pulses / cross-fades to signal a track change.
     /// Cleared once the animation finishes.
     track_flash_until: Option<Instant>,
+    /// When the card's drop or the new song's fade-in, which AppKit runs, is
+    /// over.
+    animating_until: Option<Instant>,
     pending_seek: Option<(u32, Instant)>,
 }
 
@@ -1132,6 +1135,7 @@ pub fn init() {
         pending_collapse_at: None,
         collapsing_until: None,
         track_flash_until: None,
+        animating_until: None,
         pending_seek: None,
     };
 
@@ -1173,6 +1177,7 @@ fn perform_expand_locked(ctrl: &mut NotchController) {
     if should_expand {
         ctrl.expanded = true;
         ctrl.collapsing_until = None;
+        ctrl.animating_until = Some(Instant::now() + std::time::Duration::from_millis(260));
 
         // Expand window frame immediately without animation
         ctrl.window.setFrame_display(ctrl.expanded_frame, false);
@@ -1220,6 +1225,7 @@ fn perform_collapse_locked(ctrl: &mut NotchController) {
 fn reset_hidden_locked(ctrl: &mut NotchController) {
     ctrl.pending_expand_at = None;
     ctrl.pending_collapse_at = None;
+    ctrl.animating_until = None;
     cancel_hover_timers();
     ctrl.expanded = false;
     complete_collapse_locked(ctrl);
@@ -1477,18 +1483,19 @@ fn handle_draw_canvas(_view: &SpotifastCanvasView, _dirty: NSRect) {
     disc_path.fill();
 }
 
-pub fn is_active() -> bool {
-    if let Ok(lock) = CONTROLLER.lock()
-        && let Some(ctrl) = lock.as_ref()
-    {
-        return crate::notch::is_controller_active(
-            ctrl.expanded,
-            ctrl.pending_expand_at.is_some(),
-            ctrl.pending_collapse_at.is_some(),
-            ctrl.collapsing_until.is_some(),
-        );
-    }
-    false
+/// How soon the overlay needs [`sync_state`] again. The hover handlers and a
+/// track change wake the app themselves when they start something here.
+pub fn next_sync() -> Option<std::time::Duration> {
+    let lock = CONTROLLER.lock().ok()?;
+    let ctrl = lock.as_ref()?;
+    let animating = ctrl.pending_expand_at.is_some()
+        || ctrl.pending_collapse_at.is_some()
+        || ctrl.collapsing_until.is_some()
+        || ctrl.track_flash_until.is_some()
+        || ctrl
+            .animating_until
+            .is_some_and(|until| Instant::now() < until);
+    crate::notch::sync_wait(ctrl.expanded, animating)
 }
 
 pub fn sync_state(enabled: bool, is_background: bool, track: Option<&NotchTrackInfo>) {
@@ -1570,6 +1577,7 @@ pub fn sync_state(enabled: bool, is_background: bool, track: Option<&NotchTrackI
     if let Some(due) = ctrl.track_flash_until {
         if Instant::now() >= due {
             ctrl.track_flash_until = None;
+            ctrl.animating_until = Some(Instant::now() + std::time::Duration::from_millis(300));
             NSAnimationContext::beginGrouping();
             let ctx = NSAnimationContext::currentContext();
             // 300ms easeInEaseOut: content floats in smoothly
