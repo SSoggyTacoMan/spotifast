@@ -6,7 +6,7 @@ msgstr ""
 "Project-Id-Version: Spotifast\n"
 "Report-Msgid-Bugs-To: https://github.com/SSoggyTacoMan/spotifast/issues/new?"
 "template=translation.yml\n"
-"POT-Creation-Date: 2026-12-28 15:31+0100\n"
+"POT-Creation-Date: 2026-12-28 15:40+0100\n"
 "PO-Revision-Date: 2026-09-09 13:30+0000\n"
 "Last-Translator: Spotifast contributors\n"
 "Language-Team: French\n"
@@ -28,14 +28,14 @@ msgstr "Mettre en pause {name}"
 msgid "Play {name}"
 msgstr "Lire {name}"
 
-#: src/ui/sidebar.rs:351 src/app.rs:5943 src/app.rs:38118
+#: src/ui/sidebar.rs:351 src/app.rs:5943 src/app.rs:38120
 #: src/ui/collection.rs:3835 src/ui/collection.rs:4130
 #: src/ui/search_dropdown.rs:406 src/ui/search_dropdown.rs:407
 msgid "Playlist"
 msgstr "Playlist"
 
 #: src/ui/sidebar.rs:357 src/ui/sidebar.rs:879 src/ui/friends.rs:324
-#: src/ui/widgets.rs:1683 src/app.rs:5917 src/app.rs:38123 src/ui/artist.rs:444
+#: src/ui/widgets.rs:1683 src/app.rs:5917 src/app.rs:38125 src/ui/artist.rs:444
 #: src/ui/artist.rs:471 src/ui/artist.rs:599 src/ui/collection.rs:4122
 #: src/ui/home.rs:93 src/ui/keys.rs:411 src/ui/palette.rs:126
 #: src/ui/winamp/playlist.rs:658
@@ -300,7 +300,7 @@ msgid "Previous"
 msgstr "Précédent"
 
 #: src/ui/player_bar.rs:995 src/ui/widgets.rs:4288 src/ui/widgets.rs:4359
-#: src/ui/widgets.rs:4386 src/app.rs:16066 src/app.rs:16123 src/app.rs:20873
+#: src/ui/widgets.rs:4386 src/app.rs:16066 src/app.rs:16123 src/app.rs:20875
 #: src/ui/collection.rs:1437
 msgid "Loading…"
 msgstr "Chargement…"
@@ -1817,7 +1817,7 @@ msgstr "Faire défiler vers la gauche"
 msgid "Scroll right"
 msgstr "Faire défiler vers la droite"
 
-#: src/ui/widgets.rs:4399 src/app.rs:21270 src/app.rs:21287
+#: src/ui/widgets.rs:4399 src/app.rs:21272 src/app.rs:21289
 msgid "Network connection error. Check your connection."
 msgstr "Erreur de connexion réseau. Vérifiez votre connexion."
 
@@ -2211,7 +2211,7 @@ msgid "DJ {date}"
 msgstr "DJ {date}"
 
 #. Translators: Keep {date} unchanged. It is a date in YYYY-MM-DD form.
-#: src/app.rs:10439 src/app.rs:38108
+#: src/app.rs:10439 src/app.rs:38110
 #, rust-format
 msgid "Queue {date}"
 msgstr "File d’attente {date}"
@@ -2460,93 +2460,93 @@ msgstr ""
 "Spotify ne permet pas aux applications de réordonner vos playlists, cet "
 "ordre est donc enregistré sur cet ordinateur"
 
-#: src/app.rs:19007
+#: src/app.rs:19009
 msgid "Image copied."
 msgstr "Image copiée."
 
-#: src/app.rs:19040
+#: src/app.rs:19042
 msgid "Restarting local playback"
 msgstr "Redémarrage de la lecture locale"
 
-#: src/app.rs:19076
+#: src/app.rs:19078
 msgid "Local playback needs Spotify Premium"
 msgstr "La lecture locale nécessite Spotify Premium"
 
-#: src/app.rs:19135
+#: src/app.rs:19137
 msgid "Play history cleared"
 msgstr "Historique d’écoute effacé"
 
 #. Translators: {size} is a size in megabytes, such as 12.5.
-#: src/app.rs:19154
+#: src/app.rs:19156
 #, rust-format
 msgid "Cleared {size} MB of artwork"
 msgstr "{size} Mo de pochettes effacés"
 
 #. Translators: {error} is an error message.
-#: src/app.rs:19160
+#: src/app.rs:19162
 #, rust-format
 msgid "Couldn't clear artwork: {error}"
 msgstr "Impossible d’effacer les pochettes : {error}"
 
 #. Translators: {name} is the name of a visualizer preset pack.
-#: src/app.rs:19462
+#: src/app.rs:19464
 #, rust-format
 msgid "Downloading {name} presets"
 msgstr "Téléchargement des presets {name}"
 
-#: src/app.rs:19561
+#: src/app.rs:19563
 msgid "The update is installed. Restart your computer to finish it."
 msgstr ""
 "La mise à jour est installée. Redémarrez votre ordinateur pour la terminer."
 
-#: src/app.rs:21142
+#: src/app.rs:21144
 msgid "Couldn't start playback"
 msgstr "Impossible de lancer la lecture"
 
-#: src/app.rs:21143
+#: src/app.rs:21145
 msgid "Couldn't pause"
 msgstr "Impossible de mettre en pause"
 
-#: src/app.rs:21144
+#: src/app.rs:21146
 msgid "Couldn't skip"
 msgstr "Impossible de passer au suivant"
 
-#: src/app.rs:21145
+#: src/app.rs:21147
 msgid "Couldn't go back"
 msgstr "Impossible de revenir en arrière"
 
-#: src/app.rs:21146
+#: src/app.rs:21148
 msgid "Couldn't seek"
 msgstr "Impossible de changer la position"
 
-#: src/app.rs:21147
+#: src/app.rs:21149
 msgid "Couldn't change the volume"
 msgstr "Impossible de changer le volume"
 
-#: src/app.rs:21148
+#: src/app.rs:21150
 msgid "Couldn't change shuffle"
 msgstr "Impossible de changer la lecture aléatoire"
 
-#: src/app.rs:21149
+#: src/app.rs:21151
 msgid "Couldn't change repeat"
 msgstr "Impossible de changer la répétition"
 
-#: src/app.rs:21206
+#: src/app.rs:21208
 msgid ""
 "Spotify is rate limiting requests or having an outage; try again in a moment."
 msgstr ""
 "Spotify limite les requêtes ou rencontre une panne. Réessayez dans un "
 "instant."
 
-#: src/app.rs:21210
+#: src/app.rs:21212
 msgid "Choose a device from the devices menu first."
 msgstr "Choisissez d’abord un appareil dans le menu des appareils."
 
-#: src/app.rs:21254 src/ui/mod.rs:719
+#: src/app.rs:21256 src/ui/mod.rs:719
 msgid "Spotify won't let this computer play this song right now."
 msgstr "Spotify ne laisse pas cet ordinateur lire ce titre pour le moment."
 
-#: src/app.rs:21261
+#: src/app.rs:21263
 msgid ""
 "No audio output device was found. Connect or enable one, then press play "
 "again."
@@ -2554,20 +2554,20 @@ msgstr ""
 "Aucun périphérique de sortie audio n’a été trouvé. Branchez-en ou activez-en "
 "un, puis appuyez de nouveau sur Lire."
 
-#: src/app.rs:21278
+#: src/app.rs:21280
 msgid ""
 "Spotify doesn't make this playlist's songs available to third-party apps."
 msgstr ""
 "Spotify ne rend pas les titres de cette playlist disponibles pour les "
 "applications tierces."
 
-#: src/app.rs:21526
+#: src/app.rs:21528
 msgid "Spotify sign-in expired. Sign in again, then retry the cover upload."
 msgstr ""
 "Votre connexion à Spotify a expiré. Reconnectez-vous, puis réessayez "
 "d’envoyer la couverture."
 
-#: src/app.rs:21531
+#: src/app.rs:21533
 msgid ""
 "Spotify refused this cover. Check that you own the playlist, then sign in "
 "again to grant image upload permission. If you use your own Client ID, "
@@ -2577,20 +2577,20 @@ msgstr ""
 "puis reconnectez-vous pour autoriser l’envoi d’images. Si vous utilisez "
 "votre propre Client ID, autorisez-le aussi à nouveau dans les Paramètres."
 
-#: src/app.rs:21535
+#: src/app.rs:21537
 msgid "Spotify rejected the image size. Choose a smaller image."
 msgstr ""
 "Spotify a refusé la taille de l’image. Choisissez une image plus petite."
 
 #. Translators: {error} is an error message.
-#: src/app.rs:21538
+#: src/app.rs:21540
 #, rust-format
 msgid "Couldn't upload the cover: {error}. Try again."
 msgstr "Impossible d’envoyer la couverture : {error}. Réessayez."
 
 #. Translators: Keep {track} unchanged. It is the name of the song,
 #. playlist, album, or artist the radio is based on, not translated.
-#: src/app.rs:38128 src/app/radio.rs:38
+#: src/app.rs:38130 src/app/radio.rs:38
 #, rust-format
 msgid "{track} Radio"
 msgstr "Radio de {track}"
