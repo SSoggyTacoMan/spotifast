@@ -358,6 +358,28 @@ impl RomanizationDisplay {
     }
 }
 
+/// Who translates lyrics, with the listener's own key for it.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum LyricsTranslator {
+    #[default]
+    #[serde(rename = "deepl")]
+    DeepL,
+    Google,
+}
+
+impl LyricsTranslator {
+    pub const ALL: [Self; 2] = [Self::DeepL, Self::Google];
+
+    /// Products, so never translated.
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::DeepL => "DeepL",
+            Self::Google => "Google Cloud Translation",
+        }
+    }
+}
+
 /// Which credits stay at the foot of the lyrics while they scroll, Spicy
 /// Lyrics' Pinned Credits.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -848,6 +870,14 @@ pub struct Settings {
     /// in place of the line's own words.
     #[serde(default)]
     pub lyrics_romanization_display: RomanizationDisplay,
+    /// Translate each song's lyrics as they load.
+    pub lyrics_translate: bool,
+    pub lyrics_translator: LyricsTranslator,
+    /// The language to translate into, or the app's own.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub lyrics_translate_to: Option<String>,
+    /// Where that translation shows: under its line, or in its place.
+    pub lyrics_translation_display: RomanizationDisplay,
     /// A bracket at either end of a synced line is its background vocal.
     pub lyrics_bracket_vocals: bool,
     /// Every change of singer changes sides, not only the lines a source
@@ -1100,6 +1130,10 @@ impl Default for Settings {
             lyrics_romanization_display: RomanizationDisplay::UnderLine,
             lyrics_bracket_vocals: true,
             lyrics_alternate_sides: false,
+            lyrics_translate: false,
+            lyrics_translator: LyricsTranslator::DeepL,
+            lyrics_translate_to: None,
+            lyrics_translation_display: RomanizationDisplay::UnderLine,
             lyrics_pinned_credits: PinnedCredits::Off,
             lyrics_static_scroll: StaticScroll::Off,
             lyrics_line_at_top: false,
@@ -1264,6 +1298,10 @@ impl Settings {
         self.lyrics_romanization_display = fresh.lyrics_romanization_display;
         self.lyrics_bracket_vocals = fresh.lyrics_bracket_vocals;
         self.lyrics_alternate_sides = fresh.lyrics_alternate_sides;
+        self.lyrics_translate = fresh.lyrics_translate;
+        self.lyrics_translator = fresh.lyrics_translator;
+        self.lyrics_translate_to = fresh.lyrics_translate_to;
+        self.lyrics_translation_display = fresh.lyrics_translation_display;
         self.lyrics_pinned_credits = fresh.lyrics_pinned_credits;
         self.lyrics_static_scroll = fresh.lyrics_static_scroll;
         self.lyrics_line_at_top = fresh.lyrics_line_at_top;

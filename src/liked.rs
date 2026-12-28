@@ -137,6 +137,8 @@ pub struct LikedSongs {
     server: PagedList<SavedTrack>,
     refresh: Option<Refresh>,
     changes: BTreeMap<String, Change>,
+    /// When the last song was liked here.
+    last_liked: Option<jiff::Timestamp>,
     refreshed_at: i64,
     saved_through: Option<u32>,
     synced: Option<Synced>,
@@ -163,6 +165,9 @@ impl LikedSongs {
             0
         };
         for (uri, change) in cache.changes {
+            if !change.server_origin {
+                self.last_liked = self.last_liked.max(track_timestamp(&change.item));
+            }
             self.changes.entry(uri).or_insert(change);
         }
         self.saved_through = Some(self.server.next_offset.unwrap_or(cache.total));
@@ -513,9 +518,21 @@ impl LikedSongs {
         self.server.fail(error);
     }
 
+    /// Now, or just after the last song liked here where the clock has not
+    /// moved since: songs liked together keep their order.
+    fn liked_now(&mut self) -> jiff::Timestamp {
+        let now = jiff::Timestamp::now();
+        let next = self
+            .last_liked
+            .and_then(|last| last.checked_add(jiff::SignedDuration::from_micros(1)).ok())
+            .map_or(now, |next| next.max(now));
+        self.last_liked = Some(next);
+        next
+    }
+
     pub fn change(&mut self, uri: String, saved: bool, track: Track) {
         self.synced = None;
-        let (item, server_origin) = self
+        let known = self
             .server
             .loaded()
             .find(|item| item.track.uri == uri)
@@ -524,16 +541,16 @@ impl LikedSongs {
                 self.changes
                     .get(&uri)
                     .map(|change| (change.item.clone(), change.server_origin))
-            })
-            .unwrap_or_else(|| {
-                (
-                    SavedTrack {
-                        added_at: Some(jiff::Timestamp::now().to_string()),
-                        track,
-                    },
-                    false,
-                )
             });
+        let (item, server_origin) = known.unwrap_or_else(|| {
+            (
+                SavedTrack {
+                    added_at: Some(self.liked_now().to_string()),
+                    track,
+                },
+                false,
+            )
+        });
         self.changes.insert(
             uri,
             Change {
@@ -656,7 +673,8 @@ impl LikedSongs {
             }
         }
         removed.sort_unstable();
-        additions.sort_by(|a, b| b.added_at.cmp(&a.added_at));
+        // By the time itself: as text, a time with fewer decimals sorts wrong.
+        additions.sort_by_key(|item| std::cmp::Reverse(track_timestamp(item)));
         let shift = Shift {
             added: additions.len() as u32,
             removed,
@@ -1050,6 +1068,48 @@ mod tests {
         assert_eq!(view.items[0].track.uri, item(888).track.uri);
         assert_eq!(view.items[1].track.uri, item(999).track.uri);
         assert_eq!(view.items[2].track.uri, item(0).track.uri);
+    }
+
+    /// The clock may stand still between two likes, and a time's text may
+    /// leave out decimals another one has.
+    #[test]
+    fn songs_liked_at_once_keep_their_order() {
+        let mut songs = loaded(50, 50);
+        for n in 100..400 {
+            songs.change(item(n).track.uri, true, item(n).track);
+        }
+        let mut view = PagedList::default();
+        songs.sync_view(&mut view);
+        for (index, n) in (100..400).rev().enumerate() {
+            assert_eq!(view.items[index].track.uri, item(n).track.uri);
+        }
+        for (n, at) in [
+            (399, "2026-09-09T10:00:00.1Z"),
+            (398, "2026-09-09T10:00:00.12Z"),
+        ] {
+            let change = songs.changes.get_mut(&item(n).track.uri).unwrap();
+            change.item.added_at = Some(at.into());
+        }
+        songs.synced = None;
+        songs.sync_view(&mut view);
+        assert_eq!(view.items[298].track.uri, item(398).track.uri);
+        assert_eq!(view.items[299].track.uri, item(399).track.uri);
+    }
+
+    /// A clock that was ahead when the last song was liked, before a restart,
+    /// does not put the next one under it.
+    #[test]
+    fn a_like_comes_after_the_restored_ones() {
+        let mut songs = loaded(50, 50);
+        songs.change(item(100).track.uri, true, item(100).track);
+        songs.confirm(&item(100).track.uri, true, true);
+        let ahead: jiff::Timestamp = "2126-09-09T10:00:00Z".parse().unwrap();
+        let change = songs.changes.get_mut(&item(100).track.uri).unwrap();
+        change.item.added_at = Some(ahead.to_string());
+        let cache = songs.checkpoint("alice".into(), true).expect("a cache");
+        let mut restored = LikedSongs::default();
+        restored.restore(cache);
+        assert!(restored.liked_now() > ahead);
     }
 
     /// Syncs, then checks the view against a rebuild from scratch, so the

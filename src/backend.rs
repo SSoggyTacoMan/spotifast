@@ -8,6 +8,7 @@
 
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet, VecDeque};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{Duration, Instant};
 
 use librespot_core::authentication::Credentials;
@@ -53,6 +54,226 @@ const EPISODE_ACCESS_BATCH: usize = 50;
 const EPISODE_ACCESS_TIMEOUT: Duration = Duration::from_secs(20);
 /// How long resolving a radio station and its songs may take.
 const RADIO_TIMEOUT: Duration = Duration::from_secs(20);
+
+/// The keys lyrics are translated with.
+#[derive(Default)]
+struct TranslationKeys {
+    /// What the credential store holds, once it could be read.
+    stored: Option<crate::lyrics::translate::Keys>,
+    /// Typed since the app started, and not refused. They work for this run
+    /// even where the store will not keep them.
+    typed: crate::lyrics::translate::Keys,
+    /// Those of them the service accepted, which belong in the store.
+    accepted: crate::lyrics::translate::Keys,
+}
+
+impl TranslationKeys {
+    fn get(&self, translator: crate::settings::LyricsTranslator) -> Option<String> {
+        [&self.typed, &self.accepted]
+            .into_iter()
+            .chain(&self.stored)
+            .map(|keys| keys.get(translator))
+            .find(|key| !key.is_empty())
+            .map(str::to_owned)
+    }
+
+    /// Whether `key` was typed and the service has yet to accept it.
+    fn untried(&self, translator: crate::settings::LyricsTranslator, key: &str) -> bool {
+        self.typed.get(translator) == key && self.accepted.get(translator) != key
+    }
+
+    /// Lets go of a typed key the service has not accepted, where there is
+    /// one that works to use instead.
+    fn use_saved(&mut self, translator: crate::settings::LyricsTranslator) {
+        if std::iter::once(&self.accepted)
+            .chain(&self.stored)
+            .any(|keys| !keys.get(translator).is_empty())
+        {
+            self.typed.set(translator, String::new());
+        }
+    }
+
+    /// Keeps what setup said of the key for the next song, when this one is
+    /// no longer to be translated.
+    fn put_aside(&mut self, translator: crate::settings::LyricsTranslator, key: Option<String>) {
+        match key {
+            Some(key) if key.is_empty() => self.use_saved(translator),
+            Some(key) => self.typed.set(translator, key),
+            None => {}
+        }
+    }
+
+    /// Takes in what came of `key` on the service. One that could not be
+    /// tried is used until it can be, and a refused one is let go of.
+    fn tried(
+        &mut self,
+        translator: crate::settings::LyricsTranslator,
+        key: &str,
+        result: &Result<crate::lyrics::translate::Translations, crate::lyrics::translate::Failure>,
+    ) {
+        use crate::lyrics::translate::Failure;
+        match result {
+            Err(Failure::KeyRefused) => {
+                for keys in [&mut self.typed, &mut self.accepted] {
+                    if keys.get(translator) == key {
+                        keys.set(translator, String::new());
+                    }
+                }
+            }
+            // A used-up allowance is the key's own.
+            Ok(_) | Err(Failure::Quota) => {
+                self.typed.set(translator, key.to_owned());
+                self.accepted.set(translator, key.to_owned());
+            }
+            // The saved one needs no trying.
+            Err(_) => {
+                let saved = self
+                    .stored
+                    .as_ref()
+                    .is_some_and(|stored| stored.get(translator) == key);
+                let typed = if saved { "" } else { key };
+                self.typed.set(translator, typed.to_owned());
+            }
+        }
+    }
+
+    /// What the store should hold, while it does not: its own keys with the
+    /// accepted ones in their places. Nothing while it cannot be read.
+    fn owed(&self) -> Option<crate::lyrics::translate::Keys> {
+        let stored = self.stored.as_ref()?;
+        let mut keys = stored.clone();
+        for translator in crate::settings::LyricsTranslator::ALL {
+            let accepted = self.accepted.get(translator);
+            if !accepted.is_empty() {
+                keys.set(translator, accepted.to_owned());
+            }
+        }
+        (keys != *stored).then_some(keys)
+    }
+}
+
+#[cfg(test)]
+mod translation_key_tests {
+    use super::TranslationKeys;
+    use crate::lyrics::translate::{Failure, Keys, Translations};
+    use crate::settings::LyricsTranslator::{DeepL, Google};
+
+    /// A key for one service never costs the other's, and nothing is written
+    /// over a store that could not be read.
+    #[test]
+    fn a_typed_key_joins_the_saved_ones() {
+        let mut keys = TranslationKeys::default();
+        keys.tried(Google, "typed", &Ok(Translations::new()));
+        assert_eq!(keys.get(Google).as_deref(), Some("typed"));
+        assert_eq!(keys.get(DeepL), None);
+        assert!(keys.owed().is_none(), "the store is unread");
+        keys.stored = Some(Keys {
+            deepl: "saved".into(),
+            ..Keys::default()
+        });
+        assert_eq!(keys.get(DeepL).as_deref(), Some("saved"));
+        let owed = keys.owed().expect("to store");
+        assert_eq!((owed.get(DeepL), owed.get(Google)), ("saved", "typed"));
+        assert!(keys.owed().is_some(), "until it is really stored");
+        assert!(!keys.untried(Google, "typed"), "without asking again");
+        keys.stored = Some(owed);
+        assert!(keys.owed().is_none());
+    }
+
+    #[test]
+    fn a_failed_write_leaves_the_replacement_pending() {
+        let mut keys = TranslationKeys {
+            stored: Some(Keys {
+                deepl: "previous".into(),
+                ..Keys::default()
+            }),
+            ..TranslationKeys::default()
+        };
+        keys.tried(DeepL, "replacement", &Err(Failure::Unavailable));
+        let retained = keys.get(DeepL).expect("retained after the outage");
+        assert!(keys.untried(DeepL, &retained));
+        assert!(keys.owed().is_none());
+        keys.tried(DeepL, &retained, &Ok(Translations::new()));
+
+        // A failed write leaves the last saved key intact and the accepted
+        // replacement eligible for another save without revalidating it.
+        assert_eq!(keys.owed().unwrap().get(DeepL), "replacement");
+        assert_eq!(keys.stored.as_ref().unwrap().get(DeepL), "previous");
+        let retained = keys.get(DeepL).expect("retained after the failed write");
+        assert_eq!(retained, "replacement");
+        assert!(!keys.untried(DeepL, &retained));
+        let retry = keys.owed().expect("pending write can be retried");
+        assert_eq!(retry.get(DeepL), "replacement");
+        keys.stored = Some(retry);
+        assert!(keys.owed().is_none());
+    }
+
+    /// Only a key the service accepted takes the place of one that works.
+    #[test]
+    fn a_working_key_outlasts_a_slip() {
+        let mut keys = TranslationKeys {
+            stored: Some(Keys {
+                deepl: "works".into(),
+                ..Keys::default()
+            }),
+            ..TranslationKeys::default()
+        };
+        assert!(!keys.untried(DeepL, "works"));
+        keys.tried(DeepL, "slip", &Err(Failure::Unavailable));
+        assert_eq!(keys.get(DeepL).as_deref(), Some("slip"), "for now");
+        assert!(keys.untried(DeepL, "slip") && keys.owed().is_none());
+        keys.tried(DeepL, "slip", &Err(Failure::KeyRefused));
+        assert_eq!(keys.get(DeepL).as_deref(), Some("works"));
+        assert!(keys.owed().is_none());
+        // Asking for the saved key gets it, whatever was typed before.
+        keys.tried(DeepL, "slip", &Err(Failure::Unavailable));
+        keys.use_saved(DeepL);
+        assert_eq!(keys.get(DeepL).as_deref(), Some("works"));
+        keys.tried(DeepL, "newer", &Ok(Translations::new()));
+        keys.tried(DeepL, "slip", &Err(Failure::Unavailable));
+        keys.use_saved(DeepL);
+        assert_eq!(keys.get(DeepL).as_deref(), Some("newer"), "accepted since");
+        keys = TranslationKeys {
+            stored: Some(Keys::default()),
+            ..TranslationKeys::default()
+        };
+        keys.tried(DeepL, "only", &Err(Failure::Unavailable));
+        keys.use_saved(DeepL);
+        assert_eq!(keys.get(DeepL).as_deref(), Some("only"), "none is saved");
+        keys.stored.as_mut().unwrap().set(DeepL, "works".into());
+        // A song let go of leaves the key it brought for the next one.
+        keys.put_aside(DeepL, Some("brought".into()));
+        assert!(keys.untried(DeepL, "brought"));
+        keys.put_aside(DeepL, None);
+        assert_eq!(keys.get(DeepL).as_deref(), Some("brought"));
+        keys.put_aside(DeepL, Some(String::new()));
+        assert_eq!(keys.get(DeepL).as_deref(), Some("works"));
+        // An outage makes no newcomer of the saved key: what is saved of a
+        // song is still shown.
+        keys.tried(DeepL, "works", &Err(Failure::Unavailable));
+        assert!(!keys.untried(DeepL, "works"));
+        // One that works but could not be saved outlasts a slip too.
+        keys = TranslationKeys::default();
+        keys.tried(DeepL, "unsaved", &Ok(Translations::new()));
+        keys.tried(DeepL, "slip", &Err(Failure::Unavailable));
+        keys.tried(DeepL, "slip", &Err(Failure::KeyRefused));
+        assert_eq!(keys.get(DeepL).as_deref(), Some("unsaved"));
+    }
+}
+
+/// Writes `image`, which has no see-through pixels, as a PNG at `path`.
+fn write_png(path: &std::path::Path, image: &egui::ColorImage) -> Result<(), String> {
+    let rgb: Vec<u8> = image
+        .pixels()
+        .iter()
+        .flat_map(|pixel| [pixel.r(), pixel.g(), pixel.b()])
+        .collect();
+    let [width, height] = image.resolution().map(|side| side as u32);
+    image::RgbImage::from_raw(width, height, rgb)
+        .ok_or("the picture is incomplete")?
+        .save_with_format(path, image::ImageFormat::Png)
+        .map_err(|error| error.to_string())
+}
 
 /// The songs in `folder` and its subfolders by the `spotify:local:` URIs
 /// they play for, found exactly as the player finds them, so the songs a
@@ -861,6 +1082,28 @@ pub enum Command {
     ClearAudioCache,
     /// Delete every saved lyrics answer, so each song asks its sources again.
     ClearLyricsCache,
+    /// Translate a song's lines. `key` is one just typed, to keep; without
+    /// it the saved one is used.
+    TranslateLyrics {
+        ask: u64,
+        lines: Vec<String>,
+        translator: crate::settings::LyricsTranslator,
+        to: String,
+        /// One just typed. Empty asks for the saved one again, over one typed
+        /// before that the service has not accepted.
+        key: Option<String>,
+    },
+    /// The translation last asked for is no longer wanted.
+    StopTranslating,
+    /// Delete what is saved of these lines' translations.
+    ForgetTranslations(Vec<String>),
+    /// Get a cover for the share card.
+    ShareCover(String),
+    SaveShareCard {
+        image: Arc<egui::ColorImage>,
+        selected:
+            std::pin::Pin<Box<dyn std::future::Future<Output = Option<rfd::FileHandle>> + Send>>,
+    },
     /// The disk worker finished clearing cached audio.
     AudioCacheClearFinished(Result<crate::storage::AudioCleared, crate::storage::ClearAudioError>),
     /// Rebuild the HTTP client. Restart local playback only when its HTTP
@@ -1119,6 +1362,19 @@ pub enum Event {
     AudioCacheCleared(Result<crate::storage::AudioCleared, crate::storage::ClearAudioError>),
     /// Saved lyrics were deleted: how many answers, or why not.
     LyricsCacheCleared(Result<usize, String>),
+    LyricsTranslated {
+        ask: u64,
+        result: Result<crate::lyrics::translate::Translations, crate::lyrics::translate::Failure>,
+        /// The key just typed works, but could not be saved.
+        unsaved: bool,
+    },
+    ShareCover {
+        url: String,
+        picture: Arc<egui::ColorImage>,
+        /// The strongest first; none for a cover without any.
+        colours: Vec<[u8; 3]>,
+    },
+    ShareCardSaved(Result<(), String>),
     /// The folder picked in the local files dialog; `None` when cancelled.
     LocalFilesFolderChosen(Option<std::path::PathBuf>),
     /// The songs in `folder`, by the `spotify:local:` URIs they play for.
@@ -1580,11 +1836,16 @@ impl Backend {
     /// Whether a command still runs while Spotify requests are off: artwork,
     /// local work like opening a folder, updates and shutdown.
     fn runs_offline(command: &Command) -> bool {
+        // The share card's cover only where nothing is fetched for it.
+        if let Command::ShareCover(url) = command {
+            return crate::images::is_private_art(url);
+        }
         matches!(
             command,
             Command::Accent { .. }
                 | Command::ClearAudioCache
                 | Command::ClearLyricsCache
+                | Command::ForgetTranslations(_)
                 | Command::OpenFolder(_)
                 | Command::Shutdown
                 | Command::CheckForUpdates { .. }
@@ -1606,6 +1867,21 @@ impl Backend {
         self.send(Command::ChoosePlaylistCover {
             id,
             request,
+            selected: Box::pin(selected),
+        });
+    }
+
+    /// Asks where to keep a share card, on the UI thread like the cover's.
+    pub fn save_share_card(&self, name: &str, image: Arc<egui::ColorImage>) {
+        if self.offline {
+            return;
+        }
+        let selected = rfd::AsyncFileDialog::new()
+            .set_file_name(name)
+            .add_filter("PNG image", &["png"])
+            .save_file();
+        self.send(Command::SaveShareCard {
+            image,
             selected: Box::pin(selected),
         });
     }
@@ -2164,6 +2440,9 @@ struct Worker {
     /// The Soloist key entered this session, kept for later starts in case
     /// the credential store could not save it (#1473). Signing out drops it.
     soloist_session_key: Option<String>,
+    translation_keys: Arc<tokio::sync::Mutex<TranslationKeys>>,
+    /// The last translation asked for, or 0 once nothing wants it any more.
+    translation_wanted: Arc<AtomicU64>,
     /// What the running Soloist was started with, for the settings Spotify
     /// keeps for its device.
     soloist_prefs: crate::soloist::quality::Prefs,
@@ -2340,6 +2619,8 @@ impl Worker {
             soloist: None,
             soloist_generation: 0,
             soloist_session_key: None,
+            translation_keys: Arc::default(),
+            translation_wanted: Arc::default(),
             soloist_prefs: crate::soloist::quality::Prefs::default(),
             soloist_device: None,
             soloist_settings_task: None,
@@ -2860,6 +3141,53 @@ impl Worker {
                 }
                 Command::ClearAudioCache => self.start_audio_cache_clear(),
                 Command::ClearLyricsCache => self.clear_lyrics_cache(),
+                Command::TranslateLyrics {
+                    ask,
+                    lines,
+                    translator,
+                    to,
+                    key,
+                } => self.translate_lyrics(ask, lines, translator, to, key),
+                Command::StopTranslating => self.translation_wanted.store(0, Ordering::SeqCst),
+                Command::ForgetTranslations(lines) => {
+                    let cache = self.dirs.lyrics_cache_dir();
+                    // Done before the next command, which may ask for them
+                    // again.
+                    let _ = tokio::task::spawn_blocking(move || {
+                        crate::lyrics::translate::forget(&cache, &lines);
+                    })
+                    .await;
+                }
+                Command::ShareCover(url) => {
+                    let events = self.events.clone();
+                    let waker = self.waker.clone();
+                    let art = self.art.clone();
+                    tokio::spawn(async move {
+                        if let Some((picture, colours)) = art.picture(&url).await {
+                            let picture = Arc::new(picture);
+                            let _ = events.send(Event::ShareCover {
+                                url,
+                                picture,
+                                colours,
+                            });
+                            waker.wake();
+                        }
+                    });
+                }
+                Command::SaveShareCard { image, selected } => {
+                    let events = self.events.clone();
+                    let waker = self.waker.clone();
+                    tokio::spawn(async move {
+                        let Some(file) = selected.await else {
+                            return;
+                        };
+                        let path = file.path().to_path_buf();
+                        let saved = tokio::task::spawn_blocking(move || write_png(&path, &image));
+                        let result = saved.await.unwrap_or_else(|error| Err(error.to_string()));
+                        let _ = events.send(Event::ShareCardSaved(result));
+                        waker.wake();
+                    });
+                }
                 Command::AudioCacheClearFinished(result) => {
                     self.audio_cache_clearing = false;
                     self.emit(Event::AudioCacheCleared(result));
@@ -3554,7 +3882,10 @@ impl Worker {
         lease: CredentialLease,
         result: Result<crate::credentials::Loaded, crate::credentials::Error>,
     ) {
-        if matches!(slot, CredentialSlot::Proxy | CredentialSlot::Soloist) {
+        if matches!(
+            slot,
+            CredentialSlot::Proxy | CredentialSlot::Soloist | CredentialSlot::Translation
+        ) {
             return;
         }
         if !lease.current() {
@@ -3611,7 +3942,9 @@ impl Worker {
                     }
                 }
             }
-            None | Some(StoredGrant::Proxy(_) | StoredGrant::Soloist(_)) => {}
+            None
+            | Some(StoredGrant::Proxy(_) | StoredGrant::Soloist(_) | StoredGrant::Translation(_)) =>
+                {}
         }
         if slot == CredentialSlot::Playback {
             self.start_prerelease();
@@ -4067,9 +4400,11 @@ impl Worker {
         self.pending_authorization = None;
         self.api.clear_all();
         self.soloist_session_key = None;
+        self.translation_wanted.store(0, Ordering::SeqCst);
+        self.translation_keys = Arc::default();
         for slot in CredentialSlot::SPOTIFY
             .into_iter()
-            .chain([CredentialSlot::Soloist])
+            .chain([CredentialSlot::Soloist, CredentialSlot::Translation])
         {
             self.delete_stored_grant(slot);
         }
@@ -5421,6 +5756,102 @@ impl Worker {
             self.emit(Event::AlbumType { uri, result });
         }
         self.start_album_type_lookup();
+    }
+
+    /// Translates off this loop, one song at a time per key. The keys are
+    /// read from the credential store once, and a typed one works for this
+    /// run even if the store will not keep it.
+    fn translate_lyrics(
+        &self,
+        ask: u64,
+        lines: Vec<String>,
+        translator: crate::settings::LyricsTranslator,
+        to: String,
+        key: Option<String>,
+    ) {
+        use crate::lyrics::translate;
+        let events = self.events.clone();
+        let waker = self.waker.clone();
+        let http = self.http.client();
+        let cache = self.dirs.lyrics_cache_dir();
+        let lease = self.credentials.lease(CredentialSlot::Translation);
+        let keys = Arc::clone(&self.translation_keys);
+        let mark = translate::CacheMark::of(&lines);
+        let wanted = Arc::clone(&self.translation_wanted);
+        wanted.store(ask, Ordering::SeqCst);
+        tokio::spawn(async move {
+            // Held while a typed key is tried, so that the next song waits to
+            // hear which key to use.
+            let mut keys = keys.lock().await;
+            // A store that cannot be read, such as a locked keychain, is
+            // asked again next time, and never written over.
+            if keys.stored.is_none() {
+                keys.stored = match lease.load().await.map(|loaded| loaded.grant) {
+                    Ok(Some(StoredGrant::Translation(stored))) => Some(stored),
+                    Ok(_) | Err(crate::credentials::Error::Invalid) => {
+                        Some(translate::Keys::default())
+                    }
+                    Err(error) => {
+                        log::warn!("the translation keys could not be read: {error:?}");
+                        None
+                    }
+                };
+            }
+            // Turned off, or on to another song, while it waited: the words
+            // are not sent.
+            if wanted.load(Ordering::SeqCst) != ask {
+                keys.put_aside(translator, key);
+                return;
+            }
+            if key.as_ref().is_some_and(String::is_empty) {
+                keys.use_saved(translator);
+            }
+            let key = key.filter(|key| !key.is_empty());
+            let typed = key.is_some();
+            let key = key.or_else(|| keys.get(translator));
+            let to = translate::target(&to);
+            let mut unsaved = false;
+            let result = match (&http, key) {
+                (Ok(http), Some(key)) => {
+                    // A key not accepted yet is tried on the service, not on
+                    // what is saved of the song.
+                    let trying = typed || keys.untried(translator, &key);
+                    let result = translate::translate(
+                        http, &cache, translator, &key, &lines, to, trying, mark,
+                    )
+                    .await;
+                    // A song without words asks the service nothing, which says
+                    // nothing of the key.
+                    let unasked = Err(translate::Failure::Unavailable);
+                    let outcome = if lines.is_empty() { &unasked } else { &result };
+                    keys.tried(translator, &key, outcome);
+                    if let Some(owed) = keys.owed() {
+                        match lease.save(StoredGrant::Translation(owed.clone())).await {
+                            Ok(_) => keys.stored = Some(owed),
+                            Err(error) => {
+                                log::warn!("the translation key could not be saved: {error:?}");
+                            }
+                        }
+                    }
+                    // Said once, when the key is first accepted.
+                    unsaved = trying
+                        && keys.accepted.get(translator) == key
+                        && keys
+                            .stored
+                            .as_ref()
+                            .is_none_or(|stored| stored.get(translator) != key);
+                    result
+                }
+                (Ok(_), None) if keys.stored.is_some() => Err(translate::Failure::NoKey),
+                _ => Err(translate::Failure::Unavailable),
+            };
+            let _ = events.send(Event::LyricsTranslated {
+                ask,
+                result,
+                unsaved,
+            });
+            waker.wake();
+        });
     }
 
     /// Deletes the saved lyrics on the disk worker.

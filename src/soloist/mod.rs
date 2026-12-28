@@ -155,8 +155,9 @@ impl Status {
 pub enum Update {
     Status(Status),
     Audio(bool),
-    /// Who on the local network can see this computer's Soloist.
-    Network(hidden::Network),
+    /// Who on the local network can see this computer's Soloist, and the
+    /// [`hidden::changes`] that was seen after.
+    Network(hidden::Network, u64),
     /// Whether the Soloist now running announces itself. An allowed rule
     /// takes hold only when it next starts.
     Announced(bool),
@@ -414,7 +415,8 @@ async fn run(args: Config, client: Client, mut stopped: watch::Receiver<bool>) -
         }
         // Before every start: an administrator may have taken the rule out,
         // and on Linux looking is also what puts it back in the firewall.
-        notify(Update::Network(hidden::check(&root).await));
+        let (network, change) = hidden::look(&root).await;
+        notify(Update::Network(network, change));
         hide &= hidden::ready();
         let previous = install::saved(&root, "current.json").await;
         let outcome = process(
@@ -786,9 +788,20 @@ async fn process(player: Player<'_>, mut stopped: watch::Receiver<bool>) -> Resu
         let mut last_reconnect = None;
         let mut signed_out_at = Instant::now();
         let mut idle_since: Option<Instant> = None;
+        // A reload of the whole firewall takes the rule with it on Linux,
+        // where looking is also what puts it back.
+        let mut guard = tokio::time::interval(Duration::from_secs(5 * 60));
+        guard.reset();
         loop {
             let mut reconnected = false;
             tokio::select! {
+                _ = guard.tick(), if hidden && cfg!(target_os = "linux") => {
+                    let (root, notify) = (root.to_owned(), notify.clone());
+                    tokio::spawn(async move {
+                        let (network, change) = hidden::look(&root).await;
+                        notify(Update::Network(network, change));
+                    });
+                }
                 _ = stopped.changed() => return Ok(Outcome::Stopped),
                 _ = tokio::time::sleep_until((signed_out_at + SESSION_WAIT).into()), if hidden && !logged_in => {
                     return Ok(Outcome::Show);
@@ -939,8 +952,11 @@ async fn process(player: Player<'_>, mut stopped: watch::Receiver<bool>) -> Resu
             // `ready` changes while this Soloist runs when an administrator
             // allows the rule or takes it out.
             let settled = idle_since.is_some_and(|at| at.elapsed() >= HIDE_AFTER);
-            if settled && hidden::ready() != hidden {
-                return Ok(if hidden { Outcome::Show } else { Outcome::Hide });
+            if settled && hidden && hidden::gone() {
+                return Ok(Outcome::Show);
+            }
+            if settled && !hidden && hidden::ready() {
+                return Ok(Outcome::Hide);
             }
         }
     };

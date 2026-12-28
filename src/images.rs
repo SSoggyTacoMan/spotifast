@@ -513,6 +513,21 @@ impl ArtLoader {
             .then_some(path)
     }
 
+    /// The picture at `url` and its colours, the strongest first. Fetched if
+    /// it is not here yet and decoded off the UI thread, within the same
+    /// limits as the covers on screen.
+    pub async fn picture(&self, url: &str) -> Option<(egui::ColorImage, Vec<[u8; 3]>)> {
+        let bytes = self.fetch(url).await.ok()?;
+        tokio::task::spawn_blocking(move || {
+            let picture = decode(&bytes).ok()?.to_rgb8();
+            let size = [picture.width() as usize, picture.height() as usize];
+            let colours = art_palette(&bytes).unwrap_or_default();
+            Some((egui::ColorImage::from_rgb(size, picture.as_raw()), colours))
+        })
+        .await
+        .ok()?
+    }
+
     /// Starts the download for `url` while nothing is drawing it, so the
     /// media controls have a file to hand the platform, and answers whether
     /// this call is what started it.
