@@ -102,7 +102,15 @@ impl TranslationKeys {
                 self.typed.set(translator, key.to_owned());
                 self.accepted.set(translator, key.to_owned());
             }
-            Err(_) => self.typed.set(translator, key.to_owned()),
+            // The saved one needs no trying.
+            Err(_) => {
+                let saved = self
+                    .stored
+                    .as_ref()
+                    .is_some_and(|stored| stored.get(translator) == key);
+                let typed = if saved { "" } else { key };
+                self.typed.set(translator, typed.to_owned());
+            }
         }
     }
 
@@ -194,6 +202,10 @@ mod translation_key_tests {
         keys.tried(DeepL, "slip", &Err(Failure::KeyRefused));
         assert_eq!(keys.get(DeepL).as_deref(), Some("works"));
         assert!(keys.owed().is_none());
+        // An outage makes no newcomer of the saved key: what is saved of a
+        // song is still shown.
+        keys.tried(DeepL, "works", &Err(Failure::Unavailable));
+        assert!(!keys.untried(DeepL, "works"));
     }
 }
 
@@ -5731,7 +5743,11 @@ impl Worker {
                         http, &cache, translator, &key, &lines, to, trying, mark,
                     )
                     .await;
-                    keys.tried(translator, &key, &result);
+                    // A song without words asks the service nothing, which says
+                    // nothing of the key.
+                    let unasked = Err(translate::Failure::Unavailable);
+                    let outcome = if lines.is_empty() { &unasked } else { &result };
+                    keys.tried(translator, &key, outcome);
                     if let Some(owed) = keys.owed() {
                         match lease.save(StoredGrant::Translation(owed.clone())).await {
                             Ok(_) => keys.stored = Some(owed),

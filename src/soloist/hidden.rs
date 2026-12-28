@@ -60,10 +60,21 @@ pub fn ready() -> bool {
     READY.load(Ordering::Relaxed)
 }
 
+/// How many times the rule was changed since the app started.
+pub fn changes() -> u64 {
+    CHANGES.load(Ordering::SeqCst)
+}
+
 /// Looks at what this computer can do now. `root` holds Soloist's builds.
 pub async fn check(root: &Path) -> Network {
+    look(root).await.0
+}
+
+/// As [`check`], with the [`changes`] it was true after: what comes of a
+/// later change is told apart from it.
+pub async fn look(root: &Path) -> (Network, u64) {
     loop {
-        let before = CHANGES.load(Ordering::SeqCst);
+        let before = changes();
         let network = if platform::ready(root).await {
             Network::Hidden
         } else if platform::installed(root).await {
@@ -73,9 +84,9 @@ pub async fn check(root: &Path) -> Network {
         } else {
             Network::Announced
         };
-        if CHANGES.load(Ordering::SeqCst) == before {
+        if changes() == before {
             READY.store(network == Network::Hidden, Ordering::Relaxed);
-            return network;
+            return (network, before);
         }
     }
 }

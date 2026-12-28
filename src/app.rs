@@ -4892,7 +4892,13 @@ impl App {
                 }
             }
             Update::Audio(available) => self.soloist_audio = available && self.settings.soloist_enabled && matches!(self.soloist_status, Status::Ready { .. }),
-            Update::Network(network) => self.soloist_network = network,
+            // Not one from before the rule was changed: what came of that
+            // says how things stand.
+            Update::Network(network, change) => {
+                if change == crate::soloist::hidden::changes() {
+                    self.soloist_network = network;
+                }
+            }
             Update::Announced(announced) => self.soloist_announced = announced,
             Update::OutputVolume => self.session_dirty = true,
             Update::Changed { queue } => {
