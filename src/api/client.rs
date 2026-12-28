@@ -2333,8 +2333,8 @@ mod tests {
             async move { client.send(Method::GET, "/ping", &[], None).await }
         });
         tokio::time::sleep(Duration::from_millis(50)).await;
-        client.extend_cooldown(Duration::from_millis(400)).await;
         let cooldown_started = Instant::now();
+        client.extend_cooldown(Duration::from_millis(400)).await;
         drop(permits);
         let (mut socket, _) = tokio::time::timeout(Duration::from_secs(5), listener.accept())
             .await
