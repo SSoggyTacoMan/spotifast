@@ -188,8 +188,10 @@ shuffle or repeat prompts a check soon after (pushes that arrive close
 together, or while a check is under way, share one; a volume change needs
 none), so the regular check runs only every 60 seconds as a safety net, and
 every 5 minutes while the window cannot be seen, nothing plays and no other
-device holds a song. An open queue, device list or Listening activity panel is
-read again only while the window can be seen. The
+device holds anything to resume. An open queue, device list or Listening
+activity panel is refreshed on its timer only while the window can be seen. A new
+song still refreshes an open queue, and the device list is still read while
+Soloist waits to appear in it. The
 Home podcast shelf reads its episodes at most once an hour for the same saved
 shows, unless you refresh; a read that failed for any show, or a change to the
 saved shows, reads them again on the next Home refresh. See

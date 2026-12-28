@@ -2824,18 +2824,21 @@ impl App {
     /// Playback on another device, playing or holding a song to resume. The
     /// Web API reports a Sonos without its device id.
     fn remote_elsewhere(&self) -> Option<&RemoteSnapshot> {
-        self.remote_fresh().filter(|remote| {
-            let device = remote.state.device.as_ref();
-            let is_local = device
-                .and_then(|device| device.id.as_deref())
-                .is_some_and(|id| Some(id) == self.local_device_id.as_deref());
-            // A paused DJ voice clip comes with no item, and still holds
-            // the session to resume.
-            !is_local
-                && (remote.state.is_playing
-                    || remote.state.item.is_some()
-                    || web_api_dj(&remote.state).session)
-        })
+        self.remote_fresh()
+            .filter(|remote| self.is_elsewhere(remote))
+    }
+
+    fn is_elsewhere(&self, remote: &RemoteSnapshot) -> bool {
+        let device = remote.state.device.as_ref();
+        let is_local = device
+            .and_then(|device| device.id.as_deref())
+            .is_some_and(|id| Some(id) == self.local_device_id.as_deref());
+        // A paused DJ voice clip comes with no item, and still holds
+        // the session to resume.
+        !is_local
+            && (remote.state.is_playing
+                || remote.state.item.is_some()
+                || web_api_dj(&remote.state).session)
     }
 
     /// Where playback commands go: this computer's player or a remote device.
@@ -20471,12 +20474,13 @@ impl App {
         self.budget == crate::power::Budget::Background && !self.frame_now_playing()
     }
 
-    /// Another device has a song, paused or not. It is shown only as long as
-    /// `REMOTE_FRESH`, so it needs the usual polls to stay.
-    fn remote_holds_a_song(&self) -> bool {
+    /// Another device holds something to resume. It is shown only as long as
+    /// `REMOTE_FRESH`, so it needs the usual polls to stay, also when an
+    /// answer was so slow that it went.
+    fn held_elsewhere(&self) -> bool {
         self.remote
             .as_ref()
-            .is_some_and(|remote| remote.state.item.is_some())
+            .is_some_and(|remote| self.is_elsewhere(remote))
     }
 
     /// The regular gap between playback polls: never shorter than
@@ -20489,7 +20493,7 @@ impl App {
             .is_some_and(|at| at.elapsed() < REMOTE_COMMAND_WINDOW)
         {
             Duration::ZERO
-        } else if self.local_ready && self.unseen() && !self.remote_holds_a_song() {
+        } else if self.local_ready && self.unseen() && !self.held_elsewhere() {
             REMOTE_POLL_UNSEEN_PUSHED
         } else if self.local_ready {
             REMOTE_POLL_PUSHED
@@ -41368,6 +41372,16 @@ mod tests {
                 ..Default::default()
             },
             received_at: Instant::now(),
+        });
+        assert_eq!(app.regular_poll_interval(), REMOTE_POLL_PUSHED);
+        // The DJ paused while speaking has no song, and is there to resume.
+        let remote = app.remote.as_mut().unwrap();
+        remote.state.item = None;
+        assert_eq!(app.regular_poll_interval(), REMOTE_POLL_UNSEEN_PUSHED);
+        let remote = app.remote.as_mut().unwrap();
+        remote.state.context = Some(crate::api::models::Context {
+            uri: crate::dj::DJ_CONTEXT_URI.into(),
+            ..Default::default()
         });
         assert_eq!(app.regular_poll_interval(), REMOTE_POLL_PUSHED);
         app.remote = None;
