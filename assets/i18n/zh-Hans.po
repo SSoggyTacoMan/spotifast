@@ -6,7 +6,7 @@ msgstr ""
 "Project-Id-Version: Spotifast\n"
 "Report-Msgid-Bugs-To: https://github.com/SSoggyTacoMan/spotifast/issues/new?"
 "template=translation.yml\n"
-"POT-Creation-Date: 2026-12-27 10:37+0100\n"
+"POT-Creation-Date: 2026-12-27 12:13+0100\n"
 "PO-Revision-Date: 2026-09-09 13:30+0000\n"
 "Last-Translator: Spotifast contributors\n"
 "Language-Team: Simplified Chinese\n"
@@ -28,14 +28,14 @@ msgstr "暂停 {name}"
 msgid "Play {name}"
 msgstr "播放 {name}"
 
-#: src/ui/sidebar.rs:316 src/app.rs:5301 src/app.rs:31331
+#: src/ui/sidebar.rs:316 src/app.rs:5301 src/app.rs:31333
 #: src/ui/collection.rs:3372 src/ui/collection.rs:3601
 #: src/ui/search_dropdown.rs:406 src/ui/search_dropdown.rs:407
 msgid "Playlist"
 msgstr "歌单"
 
 #: src/ui/sidebar.rs:326 src/ui/sidebar.rs:848 src/ui/friends.rs:324
-#: src/ui/widgets.rs:1507 src/app.rs:5275 src/app.rs:31336
+#: src/ui/widgets.rs:1507 src/app.rs:5275 src/app.rs:31338
 #: src/ui/collection.rs:3594 src/ui/home.rs:93 src/ui/keys.rs:388
 #: src/ui/winamp/playlist.rs:658
 msgid "Liked Songs"
@@ -294,7 +294,7 @@ msgid "Previous"
 msgstr "上一首"
 
 #: src/ui/player_bar.rs:973 src/ui/widgets.rs:3826 src/ui/widgets.rs:3897
-#: src/ui/widgets.rs:3924 src/app.rs:18116 src/ui/collection.rs:1345
+#: src/ui/widgets.rs:3924 src/app.rs:18118 src/ui/collection.rs:1345
 msgid "Loading…"
 msgstr "加载中…"
 
@@ -1667,7 +1667,7 @@ msgstr "移除此推荐"
 msgid "Add to {playlist}"
 msgstr "添加到“{playlist}”"
 
-#: src/ui/widgets.rs:3937 src/app.rs:18398 src/app.rs:18415
+#: src/ui/widgets.rs:3937 src/app.rs:18400 src/app.rs:18417
 msgid "Network connection error. Check your connection."
 msgstr "网络连接错误。请检查连接。"
 
@@ -2009,7 +2009,7 @@ msgid "DJ {date}"
 msgstr "DJ {date}"
 
 #. Translators: Keep {date} unchanged. It is a date in YYYY-MM-DD form.
-#: src/app.rs:9395 src/app.rs:31321
+#: src/app.rs:9395 src/app.rs:31323
 #, rust-format
 msgid "Queue {date}"
 msgstr "播放队列 {date}"
@@ -2276,67 +2276,67 @@ msgstr "正在下载 {name} 预设"
 msgid "The update is installed. Restart your computer to finish it."
 msgstr "更新已安装。请重新启动电脑以完成更新。"
 
-#: src/app.rs:18270
+#: src/app.rs:18272
 msgid "Couldn't start playback"
 msgstr "无法开始播放"
 
-#: src/app.rs:18271
+#: src/app.rs:18273
 msgid "Couldn't pause"
 msgstr "无法暂停"
 
-#: src/app.rs:18272
+#: src/app.rs:18274
 msgid "Couldn't skip"
 msgstr "无法跳过"
 
-#: src/app.rs:18273
+#: src/app.rs:18275
 msgid "Couldn't go back"
 msgstr "无法返回上一首"
 
-#: src/app.rs:18274
+#: src/app.rs:18276
 msgid "Couldn't seek"
 msgstr "无法调整播放进度"
 
-#: src/app.rs:18275
+#: src/app.rs:18277
 msgid "Couldn't change the volume"
 msgstr "无法调整音量"
 
-#: src/app.rs:18276
+#: src/app.rs:18278
 msgid "Couldn't change shuffle"
 msgstr "无法切换随机播放"
 
-#: src/app.rs:18277
+#: src/app.rs:18279
 msgid "Couldn't change repeat"
 msgstr "无法切换循环模式"
 
-#: src/app.rs:18334
+#: src/app.rs:18336
 msgid ""
 "Spotify is rate limiting requests or having an outage; try again in a moment."
 msgstr "Spotify 正在限制请求或发生故障。请稍后重试。"
 
-#: src/app.rs:18338
+#: src/app.rs:18340
 msgid "Choose a device from the devices menu first."
 msgstr "请先在设备菜单中选择一个设备。"
 
-#: src/app.rs:18382 src/ui/mod.rs:690
+#: src/app.rs:18384 src/ui/mod.rs:690
 msgid "Spotify won't let this computer play this song right now."
 msgstr "Spotify 现在不让这台电脑播放这首歌。"
 
-#: src/app.rs:18389
+#: src/app.rs:18391
 msgid ""
 "No audio output device was found. Connect or enable one, then press play "
 "again."
 msgstr "未找到音频输出设备。请连接或启用一个设备，然后再次点击播放。"
 
-#: src/app.rs:18406
+#: src/app.rs:18408
 msgid ""
 "Spotify doesn't make this playlist's songs available to third-party apps."
 msgstr "Spotify 不向第三方应用提供此歌单中的歌曲。"
 
-#: src/app.rs:18619
+#: src/app.rs:18621
 msgid "Spotify sign-in expired. Sign in again, then retry the cover upload."
 msgstr "Spotify 登录已过期。请重新登录，然后重试上传封面。"
 
-#: src/app.rs:18624
+#: src/app.rs:18626
 msgid ""
 "Spotify refused this cover. Check that you own the playlist, then sign in "
 "again to grant image upload permission. If you use your own Client ID, "
@@ -2345,19 +2345,19 @@ msgstr ""
 "Spotify 拒绝了此封面。请确认你是歌单的所有者，然后重新登录以授予上传图片的权"
 "限。如果使用你自己的 Client ID，也请在设置中重新授权。"
 
-#: src/app.rs:18628
+#: src/app.rs:18630
 msgid "Spotify rejected the image size. Choose a smaller image."
 msgstr "Spotify 拒绝了此图片尺寸，请选择更小的图片。"
 
 #. Translators: {error} is an error message.
-#: src/app.rs:18631
+#: src/app.rs:18633
 #, rust-format
 msgid "Couldn't upload the cover: {error}. Try again."
 msgstr "无法上传封面：{error}。请重试。"
 
 #. Translators: Keep {track} unchanged. It is the name of the song,
 #. playlist, album, or artist the radio is based on, not translated.
-#: src/app.rs:31341 src/app/radio.rs:38
+#: src/app.rs:31343 src/app/radio.rs:38
 #, rust-format
 msgid "{track} Radio"
 msgstr "{track} 电台"

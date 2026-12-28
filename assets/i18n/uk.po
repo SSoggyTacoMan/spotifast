@@ -6,7 +6,7 @@ msgstr ""
 "Project-Id-Version: Spotifast\n"
 "Report-Msgid-Bugs-To: https://github.com/SSoggyTacoMan/spotifast/issues/new?"
 "template=translation.yml\n"
-"POT-Creation-Date: 2026-12-27 10:37+0100\n"
+"POT-Creation-Date: 2026-12-27 12:13+0100\n"
 "PO-Revision-Date: 2026-10-06 18:00+0300\n"
 "Last-Translator: Spotifast contributors\n"
 "Language-Team: Ukrainian\n"
@@ -29,14 +29,14 @@ msgstr "Призупинити {name}"
 msgid "Play {name}"
 msgstr "Відтворити {name}"
 
-#: src/ui/sidebar.rs:316 src/app.rs:5301 src/app.rs:31331
+#: src/ui/sidebar.rs:316 src/app.rs:5301 src/app.rs:31333
 #: src/ui/collection.rs:3372 src/ui/collection.rs:3601
 #: src/ui/search_dropdown.rs:406 src/ui/search_dropdown.rs:407
 msgid "Playlist"
 msgstr "Плейліст"
 
 #: src/ui/sidebar.rs:326 src/ui/sidebar.rs:848 src/ui/friends.rs:324
-#: src/ui/widgets.rs:1507 src/app.rs:5275 src/app.rs:31336
+#: src/ui/widgets.rs:1507 src/app.rs:5275 src/app.rs:31338
 #: src/ui/collection.rs:3594 src/ui/home.rs:93 src/ui/keys.rs:388
 #: src/ui/winamp/playlist.rs:658
 msgid "Liked Songs"
@@ -303,7 +303,7 @@ msgid "Previous"
 msgstr "Попередній"
 
 #: src/ui/player_bar.rs:973 src/ui/widgets.rs:3826 src/ui/widgets.rs:3897
-#: src/ui/widgets.rs:3924 src/app.rs:18116 src/ui/collection.rs:1345
+#: src/ui/widgets.rs:3924 src/app.rs:18118 src/ui/collection.rs:1345
 msgid "Loading…"
 msgstr "Завантаження…"
 
@@ -1725,7 +1725,7 @@ msgstr "Прибрати цю рекомендацію"
 msgid "Add to {playlist}"
 msgstr "Додати до «{playlist}»"
 
-#: src/ui/widgets.rs:3937 src/app.rs:18398 src/app.rs:18415
+#: src/ui/widgets.rs:3937 src/app.rs:18400 src/app.rs:18417
 msgid "Network connection error. Check your connection."
 msgstr "Помилка мережевого підключення. Перевірте з’єднання."
 
@@ -2086,7 +2086,7 @@ msgid "DJ {date}"
 msgstr "DJ {date}"
 
 #. Translators: Keep {date} unchanged. It is a date in YYYY-MM-DD form.
-#: src/app.rs:9395 src/app.rs:31321
+#: src/app.rs:9395 src/app.rs:31323
 #, rust-format
 msgid "Queue {date}"
 msgstr "Черга {date}"
@@ -2364,54 +2364,54 @@ msgstr "Завантаження пресетів {name}"
 msgid "The update is installed. Restart your computer to finish it."
 msgstr "Оновлення встановлено. Перезавантажте комп’ютер, щоб завершити його."
 
-#: src/app.rs:18270
+#: src/app.rs:18272
 msgid "Couldn't start playback"
 msgstr "Не вдалося почати відтворення"
 
-#: src/app.rs:18271
+#: src/app.rs:18273
 msgid "Couldn't pause"
 msgstr "Не вдалося поставити на паузу"
 
-#: src/app.rs:18272
+#: src/app.rs:18274
 msgid "Couldn't skip"
 msgstr "Не вдалося пропустити"
 
-#: src/app.rs:18273
+#: src/app.rs:18275
 msgid "Couldn't go back"
 msgstr "Не вдалося повернутися назад"
 
-#: src/app.rs:18274
+#: src/app.rs:18276
 msgid "Couldn't seek"
 msgstr "Не вдалося перемотати"
 
-#: src/app.rs:18275
+#: src/app.rs:18277
 msgid "Couldn't change the volume"
 msgstr "Не вдалося змінити гучність"
 
-#: src/app.rs:18276
+#: src/app.rs:18278
 msgid "Couldn't change shuffle"
 msgstr "Не вдалося змінити режим перемішування"
 
-#: src/app.rs:18277
+#: src/app.rs:18279
 msgid "Couldn't change repeat"
 msgstr "Не вдалося змінити режим повтору"
 
-#: src/app.rs:18334
+#: src/app.rs:18336
 msgid ""
 "Spotify is rate limiting requests or having an outage; try again in a moment."
 msgstr ""
 "Spotify обмежує кількість запитів або стався збій. Спробуйте ще раз трохи "
 "згодом."
 
-#: src/app.rs:18338
+#: src/app.rs:18340
 msgid "Choose a device from the devices menu first."
 msgstr "Спершу виберіть пристрій у меню пристроїв."
 
-#: src/app.rs:18382 src/ui/mod.rs:690
+#: src/app.rs:18384 src/ui/mod.rs:690
 msgid "Spotify won't let this computer play this song right now."
 msgstr "Spotify зараз не дає цьому комп’ютеру відтворити цю пісню."
 
-#: src/app.rs:18389
+#: src/app.rs:18391
 msgid ""
 "No audio output device was found. Connect or enable one, then press play "
 "again."
@@ -2419,18 +2419,18 @@ msgstr ""
 "Пристрій виведення звуку не знайдено. Під’єднайте або увімкніть його, а "
 "потім знову натисніть «Відтворити»."
 
-#: src/app.rs:18406
+#: src/app.rs:18408
 msgid ""
 "Spotify doesn't make this playlist's songs available to third-party apps."
 msgstr "Spotify не надає пісні цього плейліста стороннім застосункам."
 
-#: src/app.rs:18619
+#: src/app.rs:18621
 msgid "Spotify sign-in expired. Sign in again, then retry the cover upload."
 msgstr ""
 "Сеанс Spotify завершився. Увійдіть знову, а потім повторіть завантаження "
 "обкладинки."
 
-#: src/app.rs:18624
+#: src/app.rs:18626
 msgid ""
 "Spotify refused this cover. Check that you own the playlist, then sign in "
 "again to grant image upload permission. If you use your own Client ID, "
@@ -2441,19 +2441,19 @@ msgstr ""
 "використовуєте власний Client ID, також авторизуйте його знову в "
 "налаштуваннях."
 
-#: src/app.rs:18628
+#: src/app.rs:18630
 msgid "Spotify rejected the image size. Choose a smaller image."
 msgstr "Spotify відхилив зображення через розмір. Виберіть менше зображення."
 
 #. Translators: {error} is an error message.
-#: src/app.rs:18631
+#: src/app.rs:18633
 #, rust-format
 msgid "Couldn't upload the cover: {error}. Try again."
 msgstr "Не вдалося завантажити обкладинку: {error}. Спробуйте ще раз."
 
 #. Translators: Keep {track} unchanged. It is the name of the song,
 #. playlist, album, or artist the radio is based on, not translated.
-#: src/app.rs:31341 src/app/radio.rs:38
+#: src/app.rs:31343 src/app/radio.rs:38
 #, rust-format
 msgid "{track} Radio"
 msgstr "Радіо: {track}"

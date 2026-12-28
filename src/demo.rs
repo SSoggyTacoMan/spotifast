@@ -9383,7 +9383,7 @@ mod tests {
                 pointer_click(details, egui::PointerButton::Primary),
             );
             search_frame(&ctx, &mut app, vec![]);
-            let output = ctx.run_ui(
+            let mut output = ctx.run_ui(
                 egui::RawInput {
                     screen_rect: Some(egui::Rect::from_min_size(
                         egui::Pos2::ZERO,
@@ -9393,6 +9393,8 @@ mod tests {
                 },
                 |ui| crate::ui::search::show(&mut app, ui),
             );
+            // A cover may arrive on this very frame.
+            output.textures_delta.clear();
             let text = menu_text(&output);
             let tree = output.platform_output.accesskit_update.unwrap();
             // A menu item spans its menu, so its width is the menu's.
@@ -11714,6 +11716,10 @@ mod tests {
     #[test]
     fn expand_lyrics_takes_over_the_now_playing_panel() {
         let (ctx, mut app, _) = lyrics_panel_app("lyrics-card-expand");
+        // Held, or a slow run of the tests sings past the line looked for.
+        if let Some(remote) = &mut app.remote {
+            remote.state.is_playing = false;
+        }
         let size = egui::vec2(1280.0, 900.0);
         let sung = "But the night is wide and the road is long";
         let settle = |app: &mut App| {

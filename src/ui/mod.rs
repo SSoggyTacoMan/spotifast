@@ -1075,7 +1075,12 @@ pub(crate) fn toasts(app: &mut App, ctx: &egui::Context, bottom_offset: f32) {
             };
             let mut drawn = Vec::with_capacity(app.toasts.len());
             for toast in &app.toasts {
-                let (alpha, arrived) = toast_motion(toast.created.elapsed().as_secs_f32());
+                let age = toast.created.elapsed();
+                let (alpha, arrived) = toast_motion(age.as_secs_f32());
+                // By the age it is drawn at: after a slow frame it is older,
+                // and would be left standing half come in.
+                let wait = toast_redraw(age, crate::app::TOAST_FRAME);
+                ui.ctx().request_repaint_after(wait);
                 let start = end(ui.ctx());
                 let top = ui.cursor().top();
                 ui.set_opacity(alpha);
@@ -1176,6 +1181,43 @@ mod toast_tests {
         assert!(alpha > 0.0 && alpha < 1.0);
         assert_eq!(arrived, 1.0, "it fades where it stands");
         assert_eq!(toast_motion(3.2).0, 0.0);
+    }
+
+    /// However slow the frame, a toast drawn half come in asks for the next
+    /// one at once: nothing after the drawing has to know.
+    #[test]
+    fn a_toast_drawn_on_its_way_in_asks_for_the_next_frame() {
+        let root = std::env::temp_dir().join(format!("spotifast-toast-{}", std::process::id()));
+        let mut app = App::new(
+            &crate::backend::Waker::default(),
+            crate::paths::AppDirs {
+                config: root.join("config"),
+                state: root.join("state"),
+                cache: root.join("cache"),
+            },
+            crate::settings::Settings::default(),
+            crate::app::AppOptions {
+                media_controls: false,
+                restore_sign_in: false,
+                tray: false,
+                autostart: false,
+            },
+        );
+        let ctx = egui::Context::default();
+        theme::install(&ctx);
+        let wait = |app: &mut App| {
+            let mut output = ctx.run_ui(egui::RawInput::default(), |_| toasts(app, &ctx, 20.0));
+            output.textures_delta.clear();
+            output.viewport_output[&egui::ViewportId::ROOT].repaint_delay
+        };
+        app.toast("Saved");
+        for _ in 0..3 {
+            wait(&mut app);
+        }
+        app.toasts[0].created = std::time::Instant::now();
+        assert!(wait(&mut app) <= crate::app::TOAST_FRAME);
+        app.backend.shutdown();
+        let _ = std::fs::remove_dir_all(root);
     }
 
     /// A toast is drawn every frame while it comes and goes, so it leaves on

@@ -86,7 +86,7 @@ const TOAST_DEDUPE: Duration = Duration::from_secs(3);
 /// not the device list read a minute earlier.
 const DEVICE_FAILURE_FRESH: Duration = Duration::from_secs(30);
 /// Match other interface animations: one frame at 60 Hz.
-const TOAST_FRAME: Duration = Duration::from_millis(16);
+pub(crate) const TOAST_FRAME: Duration = Duration::from_millis(16);
 const OPTIMISTIC_HOLD: Duration = Duration::from_millis(2500);
 /// How long a cover whose colour could not be read waits to be asked again,
 /// doubling after each failure, and how many times it is read in all.
@@ -17746,7 +17746,9 @@ impl App {
             .map(|toast| crate::ui::toast_redraw(toast.created.elapsed(), TOAST_FRAME))
             .min()
         {
-            // The mini player scrolls a long notice for as long as it is up.
+            // For one made after this frame was drawn; the drawn ones asked for
+            // their next frame themselves. The mini player scrolls a long
+            // notice for as long as it is up.
             let wait = if self.settings.winamp_window {
                 TOAST_FRAME
             } else {
