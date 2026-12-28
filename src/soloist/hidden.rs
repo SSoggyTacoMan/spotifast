@@ -51,6 +51,8 @@ pub enum Refused {
 pub const REVERSIBLE: bool = cfg!(any(windows, target_os = "linux"));
 
 static READY: AtomicBool = AtomicBool::new(false);
+/// Whether the last look found no rule at all.
+static GONE: AtomicBool = AtomicBool::new(false);
 /// Counts changes to the rule, so a look that began before one is not
 /// believed after it.
 static CHANGES: AtomicU64 = AtomicU64::new(0);
@@ -58,6 +60,18 @@ static CHANGES: AtomicU64 = AtomicU64::new(0);
 /// Whether Soloist can start hidden right now, as [`check`] last found.
 pub fn ready() -> bool {
     READY.load(Ordering::Relaxed)
+}
+
+/// Whether a hidden Soloist should be seen again: the rule is gone, not only
+/// failing. One look that failed is no reason to announce it.
+pub fn gone() -> bool {
+    GONE.load(Ordering::Relaxed)
+}
+
+fn note(network: Network) {
+    READY.store(network == Network::Hidden, Ordering::Relaxed);
+    let gone = !matches!(network, Network::Hidden | Network::Ineffective);
+    GONE.store(gone, Ordering::Relaxed);
 }
 
 /// How many times the rule was changed since the app started.
@@ -85,7 +99,7 @@ pub async fn look(root: &Path) -> (Network, u64) {
             Network::Announced
         };
         if changes() == before {
-            READY.store(network == Network::Hidden, Ordering::Relaxed);
+            note(network);
             return (network, before);
         }
     }
@@ -650,6 +664,21 @@ mod tests {
         let arguments: Vec<_> = command.as_std().get_args().collect();
         let own = arguments.iter().position(|part| *part == "--").unwrap();
         assert!(arguments[..own].contains(&"--description".as_ref()));
+    }
+
+    /// A rule that is there but failed a look keeps a hidden Soloist hidden.
+    /// Only one that was taken out shows it again.
+    #[test]
+    fn a_failed_look_does_not_announce_a_hidden_soloist() {
+        for (network, starts_hidden, shows) in [
+            (Network::Hidden, true, false),
+            (Network::Ineffective, false, false),
+            (Network::CanAsk, false, true),
+            (Network::Announced, false, true),
+        ] {
+            note(network);
+            assert_eq!((ready(), gone()), (starts_hidden, shows), "{network:?}");
+        }
     }
 
     /// What the rule is for, tried for real. It changes this computer's

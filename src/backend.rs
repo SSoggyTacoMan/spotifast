@@ -80,6 +80,21 @@ impl TranslationKeys {
         self.typed.get(translator) == key && self.accepted.get(translator) != key
     }
 
+    /// Lets go of a typed key the service has not accepted, where there is a
+    /// saved one to use instead.
+    fn use_saved(&mut self, translator: crate::settings::LyricsTranslator) {
+        let saved = self
+            .stored
+            .as_ref()
+            .is_some_and(|stored| !stored.get(translator).is_empty());
+        if saved && self.accepted.get(translator).is_empty() {
+            self.typed.set(translator, String::new());
+        } else if saved {
+            let accepted = self.accepted.get(translator).to_owned();
+            self.typed.set(translator, accepted);
+        }
+    }
+
     /// Takes in what came of `key` on the service. One that could not be
     /// tried is used until it can be, and a refused one is let go of.
     fn tried(
@@ -202,6 +217,23 @@ mod translation_key_tests {
         keys.tried(DeepL, "slip", &Err(Failure::KeyRefused));
         assert_eq!(keys.get(DeepL).as_deref(), Some("works"));
         assert!(keys.owed().is_none());
+        // Asking for the saved key gets it, whatever was typed before.
+        keys.tried(DeepL, "slip", &Err(Failure::Unavailable));
+        keys.use_saved(DeepL);
+        assert_eq!(keys.get(DeepL).as_deref(), Some("works"));
+        keys.tried(DeepL, "newer", &Ok(Translations::new()));
+        keys.tried(DeepL, "slip", &Err(Failure::Unavailable));
+        keys.use_saved(DeepL);
+        assert_eq!(keys.get(DeepL).as_deref(), Some("newer"), "accepted since");
+        keys = TranslationKeys {
+            stored: Some(Keys::default()),
+            ..TranslationKeys::default()
+        };
+        keys.tried(DeepL, "only", &Err(Failure::Unavailable));
+        keys.use_saved(DeepL);
+        assert_eq!(keys.get(DeepL).as_deref(), Some("only"), "none is saved");
+        keys.stored.as_mut().unwrap().set(DeepL, "works".into());
+        keys.typed.set(DeepL, String::new());
         // An outage makes no newcomer of the saved key: what is saved of a
         // song is still shown.
         keys.tried(DeepL, "works", &Err(Failure::Unavailable));
@@ -1037,6 +1069,8 @@ pub enum Command {
         lines: Vec<String>,
         translator: crate::settings::LyricsTranslator,
         to: String,
+        /// One just typed. Empty asks for the saved one again, over one typed
+        /// before that the service has not accepted.
         key: Option<String>,
     },
     /// Delete what is saved of these lines' translations.
@@ -5733,6 +5767,10 @@ impl Worker {
                     }
                 };
             }
+            if key.as_ref().is_some_and(String::is_empty) {
+                keys.use_saved(translator);
+            }
+            let key = key.filter(|key| !key.is_empty());
             let typed = key.is_some();
             let key = key.or_else(|| keys.get(translator));
             let to = translate::target(&to);

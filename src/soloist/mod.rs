@@ -952,8 +952,11 @@ async fn process(player: Player<'_>, mut stopped: watch::Receiver<bool>) -> Resu
             // `ready` changes while this Soloist runs when an administrator
             // allows the rule or takes it out.
             let settled = idle_since.is_some_and(|at| at.elapsed() >= HIDE_AFTER);
-            if settled && hidden::ready() != hidden {
-                return Ok(if hidden { Outcome::Show } else { Outcome::Hide });
+            if settled && hidden && hidden::gone() {
+                return Ok(Outcome::Show);
+            }
+            if settled && !hidden && hidden::ready() {
+                return Ok(Outcome::Hide);
             }
         }
     };

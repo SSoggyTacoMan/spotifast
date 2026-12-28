@@ -18982,8 +18982,10 @@ impl App {
                 // for the service it was typed for.
                 if !setup.key.is_empty() {
                     self.lyrics_new_key = Some(setup.key);
-                } else if setup.translator != self.settings.lyrics_translator {
-                    self.lyrics_new_key = None;
+                } else if self.lyrics_new_key.is_none()
+                    || setup.translator != self.settings.lyrics_translator
+                {
+                    self.lyrics_new_key = Some(String::new());
                 }
                 self.settings.lyrics_translator = setup.translator;
                 self.settings.lyrics_translate_to =
