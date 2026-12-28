@@ -1303,6 +1303,8 @@ pub enum Event {
     ShareCover {
         url: String,
         picture: Arc<egui::ColorImage>,
+        /// The strongest first; none for a cover without any.
+        colours: Vec<[u8; 3]>,
     },
     ShareCardSaved(Result<(), String>),
     /// The folder picked in the local files dialog; `None` when cancelled.
@@ -3086,8 +3088,13 @@ impl Worker {
                     let waker = self.waker.clone();
                     let art = self.art.clone();
                     tokio::spawn(async move {
-                        if let Some(picture) = art.picture(&url).await.map(Arc::new) {
-                            let _ = events.send(Event::ShareCover { url, picture });
+                        if let Some((picture, colours)) = art.picture(&url).await {
+                            let picture = Arc::new(picture);
+                            let _ = events.send(Event::ShareCover {
+                                url,
+                                picture,
+                                colours,
+                            });
                             waker.wake();
                         }
                     });

@@ -329,6 +329,25 @@ fn batches(lines: &[String]) -> Vec<&[String]> {
     batches
 }
 
+/// The song around each request's lines, which DeepL reads for meaning and
+/// does not count: all of it, or as much as leaves room for the lines in the
+/// 128 KiB a request may be.
+fn context(lines: &[String]) -> String {
+    const MOST: usize = 60_000;
+    let mut context = String::new();
+    let mut bytes = 0;
+    for line in lines {
+        // As it is sent, with what JSON escapes.
+        bytes += serde_json::to_string(line).map_or(line.len(), |sent| sent.len());
+        if bytes > MOST {
+            break;
+        }
+        context.push_str(line);
+        context.push('\n');
+    }
+    context
+}
+
 async fn ask(
     http: &reqwest::Client,
     base: &str,
@@ -338,9 +357,7 @@ async fn ask(
     target: &Language,
 ) -> Result<Translations, Failure> {
     let mut found = Translations::new();
-    // The whole song is each request's context, which DeepL reads for
-    // meaning and does not count.
-    let context = lines.join("\n");
+    let context = context(lines);
     for batch in batches(lines) {
         let request = match translator {
             LyricsTranslator::DeepL => http
@@ -460,6 +477,15 @@ mod tests {
         let long = vec!["x".repeat(BATCH_BYTES - 1); 2];
         assert_eq!(batches(&long).len(), 2);
         assert!(batches(&[]).is_empty());
+        assert_eq!(context(&owned(&["Hola", "Adiós"])), "Hola\nAdiós\n");
+        // However long the song, a request stays under DeepL's 128 KiB.
+        let endless: Vec<String> = (0..750)
+            .map(|n| format!("{n} {}", "\"é".repeat(60)))
+            .collect();
+        for batch in batches(&endless) {
+            let request = json!({ "text": batch, "context": context(&endless) });
+            assert!(request.to_string().len() < 120_000);
+        }
     }
 
     #[test]
