@@ -271,24 +271,33 @@ impl Picture {
     ) {
         let origin = crate::bidi::galley_pos(place, galley);
         for row in &galley.rows {
-            for glyph in &row.glyphs {
-                let uv = glyph.uv_rect;
-                if uv.is_nothing() {
-                    continue;
-                }
-                let at: Pos2 =
-                    origin + (row.pos.to_vec2() + glyph.pos.to_vec2() + uv.offset) * scale;
-                let (left, top) = (at.x.round() as i32, at.y.round() as i32);
-                for y in uv.min[1]..uv.max[1] {
-                    for x in uv.min[0]..uv.max[0] {
-                        let ink = atlas.pixels()[y as usize * atlas.resolution()[0] + x as usize];
-                        let ink = if glyph.is_color {
-                            ink
-                        } else {
-                            color.gamma_multiply_u8(ink.a())
-                        };
-                        let step = (i32::from(x - uv.min[0]), i32::from(y - uv.min[1]));
-                        self.blend(left + step.0, top + step.1, ink);
+            // The mesh, not the glyphs: a letter shaped into several, as with
+            // the marks of many scripts, has only its first among them.
+            let mesh = &row.visuals.mesh.vertices;
+            let ends = row
+                .glyphs
+                .iter()
+                .skip(1)
+                .map(|next| next.first_vertex as usize);
+            let ends = ends.chain([row.visuals.glyph_vertex_range.end]);
+            for (glyph, end) in row.glyphs.iter().zip(ends) {
+                for quad in mesh[glyph.first_vertex as usize..end].as_chunks::<4>().0 {
+                    let uv = Rect::from_points(&[quad[0].uv, quad[3].uv]);
+                    let corner = Rect::from_points(&[quad[0].pos, quad[3].pos]).min;
+                    let at: Pos2 = origin + (row.pos.to_vec2() + corner.to_vec2()) * scale;
+                    let (left, top) = (at.x.round() as i32, at.y.round() as i32);
+                    let (from_x, from_y) = (uv.min.x as usize, uv.min.y as usize);
+                    for y in from_y..uv.max.y as usize {
+                        for x in from_x..uv.max.x as usize {
+                            let ink = atlas.pixels()[y * atlas.resolution()[0] + x];
+                            let ink = if glyph.is_color {
+                                ink
+                            } else {
+                                color.gamma_multiply_u8(ink.a())
+                            };
+                            let step = ((x - from_x) as i32, (y - from_y) as i32);
+                            self.blend(left + step.0, top + step.1, ink);
+                        }
                     }
                 }
             }
@@ -514,6 +523,54 @@ mod tests {
         assert_eq!(card.lines(), ["b", "c", "d", "e", "f", "g"], "six at most");
         card.toggle(3);
         assert_eq!(card.lines(), ["b", "d", "e", "f", "g"]);
+    }
+
+    /// Every shape the interface would draw is on the picture, also the ones
+    /// a letter is made of beyond its first.
+    #[test]
+    fn every_mark_of_a_letter_is_drawn() {
+        let ctx = egui::Context::default();
+        theme::install(&ctx);
+        ctx.run_ui(egui::RawInput::default(), |_| {})
+            .textures_delta
+            .clear();
+        let mut output = ctx.run_ui(egui::RawInput::default(), |ui| {
+            let scale = ui.pixels_per_point();
+            for text in [
+                "Ey\u{301}\u{323} a\u{308}\u{301}",
+                "น้ำ ก็",
+                "हिन्दी र्कि",
+                "بِّسْمِ",
+            ] {
+                let font = theme::bold(40.0);
+                let white = Color32::WHITE;
+                let galley =
+                    crate::bidi::layout(ui.painter(), text, font, white, 900.0, 1, Some('…'));
+                let atlas = ui.fonts(|fonts| fonts.image());
+                let mut picture = Picture(ColorImage::filled([1000, 200], Color32::BLACK));
+                let place = Rect::from_min_size(pos2(20.0, 20.0), vec2(900.0, 0.0));
+                picture.text(&atlas, (&galley, white), place, scale);
+                let origin = crate::bidi::galley_pos(place, &galley);
+                let row = &galley.rows[0];
+                let range = row.visuals.glyph_vertex_range.clone();
+                for quad in row.visuals.mesh.vertices[range].as_chunks::<4>().0 {
+                    let (uv, size) = (quad[0].uv, quad[3].uv - quad[0].uv);
+                    let at = origin + (row.pos.to_vec2() + quad[0].pos.to_vec2()) * scale;
+                    for y in 0..size.y as usize {
+                        for x in 0..size.x as usize {
+                            let ink = (uv.y as usize + y) * atlas.resolution()[0] + uv.x as usize;
+                            if atlas.pixels()[ink + x].a() > 200 {
+                                let (px, py) =
+                                    (at.x.round() as usize + x, at.y.round() as usize + y);
+                                let drawn = picture.0.pixels()[py * 1000 + px];
+                                assert!(drawn.r() > 150, "{text}: {px} {py} {drawn:?}");
+                            }
+                        }
+                    }
+                }
+            }
+        });
+        output.textures_delta.clear();
     }
 
     /// The words are on the picture, the picture never outgrows what the

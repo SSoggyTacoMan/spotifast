@@ -155,8 +155,9 @@ impl Status {
 pub enum Update {
     Status(Status),
     Audio(bool),
-    /// Who on the local network can see this computer's Soloist.
-    Network(hidden::Network),
+    /// Who on the local network can see this computer's Soloist, and the
+    /// [`hidden::changes`] that was seen after.
+    Network(hidden::Network, u64),
     /// Whether the Soloist now running announces itself. An allowed rule
     /// takes hold only when it next starts.
     Announced(bool),
@@ -414,7 +415,8 @@ async fn run(args: Config, client: Client, mut stopped: watch::Receiver<bool>) -
         }
         // Before every start: an administrator may have taken the rule out,
         // and on Linux looking is also what puts it back in the firewall.
-        notify(Update::Network(hidden::check(&root).await));
+        let (network, change) = hidden::look(&root).await;
+        notify(Update::Network(network, change));
         hide &= hidden::ready();
         let previous = install::saved(&root, "current.json").await;
         let outcome = process(
@@ -796,7 +798,8 @@ async fn process(player: Player<'_>, mut stopped: watch::Receiver<bool>) -> Resu
                 _ = guard.tick(), if hidden && cfg!(target_os = "linux") => {
                     let (root, notify) = (root.to_owned(), notify.clone());
                     tokio::spawn(async move {
-                        notify(Update::Network(hidden::check(&root).await));
+                        let (network, change) = hidden::look(&root).await;
+                        notify(Update::Network(network, change));
                     });
                 }
                 _ = stopped.changed() => return Ok(Outcome::Stopped),
