@@ -770,6 +770,9 @@ pub struct App {
     /// back in the Dock as it launches).
     #[cfg(target_os = "macos")]
     dock_icon_shown: Option<bool>,
+    /// macOS: whether the notch card has been told that its setting is off.
+    #[cfg(target_os = "macos")]
+    notch_off: bool,
     pub window_hidden: bool,
     /// The window should close but the process should stay in the tray.
     pub hide_intent: bool,
@@ -1990,6 +1993,8 @@ impl App {
             motion: crate::motion::Motion::default(),
             #[cfg(target_os = "macos")]
             dock_icon_shown: None,
+            #[cfg(target_os = "macos")]
+            notch_off: false,
             window_hidden: false,
             hide_intent: false,
             wants_show: false,
@@ -2424,6 +2429,8 @@ impl App {
         #[cfg(target_os = "macos")]
         {
             self.dock_icon_shown = None;
+            // A window can bring a new notch card, which starts out enabled.
+            self.notch_off = false;
         }
         if let Some(tray) = &mut self.tray {
             tray.attach();
@@ -20103,42 +20110,38 @@ impl App {
     /// in `tick`.
     fn tick_deadline(&self) -> Option<Instant> {
         let now = Instant::now();
-        let mut deadlines: Vec<Instant> = Vec::new();
-        if self.settings_dirty {
-            deadlines.push(self.last_settings_save + SAVE_SETTLE);
-        }
-        if self.session_dirty {
-            deadlines.push(self.last_session_save + SAVE_SETTLE);
-        }
-        if self.frame_now_playing() {
-            deadlines.push(self.last_session_save + SESSION_REFRESH);
-        }
-        if self.eviction_owed {
-            deadlines.push(self.last_eviction + EVICT_EVERY);
-        }
+        let settings = self
+            .settings_dirty
+            .then(|| self.last_settings_save + SAVE_SETTLE);
+        let session = self
+            .session_dirty
+            .then(|| self.last_session_save + SAVE_SETTLE);
+        let resume_point = self
+            .frame_now_playing()
+            .then(|| self.last_session_save + SESSION_REFRESH);
+        let eviction = self.eviction_owed.then(|| self.last_eviction + EVICT_EVERY);
         // A check or a download on its way wakes the app when it answers.
-        if self.settings.check_for_updates
+        let update = (self.settings.check_for_updates
             && !self.offline
             && !self.downloads_wait()
             && !self.update_checking
             && matches!(
                 self.update_download,
                 crate::updates::DownloadState::Idle | crate::updates::DownloadState::Failed(_)
-            )
-        {
-            deadlines.push(
-                self.last_update_check
-                    .map_or(now, |at| at + crate::updates::CHECK_INTERVAL),
-            );
-        }
-        if self.is_connected() && !self.offline {
-            deadlines.extend(self.remote_recheck_at);
-        }
+            ))
+        .then(|| {
+            self.last_update_check
+                .map_or(now, |at| at + crate::updates::CHECK_INTERVAL)
+        });
+        let recheck = self
+            .remote_recheck_at
+            .filter(|_| self.is_connected() && !self.offline);
         // A timer still due after the pass that should have run it could
         // not start (no route to Spotify yet, say): try again shortly
         // rather than spin.
-        deadlines
+        [settings, session, resume_point, eviction, update, recheck]
             .into_iter()
+            .flatten()
             .map(|due| if due <= now { now + OVERDUE_RETRY } else { due })
             .min()
     }
@@ -20227,8 +20230,14 @@ impl App {
         let is_background = _ctx.input(|i| i.viewport().minimized.unwrap_or(false))
             || self.window_hidden
             || !_ctx.input(|i| i.viewport().focused.unwrap_or(true));
-        let enabled = self.settings.mac_notch_widget;
-        let active = crate::notch::is_active();
+        if !self.settings.mac_notch_widget {
+            // Once is enough: it hides the card and drops its song and timers.
+            if !std::mem::replace(&mut self.notch_off, true) {
+                crate::notch::sync_state(false, is_background, None);
+            }
+            return;
+        }
+        self.notch_off = false;
         // The card needs the song owned while the art is fetched, which
         // borrows the app mutably, so the cache's copy is cloned here.
         let now_opt = self.frame_now().cloned().or_else(|| self.now_playing());
@@ -20265,13 +20274,12 @@ impl App {
                 repeat: now.repeat,
             }
         });
-        crate::notch::sync_state(enabled, is_background, track_info.as_ref());
-        // Only schedule a fast repaint while the card is actively expanded or
-        // animating. Hover and state-change callbacks already call notch::wake()
-        // which triggers a repaint via the waker, so idle frames are not needed.
-        // One frame at 60 Hz.
-        if enabled && active {
-            _ctx.request_repaint_after(std::time::Duration::from_millis(16));
+        crate::notch::sync_state(true, is_background, track_info.as_ref());
+        // Only while the card is expanded or animating. Hover and state-change
+        // callbacks already call notch::wake() which triggers a repaint via
+        // the waker, so idle frames are not needed.
+        if let Some(wait) = crate::notch::next_sync() {
+            _ctx.request_repaint_after(wait);
         }
     }
 

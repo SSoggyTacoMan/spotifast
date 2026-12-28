@@ -879,7 +879,7 @@ fn lyrics_card(
             controls[0].union(controls[2]).expand(4.0),
             held,
         ),
-        0.3,
+        crate::motion::seconds(ui.ctx(), 0.3),
     );
     buttons.multiply_opacity(rest);
     let settings = view_control(
@@ -1212,7 +1212,7 @@ fn panel_canvas_stage(
         } else {
             0.0
         },
-        0.35,
+        crate::motion::seconds(ui.ctx(), 0.35),
     );
     // Beside a page the lyrics card needs room under the song.
     let reach = if card { 0.5 } else { 0.72 };
@@ -1282,7 +1282,7 @@ pub fn collapsed_now_playing_strip(app: &mut App, ui: &mut egui::Ui) {
             let lit = ui.ctx().animate_bool_with_time(
                 ui.scope_id().with("unfold-lit"),
                 response.hovered(),
-                0.22,
+                crate::motion::seconds(ui.ctx(), 0.22),
             );
             ui.ctx().data_mut(|data| data.insert_temp(hover_id, lit));
             // Folded, the panel is a plain black sliver: the cover's colours
@@ -1429,7 +1429,7 @@ fn panel_header(app: &mut App, ui: &mut egui::Ui, palette: &theme::Palette, card
     let rest = ui.ctx().animate_value_with_time(
         id.with("rest"),
         page_pill_target(ui.ctx().pointer_hover_pos(), ui.max_rect(), row, held),
-        0.3,
+        crate::motion::seconds(ui.ctx(), 0.3),
     );
     let focused = std::cell::Cell::new(false);
     let button = |ui: &mut egui::Ui, icon: Icon, size: f32, tip: &str| {
@@ -1601,7 +1601,11 @@ fn next_up_peek_height(app: &App, ctx: &egui::Context) -> f32 {
         .is_some_and(|now| next_up_due(now) && next_up_entry(app).is_some());
     // The same eased value the card fades with, so the lyrics' fade follows
     // the card out instead of snapping back when it stops being due.
-    let shown = ctx.animate_value_with_time(next_up_key().with("shown"), f32::from(due), 0.28);
+    let shown = ctx.animate_value_with_time(
+        next_up_key().with("shown"),
+        f32::from(due),
+        crate::motion::seconds(ctx, 0.28),
+    );
     (NEXT_UP_CARD_H + 10.0) * shown
 }
 
@@ -1640,9 +1644,11 @@ fn next_up_peek(app: &mut App, ui: &mut egui::Ui, body: Rect, inset: f32) {
     }
     ui.ctx().data_mut(|d| d.insert_temp(key, held.clone()));
     let Some(entry) = held else { return };
-    let shown =
-        ui.ctx()
-            .animate_value_with_time(key.with("shown"), if due { 1.0 } else { 0.0 }, 0.28);
+    let shown = ui.ctx().animate_value_with_time(
+        key.with("shown"),
+        if due { 1.0 } else { 0.0 },
+        crate::motion::seconds(ui.ctx(), 0.28),
+    );
     if shown <= 0.0 {
         if !due {
             ui.ctx().data_mut(|d| d.insert_temp(key, None::<PeekEntry>));
@@ -2339,7 +2345,7 @@ fn fullscreen_page(app: &mut App, ui: &mut egui::Ui, rect: Rect) {
         } else {
             0.0
         },
-        0.35,
+        crate::motion::seconds(ui.ctx(), 0.35),
     );
     // The loop runs a little past the middle and dissolves over a long,
     // eased stretch, as Spicy's Canvas Stage mask does, so there is no edge
@@ -2755,9 +2761,13 @@ fn idle_chrome(ui: &egui::Ui) -> (f32, bool, f32) {
     let shown = ctx.animate_value_with_time(
         id.with("shown"),
         if awake { 1.0 } else { 0.0 },
-        if awake { 0.18 } else { 0.32 },
+        crate::motion::seconds(ctx, if awake { 0.18 } else { 0.32 }),
     );
-    let level = ctx.animate_value_with_time(id.with("level"), chrome_level(full), 0.2);
+    let level = ctx.animate_value_with_time(
+        id.with("level"),
+        chrome_level(full),
+        crate::motion::seconds(ctx, 0.2),
+    );
     (shown * level, awake, shown)
 }
 
@@ -2791,7 +2801,7 @@ fn view_swap(ui: &egui::Ui, queue: bool) -> (f32, f32) {
     let t = ui.ctx().animate_value_with_time(
         egui::Id::unique("fullscreen-view-swap"),
         if queue { 1.0 } else { 0.0 },
-        0.45,
+        crate::motion::seconds(ui.ctx(), 0.45),
     );
     (
         canvas_cover::smoothstep(0.3, 1.0, t),
@@ -3002,8 +3012,11 @@ fn page_pill_shown(ui: &egui::Ui, body: Rect) -> f32 {
         .data(|data| data.get_temp::<(Rect, bool)>(page_pill_id()))
         .unwrap_or((Rect::NOTHING, false));
     let target = page_pill_target(ui.ctx().pointer_hover_pos(), body, pill, held);
-    ui.ctx()
-        .animate_value_with_time(page_pill_id().with("shown"), target, 0.3)
+    ui.ctx().animate_value_with_time(
+        page_pill_id().with("shown"),
+        target,
+        crate::motion::seconds(ui.ctx(), 0.3),
+    )
 }
 
 fn page_pill_target(pointer: Option<egui::Pos2>, body: Rect, pill: Rect, held: bool) -> f32 {
@@ -3074,7 +3087,7 @@ fn switch_pill(app: &App, ui: &mut egui::Ui, pill: Rect, queue: bool, key: &str)
     let at = ui.ctx().animate_value_with_time(
         egui::Id::unique((key, "knob")),
         if queue { 1.0 } else { 0.0 },
-        0.32,
+        crate::motion::seconds(ui.ctx(), 0.32),
     );
     let eased = back_out(at);
     let knob = slot(0).center().lerp(slot(1).center(), eased);
@@ -3091,15 +3104,17 @@ fn switch_pill(app: &App, ui: &mut egui::Ui, pill: Rect, queue: bool, key: &str)
         let rect = slot(index);
         let lit = (index == 1) == queue;
         let response = ui
-            .interact(rect, ui.scope_id().with((key, index)), Sense::click())
+            .interact(rect, switch_button_id(ui, key, index), Sense::click())
             .on_hover_text(tip.as_ref())
             .on_hover_cursor(egui::CursorIcon::PointingHand);
         response.widget_info(|| {
             egui::WidgetInfo::selected(egui::Role::Button, true, lit, tip.as_ref())
         });
-        let hover = ui
-            .ctx()
-            .animate_bool_with_time(response.id, response.hovered() && !lit, 0.12);
+        let hover = ui.ctx().animate_bool_with_time(
+            response.id,
+            response.hovered() && !lit,
+            crate::motion::seconds(ui.ctx(), 0.12),
+        );
         if hover > 0.0 {
             ui.painter().circle_filled(
                 rect.center(),
@@ -3123,6 +3138,11 @@ fn switch_pill(app: &App, ui: &mut egui::Ui, pill: Rect, queue: bool, key: &str)
     chosen
 }
 
+/// The id of one of [`switch_pill`]'s two buttons.
+fn switch_button_id(ui: &egui::Ui, key: &str, index: usize) -> egui::Id {
+    ui.scope_id().with((key, index))
+}
+
 /// An ease that runs a touch past 1 and settles back, for the switch knob.
 fn back_out(t: f32) -> f32 {
     let t = t.clamp(0.0, 1.0) - 1.0;
@@ -3138,7 +3158,31 @@ fn card_switch(app: &App, ui: &mut egui::Ui, card: Rect, queue: bool) -> Option<
         card.max - size - vec2(CARD_SWITCH_INSET, CARD_SWITCH_INSET),
         size,
     );
-    switch_pill(app, ui, pill, queue, "card-switch")
+    let key = "card-switch";
+    let buttons = [0, 1].map(|index| switch_button_id(ui, key, index));
+    let focused = ui.memory(|memory| buttons.iter().any(|id| memory.has_focus(*id)));
+    let shown = ui.ctx().animate_value_with_time(
+        egui::Id::unique((key, "shown")),
+        card_switch_target(ui.ctx().pointer_hover_pos(), pill, focused),
+        crate::motion::seconds(ui.ctx(), 0.3),
+    );
+    // Only the paint dims: the buttons stay click and focus targets.
+    let opacity = ui.opacity();
+    ui.multiply_opacity(shown);
+    let chosen = switch_pill(app, ui, pill, queue, key);
+    ui.set_opacity(opacity);
+    chosen
+}
+
+/// How strongly the Lyrics view's switch shows, as Spicy's does
+/// (`QueueView.css`): 0.65 at rest, whole under the pointer or while one of
+/// its buttons has focus.
+fn card_switch_target(pointer: Option<egui::Pos2>, pill: Rect, focused: bool) -> f32 {
+    if focused || pointer.is_some_and(|at| pill.contains(at)) {
+        1.0
+    } else {
+        0.65
+    }
 }
 
 /// How far the Lyrics view's switch sits in from the card's corner.
@@ -3240,9 +3284,11 @@ fn up_next_page(app: &mut App, ui: &mut egui::Ui, page: Rect) {
                             Some(index),
                         );
                     });
-                    let lit =
-                        ui.ctx()
-                            .animate_bool_with_time(response.id, response.hovered(), 0.12);
+                    let lit = ui.ctx().animate_bool_with_time(
+                        response.id,
+                        response.hovered(),
+                        crate::motion::seconds(ui.ctx(), 0.12),
+                    );
                     if lit > 0.0 {
                         ui.painter().rect_filled(
                             rect.expand2(vec2(12.0, 2.0)),
@@ -3350,12 +3396,16 @@ fn pill_scale(held: f32) -> f32 {
 fn pill_control(ui: &mut egui::Ui, icon: Icon, tooltip: &str, on: bool) -> egui::Response {
     let (rect, response) = ui.allocate_exact_size(vec2(PILL_BUTTON, PILL_BUTTON), Sense::click());
     response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, tooltip));
-    let lit = ui
-        .ctx()
-        .animate_bool_with_time(response.id, response.hovered(), 0.12);
-    let pressed = ui
-        .ctx()
-        .animate_bool_with_time(response.id.with("on"), on, 0.2);
+    let lit = ui.ctx().animate_bool_with_time(
+        response.id,
+        response.hovered(),
+        crate::motion::seconds(ui.ctx(), 0.12),
+    );
+    let pressed = ui.ctx().animate_bool_with_time(
+        response.id.with("on"),
+        on,
+        crate::motion::seconds(ui.ctx(), 0.2),
+    );
     // Reduced motion keeps the control still, as Spicy's does.
     let down = response.is_pointer_button_down_on() && !crate::motion::reduced(ui.ctx());
     let held = ui
@@ -3591,7 +3641,11 @@ fn bar_slider(
     }
     .clamp(0.0, 1.0);
     let hot = ui.is_enabled() && (held.is_some() || ui.rect_contains_pointer(rect.expand(4.0)));
-    let grow = ui.ctx().animate_bool_with_time(id.with("grow"), hot, 0.15);
+    let grow = ui.ctx().animate_bool_with_time(
+        id.with("grow"),
+        hot,
+        crate::motion::seconds(ui.ctx(), 0.15),
+    );
     let h = thickness * (1.0 + 0.35 * grow);
     let track = Rect::from_center_size(rect.center(), vec2(rect.width(), h));
     let radius = (h / 2.0).round() as u8;
@@ -4049,7 +4103,7 @@ fn cover_controls(app: &mut App, ui: &mut egui::Ui, art: Rect, timeline: bool) {
     let shown = ui.ctx().animate_bool_with_time(
         egui::Id::unique(("cover-controls", art.left() as i32)),
         hovered,
-        0.2,
+        crate::motion::seconds(ui.ctx(), 0.2),
     );
     if shown <= 0.01 {
         return;
@@ -4990,8 +5044,12 @@ fn still_pictures(
 fn eased_colour(ctx: &egui::Context, key: &str, target: Color32) -> Color32 {
     let [r, g, b, a] = target.to_array();
     let channel = |name: &str, value: u8| {
-        ctx.animate_value_with_time(egui::Id::unique((key, name)), f32::from(value), 1.5)
-            .round() as u8
+        ctx.animate_value_with_time(
+            egui::Id::unique((key, name)),
+            f32::from(value),
+            crate::motion::seconds(ctx, 1.5),
+        )
+        .round() as u8
     };
     Color32::from_rgba_premultiplied(
         channel("r", r),
@@ -5968,6 +6026,63 @@ mod tests {
             1.0,
             "focus or menu"
         );
+    }
+
+    /// The Lyrics view's switch rests dimmed, never hidden, and shows whole
+    /// under the pointer or with keyboard focus.
+    #[test]
+    fn the_card_switch_rests_dimmed_and_shows_whole_in_use() {
+        let pill = Rect::from_min_size(pos2(500.0, 700.0), vec2(82.0, 44.0));
+        assert_eq!(card_switch_target(None, pill, false), 0.65);
+        assert_eq!(
+            card_switch_target(Some(pos2(200.0, 300.0)), pill, false),
+            0.65,
+            "the pointer over the words leaves it dim"
+        );
+        assert_eq!(
+            card_switch_target(Some(pill.center()), pill, false),
+            1.0,
+            "hover"
+        );
+        assert_eq!(card_switch_target(None, pill, true), 1.0, "focus");
+    }
+
+    /// Reduce Motion takes the page pill to its target at once; without it
+    /// the pill is still on its way after a frame.
+    #[test]
+    fn the_page_pill_does_not_fade_under_reduced_motion() {
+        for reduced in [true, false] {
+            let ctx = egui::Context::default();
+            crate::motion::apply(&ctx, reduced);
+            let body = Rect::from_min_size(pos2(0.0, 0.0), vec2(600.0, 800.0));
+            let mut shown = 0.0;
+            for (frame, events) in [
+                vec![],
+                vec![egui::Event::PointerMoved(pos2(200.0, 300.0))],
+                vec![],
+            ]
+            .into_iter()
+            .enumerate()
+            {
+                let mut output = ctx.run_ui(
+                    egui::RawInput {
+                        time: Some(frame as f64 / 60.0),
+                        events,
+                        ..Default::default()
+                    },
+                    |ui| shown = page_pill_shown(ui, body),
+                );
+                output.textures_delta.clear();
+                if frame == 0 {
+                    assert_eq!(shown, 0.0);
+                }
+            }
+            if reduced {
+                assert_eq!(shown, 0.7);
+            } else {
+                assert!(shown > 0.0 && shown < 0.7, "{shown}");
+            }
+        }
     }
 
     #[test]

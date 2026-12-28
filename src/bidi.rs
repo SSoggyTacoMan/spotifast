@@ -199,7 +199,8 @@ pub fn galley_pos(rect: Rect, galley: &Galley) -> Pos2 {
 }
 
 /// Paints one line of text centred on `y`, starting at `left`, or ending at
-/// `right` when it reads right to left. Returns the painted rect.
+/// `right` when it reads right to left. A line too wide for the two is cut
+/// with an ellipsis. Returns the painted rect.
 pub fn paint_line(
     painter: &Painter,
     left: f32,
@@ -209,16 +210,17 @@ pub fn paint_line(
     font: FontId,
     color: Color32,
 ) -> Rect {
-    if !fastframe_ui::bidi::has_rtl(text) {
-        return painter.text(pos2(left, y), Align2::LEFT_CENTER, text, font, color);
+    let mut galley = layout_line(painter, text, font.clone(), color);
+    if galley.size().x > right - left {
+        let room = (right - left).max(0.0);
+        galley = layout(painter, text, font, color, room, 1, Some(ELLIPSIS));
     }
-    let galley = layout_line(painter, text, font, color);
     let rect = if is_rtl(text) {
         Align2::RIGHT_CENTER.anchor_size(pos2(right, y), galley.size())
     } else {
         Align2::LEFT_CENTER.anchor_size(pos2(left, y), galley.size())
     };
-    painter.galley(rect.min, galley, color);
+    painter.galley(galley_pos(rect, &galley), galley, color);
     rect
 }
 
@@ -453,6 +455,86 @@ mod tests {
         });
         output.textures_delta.clear();
     }
+
+    /// Paints `text` between `left` and `right` with `paint_line`, centred on
+    /// 50: the rect it returns, and what it drew.
+    fn painted_line(
+        ctx: &egui::Context,
+        text: &str,
+        left: f32,
+        right: f32,
+    ) -> (Rect, egui::epaint::TextShape) {
+        let mut rect = Rect::NOTHING;
+        let mut output = ctx.run_ui(egui::RawInput::default(), |ui| {
+            let font = FontId::proportional(18.0);
+            rect = paint_line(ui.painter(), left, right, 50.0, text, font, Color32::WHITE);
+        });
+        output.textures_delta.clear();
+        let drawn = output
+            .shapes
+            .iter()
+            .find_map(|clipped| match &clipped.shape {
+                egui::Shape::Text(shape) => Some(shape.clone()),
+                _ => None,
+            })
+            .expect("the line is drawn");
+        (rect, drawn)
+    }
+
+    /// A painted line hugs the edge it reads from, whole where it fits and
+    /// ending in an ellipsis inside its room where it does not.
+    #[test]
+    fn a_painted_line_is_cut_only_where_it_does_not_fit() {
+        let ctx = egui::Context::default();
+        crate::theme::install(&ctx);
+        // Fonts set on a context take effect from its next pass.
+        ctx.run_ui(egui::RawInput::default(), |_| {})
+            .textures_delta
+            .clear();
+        let near = |a: f32, b: f32| (a - b).abs() < 1.0;
+        let left = 20.0;
+        for (text, rtl) in [
+            ("Late night focus", false),
+            ("Unbreakable", false),
+            ("Hello غيوم في السماء", false),
+            ("غيوم في السماء", true),
+            ("והתקשרויותיהם", true),
+        ] {
+            let whole = painted_line(&ctx, text, left, 2000.0).0.width();
+            for (share, cut) in [(1.5, false), (1.0, false), (0.6, true)] {
+                let room = whole * share;
+                let right = left + room;
+                let (rect, drawn) = painted_line(&ctx, text, left, right + 0.1);
+                let galley = &drawn.galley;
+                assert_eq!(galley.rows.len(), 1, "{text} at {share}");
+                assert!(rect.width() <= room + 0.5, "{text} at {share}: {rect:?}");
+                assert!(near(rect.center().y, 50.0), "{text} at {share}: {rect:?}");
+                if rtl {
+                    assert!(near(rect.right(), right), "{text} at {share}: {rect:?}");
+                } else {
+                    assert!(near(rect.left(), left), "{text} at {share}: {rect:?}");
+                }
+                // The words are drawn where the returned rect says.
+                let ink = galley.rect.translate(drawn.pos.to_vec2());
+                assert!(near(ink.left(), rect.left()), "{text}: {ink:?} {rect:?}");
+                assert!(near(ink.right(), rect.right()), "{text}: {ink:?} {rect:?}");
+                assert!(near(ink.top(), rect.top()), "{text}: {ink:?} {rect:?}");
+                let marked = galley.rows[0]
+                    .row
+                    .glyphs
+                    .iter()
+                    .any(|glyph| glyph.chr == ELLIPSIS);
+                assert_eq!(marked, cut, "{text} at {share}");
+                if cut && rtl {
+                    assert_mark_drawn_leftmost(galley);
+                }
+            }
+            // No room at all still draws no more than the mark.
+            let (rect, _) = painted_line(&ctx, text, left, left - 10.0);
+            assert!(rect.width() < whole / 2.0, "{text}: {rect:?}");
+        }
+    }
+
     /// The last row's ellipsis is its leftmost glyph: where a right-to-left
     /// reader reaches the cut.
     fn assert_mark_drawn_leftmost(galley: &Galley) {

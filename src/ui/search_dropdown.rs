@@ -27,6 +27,9 @@ const COVER: f32 = 40.0;
 const MIN_WIDTH: f32 = 360.0;
 /// The space between the field and the list.
 const GAP: f32 = 6.0;
+/// How long the list takes to come in, and how far under its place it starts.
+const ARRIVE_S: f32 = 0.12;
+const ARRIVE_RISE: f32 = 4.0;
 /// Placeholder rows under "search for" while the first matches load.
 const SKELETON_ROWS: usize = 4;
 /// The room the + button takes at a row's right edge.
@@ -45,6 +48,8 @@ pub struct DropdownState {
     /// Where the list was drawn last frame, so a press inside it does not
     /// count as a press outside that closes it.
     pub rect: Option<Rect>,
+    /// When the list came up, for its arrival.
+    since: Option<f64>,
     /// Play or Save activated by the preceding primary click, if any.
     last_control: Option<egui::Id>,
     /// The last results that arrived, and the search serial they answered.
@@ -68,6 +73,7 @@ impl DropdownState {
         self.last_control = None;
         self.highlight = None;
         self.rect = None;
+        self.since = None;
     }
 
     /// Return the action that closes the list. Play and Save keep the
@@ -281,7 +287,18 @@ pub fn show(
 ) -> Option<Pick> {
     if rows.is_empty() {
         state.rect = None;
+        state.since = None;
         return None;
+    }
+    let (now, step) = ctx.input(|input| (input.time, input.predicted_dt));
+    let since = *state.since.get_or_insert(now);
+    // Half a frame ahead, so the first frame is not blank.
+    let shown = arrived(
+        (now - since) as f32 + step * 0.5,
+        crate::motion::seconds(ctx, ARRIVE_S),
+    );
+    if shown < 1.0 {
+        ctx.request_repaint();
     }
     let palette = app.palette;
     let screen = ctx.content_rect();
@@ -292,7 +309,9 @@ pub fn show(
     let area = egui::Area::new(state_id())
         .order(egui::Order::Foreground)
         .fixed_pos(pos2(left, field.bottom() + GAP))
+        .fade_in(false)
         .show(ctx, |ui| {
+            ui.multiply_opacity(shown);
             super::widgets::menu_frame(&palette).show(ui, |ui| {
                 ui.set_width(width - 12.0);
                 ui.spacing_mut().item_spacing.y = 0.0;
@@ -313,8 +332,24 @@ pub fn show(
                 }
             });
         });
+    // Only the picture moves; the rows are hit where they will come to rest.
+    let below = ARRIVE_RISE * (1.0 - super::EASE_OUT.ease(shown));
+    ctx.transform_layer_shapes_after_rounding(
+        area.response.layer_id,
+        egui::emath::TSTransform::from_translation(vec2(0.0, below)),
+    );
     state.rect = Some(area.response.rect);
     picked
+}
+
+/// How far the list has come in, 0 to 1, `age` seconds after it came up;
+/// all the way when it takes no time.
+fn arrived(age: f32, seconds: f32) -> f32 {
+    if seconds <= 0.0 {
+        1.0
+    } else {
+        (age / seconds).clamp(0.0, 1.0)
+    }
 }
 
 fn heading(ui: &mut egui::Ui, app: &App, text: &str) {
@@ -689,6 +724,23 @@ mod tests {
             }]),
             ..SearchResults::default()
         }
+    }
+
+    #[test]
+    fn the_list_comes_in_once_and_at_once_under_reduced_motion() {
+        assert_eq!(arrived(0.0, ARRIVE_S), 0.0);
+        let half = arrived(ARRIVE_S / 2.0, ARRIVE_S);
+        assert!((half - 0.5).abs() < 1e-3, "{half}");
+        assert_eq!(arrived(1.0, ARRIVE_S), 1.0);
+        assert_eq!(arrived(0.0, 0.0), 1.0, "no time under Reduce Motion");
+        // Closing forgets the arrival, so the next opening has its own.
+        let mut state = DropdownState {
+            open: true,
+            since: Some(1.0),
+            ..DropdownState::default()
+        };
+        state.close();
+        assert_eq!(state.since, None);
     }
 
     #[test]
