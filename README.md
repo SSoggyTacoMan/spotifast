@@ -13,28 +13,27 @@
 </p>
 
 The lyrics renderer is an unofficial port. Spicy Lyrics community access is disabled.
-Build this fork from source to try it. The download and installation links below
-belong to upstream Spotifast.
+This fork has no release yet: [build it from source](#install) to try it.
 
 <p align="center"><strong>Spotify, native and fast.</strong><br>A lightweight music app for Linux, macOS, and Windows.</p>
 
 <p align="center">
-  <a href="https://spotifast.rocks/download/"><strong>Upstream download</strong></a> ·
-  <a href="https://spotifast.rocks/getting-started/">Getting started</a> ·
-  <a href="https://spotifast.rocks/using-spotifast/">User guide</a> ·
+  <a href="#install"><strong>Install</strong></a> ·
+  <a href="https://spotifast.ssoggy.com/getting-started/">Getting started</a> ·
+  <a href="https://spotifast.ssoggy.com/using-spotifast/">User guide</a> ·
   <a href="CONTRIBUTING.md">Contribute</a>
 </p>
 
 <p align="center">
   <a href="Cargo.toml"><img src="https://img.shields.io/badge/Built_with-Rust-1ed760" alt="Built with Rust"></a>
-  <a href="https://spotifast.rocks/download/"><img src="https://img.shields.io/badge/Linux_%C2%B7_macOS_%C2%B7_Windows-24292f" alt="Linux, macOS, and Windows"></a>
+  <a href="#install"><img src="https://img.shields.io/badge/Linux_%C2%B7_macOS_%C2%B7_Windows-24292f" alt="Linux, macOS, and Windows"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-AGPL--3.0-1ed760" alt="AGPL-3.0 license"></a>
 </p>
 
 Spotifast is a Spotify client written in Rust with
 [egui](https://www.egui.rs) and [fastframe](https://fastframe.dev), the
 framework behind a family of native desktop apps. It plays music through
-[Spotify Soloist](https://spotifast.rocks/soloist/) or the built-in
+[Spotify Soloist](https://spotifast.ssoggy.com/soloist/) or the built-in
 [librespot](https://github.com/librespot-org/librespot) player, and has no browser engine.
 
 The interface includes complete
@@ -55,7 +54,7 @@ https://github.com/user-attachments/assets/a5f669ce-b3b7-4f8e-9933-976a78876c7e
 [Features](#your-music-on-your-desktop) · [Install](#install) · [First playback](#start-listening) · [Lyrics](#lyrics-in-motion) · [Mini player](#the-winamp-mini-player) · [MilkDrop](#music-in-motion) · [Help](#guides-and-help)
 
 Since 0.15, setup leads with Spotify's
-[Soloist player](https://spotifast.rocks/soloist/), with guided key setup,
+[Soloist player](https://spotifast.ssoggy.com/soloist/), with guided key setup,
 one-time pairing and automatic renewal of expiring builds. New listeners and
 people updating see this choice once after sign-in on supported platforms.
 **Use the built-in player** keeps librespot, with Spotifast's EQ, visualizers,
@@ -63,7 +62,7 @@ local files and full queue editing. The choice is remembered.
 On Linux with PipeWire, Soloist also supports Spotifast’s EQ and visualizers
 through a private audio route. If your screen-sharing app lets you choose an
 audio stream, select **Spotifast** to share playback at the level set in the app.
-[Native audio support](https://spotifast.rocks/soloist/#native-audio)
+[Native audio support](https://spotifast.ssoggy.com/soloist/#native-audio)
 adds EQ and visualizers on macOS 14.2 or newer, and visualizers on Windows 11,
 including MilkDrop. Windows Soloist playback does not support audible EQ.
 The Mac route keeps Soloist at full volume after redirecting its output,
@@ -92,24 +91,26 @@ Spotify lyrics without changing players.
 | **Spotify Connect** | Play on this computer or control playback on your other devices, including Google Cast speakers and groups. Cast devices appear as they are discovered; frequently and recently chosen outputs rise to the top. Remote volume keeps your chosen level while Spotify updates. On Sonos, you can hear the volume change as you drag the slider, and the song you select stays highlighted while the speaker catches up. When playback moves from the selected device to another one, the controls follow it. If the selected device has left Spotify, Play can continue on this computer. The progress bar starts moving when the other device accepts a song. |
 | **Queue** | Add songs to the queue, or choose **Play next** to put a song or selection first when playing on this computer. Previous highlights the song you are going back to as soon as you press it when the built-in player knows the history. |
 | **Sleep timer** | Pause after 5, 10, 15, 30, 45 or 60 minutes, at the end of this song, or after three more songs, from the Now Playing panel's **More** menu. |
-| **Themes** | Choose light, dark, system appearance, or custom colours, with one theme for light mode and one for dark mode that switch with the system. On Omarchy, follow your desktop theme, in the panel, selection and muted shades each theme defines ([details](https://spotifast.rocks/settings-and-files/#follow-an-omarchy-theme)). |
+| **Themes** | Choose light, dark, system appearance, or custom colours, with one theme for light mode and one for dark mode that switch with the system. On Omarchy, follow your desktop theme, in the panel, selection and muted shades each theme defines ([details](https://spotifast.ssoggy.com/settings-and-files/#follow-an-omarchy-theme)). |
 | **Desktop controls** | Use keyboard shortcuts and media keys. In the built-in player, **Previous** restarts the first song when there is no earlier song. Keep music playing from the tray when supported by your desktop and settings, and start Spotifast with your computer, with its window or in the tray. |
 | **Winamp mini player** | Use classic skins with an equalizer, playlist, and animated sound displays. |
 | **MilkDrop** | Watch music-reactive visuals in a separate window or full screen. See platform availability below. |
 
 ## Install
 
-On Linux and macOS, run:
+This fork has no release yet, so build it with Rust 1.98 or newer:
 
 ```sh
-curl -fsSL https://spotifast.rocks/install | sh
+cargo install --git https://github.com/SSoggyTacoMan/spotifast --locked
 ```
 
-On Linux it adds Plenty's signed package repository and installs Spotifast,
-so it updates with your system; on a Mac it uses Homebrew. On Windows, run
-the installer from the [Download page](https://spotifast.rocks/download/#windows).
-If none of that fits, the Download page has
-[every other way to install](https://spotifast.rocks/download/#if-the-installer-doesnt-work).
+[Build from source](https://spotifast.ssoggy.com/getting-started/#build-from-source)
+lists the tools this needs, and how to leave MilkDrop out.
+
+Upstream Spotifast has ready-made builds for Linux, macOS, and Windows on
+[its own download page](https://spotifast.rocks/download/). They do not have
+this fork's lyrics, Smart Shuffle or DJ, and they share its settings and app
+identity, so installing one replaces the other.
 
 On macOS, one Keychain item protects your saved credentials. When upgrading
 from an older build, macOS may ask once for each old item as Spotifast
@@ -124,7 +125,7 @@ from an older build, macOS may ask once for each old item as Spotifast
    about two minutes and gives you a Client ID. Spotify requires Premium on the
    account that registers, so a Free account can't do this step itself and
    needs a Client ID from someone with Premium who adds the account to theirs.
-   [Getting started](https://spotifast.rocks/getting-started/#make-a-spotify-app)
+   [Getting started](https://spotifast.ssoggy.com/getting-started/#make-a-spotify-app)
    has the steps.
 2. Paste the Client ID into Spotifast and choose **Sign in with Spotify**.
    Approve access in your browser, then return to the app to see your library.
@@ -135,8 +136,8 @@ from an older build, macOS may ask once for each old item as Spotifast
 
 Library access and local playback have separate approvals. Spotifast remembers
 both using your computer's protected storage. See
-[Getting started](https://spotifast.rocks/getting-started/) for the full walkthrough
-and [How it connects](https://spotifast.rocks/how-it-connects/) for the details.
+[Getting started](https://spotifast.ssoggy.com/getting-started/) for the full walkthrough
+and [How it connects](https://spotifast.ssoggy.com/how-it-connects/) for the details.
 
 In **Your Library**, right-click a playlist and choose **Pin to top**. Drag
 pins to arrange them. Pins stay on this computer and are independent of
@@ -174,7 +175,7 @@ mode. Canvas fills the top of the Now Playing panel and the song's half of full
 screen. Temporary LRCLIB overloads retry and try search; older cached lyrics
 remain available during outages.
 
-[Read the lyrics guide](https://spotifast.rocks/using-spotifast/#lyrics)
+[Read the lyrics guide](https://spotifast.ssoggy.com/using-spotifast/#lyrics)
 
 ## The Winamp mini player
 
@@ -187,7 +188,7 @@ The spectrum analyser and oscilloscope also work in the collapsed title bar.
   <img src="docs/assets/images/winamp.png" alt="Spotifast's Winamp mini player with the built-in skin, equalizer, and playlist" width="320">
 </p>
 
-[Explore the mini player](https://spotifast.rocks/winamp/), including skins,
+[Explore the mini player](https://spotifast.ssoggy.com/winamp/), including skins,
 window sizes, controls, and the return to the main player.
 
 ## Music in motion
@@ -200,25 +201,25 @@ Settings, or the mini player's **V** menu.
 
 Included on **Linux**, **macOS**, and **Windows Intel/AMD** builds.
 It is not included in the Windows on ARM download.
-[Read the MilkDrop guide](https://spotifast.rocks/milkdrop/) for presets,
+[Read the MilkDrop guide](https://spotifast.ssoggy.com/milkdrop/) for presets,
 controls, and fullscreen mode.
 
 ## Guides and help
 
-The complete guide lives at **[spotifast.rocks](https://spotifast.rocks/)**.
+The complete guide lives at **[spotifast.ssoggy.com](https://spotifast.ssoggy.com/)**.
 
 | You want to… | Read |
 |---|---|
-| Sign in, set up playback, or configure themes, fonts, and proxies | [Getting started](https://spotifast.rocks/getting-started/) |
-| Learn shortcuts, command-line controls, and updates | [Everyday use](https://spotifast.rocks/using-spotifast/) |
-| Follow lyrics, the Now Playing panel, and the Up next page | [Lyrics](https://spotifast.rocks/using-spotifast/#lyrics) |
-| Set a sleep timer | [Sleep while playing](https://spotifast.rocks/using-spotifast/#sleep-while-playing) |
-| Check storage sizes, clear cached audio and find stored files | [Settings and files](https://spotifast.rocks/settings-and-files/) |
-| Understand scrolling performance and reduce loading delays | [Make it even faster](https://spotifast.rocks/make-it-even-faster/) |
-| Fix "Spotify refused the audio key" or "Spotify is being slow" | [When something goes wrong](https://spotifast.rocks/troubleshooting/) |
-| Understand what is stored and sent | [Privacy](https://spotifast.rocks/privacy/) · [How it connects](https://spotifast.rocks/how-it-connects/) |
-| Check Spotify and librespot limitations | [What Spotify allows](https://spotifast.rocks/what-spotify-allows/) |
-| Is it safe for my account? | [Account safety](https://spotifast.rocks/what-is-spotifast/#account-safety) |
+| Sign in, set up playback, or configure themes, fonts, and proxies | [Getting started](https://spotifast.ssoggy.com/getting-started/) |
+| Learn shortcuts, command-line controls, and updates | [Everyday use](https://spotifast.ssoggy.com/using-spotifast/) |
+| Follow lyrics, the Now Playing panel, and the Up next page | [Lyrics](https://spotifast.ssoggy.com/using-spotifast/#lyrics) |
+| Set a sleep timer | [Sleep while playing](https://spotifast.ssoggy.com/using-spotifast/#sleep-while-playing) |
+| Check storage sizes, clear cached audio and find stored files | [Settings and files](https://spotifast.ssoggy.com/settings-and-files/) |
+| Understand scrolling performance and reduce loading delays | [Make it even faster](https://spotifast.ssoggy.com/make-it-even-faster/) |
+| Fix "Spotify refused the audio key" or "Spotify is being slow" | [When something goes wrong](https://spotifast.ssoggy.com/troubleshooting/) |
+| Understand what is stored and sent | [Privacy](https://spotifast.ssoggy.com/privacy/) · [How it connects](https://spotifast.ssoggy.com/how-it-connects/) |
+| Check Spotify and librespot limitations | [What Spotify allows](https://spotifast.ssoggy.com/what-spotify-allows/) |
+| Is it safe for my account? | [Account safety](https://spotifast.ssoggy.com/what-is-spotifast/#account-safety) |
 | Report a bug or propose a feature | Read [Contributing](CONTRIBUTING.md), then use the [issue forms](https://github.com/SSoggyTacoMan/spotifast/issues/new/choose). |
 
 ## Contributing
@@ -275,11 +276,11 @@ It is licensed as a combined work under [AGPL-3.0-only](LICENSE), with upstream
 Spotifast's MIT notice retained. See [third-party notices](THIRD_PARTY_NOTICES.md)
 for attribution, reference revisions and source-distribution requirements.
 
-## Star history
+## Upstream star history
 
 <a href="https://www.star-history.com/?repos=crmne%2Fspotifast&amp;type=date">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=crmne/spotifast&amp;type=date&amp;theme=dark">
-    <img alt="Spotifast GitHub stars over time" src="https://api.star-history.com/chart?repos=crmne/spotifast&amp;type=date">
+    <img alt="Upstream Spotifast GitHub stars over time" src="https://api.star-history.com/chart?repos=crmne/spotifast&amp;type=date">
   </picture>
 </a>

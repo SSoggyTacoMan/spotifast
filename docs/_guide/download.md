@@ -9,7 +9,12 @@ seo:
 {% assign v = site.spotifast_version %}
 {% assign base = "https://github.com/crmne/spotifast/releases/download/v" | append: v %}
 
-The current version is **v{{ v }}**.
+**This fork has no release of its own yet.** To use it,
+[build it from source](/getting-started/#build-from-source).
+
+Everything below installs **upstream Spotifast v{{ v }}**, which this fork
+builds on. It does not have this fork's lyrics, Smart Shuffle or DJ. The two
+share their settings and app identity, so installing one replaces the other.
 
 ## Linux
 

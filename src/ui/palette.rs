@@ -6,10 +6,12 @@
 //! so Esc, a click on the dimmed page and every other path that closes a dialog
 //! close it too, and the rest of the window treats it as any other dialog. What
 //! is typed and which row is highlighted live in egui's own memory, beside the
-//! field they belong to.
+//! field they belong to. Closed, it fades out as a picture of itself, which
+//! takes no key and no click.
 
 use std::borrow::Cow;
 
+use crate::api::models::pick_image;
 use crate::app::App;
 use crate::i18n::{Locale, gettext};
 use crate::model::{Action, Dialog, Page};
@@ -56,6 +58,69 @@ struct State {
     came_from: Option<egui::Id>,
     /// The palette closed that way, so the next frame gives the keyboard back.
     give_back: bool,
+    /// When it opened, by egui's clock.
+    opened: f64,
+    /// When it closed, and how much of it could be seen by then.
+    closed: Option<(f64, f32)>,
+    /// The highlight's place from the top of the list.
+    highlight: Option<Glide>,
+    /// The height of the list.
+    height: Option<Glide>,
+}
+
+/// How long the palette takes to come, and to go.
+const OPEN_S: f32 = 0.18;
+const CLOSE_S: f32 = 0.1;
+/// How far under its place it starts.
+const RISE: f32 = 10.0;
+/// How long the highlight and the list's height take to where they belong.
+const GLIDE_S: f32 = 0.14;
+
+/// A length on its way from one value to another.
+#[derive(Clone, Copy, Debug)]
+struct Glide {
+    from: f32,
+    to: f32,
+    since: f64,
+}
+
+impl Glide {
+    /// Where `held` is on its way to `goal`, which it sets off for from
+    /// wherever it is. Something that was nowhere yet is there at once.
+    fn step(held: &mut Option<Self>, goal: f32, ctx: &egui::Context) -> f32 {
+        let now = ctx.input(|input| input.time);
+        let glide = held.get_or_insert(Self {
+            from: goal,
+            to: goal,
+            since: now,
+        });
+        if glide.to != goal {
+            *glide = Self {
+                from: glide.at(now, ctx),
+                to: goal,
+                since: now,
+            };
+        }
+        let at = glide.at(now, ctx);
+        if at != goal {
+            ctx.request_repaint();
+        }
+        at
+    }
+
+    fn at(&self, now: f64, ctx: &egui::Context) -> f32 {
+        egui::lerp(self.from..=self.to, eased(now - self.since, GLIDE_S, ctx))
+    }
+}
+
+/// How far an animation of `seconds` has come after `age`, 0 to 1. At once
+/// under reduced motion.
+fn eased(age: f64, seconds: f32, ctx: &egui::Context) -> f32 {
+    let seconds = crate::motion::seconds(ctx, seconds);
+    if seconds <= 0.0 || age >= f64::from(seconds) {
+        return 1.0;
+    }
+    super::EASE_OUT.ease((age.max(0.0) / f64::from(seconds)) as f32)
 }
 
 /// What kind of row this is, and so which heading it is listed under. A row's
@@ -78,6 +143,9 @@ struct Row {
     label: String,
     /// What the row shows.
     shown: String,
+    /// What stands before its name, and the playlist's cover where it has one.
+    icon: Icon,
+    cover: Option<String>,
     /// What running the row does.
     action: Action,
 }
@@ -85,20 +153,25 @@ struct Row {
 /// Every row the palette offers before the typed text is applied.
 fn rows(app: &App) -> Vec<Row> {
     let mut rows = Vec::new();
-    for (label, page) in go_to(app.locale) {
+    for (label, icon, page) in go_to(app.locale) {
         rows.push(Row {
             kind: Kind::GoTo,
             label: label.clone(),
             shown: label,
+            icon,
+            cover: None,
             action: Action::Open(page),
         });
     }
     if let Some(playlists) = app.library.playlists.get() {
+        let art = app.art_px(COVER);
         for playlist in playlists {
             rows.push(Row {
                 kind: Kind::Playlist,
                 label: playlist.name.clone(),
                 shown: playlist.name.clone(),
+                icon: Icon::ListMusic,
+                cover: pick_image(&playlist.images, art).map(str::to_owned),
                 action: Action::Open(Page::Playlist(playlist.id.clone())),
             });
         }
@@ -108,6 +181,8 @@ fn rows(app: &App) -> Vec<Row> {
             kind: Kind::RecentSearch,
             label: query.clone(),
             shown: query.clone(),
+            icon: Icon::Clock,
+            cover: None,
             action: Action::Search(query.clone()),
         });
     }
@@ -118,20 +193,23 @@ fn rows(app: &App) -> Vec<Row> {
 /// the app already has, so the Library shelves it can reach are the three with
 /// a page of their own: the playlists shelf is not a page, and the palette
 /// lists the playlists themselves below Go to instead.
-fn go_to(locale: Locale) -> Vec<(String, Page)> {
-    vec![
-        (gettext(locale, "Home").into_owned(), Page::Home),
-        (gettext(locale, "Search").into_owned(), Page::Search),
+fn go_to(locale: Locale) -> Vec<(String, Icon, Page)> {
+    [
+        (gettext(locale, "Home"), Icon::House, Page::Home),
+        (gettext(locale, "Search"), Icon::Search, Page::Search),
         (
-            gettext(locale, "Liked Songs").into_owned(),
+            gettext(locale, "Liked Songs"),
+            Icon::Heart,
             Page::LikedSongs,
         ),
-        (gettext(locale, "Settings").into_owned(), Page::Settings),
-        (gettext(locale, "Queue").into_owned(), Page::Queue),
-        (gettext(locale, "Albums").into_owned(), Page::Albums),
-        (gettext(locale, "Artists").into_owned(), Page::Artists),
-        (gettext(locale, "Podcasts").into_owned(), Page::Podcasts),
+        (gettext(locale, "Settings"), Icon::Settings, Page::Settings),
+        (gettext(locale, "Queue"), Icon::ListVideo, Page::Queue),
+        (gettext(locale, "Albums"), Icon::Disc, Page::Albums),
+        (gettext(locale, "Artists"), Icon::Users, Page::Artists),
+        (gettext(locale, "Podcasts"), Icon::Mic, Page::Podcasts),
     ]
+    .map(|(label, icon, page)| (label.into_owned(), icon, page))
+    .into()
 }
 
 /// Whether a row goes with the typed text: case-insensitively, anywhere in its
@@ -156,6 +234,8 @@ fn matching(app: &App, query: &str) -> Vec<Row> {
             kind: Kind::SearchFor,
             label: String::new(),
             shown: search,
+            icon: Icon::Search,
+            cover: None,
             action: Action::Search(query.trim().to_string()),
         });
     }
@@ -198,22 +278,20 @@ fn moved(selected: usize, count: usize, step: i32) -> usize {
 /// Draws the palette while it is open, and runs the row its keys or the mouse
 /// chose.
 pub fn show(app: &mut App, ctx: &egui::Context) {
+    let remembered = ctx.data(|data| data.get_temp::<State>(state_id()));
     if !matches!(app.dialog, Some(Dialog::Palette)) {
-        // Closed however it closed, the next opening starts blank. The state
-        // is dropped rather than left behind to be found by a later opening.
-        if let Some(state) = ctx.data_mut(|data| data.remove_temp::<State>(state_id()))
-            && state.give_back
-            && let Some(id) = state.came_from
-        {
-            ctx.memory_mut(|memory| memory.request_focus(id));
-            ctx.request_repaint();
+        if let Some(state) = remembered {
+            leave(app, ctx, state);
         }
         return;
     }
-    let remembered = ctx.data(|data| data.get_temp::<State>(state_id()));
+    // However it closed, the next opening starts blank, also one that comes
+    // while the last is still fading.
+    let remembered = remembered.filter(|state| state.closed.is_none());
     let first = remembered.is_none();
     let mut state = remembered.unwrap_or_else(|| State {
         came_from: ctx.memory(|memory| memory.focused()),
+        opened: ctx.input(|input| input.time),
         ..State::default()
     });
     #[cfg(feature = "demo")]
@@ -234,26 +312,19 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
     // text produces, so a character or a paste that arrives with Enter
     // searches what was just typed.
     let entered = keys(ctx, &mut state, shown_before);
-    // A pointer that is merely resting over a row must not take the highlight
-    // back from the keyboard, so only a pointer that moved this frame does.
-    let pointer_moved = ctx.input(|input| input.pointer.delta() != egui::Vec2::ZERO);
-    // Where the pointer is this frame, for checking a hover against the row's
-    // own rectangle rather than against the id egui resolved last frame.
-    let pointer_pos = ctx.input(|input| input.pointer.latest_pos());
     let palette = app.palette;
     let locale = app.locale;
-    let frame = super::widgets::menu_frame(&palette)
-        .inner_margin(egui::Margin::same(8))
-        .corner_radius(egui::CornerRadius::same(theme::RADIUS + 4));
+    let seen = seen(&state, ctx);
+    if seen < 1.0 {
+        ctx.request_repaint();
+    }
     let response = egui::Modal::new(state_id())
-        .frame(frame)
-        .backdrop_color(egui::Color32::from_black_alpha(if palette.dark {
-            150
-        } else {
-            80
-        }))
+        .area(place(egui::Modal::default_area(state_id()), ctx, seen))
+        .frame(card_frame(&palette).multiply_with_opacity(seen))
+        .backdrop_color(backdrop(&palette, seen))
         .show(ctx, |ui| -> Option<Action> {
-            ui.set_width((ctx.content_rect().width() - 80.0).clamp(260.0, 520.0));
+            ui.set_opacity(seen);
+            ui.set_width(width(ctx));
             let field = field(ui, &palette, locale, &mut state.query, first);
             // The one list this frame draws, measures and runs. New text
             // rebuilds it here, after the field has taken that text, so a
@@ -267,73 +338,9 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
                 // A new query starts again at the first row that matches it.
                 state.selected = 0;
                 state.scroll = true;
+                state.highlight = None;
             }
-            ui.add_space(6.0);
-            let scroll = std::mem::replace(&mut state.scroll, false);
-            let mut clicked = None;
-            let mut hovered = None;
-            let heading_h = heading_height(ui);
-            let height = rows_height(&rows, heading_h).min(rows_room(ctx));
-            let area = egui::ScrollArea::vertical()
-                .max_height(height)
-                .auto_shrink([false, false]);
-            ui.allocate_ui_with_layout(
-                egui::vec2(ui.available_width(), height),
-                egui::Layout::top_down(egui::Align::Min),
-                |ui| {
-                    crate::autoscroll::show(
-                        ui,
-                        "command-palette-rows",
-                        area,
-                        egui::Vec2b::new(false, true),
-                        |ui| {
-                            ui.spacing_mut().item_spacing.y = 0.0;
-                            for (index, row) in rows.iter().enumerate() {
-                                // The same question `rows_height` asked, so the
-                                // drawing and the panel's height cannot disagree.
-                                if starts_group(&rows, index)
-                                    && let Some(title) = heading(locale, row.kind)
-                                {
-                                    ui.add_space(HEADING_SPACE);
-                                    heading_line(ui, &palette, &title, heading_h);
-                                    ui.add_space(2.0);
-                                }
-                                let (painted, rect) =
-                                    row_button(ui, &palette, row, index == state.selected);
-                                // Three things must hold before the pointer takes
-                                // the highlight: it moved this frame, egui calls
-                                // the row hovered, and the pointer is inside the
-                                // rectangle this row was just drawn in. The last
-                                // is not redundant: `hovered()` comes from the
-                                // previous frame's rectangles by id, so after a
-                                // filter shortens the list a row's id can be
-                                // hovered while it is drawn somewhere else.
-                                if pointer_chooses(
-                                    pointer_moved,
-                                    painted.hovered(),
-                                    rect,
-                                    pointer_pos,
-                                ) {
-                                    hovered = Some(index);
-                                }
-                                if painted.clicked() {
-                                    clicked = Some(index);
-                                }
-                                if index == state.selected && scroll {
-                                    painted.scroll_to_me(Some(egui::Align::Center));
-                                }
-                            }
-                        },
-                    )
-                },
-            );
-            // The pointer takes the highlight without scrolling the list: the
-            // row it is over is already in view, and a list that moved under a
-            // still pointer would put a different row beneath the click.
-            if let Some(index) = hovered {
-                state.selected = index;
-            }
-            clicked
+            list(ui, &palette, locale, &rows, &mut state)
                 .and_then(|index| rows.get(index))
                 .map(|row| row.action.clone())
         });
@@ -353,19 +360,208 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
             .flatten()
             .map(|row| row.action.clone())
     });
+    // Only marked here: under the modal egui takes the keyboard from anything
+    // else that asks for it.
+    state.give_back = chosen.is_none() && closed;
+    ctx.data_mut(|data| data.insert_temp(state_id(), state));
     if let Some(action) = chosen {
         run(app, action);
-        return;
-    }
-    if closed {
-        // Only marked here: under the modal egui takes the keyboard from
-        // anything else that asks for it.
-        state.give_back = true;
-        ctx.data_mut(|data| data.insert_temp(state_id(), state));
+    } else if closed {
         app.actions.push(Action::CloseDialog);
+    }
+}
+
+/// The palette after it closed: what held the keyboard has it back at once,
+/// and what is left to see fades out over the page, which is already in use.
+fn leave(app: &App, ctx: &egui::Context, mut state: State) {
+    let now = ctx.input(|input| input.time);
+    let Some((since, from)) = state.closed else {
+        if state.give_back
+            && let Some(id) = state.came_from
+        {
+            ctx.memory_mut(|memory| memory.request_focus(id));
+        }
+        state.closed = Some((now, seen(&state, ctx)));
+        ctx.data_mut(|data| data.insert_temp(state_id(), state.clone()));
+        return leave(app, ctx, state);
+    };
+    ctx.request_repaint();
+    let seen = from * (1.0 - eased(now - since, CLOSE_S, ctx));
+    // Another dialog has its own dimmed page.
+    if seen <= 0.0 || app.dialog.is_some() {
+        ctx.data_mut(|data| data.remove_temp::<State>(state_id()));
         return;
     }
-    ctx.data_mut(|data| data.insert_temp(state_id(), state));
+    let palette = app.palette;
+    // The modal's own area, which egui already knows the size of, without the
+    // modal: a new one would not be seen for its first frame.
+    let area = egui::Area::new(state_id())
+        .order(egui::Order::Foreground)
+        .interactable(false)
+        .enabled(false);
+    // It sinks half as far as it rose.
+    place(area, ctx, 0.5 + 0.5 * seen).show(ctx, |ui| {
+        // Set, not multiplied: a disabled area is dimmed already.
+        ui.set_opacity(1.0);
+        ui.painter()
+            .rect_filled(ctx.content_rect(), 0.0, backdrop(&palette, seen));
+        ui.set_opacity(seen);
+        card_frame(&palette)
+            .multiply_with_opacity(seen)
+            .show(ui, |ui| {
+                ui.set_width(width(ctx));
+                typed(ui, &palette, app.locale, &state.query);
+                let rows = matching(app, &state.query);
+                state.scroll = false;
+                list(ui, &palette, app.locale, &rows, &mut state);
+            });
+    });
+}
+
+/// How much of the open palette can be seen by now, 0 to 1.
+fn seen(state: &State, ctx: &egui::Context) -> f32 {
+    eased(ctx.input(|input| input.time) - state.opened, OPEN_S, ctx)
+}
+
+fn width(ctx: &egui::Context) -> f32 {
+    (ctx.content_rect().width() - 80.0).clamp(260.0, 560.0)
+}
+
+/// How far down the window the palette hangs. From its top rather than its
+/// middle, so the field stays put while the list under it grows and shrinks.
+fn top(ctx: &egui::Context) -> f32 {
+    (ctx.content_rect().height() * 0.14).clamp(16.0, 140.0)
+}
+
+fn place(area: egui::Area, ctx: &egui::Context, seen: f32) -> egui::Area {
+    area.fade_in(false).anchor(
+        egui::Align2::CENTER_TOP,
+        egui::vec2(0.0, top(ctx) + RISE * (1.0 - seen)),
+    )
+}
+
+fn backdrop(palette: &Palette, seen: f32) -> egui::Color32 {
+    egui::Color32::from_black_alpha(if palette.dark { 150 } else { 80 }).gamma_multiply(seen)
+}
+
+/// The card's edge, the line under the field and the highlight: a step from
+/// the card towards its text, as easy to see in the dark as in the light.
+fn tone(palette: &Palette) -> egui::Color32 {
+    crate::motion::mix(palette.overlay, palette.text, 0.1)
+}
+
+fn card_frame(palette: &Palette) -> egui::Frame {
+    egui::Frame::new()
+        .fill(palette.overlay)
+        .stroke(egui::Stroke::new(1.0, tone(palette)))
+        .corner_radius(egui::CornerRadius::same(14))
+        .shadow(egui::epaint::Shadow {
+            offset: [0, 18],
+            blur: 56,
+            spread: 0,
+            color: palette.shadow,
+        })
+}
+
+/// The list under the field, with its one highlight, and the row that was
+/// clicked.
+fn list(
+    ui: &mut egui::Ui,
+    palette: &Palette,
+    locale: Locale,
+    rows: &[Row],
+    state: &mut State,
+) -> Option<usize> {
+    let ctx = ui.ctx().clone();
+    // A pointer that is merely resting over a row must not take the highlight
+    // back from the keyboard, so only a pointer that moved this frame does.
+    let pointer_moved = ctx.input(|input| input.pointer.delta() != egui::Vec2::ZERO);
+    // Where the pointer is this frame, for checking a hover against the row's
+    // own rectangle rather than against the id egui resolved last frame.
+    let pointer_pos = ctx.input(|input| input.pointer.latest_pos());
+    let scroll = std::mem::replace(&mut state.scroll, false);
+    let heading_h = heading_height(ui);
+    let goal = rows_height(rows, heading_h).min(rows_room(&ctx));
+    let height = Glide::step(&mut state.height, goal, &ctx);
+    let area = egui::ScrollArea::vertical()
+        .max_height(height)
+        .auto_shrink([false, false]);
+    ui.allocate_ui_with_layout(
+        egui::vec2(ui.available_width(), height),
+        egui::Layout::top_down(egui::Align::Min),
+        |ui| {
+            crate::autoscroll::show(
+                ui,
+                "command-palette-rows",
+                area,
+                egui::Vec2b::new(false, true),
+                |ui| {
+                    ui.spacing_mut().item_spacing.y = 0.0;
+                    let top = ui.cursor().top();
+                    // Under the rows' text, and placed once it is known which
+                    // row has it.
+                    let highlight = ui.painter().add(egui::Shape::Noop);
+                    let mut places = Vec::with_capacity(rows.len());
+                    let mut clicked = None;
+                    ui.add_space(first_air(rows));
+                    for (index, row) in rows.iter().enumerate() {
+                        // The same question `rows_height` asked, so the
+                        // drawing and the panel's height cannot disagree.
+                        if starts_group(rows, index)
+                            && let Some(title) = heading(locale, row.kind)
+                        {
+                            ui.add_space(HEADING_SPACE);
+                            heading_line(ui, palette, &title, heading_h);
+                            ui.add_space(HEADING_GAP);
+                        }
+                        let (painted, rect) = row_button(ui, palette, row, index == state.selected);
+                        places.push(rect);
+                        // Three things must hold before the pointer takes
+                        // the highlight: it moved this frame, egui calls
+                        // the row hovered, and the pointer is inside the
+                        // rectangle this row was just drawn in. The last
+                        // is not redundant: `hovered()` comes from the
+                        // previous frame's rectangles by id, so after a
+                        // filter shortens the list a row's id can be
+                        // hovered while it is drawn somewhere else.
+                        //
+                        // The pointer takes the highlight without scrolling
+                        // the list: the row it is over is already in view,
+                        // and a list that moved under a still pointer would
+                        // put a different row beneath the click.
+                        if index == state.selected && scroll {
+                            painted.scroll_to_me(Some(egui::Align::Center));
+                        }
+                        if pointer_chooses(pointer_moved, painted.hovered(), rect, pointer_pos) {
+                            state.selected = index;
+                        }
+                        if painted.clicked() {
+                            clicked = Some(index);
+                        }
+                    }
+                    ui.add_space(LIST_END);
+                    if let Some(rect) = places.get(state.selected) {
+                        let at = Glide::step(&mut state.highlight, rect.top() - top, &ctx);
+                        let rect = egui::Rect::from_min_size(
+                            egui::pos2(rect.left(), top + at),
+                            rect.size(),
+                        );
+                        ui.painter().set(
+                            highlight,
+                            egui::epaint::RectShape::filled(
+                                rect.shrink2(egui::vec2(ROW_INSET, 0.0)),
+                                egui::CornerRadius::same(8),
+                                tone(palette),
+                            ),
+                        );
+                    }
+                    clicked
+                },
+            )
+        },
+    )
+    .inner
+    .inner
 }
 
 /// Reads Up, Down and Enter while the palette is open, returning the action of
@@ -398,6 +594,39 @@ fn run(app: &mut App, action: Action) {
     app.actions.push(action);
 }
 
+/// The field's own row, with the line that parts it from the list under it.
+fn field_row<R>(ui: &mut egui::Ui, palette: &Palette, add: impl FnOnce(&mut egui::Ui) -> R) -> R {
+    let inner = egui::Frame::new()
+        .inner_margin(egui::Margin::symmetric(TEXT_INSET as i8, 14))
+        .show(ui, |ui| {
+            ui.horizontal(|ui| {
+                ui.spacing_mut().item_spacing.x = 12.0;
+                theme::icon(ui, Icon::Search, ICON, palette.secondary);
+                add(ui)
+            })
+            .inner
+        });
+    let rect = inner.response.rect;
+    ui.painter().hline(
+        rect.x_range(),
+        rect.bottom(),
+        egui::Stroke::new(1.0, tone(palette)),
+    );
+    inner.inner
+}
+
+fn field_galley(ui: &egui::Ui, text: &str, color: egui::Color32) -> std::sync::Arc<egui::Galley> {
+    let mut galley = ui
+        .painter()
+        .layout_job(egui::text::LayoutJob::simple_singleline(
+            text.to_owned(),
+            theme::regular(FIELD_TEXT),
+            color,
+        ));
+    crate::bidi::reorder(&mut galley);
+    galley
+}
+
 /// The text field, which takes the keyboard as soon as the palette opens and
 /// takes it again whenever nothing else holds it.
 fn field(
@@ -410,44 +639,27 @@ fn field(
     let id = field_id();
     let hint = hint(locale);
     let text_color = palette.text;
-    let response = egui::Frame::new()
-        .fill(palette.surface)
-        .corner_radius(egui::CornerRadius::same(6))
-        .inner_margin(egui::Margin::symmetric(10, 6))
-        .show(ui, |ui| {
-            ui.horizontal(|ui| {
-                theme::icon(ui, Icon::Search, 15.0, palette.secondary);
-                let mut layouter = |ui: &egui::Ui, buffer: &dyn egui::TextBuffer, _wrap: f32| {
-                    let mut galley =
-                        ui.painter()
-                            .layout_job(egui::text::LayoutJob::simple_singleline(
-                                buffer.as_str().to_owned(),
-                                theme::regular(15.0),
-                                text_color,
-                            ));
-                    crate::bidi::reorder(&mut galley);
-                    galley
-                };
-                super::widgets::text_edit(
-                    ui,
-                    locale,
-                    egui::TextEdit::singleline(query)
-                        .id(id)
-                        .hint_text(
-                            egui::RichText::new(hint.clone())
-                                .font(theme::regular(15.0))
-                                .color(palette.dim),
-                        )
-                        .font(theme::regular(15.0))
-                        .text_color(palette.text)
-                        .frame(egui::Frame::NONE)
-                        .desired_width(ui.available_width())
-                        .layouter(&mut layouter),
+    let response = field_row(ui, palette, |ui| {
+        let mut layouter = |ui: &egui::Ui, buffer: &dyn egui::TextBuffer, _wrap: f32| {
+            field_galley(ui, buffer.as_str(), text_color)
+        };
+        super::widgets::text_edit(
+            ui,
+            locale,
+            egui::TextEdit::singleline(query)
+                .id(id)
+                .hint_text(
+                    egui::RichText::new(hint.clone())
+                        .font(theme::regular(FIELD_TEXT))
+                        .color(palette.dim),
                 )
-            })
-            .inner
-        })
-        .inner;
+                .font(theme::regular(FIELD_TEXT))
+                .text_color(palette.text)
+                .frame(egui::Frame::NONE)
+                .desired_width(ui.available_width())
+                .layouter(&mut layouter),
+        )
+    });
     ui.ctx()
         .accesskit_node_builder(id, |node| node.set_description(hint));
     if first || ui.memory(|memory| memory.focused().is_none()) {
@@ -456,18 +668,53 @@ fn field(
     response
 }
 
+/// What the field held, on its way out.
+fn typed(ui: &mut egui::Ui, palette: &Palette, locale: Locale, query: &str) {
+    field_row(ui, palette, |ui| {
+        let (text, color) = if query.is_empty() {
+            (hint(locale), palette.dim)
+        } else {
+            (query.to_owned(), palette.text)
+        };
+        let galley = field_galley(ui, &text, color);
+        let (rect, _) = ui.allocate_exact_size(
+            egui::vec2(ui.available_width(), galley.size().y),
+            egui::Sense::hover(),
+        );
+        ui.painter().with_clip_rect(rect.expand(2.0)).galley(
+            crate::bidi::galley_pos(rect, &galley),
+            galley,
+            color,
+        );
+    });
+}
+
 /// The field's hint, which a screen reader reads out with the field.
 fn hint(locale: Locale) -> String {
     // Translators: The hint in the text field of the box Ctrl+K opens.
     gettext(locale, "Go to a page, playlist or recent search").into_owned()
 }
 
-/// How tall a row is drawn.
-const ROW_HEIGHT: f32 = 30.0;
+/// The size of the typed text, of an icon and of a playlist's cover.
+const FIELD_TEXT: f32 = 17.0;
+const ICON: f32 = 18.0;
+const COVER: f32 = 24.0;
 
-/// How much air sits above a group's heading. Its own height is the drawn
-/// text's, measured when the rows are counted.
-const HEADING_SPACE: f32 = 8.0;
+/// How tall a row is drawn.
+const ROW_HEIGHT: f32 = 38.0;
+
+/// How far the highlight stays from the card's edges, and the text and the
+/// icons from them.
+const ROW_INSET: f32 = 8.0;
+const TEXT_INSET: f32 = 18.0;
+
+/// How much air sits above a group's heading, and between it and its rows. Its
+/// own height is the drawn text's, measured when the rows are counted.
+const HEADING_SPACE: f32 = 12.0;
+const HEADING_GAP: f32 = 4.0;
+
+/// The air under the last row.
+const LIST_END: f32 = 8.0;
 
 /// A group's heading, drawn at exactly the height [`rows_height`] counts.
 fn heading_line(ui: &mut egui::Ui, palette: &Palette, title: &str, height: f32) {
@@ -478,6 +725,7 @@ fn heading_line(ui: &mut egui::Ui, palette: &Palette, title: &str, height: f32) 
     if !ui.is_rect_visible(rect) {
         return;
     }
+    let rect = rect.shrink2(egui::vec2(TEXT_INSET, 0.0));
     let galley = crate::bidi::layout(
         ui.painter(),
         title,
@@ -492,23 +740,24 @@ fn heading_line(ui: &mut egui::Ui, palette: &Palette, title: &str, height: f32) 
     ui.painter().galley(pos, galley, palette.secondary);
 }
 
-/// One row, with a tinted band and an accent bar while it is the highlighted
-/// one. The rectangle it drew in comes back with the response: `hovered()` is
-/// answered from the previous frame's rectangles by widget id, so a caller
-/// that means "the pointer is over this row now" has to check this frame's
-/// rect itself.
+/// One row, without the highlight, which [`list`] draws under all of them. The
+/// rectangle it drew in comes back with the response: `hovered()` is answered
+/// from the previous frame's rectangles by widget id, so a caller that means
+/// "the pointer is over this row now" has to check this frame's rect itself.
 fn row_button(
     ui: &mut egui::Ui,
     palette: &Palette,
     row: &Row,
     selected: bool,
 ) -> (egui::Response, egui::Rect) {
+    // The cover's middle is the icons' middle.
+    let text_left = TEXT_INSET + COVER + 12.0 - (COVER - ICON) / 2.0;
     let galley = crate::bidi::layout(
         ui.painter(),
         &row.shown,
-        theme::regular(14.0),
+        theme::regular(15.0),
         palette.text,
-        (ui.available_width() - 18.0).max(0.0),
+        (ui.available_width() - text_left - TEXT_INSET - ICON).max(0.0),
         1,
         Some(crate::bidi::ELLIPSIS),
     );
@@ -521,29 +770,49 @@ fn row_button(
         egui::WidgetInfo::selected(egui::Role::Button, ui.is_enabled(), selected, &row.shown)
     });
     if ui.is_rect_visible(rect) {
-        // The keyboard's choice wears the same tint a menu item takes under
-        // the pointer, with the accent as a bar down its leading edge so the
-        // highlight is unmistakable in light and in dark alike.
-        let band = egui::CornerRadius::same(theme::RADIUS_SMALL + 2);
-        if selected || response.hovered() {
-            ui.painter().rect_filled(rect, band, palette.surface_hover);
-        }
-        if selected {
-            let bar = egui::Rect::from_min_size(
-                egui::pos2(rect.left(), rect.top() + 4.0),
-                egui::vec2(3.0, (rect.height() - 8.0).max(0.0)),
+        let lit = crate::motion::fade(ui, response.id, selected);
+        let ink = crate::motion::mix(palette.secondary, palette.text, lit);
+        let picture = egui::Rect::from_center_size(
+            egui::pos2(rect.left() + TEXT_INSET + ICON / 2.0, rect.center().y),
+            egui::Vec2::splat(COVER),
+        );
+        if row.cover.is_some() {
+            super::widgets::paint_cover(
+                ui,
+                palette,
+                row.cover.as_deref(),
+                picture,
+                4.0,
+                row.icon,
+                None,
             );
-            ui.painter().rect_filled(bar, 1, palette.accent);
+        } else {
+            theme::paint_icon(ui, row.icon, picture, ICON, ink);
         }
         let text = egui::Rect::from_min_max(
-            egui::pos2(rect.left() + 10.0, rect.top()),
-            egui::pos2(rect.right() - 8.0, rect.bottom()),
+            egui::pos2(rect.left() + text_left, rect.top()),
+            egui::pos2(rect.right() - TEXT_INSET - ICON, rect.bottom()),
         );
         let pos = crate::bidi::galley_pos(text, &galley)
             + egui::vec2(0.0, (text.height() - galley.size().y) / 2.0);
-        ui.painter().galley(pos, galley, palette.text);
+        ui.painter().galley(pos, galley.clone(), palette.text);
+        // The key that runs it.
+        let hint = egui::Rect::from_center_size(
+            egui::pos2(rect.right() - TEXT_INSET - 7.0, rect.center().y),
+            egui::Vec2::splat(14.0),
+        );
+        if lit > 0.0 {
+            let color = palette.secondary.gamma_multiply(lit);
+            theme::paint_icon(ui, Icon::CornerDownLeft, hint, 14.0, color);
+        }
     }
     theme::focus_ring(ui, &response);
+    // A name that was cut is read whole under the pointer.
+    let response = if galley.elided || galley.text() != row.shown {
+        response.on_hover_text(&row.shown)
+    } else {
+        response
+    };
     (response, rect)
 }
 
@@ -569,8 +838,14 @@ fn pointer_chooses(
 /// stays as small as its rows allow and never runs past the window's edge.
 fn rows_room(ctx: &egui::Context) -> f32 {
     let window = ctx.content_rect().height();
-    let most = window * 0.6;
-    most.min((window - 190.0).max(1.0))
+    // The field's row and the air under the card.
+    let left = window - top(ctx) - 56.0 - 24.0;
+    (window * 0.6).min(left).max(1.0)
+}
+
+/// The air over a first row that no heading gives it.
+fn first_air(rows: &[Row]) -> f32 {
+    if starts_group(rows, 0) { 0.0 } else { LIST_END }
 }
 
 /// The rows' own height with their headings: every row is drawn at
@@ -578,10 +853,10 @@ fn rows_room(ctx: &egui::Context) -> f32 {
 /// sized to fit them exactly instead of standing at a guessed size with an
 /// empty tail.
 fn rows_height(rows: &[Row], heading_height: f32) -> f32 {
-    let mut height = 0.0;
+    let mut height = LIST_END + first_air(rows);
     for index in 0..rows.len() {
         if starts_group(rows, index) {
-            height += HEADING_SPACE + heading_height + 2.0;
+            height += HEADING_SPACE + heading_height + HEADING_GAP;
         }
         height += ROW_HEIGHT;
     }
@@ -773,6 +1048,12 @@ mod tests {
         app.backend.shutdown();
     }
 
+    fn reduce_motion(ctx: &egui::Context, app: &mut App, reduced: bool) {
+        app.motion.pin(reduced);
+        app.motion.set(reduced);
+        crate::motion::apply(ctx, reduced);
+    }
+
     /// A demo app attached to a context of its own, as the window does it.
     fn window(name: &str) -> (egui::Context, App) {
         let ctx = egui::Context::default();
@@ -796,6 +1077,8 @@ mod tests {
         app.attach(&ctx);
         crate::demo::populate(&mut app);
         app.reveal_theme_changes = false;
+        // Where things are, not how they get there: that has its own tests.
+        reduce_motion(&ctx, &mut app, true);
         (ctx, app)
     }
 
@@ -1186,18 +1469,20 @@ mod tests {
         // Only the search row: no heading, so one row and nothing more.
         let search = matching(&app, "zzzz");
         assert_eq!(search.len(), 1);
-        assert_eq!(rows_height(&search, heading), ROW_HEIGHT);
+        assert_eq!(rows_height(&search, heading), ROW_HEIGHT + 2.0 * LIST_END);
         // One Go to row plus the search row: the Go to heading, then two rows.
         let mut mixed = vec![Row {
             kind: Kind::GoTo,
             label: "Home".into(),
             shown: "Home".into(),
+            icon: Icon::House,
+            cover: None,
             action: Action::Open(Page::Home),
         }];
         mixed.extend(search.iter().cloned());
         assert_eq!(
             rows_height(&mixed, heading),
-            HEADING_SPACE + heading + 2.0 + ROW_HEIGHT + ROW_HEIGHT,
+            HEADING_SPACE + heading + HEADING_GAP + ROW_HEIGHT + ROW_HEIGHT + LIST_END,
             "Go to does take the air above its heading, and the search row takes none"
         );
         // An unfiltered list: three headings, each with its air.
@@ -1210,7 +1495,9 @@ mod tests {
         assert_eq!(headings, 3, "Go to, Your playlists and Recent searches");
         assert_eq!(
             rows_height(&all, heading),
-            all.len() as f32 * ROW_HEIGHT + headings as f32 * (HEADING_SPACE + heading + 2.0)
+            all.len() as f32 * ROW_HEIGHT
+                + headings as f32 * (HEADING_SPACE + heading + HEADING_GAP)
+                + LIST_END
         );
         app.backend.shutdown();
     }
@@ -1390,7 +1677,7 @@ mod tests {
         painted
             .iter()
             .rfind(|(text, rect)| {
-                text == name && panel.contains_rect(*rect) && rect.left() - panel.left() < 32.0
+                text == name && panel.contains_rect(*rect) && rect.left() - panel.left() < 56.0
             })
             .map(|(_, rect)| *rect)
     }
@@ -1663,6 +1950,136 @@ mod tests {
             app.dialog.is_none(),
             "nothing opens over the sign-in screen"
         );
+        app.backend.shutdown();
+    }
+
+    fn held(ctx: &egui::Context) -> Option<State> {
+        ctx.data(|data| data.get_temp::<State>(state_id()))
+    }
+
+    /// The palette rises into its place and fades out from it, and the page
+    /// has the keyboard back while it still fades.
+    #[test]
+    fn the_palette_comes_and_goes_with_motion() {
+        let (ctx, mut app) = window("palette-motion");
+        reduce_motion(&ctx, &mut app, false);
+        app.apply(Action::FocusSearch, &ctx);
+        for _ in 0..3 {
+            frame(&ctx, &mut app, Vec::new());
+        }
+        let search = ctx.memory(|memory| memory.focused());
+        app.dialog = Some(Dialog::Palette);
+        frame(&ctx, &mut app, Vec::new());
+        frame(&ctx, &mut app, Vec::new());
+        let rising = app.dialog_rect.expect("the palette drew itself").top();
+        for _ in 0..20 {
+            frame(&ctx, &mut app, Vec::new());
+        }
+        let place = app.dialog_rect.expect("the palette drew itself").top();
+        assert!(rising > place + 0.5, "{rising} is on its way to {place}");
+
+        frame(&ctx, &mut app, key(egui::Key::Escape));
+        assert!(app.dialog.is_none());
+        let fading = frame(&ctx, &mut app, Vec::new());
+        assert!(fading.iter().any(|text| text == "Your playlists"));
+        frame(&ctx, &mut app, Vec::new());
+        assert_eq!(ctx.memory(|memory| memory.focused()), search);
+        for _ in 0..10 {
+            frame(&ctx, &mut app, Vec::new());
+        }
+        let gone = frame(&ctx, &mut app, Vec::new());
+        assert!(!gone.iter().any(|text| text == "Your playlists"));
+        assert!(held(&ctx).is_none(), "nothing is left of it");
+        app.backend.shutdown();
+    }
+
+    /// Opened again while it fades, it is a new palette, not the last one.
+    #[test]
+    fn a_palette_opened_while_the_last_one_fades_starts_blank() {
+        let (ctx, mut app) = window("palette-reopened");
+        reduce_motion(&ctx, &mut app, false);
+        app.dialog = Some(Dialog::Palette);
+        for _ in 0..20 {
+            frame(&ctx, &mut app, Vec::new());
+        }
+        frame(&ctx, &mut app, vec![egui::Event::Text("night".into())]);
+        frame(&ctx, &mut app, key(egui::Key::Escape));
+        frame(&ctx, &mut app, Vec::new());
+        assert!(held(&ctx).is_some_and(|state| state.closed.is_some()));
+        app.dialog = Some(Dialog::Palette);
+        frame(&ctx, &mut app, Vec::new());
+        let state = held(&ctx).expect("the palette keeps its state");
+        assert_eq!((state.query.as_str(), state.closed), ("", None));
+        app.backend.shutdown();
+    }
+
+    /// Under reduced motion it is there at once and gone at once.
+    #[test]
+    fn reduced_motion_shows_the_whole_palette_at_once() {
+        let (ctx, mut app) = window("palette-reduced");
+        frame(&ctx, &mut app, Vec::new());
+        app.dialog = Some(Dialog::Palette);
+        // egui measures a new area for a frame before it shows it.
+        frame(&ctx, &mut app, Vec::new());
+        frame(&ctx, &mut app, Vec::new());
+        let first = app.dialog_rect;
+        assert_eq!(seen(&held(&ctx).unwrap(), &ctx), 1.0);
+        frame(&ctx, &mut app, key(egui::Key::ArrowDown));
+        let state = held(&ctx).unwrap();
+        let highlight = state.highlight.expect("a row is highlighted");
+        let now = ctx.input(|input| input.time);
+        assert_eq!(highlight.at(now, &ctx), highlight.to);
+        assert_eq!(app.dialog_rect, first);
+        frame(&ctx, &mut app, key(egui::Key::Escape));
+        let after = frame(&ctx, &mut app, Vec::new());
+        assert!(!after.iter().any(|text| text == "Your playlists"));
+        app.backend.shutdown();
+    }
+
+    /// The highlight glides to the row the keyboard chose, and that row is
+    /// the chosen one from the first frame.
+    #[test]
+    fn the_highlight_glides_after_the_keyboard() {
+        let (ctx, mut app) = window("palette-highlight");
+        reduce_motion(&ctx, &mut app, false);
+        app.dialog = Some(Dialog::Palette);
+        for _ in 0..20 {
+            frame(&ctx, &mut app, Vec::new());
+        }
+        let at = |state: &State| {
+            let now = ctx.input(|input| input.time);
+            state.highlight.expect("a row is highlighted").at(now, &ctx)
+        };
+        let start = at(&held(&ctx).unwrap());
+        frame(&ctx, &mut app, key(egui::Key::ArrowDown));
+        frame(&ctx, &mut app, Vec::new());
+        let moving = held(&ctx).unwrap();
+        assert_eq!(moving.selected, 1);
+        let between = at(&moving);
+        assert!(start < between && between < start + ROW_HEIGHT);
+        for _ in 0..20 {
+            frame(&ctx, &mut app, Vec::new());
+        }
+        assert_eq!(at(&held(&ctx).unwrap()), start + ROW_HEIGHT);
+        app.backend.shutdown();
+    }
+
+    /// The field stays where it is while the list under it gets shorter.
+    #[test]
+    fn typing_does_not_move_the_field() {
+        let (ctx, mut app) = window("palette-field-place");
+        app.dialog = Some(Dialog::Palette);
+        for _ in 0..3 {
+            frame(&ctx, &mut app, Vec::new());
+        }
+        let before = app.dialog_rect.unwrap();
+        frame(&ctx, &mut app, vec![egui::Event::Text("night".into())]);
+        for _ in 0..3 {
+            frame(&ctx, &mut app, Vec::new());
+        }
+        let after = app.dialog_rect.unwrap();
+        assert_eq!(before.top(), after.top());
+        assert!(after.height() < before.height());
         app.backend.shutdown();
     }
 
