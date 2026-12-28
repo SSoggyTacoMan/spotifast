@@ -4514,6 +4514,7 @@ mod tests {
                             &mut app,
                             ui,
                             Hero {
+                                album_uri: None,
                                 images: HeroImages::default(),
                                 liked: false,
                                 kind: Cow::Borrowed("Playlist"),
