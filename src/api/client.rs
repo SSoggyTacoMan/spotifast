@@ -2333,14 +2333,14 @@ mod tests {
             async move { client.send(Method::GET, "/ping", &[], None).await }
         });
         tokio::time::sleep(Duration::from_millis(50)).await;
-        let cooldown_started = Instant::now();
         client.extend_cooldown(Duration::from_millis(400)).await;
+        let until = *client.cooldown_until.lock().await;
         drop(permits);
         let (mut socket, _) = tokio::time::timeout(Duration::from_secs(5), listener.accept())
             .await
             .unwrap()
             .unwrap();
-        assert!(cooldown_started.elapsed() >= Duration::from_millis(350));
+        assert!(Instant::now() >= until, "sent before the cooldown was over");
         let mut request = Vec::new();
         while !request.ends_with(b"\r\n\r\n") {
             request.push(socket.read_u8().await.unwrap());
