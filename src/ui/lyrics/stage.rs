@@ -14,7 +14,7 @@ use super::clock::Clock;
 use super::gpu::{Batch, Fill};
 use super::layout::{self, LineLayout, Metrics};
 use super::motion::{Bezier, Ease, Tween};
-use super::scroll::{Manager, Motion, Policy, Ripple};
+use super::scroll::{self, Manager, Motion, Policy, Ripple, Timed};
 use super::timeline::{self, BuildOptions, Kind, Timeline};
 use crate::app::App;
 use crate::lyrics::Lyrics;
@@ -476,7 +476,8 @@ pub fn show(
     let seek_early = settings.lyrics_seek_fade_compensation;
     let smooth = settings.lyrics_smooth_scroll;
     let reduced_motion = app.motion.reduced();
-    let lead = f64::from(settings.lyrics_early_scroll_ms);
+    let early = f64::from(settings.lyrics_early_scroll_ms);
+    let handover = settings.lyrics_line_motion == crate::settings::LineMotion::Handover;
     let wide_duet = settings.lyrics_duet_padding;
     let offset_ms = settings.lyrics_offset_ms + app.lyrics_track_offset_ms(now);
     let reported = lyric_time(now.position_ms, offset_ms);
@@ -556,6 +557,7 @@ pub fn show(
     }
     let time = stage.clock.frame(reported, frame_s, playing).max(0.0);
     let kind = stage.timeline.kind;
+    let handover = handover && kind != Kind::Static;
     let width = rect.width();
     let height = rect.height();
     let ppp = ctx.pixels_per_point();
@@ -668,7 +670,9 @@ pub fn show(
         Anchor::Top(_) => 0.0,
     };
     stage.manager.smooth = smooth;
-    stage.manager.rows = bloom_style;
+    // Bloom and Handover move each row on its own.
+    let own_rows = bloom_style || handover;
+    stage.manager.rows = own_rows;
     stage.manager.per_reference = metrics.font / 56.0;
 
     let lines = &stage.timeline.lines;
@@ -676,12 +680,13 @@ pub fn show(
     let gap = metrics.line_gap();
     let row_height = metrics.line_height(metrics.font);
 
-    let timed_scroll = bloom_style && !minimal;
-    let bloom_ms = if timed_scroll {
-        bloom::scroll_ms(lines, time)
+    let handover = handover.then(|| scroll::handover(lines, time));
+    let timed = if let Some(handover) = handover {
+        Some(Timed::Handover(handover.ms))
     } else {
-        0
+        (bloom_style && !minimal).then(|| Timed::Bloom(bloom::scroll_ms(lines, time)))
     };
+    let lead = handover.map_or(early, |handover| early.max(handover.lead));
     let (target, motion) = stage.policy.decide(lines, time, lead);
     let sweeps = &stage.sweeps;
     let hide_blur = stage.manager.hide_blur;
@@ -891,7 +896,7 @@ pub fn show(
     let peek =
         shortcuts && ui.input(|input| input.modifiers.is_none() && input.key_down(egui::Key::C));
     let before = stage.manager.scroll;
-    stage.manager.update(
+    let snapped = stage.manager.update(
         now_ms,
         dt,
         content,
@@ -904,7 +909,7 @@ pub fn show(
         // Keep playback and auto-scroll running underneath the preview.
         ctx.request_repaint();
     }
-    let rippling = if bloom_style {
+    let rippling = if own_rows {
         let mut tops = std::mem::take(&mut stage.tops);
         tops.clear();
         tops.extend_from_slice(&offsets);
@@ -920,14 +925,15 @@ pub fn show(
             center,
             height,
             dt,
-            motion == Motion::Snap || reduced_motion,
+            snapped || motion == Motion::Snap || reduced_motion,
             stage.manager.hide_blur,
-            bloom_ms,
+            timed,
         );
         stage.tops = tops;
         stage.heights = heights;
         rippling
     } else {
+        stage.ripple = Ripple::default();
         false
     };
     stage.rippling = rippling;
@@ -937,7 +943,7 @@ pub fn show(
         stage.manager.scroll
     };
     let row_offset = |i: usize| {
-        if bloom_style && !peek {
+        if own_rows && !peek {
             stage.ripple.offset(i)
         } else {
             0.0

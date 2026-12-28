@@ -1061,6 +1061,11 @@ song looked up before this was added, use **Reload lyrics** first.
 **Current line at the top** holds the sung line a fifth of the way down the
 view instead of in its middle.
 
+**Between lines** chooses how synced lyrics move on. **Spicy**, the default,
+moves as a line starts. **Handover** moves in the pause before it, so the line is
+in place when it is sung. The lines under it follow a moment later. **Smooth
+scrolling** makes no difference to Handover.
+
 Lyrics without timing stay where you leave them. **Auto-scroll unsynced
 lyrics**, off by default as in Spicy Lyrics, moves them evenly through the song,
 so they can drift from the singing. Spicy's version also skips quiet parts,
@@ -1118,7 +1123,7 @@ The gear beside the words, in the Now playing card, the Lyrics view or full
 screen, opens the lyrics settings window. **Lyrics**, **Background**, **Playback**, **Interface** and **Appearance**, as in
 Spicy Lyrics, then **Sources** and **Advanced**, sit on the left and
 their settings on the right: Spring or Bloom, size, line spacing, glow,
-distance blur, fade away previous lines, duet padding; smooth scrolling, early
+distance blur, fade away previous lines, duet padding; how lines move on, smooth scrolling, early
 scroll, syllable merging and its pace, background vocal pop-out, original word
 motion, overlapping lines; the background and its image blur, the Now Playing
 panel's animated background, Spotify Canvas and its blur, Cover ambience, low performance

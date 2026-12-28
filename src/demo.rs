@@ -2547,6 +2547,9 @@ pub fn apply_flags(app: &mut App, page: Option<&str>, show: Option<&str>) {
                 app.settings.lyrics_pinned_credits = crate::settings::PinnedCredits::Full;
             }
             "lyrics-line-at-top" => app.settings.lyrics_line_at_top = true,
+            "lyrics-handover" => {
+                app.settings.lyrics_line_motion = crate::settings::LineMotion::Handover;
+            }
             // The sung line in the player bar; give it after `lyrics`.
             "lyric-line-in-bar" => app.settings.lyrics_line_in_player_bar = true,
             // Emoji in titles, artists, playlist names and lyrics: joined
@@ -11942,6 +11945,76 @@ mod tests {
         let (writers, again) = rows(PinnedCredits::NoWriters);
         assert_eq!(writers, None, "the songwriters scroll");
         assert!((again.expect("uploader").bottom() - uploader.bottom()).abs() < 1.0);
+        app.backend.shutdown();
+    }
+
+    /// Just before a line starts, Handover already holds it where Spicy still
+    /// holds the line before.
+    #[cfg(feature = "demo")]
+    #[test]
+    fn handover_holds_the_next_line_before_it_starts() {
+        use crate::settings::LineMotion;
+        let (ctx, mut app, size) = lyrics_panel_app("lyrics-handover");
+        apply_flags(&mut app, None, Some("lyrics"));
+        app.backend.set_offline(true);
+        crate::motion::apply(&ctx, false);
+        app.motion.pin(false);
+        let lyrics = word_sample_lyrics();
+        let at = lyrics
+            .lines
+            .iter()
+            .position(|line| line.text.starts_with("But the night"))
+            .expect("the sung line");
+        let starts = lyrics.lines[at + 1].at_ms.expect("the next line's start");
+        let next = lyrics.lines[at + 1].text.clone();
+        app.lyrics = Loadable::Loaded(Some(std::sync::Arc::new(lyrics)));
+        let mut place = |motion, position| {
+            app.settings.lyrics_line_motion = motion;
+            let remote = app.remote.as_mut().expect("the demo's remote");
+            remote.state.is_playing = false;
+            remote.state.progress_ms = Some(position);
+            let mut drawn = Vec::new();
+            for _ in 0..240 {
+                drawn = view_frame_sized(&ctx, &mut app, Vec::new(), App::frame_ui, size);
+            }
+            drawn
+                .into_iter()
+                .find(|(line, _)| *line == next)
+                .map(|(_, rect)| rect.center().y)
+                .expect("the next line")
+        };
+        // Forward through the song: a step back this small is not a seek.
+        let waiting = place(LineMotion::Spicy, starts - 60);
+        let sung = place(LineMotion::Spicy, starts + 50);
+        assert!(waiting > sung + 40.0, "Spicy waits: {waiting} {sung}");
+        place(LineMotion::Handover, starts - 3_000);
+        let early = place(LineMotion::Handover, starts - 700);
+        assert!(
+            (early - waiting).abs() < 6.0,
+            "not before: {early} {waiting}"
+        );
+        let ready = place(LineMotion::Handover, starts - 60);
+        assert!((ready - sung).abs() < 6.0, "in place: {ready} {sung}");
+
+        // Played through, a frame at a time: there as it starts, and not by
+        // jumping.
+        place(LineMotion::Handover, starts - 3_000);
+        place(LineMotion::Handover, starts - 1_200);
+        let (mut last, mut longest) = (waiting, 0.0_f32);
+        for frame in 0..=72 {
+            let remote = app.remote.as_mut().expect("the demo's remote");
+            remote.state.progress_ms = Some(starts - 1_200 + frame * 1_000 / 60);
+            let drawn = view_frame_sized(&ctx, &mut app, Vec::new(), App::frame_ui, size);
+            let now = drawn
+                .into_iter()
+                .find(|(line, _)| *line == next)
+                .map(|(_, rect)| rect.center().y)
+                .expect("the next line");
+            longest = longest.max((last - now).abs());
+            last = now;
+        }
+        assert!((last - sung).abs() < 6.0, "on time: {last} {sung}");
+        assert!(longest < (waiting - sung) / 3.0, "{longest} in one frame");
         app.backend.shutdown();
     }
 

@@ -6,7 +6,7 @@ msgstr ""
 "Project-Id-Version: Spotifast\n"
 "Report-Msgid-Bugs-To: https://github.com/SSoggyTacoMan/spotifast/issues/new?"
 "template=translation.yml\n"
-"POT-Creation-Date: 2026-12-28 16:23+0100\n"
+"POT-Creation-Date: 2026-12-28 17:49+0100\n"
 "PO-Revision-Date: 2026-09-23 20:00+0000\n"
 "Last-Translator: Spotifast contributors\n"
 "Language-Team: Brazilian Portuguese\n"
@@ -417,7 +417,7 @@ msgid "Output"
 msgstr "Saída"
 
 #: src/ui/player_bar.rs:1501 src/ui/settings.rs:1574 src/settings.rs:401
-#: src/settings.rs:445
+#: src/settings.rs:470
 msgid "Off"
 msgstr "Desativado"
 
@@ -619,7 +619,7 @@ msgstr "Espaçamento entre linhas"
 msgid "Show credits"
 msgstr "Mostrar créditos"
 
-#: src/ui/lyrics/mod.rs:1005 src/ui/lyrics/settings_window.rs:1323
+#: src/ui/lyrics/mod.rs:1005 src/ui/lyrics/settings_window.rs:1352
 msgid "All settings…"
 msgstr "Todas as configurações…"
 
@@ -834,7 +834,7 @@ msgstr "Interface"
 msgid "Appearance"
 msgstr "Aparência"
 
-#: src/ui/lyrics/settings_window.rs:48 src/ui/lyrics/settings_window.rs:1400
+#: src/ui/lyrics/settings_window.rs:48 src/ui/lyrics/settings_window.rs:1429
 msgid "Sources"
 msgstr "Fontes"
 
@@ -868,7 +868,7 @@ msgstr "Resultados"
 msgid "No settings match your search."
 msgstr "Nenhuma configuração corresponde à sua busca."
 
-#: src/ui/lyrics/settings_window.rs:532 src/ui/lyrics/settings_window.rs:1334
+#: src/ui/lyrics/settings_window.rs:532 src/ui/lyrics/settings_window.rs:1363
 msgid "Text"
 msgstr "Texto"
 
@@ -1130,7 +1130,7 @@ msgstr "Desfoque da imagem"
 msgid "Softens the Artist image and Cover art backgrounds."
 msgstr "Suaviza os fundos Imagem do artista e Capa."
 
-#: src/ui/lyrics/settings_window.rs:911 src/ui/lyrics/settings_window.rs:1202
+#: src/ui/lyrics/settings_window.rs:911 src/ui/lyrics/settings_window.rs:1231
 msgid "Now Playing panel"
 msgstr "Painel Tocando agora"
 
@@ -1206,7 +1206,7 @@ msgstr ""
 "Sincronização apenas desta música, somada ao ajuste acima. Valores positivos "
 "mostram as palavras mais cedo."
 
-#: src/ui/lyrics/settings_window.rs:1013 src/ui/lyrics/settings_window.rs:1479
+#: src/ui/lyrics/settings_window.rs:1013 src/ui/lyrics/settings_window.rs:1508
 msgid "Reset"
 msgstr "Redefinir"
 
@@ -1252,36 +1252,48 @@ msgstr ""
 msgid "Scrolling"
 msgstr "Rolagem"
 
-#: src/ui/lyrics/settings_window.rs:1110 src/ui/settings.rs:1842
+#: src/ui/lyrics/settings_window.rs:1110
+msgid "Between lines"
+msgstr "Entre os versos"
+
+#: src/ui/lyrics/settings_window.rs:1113
+msgid ""
+"Spicy moves on as a line starts. Handover moves in the pause before it, so "
+"the line is in place when it is sung."
+msgstr ""
+"Spicy avança quando um verso começa. Passagem se move na pausa anterior, "
+"para que o verso esteja no lugar quando for cantado."
+
+#: src/ui/lyrics/settings_window.rs:1139 src/ui/settings.rs:1842
 msgid "Smooth scrolling"
 msgstr "Rolagem suave"
 
-#: src/ui/lyrics/settings_window.rs:1111
+#: src/ui/lyrics/settings_window.rs:1140
 msgid "Glide between lines instead of springing to them."
 msgstr "Deslizar entre as linhas em vez de pular com efeito de mola."
 
-#: src/ui/lyrics/settings_window.rs:1117
+#: src/ui/lyrics/settings_window.rs:1146
 msgid "Back to the current line button"
 msgstr "Botão de voltar à linha atual"
 
-#: src/ui/lyrics/settings_window.rs:1120
+#: src/ui/lyrics/settings_window.rs:1149
 msgid "Show a button back to the sung line after you scroll away from it."
 msgstr ""
 "Mostra um botão para voltar à linha cantada quando você rola para longe dela."
 
-#: src/ui/lyrics/settings_window.rs:1128 src/ui/settings.rs:1849
+#: src/ui/lyrics/settings_window.rs:1157 src/ui/settings.rs:1849
 msgid "Early scroll"
 msgstr "Rolagem antecipada"
 
-#: src/ui/lyrics/settings_window.rs:1129 src/ui/settings.rs:1850
+#: src/ui/lyrics/settings_window.rs:1158 src/ui/settings.rs:1850
 msgid "Move to the next line before it starts sounding."
 msgstr "Ir para a próxima linha antes que ela comece a tocar."
 
-#: src/ui/lyrics/settings_window.rs:1142
+#: src/ui/lyrics/settings_window.rs:1171
 msgid "Auto-scroll unsynced lyrics"
 msgstr "Rolar automaticamente letras não sincronizadas"
 
-#: src/ui/lyrics/settings_window.rs:1145
+#: src/ui/lyrics/settings_window.rs:1174
 msgid ""
 "Scroll lyrics without timing evenly through the song. They can drift from "
 "the singing."
@@ -1289,32 +1301,32 @@ msgstr ""
 "Rola letras sem tempo de maneira uniforme ao longo da música. Elas podem se "
 "desencontrar do canto."
 
-#: src/ui/lyrics/settings_window.rs:1159
+#: src/ui/lyrics/settings_window.rs:1188
 msgid "Current line at the top"
 msgstr "Verso atual no topo"
 
-#: src/ui/lyrics/settings_window.rs:1162
+#: src/ui/lyrics/settings_window.rs:1191
 msgid "Keep the line being sung near the top, so more of what's next fits."
 msgstr ""
 "Mantém o verso cantado perto do topo, para caber mais do que vem a seguir."
 
-#: src/ui/lyrics/settings_window.rs:1168
+#: src/ui/lyrics/settings_window.rs:1197
 msgid "Song details"
 msgstr "Detalhes da música"
 
-#: src/ui/lyrics/settings_window.rs:1172
+#: src/ui/lyrics/settings_window.rs:1201
 msgid "Release year"
 msgstr "Ano de lançamento"
 
-#: src/ui/lyrics/settings_window.rs:1175
+#: src/ui/lyrics/settings_window.rs:1204
 msgid "Show the year the song came out beside its artists."
 msgstr "Mostra o ano em que a música saiu ao lado dos artistas."
 
-#: src/ui/lyrics/settings_window.rs:1195
+#: src/ui/lyrics/settings_window.rs:1224
 msgid "Lyric line in the player bar"
 msgstr "Verso da letra na barra de reprodução"
 
-#: src/ui/lyrics/settings_window.rs:1198
+#: src/ui/lyrics/settings_window.rs:1227
 msgid ""
 "Show the line being sung under the song. Looks up lyrics for every song you "
 "play."
@@ -1322,36 +1334,36 @@ msgstr ""
 "Mostra sob a música o verso que está sendo cantado. Busca a letra de cada "
 "música que você toca."
 
-#: src/ui/lyrics/settings_window.rs:1206 src/app.rs:5959 src/api/models.rs:324
+#: src/ui/lyrics/settings_window.rs:1235 src/app.rs:5959 src/api/models.rs:324
 #: src/ui/artist.rs:691 src/ui/prerelease.rs:89 src/ui/search_dropdown.rs:399
 msgid "Album"
 msgstr "Álbum"
 
-#: src/ui/lyrics/settings_window.rs:1209
+#: src/ui/lyrics/settings_window.rs:1238
 msgid "Show the song's album under its artists, as a link to the album."
 msgstr "Mostra o álbum da música abaixo dos artistas, como link para o álbum."
 
-#: src/ui/lyrics/settings_window.rs:1229
+#: src/ui/lyrics/settings_window.rs:1258
 msgid "Lyrics card"
 msgstr "Cartão da letra"
 
-#: src/ui/lyrics/settings_window.rs:1230
+#: src/ui/lyrics/settings_window.rs:1259
 msgid "Show the lyrics card in the Now Playing panel."
 msgstr "Mostra o cartão da letra no painel Tocando agora."
 
-#: src/ui/lyrics/settings_window.rs:1237
+#: src/ui/lyrics/settings_window.rs:1266
 msgid "Hide when there are no lyrics"
 msgstr "Ocultar quando não houver letra"
 
-#: src/ui/lyrics/settings_window.rs:1238
+#: src/ui/lyrics/settings_window.rs:1267
 msgid "Leave the card out for songs without lyrics."
 msgstr "Remove o cartão das músicas sem letra."
 
-#: src/ui/lyrics/settings_window.rs:1245
+#: src/ui/lyrics/settings_window.rs:1274
 msgid "Swipe the cover to skip"
 msgstr "Deslize a capa para pular"
 
-#: src/ui/lyrics/settings_window.rs:1248
+#: src/ui/lyrics/settings_window.rs:1277
 msgid ""
 "Experimental. Drag the cover sideways to skip to the next or previous song, "
 "in Now Playing and full screen."
@@ -1359,34 +1371,34 @@ msgstr ""
 "Experimental. Arraste a capa para o lado para ir à música seguinte ou "
 "anterior, em Tocando agora e em tela cheia."
 
-#: src/ui/lyrics/settings_window.rs:1252
+#: src/ui/lyrics/settings_window.rs:1281
 msgid "Window"
 msgstr "Janela"
 
-#: src/ui/lyrics/settings_window.rs:1256 src/ui/settings.rs:1899
+#: src/ui/lyrics/settings_window.rs:1285 src/ui/settings.rs:1899
 msgid "In-window full screen"
 msgstr "Tela cheia na janela"
 
-#: src/ui/lyrics/settings_window.rs:1259
+#: src/ui/lyrics/settings_window.rs:1288
 msgid ""
 "Fill the application window instead of entering the system's full screen."
 msgstr ""
 "Preencher a janela do aplicativo em vez de usar a tela cheia do sistema."
 
-#: src/ui/lyrics/settings_window.rs:1266
+#: src/ui/lyrics/settings_window.rs:1295
 msgid "View controls position"
 msgstr "Posição dos controles de visualização"
 
-#: src/ui/lyrics/settings_window.rs:1269
+#: src/ui/lyrics/settings_window.rs:1298
 msgid "Where the Lyrics view's buttons sit, above or below the words."
 msgstr ""
 "Onde ficam os botões da visualização da letra, acima ou abaixo do texto."
 
-#: src/ui/lyrics/settings_window.rs:1289
+#: src/ui/lyrics/settings_window.rs:1318
 msgid "Timeline outside the cover"
 msgstr "Linha do tempo fora da capa"
 
-#: src/ui/lyrics/settings_window.rs:1292
+#: src/ui/lyrics/settings_window.rs:1321
 msgid ""
 "In full screen, keep the progress bar under the cover, always in view, "
 "instead of with the controls. Compact mode keeps it with the controls."
@@ -1394,11 +1406,11 @@ msgstr ""
 "Em tela cheia, mantém a barra de progresso abaixo da capa, sempre visível, "
 "em vez de junto dos controles. O modo compacto a deixa junto dos controles."
 
-#: src/ui/lyrics/settings_window.rs:1299
+#: src/ui/lyrics/settings_window.rs:1328
 msgid "Show the queue when a song has no lyrics"
 msgstr "Mostrar a fila quando uma música não tiver letra"
 
-#: src/ui/lyrics/settings_window.rs:1302
+#: src/ui/lyrics/settings_window.rs:1331
 msgid ""
 "In full screen, open Up Next in place of the lyrics. It closes again on the "
 "next song with lyrics."
@@ -1406,53 +1418,53 @@ msgstr ""
 "Em tela cheia, abre a fila no lugar da letra. Ela fecha de novo na próxima "
 "música com letra."
 
-#: src/ui/lyrics/settings_window.rs:1309
+#: src/ui/lyrics/settings_window.rs:1338
 msgid "Volume slider"
 msgstr "Controle de volume"
 
-#: src/ui/lyrics/settings_window.rs:1310
+#: src/ui/lyrics/settings_window.rs:1339
 msgid "Show a volume control in full screen's player."
 msgstr "Mostra um controle de volume no player em tela cheia."
 
-#: src/ui/lyrics/settings_window.rs:1338
+#: src/ui/lyrics/settings_window.rs:1367
 msgid "Use system font"
 msgstr "Usar fonte do sistema"
 
-#: src/ui/lyrics/settings_window.rs:1341
+#: src/ui/lyrics/settings_window.rs:1370
 msgid ""
 "Set the lyrics in San Francisco. Off uses Inter, like the rest of Spotifast."
 msgstr ""
 "Mostra as letras em San Francisco. Desativado, usa Inter, como o restante do "
 "Spotifast."
 
-#: src/ui/lyrics/settings_window.rs:1346
+#: src/ui/lyrics/settings_window.rs:1375
 msgid "Performance"
 msgstr "Desempenho"
 
-#: src/ui/lyrics/settings_window.rs:1350 src/ui/settings.rs:1885
+#: src/ui/lyrics/settings_window.rs:1379 src/ui/settings.rs:1885
 msgid "Low performance"
 msgstr "Baixo desempenho"
 
-#: src/ui/lyrics/settings_window.rs:1353 src/ui/settings.rs:1888
+#: src/ui/lyrics/settings_window.rs:1382 src/ui/settings.rs:1888
 msgid "No blur, glow or background motion, for slower machines."
 msgstr ""
 "Sem desfoque, brilho ou movimento de fundo, para computadores mais lentos."
 
-#: src/ui/lyrics/settings_window.rs:1360
+#: src/ui/lyrics/settings_window.rs:1389
 msgid "Pause with the music"
 msgstr "Pausar com a música"
 
-#: src/ui/lyrics/settings_window.rs:1363
+#: src/ui/lyrics/settings_window.rs:1392
 msgid ""
 "The background and the Canvas hold their frame while the music is paused."
 msgstr ""
 "O fundo e o Canvas param no quadro atual enquanto a música está pausada."
 
-#: src/ui/lyrics/settings_window.rs:1370
+#: src/ui/lyrics/settings_window.rs:1399
 msgid "Limit frame rate"
 msgstr "Limitar taxa de quadros"
 
-#: src/ui/lyrics/settings_window.rs:1373
+#: src/ui/lyrics/settings_window.rs:1402
 msgid ""
 "Redraw the lyrics, background and scroll less often to save CPU, especially "
 "on high refresh rate displays."
@@ -1460,16 +1472,16 @@ msgstr ""
 "Redesenha a letra, o fundo e a rolagem com menos frequência para economizar "
 "CPU, principalmente em telas com alta taxa de atualização."
 
-#: src/ui/lyrics/settings_window.rs:1385 src/ui/settings.rs:1417
+#: src/ui/lyrics/settings_window.rs:1414 src/ui/settings.rs:1417
 #: src/ui/settings.rs:2614
 msgid "Frame rate"
 msgstr "Taxa de quadros"
 
-#: src/ui/lyrics/settings_window.rs:1386
+#: src/ui/lyrics/settings_window.rs:1415
 msgid "Frames per second while the limit is on."
 msgstr "Quadros por segundo enquanto o limite está ativado."
 
-#: src/ui/lyrics/settings_window.rs:1410
+#: src/ui/lyrics/settings_window.rs:1439
 msgid ""
 "Synced local lyrics take priority. Otherwise, the most precise timing wins. "
 "For equal timing, the higher source wins."
@@ -1477,15 +1489,15 @@ msgstr ""
 "Letras locais sincronizadas têm prioridade. Caso contrário, vence a "
 "sincronização mais precisa. Em caso de empate, vence a fonte mais acima."
 
-#: src/ui/lyrics/settings_window.rs:1422
+#: src/ui/lyrics/settings_window.rs:1451
 msgid "Lyrics cache"
 msgstr "Cache de letras"
 
-#: src/ui/lyrics/settings_window.rs:1426
+#: src/ui/lyrics/settings_window.rs:1455
 msgid "Keep lyrics for"
 msgstr "Manter letras por"
 
-#: src/ui/lyrics/settings_window.rs:1429
+#: src/ui/lyrics/settings_window.rs:1458
 msgid ""
 "How long saved lyrics are used before Spotifast looks them up again. Older "
 "ones still fill in while a source is down."
@@ -1493,18 +1505,18 @@ msgstr ""
 "Por quanto tempo as letras salvas são usadas antes que o Spotifast as busque "
 "de novo. As mais antigas ainda ajudam enquanto uma fonte está fora do ar."
 
-#: src/ui/lyrics/settings_window.rs:1435
+#: src/ui/lyrics/settings_window.rs:1464
 #, rust-format
 msgid "{count} day"
 msgid_plural "{count} days"
 msgstr[0] "{count} dia"
 msgstr[1] "{count} dias"
 
-#: src/ui/lyrics/settings_window.rs:1459
+#: src/ui/lyrics/settings_window.rs:1488
 msgid "Clear this song's cache"
 msgstr "Limpar o cache desta música"
 
-#: src/ui/lyrics/settings_window.rs:1462
+#: src/ui/lyrics/settings_window.rs:1491
 msgid ""
 "Remove everything saved for the song that's playing now, and look its lyrics "
 "up again."
@@ -1512,26 +1524,26 @@ msgstr ""
 "Remove tudo o que foi salvo da música que está tocando e busca a letra de "
 "novo."
 
-#: src/ui/lyrics/settings_window.rs:1465 src/ui/lyrics/settings_window.rs:1493
+#: src/ui/lyrics/settings_window.rs:1494 src/ui/lyrics/settings_window.rs:1522
 #: src/ui/widgets.rs:5001
 msgid "Clear"
 msgstr "Limpar"
 
-#: src/ui/lyrics/settings_window.rs:1473
+#: src/ui/lyrics/settings_window.rs:1502
 msgid "Reset this song's lyrics"
 msgstr "Redefinir a letra desta música"
 
-#: src/ui/lyrics/settings_window.rs:1476
+#: src/ui/lyrics/settings_window.rs:1505
 msgid "Drop the playing song's lyrics from memory only, so they load again."
 msgstr ""
 "Tira a letra da música que está tocando só da memória, para que carregue de "
 "novo."
 
-#: src/ui/lyrics/settings_window.rs:1487
+#: src/ui/lyrics/settings_window.rs:1516
 msgid "Clear stored lyrics"
 msgstr "Limpar letras salvas"
 
-#: src/ui/lyrics/settings_window.rs:1490
+#: src/ui/lyrics/settings_window.rs:1519
 msgid ""
 "Delete all saved lyrics. Each song looks its lyrics up again the next time "
 "it plays."
@@ -1539,15 +1551,15 @@ msgstr ""
 "Apaga todas as letras salvas. Cada música busca a letra de novo na próxima "
 "vez que tocar."
 
-#: src/ui/lyrics/settings_window.rs:1498
+#: src/ui/lyrics/settings_window.rs:1527
 msgid "Developer"
 msgstr "Desenvolvedor"
 
-#: src/ui/lyrics/settings_window.rs:1502
+#: src/ui/lyrics/settings_window.rs:1531
 msgid "Copy debug info"
 msgstr "Copiar informações de depuração"
 
-#: src/ui/lyrics/settings_window.rs:1505
+#: src/ui/lyrics/settings_window.rs:1534
 msgid ""
 "Copy the version, the song, where its lyrics came from and these settings, "
 "for a bug report. No account details are included."
@@ -1555,24 +1567,24 @@ msgstr ""
 "Copia a versão, a música, de onde veio a letra e estas configurações, para "
 "um relatório de erro. Nenhum dado da conta é incluído."
 
-#: src/ui/lyrics/settings_window.rs:1508 src/ui/widgets.rs:4821
+#: src/ui/lyrics/settings_window.rs:1537 src/ui/widgets.rs:4821
 #: src/ui/widgets.rs:5316
 msgid "Copy"
 msgstr "Copiar"
 
-#: src/ui/lyrics/settings_window.rs:1542
+#: src/ui/lyrics/settings_window.rs:1571
 msgid "No sync type on"
 msgstr "Nenhum tipo de sincronização ativado"
 
-#: src/ui/lyrics/settings_window.rs:1593 src/ui/widgets.rs:2038
+#: src/ui/lyrics/settings_window.rs:1622 src/ui/widgets.rs:2038
 msgid "Move down"
 msgstr "Mover para baixo"
 
-#: src/ui/lyrics/settings_window.rs:1604 src/ui/widgets.rs:2025
+#: src/ui/lyrics/settings_window.rs:1633 src/ui/widgets.rs:2025
 msgid "Move up"
 msgstr "Mover para cima"
 
-#: src/ui/lyrics/stage.rs:1537
+#: src/ui/lyrics/stage.rs:1543
 msgid "Back to the current line"
 msgstr "Voltar para a linha atual"
 
@@ -4314,36 +4326,48 @@ msgstr "Sem os compositores"
 msgid "All credits"
 msgstr "Todos os créditos"
 
-#: src/settings.rs:446
+#. Translators: The name of the lyrics app this look comes from.
+#: src/settings.rs:437
+msgctxt "lyrics motion"
+msgid "Spicy"
+msgstr "Spicy"
+
+#. Translators: One line hands over to the next.
+#: src/settings.rs:439
+msgctxt "lyrics motion"
+msgid "Handover"
+msgstr "Passagem"
+
+#: src/settings.rs:471
 msgid "Full"
 msgstr "Completo"
 
-#: src/settings.rs:447
+#: src/settings.rs:472
 msgid "Steadily sung words"
 msgstr "Palavras cantadas de forma constante"
 
-#: src/settings.rs:448
+#: src/settings.rs:473
 msgid "Held words only"
 msgstr "Somente palavras sustentadas"
 
-#: src/settings.rs:467
+#: src/settings.rs:492
 msgid "Word synced"
 msgstr "Sincronizada por palavra"
 
-#: src/settings.rs:468
+#: src/settings.rs:493
 msgid "Line synced"
 msgstr "Sincronizada por linha"
 
-#: src/settings.rs:469
+#: src/settings.rs:494
 msgid "Unsynced"
 msgstr "Sem sincronização"
 
-#: src/settings.rs:480
+#: src/settings.rs:505
 msgctxt "proxy"
 msgid "Off"
 msgstr "Desativado"
 
-#: src/settings.rs:481
+#: src/settings.rs:506
 msgctxt "proxy"
 msgid "System"
 msgstr "Sistema"

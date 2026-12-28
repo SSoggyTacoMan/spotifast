@@ -60,7 +60,7 @@ struct Cli {
     /// `lyrics-now-playing-expanded`, `lyrics-now-playing-expanded-narrow`, `lyrics-next-up-peek`,
     /// `lyrics-words-fullscreen-peek`, `lyrics-canvas`, `lyrics-immersive`, `lyrics-art`,
     /// `lyrics-romanised`, `lyrics-romanised-replace`, `lyrics-pinned-credits`,
-    /// `lyrics-line-at-top` (after a lyrics surface),
+    /// `lyrics-line-at-top`, `lyrics-handover` (after a lyrics surface),
     /// `lyrics-empty`, `lyrics-loading`, `lyrics-error`, `lyrics-instrumental`,
     /// `lyrics-no-playback`, `collection-loading`, `collection-quota`,
     /// `shuffle-selected`, `shuffle-started`, `undated-mix`, `signed-out`, `connecting`, `library-list`,

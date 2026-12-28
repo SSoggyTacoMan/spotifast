@@ -6,7 +6,7 @@ msgstr ""
 "Project-Id-Version: Spotifast\n"
 "Report-Msgid-Bugs-To: https://github.com/SSoggyTacoMan/spotifast/issues/new?"
 "template=translation.yml\n"
-"POT-Creation-Date: 2026-12-28 16:23+0100\n"
+"POT-Creation-Date: 2026-12-28 17:49+0100\n"
 "PO-Revision-Date: 2026-09-09 13:30+0000\n"
 "Last-Translator: Spotifast contributors\n"
 "Language-Team: Simplified Chinese\n"
@@ -413,7 +413,7 @@ msgid "Output"
 msgstr "输出"
 
 #: src/ui/player_bar.rs:1501 src/ui/settings.rs:1574 src/settings.rs:401
-#: src/settings.rs:445
+#: src/settings.rs:470
 msgid "Off"
 msgstr "关闭"
 
@@ -611,7 +611,7 @@ msgstr "行距"
 msgid "Show credits"
 msgstr "显示制作人员"
 
-#: src/ui/lyrics/mod.rs:1005 src/ui/lyrics/settings_window.rs:1323
+#: src/ui/lyrics/mod.rs:1005 src/ui/lyrics/settings_window.rs:1352
 msgid "All settings…"
 msgstr "所有设置…"
 
@@ -822,7 +822,7 @@ msgstr "界面"
 msgid "Appearance"
 msgstr "外观"
 
-#: src/ui/lyrics/settings_window.rs:48 src/ui/lyrics/settings_window.rs:1400
+#: src/ui/lyrics/settings_window.rs:48 src/ui/lyrics/settings_window.rs:1429
 msgid "Sources"
 msgstr "来源"
 
@@ -856,7 +856,7 @@ msgstr "结果"
 msgid "No settings match your search."
 msgstr "没有与搜索匹配的设置。"
 
-#: src/ui/lyrics/settings_window.rs:532 src/ui/lyrics/settings_window.rs:1334
+#: src/ui/lyrics/settings_window.rs:532 src/ui/lyrics/settings_window.rs:1363
 msgid "Text"
 msgstr "文字"
 
@@ -1104,7 +1104,7 @@ msgstr "图片模糊"
 msgid "Softens the Artist image and Cover art backgrounds."
 msgstr "柔化艺人图片和封面背景。"
 
-#: src/ui/lyrics/settings_window.rs:911 src/ui/lyrics/settings_window.rs:1202
+#: src/ui/lyrics/settings_window.rs:911 src/ui/lyrics/settings_window.rs:1231
 msgid "Now Playing panel"
 msgstr "“正在播放”面板"
 
@@ -1174,7 +1174,7 @@ msgid ""
 msgstr ""
 "仅对这首歌生效的时间调整，会叠加到上方的偏移中。正值会让词语显示得更早。"
 
-#: src/ui/lyrics/settings_window.rs:1013 src/ui/lyrics/settings_window.rs:1479
+#: src/ui/lyrics/settings_window.rs:1013 src/ui/lyrics/settings_window.rs:1508
 msgid "Reset"
 msgstr "重置"
 
@@ -1215,132 +1215,142 @@ msgstr ""
 msgid "Scrolling"
 msgstr "滚动"
 
-#: src/ui/lyrics/settings_window.rs:1110 src/ui/settings.rs:1842
+#: src/ui/lyrics/settings_window.rs:1110
+msgid "Between lines"
+msgstr "行与行之间"
+
+#: src/ui/lyrics/settings_window.rs:1113
+msgid ""
+"Spicy moves on as a line starts. Handover moves in the pause before it, so "
+"the line is in place when it is sung."
+msgstr "Spicy 在一行开始时移动。交接会在其前的停顿中移动，唱到时该行已就位。"
+
+#: src/ui/lyrics/settings_window.rs:1139 src/ui/settings.rs:1842
 msgid "Smooth scrolling"
 msgstr "平滑滚动"
 
-#: src/ui/lyrics/settings_window.rs:1111
+#: src/ui/lyrics/settings_window.rs:1140
 msgid "Glide between lines instead of springing to them."
 msgstr "在行之间平滑滑动，而不是弹跳过去。"
 
-#: src/ui/lyrics/settings_window.rs:1117
+#: src/ui/lyrics/settings_window.rs:1146
 msgid "Back to the current line button"
 msgstr "“回到当前行”按钮"
 
-#: src/ui/lyrics/settings_window.rs:1120
+#: src/ui/lyrics/settings_window.rs:1149
 msgid "Show a button back to the sung line after you scroll away from it."
 msgstr "滚动离开正在演唱的行时，显示一个返回该行的按钮。"
 
-#: src/ui/lyrics/settings_window.rs:1128 src/ui/settings.rs:1849
+#: src/ui/lyrics/settings_window.rs:1157 src/ui/settings.rs:1849
 msgid "Early scroll"
 msgstr "提前滚动"
 
-#: src/ui/lyrics/settings_window.rs:1129 src/ui/settings.rs:1850
+#: src/ui/lyrics/settings_window.rs:1158 src/ui/settings.rs:1850
 msgid "Move to the next line before it starts sounding."
 msgstr "在下一行开始发声前就移动过去。"
 
-#: src/ui/lyrics/settings_window.rs:1142
+#: src/ui/lyrics/settings_window.rs:1171
 msgid "Auto-scroll unsynced lyrics"
 msgstr "自动滚动未同步的歌词"
 
-#: src/ui/lyrics/settings_window.rs:1145
+#: src/ui/lyrics/settings_window.rs:1174
 msgid ""
 "Scroll lyrics without timing evenly through the song. They can drift from "
 "the singing."
 msgstr "让没有时间信息的歌词随歌曲匀速滚动，可能会与演唱不同步。"
 
-#: src/ui/lyrics/settings_window.rs:1159
+#: src/ui/lyrics/settings_window.rs:1188
 msgid "Current line at the top"
 msgstr "当前行置顶"
 
-#: src/ui/lyrics/settings_window.rs:1162
+#: src/ui/lyrics/settings_window.rs:1191
 msgid "Keep the line being sung near the top, so more of what's next fits."
 msgstr "让正在演唱的行靠近顶部，以便显示更多后续歌词。"
 
-#: src/ui/lyrics/settings_window.rs:1168
+#: src/ui/lyrics/settings_window.rs:1197
 msgid "Song details"
 msgstr "歌曲详情"
 
-#: src/ui/lyrics/settings_window.rs:1172
+#: src/ui/lyrics/settings_window.rs:1201
 msgid "Release year"
 msgstr "发行年份"
 
-#: src/ui/lyrics/settings_window.rs:1175
+#: src/ui/lyrics/settings_window.rs:1204
 msgid "Show the year the song came out beside its artists."
 msgstr "在艺人旁显示歌曲的发行年份。"
 
-#: src/ui/lyrics/settings_window.rs:1195
+#: src/ui/lyrics/settings_window.rs:1224
 msgid "Lyric line in the player bar"
 msgstr "播放栏中的歌词行"
 
-#: src/ui/lyrics/settings_window.rs:1198
+#: src/ui/lyrics/settings_window.rs:1227
 msgid ""
 "Show the line being sung under the song. Looks up lyrics for every song you "
 "play."
 msgstr "在歌曲下方显示正在演唱的歌词。会为你播放的每首歌查找歌词。"
 
-#: src/ui/lyrics/settings_window.rs:1206 src/app.rs:5959 src/api/models.rs:324
+#: src/ui/lyrics/settings_window.rs:1235 src/app.rs:5959 src/api/models.rs:324
 #: src/ui/artist.rs:691 src/ui/prerelease.rs:89 src/ui/search_dropdown.rs:399
 msgid "Album"
 msgstr "专辑"
 
-#: src/ui/lyrics/settings_window.rs:1209
+#: src/ui/lyrics/settings_window.rs:1238
 msgid "Show the song's album under its artists, as a link to the album."
 msgstr "在艺人下方显示歌曲所属专辑，并链接到该专辑。"
 
-#: src/ui/lyrics/settings_window.rs:1229
+#: src/ui/lyrics/settings_window.rs:1258
 msgid "Lyrics card"
 msgstr "歌词卡片"
 
-#: src/ui/lyrics/settings_window.rs:1230
+#: src/ui/lyrics/settings_window.rs:1259
 msgid "Show the lyrics card in the Now Playing panel."
 msgstr "在“正在播放”面板中显示歌词卡片。"
 
-#: src/ui/lyrics/settings_window.rs:1237
+#: src/ui/lyrics/settings_window.rs:1266
 msgid "Hide when there are no lyrics"
 msgstr "无歌词时隐藏"
 
-#: src/ui/lyrics/settings_window.rs:1238
+#: src/ui/lyrics/settings_window.rs:1267
 msgid "Leave the card out for songs without lyrics."
 msgstr "没有歌词的歌曲不显示卡片。"
 
-#: src/ui/lyrics/settings_window.rs:1245
+#: src/ui/lyrics/settings_window.rs:1274
 msgid "Swipe the cover to skip"
 msgstr "滑动封面切歌"
 
-#: src/ui/lyrics/settings_window.rs:1248
+#: src/ui/lyrics/settings_window.rs:1277
 msgid ""
 "Experimental. Drag the cover sideways to skip to the next or previous song, "
 "in Now Playing and full screen."
 msgstr ""
 "实验性功能。在“正在播放”和全屏中，左右拖动封面即可切换到下一首或上一首。"
 
-#: src/ui/lyrics/settings_window.rs:1252
+#: src/ui/lyrics/settings_window.rs:1281
 msgid "Window"
 msgstr "窗口"
 
-#: src/ui/lyrics/settings_window.rs:1256 src/ui/settings.rs:1899
+#: src/ui/lyrics/settings_window.rs:1285 src/ui/settings.rs:1899
 msgid "In-window full screen"
 msgstr "窗口内全屏"
 
-#: src/ui/lyrics/settings_window.rs:1259
+#: src/ui/lyrics/settings_window.rs:1288
 msgid ""
 "Fill the application window instead of entering the system's full screen."
 msgstr "填满应用窗口，而不是进入系统全屏。"
 
-#: src/ui/lyrics/settings_window.rs:1266
+#: src/ui/lyrics/settings_window.rs:1295
 msgid "View controls position"
 msgstr "视图控件位置"
 
-#: src/ui/lyrics/settings_window.rs:1269
+#: src/ui/lyrics/settings_window.rs:1298
 msgid "Where the Lyrics view's buttons sit, above or below the words."
 msgstr "歌词视图按钮的位置：在歌词上方或下方。"
 
-#: src/ui/lyrics/settings_window.rs:1289
+#: src/ui/lyrics/settings_window.rs:1318
 msgid "Timeline outside the cover"
 msgstr "进度条位于封面外"
 
-#: src/ui/lyrics/settings_window.rs:1292
+#: src/ui/lyrics/settings_window.rs:1321
 msgid ""
 "In full screen, keep the progress bar under the cover, always in view, "
 "instead of with the controls. Compact mode keeps it with the controls."
@@ -1348,74 +1358,74 @@ msgstr ""
 "全屏时，进度条始终显示在封面下方，而不是随控件一起出现。紧凑模式下仍随控件显"
 "示。"
 
-#: src/ui/lyrics/settings_window.rs:1299
+#: src/ui/lyrics/settings_window.rs:1328
 msgid "Show the queue when a song has no lyrics"
 msgstr "歌曲没有歌词时显示播放队列"
 
-#: src/ui/lyrics/settings_window.rs:1302
+#: src/ui/lyrics/settings_window.rs:1331
 msgid ""
 "In full screen, open Up Next in place of the lyrics. It closes again on the "
 "next song with lyrics."
 msgstr "全屏时，以播放队列代替歌词。遇到下一首有歌词的歌曲时会再次关闭。"
 
-#: src/ui/lyrics/settings_window.rs:1309
+#: src/ui/lyrics/settings_window.rs:1338
 msgid "Volume slider"
 msgstr "音量滑块"
 
-#: src/ui/lyrics/settings_window.rs:1310
+#: src/ui/lyrics/settings_window.rs:1339
 msgid "Show a volume control in full screen's player."
 msgstr "在全屏播放器中显示音量控件。"
 
-#: src/ui/lyrics/settings_window.rs:1338
+#: src/ui/lyrics/settings_window.rs:1367
 msgid "Use system font"
 msgstr "使用系统字体"
 
-#: src/ui/lyrics/settings_window.rs:1341
+#: src/ui/lyrics/settings_window.rs:1370
 msgid ""
 "Set the lyrics in San Francisco. Off uses Inter, like the rest of Spotifast."
 msgstr "用 San Francisco 显示歌词。关闭后与 Spotifast 其他部分一样使用 Inter。"
 
-#: src/ui/lyrics/settings_window.rs:1346
+#: src/ui/lyrics/settings_window.rs:1375
 msgid "Performance"
 msgstr "性能"
 
-#: src/ui/lyrics/settings_window.rs:1350 src/ui/settings.rs:1885
+#: src/ui/lyrics/settings_window.rs:1379 src/ui/settings.rs:1885
 msgid "Low performance"
 msgstr "低性能"
 
-#: src/ui/lyrics/settings_window.rs:1353 src/ui/settings.rs:1888
+#: src/ui/lyrics/settings_window.rs:1382 src/ui/settings.rs:1888
 msgid "No blur, glow or background motion, for slower machines."
 msgstr "不使用模糊、光晕或背景动效，适合较慢的电脑。"
 
-#: src/ui/lyrics/settings_window.rs:1360
+#: src/ui/lyrics/settings_window.rs:1389
 msgid "Pause with the music"
 msgstr "随音乐暂停"
 
-#: src/ui/lyrics/settings_window.rs:1363
+#: src/ui/lyrics/settings_window.rs:1392
 msgid ""
 "The background and the Canvas hold their frame while the music is paused."
 msgstr "音乐暂停时，背景和 Canvas 停在当前画面。"
 
-#: src/ui/lyrics/settings_window.rs:1370
+#: src/ui/lyrics/settings_window.rs:1399
 msgid "Limit frame rate"
 msgstr "限制帧率"
 
-#: src/ui/lyrics/settings_window.rs:1373
+#: src/ui/lyrics/settings_window.rs:1402
 msgid ""
 "Redraw the lyrics, background and scroll less often to save CPU, especially "
 "on high refresh rate displays."
 msgstr "降低歌词、背景和滚动的重绘频率以节省 CPU，在高刷新率显示器上尤其明显。"
 
-#: src/ui/lyrics/settings_window.rs:1385 src/ui/settings.rs:1417
+#: src/ui/lyrics/settings_window.rs:1414 src/ui/settings.rs:1417
 #: src/ui/settings.rs:2614
 msgid "Frame rate"
 msgstr "帧率"
 
-#: src/ui/lyrics/settings_window.rs:1386
+#: src/ui/lyrics/settings_window.rs:1415
 msgid "Frames per second while the limit is on."
 msgstr "开启限制时每秒的帧数。"
 
-#: src/ui/lyrics/settings_window.rs:1410
+#: src/ui/lyrics/settings_window.rs:1439
 msgid ""
 "Synced local lyrics take priority. Otherwise, the most precise timing wins. "
 "For equal timing, the higher source wins."
@@ -1423,15 +1433,15 @@ msgstr ""
 "优先使用已同步的本地歌词。否则，选择时间轴最精细的歌词。精细程度相同时，优先"
 "使用排在上面的来源。"
 
-#: src/ui/lyrics/settings_window.rs:1422
+#: src/ui/lyrics/settings_window.rs:1451
 msgid "Lyrics cache"
 msgstr "歌词缓存"
 
-#: src/ui/lyrics/settings_window.rs:1426
+#: src/ui/lyrics/settings_window.rs:1455
 msgid "Keep lyrics for"
 msgstr "歌词保留时长"
 
-#: src/ui/lyrics/settings_window.rs:1429
+#: src/ui/lyrics/settings_window.rs:1458
 msgid ""
 "How long saved lyrics are used before Spotifast looks them up again. Older "
 "ones still fill in while a source is down."
@@ -1439,77 +1449,77 @@ msgstr ""
 "已保存的歌词在 Spotifast 重新查找前可使用的时长。来源不可用时，更早的歌词仍会"
 "顶上。"
 
-#: src/ui/lyrics/settings_window.rs:1435
+#: src/ui/lyrics/settings_window.rs:1464
 #, rust-format
 msgid "{count} day"
 msgid_plural "{count} days"
 msgstr[0] "{count} 天"
 
-#: src/ui/lyrics/settings_window.rs:1459
+#: src/ui/lyrics/settings_window.rs:1488
 msgid "Clear this song's cache"
 msgstr "清除这首歌的缓存"
 
-#: src/ui/lyrics/settings_window.rs:1462
+#: src/ui/lyrics/settings_window.rs:1491
 msgid ""
 "Remove everything saved for the song that's playing now, and look its lyrics "
 "up again."
 msgstr "删除为当前播放歌曲保存的所有内容，并重新查找歌词。"
 
-#: src/ui/lyrics/settings_window.rs:1465 src/ui/lyrics/settings_window.rs:1493
+#: src/ui/lyrics/settings_window.rs:1494 src/ui/lyrics/settings_window.rs:1522
 #: src/ui/widgets.rs:5001
 msgid "Clear"
 msgstr "清除"
 
-#: src/ui/lyrics/settings_window.rs:1473
+#: src/ui/lyrics/settings_window.rs:1502
 msgid "Reset this song's lyrics"
 msgstr "重置这首歌的歌词"
 
-#: src/ui/lyrics/settings_window.rs:1476
+#: src/ui/lyrics/settings_window.rs:1505
 msgid "Drop the playing song's lyrics from memory only, so they load again."
 msgstr "仅从内存中移除当前歌曲的歌词，让它重新加载。"
 
-#: src/ui/lyrics/settings_window.rs:1487
+#: src/ui/lyrics/settings_window.rs:1516
 msgid "Clear stored lyrics"
 msgstr "清除已保存的歌词"
 
-#: src/ui/lyrics/settings_window.rs:1490
+#: src/ui/lyrics/settings_window.rs:1519
 msgid ""
 "Delete all saved lyrics. Each song looks its lyrics up again the next time "
 "it plays."
 msgstr "删除所有已保存的歌词。每首歌下次播放时会重新查找歌词。"
 
-#: src/ui/lyrics/settings_window.rs:1498
+#: src/ui/lyrics/settings_window.rs:1527
 msgid "Developer"
 msgstr "开发者"
 
-#: src/ui/lyrics/settings_window.rs:1502
+#: src/ui/lyrics/settings_window.rs:1531
 msgid "Copy debug info"
 msgstr "复制调试信息"
 
-#: src/ui/lyrics/settings_window.rs:1505
+#: src/ui/lyrics/settings_window.rs:1534
 msgid ""
 "Copy the version, the song, where its lyrics came from and these settings, "
 "for a bug report. No account details are included."
 msgstr "复制版本、歌曲、歌词来源和这些设置，用于报告问题。不包含任何账号信息。"
 
-#: src/ui/lyrics/settings_window.rs:1508 src/ui/widgets.rs:4821
+#: src/ui/lyrics/settings_window.rs:1537 src/ui/widgets.rs:4821
 #: src/ui/widgets.rs:5316
 msgid "Copy"
 msgstr "复制"
 
-#: src/ui/lyrics/settings_window.rs:1542
+#: src/ui/lyrics/settings_window.rs:1571
 msgid "No sync type on"
 msgstr "未开启任何同步类型"
 
-#: src/ui/lyrics/settings_window.rs:1593 src/ui/widgets.rs:2038
+#: src/ui/lyrics/settings_window.rs:1622 src/ui/widgets.rs:2038
 msgid "Move down"
 msgstr "下移"
 
-#: src/ui/lyrics/settings_window.rs:1604 src/ui/widgets.rs:2025
+#: src/ui/lyrics/settings_window.rs:1633 src/ui/widgets.rs:2025
 msgid "Move up"
 msgstr "上移"
 
-#: src/ui/lyrics/stage.rs:1537
+#: src/ui/lyrics/stage.rs:1543
 msgid "Back to the current line"
 msgstr "返回当前行"
 
@@ -4114,36 +4124,48 @@ msgstr "不含词曲作者"
 msgid "All credits"
 msgstr "全部制作信息"
 
-#: src/settings.rs:446
+#. Translators: The name of the lyrics app this look comes from.
+#: src/settings.rs:437
+msgctxt "lyrics motion"
+msgid "Spicy"
+msgstr "Spicy"
+
+#. Translators: One line hands over to the next.
+#: src/settings.rs:439
+msgctxt "lyrics motion"
+msgid "Handover"
+msgstr "交接"
+
+#: src/settings.rs:471
 msgid "Full"
 msgstr "全部"
 
-#: src/settings.rs:447
+#: src/settings.rs:472
 msgid "Steadily sung words"
 msgstr "平稳演唱的词"
 
-#: src/settings.rs:448
+#: src/settings.rs:473
 msgid "Held words only"
 msgstr "仅长音词"
 
-#: src/settings.rs:467
+#: src/settings.rs:492
 msgid "Word synced"
 msgstr "逐字同步"
 
-#: src/settings.rs:468
+#: src/settings.rs:493
 msgid "Line synced"
 msgstr "逐行同步"
 
-#: src/settings.rs:469
+#: src/settings.rs:494
 msgid "Unsynced"
 msgstr "未同步"
 
-#: src/settings.rs:480
+#: src/settings.rs:505
 msgctxt "proxy"
 msgid "Off"
 msgstr "关闭"
 
-#: src/settings.rs:481
+#: src/settings.rs:506
 msgctxt "proxy"
 msgid "System"
 msgstr "系统"

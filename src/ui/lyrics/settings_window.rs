@@ -8,8 +8,8 @@ use crate::app::App;
 use crate::i18n::{gettext, ngettext};
 use crate::model::Action;
 use crate::settings::{
-    LYRICS_CACHE_DAYS, LyricsBackground, LyricsStyle, NowPlayingAlbum, PinnedCredits, ReleaseYear,
-    RomanizationDisplay, StaticScroll, SyllableMerge, ViewControlsPosition,
+    LYRICS_CACHE_DAYS, LineMotion, LyricsBackground, LyricsStyle, NowPlayingAlbum, PinnedCredits,
+    ReleaseYear, RomanizationDisplay, StaticScroll, SyllableMerge, ViewControlsPosition,
 };
 use crate::theme::{self, Icon};
 
@@ -1104,6 +1104,35 @@ fn page(app: &mut App, ui: &mut egui::Ui, palette: &theme::Palette, category: Ca
                 &mut s.lyrics_timing_keys,
             );
             subheading(ui, palette, &gettext(locale, "Scrolling"));
+            row(
+                ui,
+                palette,
+                &gettext(locale, "Between lines"),
+                &gettext(
+                    locale,
+                    "Spicy moves on as a line starts. Handover moves in the pause before it, so the line is in place when it is sung.",
+                ),
+                |ui| {
+                    let labels: Vec<String> = LineMotion::ALL
+                        .iter()
+                        .map(|motion| motion.label(locale).to_string())
+                        .collect();
+                    let chosen = LineMotion::ALL
+                        .iter()
+                        .position(|motion| *motion == s.lyrics_line_motion);
+                    if let Some(i) = widgets::segmented(
+                        ui,
+                        palette,
+                        egui::Id::unique("lyrics-line-motion-choice"),
+                        &labels,
+                        chosen,
+                        reduced,
+                    ) {
+                        s.lyrics_line_motion = LineMotion::ALL[i];
+                        changed = true;
+                    }
+                },
+            );
             changed |= toggle(
                 ui,
                 palette,
