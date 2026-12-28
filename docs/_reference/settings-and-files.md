@@ -508,6 +508,7 @@ main fields are:
 | `lyrics_romanization_display` | `under_line` | Where a line's romanisation shows while `lyrics_show_translations` is on: `under_line`, a smaller row under the line, or `replace`, in place of its words. Word-synced lyrics need a romanisation of each word to be replaced; one for the whole line stays under it |
 | `lyrics_show_credits` | `true` | Show the lyrics source and credits at the end |
 | `lyrics_background_pop` | `false` | Show background vocals while their lead is sung, then tuck them away |
+| `lyrics_line_motion` | `spicy` | How synced lyrics move between lines: `spicy`, as a line starts, or `handover`, in the pause before it. `lyrics_smooth_scroll` is for `spicy` only |
 | `lyrics_smooth_scroll` | `false` | Move between lines with a spring instead of the browser glide |
 | `lyrics_early_scroll_ms` | `0` | Pick the next line this many milliseconds early, 0 to 800 |
 | `lyrics_defaults` | `3` | Which set of lyrics defaults the file has taken. Files from before the mobile renderer take them once; files before full screen became the system's own take the new full-screen default once; files before the MilkDrop backdrop became opt-in take Spicy's background once |

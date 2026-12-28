@@ -416,6 +416,31 @@ pub enum StaticScroll {
     Basic,
 }
 
+/// How synced lyrics move from one line to the next.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum LineMotion {
+    /// As a line starts, the way Spicy Lyrics does.
+    #[default]
+    Spicy,
+    /// In the pause before a line, which is in place as it starts.
+    Handover,
+}
+
+impl LineMotion {
+    pub const ALL: [Self; 2] = [Self::Spicy, Self::Handover];
+
+    pub fn label(self, locale: crate::i18n::Locale) -> std::borrow::Cow<'static, str> {
+        use crate::i18n::pgettext;
+        match self {
+            // Translators: The name of the lyrics app this look comes from.
+            Self::Spicy => pgettext(locale, "lyrics motion", "Spicy"),
+            // Translators: One line hands over to the next.
+            Self::Handover => pgettext(locale, "lyrics motion", "Handover"),
+        }
+    }
+}
+
 /// The lyrics defaults a settings file has taken.
 const LYRICS_DEFAULTS: u8 = 3;
 
@@ -896,6 +921,8 @@ pub struct Settings {
     /// Background vocals stay tucked under their line until it is sung.
     #[serde(default)]
     pub lyrics_background_pop: bool,
+    #[serde(default)]
+    pub lyrics_line_motion: LineMotion,
     /// A spring moves the view between lines rather than the browser glide.
     #[serde(default)]
     pub lyrics_smooth_scroll: bool,
@@ -1140,6 +1167,7 @@ impl Default for Settings {
             lyrics_system_font: true,
             lyrics_show_credits: true,
             lyrics_background_pop: false,
+            lyrics_line_motion: LineMotion::Spicy,
             lyrics_smooth_scroll: false,
             lyrics_early_scroll_ms: 0,
             lyrics_hover_highlight: true,
@@ -1298,6 +1326,7 @@ impl Settings {
         self.lyrics_romanization_display = fresh.lyrics_romanization_display;
         self.lyrics_bracket_vocals = fresh.lyrics_bracket_vocals;
         self.lyrics_alternate_sides = fresh.lyrics_alternate_sides;
+        self.lyrics_line_motion = fresh.lyrics_line_motion;
         self.lyrics_translate = fresh.lyrics_translate;
         self.lyrics_translator = fresh.lyrics_translator;
         self.lyrics_translate_to = fresh.lyrics_translate_to;
@@ -2119,19 +2148,20 @@ mod tests {
     /// reset takes them back.
     #[test]
     fn spicys_reading_settings_default_save_and_reset() {
-        use super::{PinnedCredits, StaticScroll};
+        use super::{LineMotion, PinnedCredits, StaticScroll};
         let is_default = |s: &Settings| {
             s.lyrics_bracket_vocals
                 && s.lyrics_system_font
                 && !s.lyrics_line_at_top
                 && !s.lyrics_alternate_sides
+                && s.lyrics_line_motion == LineMotion::Spicy
                 && s.lyrics_pinned_credits == PinnedCredits::Off
                 && s.lyrics_static_scroll == StaticScroll::Off
         };
         let older: Settings = serde_json::from_str(r#"{"lyrics_defaults": 3}"#).unwrap();
         assert!(is_default(&older));
         let changed: Settings = serde_json::from_str(
-            r#"{"lyrics_defaults": 3, "lyrics_bracket_vocals": false, "lyrics_system_font": false, "lyrics_line_at_top": true, "lyrics_alternate_sides": true, "lyrics_pinned_credits": "no_writers", "lyrics_static_scroll": "basic"}"#,
+            r#"{"lyrics_defaults": 3, "lyrics_bracket_vocals": false, "lyrics_system_font": false, "lyrics_line_at_top": true, "lyrics_alternate_sides": true, "lyrics_pinned_credits": "no_writers", "lyrics_static_scroll": "basic", "lyrics_line_motion": "handover"}"#,
         )
         .unwrap();
         let mut saved: Settings = serde_json::from_str(&changed.encode().unwrap()).unwrap();
@@ -2139,6 +2169,7 @@ mod tests {
         assert!(saved.lyrics_line_at_top && saved.lyrics_alternate_sides);
         assert_eq!(saved.lyrics_pinned_credits, PinnedCredits::NoWriters);
         assert_eq!(saved.lyrics_static_scroll, StaticScroll::Basic);
+        assert_eq!(saved.lyrics_line_motion, LineMotion::Handover);
         saved.reset_lyrics_to_defaults();
         assert!(is_default(&saved));
     }
