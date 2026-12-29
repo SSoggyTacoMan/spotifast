@@ -94,7 +94,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui, id: &str) {
                     ui,
                     app,
                     Page::Show(id.to_string()),
-                    page.episodes.can_load_more(),
+                    page.episodes.can_load_more() && page.episodes.error.is_none(),
                 );
             }
         }

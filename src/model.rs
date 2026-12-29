@@ -451,6 +451,16 @@ impl<T> PagedList<T> {
         };
     }
 
+    /// Starts over from the top, keeping the rows shown until the new ones
+    /// arrive.
+    pub fn restart(&mut self) {
+        self.window_request = None;
+        self.next_offset = Some(0);
+        self.loading = false;
+        self.error = None;
+        self.loaded_once = false;
+    }
+
     pub fn can_load_more(&self) -> bool {
         !self.loading && (self.window_request.is_some() || self.next_offset.is_some())
     }
@@ -663,6 +673,15 @@ impl<T> Default for CursorList<T> {
 impl<T> CursorList<T> {
     pub fn reset(&mut self) {
         *self = Self::default();
+    }
+
+    /// Starts over from the top, keeping the rows shown until the new ones
+    /// arrive.
+    pub fn restart(&mut self) {
+        *self = Self {
+            items: std::mem::take(&mut self.items),
+            ..Self::default()
+        };
     }
 
     pub fn can_load_more(&self) -> bool {

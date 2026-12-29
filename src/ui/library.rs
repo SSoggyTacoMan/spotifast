@@ -301,5 +301,6 @@ fn footer(
     if empty && !loading && !failed {
         widgets::empty_state(ui, &palette, icon, empty_title, empty_body);
     }
-    widgets::load_more_when_near_end(ui, app, page, can_load && !loading);
+    // A failed page waits for its Retry instead of being asked for every frame.
+    widgets::load_more_when_near_end(ui, app, page, can_load && !loading && !failed);
 }

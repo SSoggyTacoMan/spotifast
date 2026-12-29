@@ -9221,7 +9221,9 @@ impl App {
         self.artist_top_tracks_generation = self.artist_top_tracks_generation.wrapping_add(1);
         let generation = self.artist_top_tracks_generation;
         page.top_tracks_generation = generation;
-        page.top_tracks = Loadable::Loading;
+        if page.top_tracks.needs_load() {
+            page.top_tracks = Loadable::Loading;
+        }
         page.top_tracks_without_session = !self.local_ready;
         self.backend.api(ApiRequest::ArtistTopTracks {
             id: id.to_owned(),
@@ -10017,10 +10019,10 @@ impl App {
                 self.refresh_liked_songs();
                 return;
             }
-            Page::Albums => self.library.albums.reset(),
-            Page::Artists => self.library.artists.reset(),
-            Page::Podcasts => self.library.shows.reset(),
-            Page::Episodes => self.library.episodes.reset(),
+            Page::Albums => self.library.albums.restart(),
+            Page::Artists => self.library.artists.restart(),
+            Page::Podcasts => self.library.shows.restart(),
+            Page::Episodes => self.library.episodes.restart(),
             Page::Playlist(id) => {
                 if let Some(playlist) = self.playlist_pages.get_mut(id) {
                     playlist.items.loading = true;
@@ -10070,14 +10072,44 @@ impl App {
                 }
             }
             Page::Album(id) => {
+                // Refresh keeps the album and its songs on screen; the new
+                // ones replace them when they arrive.
+                if self.network_reachable
+                    && let Some(page) = self.album_pages.get_mut(id)
+                    && matches!(page.album, Loadable::Loaded(_))
+                    && page.prerelease.is_none()
+                {
+                    self.load_generation = self.load_generation.wrapping_add(1);
+                    page.generation = self.load_generation;
+                    page.tracks.restart();
+                    page.tracks.loading = true;
+                    self.backend.api(ApiRequest::Album { id: id.clone() });
+                    return;
+                }
                 self.album_pages.remove(id);
             }
             Page::Artist(id) => {
-                self.artist_pages.remove(id);
                 let uri = format!("spotify:artist:{id}");
                 if self.play_count_reads.get(&uri) != Some(&PlayCountRead::Asked) {
                     self.play_count_reads.remove(&uri);
                 }
+                // Refresh keeps what the artist's page shows, as an album's.
+                if self.network_reachable
+                    && let Some(page) = self.artist_pages.get_mut(id)
+                    && matches!(page.artist, Loadable::Loaded(_))
+                {
+                    for list in page.albums.values_mut() {
+                        list.restart();
+                    }
+                    let filter = page.filter;
+                    self.backend.api(ApiRequest::Artist { id: id.clone() });
+                    self.request_artist_top_tracks(id);
+                    self.load_artist_albums(id, filter);
+                    self.backend
+                        .api(ApiRequest::RelatedArtists { id: id.clone() });
+                    return;
+                }
+                self.artist_pages.remove(id);
             }
             Page::Show(id) => {
                 // Refresh keeps the podcast and its episodes on screen; the
@@ -12984,10 +13016,8 @@ impl App {
                     }
                 }
                 if let Some(page) = self.artist_pages.get_mut(&id) {
-                    page.artist = match result {
-                        Ok(artist) => Loadable::Loaded(artist),
-                        Err(error) => Loadable::Failed(friendly_api_error(self.locale, &error)),
-                    };
+                    page.artist
+                        .refresh(result.map_err(|error| friendly_api_error(self.locale, &error)));
                 }
             }
             ApiResponse::ArtistTopTracks {
@@ -13022,10 +13052,8 @@ impl App {
                     if result.is_ok() {
                         page.top_tracks_without_session = false;
                     }
-                    page.top_tracks = match result {
-                        Ok(tracks) => Loadable::Loaded(tracks),
-                        Err(error) => Loadable::Failed(friendly_api_error(self.locale, &error)),
-                    };
+                    page.top_tracks
+                        .refresh(result.map_err(|error| friendly_api_error(self.locale, &error)));
                 }
             }
             ApiResponse::ArtistAlbums {
@@ -13047,10 +13075,8 @@ impl App {
             }
             ApiResponse::RelatedArtists { id, result } => {
                 if let Some(page) = self.artist_pages.get_mut(&id) {
-                    page.related = match result {
-                        Ok(artists) => Loadable::Loaded(artists),
-                        Err(error) => Loadable::Failed(friendly_api_error(self.locale, &error)),
-                    };
+                    page.related
+                        .refresh(result.map_err(|error| friendly_api_error(self.locale, &error)));
                 }
             }
             ApiResponse::Album { id, result } => {
@@ -13081,7 +13107,7 @@ impl App {
                                 page.tracks.absorb(0, tracks);
                             }
                             page.album = Loadable::Loaded(album);
-                            if !page.tracks.loaded_once {
+                            if !page.tracks.loaded_once || page.tracks.loading {
                                 page.tracks.loading = true;
                                 self.backend.api(ApiRequest::AlbumTracks {
                                     id: id.clone(),
@@ -13089,6 +13115,10 @@ impl App {
                                     generation: page.generation,
                                 });
                             }
+                        }
+                        // A failed refresh keeps the album on screen.
+                        Err(error) if matches!(page.album, Loadable::Loaded(_)) => {
+                            page.tracks.fail(friendly_api_error(self.locale, &error));
                         }
                         Err(error) => {
                             page.album = Loadable::Failed(friendly_api_error(self.locale, &error))
@@ -38773,6 +38803,222 @@ mod tests {
         app.apply(Action::DeleteEqPreset("AirPods".into()), &ctx);
         assert!(app.settings.eq_user_presets.is_empty());
         assert_eq!(app.settings.eq_bands_db, correction, "the sound stays");
+        app.backend.shutdown();
+    }
+
+    /// Refresh on an album, an artist or a library list keeps what is on
+    /// screen, also when Spotify's request allowance is used up, and puts
+    /// what arrives in its place.
+    #[test]
+    fn a_failed_refresh_keeps_the_page_on_screen() {
+        use crate::api::ApiError::QuotaExhausted;
+        use crate::api::models::{CursorPage, Page as ApiPage, SavedAlbum};
+        fn page<T>(items: Vec<T>) -> ApiPage<T> {
+            ApiPage {
+                total: items.len() as u32,
+                items,
+                limit: 50,
+                offset: 0,
+                next: None,
+            }
+        }
+        let ctx = egui::Context::default();
+        let mut app = headless_app();
+        app.auth = AuthStatus::Connected {
+            username: "test".into(),
+        };
+        app.backend.set_offline(true);
+
+        let album = |songs: &[&str]| Album {
+            tracks: Some(page(
+                songs.iter().map(|song| album_queue_track(song)).collect(),
+            )),
+            ..web_album("spotify:album:al", "album", None)
+        };
+        let songs = |app: &App| {
+            let tracks = &app.album_pages["al"].tracks.items;
+            tracks.iter().map(|t| t.uri.clone()).collect::<Vec<_>>()
+        };
+        let answer = |app: &mut App, result| {
+            app.handle_api(ApiResponse::Album {
+                id: "al".into(),
+                result,
+            });
+        };
+        app.apply(Action::Open(Page::Album("al".into())), &ctx);
+        answer(&mut app, Ok(album(&["a", "b"])));
+        app.apply(Action::Reload(Page::Album("al".into())), &ctx);
+        assert_eq!(songs(&app).len(), 2, "the songs stay while it loads");
+        assert!(app.album_pages["al"].tracks.loading);
+        answer(&mut app, Err(QuotaExhausted));
+        let shown = &app.album_pages["al"];
+        assert!(shown.album.get().is_some() && !shown.tracks.loading);
+        assert!(shown.tracks.error.is_some(), "and the page says why");
+        assert_eq!(songs(&app).len(), 2);
+        app.apply(Action::Reload(Page::Album("al".into())), &ctx);
+        answer(&mut app, Ok(album(&["c"])));
+        assert_eq!(songs(&app), ["spotify:track:c"]);
+        assert!(app.album_pages["al"].tracks.error.is_none());
+
+        let artist = |name: &str| Artist {
+            id: "ar".into(),
+            uri: "spotify:artist:ar".into(),
+            name: name.into(),
+            ..Artist::default()
+        };
+        let id = || String::from("ar");
+        let groups = DiscographyFilter::All.groups().to_string();
+        let everything = |app: &mut App, ok: Option<&str>| {
+            let generation = app.artist_pages["ar"].top_tracks_generation;
+            app.handle_api(ApiResponse::Artist {
+                id: id(),
+                result: ok.map(artist).ok_or(QuotaExhausted),
+            });
+            let generation = generation.max(app.artist_pages["ar"].top_tracks_generation);
+            app.handle_api(ApiResponse::ArtistTopTracks {
+                id: id(),
+                generation,
+                result: ok
+                    .map(|name| vec![album_queue_track(name)])
+                    .ok_or(QuotaExhausted),
+            });
+            app.handle_api(ApiResponse::RelatedArtists {
+                id: id(),
+                result: ok.map(|name| vec![artist(name)]).ok_or(QuotaExhausted),
+            });
+            app.handle_api(ApiResponse::ArtistAlbums {
+                id: id(),
+                groups: groups.clone(),
+                offset: 0,
+                result: ok
+                    .map(|name| {
+                        page(vec![web_album(
+                            &format!("spotify:album:{name}"),
+                            "album",
+                            None,
+                        )])
+                    })
+                    .ok_or(QuotaExhausted),
+            });
+        };
+        let shows = |app: &App, name: &str| {
+            let page = &app.artist_pages["ar"];
+            assert_eq!(page.artist.get().unwrap().name, name);
+            assert_eq!(
+                page.top_tracks.get().unwrap()[0].uri,
+                format!("spotify:track:{name}")
+            );
+            assert_eq!(page.related.get().unwrap()[0].name, name);
+            assert_eq!(page.albums[&groups].items[0].id, name);
+        };
+        app.apply(Action::Open(Page::Artist(id())), &ctx);
+        // Without the playback session, so a failure is not asked again.
+        app.local_ready = false;
+        everything(&mut app, Some("old"));
+        app.apply(Action::Reload(Page::Artist(id())), &ctx);
+        shows(&app, "old");
+        everything(&mut app, None);
+        shows(&app, "old");
+        assert!(app.artist_pages["ar"].albums[&groups].error.is_some());
+        app.apply(Action::Reload(Page::Artist(id())), &ctx);
+        everything(&mut app, Some("new"));
+        shows(&app, "new");
+
+        let saved = |id: &str| SavedAlbum {
+            album: web_album(&format!("spotify:album:{id}"), "album", None),
+            ..SavedAlbum::default()
+        };
+        app.apply(Action::Open(Page::Albums), &ctx);
+        app.handle_api(ApiResponse::SavedAlbums {
+            offset: 0,
+            result: Ok(page(vec![saved("a"), saved("b")])),
+        });
+        app.apply(Action::Reload(Page::Albums), &ctx);
+        assert_eq!(app.library.albums.items.len(), 2);
+        app.handle_api(ApiResponse::SavedAlbums {
+            offset: 0,
+            result: Err(QuotaExhausted),
+        });
+        assert_eq!(app.library.albums.items.len(), 2);
+        assert!(app.library.albums.error.is_some());
+        app.apply(Action::Reload(Page::Albums), &ctx);
+        app.handle_api(ApiResponse::SavedAlbums {
+            offset: 0,
+            result: Ok(page(vec![saved("c")])),
+        });
+        assert_eq!(app.library.albums.items.len(), 1);
+
+        let followed = |names: &[&str]| CursorPage {
+            items: names.iter().map(|name| artist(name)).collect(),
+            ..CursorPage::default()
+        };
+        app.apply(Action::Open(Page::Artists), &ctx);
+        app.handle_api(ApiResponse::FollowedArtists {
+            after: None,
+            result: Ok(followed(&["a", "b"])),
+        });
+        app.apply(Action::Reload(Page::Artists), &ctx);
+        app.handle_api(ApiResponse::FollowedArtists {
+            after: None,
+            result: Err(QuotaExhausted),
+        });
+        assert_eq!(app.library.artists.items.len(), 2);
+        app.backend.shutdown();
+    }
+
+    /// While Spotify's request allowance is used up, playback on this
+    /// computer, its queue, and lyrics go on.
+    #[test]
+    fn a_used_up_allowance_leaves_playback_the_queue_and_lyrics_working() {
+        let ctx = egui::Context::default();
+        let mut app = headless_app();
+        app.auth = AuthStatus::Connected {
+            username: "test".into(),
+        };
+        app.local_ready = true;
+        app.show_lyrics_panel = true;
+        app.local.playback = Playback::Playing;
+        app.local.connected = true;
+        app.local.track = Some(crate::player::LocalTrack {
+            uri: "spotify:track:a".into(),
+            title: "A".into(),
+            ..Default::default()
+        });
+        app.queue = loaded_queue("spotify:track:a", &["spotify:track:b"]);
+        app.backend.activity().use_up_quota();
+        assert!(app.backend.activity().quota_holding());
+        app.backend.take_lyrics_requests();
+        app.backend.take_queue_requests();
+
+        app.on_now_playing_changed();
+        let lyrics = app.backend.take_lyrics_requests();
+        assert!(lyrics.iter().any(|(uri, _)| uri == "spotify:track:a"));
+
+        app.apply(
+            Action::AddToQueue {
+                uri: "spotify:track:mine".into(),
+                label: "Mine".into(),
+            },
+            &ctx,
+        );
+        assert_eq!(
+            queue_uris(&app).1,
+            ["spotify:track:mine", "spotify:track:b"],
+            "shown at once"
+        );
+        app.apply(Action::Next, &ctx);
+        app.apply(Action::TogglePlay, &ctx);
+        let commands = app.backend.take_player_commands();
+        for wanted in [
+            PlayerCommand::AddToQueue("spotify:track:mine".into()),
+            PlayerCommand::Next,
+        ] {
+            assert!(commands.contains(&wanted), "{commands:?}");
+        }
+        assert!(
+            app.backend.take_queue_requests().is_empty(),
+            "and nothing goes to the Web API"
+        );
         app.backend.shutdown();
     }
 

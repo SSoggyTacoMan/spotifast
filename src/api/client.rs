@@ -426,6 +426,13 @@ impl NetActivity {
         self.quota_paused() && self.now_ms() < self.quota_hold_ms.load(Ordering::SeqCst)
     }
 
+    /// A used-up allowance that holds requests for an hour.
+    #[cfg(test)]
+    pub(crate) fn use_up_quota(&self) {
+        self.note_quota(ApiSource::Personal, true);
+        self.note_quota_hold(Duration::from_secs(3600));
+    }
+
     fn note_quota_hold(&self, hold: Duration) {
         let until = self.now_ms().saturating_add(hold.as_millis() as u64);
         self.quota_hold_ms.fetch_max(until, Ordering::SeqCst);
