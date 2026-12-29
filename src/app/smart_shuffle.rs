@@ -874,6 +874,11 @@ mod tests {
         let mut songs: Vec<Track> = ["one", "liked", "hidden", "recent"].map(song).into();
         songs.extend([again, song("new")]);
         app.receive_suggestions(CONTEXT, &Ok(songs));
+        assert!(app.manual_queue.is_empty(), "unknown saved status waits");
+        app.handle_api(ApiResponse::Contains {
+            uris: vec![uri("new")],
+            result: Ok(vec![false]),
+        });
         assert_eq!(app.manual_queue, [uri("new")]);
     }
 
