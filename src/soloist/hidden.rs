@@ -50,12 +50,19 @@ pub enum Refused {
 /// Whether hiding was an administrator's decision, which can be undone.
 pub const REVERSIBLE: bool = cfg!(any(windows, target_os = "linux"));
 
+/// Whether the live rule can be dropped while Soloist keeps running, such as
+/// by a full firewall reload on Linux.
+pub const CAN_DROP_LIVE: bool = cfg!(target_os = "linux");
+
 static READY: AtomicBool = AtomicBool::new(false);
 /// Whether the last look found no rule at all.
 static GONE: AtomicBool = AtomicBool::new(false);
 /// Counts changes to the rule, so a look that began before one is not
 /// believed after it.
 static CHANGES: AtomicU64 = AtomicU64::new(0);
+/// Numbers looks in the order they start, so an older look that returns late
+/// is not believed over a newer one.
+static LOOKS: AtomicU64 = AtomicU64::new(0);
 
 /// Whether Soloist can start hidden right now, as [`check`] last found.
 pub fn ready() -> bool {
@@ -85,8 +92,10 @@ pub async fn check(root: &Path) -> Network {
 }
 
 /// As [`check`], with the [`changes`] it was true after: what comes of a
-/// later change is told apart from it.
-pub async fn look(root: &Path) -> (Network, u64) {
+/// later change is told apart from it. The look's number is taken before its
+/// first probe, so that ordering is kept across looks.
+pub async fn look(root: &Path) -> (Network, u64, u64) {
+    let seq = LOOKS.fetch_add(1, Ordering::SeqCst) + 1;
     loop {
         let before = changes();
         let network = if platform::ready(root).await {
@@ -100,7 +109,7 @@ pub async fn look(root: &Path) -> (Network, u64) {
         };
         if changes() == before {
             note(network);
-            return (network, before);
+            return (network, before, seq);
         }
     }
 }
