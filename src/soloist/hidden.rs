@@ -60,6 +60,9 @@ static GONE: AtomicBool = AtomicBool::new(false);
 /// Counts changes to the rule, so a look that began before one is not
 /// believed after it.
 static CHANGES: AtomicU64 = AtomicU64::new(0);
+/// Numbers looks in the order they start, so an older look that returns late
+/// is not believed over a newer one.
+static LOOKS: AtomicU64 = AtomicU64::new(0);
 
 /// Whether Soloist can start hidden right now, as [`check`] last found.
 pub fn ready() -> bool {
@@ -89,8 +92,10 @@ pub async fn check(root: &Path) -> Network {
 }
 
 /// As [`check`], with the [`changes`] it was true after: what comes of a
-/// later change is told apart from it.
-pub async fn look(root: &Path) -> (Network, u64) {
+/// later change is told apart from it. The look's number is taken before its
+/// first probe, so that ordering is kept across looks.
+pub async fn look(root: &Path) -> (Network, u64, u64) {
+    let seq = LOOKS.fetch_add(1, Ordering::SeqCst) + 1;
     loop {
         let before = changes();
         let network = if platform::ready(root).await {
@@ -104,7 +109,7 @@ pub async fn look(root: &Path) -> (Network, u64) {
         };
         if changes() == before {
             note(network);
-            return (network, before);
+            return (network, before, seq);
         }
     }
 }
