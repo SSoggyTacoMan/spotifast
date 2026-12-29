@@ -851,6 +851,8 @@ pub struct App {
     pub soloist_network: crate::soloist::hidden::Network,
     /// Whether a background check of Soloist's local-network rule is running.
     soloist_network_checking: bool,
+    /// The newest local-network look whose answer has been applied.
+    soloist_network_seq: u64,
     lyrics_translation: Option<LyricsTranslation>,
     lyrics_translation_ask: u64,
     /// The listener just turned translating on and hears what comes of it.
@@ -2039,6 +2041,7 @@ impl App {
             soloist_onboarding,
             soloist_network: Default::default(),
             soloist_network_checking: false,
+            soloist_network_seq: 0,
             lyrics_translation: None,
             lyrics_translation_ask: 0,
             lyrics_translation_told: false,
@@ -4902,13 +4905,10 @@ impl App {
                 }
             }
             Update::Audio(available) => self.soloist_audio = available && self.settings.soloist_enabled && matches!(self.soloist_status, Status::Ready { .. }),
-            // Not one from before the rule was changed: what came of that
-            // says how things stand.
-            Update::Network(network, change) => {
+            Update::Network(network, change, seq) => self.on_soloist_network(network, change, seq),
+            Update::NetworkChecked(network, change, seq) => {
                 self.soloist_network_checking = false;
-                if change == crate::soloist::hidden::changes() {
-                    self.soloist_network = network;
-                }
+                self.on_soloist_network(network, change, seq);
             }
             Update::Announced(announced) => self.soloist_announced = announced,
             Update::OutputVolume => self.session_dirty = true,
@@ -4971,6 +4971,21 @@ impl App {
         }
     }
 
+    /// Not one from before the rule was changed, nor from before a look that
+    /// has already answered: what came of the newest such look says how
+    /// things stand.
+    fn on_soloist_network(
+        &mut self,
+        network: crate::soloist::hidden::Network,
+        change: u64,
+        seq: u64,
+    ) {
+        if change == crate::soloist::hidden::changes() && seq > self.soloist_network_seq {
+            self.soloist_network_seq = seq;
+            self.soloist_network = network;
+        }
+    }
+
     fn should_recheck_soloist_network(&self, can_drop_live: bool) -> bool {
         can_drop_live
             && self.settings.soloist_enabled
@@ -4991,7 +5006,6 @@ impl App {
     ) {
         use crate::soloist::hidden::Refused;
         self.soloist_hiding = false;
-        self.soloist_network_checking = false;
         self.soloist_network = network;
         match result {
             // Soloist restarts by itself, once nothing has played for a while.
@@ -52064,14 +52078,37 @@ mod tests {
         app.on_soloist(crate::soloist::Update::Network(
             Network::Ineffective,
             crate::soloist::hidden::changes(),
+            1,
+        ));
+        assert!(app.soloist_network_checking);
+        assert_eq!(app.soloist_network, Network::Ineffective);
+        app.on_soloist(crate::soloist::Update::NetworkChecked(
+            Network::Hidden,
+            crate::soloist::hidden::changes(),
+            0,
         ));
         assert!(!app.soloist_network_checking);
         assert_eq!(app.soloist_network, Network::Ineffective);
 
         app.soloist_network_checking = true;
         app.on_soloist_hidden(false, Ok(()), Network::CanAsk);
-        assert!(!app.soloist_network_checking);
+        assert!(app.soloist_network_checking);
         assert_eq!(app.soloist_network, Network::CanAsk);
+    }
+
+    #[test]
+    fn an_older_soloist_look_never_overrides_a_newer_one() {
+        use crate::soloist::hidden::Network;
+        let mut app = headless_app();
+        let changes = crate::soloist::hidden::changes();
+
+        app.on_soloist(crate::soloist::Update::NetworkChecked(
+            Network::Ineffective,
+            changes,
+            2,
+        ));
+        app.on_soloist(crate::soloist::Update::Network(Network::Hidden, changes, 1));
+        assert_eq!(app.soloist_network, Network::Ineffective);
     }
 
     #[test]

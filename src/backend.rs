@@ -2939,10 +2939,10 @@ impl Worker {
                     let waker = self.waker.clone();
                     let builds = crate::soloist::builds(&self.dirs);
                     tokio::spawn(async move {
-                        let (network, change) = crate::soloist::hidden::look(&builds).await;
-                        let _ = events.send(Event::Soloist(crate::soloist::Update::Network(
-                            network, change,
-                        )));
+                        let (network, change, seq) = crate::soloist::hidden::look(&builds).await;
+                        let _ = events.send(Event::Soloist(
+                            crate::soloist::Update::NetworkChecked(network, change, seq),
+                        ));
                         waker.wake();
                     });
                 }
