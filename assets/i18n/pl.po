@@ -6,7 +6,7 @@ msgstr ""
 "Project-Id-Version: RustiSpot\n"
 "Report-Msgid-Bugs-To: https://github.com/SSoggyTacoMan/spotifast/issues/new?"
 "template=translation.yml\n"
-"POT-Creation-Date: 2027-01-02 03:02+0100\n"
+"POT-Creation-Date: 2027-01-02 03:04+0100\n"
 "PO-Revision-Date: 2026-09-09 13:30+0000\n"
 "Last-Translator: RustiSpot contributors\n"
 "Language-Team: Polish\n"
@@ -493,7 +493,7 @@ msgid "The next set starts with {song}"
 msgstr "Następny zestaw zaczyna się od {song}"
 
 #: src/ui/queue.rs:776 src/ui/queue.rs:809 src/ui/widgets.rs:4465
-#: src/ui/widgets.rs:4569 src/ui/collection.rs:2691 src/ui/prerelease.rs:300
+#: src/ui/widgets.rs:4581 src/ui/collection.rs:2691 src/ui/prerelease.rs:300
 msgid "Retry"
 msgstr "Ponów"
 
@@ -789,7 +789,7 @@ msgid "Source"
 msgstr "Źródło"
 
 #. Translators: shown on the Copy button for a moment after it copied.
-#: src/ui/lyrics/mod.rs:5345 src/ui/widgets.rs:5365 src/app.rs:18564
+#: src/ui/lyrics/mod.rs:5345 src/ui/widgets.rs:5377 src/app.rs:18564
 msgid "Copied"
 msgstr "Skopiowano"
 
@@ -1528,7 +1528,7 @@ msgstr ""
 "jego tekst."
 
 #: src/ui/lyrics/settings_window.rs:1494 src/ui/lyrics/settings_window.rs:1522
-#: src/ui/widgets.rs:5048 src/ui/dialogs.rs:289
+#: src/ui/widgets.rs:5060 src/ui/dialogs.rs:289
 msgid "Clear"
 msgstr "Wyczyść"
 
@@ -1569,8 +1569,8 @@ msgstr ""
 "Kopiuje wersję, utwór, źródło tekstu i te ustawienia do zgłoszenia błędu. "
 "Dane konta nie są dołączane."
 
-#: src/ui/lyrics/settings_window.rs:1538 src/ui/widgets.rs:4868
-#: src/ui/widgets.rs:5363
+#: src/ui/lyrics/settings_window.rs:1538 src/ui/widgets.rs:4880
+#: src/ui/widgets.rs:5375
 msgid "Copy"
 msgstr "Kopiuj"
 
@@ -1838,13 +1838,13 @@ msgstr ""
 "Po skonfigurowaniu odtwarzania na tym komputerze playlisty i albumy "
 "otwierają się nawet teraz."
 
-#: src/ui/widgets.rs:4517 src/ui/widgets.rs:4559 src/ui/devices.rs:166
+#: src/ui/widgets.rs:4517 src/ui/widgets.rs:4563 src/ui/devices.rs:166
 msgid "Set up playback here"
 msgstr "Skonfiguruj odtwarzanie tutaj"
 
 #. Translators: a button that opens a page explaining why
 #. the banner it sits in appeared.
-#: src/ui/widgets.rs:4522 src/ui/widgets.rs:4565 src/ui/mod.rs:701
+#: src/ui/widgets.rs:4522 src/ui/widgets.rs:4568 src/ui/mod.rs:701
 #: src/ui/mod.rs:733 src/ui/mod.rs:753
 msgid "Why?"
 msgstr "Dlaczego?"
@@ -1853,46 +1853,46 @@ msgstr "Dlaczego?"
 msgid "This didn't load"
 msgstr "Nie udało się wczytać"
 
-#: src/ui/widgets.rs:4863
+#: src/ui/widgets.rs:4875
 msgid "Cut"
 msgstr "Wytnij"
 
-#: src/ui/widgets.rs:4873
+#: src/ui/widgets.rs:4885
 msgid "Paste"
 msgstr "Wklej"
 
-#: src/ui/widgets.rs:4890
+#: src/ui/widgets.rs:4902
 msgid "Select all"
 msgstr "Zaznacz wszystko"
 
-#: src/ui/widgets.rs:4978 src/app.rs:13017 src/app.rs:13074 src/ui/keys.rs:386
+#: src/ui/widgets.rs:4990 src/app.rs:13017 src/app.rs:13074 src/ui/keys.rs:386
 #: src/ui/palette.rs:199
 msgid "Search"
 msgstr "Szukaj"
 
 #. Translators: {name} is replaced by the author's name, shown as a link.
-#: src/ui/widgets.rs:5078
+#: src/ui/widgets.rs:5090
 #, rust-format
 msgid "Built with love by {name}"
 msgstr "Stworzone z miłością przez {name}"
 
-#: src/ui/widgets.rs:5214
+#: src/ui/widgets.rs:5226
 msgid "Host"
 msgstr "Host"
 
-#: src/ui/widgets.rs:5231
+#: src/ui/widgets.rs:5243
 msgid "Port"
 msgstr "Port"
 
-#: src/ui/widgets.rs:5249
+#: src/ui/widgets.rs:5261
 msgid "Username"
 msgstr "Nazwa użytkownika"
 
-#: src/ui/widgets.rs:5260
+#: src/ui/widgets.rs:5272
 msgid "Password"
 msgstr "Hasło"
 
-#: src/ui/widgets.rs:5278
+#: src/ui/widgets.rs:5290
 msgid ""
 "Proxy login applies to Web requests. Local playback uses this proxy only "
 "without a login."
@@ -1900,7 +1900,7 @@ msgstr ""
 "Logowanie do proxy dotyczy żądań internetowych. Lokalne odtwarzanie używa "
 "tego proxy tylko bez logowania."
 
-#: src/ui/widgets.rs:5282
+#: src/ui/widgets.rs:5294
 msgid ""
 "Spotify hostnames are resolved by the proxy. Local playback connects "
 "directly."

@@ -4548,6 +4548,9 @@ pub fn error_state(ui: &mut Ui, app: &mut App, message: &str, retry: Option<Page
         (Icon::CircleAlert, title, message)
     };
     ui.add_space(48.0);
+    // Two buttons that would wrap stand under each other instead: the row
+    // centres only its first line.
+    let stacked = offer && ui.available_width() < 440.0;
     fastframe_ui::Empty::new()
         .icon(icon.image(palette.dim, 40.0))
         .title(title.as_ref())
@@ -4555,15 +4558,24 @@ pub fn error_state(ui: &mut Ui, app: &mut App, message: &str, retry: Option<Page
         .show(ui, |ui| {
             // Retrying cannot help until Spotify resets the allowance.
             if quota {
-                if offer {
-                    let label = gettext(locale, "Set up playback here");
-                    if theme::pill_button(ui, &palette, &label, true).clicked() {
-                        app.actions.push(Action::EnablePlayback);
+                let mut buttons = |ui: &mut Ui| {
+                    if offer {
+                        let label = gettext(locale, "Set up playback here");
+                        if theme::pill_button(ui, &palette, &label, true).clicked() {
+                            app.actions.push(Action::EnablePlayback);
+                        }
                     }
-                    ui.add_space(8.0);
-                }
-                if theme::pill_button(ui, &palette, &gettext(locale, "Why?"), false).clicked() {
-                    app.actions.push(Action::OpenUrl(QUOTA_GUIDE.into()));
+                    if theme::pill_button(ui, &palette, &gettext(locale, "Why?"), false).clicked() {
+                        app.actions.push(Action::OpenUrl(QUOTA_GUIDE.into()));
+                    }
+                };
+                if stacked {
+                    ui.vertical_centered(|ui| {
+                        ui.set_min_width(ui.available_width());
+                        buttons(ui);
+                    });
+                } else {
+                    buttons(ui);
                 }
             } else if let Some(page) = retry
                 && theme::pill_button(ui, &palette, &gettext(locale, "Retry"), false).clicked()

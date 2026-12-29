@@ -6,7 +6,7 @@ msgstr ""
 "Project-Id-Version: RustiSpot\n"
 "Report-Msgid-Bugs-To: https://github.com/SSoggyTacoMan/spotifast/issues/new?"
 "template=translation.yml\n"
-"POT-Creation-Date: 2027-01-02 03:02+0100\n"
+"POT-Creation-Date: 2027-01-02 03:04+0100\n"
 "PO-Revision-Date: 2026-10-02 20:30+0300\n"
 "Last-Translator: Barış Berke Çetin <brsberkectn@gmail.com>\n"
 "Language-Team: Turkish\n"
@@ -488,7 +488,7 @@ msgid "The next set starts with {song}"
 msgstr "Sonraki set {song} ile başlıyor"
 
 #: src/ui/queue.rs:776 src/ui/queue.rs:809 src/ui/widgets.rs:4465
-#: src/ui/widgets.rs:4569 src/ui/collection.rs:2691 src/ui/prerelease.rs:300
+#: src/ui/widgets.rs:4581 src/ui/collection.rs:2691 src/ui/prerelease.rs:300
 msgid "Retry"
 msgstr "Yeniden dene"
 
@@ -784,7 +784,7 @@ msgid "Source"
 msgstr "Kaynak"
 
 #. Translators: shown on the Copy button for a moment after it copied.
-#: src/ui/lyrics/mod.rs:5345 src/ui/widgets.rs:5365 src/app.rs:18564
+#: src/ui/lyrics/mod.rs:5345 src/ui/widgets.rs:5377 src/app.rs:18564
 msgid "Copied"
 msgstr "Kopyalandı"
 
@@ -1525,7 +1525,7 @@ msgstr ""
 "arar."
 
 #: src/ui/lyrics/settings_window.rs:1494 src/ui/lyrics/settings_window.rs:1522
-#: src/ui/widgets.rs:5048 src/ui/dialogs.rs:289
+#: src/ui/widgets.rs:5060 src/ui/dialogs.rs:289
 msgid "Clear"
 msgstr "Temizle"
 
@@ -1567,8 +1567,8 @@ msgstr ""
 "Hata raporu için sürümü, şarkıyı, sözlerin kaynağını ve bu ayarları "
 "kopyalar. Hesap bilgisi eklenmez."
 
-#: src/ui/lyrics/settings_window.rs:1538 src/ui/widgets.rs:4868
-#: src/ui/widgets.rs:5363
+#: src/ui/lyrics/settings_window.rs:1538 src/ui/widgets.rs:4880
+#: src/ui/widgets.rs:5375
 msgid "Copy"
 msgstr "Kopyala"
 
@@ -1835,13 +1835,13 @@ msgstr ""
 "Bu bilgisayarda çalma ayarlandığında çalma listeleri ve albümler şimdi bile "
 "açılır."
 
-#: src/ui/widgets.rs:4517 src/ui/widgets.rs:4559 src/ui/devices.rs:166
+#: src/ui/widgets.rs:4517 src/ui/widgets.rs:4563 src/ui/devices.rs:166
 msgid "Set up playback here"
 msgstr "Burada çalmayı ayarla"
 
 #. Translators: a button that opens a page explaining why
 #. the banner it sits in appeared.
-#: src/ui/widgets.rs:4522 src/ui/widgets.rs:4565 src/ui/mod.rs:701
+#: src/ui/widgets.rs:4522 src/ui/widgets.rs:4568 src/ui/mod.rs:701
 #: src/ui/mod.rs:733 src/ui/mod.rs:753
 msgid "Why?"
 msgstr "Neden?"
@@ -1850,46 +1850,46 @@ msgstr "Neden?"
 msgid "This didn't load"
 msgstr "Yüklenemedi"
 
-#: src/ui/widgets.rs:4863
+#: src/ui/widgets.rs:4875
 msgid "Cut"
 msgstr "Kes"
 
-#: src/ui/widgets.rs:4873
+#: src/ui/widgets.rs:4885
 msgid "Paste"
 msgstr "Yapıştır"
 
-#: src/ui/widgets.rs:4890
+#: src/ui/widgets.rs:4902
 msgid "Select all"
 msgstr "Tümünü seç"
 
-#: src/ui/widgets.rs:4978 src/app.rs:13017 src/app.rs:13074 src/ui/keys.rs:386
+#: src/ui/widgets.rs:4990 src/app.rs:13017 src/app.rs:13074 src/ui/keys.rs:386
 #: src/ui/palette.rs:199
 msgid "Search"
 msgstr "Ara"
 
 #. Translators: {name} is replaced by the author's name, shown as a link.
-#: src/ui/widgets.rs:5078
+#: src/ui/widgets.rs:5090
 #, rust-format
 msgid "Built with love by {name}"
 msgstr "{name} tarafından sevgiyle geliştirildi"
 
-#: src/ui/widgets.rs:5214
+#: src/ui/widgets.rs:5226
 msgid "Host"
 msgstr "Sunucu"
 
-#: src/ui/widgets.rs:5231
+#: src/ui/widgets.rs:5243
 msgid "Port"
 msgstr "Port"
 
-#: src/ui/widgets.rs:5249
+#: src/ui/widgets.rs:5261
 msgid "Username"
 msgstr "Kullanıcı adı"
 
-#: src/ui/widgets.rs:5260
+#: src/ui/widgets.rs:5272
 msgid "Password"
 msgstr "Parola"
 
-#: src/ui/widgets.rs:5278
+#: src/ui/widgets.rs:5290
 msgid ""
 "Proxy login applies to Web requests. Local playback uses this proxy only "
 "without a login."
@@ -1897,7 +1897,7 @@ msgstr ""
 "Proxy girişi web istekleri için geçerlidir. Yerel çalma bu proxy'yi yalnızca "
 "kimlik doğrulamasız kullanır."
 
-#: src/ui/widgets.rs:5282
+#: src/ui/widgets.rs:5294
 msgid ""
 "Spotify hostnames are resolved by the proxy. Local playback connects "
 "directly."
