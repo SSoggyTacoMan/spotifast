@@ -181,8 +181,9 @@ clients. RustiSpot uses its session for:
 
 Where no public API covers a feature, RustiSpot may read the private
 endpoints Spotify's own apps use, through the librespot session. These
-requests only read; the one exception is pre-save on upcoming album pages,
-which writes only when the user presses the button. Requests to Spotify's
+requests only read, with two exceptions that write only when the user presses
+the button: pre-save on upcoming album pages, and Smart Shuffle, which asks for
+new suggestions for a playlist or turns one down. Neither changes a playlist. Requests to Spotify's
 client API go into librespot first: a pull request upstream, carried in
 RustiSpot's librespot fork until a librespot release includes it. Pathfinder
 queries, which librespot does not make, stay in RustiSpot. Spotify can change
@@ -233,6 +234,16 @@ librespot provides:
   DJ in your account and market, plays only in order, and is played only by
   this computer's built-in player: Soloist and other devices start it in
   Spotify.
+- Spotify's Smart Shuffle, in the Spicy Lyrics fork, for playlists and Liked
+  Songs played by this computer's built-in player. Spotify resolves a playlist
+  read with `?spotify-apply-lenses=enhance` to its songs with suggestions among
+  them, each naming `enhanced_recommendation` as its provider, and
+  `shuffle.distribution` says how far apart they belong. Liked Songs is read
+  through the playlist that stands for it. Spotify's apps switch it with the
+  `context_enhancement` mode of a Connect `set_options` command, which the
+  fork's librespot follows and reports. Albums and artists have no such lens.
+  RustiSpot does not switch Smart Shuffle on another device: the Web API has no
+  request for it, and Soloist's API only reports it.
 - Local files that a playlist lists, played from the local files folder chosen
   in Settings and its subfolders. Spotify keeps only a local file's artist,
   album, title and length, so the player matches each `spotify:local:` entry
@@ -280,10 +291,11 @@ The Web API and librespot do not provide these features:
   support its protocol. RustiSpot's pins are local and are stored in
   `settings.json`. See [issue #31](https://github.com/crmne/spotifast/issues/31).
 - **Editing playlist folders.** librespot can only read them.
-- **Spotify's own Smart Shuffle, Jam, Blend, and similar features.** Spotify
-  generates these for its own clients. RustiSpot's
-  [Smart Shuffle](/using-spotifast/#smart-shuffle) is its own: it queues songs from
-  Spotify's radio, so its picks and order differ from the ones in Spotify's app.
+- **Spotify's own Smart Shuffle for albums, artists and other devices.** There
+  RustiSpot's [Smart Shuffle](/using-spotifast/#smart-shuffle) queues songs from
+  Spotify's radio instead, whose picks are not the ones Spotify's app would make.
+- **Jam, Blend, and similar features.** Spotify generates these for its own
+  clients.
   A Blend that a Spotify app already made opens like any playlist, with
   who added each song, but RustiSpot cannot start or manage one.
 - **Lossless through librespot.** librespot does not receive lossless streams.

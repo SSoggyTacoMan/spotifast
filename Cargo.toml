@@ -451,15 +451,16 @@ hyper-proxy2 = { git = "https://github.com/crmne/hyper-proxy2", rev = "efca48113
 # On top of that pin, SSoggyTacoMan/librespot spotifast-dj carries Spotify's
 # DJ: librespot PR #1797 (paged lexicon contexts, client-tts narration around
 # each track) and this fork's DJ events, narration switch and next-set jump.
+# It also carries Spotify's Smart Shuffle for playlists and Liked Songs.
 # Every librespot crate comes from the fork so one copy exists. Drop each
 # patch once upstream merges it.
-librespot-audio = { git = "https://github.com/SSoggyTacoMan/librespot", rev = "ea2387acafdad20c354bd2f1737f79153ef341b9" }
-librespot-connect = { git = "https://github.com/SSoggyTacoMan/librespot", rev = "ea2387acafdad20c354bd2f1737f79153ef341b9" }
-librespot-core = { git = "https://github.com/SSoggyTacoMan/librespot", rev = "ea2387acafdad20c354bd2f1737f79153ef341b9" }
-librespot-metadata = { git = "https://github.com/SSoggyTacoMan/librespot", rev = "ea2387acafdad20c354bd2f1737f79153ef341b9" }
-librespot-oauth = { git = "https://github.com/SSoggyTacoMan/librespot", rev = "ea2387acafdad20c354bd2f1737f79153ef341b9" }
-librespot-playback = { git = "https://github.com/SSoggyTacoMan/librespot", rev = "ea2387acafdad20c354bd2f1737f79153ef341b9" }
-librespot-protocol = { git = "https://github.com/SSoggyTacoMan/librespot", rev = "ea2387acafdad20c354bd2f1737f79153ef341b9" }
+librespot-audio = { git = "https://github.com/SSoggyTacoMan/librespot", rev = "2892252c8c98564645f955d24b6a6c0845d019ac" }
+librespot-connect = { git = "https://github.com/SSoggyTacoMan/librespot", rev = "2892252c8c98564645f955d24b6a6c0845d019ac" }
+librespot-core = { git = "https://github.com/SSoggyTacoMan/librespot", rev = "2892252c8c98564645f955d24b6a6c0845d019ac" }
+librespot-metadata = { git = "https://github.com/SSoggyTacoMan/librespot", rev = "2892252c8c98564645f955d24b6a6c0845d019ac" }
+librespot-oauth = { git = "https://github.com/SSoggyTacoMan/librespot", rev = "2892252c8c98564645f955d24b6a6c0845d019ac" }
+librespot-playback = { git = "https://github.com/SSoggyTacoMan/librespot", rev = "2892252c8c98564645f955d24b6a6c0845d019ac" }
+librespot-protocol = { git = "https://github.com/SSoggyTacoMan/librespot", rev = "2892252c8c98564645f955d24b6a6c0845d019ac" }
 
 # The H.264 decoder is C; without optimization a development build spends
 # seconds on one Canvas. Release already optimizes it.

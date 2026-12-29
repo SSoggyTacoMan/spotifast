@@ -37,7 +37,7 @@ use librespot_playback::{
     player::{Player, PlayerEvent},
 };
 use librespot_protocol::connect::{Cluster, ClusterUpdate};
-use librespot_protocol::player::PlayerState;
+use librespot_protocol::player::{PlayerState, ProvidedTrack};
 use sha1::{Digest, Sha1};
 
 use crate::api::models::ArtistRef;
@@ -276,6 +276,9 @@ pub struct LoadSpec {
     pub position_ms: u32,
     pub play: bool,
     pub shuffle: Option<bool>,
+    /// With `shuffle`, mix Spotify's suggestions into the context, which only
+    /// playlists and Liked Songs have.
+    pub smart_shuffle: bool,
     /// Explicit repeat preference for a new load. Otherwise retain the
     /// engine's current preference instead of librespot's default (off).
     pub repeat: Option<RepeatMode>,
@@ -300,6 +303,7 @@ impl LoadSpec {
             let repeat = self.repeat.unwrap_or(current_repeat);
             LoadContextOptions::Options(Options {
                 shuffle: self.shuffle.unwrap_or(false),
+                smart_shuffle: self.smart_shuffle,
                 repeat: repeat == RepeatMode::Context,
                 repeat_track: repeat == RepeatMode::Track,
             })
@@ -331,6 +335,10 @@ pub enum PlayerCommand {
     /// after another, so dragging through fifty values lagged by seconds.
     VolumePreview(u16),
     Shuffle(bool),
+    /// Spotify's Smart Shuffle: shuffle with its suggestions mixed in.
+    SmartShuffle(bool),
+    /// Take the suggestion with this uid out, and tell Spotify.
+    DismissSuggestion(String),
     Repeat(RepeatMode),
     /// Jump to the DJ's next set, the one whose first row has this uid,
     /// keeping manually queued songs.
@@ -364,6 +372,7 @@ pub enum EngineEvent {
         device: String,
     },
     LocalHistory(LocalHistory),
+    Suggestions(Suggestions),
     /// Spotify pushed a new volume for the device playing elsewhere, and
     /// nothing else changed. It carries the value, so no poll is needed.
     RemoteVolume {
@@ -434,11 +443,71 @@ fn previous_tracks(state: &PlayerState) -> Vec<String> {
     previous
 }
 
+/// A song Spotify's Smart Shuffle mixed in, and its row in the playlist.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Suggestion {
+    pub uri: String,
+    pub uid: String,
+}
+
+/// What Spotify's Smart Shuffle suggests on the playing device, this computer
+/// or another, as its Connect state says.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Suggestions {
+    /// The context as the device plays it: a filtered or sorted playlist is a
+    /// plain list there.
+    pub context: String,
+    pub on: bool,
+    /// The suggestions have arrived.
+    pub mixed: bool,
+    pub playing: Option<Suggestion>,
+    pub upcoming: Vec<Suggestion>,
+}
+
+impl Suggestions {
+    fn of(state: &PlayerState) -> Self {
+        const MODE: &str = "context_enhancement";
+        const PROVIDER: &str = "enhanced_recommendation";
+
+        let suggestion = |track: &ProvidedTrack| {
+            (track.provider == PROVIDER).then(|| Suggestion {
+                uri: track.uri.clone(),
+                uid: track.uid.clone(),
+            })
+        };
+        let on = state
+            .options
+            .modes
+            .get(MODE)
+            .is_some_and(|mode| mode == "RECOMMENDATION");
+        let playing = state.track.as_ref().and_then(suggestion);
+        let upcoming: Vec<_> = state.next_tracks.iter().filter_map(suggestion).collect();
+        Self {
+            context: state.context_uri.clone(),
+            on,
+            mixed: on
+                && (playing.is_some()
+                    || !upcoming.is_empty()
+                    || state.context_url.contains("spotify-apply-lenses=enhance")),
+            playing,
+            upcoming,
+        }
+    }
+
+    pub fn holds(&self, uri: &str) -> bool {
+        self.playing
+            .iter()
+            .chain(&self.upcoming)
+            .any(|pick| pick.uri == uri)
+    }
+}
+
 async fn watch_local_history(
     mut states: tokio::sync::watch::Receiver<Option<PlayerState>>,
     notify: Notify,
 ) {
     let mut shown = None;
+    let mut suggested = Suggestions::default();
     states.mark_changed();
     while states.changed().await.is_ok() {
         let state = states.borrow_and_update();
@@ -448,9 +517,15 @@ async fn watch_local_history(
                 track: state.track.uri.clone(),
                 previous: previous_tracks(state),
             });
+        let suggestions = state.as_ref().map(Suggestions::of).unwrap_or_default();
+        drop(state);
         if shown.as_ref() != Some(&history) {
             shown = Some(history.clone());
             notify(EngineEvent::LocalHistory(history));
+        }
+        if suggested != suggestions {
+            suggested = suggestions.clone();
+            notify(EngineEvent::Suggestions(suggestions));
         }
     }
 }
@@ -1237,6 +1312,8 @@ impl Engine {
             PlayerCommand::Volume(volume) => self.note_volume(volume, false)?,
             PlayerCommand::VolumePreview(volume) => self.note_volume(volume, true)?,
             PlayerCommand::Shuffle(enabled) => spirc.shuffle(enabled)?,
+            PlayerCommand::SmartShuffle(enabled) => spirc.smart_shuffle(enabled)?,
+            PlayerCommand::DismissSuggestion(uid) => spirc.dismiss_recommendation(uid)?,
             PlayerCommand::DjNextSet(uid) => spirc.dj_next_set(uid)?,
             PlayerCommand::DjSkipNarration(skip) => self.player.set_narration_enabled(!skip),
             PlayerCommand::Repeat(mode) => match mode {
@@ -2687,6 +2764,40 @@ mod tests {
         assert!(at_first_song(&state(&[delimiter])));
         assert!(!at_first_song(&state(&[song])));
         assert!(!at_first_song(&state(&[song, delimiter])));
+    }
+
+    #[test]
+    fn suggestions_are_read_from_the_playing_devices_state() {
+        let track = |name: &str, provider: &str| ProvidedTrack {
+            uri: format!("spotify:track:{name}"),
+            uid: name.into(),
+            provider: provider.into(),
+            ..Default::default()
+        };
+        let mut state = PlayerState::new();
+        state.context_uri = "spotify:playlist:a".into();
+        state.track = Some(track("now", "context")).into();
+        state.next_tracks = vec![
+            track("queued", "queue"),
+            track("pick", "enhanced_recommendation"),
+            track("next", "context"),
+        ];
+        assert!(!Suggestions::of(&state).on, "no mode, no Smart Shuffle");
+
+        let options = state.options.mut_or_insert_default();
+        let mode = |value: &str| ("context_enhancement".to_owned(), value.to_owned());
+        options.modes = [mode("RECOMMENDATION")].into();
+        let suggested = Suggestions::of(&state);
+        assert!(suggested.on && suggested.mixed && suggested.playing.is_none());
+        assert_eq!(suggested.upcoming.len(), 1);
+        assert_eq!(suggested.upcoming[0].uid, "pick");
+        assert!(suggested.holds("spotify:track:pick"));
+        assert!(!suggested.holds("spotify:track:queued"));
+
+        state.next_tracks.clear();
+        assert!(!Suggestions::of(&state).mixed, "still on their way");
+        state.options.mut_or_insert_default().modes = [mode("NONE")].into();
+        assert!(!Suggestions::of(&state).on);
     }
 
     /// Spotify making this Connect device inactive must not be mistaken for
