@@ -887,12 +887,31 @@ pub(super) fn rows(app: &App) -> [RowText<'static>; ROWS] {
 }
 
 fn network_text(app: &App) -> Cow<'static, str> {
-    let locale = app.locale;
     let running = matches!(app.soloist_status, Status::Ready { .. });
-    match app.soloist_network {
-        Network::Hidden if running && app.soloist_announced => gettext(
+    network_text_for(
+        app.locale,
+        app.soloist_network,
+        running,
+        app.soloist_announced,
+        crate::soloist::hidden::CAN_DROP_LIVE,
+    )
+}
+
+fn network_text_for(
+    locale: crate::i18n::Locale,
+    network: Network,
+    running: bool,
+    announced: bool,
+    can_drop_live: bool,
+) -> Cow<'static, str> {
+    match network {
+        Network::Hidden if running && announced => gettext(
             locale,
             "Still showing on your network. It hides once it has been idle for a minute.",
+        ),
+        Network::Hidden if running && can_drop_live => gettext(
+            locale,
+            "Hidden when last checked. Your own devices still list it. A firewall reload can show it again until Spotifast puts the rule back.",
         ),
         Network::Hidden => gettext(
             locale,
@@ -1131,5 +1150,32 @@ mod tests {
             super::progress_bar(ui, &palette, None, "Downloading");
         });
         assert!(frames <= 3, "{frames} frames in 2 s in the background");
+    }
+
+    #[test]
+    fn a_running_linux_hidden_soloist_reports_last_checked_status() {
+        use super::{Network, network_text_for};
+        let en = crate::i18n::Locale::English;
+        let linux_hidden = network_text_for(en, Network::Hidden, true, false, true);
+        assert!(linux_hidden.contains("last checked"), "{linux_hidden}");
+        assert!(linux_hidden.contains("firewall reload"), "{linux_hidden}");
+
+        let still_announced = network_text_for(en, Network::Hidden, true, true, true);
+        assert!(
+            still_announced.contains("Still showing"),
+            "{still_announced}"
+        );
+
+        let not_running = network_text_for(en, Network::Hidden, false, false, true);
+        assert!(
+            not_running.contains("Hidden from other people"),
+            "{not_running}"
+        );
+
+        let fixed_sandbox = network_text_for(en, Network::Hidden, true, false, false);
+        assert!(
+            fixed_sandbox.contains("Hidden from other people"),
+            "{fixed_sandbox}"
+        );
     }
 }
