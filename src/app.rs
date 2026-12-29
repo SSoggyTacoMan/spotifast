@@ -10152,8 +10152,9 @@ impl App {
                 {
                     self.load_generation = self.load_generation.wrapping_add(1);
                     page.generation = self.load_generation;
-                    page.tracks.restart();
                     page.tracks.loading = true;
+                    page.tracks.error = None;
+                    page.tracks.window_request = None;
                     self.backend.api(ApiRequest::Album { id: id.clone() });
                     return;
                 }
@@ -13087,6 +13088,12 @@ impl App {
                     }
                 }
                 if let Some(page) = self.artist_pages.get_mut(&id) {
+                    if let Err(error) = &result
+                        && matches!(page.artist, Loadable::Loaded(_))
+                    {
+                        self.toast_error(friendly_api_error(self.locale, error));
+                        return;
+                    }
                     page.artist
                         .refresh(result.map_err(|error| friendly_api_error(self.locale, &error)));
                 }
@@ -13189,7 +13196,8 @@ impl App {
                         }
                         // A failed refresh keeps the album on screen.
                         Err(error) if matches!(page.album, Loadable::Loaded(_)) => {
-                            page.tracks.fail(friendly_api_error(self.locale, &error));
+                            page.tracks.loading = false;
+                            self.toast_error(friendly_api_error(self.locale, &error));
                         }
                         Err(error) => {
                             page.album = Loadable::Failed(friendly_api_error(self.locale, &error))
@@ -13220,6 +13228,11 @@ impl App {
                         Ok(tracks) => {
                             uris = tracks.items.iter().map(|track| track.uri.clone()).collect();
                             page.tracks.absorb(offset, tracks);
+                        }
+                        // A refresh whose songs did not come keeps those shown.
+                        Err(error) if offset == 0 && !page.tracks.items.is_empty() => {
+                            page.tracks.loading = false;
+                            self.toast_error(friendly_api_error(self.locale, &error));
                         }
                         Err(error) => page.tracks.fail(friendly_api_error(self.locale, &error)),
                     }
@@ -19656,7 +19669,9 @@ impl App {
         let message = message.into();
         log::warn!("{message}");
         // The backend words Spotify's quota answer for the log; say it plainly.
-        let message = if message.contains(crate::api::QUOTA_EXHAUSTED_TEXT) {
+        let message = if message.contains(crate::api::QUOTA_EXHAUSTED_TEXT)
+            || message == crate::ui::widgets::quota_headline(self.locale)
+        {
             // The banner already says so while the pause lasts, unless the
             // listener closed it: then this action still needs a word.
             if self.backend.activity().quota_paused() && self.quota_banner {
@@ -38984,18 +38999,30 @@ mod tests {
         };
         app.apply(Action::Open(Page::Album("al".into())), &ctx);
         answer(&mut app, Ok(album(&["a", "b"])));
+        app.toasts.clear();
         app.apply(Action::Reload(Page::Album("al".into())), &ctx);
         assert_eq!(songs(&app).len(), 2, "the songs stay while it loads");
         assert!(app.album_pages["al"].tracks.loading);
         answer(&mut app, Err(QuotaExhausted));
         let shown = &app.album_pages["al"];
         assert!(shown.album.get().is_some() && !shown.tracks.loading);
-        assert!(shown.tracks.error.is_some(), "and the page says why");
+        assert_eq!(app.toasts.len(), 1, "and it says why");
         assert_eq!(songs(&app).len(), 2);
         app.apply(Action::Reload(Page::Album("al".into())), &ctx);
         answer(&mut app, Ok(album(&["c"])));
         assert_eq!(songs(&app), ["spotify:track:c"]);
-        assert!(app.album_pages["al"].tracks.error.is_none());
+        // The album came, but its songs did not.
+        app.apply(Action::Reload(Page::Album("al".into())), &ctx);
+        answer(&mut app, Ok(web_album("spotify:album:al", "album", None)));
+        let generation = app.album_pages["al"].generation;
+        app.handle_api(ApiResponse::AlbumTracks {
+            id: "al".into(),
+            offset: 0,
+            generation,
+            result: Err(QuotaExhausted),
+        });
+        assert_eq!(songs(&app), ["spotify:track:c"]);
+        assert!(!app.album_pages["al"].tracks.loading);
 
         let artist = |name: &str| Artist {
             id: "ar".into(),

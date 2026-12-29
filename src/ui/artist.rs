@@ -163,7 +163,10 @@ pub fn show(app: &mut App, ui: &mut egui::Ui, id: &str) {
             // Its cards disappear immediately so they always match the chip.
             let height_id = ui.make_persistent_id(("discography-height", id));
             let list = page.albums.get(page.filter.groups());
-            let loading = list.is_none_or(|list| !list.loaded_once && list.error.is_none());
+            let loading = list.is_none_or(|list| {
+                // A refresh keeps the cards until the new ones arrive.
+                !list.loaded_once && list.error.is_none() && list.items.is_empty()
+            });
             let previous = ui
                 .ctx()
                 .data(|data| data.get_temp::<(f32, usize)>(height_id));
