@@ -4230,6 +4230,63 @@ mod tests {
         }
     }
 
+    /// Without playback on this computer, the page also says what setting it
+    /// up would open, and offers to. A Free account cannot, so it is not told.
+    #[test]
+    fn a_used_up_allowance_offers_playback_setup() {
+        use crate::ui::widgets::{quota_headline, quota_setup_hint};
+        for full_page in [false, true] {
+            let (ctx, mut app) = accessible_app(&format!("quota-setup-{full_page}"));
+            let locale = app.locale;
+            let view: fn(&mut App, &mut egui::Ui) = if full_page {
+                |app, ui| {
+                    let message = crate::ui::widgets::quota_headline(app.locale);
+                    crate::ui::widgets::error_state(ui, app, &message, None);
+                }
+            } else {
+                crate::ui::queue::page
+            };
+            app.queue = Loadable::Failed(quota_headline(locale));
+            let mut shown = |app: &mut App, text: &str| {
+                view_frame(&ctx, app, vec![], view);
+                view_frame(&ctx, app, vec![], view)
+                    .into_iter()
+                    .find(|(painted, _)| painted.contains(text))
+                    .map(|(_, rect)| rect.center())
+            };
+            let hint = quota_setup_hint(locale);
+            assert!(shown(&mut app, &hint).is_none(), "playback is ready");
+
+            app.local_ready = false;
+            app.local_playback = crate::backend::LocalPlayback::Unavailable;
+            assert!(shown(&mut app, &hint).is_some());
+            let button = shown(&mut app, "Set up playback here").expect("the setup button");
+            app.actions.clear();
+            view_frame(
+                &ctx,
+                &mut app,
+                pointer_click(button, egui::PointerButton::Primary),
+                view,
+            );
+            assert!(
+                app.actions
+                    .iter()
+                    .any(|action| matches!(action, Action::EnablePlayback)),
+                "{:?}",
+                app.actions
+            );
+
+            app.user = Some(crate::api::models::User {
+                product: Some("free".into()),
+                ..Default::default()
+            });
+            view_frame(&ctx, &mut app, vec![], view);
+            let painted = view_frame(&ctx, &mut app, vec![], view);
+            assert!(!painted.iter().any(|(text, _)| text.contains(&hint)));
+            app.backend.shutdown();
+        }
+    }
+
     /// A library list that failed to load waits for its Retry: asking again
     /// on every frame would flood Spotify, or spin on a used-up allowance.
     #[test]
