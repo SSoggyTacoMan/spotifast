@@ -4208,6 +4208,28 @@ mod tests {
         }
     }
 
+    /// A library list that failed to load waits for its Retry: asking again
+    /// on every frame would flood Spotify, or spin on a used-up allowance.
+    #[test]
+    fn a_failed_library_list_is_not_asked_for_again_by_itself() {
+        let (ctx, mut app) = accessible_app("library-failed");
+        for failed in [false, true] {
+            app.library.albums.loading = false;
+            app.library.albums.next_offset = Some(app.library.albums.items.len() as u32);
+            app.library.albums.error = failed.then(|| "Connection interrupted".into());
+            app.actions.clear();
+            view_frame(&ctx, &mut app, vec![], |app, ui| {
+                crate::ui::library::show(app, ui, Page::Albums)
+            });
+            let asked = app
+                .actions
+                .iter()
+                .any(|action| matches!(action, Action::LoadMore(Page::Albums)));
+            assert_eq!(asked, !failed);
+        }
+        app.backend.shutdown();
+    }
+
     /// The song's title and artists under the full screen cover are links,
     /// as on the player bar: the title opens the album, an artist opens
     /// their page, and either leaves the full screen.
