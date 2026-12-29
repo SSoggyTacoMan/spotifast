@@ -98,6 +98,32 @@ pub fn paint(painter: &egui::Painter, rect: Rect, radius: f32, glass: &Glass, so
     gpu::frost(painter, rect, radius, glass.frost, [Shape::Rect(shadow)]);
 }
 
+/// A held menu's frost: the scene behind `rect` blurred under `tint`
+/// (premultiplied), without `under` showing through. Haze's ultra-thin
+/// material over the page, and the plate's own over that. Answers whether the
+/// graphics card can blur it; asking builds the shaders, so only the first
+/// frame has to do without.
+pub(crate) fn held_frost(
+    painter: &egui::Painter,
+    rect: Rect,
+    radius: f32,
+    tint: Color32,
+    under: impl IntoIterator<Item = Shape>,
+) -> bool {
+    let ready = gpu::frost_ready(painter.ctx());
+    let look = Frost {
+        blur: 24.0,
+        contrast: 1.0,
+        brightness: 1.0,
+        saturate: 1.0,
+        saturate_first: true,
+        tint: tint.to_array().map(|channel| f32::from(channel) / 255.0),
+        edges: [0.0; 3],
+    };
+    gpu::frost(painter, rect, radius, look, under);
+    ready
+}
+
 fn white(alpha: f32) -> Color32 {
     Color32::from_white_alpha((alpha * 255.0).round() as u8)
 }

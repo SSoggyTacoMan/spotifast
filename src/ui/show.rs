@@ -475,7 +475,7 @@ pub fn episode_row(
     );
     let item = PlayableItem::Episode(episode.clone());
     fastframe_ui::Menu::new().show(&more, |ui| widgets::item_menu(ui, app, &item, None, None));
-    fastframe_ui::Menu::new().show_context(&response, |ui| {
+    super::held::Menu::new().show_context(&response, |ui| {
         widgets::item_menu(ui, app, &item, None, None)
     });
     if response.double_clicked() {

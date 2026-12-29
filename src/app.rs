@@ -20410,7 +20410,9 @@ impl App {
         if self.settings.winamp_window {
             crate::ui::winamp::show(self, ui);
         } else {
+            crate::ui::held::set_enabled(ctx, self.settings.held_menus);
             crate::ui::show(self, ui);
+            crate::ui::held::show(ctx, self.palette.dark, self.settings.lyrics_low_performance);
         }
         self.apply_actions(ctx);
         let autoscroll = self.autoscroll.finish(

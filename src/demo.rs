@@ -2462,6 +2462,9 @@ pub fn apply_flags(app: &mut App, page: Option<&str>, show: Option<&str>) {
                     app.actions.push(Action::SetLyricsFullscreen(true));
                 }
             }
+            // Right-click menus that lift what they are opened on. With
+            // `--demo-click` and `--demo-right-click`.
+            "held-menus" => app.settings.held_menus = true,
             // Full-screen lyrics drawn in the window as it is, for shots at
             // a chosen size, which a real full screen would override.
             "lyrics-fullscreen-view"
@@ -4920,6 +4923,72 @@ mod tests {
         );
         let tree = accessible_frame(&ctx, &mut app, vec![]);
         accessible_node(&tree, &gettext(Locale::German, "Unpin"), Role::Button);
+        app.backend.shutdown();
+    }
+
+    /// With lifting on, a right-click's menu hangs off the row instead of
+    /// covering it, the page under it takes no clicks, and closing it leaves
+    /// nothing behind. Off, the menu opens at the pointer as it always has.
+    #[test]
+    fn a_right_click_lifts_the_row_only_when_asked_to() {
+        use egui::accesskit::Role;
+        let (ctx, mut app) = accessible_app("held-menu");
+        let bounds = |tree: &egui::accesskit::TreeUpdate, role: Role, label: &str| {
+            tree.nodes
+                .iter()
+                .find(|(_, node)| {
+                    node.role() == role
+                        && node.label() == Some(label)
+                        && node
+                            .bounds()
+                            .is_some_and(|bounds| role == Role::MenuItem || bounds.x0 < 250.0)
+                })
+                .and_then(|(_, node)| node.bounds())
+                .map(|bounds| {
+                    egui::Rect::from_min_max(
+                        egui::pos2(bounds.x0 as f32, bounds.y0 as f32),
+                        egui::pos2(bounds.x1 as f32, bounds.y1 as f32),
+                    )
+                })
+        };
+        for lifts in [false, true] {
+            app.settings.held_menus = lifts;
+            accessible_frame(&ctx, &mut app, vec![]);
+            let tree = accessible_frame(&ctx, &mut app, vec![]);
+            let row = bounds(&tree, Role::Button, "Liked Songs").expect("the row");
+            accessible_frame(
+                &ctx,
+                &mut app,
+                pointer_click(row.center(), egui::PointerButton::Secondary),
+            );
+            accessible_frame(&ctx, &mut app, vec![]);
+            let tree = accessible_frame(&ctx, &mut app, vec![]);
+            let play = bounds(&tree, Role::MenuItem, "Play").expect("the menu");
+            let plate = crate::ui::held::lifted(&ctx);
+            assert_eq!(plate.is_some(), lifts);
+            if let Some(plate) = plate {
+                assert!(play.top() >= plate.bottom(), "{play:?} covers {plate:?}");
+            }
+            let page = app.page().clone();
+            let elsewhere = egui::pos2(row.center().x, row.bottom() + 300.0);
+            app.actions.clear();
+            if lifts {
+                accessible_frame(
+                    &ctx,
+                    &mut app,
+                    pointer_click(elsewhere, egui::PointerButton::Primary),
+                );
+                assert_eq!(app.page(), &page, "the click only closes the menu");
+            } else {
+                egui::Popup::close_all(&ctx);
+            }
+            for _ in 0..60 {
+                accessible_frame(&ctx, &mut app, vec![]);
+            }
+            let tree = accessible_frame(&ctx, &mut app, vec![]);
+            assert!(bounds(&tree, Role::MenuItem, "Play").is_none());
+            assert!(crate::ui::held::lifted(&ctx).is_none());
+        }
         app.backend.shutdown();
     }
 
