@@ -6,7 +6,7 @@ msgstr ""
 "Project-Id-Version: Spotifast\n"
 "Report-Msgid-Bugs-To: https://github.com/SSoggyTacoMan/spotifast/issues/new?"
 "template=translation.yml\n"
-"POT-Creation-Date: 2026-12-29 08:59+0100\n"
+"POT-Creation-Date: 2026-12-29 15:58+0100\n"
 "PO-Revision-Date: 2026-09-09 13:30+0000\n"
 "Last-Translator: Spotifast contributors\n"
 "Language-Team: Japanese\n"
@@ -28,14 +28,14 @@ msgstr "{name}を一時停止"
 msgid "Play {name}"
 msgstr "{name}を再生"
 
-#: src/ui/sidebar.rs:353 src/app.rs:5949 src/app.rs:38164
+#: src/ui/sidebar.rs:353 src/app.rs:5966 src/app.rs:38206
 #: src/ui/collection.rs:3835 src/ui/collection.rs:4130
 #: src/ui/search_dropdown.rs:406 src/ui/search_dropdown.rs:407
 msgid "Playlist"
 msgstr "プレイリスト"
 
 #: src/ui/sidebar.rs:359 src/ui/sidebar.rs:881 src/ui/friends.rs:324
-#: src/ui/widgets.rs:1683 src/app.rs:5923 src/app.rs:38169 src/ui/artist.rs:444
+#: src/ui/widgets.rs:1683 src/app.rs:5940 src/app.rs:38211 src/ui/artist.rs:444
 #: src/ui/artist.rs:471 src/ui/artist.rs:599 src/ui/collection.rs:4122
 #: src/ui/home.rs:93 src/ui/keys.rs:411 src/ui/palette.rs:201
 #: src/ui/winamp/playlist.rs:658
@@ -113,22 +113,22 @@ msgstr "ライブラリの幅を元に戻す"
 msgid "Expand library"
 msgstr "ライブラリを広げる"
 
-#: src/ui/sidebar.rs:2246 src/app.rs:12878 src/model.rs:922
+#: src/ui/sidebar.rs:2246 src/app.rs:12927 src/model.rs:941
 #: src/ui/search.rs:712
 msgid "Playlists"
 msgstr "プレイリスト"
 
-#: src/ui/sidebar.rs:2247 src/model.rs:923 src/ui/library.rs:27
+#: src/ui/sidebar.rs:2247 src/model.rs:942 src/ui/library.rs:27
 #: src/ui/palette.rs:209 src/ui/search.rs:763
 msgid "Podcasts"
 msgstr "ポッドキャスト"
 
-#: src/ui/sidebar.rs:2248 src/model.rs:921 src/model.rs:1092
+#: src/ui/sidebar.rs:2248 src/model.rs:940 src/model.rs:1111
 #: src/ui/library.rs:17 src/ui/palette.rs:207 src/ui/search.rs:639
 msgid "Albums"
 msgstr "アルバム"
 
-#: src/ui/sidebar.rs:2249 src/model.rs:920 src/ui/library.rs:22
+#: src/ui/sidebar.rs:2249 src/model.rs:939 src/ui/library.rs:22
 #: src/ui/palette.rs:208 src/ui/search.rs:564
 msgid "Artists"
 msgstr "アーティスト"
@@ -162,7 +162,7 @@ msgstr "グリッド表示"
 msgid "Search in Your Library"
 msgstr "ライブラリ内を検索"
 
-#: src/ui/sidebar.rs:2501 src/ui/widgets.rs:2178 src/app.rs:5984
+#: src/ui/sidebar.rs:2501 src/ui/widgets.rs:2178 src/app.rs:6001
 #: src/ui/artist.rs:294 src/ui/artist.rs:782 src/ui/home.rs:879
 #: src/ui/library.rs:113 src/ui/search.rs:187 src/ui/search.rs:528
 #: src/ui/winamp/playlist.rs:751 src/ui/search_dropdown.rs:393
@@ -175,7 +175,7 @@ msgstr "アーティスト"
 msgid "Podcast • {publisher}"
 msgstr "ポッドキャスト • {publisher}"
 
-#: src/ui/sidebar.rs:2643 src/app.rs:14402
+#: src/ui/sidebar.rs:2643 src/app.rs:14449
 msgid "Nothing here yet."
 msgstr "まだ何もありません。"
 
@@ -252,7 +252,7 @@ msgstr "ホーム"
 msgid "Nothing playing"
 msgstr "再生していません"
 
-#: src/ui/player_bar.rs:259 src/ui/lyrics/mod.rs:1103 src/app.rs:15155
+#: src/ui/player_bar.rs:259 src/ui/lyrics/mod.rs:1103 src/app.rs:15202
 msgid "Pick a song, album, or playlist"
 msgstr "曲、アルバム、プレイリストを選んでください"
 
@@ -265,7 +265,7 @@ msgstr "再生中"
 msgid "Enlarge cover"
 msgstr "カバーを拡大"
 
-#: src/ui/player_bar.rs:604 src/ui/player_bar.rs:617 src/app.rs:5917
+#: src/ui/player_bar.rs:604 src/ui/player_bar.rs:617 src/app.rs:5934
 msgid "DJ"
 msgstr "DJ"
 
@@ -296,7 +296,7 @@ msgid "Previous"
 msgstr "前へ"
 
 #: src/ui/player_bar.rs:997 src/ui/widgets.rs:4297 src/ui/widgets.rs:4368
-#: src/ui/widgets.rs:4395 src/app.rs:16088 src/app.rs:16145 src/app.rs:20919
+#: src/ui/widgets.rs:4395 src/app.rs:16135 src/app.rs:16192 src/app.rs:20961
 #: src/ui/collection.rs:1437
 msgid "Loading…"
 msgstr "読み込み中…"
@@ -483,8 +483,8 @@ msgstr "このあと再生"
 msgid "The next set starts with {song}"
 msgstr "次のセットは {song} から始まります"
 
-#: src/ui/queue.rs:776 src/ui/queue.rs:809 src/ui/widgets.rs:4455
-#: src/ui/widgets.rs:4526 src/ui/collection.rs:2691 src/ui/prerelease.rs:300
+#: src/ui/queue.rs:776 src/ui/queue.rs:809 src/ui/widgets.rs:4465
+#: src/ui/widgets.rs:4569 src/ui/collection.rs:2691 src/ui/prerelease.rs:300
 msgid "Retry"
 msgstr "再試行"
 
@@ -774,7 +774,7 @@ msgid "Source"
 msgstr "ソース"
 
 #. Translators: shown on the Copy button for a moment after it copied.
-#: src/ui/lyrics/mod.rs:5329 src/ui/widgets.rs:5318 src/app.rs:18421
+#: src/ui/lyrics/mod.rs:5329 src/ui/widgets.rs:5361 src/app.rs:18468
 msgid "Copied"
 msgstr "コピーしました"
 
@@ -1313,7 +1313,7 @@ msgid ""
 msgstr ""
 "歌っている行を曲名の下に表示します。再生するすべての曲の歌詞を検索します。"
 
-#: src/ui/lyrics/settings_window.rs:1235 src/app.rs:5965 src/api/models.rs:324
+#: src/ui/lyrics/settings_window.rs:1235 src/app.rs:5982 src/api/models.rs:324
 #: src/ui/artist.rs:691 src/ui/prerelease.rs:89 src/ui/search_dropdown.rs:399
 msgid "Album"
 msgstr "アルバム"
@@ -1500,7 +1500,7 @@ msgstr ""
 "す。"
 
 #: src/ui/lyrics/settings_window.rs:1494 src/ui/lyrics/settings_window.rs:1522
-#: src/ui/widgets.rs:5001 src/ui/dialogs.rs:289
+#: src/ui/widgets.rs:5044 src/ui/dialogs.rs:289
 msgid "Clear"
 msgstr "クリア"
 
@@ -1540,8 +1540,8 @@ msgstr ""
 "バージョン、曲、歌詞の取得元、これらの設定をバグ報告用にコピーします。アカウ"
 "ント情報は含まれません。"
 
-#: src/ui/lyrics/settings_window.rs:1538 src/ui/widgets.rs:4821
-#: src/ui/widgets.rs:5316
+#: src/ui/lyrics/settings_window.rs:1538 src/ui/widgets.rs:4864
+#: src/ui/widgets.rs:5359
 msgid "Copy"
 msgstr "コピー"
 
@@ -1780,7 +1780,7 @@ msgstr "左へスクロール"
 msgid "Scroll right"
 msgstr "右へスクロール"
 
-#: src/ui/widgets.rs:4408 src/app.rs:21316 src/app.rs:21333
+#: src/ui/widgets.rs:4408 src/app.rs:21358 src/app.rs:21375
 msgid "Network connection error. Check your connection."
 msgstr "ネットワーク接続エラーです。接続を確認してください。"
 
@@ -1800,57 +1800,66 @@ msgstr ""
 "す。Spotify が上限をリセットするとページは再び読み込めるので、しばらくしてか"
 "らもう一度お試しください。"
 
+#: src/ui/widgets.rs:4438
+msgid ""
+"With playback set up on this computer, playlists and albums open even now."
+msgstr "このコンピューターで再生を設定すると、今でもプレイリストとアルバムを開けます。"
+
+#: src/ui/widgets.rs:4517 src/ui/widgets.rs:4559 src/ui/devices.rs:166
+msgid "Set up playback here"
+msgstr "ここで再生を設定"
+
 #. Translators: a button that opens a page explaining why
 #. the banner it sits in appeared.
-#: src/ui/widgets.rs:4492 src/ui/widgets.rs:4522 src/ui/mod.rs:701
+#: src/ui/widgets.rs:4522 src/ui/widgets.rs:4565 src/ui/mod.rs:701
 #: src/ui/mod.rs:733 src/ui/mod.rs:753
 msgid "Why?"
 msgstr "なぜ？"
 
-#: src/ui/widgets.rs:4511
+#: src/ui/widgets.rs:4547
 msgid "This didn't load"
 msgstr "読み込めませんでした"
 
-#: src/ui/widgets.rs:4816
+#: src/ui/widgets.rs:4859
 msgid "Cut"
 msgstr "切り取り"
 
-#: src/ui/widgets.rs:4826
+#: src/ui/widgets.rs:4869
 msgid "Paste"
 msgstr "貼り付け"
 
-#: src/ui/widgets.rs:4843
+#: src/ui/widgets.rs:4886
 msgid "Select all"
 msgstr "すべて選択"
 
-#: src/ui/widgets.rs:4931 src/app.rs:12913 src/app.rs:12970 src/ui/keys.rs:386
+#: src/ui/widgets.rs:4974 src/app.rs:12962 src/app.rs:13019 src/ui/keys.rs:386
 #: src/ui/palette.rs:199
 msgid "Search"
 msgstr "検索"
 
 #. Translators: {name} is replaced by the author's name, shown as a link.
-#: src/ui/widgets.rs:5031
+#: src/ui/widgets.rs:5074
 #, rust-format
 msgid "Built with love by {name}"
 msgstr "{name}が心を込めて制作"
 
-#: src/ui/widgets.rs:5167
+#: src/ui/widgets.rs:5210
 msgid "Host"
 msgstr "ホスト"
 
-#: src/ui/widgets.rs:5184
+#: src/ui/widgets.rs:5227
 msgid "Port"
 msgstr "ポート"
 
-#: src/ui/widgets.rs:5202
+#: src/ui/widgets.rs:5245
 msgid "Username"
 msgstr "ユーザー名"
 
-#: src/ui/widgets.rs:5213
+#: src/ui/widgets.rs:5256
 msgid "Password"
 msgstr "パスワード"
 
-#: src/ui/widgets.rs:5231
+#: src/ui/widgets.rs:5274
 msgid ""
 "Proxy login applies to Web requests. Local playback uses this proxy only "
 "without a login."
@@ -1858,7 +1867,7 @@ msgstr ""
 "プロキシのログイン情報はWebリクエストに適用されます。ローカル再生では、ログイ"
 "ン情報がない場合のみこのプロキシを使用します。"
 
-#: src/ui/widgets.rs:5235
+#: src/ui/widgets.rs:5278
 msgid ""
 "Spotify hostnames are resolved by the proxy. Local playback connects "
 "directly."
@@ -2070,76 +2079,76 @@ msgstr "Spotifyに接続するためにブラウザを開いています"
 msgid "Opening your browser to set up local playback"
 msgstr "ローカル再生を設定するためにブラウザを開いています"
 
-#: src/app.rs:5770
+#: src/app.rs:5787
 msgid "The DJ moved on before the set changed. Try again."
 msgstr "セットが切り替わる前に DJ が先に進みました。もう一度お試しください。"
 
-#: src/app.rs:5803
+#: src/app.rs:5820
 msgid "Spotify audio disconnected. Reconnecting local playback"
 msgstr "Spotifyの音声が切断されました。ローカル再生に再接続しています"
 
-#: src/app.rs:5931 src/app/radio.rs:191 src/ui/radio.rs:35 src/ui/radio.rs:78
+#: src/app.rs:5948 src/app/radio.rs:191 src/ui/radio.rs:35 src/ui/radio.rs:78
 msgid "Radio"
 msgstr "ラジオ"
 
-#: src/app.rs:6003 src/ui/show.rs:190
+#: src/app.rs:6020 src/ui/show.rs:190
 msgid "Podcast"
 msgstr "ポッドキャスト"
 
 #. Translators: {language} is a language's own name.
-#: src/app.rs:6635
+#: src/app.rs:6652
 #, rust-format
 msgid "These lyrics are already in {language}."
 msgstr "この歌詞はすでに{language}です。"
 
-#: src/app.rs:6657
+#: src/app.rs:6674
 msgid "Your translation allowance is used up for now."
 msgstr "翻訳の利用枠を使い切りました。"
 
-#: src/app.rs:6662
+#: src/app.rs:6679
 msgid ""
 "These lyrics could not be translated. The next song will be tried again."
 msgstr "この歌詞を翻訳できませんでした。次の曲で再試行します。"
 
 #. Translators: {count} is the number of visualizer presets added.
-#: src/app.rs:7246
+#: src/app.rs:7263
 #, rust-format
 msgid "Added {count} MilkDrop preset"
 msgid_plural "Added {count} MilkDrop presets"
 msgstr[0] "MilkDropのプリセットを{count}個追加しました"
 
 #. Translators: {error} is an error message.
-#: src/app.rs:7267
+#: src/app.rs:7284
 #, rust-format
 msgid "Couldn't fetch presets: {error}"
 msgstr "プリセットを取得できませんでした：{error}"
 
-#: src/app.rs:7361
+#: src/app.rs:7378
 msgid "Downloading MilkDrop preset packs"
 msgstr "MilkDropのプリセットパックをダウンロード中"
 
 #. Translators: {folder} is a folder path and {error} is an error message.
-#: src/app.rs:7569
+#: src/app.rs:7586
 #, rust-format
 msgid "Couldn't open {folder}: {error}"
 msgstr "{folder}を開けませんでした：{error}"
 
 #. Translators: {skin} is the name of a Winamp skin.
-#: src/app.rs:7860
+#: src/app.rs:7877
 #, rust-format
 msgid "Added {skin} skin"
 msgstr "スキン「{skin}」を追加しました"
 
-#: src/app.rs:7964
+#: src/app.rs:7981
 msgid "Proxy applied. Restarting local playback."
 msgstr "プロキシを適用しました。ローカル再生を再起動しています。"
 
-#: src/app.rs:7966
+#: src/app.rs:7983
 msgid "Proxy settings applied"
 msgstr "プロキシ設定を適用しました"
 
 #. Translators: {error} is an error message.
-#: src/app.rs:7973
+#: src/app.rs:7990
 #, rust-format
 msgid ""
 "Proxy could not be applied: {error}. Previous connection settings are still "
@@ -2148,263 +2157,263 @@ msgstr ""
 "プロキシを適用できませんでした：{error}。以前の接続設定を引き続き使用していま"
 "す。"
 
-#: src/app.rs:9801
+#: src/app.rs:9820
 msgid ""
 "Spotify hasn't confirmed your playlist changes yet. Try refreshing again."
 msgstr ""
 "Spotifyがまだプレイリストの変更を確認していません。もう一度更新してください。"
 
-#: src/app.rs:10425
+#: src/app.rs:10474
 msgid "Queue cleared"
 msgstr "再生待ちリストをクリアしました"
 
 #. Translators: The name of a playlist saved from Spotify's DJ.
 #. Keep {date} unchanged. It is a date in YYYY-MM-DD form.
-#: src/app.rs:10458
+#: src/app.rs:10507
 #, rust-format
 msgid "DJ {date}"
 msgstr "DJ {date}"
 
 #. Translators: Keep {date} unchanged. It is a date in YYYY-MM-DD form.
-#: src/app.rs:10461 src/app.rs:38154
+#: src/app.rs:10510 src/app.rs:38196
 #, rust-format
 msgid "Queue {date}"
 msgstr "再生待ち {date}"
 
-#: src/app.rs:11303 src/ui/login.rs:185
+#: src/app.rs:11352 src/ui/login.rs:185
 msgid "Your Spotify sign-in expired. Please sign in again."
 msgstr ""
 "Spotifyのログインの有効期限が切れました。もう一度ログインしてください。"
 
 #. Translators: {error} is an error message.
-#: src/app.rs:11310
+#: src/app.rs:11359
 #, rust-format
 msgid "Couldn't load your profile: {error}"
 msgstr "プロフィールを読み込めませんでした：{error}"
 
 #. Translators: {error} is an error message.
-#: src/app.rs:11381
+#: src/app.rs:11430
 #, rust-format
 msgid "Couldn't list devices: {error}"
 msgstr "デバイスの一覧を取得できませんでした：{error}"
 
 #. Translators: {error} is an error message.
-#: src/app.rs:11898
+#: src/app.rs:11947
 #, rust-format
 msgid "Couldn't load more playlists: {error}"
 msgstr "プレイリストをさらに読み込めませんでした：{error}"
 
 #. Translators: {name} is a playlist name.
-#: src/app.rs:12191
+#: src/app.rs:12240
 #, rust-format
 msgid "Created {name}"
 msgstr "{name}を作成しました"
 
 #. Translators: {error} is an error message.
-#: src/app.rs:12226
+#: src/app.rs:12275
 #, rust-format
 msgid "Couldn't create the playlist: {error}"
 msgstr "プレイリストを作成できませんでした：{error}"
 
-#: src/app.rs:12281
+#: src/app.rs:12330
 msgid "Playlist cover updated"
 msgstr "プレイリストのカバーを更新しました"
 
-#: src/app.rs:12290
+#: src/app.rs:12339
 msgid "Playlist updated"
 msgstr "プレイリストを更新しました"
 
 #. Translators: {error} is an error message.
-#: src/app.rs:12300 src/app.rs:12524
+#: src/app.rs:12349 src/app.rs:12573
 #, rust-format
 msgid "Couldn't update the playlist: {error}"
 msgstr "プレイリストを更新できませんでした：{error}"
 
 #. Translators: {error} is an error message.
-#: src/app.rs:12461
+#: src/app.rs:12510
 #, rust-format
 msgid "Playlist change failed: {error}"
 msgstr "プレイリストの変更に失敗しました：{error}"
 
-#: src/app.rs:12506
+#: src/app.rs:12555
 msgid "Added to Your Library"
 msgstr "マイライブラリに追加しました"
 
-#: src/app.rs:12508 src/app.rs:12786
+#: src/app.rs:12557 src/app.rs:12835
 msgid "Removed from Your Library"
 msgstr "マイライブラリから削除しました"
 
-#: src/app.rs:12779
+#: src/app.rs:12828
 msgid "Added to Liked Songs"
 msgstr "お気に入りの曲に追加しました"
 
-#: src/app.rs:12781
+#: src/app.rs:12830
 msgid "Removed from Liked Songs"
 msgstr "お気に入りの曲から削除しました"
 
-#: src/app.rs:12783
+#: src/app.rs:12832
 msgid "Following artist"
 msgstr "アーティストをフォローしました"
 
-#: src/app.rs:12784
+#: src/app.rs:12833
 msgid "Unfollowed artist"
 msgstr "アーティストのフォローを解除しました"
 
-#: src/app.rs:12785
+#: src/app.rs:12834
 msgid "Saved to Your Library"
 msgstr "マイライブラリに保存しました"
 
 #. Translators: {error} is an error message.
-#: src/app.rs:12796
+#: src/app.rs:12845
 #, rust-format
 msgid "Couldn't update your library: {error}"
 msgstr "ライブラリを更新できませんでした：{error}"
 
 #. Translators: {query} is the words someone searched for.
-#: src/app.rs:12848
+#: src/app.rs:12897
 #, rust-format
 msgid "Nothing on Spotify matches “{query}”"
 msgstr "Spotify に「{query}」に一致するものはありません"
 
 #. Translators: {query} is the words someone searched for; {error} is an error message.
-#: src/app.rs:12856
+#: src/app.rs:12905
 #, rust-format
 msgid "Couldn't search for “{query}”: {error}"
 msgstr "「{query}」を検索できませんでした：{error}"
 
 #. Translators: {error} is an error message.
-#: src/app.rs:13243
+#: src/app.rs:13290
 #, rust-format
 msgid "Cannot open this song: {error}"
 msgstr "この曲を開けません：{error}"
 
-#: src/app.rs:13257
+#: src/app.rs:13304
 msgid "This episode's podcast is not on Spotify"
 msgstr "このエピソードのポッドキャストはSpotifyにありません"
 
 #. Translators: {error} is an error message.
-#: src/app.rs:13262
+#: src/app.rs:13309
 #, rust-format
 msgid "Cannot open this episode: {error}"
 msgstr "このエピソードを開けません：{error}"
 
 #. Translators: {error} is an error message.
-#: src/app.rs:13397 src/app.rs:13421
+#: src/app.rs:13444 src/app.rs:13468
 #, rust-format
 msgid "Couldn't add to queue: {error}"
 msgstr "再生待ちリストに追加できませんでした：{error}"
 
-#: src/app.rs:13606
+#: src/app.rs:13653
 msgid "This song's album is not on Spotify"
 msgstr "この曲のアルバムはSpotifyにありません"
 
-#: src/app.rs:13623
+#: src/app.rs:13670
 msgid "Spotifast cannot open this kind of Spotify link"
 msgstr "Spotifastはこの種類のSpotifyリンクを開けません"
 
-#: src/app.rs:13649 src/app.rs:16026 src/app.rs:16044 src/app.rs:16053
-#: src/app.rs:16109 src/app.rs:16169 src/app.rs:16182 src/app.rs:16191
-#: src/app.rs:16212
+#: src/app.rs:13696 src/app.rs:16073 src/app.rs:16091 src/app.rs:16100
+#: src/app.rs:16156 src/app.rs:16216 src/app.rs:16229 src/app.rs:16238
+#: src/app.rs:16259
 msgid "Couldn't load the album's songs in order. Try again"
 msgstr "アルバムの曲を順番どおりに読み込めませんでした。もう一度お試しください"
 
-#: src/app.rs:14024
+#: src/app.rs:14071
 msgid "Nothing is playing. Pick something first"
 msgstr "再生中の曲はありません。先に何か選んでください"
 
-#: src/app.rs:14389 src/ui/collection.rs:1435
+#: src/app.rs:14436 src/ui/collection.rs:1435
 msgid "You're offline. Reconnect to load more songs."
 msgstr "オフラインです。さらに曲を読み込むには再接続してください。"
 
-#: src/app.rs:14627
+#: src/app.rs:14674
 msgid "Choose a device, or enable playback on this computer"
 msgstr "デバイスを選ぶか、このコンピューターでの再生を有効にしてください"
 
-#: src/app.rs:15127
+#: src/app.rs:15174
 msgid "Pick something to play"
 msgstr "再生するものを選んでください"
 
 #. Translators: {error} is an error message.
-#: src/app.rs:15879
+#: src/app.rs:15926
 #, rust-format
 msgid "Couldn't switch device: {error}"
 msgstr "デバイスを切り替えられませんでした：{error}"
 
 #. Translators: {name} is an album name.
-#: src/app.rs:15998
+#: src/app.rs:16045
 #, rust-format
 msgid "Loading {name} to queue…"
 msgstr "{name}を再生待ちリストに読み込み中…"
 
-#: src/app.rs:16017
+#: src/app.rs:16064
 msgid "Playback device changed. Add the album to queue again"
 msgstr ""
 "再生デバイスが変わりました。もう一度アルバムを再生待ちリストに追加してくださ"
 "い"
 
 #. Translators: {name} is an album name and {error} is an error message.
-#: src/app.rs:16033
+#: src/app.rs:16080
 #, rust-format
 msgid "Couldn't add {name} to queue: {error}"
 msgstr "{name}を再生待ちリストに追加できませんでした：{error}"
 
-#: src/app.rs:16263
+#: src/app.rs:16310
 msgid "This album has no playable songs to queue"
 msgstr "このアルバムには再生待ちリストに追加できる曲がありません"
 
 #. Translators: {count} is a number of songs and {name} is an album name.
-#: src/app.rs:16272
+#: src/app.rs:16319
 #, rust-format
 msgid "{count} song from {name} added to queue"
 msgid_plural "{count} songs from {name} added to queue"
 msgstr[0] "{name}の{count}曲を再生待ちリストに追加しました"
 
 #. Translators: {count} is a number of songs.
-#: src/app.rs:16320
+#: src/app.rs:16367
 #, rust-format
 msgid "{count} song added to queue"
 msgid_plural "{count} songs added to queue"
 msgstr[0] "{count}曲を再生待ちリストに追加しました"
 
 #. Translators: {name} is a song, episode, album, or playlist name.
-#: src/app.rs:16360
+#: src/app.rs:16407
 #, rust-format
 msgid "{name} added to queue"
 msgstr "{name}を再生待ちリストに追加しました"
 
-#: src/app.rs:16866
+#: src/app.rs:16913
 msgid "This episode is only for the podcast's subscribers."
 msgstr "このエピソードはポッドキャストの購読者限定です。"
 
-#: src/app.rs:17229
+#: src/app.rs:17276
 msgid "The clipboard has no Spotify song links"
 msgstr "クリップボードにSpotifyの曲のリンクがありません"
 
 #. Translators: {count} is the number of pasted links that failed.
-#: src/app.rs:17310
+#: src/app.rs:17357
 #, rust-format
 msgid "{count} pasted link could not be added"
 msgid_plural "{count} pasted links could not be added"
 msgstr[0] "貼り付けたリンクのうち{count}件を追加できませんでした"
 
-#: src/app.rs:18347
+#: src/app.rs:18394
 msgid "Spotify doesn't let apps remove a playlist description, so it was kept"
 msgstr ""
 "Spotifyではアプリからプレイリストの説明を削除できないため、説明はそのまま残り"
 "ました"
 
-#: src/app.rs:18415 src/app.rs:18434
+#: src/app.rs:18462 src/app.rs:18481
 msgid "Link copied"
 msgstr "リンクをコピーしました"
 
 #. Translators: {count} is a number of song links, always more than one.
-#: src/app.rs:18438
+#: src/app.rs:18485
 #, rust-format
 msgid "{count} link copied"
 msgid_plural "{count} links copied"
 msgstr[0] "{count}件のリンクをコピーしました"
 
-#: src/app.rs:18833
+#: src/app.rs:18880
 msgid ""
 "Spotify doesn't let apps reorder your playlists, so this order is saved on "
 "this computer"
@@ -2412,94 +2421,94 @@ msgstr ""
 "Spotifyではアプリからプレイリストを並べ替えられないため、この順序はこのコン"
 "ピューターに保存されます"
 
-#: src/app.rs:19036
+#: src/app.rs:19083
 msgid "Image copied."
 msgstr "画像をコピーしました。"
 
-#: src/app.rs:19069
+#: src/app.rs:19116
 msgid "Restarting local playback"
 msgstr "ローカル再生を再起動しています"
 
-#: src/app.rs:19105
+#: src/app.rs:19147
 msgid "Local playback needs Spotify Premium"
 msgstr "ローカル再生にはSpotify Premiumが必要です"
 
-#: src/app.rs:19164
+#: src/app.rs:19206
 msgid "Play history cleared"
 msgstr "再生履歴を消去しました"
 
 #. Translators: {size} is a size in megabytes, such as 12.5.
-#: src/app.rs:19183
+#: src/app.rs:19225
 #, rust-format
 msgid "Cleared {size} MB of artwork"
 msgstr "アートワークを{size} MB削除しました"
 
 #. Translators: {error} is an error message.
-#: src/app.rs:19189
+#: src/app.rs:19231
 #, rust-format
 msgid "Couldn't clear artwork: {error}"
 msgstr "アートワークを削除できませんでした：{error}"
 
 #. Translators: {name} is the name of a visualizer preset pack.
-#: src/app.rs:19491
+#: src/app.rs:19533
 #, rust-format
 msgid "Downloading {name} presets"
 msgstr "{name}のプリセットをダウンロード中"
 
-#: src/app.rs:19590
+#: src/app.rs:19632
 msgid "The update is installed. Restart your computer to finish it."
 msgstr ""
 "アップデートはインストールされました。完了するにはコンピューターを再起動して"
 "ください。"
 
-#: src/app.rs:21188
+#: src/app.rs:21230
 msgid "Couldn't start playback"
 msgstr "再生を開始できませんでした"
 
-#: src/app.rs:21189
+#: src/app.rs:21231
 msgid "Couldn't pause"
 msgstr "一時停止できませんでした"
 
-#: src/app.rs:21190
+#: src/app.rs:21232
 msgid "Couldn't skip"
 msgstr "スキップできませんでした"
 
-#: src/app.rs:21191
+#: src/app.rs:21233
 msgid "Couldn't go back"
 msgstr "前に戻れませんでした"
 
-#: src/app.rs:21192
+#: src/app.rs:21234
 msgid "Couldn't seek"
 msgstr "再生位置を変更できませんでした"
 
-#: src/app.rs:21193
+#: src/app.rs:21235
 msgid "Couldn't change the volume"
 msgstr "音量を変更できませんでした"
 
-#: src/app.rs:21194
+#: src/app.rs:21236
 msgid "Couldn't change shuffle"
 msgstr "シャッフルを変更できませんでした"
 
-#: src/app.rs:21195
+#: src/app.rs:21237
 msgid "Couldn't change repeat"
 msgstr "リピートを変更できませんでした"
 
-#: src/app.rs:21252
+#: src/app.rs:21294
 msgid ""
 "Spotify is rate limiting requests or having an outage; try again in a moment."
 msgstr ""
 "Spotifyがリクエストを制限しているか、障害が発生しています。しばらくしてからも"
 "う一度お試しください。"
 
-#: src/app.rs:21256
+#: src/app.rs:21298
 msgid "Choose a device from the devices menu first."
 msgstr "先にデバイスメニューからデバイスを選んでください。"
 
-#: src/app.rs:21300 src/ui/mod.rs:720
+#: src/app.rs:21342 src/ui/mod.rs:720
 msgid "Spotify won't let this computer play this song right now."
 msgstr "Spotifyが今このコンピューターでこの曲を再生させてくれません。"
 
-#: src/app.rs:21307
+#: src/app.rs:21349
 msgid ""
 "No audio output device was found. Connect or enable one, then press play "
 "again."
@@ -2507,19 +2516,19 @@ msgstr ""
 "音声出力デバイスが見つかりません。デバイスを接続するか有効にしてから、もう一"
 "度再生してください。"
 
-#: src/app.rs:21324
+#: src/app.rs:21366
 msgid ""
 "Spotify doesn't make this playlist's songs available to third-party apps."
 msgstr ""
 "Spotifyはこのプレイリストの曲をサードパーティ製アプリに提供していません。"
 
-#: src/app.rs:21572
+#: src/app.rs:21614
 msgid "Spotify sign-in expired. Sign in again, then retry the cover upload."
 msgstr ""
 "Spotifyのログインの有効期限が切れました。もう一度ログインしてから、カバーの"
 "アップロードをやり直してください。"
 
-#: src/app.rs:21577
+#: src/app.rs:21619
 msgid ""
 "Spotify refused this cover. Check that you own the playlist, then sign in "
 "again to grant image upload permission. If you use your own Client ID, "
@@ -2529,12 +2538,12 @@ msgstr ""
 "一度ログインして画像アップロードの権限を許可してください。自分のClient IDを"
 "使っている場合は、設定でも再度承認してください。"
 
-#: src/app.rs:21581
+#: src/app.rs:21623
 msgid "Spotify rejected the image size. Choose a smaller image."
 msgstr "Spotifyが画像サイズを拒否しました。もっと小さい画像を選んでください。"
 
 #. Translators: {error} is an error message.
-#: src/app.rs:21584
+#: src/app.rs:21626
 #, rust-format
 msgid "Couldn't upload the cover: {error}. Try again."
 msgstr ""
@@ -2542,7 +2551,7 @@ msgstr ""
 
 #. Translators: Keep {track} unchanged. It is the name of the song,
 #. playlist, album, or artist the radio is based on, not translated.
-#: src/app.rs:38174 src/app/radio.rs:38
+#: src/app.rs:38216 src/app/radio.rs:38
 #, rust-format
 msgid "{track} Radio"
 msgstr "{track} のラジオ"
@@ -4132,7 +4141,7 @@ msgstr "シングル"
 msgid "Compilation"
 msgstr "コンピレーション"
 
-#: src/api/models.rs:323 src/model.rs:1095
+#: src/api/models.rs:323 src/model.rs:1114
 msgid "Appears On"
 msgstr "参加作品"
 
@@ -4158,48 +4167,48 @@ msgstr "無制限"
 msgid "{rate} fps, your screen"
 msgstr "{rate} fps（画面に合わせる）"
 
-#: src/model.rs:761
+#: src/model.rs:780
 msgid "Last 4 weeks"
 msgstr "過去4週間"
 
-#: src/model.rs:762
+#: src/model.rs:781
 msgid "Last 6 months"
 msgstr "過去6か月"
 
-#: src/model.rs:763
+#: src/model.rs:782
 msgid "Past year"
 msgstr "過去1年"
 
-#: src/model.rs:772
+#: src/model.rs:791
 msgid "Calculated from your listening over approximately the last 4 weeks."
 msgstr "過去約4週間の再生履歴から算出しています。"
 
-#: src/model.rs:776
+#: src/model.rs:795
 msgid "Calculated from your listening over approximately the last 6 months."
 msgstr "過去約6か月の再生履歴から算出しています。"
 
-#: src/model.rs:780
+#: src/model.rs:799
 msgid "Calculated from several years of listening history."
 msgstr "数年分の再生履歴から算出しています。"
 
-#: src/model.rs:918 src/model.rs:1091
+#: src/model.rs:937 src/model.rs:1110
 msgctxt "filter"
 msgid "All"
 msgstr "すべて"
 
-#: src/model.rs:919 src/ui/search.rs:478
+#: src/model.rs:938 src/ui/search.rs:478
 msgid "Songs"
 msgstr "曲"
 
-#: src/model.rs:924 src/ui/library.rs:32 src/ui/search.rs:314
+#: src/model.rs:943 src/ui/library.rs:32 src/ui/search.rs:314
 msgid "Episodes"
 msgstr "エピソード"
 
-#: src/model.rs:1093
+#: src/model.rs:1112
 msgid "Singles & EPs"
 msgstr "シングル・EP"
 
-#: src/model.rs:1094
+#: src/model.rs:1113
 msgid "Compilations"
 msgstr "コンピレーション"
 
@@ -4670,10 +4679,6 @@ msgstr "{name}（このコンピューター）"
 #: src/ui/devices.rs:164
 msgid "Setting up…"
 msgstr "設定中…"
-
-#: src/ui/devices.rs:166
-msgid "Set up playback here"
-msgstr "ここで再生を設定"
 
 #: src/ui/devices.rs:250
 msgid "Connecting…"
