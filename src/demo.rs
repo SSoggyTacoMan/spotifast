@@ -1787,9 +1787,16 @@ pub fn apply_flags(app: &mut App, page: Option<&str>, show: Option<&str>) {
                     _ => {}
                 }
             }
-            // The page itself failed to load.
-            "page-error" => {
-                let error = || "Connection interrupted".to_string();
+            // The page itself failed to load; `page-quota`, for a used-up
+            // request allowance.
+            "page-error" | "page-quota" => {
+                let error = || {
+                    if surface == "page-quota" {
+                        crate::ui::widgets::quota_headline(app.locale)
+                    } else {
+                        "Connection interrupted".to_string()
+                    }
+                };
                 match app.page().clone() {
                     Page::Playlist(id) => {
                         app.playlist_pages.get_mut(&id).unwrap().playlist =
@@ -4247,7 +4254,7 @@ mod tests {
                 crate::ui::queue::page
             };
             app.queue = Loadable::Failed(quota_headline(locale));
-            let mut shown = |app: &mut App, text: &str| {
+            let shown = |app: &mut App, text: &str| {
                 view_frame(&ctx, app, vec![], view);
                 view_frame(&ctx, app, vec![], view)
                     .into_iter()
@@ -19137,6 +19144,23 @@ mod tests {
             app.track_cache[&id].name, "Cached name",
             "the cached song is kept"
         );
+        app.backend.shutdown();
+    }
+
+    /// Refreshing an artist keeps the discography's cards on screen instead
+    /// of swapping them for placeholders until the answer comes.
+    #[test]
+    fn a_refreshed_discography_keeps_its_cards() {
+        let (ctx, mut app) = accessible_app("discography-refresh");
+        let page = app.artist_pages.get_mut("art0").unwrap();
+        let list = page.albums.get_mut(page.filter.groups()).unwrap();
+        let name = list.items[0].name.clone();
+        list.restart();
+        list.loading = true;
+        let painted = view_frame(&ctx, &mut app, vec![], |app, ui| {
+            crate::ui::artist::show(app, ui, "art0")
+        });
+        assert!(painted.iter().any(|(text, _)| *text == name), "{name}");
         app.backend.shutdown();
     }
 
