@@ -5327,6 +5327,23 @@ impl App {
         self.local_playback = status;
     }
 
+    fn free_account(&self) -> bool {
+        self.user
+            .as_ref()
+            .and_then(|user| user.product.as_deref())
+            .is_some_and(|product| product != "premium")
+    }
+
+    /// Whether playback on this computer is not set up, and could be.
+    pub fn offers_playback_setup(&self) -> bool {
+        !self.local_ready
+            && matches!(
+                self.local_playback,
+                LocalPlayback::Unavailable | LocalPlayback::Failed(_)
+            )
+            && !self.free_account()
+    }
+
     /// Whether the playlist list still waits for an answer, or failed to
     /// get one and is to be asked again.
     fn playlists_unsettled(&self) -> bool {
@@ -19186,12 +19203,7 @@ impl App {
                 }
             }
             Action::EnablePlayback => {
-                let free = self
-                    .user
-                    .as_ref()
-                    .and_then(|user| user.product.as_deref())
-                    .is_some_and(|product| product != "premium");
-                if free {
+                if self.free_account() {
                     self.toast_error(gettext(self.locale, "Local playback needs Spotify Premium"));
                 } else if !self.local_ready
                     && !matches!(
