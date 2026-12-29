@@ -6,7 +6,7 @@ msgstr ""
 "Project-Id-Version: Spotifast\n"
 "Report-Msgid-Bugs-To: https://github.com/SSoggyTacoMan/spotifast/issues/new?"
 "template=translation.yml\n"
-"POT-Creation-Date: 2026-12-29 18:52+0100\n"
+"POT-Creation-Date: 2026-12-29 19:10+0100\n"
 "PO-Revision-Date: 2026-09-23 20:00+0000\n"
 "Last-Translator: Spotifast contributors\n"
 "Language-Team: Russian\n"
@@ -493,7 +493,7 @@ msgid "The next set starts with {song}"
 msgstr "Следующий сет начнётся с {song}"
 
 #: src/ui/queue.rs:776 src/ui/queue.rs:809 src/ui/widgets.rs:4465
-#: src/ui/widgets.rs:4569 src/ui/collection.rs:2691 src/ui/prerelease.rs:300
+#: src/ui/widgets.rs:4581 src/ui/collection.rs:2691 src/ui/prerelease.rs:300
 msgid "Retry"
 msgstr "Повторить"
 
@@ -788,7 +788,7 @@ msgid "Source"
 msgstr "Источник"
 
 #. Translators: shown on the Copy button for a moment after it copied.
-#: src/ui/lyrics/mod.rs:5329 src/ui/widgets.rs:5361 src/app.rs:18543
+#: src/ui/lyrics/mod.rs:5329 src/ui/widgets.rs:5373 src/app.rs:18543
 msgid "Copied"
 msgstr "Скопировано"
 
@@ -1525,7 +1525,7 @@ msgid ""
 msgstr "Удалить всё, что сохранено для играющей песни, и снова найти её текст."
 
 #: src/ui/lyrics/settings_window.rs:1494 src/ui/lyrics/settings_window.rs:1522
-#: src/ui/widgets.rs:5044 src/ui/dialogs.rs:289
+#: src/ui/widgets.rs:5056 src/ui/dialogs.rs:289
 msgid "Clear"
 msgstr "Очистить"
 
@@ -1566,8 +1566,8 @@ msgstr ""
 "Скопировать версию, песню, источник текста и эти настройки для отчёта об "
 "ошибке. Данные аккаунта не включаются."
 
-#: src/ui/lyrics/settings_window.rs:1538 src/ui/widgets.rs:4864
-#: src/ui/widgets.rs:5359
+#: src/ui/lyrics/settings_window.rs:1538 src/ui/widgets.rs:4876
+#: src/ui/widgets.rs:5371
 msgid "Copy"
 msgstr "Копировать"
 
@@ -1835,13 +1835,13 @@ msgstr ""
 "Если настроить воспроизведение на этом компьютере, плейлисты и альбомы "
 "открываются даже сейчас."
 
-#: src/ui/widgets.rs:4517 src/ui/widgets.rs:4559 src/ui/devices.rs:166
+#: src/ui/widgets.rs:4517 src/ui/widgets.rs:4563 src/ui/devices.rs:166
 msgid "Set up playback here"
 msgstr "Настроить воспроизведение здесь"
 
 #. Translators: a button that opens a page explaining why
 #. the banner it sits in appeared.
-#: src/ui/widgets.rs:4522 src/ui/widgets.rs:4565 src/ui/mod.rs:701
+#: src/ui/widgets.rs:4522 src/ui/widgets.rs:4568 src/ui/mod.rs:701
 #: src/ui/mod.rs:733 src/ui/mod.rs:753
 msgid "Why?"
 msgstr "Почему?"
@@ -1850,46 +1850,46 @@ msgstr "Почему?"
 msgid "This didn't load"
 msgstr "Не удалось загрузить"
 
-#: src/ui/widgets.rs:4859
+#: src/ui/widgets.rs:4871
 msgid "Cut"
 msgstr "Вырезать"
 
-#: src/ui/widgets.rs:4869
+#: src/ui/widgets.rs:4881
 msgid "Paste"
 msgstr "Вставить"
 
-#: src/ui/widgets.rs:4886
+#: src/ui/widgets.rs:4898
 msgid "Select all"
 msgstr "Выделить всё"
 
-#: src/ui/widgets.rs:4974 src/app.rs:13006 src/app.rs:13063 src/ui/keys.rs:386
+#: src/ui/widgets.rs:4986 src/app.rs:13006 src/app.rs:13063 src/ui/keys.rs:386
 #: src/ui/palette.rs:199
 msgid "Search"
 msgstr "Поиск"
 
 #. Translators: {name} is replaced by the author's name, shown as a link.
-#: src/ui/widgets.rs:5074
+#: src/ui/widgets.rs:5086
 #, rust-format
 msgid "Built with love by {name}"
 msgstr "Сделано с любовью: {name}"
 
-#: src/ui/widgets.rs:5210
+#: src/ui/widgets.rs:5222
 msgid "Host"
 msgstr "Хост"
 
-#: src/ui/widgets.rs:5227
+#: src/ui/widgets.rs:5239
 msgid "Port"
 msgstr "Порт"
 
-#: src/ui/widgets.rs:5245
+#: src/ui/widgets.rs:5257
 msgid "Username"
 msgstr "Имя пользователя"
 
-#: src/ui/widgets.rs:5256
+#: src/ui/widgets.rs:5268
 msgid "Password"
 msgstr "Пароль"
 
-#: src/ui/widgets.rs:5274
+#: src/ui/widgets.rs:5286
 msgid ""
 "Proxy login applies to Web requests. Local playback uses this proxy only "
 "without a login."
@@ -1897,7 +1897,7 @@ msgstr ""
 "Логин прокси применяется к веб-запросам. Локальное воспроизведение "
 "использует этот прокси только без логина."
 
-#: src/ui/widgets.rs:5278
+#: src/ui/widgets.rs:5290
 msgid ""
 "Spotify hostnames are resolved by the proxy. Local playback connects "
 "directly."

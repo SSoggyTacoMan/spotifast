@@ -6,7 +6,7 @@ msgstr ""
 "Project-Id-Version: Spotifast\n"
 "Report-Msgid-Bugs-To: https://github.com/SSoggyTacoMan/spotifast/issues/new?"
 "template=translation.yml\n"
-"POT-Creation-Date: 2026-12-29 18:52+0100\n"
+"POT-Creation-Date: 2026-12-29 19:10+0100\n"
 "PO-Revision-Date: 2026-10-15 12:00+0900\n"
 "Last-Translator: Spotifast contributors\n"
 "Language-Team: Korean\n"
@@ -484,7 +484,7 @@ msgid "The next set starts with {song}"
 msgstr "다음 세트는 {song}(으)로 시작합니다"
 
 #: src/ui/queue.rs:776 src/ui/queue.rs:809 src/ui/widgets.rs:4465
-#: src/ui/widgets.rs:4569 src/ui/collection.rs:2691 src/ui/prerelease.rs:300
+#: src/ui/widgets.rs:4581 src/ui/collection.rs:2691 src/ui/prerelease.rs:300
 msgid "Retry"
 msgstr "다시 시도"
 
@@ -774,7 +774,7 @@ msgid "Source"
 msgstr "출처"
 
 #. Translators: shown on the Copy button for a moment after it copied.
-#: src/ui/lyrics/mod.rs:5329 src/ui/widgets.rs:5361 src/app.rs:18543
+#: src/ui/lyrics/mod.rs:5329 src/ui/widgets.rs:5373 src/app.rs:18543
 msgid "Copied"
 msgstr "복사됨"
 
@@ -1492,7 +1492,7 @@ msgid ""
 msgstr "지금 재생 중인 곡에 저장된 모든 것을 지우고 가사를 다시 찾습니다."
 
 #: src/ui/lyrics/settings_window.rs:1494 src/ui/lyrics/settings_window.rs:1522
-#: src/ui/widgets.rs:5044 src/ui/dialogs.rs:289
+#: src/ui/widgets.rs:5056 src/ui/dialogs.rs:289
 msgid "Clear"
 msgstr "지우기"
 
@@ -1531,8 +1531,8 @@ msgstr ""
 "버그 신고용으로 버전, 곡, 가사 출처와 이 설정들을 복사합니다. 계정 정보는 포"
 "함되지 않습니다."
 
-#: src/ui/lyrics/settings_window.rs:1538 src/ui/widgets.rs:4864
-#: src/ui/widgets.rs:5359
+#: src/ui/lyrics/settings_window.rs:1538 src/ui/widgets.rs:4876
+#: src/ui/widgets.rs:5371
 msgid "Copy"
 msgstr "복사"
 
@@ -1796,13 +1796,13 @@ msgid ""
 msgstr ""
 "이 컴퓨터에서 재생을 설정하면 지금도 플레이리스트와 앨범을 열 수 있습니다."
 
-#: src/ui/widgets.rs:4517 src/ui/widgets.rs:4559 src/ui/devices.rs:166
+#: src/ui/widgets.rs:4517 src/ui/widgets.rs:4563 src/ui/devices.rs:166
 msgid "Set up playback here"
 msgstr "여기에서 재생 설정"
 
 #. Translators: a button that opens a page explaining why
 #. the banner it sits in appeared.
-#: src/ui/widgets.rs:4522 src/ui/widgets.rs:4565 src/ui/mod.rs:701
+#: src/ui/widgets.rs:4522 src/ui/widgets.rs:4568 src/ui/mod.rs:701
 #: src/ui/mod.rs:733 src/ui/mod.rs:753
 msgid "Why?"
 msgstr "이유는?"
@@ -1811,46 +1811,46 @@ msgstr "이유는?"
 msgid "This didn't load"
 msgstr "불러오지 못했습니다"
 
-#: src/ui/widgets.rs:4859
+#: src/ui/widgets.rs:4871
 msgid "Cut"
 msgstr "잘라내기"
 
-#: src/ui/widgets.rs:4869
+#: src/ui/widgets.rs:4881
 msgid "Paste"
 msgstr "붙여넣기"
 
-#: src/ui/widgets.rs:4886
+#: src/ui/widgets.rs:4898
 msgid "Select all"
 msgstr "모두 선택"
 
-#: src/ui/widgets.rs:4974 src/app.rs:13006 src/app.rs:13063 src/ui/keys.rs:386
+#: src/ui/widgets.rs:4986 src/app.rs:13006 src/app.rs:13063 src/ui/keys.rs:386
 #: src/ui/palette.rs:199
 msgid "Search"
 msgstr "검색"
 
 #. Translators: {name} is replaced by the author's name, shown as a link.
-#: src/ui/widgets.rs:5074
+#: src/ui/widgets.rs:5086
 #, rust-format
 msgid "Built with love by {name}"
 msgstr "{name}이(가) 정성껏 만들었습니다"
 
-#: src/ui/widgets.rs:5210
+#: src/ui/widgets.rs:5222
 msgid "Host"
 msgstr "호스트"
 
-#: src/ui/widgets.rs:5227
+#: src/ui/widgets.rs:5239
 msgid "Port"
 msgstr "포트"
 
-#: src/ui/widgets.rs:5245
+#: src/ui/widgets.rs:5257
 msgid "Username"
 msgstr "사용자 이름"
 
-#: src/ui/widgets.rs:5256
+#: src/ui/widgets.rs:5268
 msgid "Password"
 msgstr "비밀번호"
 
-#: src/ui/widgets.rs:5274
+#: src/ui/widgets.rs:5286
 msgid ""
 "Proxy login applies to Web requests. Local playback uses this proxy only "
 "without a login."
@@ -1858,7 +1858,7 @@ msgstr ""
 "프록시 로그인은 웹 요청에 적용됩니다. 로컬 재생은 로그인이 없을 때만 이 프록"
 "시를 사용합니다."
 
-#: src/ui/widgets.rs:5278
+#: src/ui/widgets.rs:5290
 msgid ""
 "Spotify hostnames are resolved by the proxy. Local playback connects "
 "directly."

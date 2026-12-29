@@ -4294,6 +4294,56 @@ mod tests {
         }
     }
 
+    /// The page's two buttons share a line where they fit, and otherwise
+    /// stand centred under each other.
+    #[test]
+    fn the_playback_setup_buttons_stay_centred() {
+        use crate::i18n::gettext;
+        for locale in [
+            crate::i18n::Locale::English,
+            crate::i18n::Locale::German,
+            crate::i18n::Locale::Russian,
+        ] {
+            let (ctx, mut app) = accessible_app(&format!("quota-buttons-{locale:?}"));
+            app.locale = locale;
+            app.local_ready = false;
+            app.local_playback = crate::backend::LocalPlayback::Unavailable;
+            for (width, stacked) in [(300.0, true), (430.0, true), (460.0, false), (900.0, false)] {
+                let mut painted = Vec::new();
+                for _ in 0..3 {
+                    painted = view_frame_sized(
+                        &ctx,
+                        &mut app,
+                        vec![],
+                        |app, ui| {
+                            let message = crate::ui::widgets::quota_headline(app.locale);
+                            crate::ui::widgets::error_state(ui, app, &message, None);
+                        },
+                        egui::vec2(width, 900.0),
+                    );
+                }
+                let button = |label: &'static str| {
+                    let label = gettext(locale, label);
+                    let found = painted.iter().find(|(text, _)| *text == label);
+                    found.unwrap_or_else(|| panic!("{label}")).1
+                };
+                let (setup, why) = (button("Set up playback here"), button("Why?"));
+                let at = format!("{locale:?} at {width}: {setup:?} {why:?}");
+                assert_eq!(setup.bottom() < why.top(), stacked, "{at}");
+                let middle = width / 2.0;
+                if stacked {
+                    for rect in [setup, why] {
+                        assert!((rect.center().x - middle).abs() < 2.0, "{at}");
+                    }
+                } else {
+                    let both = setup.union(why).center().x;
+                    assert!((both - middle).abs() < 2.0, "{at}");
+                }
+            }
+            app.backend.shutdown();
+        }
+    }
+
     /// A library list that failed to load waits for its Retry: asking again
     /// on every frame would flood Spotify, or spin on a used-up allowance.
     #[test]
