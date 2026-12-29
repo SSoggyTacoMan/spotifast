@@ -179,7 +179,7 @@ fn mixes(context: &str) -> bool {
 }
 
 impl App {
-    fn shuffled(&self) -> bool {
+    pub(super) fn shuffled(&self) -> bool {
         self.now_playing()
             .map_or(self.shuffle_wanted, |now| now.shuffle)
     }
