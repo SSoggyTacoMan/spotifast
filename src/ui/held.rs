@@ -2,14 +2,14 @@
 //! Spicy Lyrics Mobile's held menu: the page blurs, the thing itself stands
 //! on a frosted plate exactly as it was drawn, and its menu hangs off it.
 //!
-//! Every right-click menu opens through [`context_menu`] or
-//! [`context_menu_as`]. With the setting off they are plain menus.
+//! Every right-click menu is a [`Menu`]. With the setting off they are plain
+//! menus.
 
 use egui::emath::TSTransform;
 use egui::epaint::Shadow;
 use egui::{Color32, Context, Id, LayerId, Rect, Response, Sense, Stroke, StrokeKind, Vec2};
 use egui::{pos2, vec2};
-use fastframe_ui::{Menu, MenuUi};
+use fastframe_ui::MenuUi;
 
 /// The plate's margin around what it lifts.
 const PLATE_MARGIN: f32 = 8.0;
@@ -34,6 +34,8 @@ struct Held {
     menu_x: f32,
     /// Whether it is drawn in white, whatever the theme.
     on_dark: bool,
+    /// How far under `rect` it may be drawn.
+    below: f32,
     opened: f64,
     /// The last pass its menu was open in, and the last it was drawn in.
     open_pass: u64,
@@ -89,86 +91,102 @@ pub fn set_enabled(ctx: &Context, enabled: bool) {
     });
 }
 
-/// `response`'s right-click menu.
-pub fn context_menu<R>(response: &Response, add: impl FnOnce(&mut MenuUi<'_>) -> R) -> Option<R> {
-    menu(response, response.id.with("held-menu"), false, add)
-}
-
-/// [`context_menu`] kept under an id of its own.
-pub fn context_menu_as<R>(
-    id: Id,
-    response: &Response,
-    add: impl FnOnce(&mut MenuUi<'_>) -> R,
-) -> Option<R> {
-    menu(response, id, false, add)
-}
-
-/// [`context_menu`] for what is drawn in white in both themes, as the lyrics
-/// views are.
-pub fn context_menu_on_dark<R>(
-    response: &Response,
-    add: impl FnOnce(&mut MenuUi<'_>) -> R,
-) -> Option<R> {
-    menu(response, response.id.with("held-menu"), true, add)
-}
-
-fn menu<R>(
-    response: &Response,
-    id: Id,
+/// A right-click menu, made as [`fastframe_ui::Menu`] is.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct Menu {
+    id: Option<Id>,
     on_dark: bool,
-    add: impl FnOnce(&mut MenuUi<'_>) -> R,
-) -> Option<R> {
-    let ctx = &response.ctx;
-    let shown = Menu::new().id(id).show_context(response, add);
-    if ctx
-        .data(|data| data.get_temp(enabled_id()))
-        .unwrap_or(false)
-    {
-        note(ctx, response, id, on_dark, shown.is_some());
-    }
-    shown
+    below: f32,
 }
 
-/// Keeps track of `response` while its menu is open or still going away, and
-/// moves the menu out from over it.
-fn note(ctx: &Context, response: &Response, menu: Id, on_dark: bool, open: bool) {
-    let held = ctx.data(|data| data.get_temp::<Held>(held_id()));
-    let ours = held.filter(|held| held.opener == response.id);
-    if ours.is_none() && !open {
-        return;
+impl Menu {
+    pub fn new() -> Self {
+        Self::default()
     }
-    // Something already in front of the page has nothing to be lifted over.
-    if response.layer_id.order >= egui::Order::Middle {
-        return;
-    }
-    let pass = ctx.cumulative_pass_nr();
-    let menu_rect = Menu::rect(ctx, menu);
-    let mut held = ours
-        .filter(|held| !open || held.closing.is_none())
-        .unwrap_or_else(|| Held {
-            opener: response.id,
-            layer: response.layer_id,
-            rect: response.interact_rect,
-            menu_x: menu_rect.map_or(response.rect.left(), |rect| rect.left()),
-            on_dark,
-            opened: ctx.input(|input| input.time),
-            open_pass: pass,
-            seen_pass: pass,
-            closing: None,
-        });
-    held.layer = response.layer_id;
-    held.rect = response.interact_rect;
-    held.seen_pass = pass;
-    if open {
-        held.open_pass = pass;
-        if let Some(size) = menu_rect.map(|rect| rect.size()) {
-            let plate = plate_at_rest(held.rect, ctx.content_rect());
-            if let Some(y) = beside(plate, size.y, ctx.content_rect()) {
-                Menu::move_to(ctx, menu, pos2(held.menu_x, y));
-            }
+
+    /// A menu for what is drawn in white in both themes, as the lyrics views
+    /// are.
+    pub fn on_dark() -> Self {
+        Self {
+            on_dark: true,
+            ..Self::default()
         }
     }
-    ctx.data_mut(|data| data.insert_temp(held_id(), held));
+
+    /// Keeps the menu under an id of its own, not the control's.
+    pub fn id(mut self, id: Id) -> Self {
+        self.id = Some(id);
+        self
+    }
+
+    /// For what may be drawn up to `points` under its control for a moment,
+    /// as a new song's title is while it rises into the player bar.
+    pub fn drawn_below(mut self, points: f32) -> Self {
+        self.below = points;
+        self
+    }
+
+    /// Shows the menu as `response`'s context menu.
+    pub fn show_context<R>(
+        self,
+        response: &Response,
+        add: impl FnOnce(&mut MenuUi<'_>) -> R,
+    ) -> Option<R> {
+        let ctx = &response.ctx;
+        let id = self.id.unwrap_or_else(|| response.id.with("held-menu"));
+        let shown = fastframe_ui::Menu::new().id(id).show_context(response, add);
+        if ctx
+            .data(|data| data.get_temp(enabled_id()))
+            .unwrap_or(false)
+        {
+            self.note(response, id, shown.is_some());
+        }
+        shown
+    }
+
+    /// Keeps track of `response` while its menu is open or still going away, and
+    /// moves the menu out from over it.
+    fn note(self, response: &Response, menu: Id, open: bool) {
+        let ctx = &response.ctx;
+        let held = ctx.data(|data| data.get_temp::<Held>(held_id()));
+        let ours = held.filter(|held| held.opener == response.id);
+        if ours.is_none() && !open {
+            return;
+        }
+        // Something already in front of the page has nothing to be lifted over.
+        if response.layer_id.order >= egui::Order::Middle {
+            return;
+        }
+        let pass = ctx.cumulative_pass_nr();
+        let menu_rect = fastframe_ui::Menu::rect(ctx, menu);
+        let mut held = ours
+            .filter(|held| !open || held.closing.is_none())
+            .unwrap_or_else(|| Held {
+                opener: response.id,
+                layer: response.layer_id,
+                rect: response.interact_rect,
+                menu_x: menu_rect.map_or(response.rect.left(), |rect| rect.left()),
+                on_dark: self.on_dark,
+                below: self.below,
+                opened: ctx.input(|input| input.time),
+                open_pass: pass,
+                seen_pass: pass,
+                closing: None,
+            });
+        held.layer = response.layer_id;
+        held.rect = response.interact_rect;
+        held.seen_pass = pass;
+        if open {
+            held.open_pass = pass;
+            if let Some(size) = menu_rect.map(|rect| rect.size()) {
+                let plate = plate_at_rest(held.rect, ctx.content_rect());
+                if let Some(y) = beside(plate, size.y, ctx.content_rect()) {
+                    fastframe_ui::Menu::move_to(ctx, menu, pos2(held.menu_x, y));
+                }
+            }
+        }
+        ctx.data_mut(|data| data.insert_temp(held_id(), held));
+    }
 }
 
 /// The plate under `rect` once lifted, moved in from the window's edge.
@@ -230,7 +248,7 @@ pub fn show(ctx: &Context, dark: bool, plain: bool) {
     // Gone from the page, as when its menu opened another one: only the page
     // comes back.
     let picture = if held.seen_pass == pass {
-        drawn(ctx, held.layer, held.rect)
+        drawn(ctx, held.layer, held.rect, held.below)
     } else {
         Vec::new()
     };
@@ -277,9 +295,11 @@ pub fn show(ctx: &Context, dark: bool, plain: bool) {
         });
 }
 
-/// What `layer` drew inside `rect`, with what each piece was cut to.
-fn drawn(ctx: &Context, layer: LayerId, rect: Rect) -> Vec<(Rect, egui::Shape)> {
-    let around = rect.expand(0.5);
+/// What `layer` drew inside `rect` or up to `below` points under it, with what
+/// each piece was cut to.
+fn drawn(ctx: &Context, layer: LayerId, rect: Rect, below: f32) -> Vec<(Rect, egui::Shape)> {
+    let mut around = rect.expand(0.5);
+    around.max.y += below;
     ctx.graphics(|graphics| {
         let Some(list) = graphics.get(layer) else {
             return Vec::new();
@@ -348,7 +368,7 @@ fn lift(
 }
 
 /// Where the thing a menu is open on stands once lifted, for tests.
-#[cfg(all(test, feature = "demo"))]
+#[cfg(test)]
 pub fn lifted(ctx: &Context) -> Option<Rect> {
     ctx.data(|data| data.get_temp::<Held>(held_id()))
         .filter(|held| held.closing.is_none())
@@ -385,6 +405,29 @@ mod tests {
         assert_eq!(plate_at_rest(free, SCREEN), free.expand(PLATE_MARGIN));
         let wide = Rect::from_min_size(pos2(0.0, 300.0), vec2(1000.0, 40.0));
         assert_eq!(plate_at_rest(wide, SCREEN).center().x, SCREEN.center().x);
+    }
+
+    /// A title still rising into the player bar is lifted with its control,
+    /// without the line under it; other controls keep to their own bounds.
+    #[test]
+    fn a_title_on_its_way_up_is_lifted_too() {
+        let ctx = Context::default();
+        let control = Rect::from_min_size(pos2(100.0, 100.0), vec2(80.0, 18.0));
+        let title = control.translate(vec2(0.0, 8.0));
+        let artist = Rect::from_min_size(pos2(100.0, 120.0), vec2(80.0, 15.0));
+        let mut found = Vec::new();
+        let mut output = ctx.run_ui(egui::RawInput::default(), |ui| {
+            for rect in [title, artist] {
+                ui.painter()
+                    .with_clip_rect(SCREEN)
+                    .rect_filled(rect, 0.0, Color32::WHITE);
+            }
+            found = [0.0, 10.0]
+                .map(|below| drawn(&ctx, ui.layer_id(), control, below).len())
+                .to_vec();
+        });
+        output.textures_delta.clear();
+        assert_eq!(found, [0, 1]);
     }
 
     #[test]

@@ -3626,7 +3626,7 @@ pub(crate) fn row_clicks(
             });
         }
     }
-    crate::ui::held::context_menu(response, |ui| {
+    super::held::Menu::new().show_context(response, |ui| {
         // Right-clicking one of several picked rows acts on all of
         // them; on anything else it is the ordinary single-song menu,
         // including a picked row that is the only one picked.

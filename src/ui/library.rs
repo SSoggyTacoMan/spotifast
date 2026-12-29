@@ -81,11 +81,11 @@ pub fn show(app: &mut App, ui: &mut egui::Ui, page: Page) {
                 if card.clicked {
                     app.actions.push(Action::Open(Page::Album(id)));
                 }
-                crate::ui::held::context_menu_as(
-                    ui.make_persistent_id(("library-album-menu", &album.uri)),
-                    &card.response,
-                    |ui| widgets::context_menu_items(ui, app, &album.uri, &album.name, None),
-                );
+                super::held::Menu::new()
+                    .id(ui.make_persistent_id(("library-album-menu", &album.uri)))
+                    .show_context(&card.response, |ui| {
+                        widgets::context_menu_items(ui, app, &album.uri, &album.name, None)
+                    });
             });
             let list = &app.library.albums;
             let (loading, error, can_load, empty) = (
@@ -144,11 +144,11 @@ pub fn show(app: &mut App, ui: &mut egui::Ui, page: Page) {
                 if card.clicked {
                     app.actions.push(Action::Open(Page::Artist(id)));
                 }
-                crate::ui::held::context_menu_as(
-                    ui.make_persistent_id(("library-artist-menu", &artist.uri)),
-                    &card.response,
-                    |ui| widgets::context_menu_items(ui, app, &artist.uri, &artist.name, None),
-                );
+                super::held::Menu::new()
+                    .id(ui.make_persistent_id(("library-artist-menu", &artist.uri)))
+                    .show_context(&card.response, |ui| {
+                        widgets::context_menu_items(ui, app, &artist.uri, &artist.name, None)
+                    });
             });
             let list = &app.library.artists;
             let (loading, error, can_load, empty) = (
@@ -192,11 +192,11 @@ pub fn show(app: &mut App, ui: &mut egui::Ui, page: Page) {
                 if card.clicked {
                     app.actions.push(Action::Open(Page::Show(id)));
                 }
-                crate::ui::held::context_menu_as(
-                    ui.make_persistent_id(("library-show-menu", &show.uri)),
-                    &card.response,
-                    |ui| widgets::context_menu_items(ui, app, &show.uri, &show.name, None),
-                );
+                super::held::Menu::new()
+                    .id(ui.make_persistent_id(("library-show-menu", &show.uri)))
+                    .show_context(&card.response, |ui| {
+                        widgets::context_menu_items(ui, app, &show.uri, &show.name, None)
+                    });
             });
             let list = &app.library.shows;
             let (loading, error, can_load, empty) = (

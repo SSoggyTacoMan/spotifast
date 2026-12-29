@@ -220,10 +220,9 @@ pub fn show(app: &mut App, ui: &mut egui::Ui, id: &str) {
                                     app.actions
                                         .push(Action::Open(Page::Album(album.id.clone())));
                                 }
-                                crate::ui::held::context_menu_as(
-                                    ui.make_persistent_id(("discography-menu", &album.uri)),
-                                    &card.response,
-                                    |ui| {
+                                super::held::Menu::new()
+                                    .id(ui.make_persistent_id(("discography-menu", &album.uri)))
+                                    .show_context(&card.response, |ui| {
                                         widgets::context_menu_items(
                                             ui,
                                             app,
@@ -231,8 +230,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui, id: &str) {
                                             &album.name,
                                             None,
                                         )
-                                    },
-                                );
+                                    });
                             }
                         });
                         if list.loading {
@@ -324,10 +322,9 @@ pub fn show(app: &mut App, ui: &mut egui::Ui, id: &str) {
                             app.actions
                                 .push(Action::Open(Page::Artist(artist.id.clone())));
                         }
-                        crate::ui::held::context_menu_as(
-                            ui.make_persistent_id(("related-artist-menu", &artist.uri)),
-                            &card.response,
-                            |ui| {
+                        super::held::Menu::new()
+                            .id(ui.make_persistent_id(("related-artist-menu", &artist.uri)))
+                            .show_context(&card.response, |ui| {
                                 widgets::context_menu_items(
                                     ui,
                                     app,
@@ -335,8 +332,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui, id: &str) {
                                     &artist.name,
                                     None,
                                 )
-                            },
-                        );
+                            });
                     }
                 });
             }

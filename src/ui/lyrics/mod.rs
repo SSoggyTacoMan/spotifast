@@ -1840,7 +1840,7 @@ fn next_up_card(
                 let (rect, response) =
                     ui.allocate_exact_size(vec2(ui.available_width(), height), Sense::click());
                 // The queue's row menu on a right-click, as Up Next's column.
-                crate::ui::held::context_menu_on_dark(&response, |menu| {
+                super::held::Menu::on_dark().show_context(&response, |menu| {
                     widgets::item_menu(
                         menu,
                         app,
@@ -3276,7 +3276,7 @@ fn up_next_page(app: &mut App, ui: &mut egui::Ui, page: Rect) {
                         ui.allocate_exact_size(vec2(ui.available_width(), 72.0), Sense::click());
                     // The queue's row menu on a right-click: play next, add,
                     // remove from queue, save, and the rest.
-                    crate::ui::held::context_menu_on_dark(&response, |menu| {
+                    super::held::Menu::on_dark().show_context(&response, |menu| {
                         widgets::item_menu(
                             menu,
                             app,
@@ -4755,7 +4755,7 @@ fn byline(app: &App, now: &crate::app::NowPlaying) -> String {
 const SONG_SWAP_S: f64 = 0.28;
 /// How far, in points, the outgoing pair rises away and the incoming one
 /// rises from.
-const SONG_SWAP_RISE: f32 = 10.0;
+pub(crate) const SONG_SWAP_RISE: f32 = 10.0;
 
 /// A song's title and artist rising into place when the song changes, for
 /// text that carries links and cannot be drawn twice, as in the player bar:
