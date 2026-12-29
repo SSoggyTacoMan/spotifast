@@ -3137,7 +3137,23 @@ pub(crate) fn title_cell(
     let suggested = suggested(app, row);
     if row.thin {
         let mut line = Line::new(ui, id, title_rect, 6.0);
+        if suggested {
+            // Reserve the bullet, optional explicit badge, and suggestion mark
+            // so a long title cannot push the mark outside the clip rect.
+            let explicit = matches!(row.item, PlayableItem::Track(track) if track.explicit);
+            let dot = ui.fonts_mut(|fonts| {
+                fonts
+                    .layout_no_wrap("•".into(), theme::regular(12.0), palette.secondary)
+                    .size()
+                    .x
+            });
+            let reserve = 6.0 + if explicit { 15.0 + 6.0 } else { 0.0 } + dot + 6.0 + 14.0;
+            line.set_max_width((title_rect.width() - reserve).max(0.0));
+        }
         line.text(row.item.name(), theme::medium(14.0), title_color);
+        if suggested {
+            line.set_max_right(title_rect.right());
+        }
         match row.item {
             PlayableItem::Track(track) => {
                 if track.explicit {
@@ -3863,7 +3879,7 @@ pub(crate) fn suggestion_buttons(
 fn suggested(app: &App, row: &TrackRow<'_>) -> bool {
     let uri = row.item.uri();
     match row.context {
-        RowContext::Queue => app.queued_suggestion(uri),
+        RowContext::Queue => app.queued_suggestion_at(row.index, uri),
         RowContext::Uris(uris) => {
             row.number.is_some()
                 && matches!(uris.as_ref(), [only] if only == uri)

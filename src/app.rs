@@ -5207,6 +5207,7 @@ impl App {
                 self.premium_notice_shown = false;
                 self.local = LocalState::default();
                 self.local_ready = false;
+                self.retire_queued_suggestion();
                 self.smart = smart_shuffle::SmartShuffle::restored(self.smart.on);
                 self.local_device_id = None;
                 self.local_playback = LocalPlayback::Unavailable;
@@ -5757,8 +5758,13 @@ impl App {
                 .shuffle_set_at
                 .is_none_or(|at| at.elapsed() > Duration::from_secs(5))
         {
-            // Accept shuffle changes made by another client.
+            // Accept shuffle changes made by another client. Turning shuffle
+            // off there also ends Smart Shuffle so a later plain toggle does
+            // not reactivate it.
             self.shuffle_wanted = state.shuffle;
+            if !state.shuffle {
+                self.stop_smart_shuffle();
+            }
         }
         if state.playback != self.local.playback {
             self.optimistic_playing = None;
@@ -10253,6 +10259,8 @@ impl App {
             self.refresh_queue(true);
             return;
         };
+        let chosen_was_suggestion =
+            self.smart.queued_row_in(queue, &self.manual_queue) == Some(position);
         let skips = position + 1;
         let mut items: Vec<_> = queue.queue.drain(..=position).collect();
         let chosen = items.pop().expect("the chosen row was just drained");
@@ -10264,6 +10272,9 @@ impl App {
             if let Some(at) = self.manual_queue.iter().position(|queued| queued == gone) {
                 self.remove_manual_queue_row(at);
             }
+        }
+        if chosen_was_suggestion {
+            self.smart.note_consumed(uri.clone());
         }
         self.expect_track(uri.clone(), 0);
         self.mark_queue_start(self.target());
@@ -10445,6 +10456,7 @@ impl App {
         }
         self.manual_queue.clear();
         self.pending_queue_adds.clear();
+        self.smart.queue_cleared();
         if !cleared.is_empty() {
             self.queue_cleared = Some((cleared, Instant::now()));
         }
@@ -10555,12 +10567,17 @@ impl App {
     /// Consume one queued occurrence, retaining any later copy of this song.
     fn consume_manual_queue_head(&mut self, uri: &str) {
         if self.manual_queue.first().map(String::as_str) == Some(uri) {
+            let was_suggestion = self.smart.queued_at(0, uri);
             self.remove_manual_queue_row(0);
+            if was_suggestion {
+                self.smart.note_consumed(uri.to_owned());
+            }
         }
     }
 
     fn remove_manual_queue_row(&mut self, index: usize) {
         self.manual_queue.remove(index);
+        self.smart.queue_removed(index);
         self.pending_queue_adds.retain_mut(|addition| {
             if addition.manual_index == index {
                 return false;
@@ -11479,8 +11496,12 @@ impl App {
                                 .shuffle_set_at
                                 .is_none_or(|at| at.elapsed() > Duration::from_secs(5))
                         {
-                            // Accept shuffle changes from another device.
+                            // Accept shuffle changes from another device. Turning
+                            // shuffle off there also ends Smart Shuffle.
                             self.shuffle_wanted = current;
+                            if !current {
+                                self.stop_smart_shuffle();
+                            }
                         }
                         if let Some(context) = self
                             .remote
@@ -12838,15 +12859,17 @@ impl App {
                 for uri in &uris {
                     self.saved_pending.remove(uri);
                 }
+                let ok = result.is_ok();
                 if let Ok(flags) = result {
-                    for (uri, flag) in uris.into_iter().zip(flags) {
-                        if !self.saved_writes.contains_key(&uri)
-                            && self.liked_songs.intent(&uri).is_none()
+                    for (uri, flag) in uris.iter().zip(flags) {
+                        if !self.saved_writes.contains_key(uri)
+                            && self.liked_songs.intent(uri).is_none()
                         {
-                            self.set_saved_state(uri, flag);
+                            self.set_saved_state(uri.clone(), flag);
                         }
                     }
                 }
+                self.smart_contains_finished(&uris, ok);
             }
             ApiResponse::SearchStarted {
                 query,
@@ -15566,7 +15589,7 @@ impl App {
         }
         // A newer choice than the one the DJ set aside.
         self.shuffle_before_dj = None;
-        if !shuffle {
+        if self.smart.on && (!shuffle || !self.shuffled()) {
             self.stop_smart_shuffle();
         }
         self.shuffle_wanted = shuffle;
@@ -16268,15 +16291,25 @@ impl App {
     }
 
     fn queue_album_tracks(&mut self, tracks: Vec<Track>, label: String) {
+        let playable: Vec<Track> = tracks
+            .into_iter()
+            .filter(|track| {
+                !track.is_local
+                    && track.is_playable != Some(false)
+                    && util::uri_kind(&track.uri) == Some("track")
+            })
+            .collect();
+        if playable.is_empty() {
+            self.toast_error(gettext(
+                self.locale,
+                "This album has no playable songs to queue",
+            ));
+            return;
+        }
+        self.yield_to_listener(None);
         let pending_start = self.pending_queue_adds.len();
         let mut uris = Vec::new();
-        for track in tracks {
-            if track.is_local
-                || track.is_playable == Some(false)
-                || util::uri_kind(&track.uri) != Some("track")
-            {
-                continue;
-            }
+        for track in playable {
             let uri = track.uri.clone();
             let name = track.name.clone();
             if let Some(id) = util::uri_id(&uri) {
@@ -16285,13 +16318,6 @@ impl App {
             }
             self.show_queued_song(&uri, &name);
             uris.push(uri);
-        }
-        if uris.is_empty() {
-            self.toast_error(gettext(
-                self.locale,
-                "This album has no playable songs to queue",
-            ));
-            return;
         }
         let count = uris.len();
         self.toast(
@@ -16382,6 +16408,7 @@ impl App {
         if !self.can_queue(&uri) {
             return;
         }
+        self.yield_to_listener(Some(&uri));
         let pending_start = self.pending_queue_adds.len();
         self.show_queued_song(&uri, &label);
         if announce {
@@ -17990,6 +18017,7 @@ impl App {
                     let uri = self.manual_queue.remove(from);
                     let at = (if to > from { to - 1 } else { to }).min(self.manual_queue.len());
                     self.manual_queue.insert(at, uri);
+                    self.smart.queue_moved(from, at);
                     // Pending additions are tracked by manual_queue index;
                     // shift them the same way the move just shifted the row
                     // they point at, or they end up naming a different song.
@@ -18051,6 +18079,7 @@ impl App {
                         queue.queue.insert(at.min(queue.queue.len()), item);
                     }
                     self.manual_queue.insert(at, uri);
+                    self.smart.queue_inserted(at);
                     inserted += 1;
                 }
                 if inserted > 0 {
@@ -20629,8 +20658,9 @@ impl App {
                 last_added_queue: if self.resume_queue.is_empty() {
                     self.manual_queue
                         .iter()
-                        .filter(|uri| !self.smart.queued(uri))
-                        .cloned()
+                        .enumerate()
+                        .filter(|(index, uri)| !self.smart.queued_at(*index, uri))
+                        .map(|(_, uri)| uri.clone())
                         .collect()
                 } else {
                     // Never resumed this session; the owed queue carries over.
@@ -20640,12 +20670,14 @@ impl App {
                     .queue
                     .get()
                     .map(|queue| {
+                        let skip = self.smart_queued_queue_row(queue);
                         queue
                             .queue
                             .iter()
-                            .filter(|item| !self.smart.queued(item.uri()))
+                            .enumerate()
+                            .filter(|(index, _)| Some(*index) != skip)
                             .take(30)
-                            .cloned()
+                            .map(|(_, item)| item.clone())
                             .collect()
                     })
                     .unwrap_or_default(),

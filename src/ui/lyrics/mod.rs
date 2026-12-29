@@ -1905,7 +1905,7 @@ fn next_up_card(
                 );
                 words.horizontal(|ui| {
                     ui.spacing_mut().item_spacing.x = 6.0;
-                    if app.queued_suggestion(item.uri()) {
+                    if app.queued_suggestion_at(index, item.uri()) {
                         widgets::suggestion_badge(ui, palette, locale, 14.0);
                     }
                     widgets::marquee_line(
@@ -3343,7 +3343,7 @@ fn up_next_page(app: &mut App, ui: &mut egui::Ui, page: Rect) {
                     );
                     words.horizontal(|ui| {
                         ui.spacing_mut().item_spacing.x = 7.0;
-                        if app.queued_suggestion(item.uri()) {
+                        if app.queued_suggestion_at(index, item.uri()) {
                             widgets::suggestion_badge(ui, &palette, locale, 16.0);
                         }
                         widgets::marquee_line(
