@@ -623,6 +623,13 @@ In **Settings > Appearance**, **Compact track list** puts each song on one
 line. In narrow lists, the added date follows the artist credits with a spaced
 bullet; each artist name remains a separate link.
 
+**Lift what you right-click**, also there, is experimental and off by default.
+With it on, right-clicking a song, cover or library entry blurs the page and
+lifts the thing you clicked out of it, with its menu under or above it. Click
+anywhere else or press Escape to put it back. If the blur is too much for your
+graphics card, **Low performance** in the lyrics settings dims the page
+instead.
+
 ## Starting with your computer
 
 **Settings > Playback on this computer > Start with your computer** opens

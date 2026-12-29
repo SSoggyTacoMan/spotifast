@@ -1303,6 +1303,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
     let sidebar_compact = gettext(locale, "Compact library sidebar");
     let tracklist_compact = gettext(locale, "Compact track list");
     let middle_click = gettext(locale, "Middle-click autoscroll");
+    let held_menus = gettext(locale, "Lift what you right-click");
     let custom_titlebar = gettext(locale, "Custom title bar");
     let show_custom_titlebar = cfg!(target_os = "linux") || app.windows_controls_visible();
     let player_bar_vis = gettext(locale, "Player bar visualizer");
@@ -1422,6 +1423,13 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
         ),
         pair_row(fastframe_theme::Base::Light),
         pair_row(fastframe_theme::Base::Dark),
+        RowText::new(
+            held_menus.clone(),
+            gettext(
+                locale,
+                "Experimental. Right-clicking a song or cover blurs the page and lifts it out, with its menu beside it.",
+            ),
+        ),
     ];
     appearance_rows[10].available &= visualizers;
     // The player bar no longer draws a visualizer; the fields stay so older
@@ -1750,6 +1758,20 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
                     },
                 );
             }
+            filtered_row(
+                ui,
+                &palette,
+                &needle,
+                &appearance,
+                &appearance_rows[13],
+                |ui| {
+                    if widgets::switch(ui, &palette, &held_menus, &mut app.settings.held_menus)
+                        .changed()
+                    {
+                        changed = true;
+                    }
+                },
+            );
             if show_custom_titlebar {
                 filtered_row(
                     ui,

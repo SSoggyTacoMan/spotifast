@@ -3274,7 +3274,7 @@ fn entry_menu(app: &mut App, response: &egui::Response, entry: &Entry, custom_or
                     .and_then(|list| list.get(index))
                     .cloned()
             });
-        fastframe_ui::Menu::new().show_context(response, |ui| {
+        crate::ui::held::context_menu(response, |ui| {
             super::widgets::context_menu_items(
                 ui,
                 app,
@@ -3298,7 +3298,7 @@ fn entry_menu(app: &mut App, response: &egui::Response, entry: &Entry, custom_or
             }
         });
     } else if entry.liked {
-        fastframe_ui::Menu::new().show_context(response, |ui| {
+        crate::ui::held::context_menu(response, |ui| {
             // The same width as every other menu; without it the menu
             // stretches as wide as the window.
             ui.ui().set_min_width(200.0);

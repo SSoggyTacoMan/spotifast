@@ -115,6 +115,11 @@ struct Cli {
     #[arg(long, value_name = "X,Y", value_parser = parse_demo_point, conflicts_with = "demo_drag")]
     demo_click: Option<egui::Pos2>,
 
+    /// Make `--demo-click` a right-click, for a shot of a context menu.
+    #[cfg(feature = "demo")]
+    #[arg(long, requires = "demo_click")]
+    demo_right_click: bool,
+
     /// Write PNG frames of the demo to this directory while it runs, with
     /// seeks through the sample lyrics, then exit. For checking motion.
     #[cfg(feature = "demo")]
@@ -648,12 +653,18 @@ pub(crate) fn run() -> eframe::Result<()> {
             to,
             frame: 0,
             click: false,
+            button: egui::PointerButton::Primary,
         })
         .or(cli.demo_click.map(|at| DemoDrag {
             from: at,
             to: at,
             frame: 0,
             click: true,
+            button: if cli.demo_right_click {
+                egui::PointerButton::Secondary
+            } else {
+                egui::PointerButton::Primary
+            },
         }));
     #[cfg(feature = "demo")]
     let filmstrip =
@@ -1300,6 +1311,7 @@ mod native_window_tests {
             to,
             frame: 0,
             click: false,
+            button: egui::PointerButton::Primary,
         };
         let frames: Vec<_> = (0..=DemoDrag::rest() + DemoDrag::GLIDE + 5)
             .map(|_| drag.events())
@@ -1331,6 +1343,7 @@ mod native_window_tests {
             to: at,
             frame: 0,
             click: true,
+            button: egui::PointerButton::Primary,
         };
         let events: Vec<_> = (0..=DemoDrag::rest() + DemoDrag::GLIDE + 5)
             .flat_map(|_| click.events())
@@ -1511,6 +1524,7 @@ struct DemoDrag {
     to: egui::Pos2,
     frame: u32,
     click: bool,
+    button: egui::PointerButton,
 }
 
 #[cfg(feature = "demo")]
@@ -1540,7 +1554,7 @@ impl DemoDrag {
         if frame == rest || (self.click && frame == rest + 1) {
             events.push(egui::Event::PointerButton {
                 pos,
-                button: egui::PointerButton::Primary,
+                button: self.button,
                 pressed: frame == rest,
                 modifiers: egui::Modifiers::NONE,
             });

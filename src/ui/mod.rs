@@ -7,6 +7,7 @@ pub mod collection;
 pub(crate) mod devices;
 mod dialogs;
 pub(crate) mod friends;
+pub(crate) mod held;
 pub mod home;
 mod keys;
 pub mod library;

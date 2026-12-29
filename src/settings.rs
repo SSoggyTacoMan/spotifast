@@ -663,6 +663,10 @@ pub struct Settings {
     /// Linux desktops usually paste the primary selection on middle click.
     /// Windows always autoscrolls and macOS never does.
     pub middle_click_autoscroll: bool,
+    /// Experimental: a right-click lifts the song, cover or row it was made
+    /// on over a blurred page, with its menu beside it.
+    #[serde(default)]
+    pub held_menus: bool,
     pub search_history: Vec<String>,
     pub show_shortcut_hints: bool,
     /// An optional personal Spotify Web API application id. The shared
@@ -1071,6 +1075,7 @@ impl Default for Settings {
             queue_width: 360.0,
             tracklist_compact: false,
             middle_click_autoscroll: false,
+            held_menus: false,
             search_history: Vec::new(),
             show_shortcut_hints: true,
             web_client_id: None,
@@ -2768,6 +2773,19 @@ mod tests {
         let json = serde_json::to_string(&settings).unwrap();
         let restored: Settings = serde_json::from_str(&json).unwrap();
         assert!(restored.middle_click_autoscroll);
+    }
+
+    #[test]
+    fn held_menus_are_opt_in_and_round_trip() {
+        let settings: Settings = serde_json::from_str("{}").unwrap();
+        assert!(!settings.held_menus);
+        let settings = Settings {
+            held_menus: true,
+            ..Settings::default()
+        };
+        let json = serde_json::to_string(&settings).unwrap();
+        let restored: Settings = serde_json::from_str(&json).unwrap();
+        assert!(restored.held_menus);
     }
 
     #[test]
