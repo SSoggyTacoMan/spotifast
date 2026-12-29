@@ -67,6 +67,14 @@ impl<'u> Line<'u> {
         self.cursor.max.x = self.max_rect.max.x;
     }
 
+    /// Moves the right edge of the line's available width back to `right`
+    /// without disturbing the cursor position.
+    pub(crate) fn set_max_right(&mut self, right: f32) {
+        let right = right.max(self.min_rect.max.x);
+        self.max_rect.max.x = right;
+        self.cursor.max.x = right;
+    }
+
     fn available(&self) -> Rect {
         let mut avail = self.max_rect;
         avail.min.x = self.cursor.min.x;

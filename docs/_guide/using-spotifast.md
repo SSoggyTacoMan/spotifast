@@ -193,7 +193,8 @@ starting the playlist. Select Shuffle first, then press **Play**.
 The Shuffle button in the player bar and in the lyrics views has a third
 step: off, Shuffle, **Smart Shuffle**. Smart Shuffle keeps shuffling the
 playlist, album, artist or Liked Songs you are playing, and adds one suggestion
-after every second song. The button's arrows gain a star while it is on.
+after every second song (the first may be queued right away when you turn it
+on). The button's arrows gain a star while it is on.
 
 A green badge before the artist marks a suggestion, in the queue and while it
 plays. Beside it, **X** removes the suggestion, skipping it if it is playing,
@@ -208,7 +209,10 @@ song in Liked Songs. RustiSpot leaves out songs you liked, hid or played
 lately, and songs in the part of the playlist it has loaded. Your saved
 playlist changes only when you add a suggestion with **+**.
 
-- Songs you queue yourself play first. No suggestion is added until they have.
+- On this computer, songs you queue yourself play first; a suggestion already
+  waiting gives way to them. No suggestion is added until they have played.
+  Another device, Soloist included, keeps a suggestion already in its queue, so
+  it can still play before a song you add there.
 - On this computer you can remove a suggestion from the queue, and turning
   Smart Shuffle off takes a waiting one back. Another device, Soloist included,
   keeps the one already in its queue.

@@ -3776,6 +3776,8 @@ mod tests {
         let tree = accessible_frame(&ctx, &mut app, vec![]);
         let marks = accessible_bounds(&tree, "Suggested by Smart Shuffle", Role::Image);
         assert_eq!(marks.len(), 1, "one waiting suggestion is marked");
+        let waiting = app.queue.get().unwrap().queue[0].uri().to_owned();
+        assert_eq!(app.manual_queue, [waiting.as_str()]);
         let button = accessible_node(&tree, "Smart Shuffle", Role::CheckBox);
         accessible_frame(
             &ctx,
@@ -3783,6 +3785,16 @@ mod tests {
             vec![accessible_action(button, AccessibleAction::Click, None)],
         );
         assert!(!app.smart_shuffle() && !app.playing_context_shuffle());
+        assert!(
+            app.manual_queue.is_empty(),
+            "waiting suggestion leaves the local manual queue"
+        );
+        assert!(
+            app.queue
+                .get()
+                .is_none_or(|queue| queue.queue.iter().all(|item| item.uri() != waiting)),
+            "waiting suggestion row is removed from the queue"
+        );
         let tree = accessible_frame(&ctx, &mut app, vec![]);
         accessible_node(&tree, "Shuffle", Role::CheckBox);
         assert!(accessible_bounds(&tree, "Suggested by Smart Shuffle", Role::Image).is_empty());
