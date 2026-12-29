@@ -13119,6 +13119,12 @@ impl App {
                     if result.is_ok() {
                         page.top_tracks_without_session = false;
                     }
+                    if let Err(error) = &result
+                        && matches!(page.top_tracks, Loadable::Loaded(_))
+                    {
+                        self.toast_error(friendly_api_error(self.locale, error));
+                        return;
+                    }
                     page.top_tracks
                         .refresh(result.map_err(|error| friendly_api_error(self.locale, &error)));
                 }
@@ -13142,6 +13148,12 @@ impl App {
             }
             ApiResponse::RelatedArtists { id, result } => {
                 if let Some(page) = self.artist_pages.get_mut(&id) {
+                    if let Err(error) = &result
+                        && matches!(page.related, Loadable::Loaded(_))
+                    {
+                        self.toast_error(friendly_api_error(self.locale, error));
+                        return;
+                    }
                     page.related
                         .refresh(result.map_err(|error| friendly_api_error(self.locale, &error)));
                 }
@@ -13212,6 +13224,7 @@ impl App {
                     return;
                 }
                 let mut uris = Vec::new();
+                let arrived = result.is_ok();
                 if let Some(page) = self.album_pages.get_mut(&id) {
                     match result {
                         Ok(tracks) => {
@@ -13219,7 +13232,12 @@ impl App {
                             page.tracks.absorb(offset, tracks);
                         }
                         // A refresh whose songs did not come keeps those shown.
-                        Err(error) if offset == 0 && !page.tracks.items.is_empty() => {
+                        // Scrolling back to the first songs asks for a window.
+                        Err(error)
+                            if offset == 0
+                                && page.tracks.window_request.is_none()
+                                && !page.tracks.items.is_empty() =>
+                        {
                             page.tracks.loading = false;
                             self.toast_error(friendly_api_error(self.locale, &error));
                         }
@@ -13228,8 +13246,9 @@ impl App {
                 }
                 self.fill_album_availability(&id);
                 self.request_contains(uris);
-                // A sorted table means the whole list, not the loaded part.
-                if self.table_sorts.contains_key(&Page::Album(id.clone())) {
+                // A sorted table means the whole list, not the loaded part. A
+                // failed page waits for its Retry.
+                if arrived && self.table_sorts.contains_key(&Page::Album(id.clone())) {
                     self.load_more(Page::Album(id));
                 }
             }
@@ -38942,6 +38961,56 @@ mod tests {
         assert_eq!(songs(&app), ["spotify:track:c"]);
         assert!(!app.album_pages["al"].tracks.loading);
 
+        // The first songs of a long album, asked for by scrolling back to
+        // them, are not a refresh: their failure waits for Retry instead of
+        // being asked for again on every frame. So does a sorted album's.
+        let failed = |app: &mut App, offset| {
+            let generation = app.album_pages["al"].generation;
+            app.handle_api(ApiResponse::AlbumTracks {
+                id: "al".into(),
+                offset,
+                generation,
+                result: Err(QuotaExhausted),
+            });
+            let tracks = &app.album_pages["al"].tracks;
+            assert!(tracks.error.is_some() && !tracks.loading);
+        };
+        let tracks = &mut app.album_pages.get_mut("al").unwrap().tracks;
+        tracks.items = (50..100)
+            .map(|song| album_queue_track(&song.to_string()))
+            .collect();
+        tracks.base_offset = 50;
+        tracks.total = Some(120);
+        tracks.next_offset = Some(100);
+        let long = || Page::Album("al".into());
+        let first = Action::LoadWindow {
+            page: long(),
+            position: 0,
+        };
+        app.apply(first.clone(), &ctx);
+        assert!(app.album_pages["al"].tracks.loading);
+        failed(&mut app, 0);
+        app.apply(first, &ctx);
+        assert!(!app.album_pages["al"].tracks.loading, "it waits for Retry");
+        assert_eq!(songs(&app).len(), 50);
+
+        let tracks = &mut app.album_pages.get_mut("al").unwrap().tracks;
+        tracks.error = None;
+        tracks.window_request = None;
+        tracks.base_offset = 0;
+        tracks.next_offset = Some(50);
+        app.table_sorts.insert(
+            long(),
+            TableSort {
+                column: SortColumn::Title,
+                ascending: true,
+            },
+        );
+        app.load_more(long());
+        assert!(app.album_pages["al"].tracks.loading);
+        failed(&mut app, 50);
+        app.table_sorts.clear();
+
         let artist = |name: &str| Artist {
             id: "ar".into(),
             uri: "spotify:artist:ar".into(),
@@ -38999,8 +39068,10 @@ mod tests {
         everything(&mut app, Some("old"));
         app.apply(Action::Reload(Page::Artist(id())), &ctx);
         shows(&app, "old");
+        app.toasts.clear();
         everything(&mut app, None);
         shows(&app, "old");
+        assert_eq!(app.toasts.len(), 1, "said once for the whole page");
         assert!(app.artist_pages["ar"].albums[&groups].error.is_some());
         app.apply(Action::Reload(Page::Artist(id())), &ctx);
         everything(&mut app, Some("new"));
