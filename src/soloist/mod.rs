@@ -158,6 +158,8 @@ pub enum Update {
     /// Who on the local network can see this computer's Soloist, and the
     /// [`hidden::changes`] that was seen after.
     Network(hidden::Network, u64),
+    /// The answer to a Settings recheck, which ends that pending check.
+    NetworkChecked(hidden::Network, u64),
     /// Whether the Soloist now running announces itself. An allowed rule
     /// takes hold only when it next starts.
     Announced(bool),

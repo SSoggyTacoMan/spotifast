@@ -2938,9 +2938,9 @@ impl Worker {
                     let builds = crate::soloist::builds(&self.dirs);
                     tokio::spawn(async move {
                         let (network, change) = crate::soloist::hidden::look(&builds).await;
-                        let _ = events.send(Event::Soloist(crate::soloist::Update::Network(
-                            network, change,
-                        )));
+                        let _ = events.send(Event::Soloist(
+                            crate::soloist::Update::NetworkChecked(network, change),
+                        ));
                         waker.wake();
                     });
                 }

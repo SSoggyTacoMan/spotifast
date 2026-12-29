@@ -4904,6 +4904,11 @@ impl App {
             // Not one from before the rule was changed: what came of that
             // says how things stand.
             Update::Network(network, change) => {
+                if change == crate::soloist::hidden::changes() {
+                    self.soloist_network = network;
+                }
+            }
+            Update::NetworkChecked(network, change) => {
                 self.soloist_network_checking = false;
                 if change == crate::soloist::hidden::changes() {
                     self.soloist_network = network;
@@ -52025,6 +52030,12 @@ mod tests {
         app.soloist_network_checking = true;
         assert!(!app.should_recheck_soloist_network(true));
         app.on_soloist(crate::soloist::Update::Network(
+            Network::Ineffective,
+            crate::soloist::hidden::changes(),
+        ));
+        assert!(app.soloist_network_checking);
+        assert_eq!(app.soloist_network, Network::Ineffective);
+        app.on_soloist(crate::soloist::Update::NetworkChecked(
             Network::Ineffective,
             crate::soloist::hidden::changes(),
         ));
