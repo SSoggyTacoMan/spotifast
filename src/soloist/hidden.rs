@@ -50,6 +50,10 @@ pub enum Refused {
 /// Whether hiding was an administrator's decision, which can be undone.
 pub const REVERSIBLE: bool = cfg!(any(windows, target_os = "linux"));
 
+/// Whether the live rule can be dropped while Soloist keeps running, such as
+/// by a full firewall reload on Linux.
+pub const CAN_DROP_LIVE: bool = cfg!(target_os = "linux");
+
 static READY: AtomicBool = AtomicBool::new(false);
 /// Whether the last look found no rule at all.
 static GONE: AtomicBool = AtomicBool::new(false);

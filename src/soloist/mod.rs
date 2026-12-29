@@ -795,7 +795,7 @@ async fn process(player: Player<'_>, mut stopped: watch::Receiver<bool>) -> Resu
         loop {
             let mut reconnected = false;
             tokio::select! {
-                _ = guard.tick(), if hidden && cfg!(target_os = "linux") => {
+                _ = guard.tick(), if hidden && hidden::CAN_DROP_LIVE => {
                     let (root, notify) = (root.to_owned(), notify.clone());
                     tokio::spawn(async move {
                         let (network, change) = hidden::look(&root).await;

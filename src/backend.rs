@@ -1023,6 +1023,9 @@ pub enum Command {
     /// Hide Soloist from the local network, or show it again. The system asks
     /// for an administrator.
     SoloistHide(bool),
+    /// Recheck Soloist's local-network rule, off the UI thread. On Linux this
+    /// also puts the rule back after a firewall reload.
+    SoloistCheckNetwork,
     SoloistUpdate {
         generation: u64,
         update: crate::soloist::Update,
@@ -2926,6 +2929,18 @@ impl Worker {
                             result,
                             network,
                         });
+                        waker.wake();
+                    });
+                }
+                Command::SoloistCheckNetwork => {
+                    let events = self.events.clone();
+                    let waker = self.waker.clone();
+                    let builds = crate::soloist::builds(&self.dirs);
+                    tokio::spawn(async move {
+                        let (network, change) = crate::soloist::hidden::look(&builds).await;
+                        let _ = events.send(Event::Soloist(crate::soloist::Update::Network(
+                            network, change,
+                        )));
                         waker.wake();
                     });
                 }
