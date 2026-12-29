@@ -413,6 +413,21 @@ impl ArtLoader {
         )
     }
 
+    /// Whether artwork has finished loading or failed to, or is not art
+    /// this loader fetches, so covers further down the list may be asked for.
+    pub fn is_settled(&self, url: &str) -> bool {
+        !is_art(url)
+            || self.is_coverless(url)
+            || matches!(
+                self.inner
+                    .entries
+                    .lock()
+                    .unwrap_or_else(|p| p.into_inner())
+                    .get(url),
+                Some(Entry::Ready { .. } | Entry::Failed(_))
+            )
+    }
+
     /// Marks artwork as visible so size-based eviction keeps it stable.
     pub fn touch(&self, url: &str) {
         if let Some(Entry::Ready { last_used, .. }) = self
@@ -496,6 +511,21 @@ impl ArtLoader {
         std::fs::metadata(&path)
             .is_ok_and(|meta| meta.is_file() && meta.len() > 0)
             .then_some(path)
+    }
+
+    /// The picture at `url` and its colours, the strongest first. Fetched if
+    /// it is not here yet and decoded off the UI thread, within the same
+    /// limits as the covers on screen.
+    pub async fn picture(&self, url: &str) -> Option<(egui::ColorImage, Vec<[u8; 3]>)> {
+        let bytes = self.fetch(url).await.ok()?;
+        tokio::task::spawn_blocking(move || {
+            let picture = decode(&bytes).ok()?.to_rgb8();
+            let size = [picture.width() as usize, picture.height() as usize];
+            let colours = art_palette(&bytes).unwrap_or_default();
+            Some((egui::ColorImage::from_rgb(size, picture.as_raw()), colours))
+        })
+        .await
+        .ok()?
     }
 
     /// Starts the download for `url` while nothing is drawing it, so the
@@ -2527,6 +2557,41 @@ mod tests {
         drop(loader);
         runtime.shutdown_timeout(Duration::from_secs(10));
         let _ = std::fs::remove_dir_all(dir);
+    }
+
+    /// Covers further down a list wait for those on screen to settle:
+    /// arrived or failed, never still on their way.
+    #[test]
+    fn artwork_is_settled_once_it_arrives_or_fails() {
+        let dir = std::env::temp_dir().join(format!("spotifast-settled-{}", std::process::id()));
+        let runtime = artwork_test_runtime();
+        let loader = artwork_test_loader(&runtime, dir.clone());
+        let ctx = egui::Context::default();
+        let url = "https://i.scdn.co/image/on-screen";
+        assert!(!loader.is_settled(url), "never asked for");
+        assert!(loader.prefetch(&ctx, url));
+        assert!(!loader.is_settled(url), "still on its way");
+        let entry = |state| {
+            loader
+                .inner
+                .entries
+                .lock()
+                .expect("the entries")
+                .insert(url.to_string(), state);
+        };
+        entry(Entry::Failed("gone".into()));
+        assert!(loader.is_settled(url), "failed");
+        entry(Entry::Ready {
+            bytes: None,
+            last_used: Instant::now(),
+            retained: 0,
+        });
+        assert!(loader.is_settled(url), "arrived");
+        assert!(
+            loader.is_settled("file:///tmp/cover.jpg"),
+            "not art this loader fetches"
+        );
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]

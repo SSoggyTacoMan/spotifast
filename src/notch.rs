@@ -126,6 +126,17 @@ pub fn is_controller_active(
     is_expanded || has_pending_expand || has_pending_collapse || is_collapsing
 }
 
+/// How soon the overlay needs the next sync: every frame while something is
+/// moving or about to, a few times a second while an open, still card only
+/// shows the clock, and not at all while closed.
+pub fn sync_wait(is_expanded: bool, is_animating: bool) -> Option<std::time::Duration> {
+    if is_animating {
+        Some(std::time::Duration::from_millis(16))
+    } else {
+        is_expanded.then_some(std::time::Duration::from_millis(250))
+    }
+}
+
 /// Pure helper to determine if incoming track metadata differs from cached track metadata.
 pub fn is_track_metadata_different(
     cached: Option<&NotchTrackInfo>,
@@ -283,7 +294,7 @@ pub fn drain_commands() -> Vec<NotchCommand> {
 }
 
 #[cfg(target_os = "macos")]
-pub use crate::mac_notch::{init, is_active, sync_state};
+pub use crate::mac_notch::{init, next_sync, sync_state};
 
 #[cfg(not(target_os = "macos"))]
 pub fn init() {}
@@ -292,8 +303,8 @@ pub fn init() {}
 pub fn sync_state(_enabled: bool, _is_background: bool, _track: Option<&NotchTrackInfo>) {}
 
 #[cfg(not(target_os = "macos"))]
-pub fn is_active() -> bool {
-    false
+pub fn next_sync() -> Option<std::time::Duration> {
+    None
 }
 
 #[cfg(test)]
@@ -498,6 +509,17 @@ mod tests {
         assert!(is_controller_active(false, true, false, false));
         assert!(is_controller_active(false, false, true, false));
         assert!(is_controller_active(false, false, false, true));
+    }
+
+    /// Whatever moves is synced every frame, open or closing; an open card at
+    /// rest often enough for its clock; a closed one never.
+    #[test]
+    fn a_card_at_rest_syncs_only_for_its_clock() {
+        let ms = std::time::Duration::from_millis;
+        assert_eq!(sync_wait(true, true), Some(ms(16)));
+        assert_eq!(sync_wait(false, true), Some(ms(16)));
+        assert_eq!(sync_wait(true, false), Some(ms(250)));
+        assert_eq!(sync_wait(false, false), None);
     }
 
     #[test]

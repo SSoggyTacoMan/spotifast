@@ -20,6 +20,7 @@ Spotifast follows each platform's conventions. On Linux:
 | Legacy shared Web API grant | `~/.local/state/spotifast/shared_web_api_token.json` | Removed after migration or sign-out |
 | Legacy personal Web API grant | `~/.local/state/spotifast/personal_web_api_token.json` | Removed after migration or sign-out |
 | Legacy playback credential | `~/.local/state/spotifast/credentials/` | Removed after migration or sign-out |
+| Your DeepL and Google Cloud Translation keys | System credential store | Use Sign out in Settings |
 | Proxy password | System credential store | Clear the password and apply the manual proxy settings |
 | Legacy proxy password | `~/.local/state/spotifast/proxy_password` | Removed after protected migration |
 | Last session | `~/.local/state/spotifast/session.json` | Yes |
@@ -184,6 +185,10 @@ prefix instead of requesting the same pages again. Spotifast validates the
 cache against Spotify's playlist snapshot and reported song count before
 showing it. A cache with a mismatched count is replaced by live rows even if
 its snapshot matches, so stale cached songs cannot choose the playback order.
+The saved songs show while Spotify's answer is still on its way or
+was refused, for instance by a rate limit. You can play them, as a plain list
+of the songs shown. They cannot be moved or removed, and are not saved again,
+until Spotify confirms them.
 Successful playlist edits keep that loaded prefix and save it under Spotify's
 new snapshot after all pending writes have succeeded. Pending edits remain
 visible immediately, but are not saved as confirmed playlist rows. A failed
@@ -306,7 +311,8 @@ that section directly. Loaded windows stay in memory while the page is retained;
 returning to one does not download it again. Unavailable entries keep their row
 positions. Playlist edits and refreshes invalidate other cached windows because
 their server positions may have changed. Only contiguous playlist prefixes are
-saved on disk.
+saved on disk. Liked Songs works the same way: songs read further
+down stay in memory, and the saved file holds the songs from the top.
 
 Since 0.10.0, large playlist pages no longer show a **Go to song**
 control; drag the scrollbar to reach a distant song instead. Filtering or
@@ -495,9 +501,14 @@ main fields are:
 | `lyrics_keep_overlapping_lines` | `true` | Keep a line that ends while the one above it is still being sung |
 | `lyrics_duet_padding` | `true` | Step duet lines in from the singer's side |
 | `lyrics_show_translations` | `true` | Show translations and romanisations under the words |
+| `lyrics_translate` | `false` | Translate each song's lyrics as they load. |
+| `lyrics_translator` | `deepl` | Who translates: `deepl` or `google` (Google Cloud Translation). Your key for it is kept in the system credential store, not here. |
+| `lyrics_translate_to` | not set | The language to translate into, such as `nl` or `pt-BR`. Not set follows the app's language. |
+| `lyrics_translation_display` | `under_line` | Where a translation shows: `under_line` or `replace`. |
 | `lyrics_romanization_display` | `under_line` | Where a line's romanisation shows while `lyrics_show_translations` is on: `under_line`, a smaller row under the line, or `replace`, in place of its words. Word-synced lyrics need a romanisation of each word to be replaced; one for the whole line stays under it |
 | `lyrics_show_credits` | `true` | Show the lyrics source and credits at the end |
 | `lyrics_background_pop` | `false` | Show background vocals while their lead is sung, then tuck them away |
+| `lyrics_line_motion` | `spicy` | How synced lyrics move between lines: `spicy`, as a line starts, or `handover`, in the pause before it. `lyrics_smooth_scroll` is for `spicy` only |
 | `lyrics_smooth_scroll` | `false` | Move between lines with a spring instead of the browser glide |
 | `lyrics_early_scroll_ms` | `0` | Pick the next line this many milliseconds early, 0 to 800 |
 | `lyrics_defaults` | `3` | Which set of lyrics defaults the file has taken. Files from before the mobile renderer take them once; files before full screen became the system's own take the new full-screen default once; files before the MilkDrop backdrop became opt-in take Spicy's background once |
@@ -558,9 +569,10 @@ settings.
 and `--demo-show` adds surfaces on top of it: a comma separated list of
 `queue`, `playing-next`, `smart-shuffle`, `devices`, `home-loading`, `audio-outputs`, `shortcuts`, `premium`, `create`, `duplicate`, `light`, `system-light`, `system-dark`,
 `focus`, `winamp`, `playlist`, `eq`, `eq-shade`, `compact`, `update`, `personal-app`, `slow-banner`, `audio-key-banner`,
-`collection-loading`, `collection-quota`, `shuffle-selected`, `shuffle-started`, `library-list`,
+`collection-loading`, `collection-quota`, `album-discs`, `shuffle-selected`, `shuffle-started`, `library-list`,
 `library-list-narrow`, `library-list-wide`, `library-grid`, `library-grid-narrow`,
 `library-grid-wide`, `eq-user-presets`, `start-in-tray`, `rtl`,
+`player-bar-playing-pending`,
 `lyrics-now-playing`, `lyrics-now-playing-open`, `lyrics-now-playing-narrow`,
 `lyrics-now-playing-open-narrow`, `lyrics-now-playing-expanded`,
 `lyrics-now-playing-expanded-narrow`, `lyrics-fullscreen-view`, `lyrics-fullscreen-instrumental`, `lyrics-words-fullscreen-view`, `signed-out`, `connecting`,
@@ -573,7 +585,8 @@ update badge for checking its layout. `update-aur`, `update-homebrew`,
 `update-apt`, `update-copr`, `update-nixos`, `update-deb`, `update-flatpak` and
 `update-appimage` open the update window of a copy that can't update itself,
 installed that way. `update-ready` opens it with a download ready to install,
-and `settings-updates` filters Settings down to **Update automatically**. `personal-app` shows the introduction to
+`settings-updates` filters Settings down to **Update automatically**, and
+`settings-equalizer` to the equalizer, with a preset applied. `personal-app` shows the introduction to
 registering Spotifast for a listener on a shared grant, and `slow-banner` the
 banner suggesting it when Spotify slows the shared sign-in down. `audio-key-banner` shows the banner for a song
 whose audio key Spotify refused. `audio-outputs` opens the device picker with sample audio
@@ -591,6 +604,8 @@ Settings for a listener still on a shared grant from before 0.14.2, and
 light or dark (on Linux), to show the light and dark mode themes; with an
 explicit `--demo-data` directory, its `config/settings.json` and
 `config/themes` supply them.
+`player-bar-playing-pending` plays a song on this computer while another play
+waits for the engine, as at launch while a restored song resumes.
 `lyrics-fullscreen-view` and `lyrics-fullscreen-instrumental` draw full-screen
 lyrics, with words or without, at the window's own size.
 `lyrics-now-playing` opens the Now Playing panel with its lyrics card, and
@@ -612,6 +627,8 @@ surface, turn those two settings on.
 demo mode never reads or changes the real login entry.
 `rtl` gives the first songs of `playlist:pl1` invented Hebrew and Arabic
 titles, some mixed with English, numbers, and brackets.
+`album-discs` puts the songs of `album:alb0` on two discs, to show the disc
+headings.
 `collection-loading` keeps known collection metadata and placeholder artwork
 visible while replacing the page content, with unfinished controls disabled.
 `collection-quota` fails the open playlist or album's songs as Spotify does

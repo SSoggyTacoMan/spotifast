@@ -6,10 +6,10 @@ use egui::{Align, Color32, Frame, Layout, Margin, Sense, vec2};
 
 use crate::app::App;
 use crate::i18n::{gettext, ngettext};
-use crate::model::Action;
+use crate::model::{Action, Dialog};
 use crate::settings::{
-    LYRICS_CACHE_DAYS, LyricsBackground, LyricsStyle, NowPlayingAlbum, PinnedCredits, ReleaseYear,
-    RomanizationDisplay, StaticScroll, SyllableMerge, ViewControlsPosition,
+    LYRICS_CACHE_DAYS, LineMotion, LyricsBackground, LyricsStyle, NowPlayingAlbum, PinnedCredits,
+    ReleaseYear, RomanizationDisplay, StaticScroll, SyllableMerge, ViewControlsPosition,
 };
 use crate::theme::{self, Icon};
 
@@ -116,6 +116,14 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
         }
     }
     let open = ctx.data(|data| data.get_temp::<bool>(id().with("open")).unwrap_or(false));
+    // Asked while closed too, so the next opening starts from there. It
+    // comes in from part way, since from nothing it blinks, and goes at once.
+    let arrived = ctx.animate_bool_with_time(
+        id().with("arrive"),
+        open,
+        crate::motion::seconds(ctx, if open { 0.18 } else { 0.0 }),
+    );
+    let arrived: f32 = egui::lerp(0.35..=1.0, arrived);
     if !open {
         return;
     }
@@ -142,9 +150,12 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
         }
         None => data.remove::<egui::Id>(kept_row_id()),
     });
-    let peek =
-        ctx.animate_bool_with_time(id().with("peek-fade"), held || dragged_row.is_some(), 0.15);
-    let shown = 1.0 - peek;
+    let peek = ctx.animate_bool_with_time(
+        id().with("peek-fade"),
+        held || dragged_row.is_some(),
+        crate::motion::seconds(ctx, 0.15),
+    );
+    let shown = (1.0 - peek) * arrived;
     let screen = ctx.content_rect();
     let size = vec2(
         (screen.width() - 80.0).clamp(520.0, 880.0),
@@ -169,6 +180,7 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
         .now_playing_tint()
         .map_or(base, |tint| super::super::blend(base, tint, 0.16));
     let modal = egui::Modal::new(id())
+        .area(egui::Modal::default_area(id()).fade_in(false))
         .backdrop_color(Color32::from_black_alpha((150.0 * shown) as u8))
         .frame(
             Frame::new()
@@ -292,6 +304,8 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
             }
             let eye = close.translate(vec2(-46.0, 0.0));
             let mut eye_ui = ui.new_child(egui::UiBuilder::new().max_rect(eye));
+            // The eye stays while it is held, so it only follows the opening.
+            eye_ui.multiply_opacity(arrived);
             let peeking = round_button(
                 &mut eye_ui,
                 &palette,
@@ -421,9 +435,11 @@ fn nav_item(
     chosen: bool,
 ) -> bool {
     let (rect, response) = ui.allocate_exact_size(vec2(ui.available_width(), 38.0), Sense::click());
-    let lit = ui
-        .ctx()
-        .animate_bool_with_time(response.id, chosen || response.hovered(), 0.12);
+    let lit = ui.ctx().animate_bool_with_time(
+        response.id,
+        chosen || response.hovered(),
+        crate::motion::seconds(ui.ctx(), 0.12),
+    );
     if lit > 0.0 {
         let alpha = if chosen { 1.0 } else { 0.55 * lit };
         ui.painter()
@@ -462,9 +478,11 @@ fn round_button(
     label: &str,
 ) -> egui::Response {
     let (rect, response) = ui.allocate_exact_size(vec2(36.0, 36.0), Sense::click());
-    let lit = ui
-        .ctx()
-        .animate_bool_with_time(response.id, response.hovered(), 0.12);
+    let lit = ui.ctx().animate_bool_with_time(
+        response.id,
+        response.hovered(),
+        crate::motion::seconds(ui.ctx(), 0.12),
+    );
     let back = if palette.dark {
         Color32::from_white_alpha((14.0 + 14.0 * lit) as u8)
     } else {
@@ -500,6 +518,9 @@ fn page(app: &mut App, ui: &mut egui::Ui, palette: &theme::Palette, category: Ca
         .now_playing()
         .and_then(|now| app.lyrics_track_source(&now).map(str::to_owned));
     let mut song_source_choice = None;
+    let translate_to = crate::lyrics::translate::target(app.lyrics_translate_to());
+    let mut translate_choice = None;
+    let mut translate_setup = false;
     let reduced = app.motion.reduced();
     let lyrics_shown = song.is_some() && app.lyrics_uri == app.now_playing().map(|now| now.uri);
     // Clear forgets a saved answer, which `ReloadLyrics` only does once one
@@ -684,6 +705,59 @@ fn page(app: &mut App, ui: &mut egui::Ui, palette: &theme::Palette, category: Ca
                             .unwrap_or(0);
                         if let Some(i) = choice(ui, "lyrics-romanization", &labels, chosen) {
                             s.lyrics_romanization_display = RomanizationDisplay::ALL[i];
+                            changed = true;
+                        }
+                    },
+                );
+            });
+            let mut translate = s.lyrics_translate;
+            if toggle(
+                ui,
+                palette,
+                &gettext(locale, "Translate lyrics"),
+                &gettext(
+                    locale,
+                    "Translate each song as its lyrics load, with DeepL or Google and your own key.",
+                ),
+                &mut translate,
+            ) {
+                translate_choice = Some(translate);
+            }
+            row(
+                ui,
+                palette,
+                &gettext(locale, "Translation service"),
+                // Translators: {service} is DeepL or Google Cloud Translation and
+                // {language} a language's own name.
+                &gettext(locale, "{service}, into {language}.")
+                    .replace("{service}", s.lyrics_translator.name())
+                    .replace("{language}", translate_to.name),
+                |ui| {
+                    translate_setup |=
+                        theme::soft_button(ui, palette, None, &gettext(locale, "Change…"), false)
+                            .clicked();
+                },
+            );
+            ui.add_enabled_ui(s.lyrics_translate, |ui| {
+                row(
+                    ui,
+                    palette,
+                    &gettext(locale, "Translated lines"),
+                    &gettext(
+                        locale,
+                        "In place of the words, a translation is timed by the line, not by the word.",
+                    ),
+                    |ui| {
+                        let labels: Vec<String> = RomanizationDisplay::ALL
+                            .iter()
+                            .map(|choice| choice.label(locale).to_string())
+                            .collect();
+                        let chosen = RomanizationDisplay::ALL
+                            .iter()
+                            .position(|choice| *choice == s.lyrics_translation_display)
+                            .unwrap_or(0);
+                        if let Some(i) = choice(ui, "lyrics-translation", &labels, chosen) {
+                            s.lyrics_translation_display = RomanizationDisplay::ALL[i];
                             changed = true;
                         }
                     },
@@ -1030,6 +1104,35 @@ fn page(app: &mut App, ui: &mut egui::Ui, palette: &theme::Palette, category: Ca
                 &mut s.lyrics_timing_keys,
             );
             subheading(ui, palette, &gettext(locale, "Scrolling"));
+            row(
+                ui,
+                palette,
+                &gettext(locale, "Between lines"),
+                &gettext(
+                    locale,
+                    "Spicy moves on as a line starts. Handover moves in the pause before it, so the line is in place when it is sung.",
+                ),
+                |ui| {
+                    let labels: Vec<String> = LineMotion::ALL
+                        .iter()
+                        .map(|motion| motion.label(locale).to_string())
+                        .collect();
+                    let chosen = LineMotion::ALL
+                        .iter()
+                        .position(|motion| *motion == s.lyrics_line_motion);
+                    if let Some(i) = widgets::segmented(
+                        ui,
+                        palette,
+                        egui::Id::unique("lyrics-line-motion-choice"),
+                        &labels,
+                        chosen,
+                        reduced,
+                    ) {
+                        s.lyrics_line_motion = LineMotion::ALL[i];
+                        changed = true;
+                    }
+                },
+            );
             changed |= toggle(
                 ui,
                 palette,
@@ -1417,7 +1520,8 @@ fn page(app: &mut App, ui: &mut egui::Ui, palette: &theme::Palette, category: Ca
                 ),
                 |ui| {
                     if button(ui, &gettext(locale, "Clear"), true) {
-                        app.actions.push(Action::ClearLyricsCache);
+                        app.actions
+                            .push(Action::ShowDialog(Dialog::ConfirmClearLyrics));
                     }
                 },
             );
@@ -1440,6 +1544,12 @@ fn page(app: &mut App, ui: &mut egui::Ui, palette: &theme::Palette, category: Ca
         }
     }
     end_group(ui, palette);
+    if let Some(on) = translate_choice {
+        app.actions.push(Action::TranslateLyrics(on));
+    }
+    if translate_setup {
+        app.actions.push(Action::OpenTranslationSetup);
+    }
     changed
 }
 

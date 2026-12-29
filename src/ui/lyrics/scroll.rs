@@ -7,6 +7,8 @@
 //!   still until the line changes.
 //! - A jump of over a second in the song snaps to the line; shorter moves
 //!   glide like Chromium's `scroll-behavior: smooth`.
+//! - Handover, which is not Spicy's, moves in the pause before a line and has
+//!   it in place as it starts. The idea comes from BitChord's lyrics.
 
 use super::bloom;
 use super::motion::{Bezier, Spring};
@@ -150,6 +152,67 @@ fn last_started(lines: &[TLine], t: f64) -> Option<usize> {
         .or_else(|| lines.iter().position(|l| l.role != Role::Background))
 }
 
+/// The least and the most time a Handover move takes, where the lines leave
+/// it that much.
+const RUN_UP_MS: (f64, f64) = (320.0, 540.0);
+/// The least it takes for lines that follow each other faster than that.
+const RUSHED_MS: f64 = 120.0;
+/// How far past a line's start Handover looks. Most lyrics end a line where
+/// the next one starts, and at that very moment the first still holds.
+const PAST_START_MS: f64 = 1.0;
+const HANDOVER_EASE: Bezier = Bezier(0.45, 0.0, 0.15, 1.0);
+/// How much later each row under the line sets off, as a part of the move,
+/// and how many rows down that still grows.
+const HANDOVER_ROW_DELAY: f32 = 0.06;
+const HANDOVER_ROWS: isize = 3;
+
+/// Handover at one moment of a song.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Handover {
+    /// How far ahead of the song to look: at the next line's start from the
+    /// moment to set off for it, and at the song itself the rest of the time.
+    /// It never looks back, nor past the next line.
+    pub lead: f64,
+    /// How long a move that starts now takes, to end as the line starts.
+    pub ms: u32,
+}
+
+pub fn handover(lines: &[TLine], time: f64) -> Handover {
+    let (least, most) = RUN_UP_MS;
+    let Some(next) = lines
+        .iter()
+        .find(|line| line.role == Role::Lead && line.start + PAST_START_MS > time)
+    else {
+        return Handover {
+            lead: 0.0,
+            ms: most as u32,
+        };
+    };
+    let quiet_from = lines
+        .iter()
+        .filter(|line| line.role != Role::Interlude && line.start < next.start)
+        .map(|line| {
+            line.words
+                .iter()
+                .map(|word| word.end)
+                .reduce(f64::max)
+                .unwrap_or(line.end)
+        })
+        .fold(f64::NEG_INFINITY, f64::max);
+    let run_up = (next.start - quiet_from).clamp(least, most);
+    let left = next.start - time;
+    if left > run_up {
+        return Handover {
+            lead: 0.0,
+            ms: run_up as u32,
+        };
+    }
+    Handover {
+        lead: left + PAST_START_MS,
+        ms: left.max(RUSHED_MS) as u32,
+    }
+}
+
 pub struct Manager {
     pub scroll: f32,
     pub top: f32,
@@ -206,6 +269,7 @@ impl Manager {
         (-content.max(0.0)).min(self.top)
     }
 
+    /// Moves on by `dt`, and answers whether it jumped to its place at once.
     #[allow(clippy::too_many_arguments)]
     pub fn update(
         &mut self,
@@ -216,14 +280,14 @@ impl Manager {
         target_y: Option<f32>,
         snap: bool,
         target_visible: f32,
-    ) {
+    ) -> bool {
         let top = self.top;
         let bottom = self.bottom(content);
         let mut y = self.scroll;
         if target_y.is_none() && self.snap_next {
             self.scroll = top;
             self.snap_next = false;
-            return;
+            return true;
         }
         if let Some(goal) = target_y
             && (snap || self.snap_next)
@@ -232,7 +296,7 @@ impl Manager {
             self.take_back(target_index, y);
             self.snap_next = false;
             self.scroll = y;
-            return;
+            return true;
         }
         if self.user_scrolling {
             self.last_user_move = now_ms;
@@ -280,6 +344,7 @@ impl Manager {
             }
         }
         self.scroll = y;
+        false
     }
 
     /// The same lyrics were laid out again: jump to the line's new place.
@@ -429,8 +494,39 @@ impl Row {
     }
 }
 
-/// Bloom: each row follows the list on its own, the rows below the line a
-/// little later each.
+/// A move between lines that takes a set time, in milliseconds.
+#[derive(Clone, Copy, Debug)]
+pub enum Timed {
+    Bloom(u32),
+    Handover(u32),
+}
+
+impl Timed {
+    fn seconds(self) -> f32 {
+        let (Self::Bloom(ms) | Self::Handover(ms)) = self;
+        ms as f32 / 1000.0
+    }
+
+    /// How much later the row `below` rows under the line sets off.
+    fn delay(self, below: isize) -> f32 {
+        match self {
+            Self::Bloom(_) => bloom::row_delay_ms(below) as f32 / 1000.0,
+            Self::Handover(_) => {
+                self.seconds() * HANDOVER_ROW_DELAY * below.clamp(0, HANDOVER_ROWS) as f32
+            }
+        }
+    }
+
+    fn ease(self) -> Bezier {
+        match self {
+            Self::Bloom(_) => bloom::SCROLL_EASE,
+            Self::Handover(_) => HANDOVER_EASE,
+        }
+    }
+}
+
+/// Bloom and Handover: each row follows the list on its own, the rows below
+/// the line a little later each.
 #[derive(Default)]
 pub struct Ripple {
     rows: Vec<Row>,
@@ -453,7 +549,7 @@ impl Ripple {
         dt: f32,
         snap: bool,
         user: bool,
-        timed_ms: u32,
+        timed: Option<Timed>,
     ) -> bool {
         let elapsed = dt.clamp(0.0, 0.1);
         self.clock += elapsed;
@@ -472,7 +568,10 @@ impl Ripple {
                 row.dur = 0.0;
             }
         }
-        if (to - self.scroll).abs() >= 0.01 && timed_ms > 0 && !user {
+        if (to - self.scroll).abs() >= 0.01
+            && let Some(timed) = timed
+            && !user
+        {
             let changed = target != self.target;
             let clock = self.clock;
             for (i, row) in self.rows.iter_mut().enumerate() {
@@ -485,8 +584,8 @@ impl Ripple {
                 }
                 row.from = row.p;
                 let below = target.map_or(0, |t| i as isize - t as isize);
-                row.at = clock + bloom::row_delay_ms(below) as f32 / 1000.0;
-                row.dur = timed_ms as f32 / 1000.0;
+                row.at = clock + timed.delay(below);
+                row.dur = timed.seconds();
             }
             self.target = target;
         } else if (to - self.scroll).abs() >= 0.01 {
@@ -516,6 +615,7 @@ impl Ripple {
         self.scroll = to;
         let mut active = false;
         let w = 2.0 * std::f32::consts::PI * 2.1;
+        let ease = timed.map_or(bloom::SCROLL_EASE, Timed::ease);
         for row in &mut self.rows {
             if user {
                 row.goal = to;
@@ -523,7 +623,7 @@ impl Ripple {
             }
             if row.dur > 0.0 {
                 let u = ((self.clock - row.at) / row.dur).clamp(0.0, 1.0);
-                row.p = row.from + (row.goal - row.from) * bloom::SCROLL_EASE.ease(u);
+                row.p = row.from + (row.goal - row.from) * ease.ease(u);
                 if u >= 1.0 && row.goal == to {
                     row.p = to;
                     row.dur = 0.0;
@@ -606,6 +706,118 @@ mod tests {
         ];
         assert_eq!(select_target(&lines, 600.0), Some(0));
         assert_eq!(select_target(&lines, 1300.0), Some(2));
+    }
+
+    /// Plays `lines` through a frame at a time, and answers when Handover set
+    /// off for each line and how long it gave the move.
+    fn handovers(lines: &[TLine]) -> Vec<(usize, f64, f64)> {
+        let mut policy = Policy::default();
+        let (mut at, mut held) = (0.0, None);
+        let mut moves = Vec::new();
+        for time in 0..12_000 {
+            let time = f64::from(time);
+            let now = handover(lines, time);
+            assert!(time + now.lead >= at, "it looks back at {time}");
+            at = time + now.lead;
+            let (target, _) = policy.decide(lines, time, now.lead);
+            if target != held {
+                assert!(target > held, "back to {target:?} at {time}");
+                held = target;
+                moves.push((target.unwrap(), time, f64::from(now.ms)));
+            }
+        }
+        moves
+    }
+
+    /// Handover sets off in the pause before a line, not before the pause,
+    /// and every move ends as its line starts.
+    #[test]
+    fn handover_sets_off_in_the_pause_before_a_line() {
+        let mut lines = vec![
+            line(1_000.0, 2_000.0, Role::Lead),
+            line(2_400.0, 2_500.0, Role::Lead),
+            line(2_600.0, 4_000.0, Role::Lead),
+            line(9_000.0, 10_000.0, Role::Lead),
+        ];
+        assert_eq!(handover(&lines, 0.0).ms, 540, "nothing is sung before");
+        assert_eq!(handover(&lines, 1_999.0).lead, 0.0);
+        assert_eq!(handover(&lines, 9_500.0).lead, 0.0, "after the last line");
+        let moves = handovers(&lines);
+        assert_eq!(moves[1], (1, 2_000.0, 400.0), "the pause itself");
+        assert_eq!(moves[2].0, 2);
+        assert_eq!(moves[3], (3, 8_460.0, 540.0), "no more than this");
+        for (index, from, ms) in &moves[1..] {
+            let late = from + ms - lines[*index].start;
+            assert!(late.abs() <= 1.0, "line {index} is {late} ms late");
+        }
+
+        // The dots of an interlude are gone to as they come, not early.
+        lines[3] = line(4_000.0, 9_000.0, Role::Interlude);
+        assert_eq!(handover(&lines, 3_900.0).lead, 0.0);
+    }
+
+    /// Lyrics timed by the line end each line where the next one starts.
+    #[test]
+    fn handover_is_on_time_without_a_pause() {
+        let lines: Vec<TLine> = [1_000.0, 3_000.0, 5_000.0, 5_200.0, 9_000.0]
+            .windows(2)
+            .map(|edges| line(edges[0], edges[1], Role::Lead))
+            .collect();
+        let moves = handovers(&lines);
+        assert_eq!(moves.len(), 4);
+        assert_eq!(moves[1], (1, 2_680.0, 320.0));
+        assert_eq!(moves[2], (2, 4_680.0, 320.0));
+        let (index, from, ms) = moves[3];
+        assert_eq!(index, 3);
+        assert!((from + ms - 5_200.0).abs() <= 1.0, "{from} {ms}");
+    }
+
+    /// The line itself moves for exactly the run-up; the rows under it set
+    /// off after it, by no more than three steps.
+    #[test]
+    fn handover_has_the_line_in_place_as_it_starts() {
+        let tops: Vec<f32> = (0..8).map(|row| row as f32 * 60.0).collect();
+        let heights = vec![50.0; 8];
+        let mut ripple = Ripple::default();
+        let mut step = |from: f32, to: f32, target: usize, dt: f32| {
+            let timed = Some(Timed::Handover(400));
+            let snap = dt == 0.0;
+            let moving = ripple.update(
+                from,
+                to,
+                Some(target),
+                &tops,
+                &heights,
+                200.0,
+                600.0,
+                dt,
+                snap,
+                false,
+                timed,
+            );
+            let place: Vec<f32> = (0..8).map(|row| to + ripple.offset(row)).collect();
+            (moving, place)
+        };
+        step(0.0, 0.0, 0, 0.0);
+        // The frame it sets off in is its first moment.
+        let (moving, first) = step(0.0, -60.0, 1, 0.05);
+        assert!(moving && first.iter().all(|place| place.abs() < 0.001));
+        for _ in 0..3 {
+            step(-60.0, -60.0, 1, 0.05);
+        }
+        let (_, midway) = step(-60.0, -60.0, 1, 0.05);
+        assert!(midway[1] < 0.0 && midway[1] > -60.0, "{midway:?}");
+        assert_eq!(midway[0], midway[1], "the lines above go with it");
+        assert!(midway[1] < midway[2] && midway[2] < midway[3] && midway[3] < midway[4]);
+        assert_eq!(midway[4], midway[7], "no later than the third row");
+        for _ in 0..3 {
+            step(-60.0, -60.0, 1, 0.05);
+        }
+        let (moving, landed) = step(-60.0, -60.0, 1, 0.051);
+        assert_eq!(landed[1], -60.0);
+        assert!(moving, "the rows under it still are");
+        let (moving, settled) = step(-60.0, -60.0, 1, 0.08);
+        assert!(!moving && settled.iter().all(|place| *place == -60.0));
     }
 
     #[test]
@@ -757,8 +969,10 @@ mod tests {
         let mut manager = Manager::default();
         manager.update(0.0, 0.016, 1_000.0, Some(0), Some(-100.0), false, 100.0);
         assert_eq!(manager.scroll, -100.0);
+        assert!(!manager.update(8.0, 0.016, 1_000.0, Some(0), Some(-100.0), false, 100.0));
         manager.relayout();
-        manager.update(16.0, 0.016, 1_000.0, Some(1), Some(-300.0), false, 100.0);
+        let snapped = manager.update(16.0, 0.016, 1_000.0, Some(1), Some(-300.0), false, 100.0);
+        assert!(snapped, "rows that move on their own hear of it");
         assert_eq!(manager.scroll, -300.0);
     }
 
@@ -776,7 +990,7 @@ mod tests {
             0.016,
             true,
             false,
-            300,
+            Some(Timed::Bloom(300)),
         );
         assert!(!active);
         assert_eq!(ripple.offset(0), 0.0);

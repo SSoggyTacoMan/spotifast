@@ -341,8 +341,15 @@ fn top_result(
     let mut subtitle_clicked = false;
     let (rect, response) =
         ui.allocate_exact_size(vec2(ui.available_width(), 232.0), Sense::click());
+    response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, ui.is_enabled(), title));
     if ui.is_rect_visible(rect) {
-        let hovered = ui.rect_contains_pointer(rect);
+        // Focus lights the card too, and keeps it lit as Tab moves on to its
+        // play button, as on the other cards.
+        let play_id = response.id.with("play");
+        let hovered = ui.rect_contains_pointer(rect)
+            || response.has_focus()
+            || response.lost_focus()
+            || ui.memory(|memory| memory.has_focus(play_id));
         let lit = crate::motion::fade(ui, response.id, hovered);
         let fill = crate::motion::mix(palette.surface, palette.surface_hover, lit);
         ui.painter()
@@ -413,27 +420,32 @@ fn top_result(
                 );
             }
         }
-        if hovered && let Some(uri) = &play_uri {
+        if lit > 0.0
+            && let Some(uri) = &play_uri
+        {
             let button = Rect::from_center_size(
-                pos2(rect.right() - 44.0, rect.bottom() - 44.0),
+                pos2(
+                    rect.right() - 44.0,
+                    rect.bottom() - 44.0 + 8.0 * (1.0 - lit),
+                ),
                 Vec2::splat(48.0),
             );
-            let mut child = ui.new_child(
-                egui::UiBuilder::new()
-                    .max_rect(button)
-                    .layout(Layout::centered_and_justified(egui::Direction::LeftToRight)),
-            );
-            if theme::circle_button(
-                &mut child,
+            // It comes up into its place, faded as one with the card.
+            let opacity = ui.opacity();
+            ui.multiply_opacity(lit);
+            let play = theme::circle_button_in_cell(
+                ui,
+                play_id,
+                button,
                 Icon::PlayFilled,
                 48.0,
                 palette.accent,
                 palette.accent_hover,
                 palette.on_accent,
                 &gettext(app.locale, "Play"),
-            )
-            .clicked()
-            {
+            );
+            ui.set_opacity(opacity);
+            if play.clicked() {
                 if uri.starts_with("spotify:track:") {
                     app.actions.push(Action::PlayUris {
                         uris: vec![uri.clone()],
@@ -488,6 +500,7 @@ fn songs(app: &mut App, ui: &mut egui::Ui, results: &SearchResults, limit: usize
                 show_album: limit == usize::MAX,
                 added_at: None,
                 added_by: None,
+                added_by_id: None,
                 show_added_by: false,
                 show_plays: false,
                 compact: limit != usize::MAX,
@@ -546,6 +559,7 @@ fn shelf_artists(app: &mut App, ui: &mut egui::Ui, results: &SearchResults) {
     widgets::shelf(
         ui,
         &palette,
+        app.locale,
         "search-artists",
         &gettext(app.locale, "Artists"),
         |ui| {
@@ -582,6 +596,13 @@ fn album_card(app: &mut App, ui: &mut egui::Ui, album: &crate::api::models::Albu
         subtitle.trim_start_matches(" • "),
         widgets::CardCover::square(playing_here),
     );
+    widgets::set_album_drag(
+        ui.ctx(),
+        &card.response,
+        &album.uri,
+        &album.name,
+        pick_image(&album.images, card_art),
+    );
     if card.play {
         if context_here {
             app.actions.push(Action::TogglePlay);
@@ -613,6 +634,7 @@ fn shelf_albums(app: &mut App, ui: &mut egui::Ui, results: &SearchResults) {
     widgets::shelf(
         ui,
         &palette,
+        app.locale,
         "search-albums",
         &gettext(app.locale, "Albums"),
         |ui| {
@@ -685,6 +707,7 @@ fn shelf_playlists(app: &mut App, ui: &mut egui::Ui, results: &SearchResults) {
     widgets::shelf(
         ui,
         &palette,
+        app.locale,
         "search-playlists",
         &gettext(app.locale, "Playlists"),
         |ui| {
@@ -735,6 +758,7 @@ fn shelf_shows(app: &mut App, ui: &mut egui::Ui, results: &SearchResults) {
     widgets::shelf(
         ui,
         &palette,
+        app.locale,
         "search-shows",
         &gettext(app.locale, "Podcasts"),
         |ui| {

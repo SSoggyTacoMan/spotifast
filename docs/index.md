@@ -19,15 +19,13 @@ hero:
   name: "Spotifast:"
   text: "Spotify, native and fast."
   tagline: Spotify's desktop app runs inside a copy of Chromium. Spotifast is a lightweight Spotify client for Linux, macOS and Windows, written in Rust, with a ten-band equalizer, Winamp skins and MilkDrop built in.
-  download:
-    macos: https://github.com/crmne/spotifast/releases/download/v0.18.0/spotifast-v0.18.0-macos-universal.dmg
-    windows: https://github.com/crmne/spotifast/releases/download/v0.18.0/spotifast-v0.18.0-x86_64-pc-windows-msvc.msi
-    windows_arm: https://github.com/crmne/spotifast/releases/download/v0.18.0/spotifast-v0.18.0-aarch64-pc-windows-msvc.msi
-    linux_command: curl -fsSL https://spotifast.rocks/install | sh
+  align: center
   actions:
+    - text: Build from source
+      link: /getting-started/#build-from-source
     - star: true
     - sponsor: true
-  note: Built with [fastframe](https://fastframe.dev).
+  note: An unofficial fork of [Spotifast](https://spotifast.rocks) with Spicy Lyrics' motion. It has no release of its own yet. Built with [fastframe](https://fastframe.dev).
 ---
 
 {::nomarkdown}
@@ -35,5 +33,5 @@ hero:
 {:/nomarkdown}
 
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Spotifast","url":"https://spotifast.rocks/","downloadUrl":"https://spotifast.rocks/download/","softwareVersion":"{{ site.spotifast_version }}","operatingSystem":"Linux, macOS, Windows","applicationCategory":"MultimediaApplication","softwareRequirements":"Spotify Premium for playback","license":"https://github.com/crmne/spotifast/blob/main/LICENSE","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"image":"https://spotifast.rocks/screenshot.png","screenshot":["https://spotifast.rocks/assets/images/home/home-light.webp","https://spotifast.rocks/assets/images/home/home-dark.webp"],"author":{"@type":"Person","name":"Carmine Paolino","url":"https://paolino.me"}}
+{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Spotifast","url":"https://spotifast.ssoggy.com/","isBasedOn":"https://spotifast.rocks/","softwareVersion":"{{ site.spotifast_version }}","operatingSystem":"Linux, macOS, Windows","applicationCategory":"MultimediaApplication","softwareRequirements":"Spotify Premium for playback","license":"https://github.com/SSoggyTacoMan/spotifast/blob/main/LICENSE","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"image":"https://spotifast.ssoggy.com/screenshot.png","screenshot":["https://spotifast.ssoggy.com/assets/images/home/home-light.webp","https://spotifast.ssoggy.com/assets/images/home/home-dark.webp"],"author":{"@type":"Person","name":"Carmine Paolino","url":"https://paolino.me"}}
 </script>

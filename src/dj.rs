@@ -65,6 +65,11 @@ pub fn is_dj_context_uri(uri: &str) -> bool {
     DJ_CONTEXT_URIS.contains(&uri)
 }
 
+/// Whether the playlist `id` is one of the DJ's.
+pub fn is_dj_playlist(id: &str) -> bool {
+    is_dj_context_uri(&format!("spotify:playlist:{id}"))
+}
+
 /// Returns whether `url` is a non-empty lexicon session provider URL.
 ///
 /// Only URLs under the `hm://lexicon-session-provider/` authority are accepted;

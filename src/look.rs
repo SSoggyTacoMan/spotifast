@@ -181,6 +181,51 @@ impl ButtonStyle for SoftStyle {
     }
 }
 
+/// The dialogs' and pages' round button, as fastframe-ui's
+/// [`Pill`](fastframe_ui::button_styles::Pill), but easing into its lit and
+/// pressed states: a dip under the pointer's press, as Spotify's have.
+pub struct PillStyle;
+
+impl ButtonStyle for PillStyle {
+    fn paint(&self, ui: &egui::Ui, button: &ButtonConfiguration<'_>) {
+        let theme = button.tokens();
+        let state = button.state;
+        let lit = crate::motion::fade(ui, button.id, state.enabled && state.hovered);
+        let pressed = crate::motion::fade(ui, button.id.with("press"), state.pressed);
+        let rect = button.rect.shrink(pressed);
+        let radius = rect.height() / 2.0;
+        let strength = if state.enabled { 1.0 } else { 0.5 };
+        let text = if button.role == fastframe_ui::ButtonRole::Primary {
+            let fill = crate::motion::mix(theme.primary.background, theme.primary.hover, lit);
+            button
+                .painter()
+                .rect_filled(rect, radius, fill.gamma_multiply(strength));
+            theme.primary.foreground
+        } else {
+            let edge = crate::motion::mix(theme.muted_foreground, theme.foreground, lit);
+            button.painter().rect_stroke(
+                rect,
+                radius,
+                egui::Stroke::new(1.0, edge.gamma_multiply(strength)),
+                StrokeKind::Inside,
+            );
+            theme.foreground
+        };
+        button.paint_content(ui, text.gamma_multiply(strength), false);
+        focus_ring(ui, button);
+    }
+
+    fn font(
+        &self,
+        ctx: &egui::Context,
+        theme: &Tokens,
+        size: Size,
+        tint: Option<fastframe_ui::Tint>,
+    ) -> egui::FontId {
+        fastframe_ui::button_styles::Pill.font(ctx, theme, size, tint)
+    }
+}
+
 /// Spotifast's focus ring: the accent, two points out, on any button.
 fn focus_ring(ui: &egui::Ui, button: &ButtonConfiguration<'_>) {
     if button.state.focused {
@@ -195,3 +240,4 @@ fn focus_ring(ui: &egui::Ui, button: &ButtonConfiguration<'_>) {
 
 /// The styles, shared so a `Button::style` can borrow them for `'static`.
 pub static SOFT: SoftStyle = SoftStyle;
+pub static PILL: PillStyle = PillStyle;

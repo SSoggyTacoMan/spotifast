@@ -155,8 +155,9 @@ impl Status {
 pub enum Update {
     Status(Status),
     Audio(bool),
-    /// Who on the local network can see this computer's Soloist.
-    Network(hidden::Network),
+    /// Who on the local network can see this computer's Soloist, and the
+    /// [`hidden::changes`] that was seen after.
+    Network(hidden::Network, u64),
     /// Whether the Soloist now running announces itself. An allowed rule
     /// takes hold only when it next starts.
     Announced(bool),
@@ -233,7 +234,7 @@ pub fn builds(dirs: &AppDirs) -> PathBuf {
     dirs.state.join("soloist").join("builds")
 }
 
-fn account_dir(dirs: &AppDirs, account: &str) -> PathBuf {
+pub(crate) fn account_dir(dirs: &AppDirs, account: &str) -> PathBuf {
     dirs.state
         .join("soloist")
         .join("accounts")
@@ -414,7 +415,8 @@ async fn run(args: Config, client: Client, mut stopped: watch::Receiver<bool>) -
         }
         // Before every start: an administrator may have taken the rule out,
         // and on Linux looking is also what puts it back in the firewall.
-        notify(Update::Network(hidden::check(&root).await));
+        let (network, change) = hidden::look(&root).await;
+        notify(Update::Network(network, change));
         hide &= hidden::ready();
         let previous = install::saved(&root, "current.json").await;
         let outcome = process(
@@ -649,9 +651,7 @@ async fn process(player: Player<'_>, mut stopped: watch::Receiver<bool>) -> Resu
         .context(Failure::NotReady)?;
     #[cfg(target_os = "linux")]
     if let Some(bridge) = &bridge {
-        command.args(["--pipewire-device", &bridge.name]);
-        let props = std::env::var("PIPEWIRE_PROPS").unwrap_or_default();
-        command.env("PIPEWIRE_PROPS", audio::child_props(&props));
+        play_into(&mut command, &bridge.name);
     }
     #[cfg(target_os = "linux")]
     if server.hides_from_child() {
@@ -788,9 +788,20 @@ async fn process(player: Player<'_>, mut stopped: watch::Receiver<bool>) -> Resu
         let mut last_reconnect = None;
         let mut signed_out_at = Instant::now();
         let mut idle_since: Option<Instant> = None;
+        // A reload of the whole firewall takes the rule with it on Linux,
+        // where looking is also what puts it back.
+        let mut guard = tokio::time::interval(Duration::from_secs(5 * 60));
+        guard.reset();
         loop {
             let mut reconnected = false;
             tokio::select! {
+                _ = guard.tick(), if hidden && cfg!(target_os = "linux") => {
+                    let (root, notify) = (root.to_owned(), notify.clone());
+                    tokio::spawn(async move {
+                        let (network, change) = hidden::look(&root).await;
+                        notify(Update::Network(network, change));
+                    });
+                }
                 _ = stopped.changed() => return Ok(Outcome::Stopped),
                 _ = tokio::time::sleep_until((signed_out_at + SESSION_WAIT).into()), if hidden && !logged_in => {
                     return Ok(Outcome::Show);
@@ -941,8 +952,11 @@ async fn process(player: Player<'_>, mut stopped: watch::Receiver<bool>) -> Resu
             // `ready` changes while this Soloist runs when an administrator
             // allows the rule or takes it out.
             let settled = idle_since.is_some_and(|at| at.elapsed() >= HIDE_AFTER);
-            if settled && hidden::ready() != hidden {
-                return Ok(if hidden { Outcome::Show } else { Outcome::Hide });
+            if settled && hidden && hidden::gone() {
+                return Ok(Outcome::Show);
+            }
+            if settled && !hidden && hidden::ready() {
+                return Ok(Outcome::Hide);
             }
         }
     };
@@ -982,6 +996,18 @@ async fn process(player: Player<'_>, mut stopped: watch::Receiver<bool>) -> Resu
     notify(Update::Audio(false));
     notify(Update::Stream(None));
     result
+}
+
+/// Points Soloist's stream at the private `sink`, whether it plays through
+/// PipeWire itself or through pipewire-pulse.
+#[cfg(target_os = "linux")]
+fn play_into(command: &mut tokio::process::Command, sink: &str) {
+    let set = |name| std::env::var(name).unwrap_or_default();
+    command
+        .args(["--pipewire-device", sink])
+        .env("PIPEWIRE_PROPS", audio::child_props(&set("PIPEWIRE_PROPS")))
+        .env("PULSE_SINK", sink)
+        .env("PULSE_PROP", audio::pulse_props(&set("PULSE_PROP")));
 }
 
 /// Says so if the realtime limit may be what ended Soloist: one of its audio
@@ -1034,8 +1060,9 @@ mod exit_guard {
 }
 
 /// Soloist's own account of why it stopped goes to a file beside its data.
-/// Each start replaces the file, and a long run stops at `OUTPUT_LIMIT`, so
-/// what led to an early exit is what stays.
+/// Each start replaces the file, keeping the run before it beside it: people
+/// restart before they report. A long run stops at `OUTPUT_LIMIT`, so what
+/// led to an early exit is what stays.
 async fn keep_output(
     path: &std::path::Path,
     redaction: redact::Redaction,
@@ -1043,6 +1070,7 @@ async fn keep_output(
     listening: &Arc<tokio::sync::Notify>,
     outputs: Vec<Output>,
 ) {
+    let _ = tokio::fs::rename(path, path.with_extension("previous.log")).await;
     let Ok(file) = tokio::fs::File::create(path).await else {
         return;
     };
@@ -1255,6 +1283,38 @@ fn exited(system: &mut sysinfo::System, pid: sysinfo::Pid) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Soloist on libpulse reads neither `--pipewire-device` nor
+    /// `PIPEWIRE_PROPS`, and played past the equalizer (#1347).
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn soloist_is_sent_to_the_private_sink_through_pulse_too() {
+        let mut command = tokio::process::Command::new("soloist");
+        let env = |command: &tokio::process::Command, name: &str| {
+            command
+                .as_std()
+                .get_envs()
+                .find(|(key, _)| *key == name)
+                .and_then(|(_, value)| value?.to_str().map(str::to_owned))
+        };
+        assert_eq!(env(&command, "PULSE_SINK"), None, "no route, no sink");
+        play_into(&mut command, "spotifast.soloist.1234");
+        let args: Vec<_> = command.as_std().get_args().collect();
+        assert_eq!(args, ["--pipewire-device", "spotifast.soloist.1234"]);
+        assert_eq!(
+            env(&command, "PULSE_SINK").as_deref(),
+            Some("spotifast.soloist.1234")
+        );
+        for name in ["PIPEWIRE_PROPS", "PULSE_PROP"] {
+            let props = env(&command, name).expect(name).replace(' ', "");
+            assert!(props.contains("channelmix.lock-volumes=true"), "{props}");
+        }
+        assert_eq!(
+            audio::pulse_props("media.role=Music"),
+            format!("media.role=Music {}", audio::pulse_props("")),
+            "the user's own come first, so ours win"
+        );
+    }
 
     fn key(account: &str, value: &str) -> Key {
         Key {

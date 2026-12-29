@@ -219,9 +219,24 @@ fn quick_access(app: &mut App, ui: &mut egui::Ui) {
                     break;
                 };
                 let (rect, response) =
-                    ui.allocate_exact_size(vec2(tile_width, TILE_HEIGHT), Sense::click());
+                    ui.allocate_exact_size(vec2(tile_width, TILE_HEIGHT), Sense::click_and_drag());
+                response.widget_info(|| {
+                    egui::WidgetInfo::labeled(egui::Role::Button, ui.is_enabled(), name)
+                });
+                if let Some(uri) = uri
+                    .as_deref()
+                    .filter(|uri| crate::util::uri_kind(uri) == Some("album"))
+                {
+                    widgets::set_album_drag(ui.ctx(), &response, uri, name, image.as_deref());
+                }
                 if ui.is_rect_visible(rect) {
-                    let hovered = ui.rect_contains_pointer(rect);
+                    // Focus lights the tile too, and keeps it lit as Tab moves
+                    // on to its play button, as on the cards.
+                    let play_id = response.id.with("play");
+                    let hovered = ui.rect_contains_pointer(rect)
+                        || response.has_focus()
+                        || response.lost_focus()
+                        || ui.memory(|memory| memory.has_focus(play_id));
                     let lit = crate::motion::fade(ui, response.id, hovered);
                     let fill = crate::motion::mix(palette.surface, palette.surface_hover, lit);
                     ui.painter().rect_filled(rect, CornerRadius::same(6), fill);
@@ -267,13 +282,14 @@ fn quick_access(app: &mut App, ui: &mut egui::Ui) {
                             pos2(rect.right() - 28.0, rect.center().y),
                             Vec2::splat(40.0),
                         );
-                        let mut child =
-                            ui.new_child(egui::UiBuilder::new().max_rect(button).layout(
-                                egui::Layout::centered_and_justified(egui::Direction::LeftToRight),
-                            ));
-                        child.multiply_opacity(lit);
-                        if theme::circle_button(
-                            &mut child,
+                        // Under its own ID: an automatic one would shift the
+                        // tiles after it as it comes and goes.
+                        let opacity = ui.opacity();
+                        ui.multiply_opacity(lit);
+                        let play = theme::circle_button_in_cell(
+                            ui,
+                            play_id,
+                            button,
                             if playing_here {
                                 Icon::PauseFilled
                             } else {
@@ -284,9 +300,9 @@ fn quick_access(app: &mut App, ui: &mut egui::Ui) {
                             palette.accent_hover,
                             palette.on_accent,
                             &gettext(app.locale, if playing_here { "Pause" } else { "Play" }),
-                        )
-                        .clicked()
-                        {
+                        );
+                        ui.set_opacity(opacity);
+                        if play.clicked() {
                             if context_here {
                                 app.actions.push(Action::TogglePlay);
                             } else if song.is_some() {
@@ -370,6 +386,7 @@ fn made_for_you(app: &mut App, ui: &mut egui::Ui) {
     widgets::shelf(
         ui,
         &palette,
+        app.locale,
         "made-for-you",
         &gettext(app.locale, "Made for you"),
         |ui| {
@@ -407,6 +424,7 @@ fn top_mixes(app: &mut App, ui: &mut egui::Ui) {
     widgets::shelf(
         ui,
         &palette,
+        app.locale,
         "top-mixes",
         &gettext(app.locale, "Your top mixes"),
         |ui| playlist_cards(app, ui, "home-top_mixes-menu", &playlists),
@@ -428,6 +446,7 @@ fn new_releases(app: &mut App, ui: &mut egui::Ui) {
     let open = widgets::linked_shelf(
         ui,
         &palette,
+        app.locale,
         "new-releases",
         &gettext(app.locale, "New releases"),
         |ui| {
@@ -466,6 +485,13 @@ fn release_card(app: &mut App, ui: &mut egui::Ui, album: &Album) {
         &album.name,
         &subtitle,
         widgets::CardCover::square(playing_here),
+    );
+    widgets::set_album_drag(
+        ui.ctx(),
+        &card.response,
+        &album.uri,
+        &album.name,
+        pick_image(&album.images, card_art),
     );
     if card.play {
         if context_here {
@@ -560,6 +586,7 @@ fn recently_played(app: &mut App, ui: &mut egui::Ui) {
             widgets::shelf(
                 ui,
                 &palette,
+                app.locale,
                 "recent",
                 &gettext(app.locale, "Recently played"),
                 |ui| widgets::skeleton_cards(ui, &palette, app.locale, 7, false),
@@ -570,6 +597,7 @@ fn recently_played(app: &mut App, ui: &mut egui::Ui) {
             widgets::shelf(
                 ui,
                 &palette,
+                app.locale,
                 "recent",
                 &gettext(app.locale, "Recently played"),
                 |ui| {
@@ -597,6 +625,7 @@ fn recently_played(app: &mut App, ui: &mut egui::Ui) {
     widgets::shelf(
         ui,
         &palette,
+        app.locale,
         "recent",
         &gettext(app.locale, "Recently played"),
         |ui| {
@@ -725,7 +754,7 @@ fn podcasts(app: &mut App, ui: &mut egui::Ui) {
     let episodes = podcast_episodes(
         &app.home.podcasts,
         |show| app.audiobook_shows.contains(&show.uri) || app.is_saved(&show.uri) == Some(false),
-        jiff::Zoned::now().date(),
+        jiff::ZonedDateTime::now().date(),
     );
     if episodes.is_empty() {
         return;
@@ -733,11 +762,19 @@ fn podcasts(app: &mut App, ui: &mut egui::Ui) {
     widgets::shelf(
         ui,
         &palette,
+        app.locale,
         "podcasts",
         &gettext(app.locale, "Your podcasts"),
         |ui| {
             for (show, episode, reason) in &episodes {
+                // Only the podcast's paying subscribers can play it (#1361).
+                let locked = app.is_subscriber_only(&episode.uri);
                 let subtitle = match reason {
+                    _ if locked => {
+                        // Translators: {show} is the podcast's name.
+                        gettext(app.locale, "Subscribers only • {show}")
+                            .replace("{show}", &show.name)
+                    }
                     EpisodeReason::Continue { left_ms } => {
                         // Translators: {time} is the time left in an episode, such as 12 min; {show} is the podcast's name.
                         gettext(app.locale, "{time} left • {show}")
@@ -760,7 +797,10 @@ fn podcasts(app: &mut App, ui: &mut egui::Ui) {
                         .or_else(|| pick_image(&show.images, card_art)),
                     &episode.name,
                     &subtitle,
-                    widgets::CardCover::square(false),
+                    widgets::CardCover {
+                        playable: !locked,
+                        ..widgets::CardCover::square(false)
+                    },
                 );
                 if card.play {
                     app.actions.push(Action::PlayEpisode {
@@ -795,6 +835,7 @@ fn top_artists(app: &mut App, ui: &mut egui::Ui) {
             widgets::shelf(
                 ui,
                 &palette,
+                app.locale,
                 "top-artists",
                 &gettext(app.locale, "Your top artists"),
                 |ui| widgets::skeleton_cards(ui, &palette, app.locale, 7, true),
@@ -805,6 +846,7 @@ fn top_artists(app: &mut App, ui: &mut egui::Ui) {
             widgets::shelf(
                 ui,
                 &palette,
+                app.locale,
                 "top-artists",
                 &gettext(app.locale, "Your top artists"),
                 |ui| {
@@ -820,6 +862,7 @@ fn top_artists(app: &mut App, ui: &mut egui::Ui) {
     widgets::shelf(
         ui,
         &palette,
+        app.locale,
         "top-artists",
         &gettext(app.locale, "Your top artists"),
         |ui| {
@@ -923,6 +966,7 @@ fn track_list(
                 show_album: true,
                 added_at: None,
                 added_by: None,
+                added_by_id: None,
                 show_added_by: false,
                 show_plays: false,
                 compact: false,
@@ -1003,6 +1047,7 @@ fn top_tracks(app: &mut App, ui: &mut egui::Ui) {
                 show_album: true,
                 added_at: None,
                 added_by: None,
+                added_by_id: None,
                 show_added_by: false,
                 show_plays: false,
                 compact: false,
@@ -1172,6 +1217,76 @@ mod tests {
         let first = app.library.playlists.get().unwrap()[0].id.clone();
         assert_eq!(tiles[1].page, Page::Playlist(first));
         assert_eq!(tiles.len(), TILES);
+        app.backend.shutdown();
+        let _ = std::fs::remove_dir_all(root);
+    }
+
+    /// A tile is named for what it shows. Tab lights it as the pointer does,
+    /// then goes to its play button, then to the next tile.
+    #[cfg(feature = "demo")]
+    #[test]
+    fn tab_goes_through_a_tiles_play_button_to_the_next_tile() {
+        let root = std::env::temp_dir().join(format!("spotifast-tab-tiles-{}", std::process::id()));
+        let mut app = App::new(
+            &crate::backend::Waker::default(),
+            crate::paths::AppDirs {
+                config: root.join("config"),
+                state: root.join("state"),
+                cache: root.join("cache"),
+            },
+            crate::settings::Settings::default(),
+            crate::app::AppOptions {
+                media_controls: false,
+                restore_sign_in: false,
+                tray: false,
+                autostart: false,
+            },
+        );
+        crate::demo::populate(&mut app);
+        let tiles = quick_access_tiles(&app);
+        let ctx = egui::Context::default();
+        ctx.enable_accesskit();
+        theme::install(&ctx);
+        // The name of the focused control, well past any fade.
+        let mut after = |tab: bool| {
+            let mut focused = None;
+            for step in 0..20 {
+                let key = (tab && step == 0).then_some(egui::Event::Key {
+                    key: egui::Key::Tab,
+                    physical_key: None,
+                    pressed: true,
+                    repeat: false,
+                    modifiers: egui::Modifiers::NONE,
+                });
+                let mut output = ctx.run_ui(
+                    egui::RawInput {
+                        screen_rect: Some(Rect::from_min_size(
+                            egui::Pos2::ZERO,
+                            vec2(1280.0, 400.0),
+                        )),
+                        events: key.into_iter().collect(),
+                        ..Default::default()
+                    },
+                    |ui| quick_access(&mut app, ui),
+                );
+                output.textures_delta.clear();
+                let tree = output
+                    .platform_output
+                    .accesskit_update
+                    .expect("screen-reader tree");
+                focused = tree
+                    .nodes
+                    .iter()
+                    .find(|(id, _)| *id == tree.focus)
+                    .and_then(|(_, node)| node.label().map(str::to_string));
+            }
+            focused
+        };
+        after(false);
+        assert_eq!(after(true).as_ref(), Some(&tiles[0].name));
+        // The demo plays from the first tile's playlist.
+        assert_eq!(after(true).as_deref(), Some("Pause"));
+        assert_eq!(after(true).as_ref(), Some(&tiles[1].name));
         app.backend.shutdown();
         let _ = std::fs::remove_dir_all(root);
     }
