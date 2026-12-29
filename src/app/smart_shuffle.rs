@@ -1,9 +1,9 @@
-//! Smart Shuffle, Spotifast's own: shuffle that mixes in songs like these.
+//! Smart Shuffle: shuffle that mixes in songs like these.
 //!
-//! Spotify's Smart Shuffle is made for its own clients and offered to no
-//! other. This one takes songs from the radio Spotify already gives for what
-//! is playing and queues one after every second song, skipping songs that
-//! are in the playlist, liked, hidden or played lately. One is queued at a
+//! Playlists and Liked Songs get Spotify's own suggestions, which the playing
+//! device mixes in (`spotify_suggestions`). For anything else this takes songs
+//! from the radio Spotify gives for what is playing and queues one after every
+//! second song, skipping songs that are liked, hidden or played lately. One is queued at a
 //! time, so it is always seen, marked, before it plays, and can be removed
 //! like any queued song.
 
@@ -48,6 +48,8 @@ pub(super) struct SmartShuffle {
     heard: VecDeque<(String, String)>,
     /// Suggestions the listener took out, kept until Spotifast closes.
     dismissed: Vec<(String, String)>,
+    /// Spotify's own suggestions, where it has them.
+    pub(super) spotify: spotify_suggestions::FromSpotify,
 }
 
 impl SmartShuffle {
@@ -64,6 +66,7 @@ impl SmartShuffle {
             playing: None,
             heard: VecDeque::new(),
             dismissed: Vec::new(),
+            spotify: Default::default(),
         }
     }
 
@@ -152,6 +155,7 @@ impl SmartShuffle {
     pub(super) fn accept(&mut self, uri: &str) {
         self.forget(uri);
         self.playing.take_if(|playing| playing == uri);
+        self.spotify.accept(uri);
     }
 }
 
@@ -186,18 +190,18 @@ impl App {
 
     /// Whether shuffle is on and mixing in suggestions.
     pub fn smart_shuffle(&self) -> bool {
-        self.smart.on && self.shuffled()
+        (self.smart.on || self.smart_shuffled_elsewhere()) && self.shuffled()
     }
 
     /// Whether the song `uri` is here because Smart Shuffle suggested it.
     pub fn smart_suggestion(&self, uri: &str) -> bool {
-        self.smart.queued(uri) || self.smart.playing.as_deref() == Some(uri)
+        self.queued_suggestion(uri) || self.playing_suggestion(uri)
     }
 
     /// Whether the suggestion `uri` is the one waiting in the queue. A copy
     /// of the playing one there is the listener's own.
     pub fn queued_suggestion(&self, uri: &str) -> bool {
-        self.smart.queued(uri)
+        self.smart.queued(uri) || self.smart.spotify.waits(uri)
     }
 
     /// Whether the queue row at `index` is the waiting suggestion. A copy
@@ -206,7 +210,9 @@ impl App {
         let Some(queue) = self.queue.get() else {
             return false;
         };
-        self.smart.queued_row_in(queue, &self.manual_queue) == Some(index) && self.smart.queued(uri)
+        (self.smart.queued_row_in(queue, &self.manual_queue) == Some(index)
+            && self.smart.queued(uri))
+            || self.spotify_suggestion_at(index, uri)
     }
 
     /// The `queue.queue` row belonging to the waiting suggestion, if loaded.
@@ -264,7 +270,7 @@ impl App {
 
     /// Whether the suggestion `uri` is the one playing.
     pub fn playing_suggestion(&self, uri: &str) -> bool {
-        self.smart.playing.as_deref() == Some(uri)
+        self.smart.playing.as_deref() == Some(uri) || self.smart.spotify.plays(uri)
     }
 
     /// The playlist a suggestion can go in, as id and name: the one it was
@@ -334,7 +340,8 @@ impl App {
     /// Whether the suggestion `uri` can be taken out: the playing one can be
     /// skipped anywhere, but another device's queue cannot be changed.
     pub fn can_dismiss_suggestion(&self, uri: &str) -> bool {
-        self.playing_suggestion(uri) || (self.smart.queued(uri) && self.queue_locally_reorderable())
+        self.playing_suggestion(uri)
+            || (self.queued_suggestion(uri) && self.queue_locally_reorderable())
     }
 
     /// The listener does not want the suggestion `uri`: it leaves the queue,
@@ -363,6 +370,8 @@ impl App {
             if self.now_playing().is_some_and(|now| now.uri == uri) {
                 self.actions.push(Action::Next);
             }
+        } else {
+            self.dismiss_spotify_suggestion(uri);
         }
     }
 
@@ -395,27 +404,42 @@ impl App {
             self.smart = SmartShuffle {
                 heard: std::mem::take(&mut self.smart.heard),
                 dismissed: std::mem::take(&mut self.smart.dismissed),
+                spotify: std::mem::take(&mut self.smart.spotify),
                 announce_failure: true,
                 ..SmartShuffle::restored(true)
             };
             self.session_dirty = true;
-            self.toast(gettext(
-                self.locale,
-                "Smart Shuffle is on. Every third song is a suggestion from Spotify's radio.",
-            ));
             self.follow_smart_context();
-            self.suggest();
+            if self.ask_spotify_for_suggestions() {
+                self.toast(gettext(
+                    self.locale,
+                    "Smart Shuffle is on. Spotify mixes in songs that fit.",
+                ));
+            } else {
+                self.radio_takes_over();
+            }
         } else {
             self.set_shuffle(false);
         }
     }
 
+    /// Suggestions come from the radio where Spotify has none of its own.
+    pub(super) fn radio_takes_over(&mut self) {
+        self.toast(gettext(
+            self.locale,
+            "Smart Shuffle is on. Every third song is a suggestion from Spotify's radio.",
+        ));
+        self.suggest();
+    }
+
     pub(super) fn stop_smart_shuffle(&mut self) {
         if self.smart.on {
             self.drop_suggestion();
+            self.forget_spotify_suggestions();
             self.smart = SmartShuffle {
                 heard: std::mem::take(&mut self.smart.heard),
                 dismissed: std::mem::take(&mut self.smart.dismissed),
+                spotify: std::mem::take(&mut self.smart.spotify),
                 ..SmartShuffle::restored(false)
             };
             self.session_dirty = true;
@@ -516,6 +540,7 @@ impl App {
             self.smart.asked = None;
         }
         if !self.smart_shuffle()
+            || self.spotify_suggests()
             || self.smart.since < GAP
             || !self.manual_queue.is_empty()
             || self

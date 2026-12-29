@@ -1448,6 +1448,8 @@ pub enum Event {
         device: String,
     },
     LocalHistory(crate::player::LocalHistory),
+    /// What Spotify's Smart Shuffle suggests on the playing device.
+    Suggestions(crate::player::Suggestions),
     /// The volume Spotify pushed for the device playing elsewhere, by its
     /// Connect id, on librespot's 0 to 65535 scale.
     RemoteVolume {
@@ -4470,6 +4472,10 @@ impl Worker {
                 }
                 EngineEvent::LocalHistory(history) => {
                     let _ = events.send(Event::LocalHistory(history));
+                }
+                EngineEvent::Suggestions(suggestions) => {
+                    let _ = events.send(Event::Suggestions(suggestions));
+                    waker.wake();
                 }
                 EngineEvent::RemoteChanged => {
                     let _ = events.send(Event::RemoteChanged);

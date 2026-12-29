@@ -72,7 +72,9 @@ Spotifast uses separate credentials for Web API access and local playback:
    this fallback from loading. This
    private response can change without notice. Radio pages come only from
    this session: the Web API has no stations. Opening one resolves the
-   station and reads its songs' details in one batched request.
+   station and reads its songs' details in one batched request. Smart Shuffle
+   reads the playing playlist once more with Spotify's suggestions in it, and
+   sends Spotify a signal when it is turned on or a suggestion is removed.
    Play counts on album pages and an artist's popular songs come from the
    same Pathfinder queries Spotify's own album and artist pages make, with the
    session's token and an already verified Web API grant. Albums are read once

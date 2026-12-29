@@ -4558,6 +4558,7 @@ impl App {
                     self.remote_pushed_at.get_or_insert_with(Instant::now);
                 }
                 Event::LocalHistory(history) => self.local_history = history,
+                Event::Suggestions(suggestions) => self.receive_spotify_suggestions(suggestions),
                 Event::RemoteChanged => {
                     self.remote_pushed_at.get_or_insert_with(Instant::now);
                 }
@@ -11557,6 +11558,7 @@ impl App {
                 }
                 if let Ok(fetched) = &mut result {
                     self.drop_queue_padding(fetched);
+                    self.drop_dismissed_suggestions(fetched);
                 }
                 // Partial reads and read failures must preserve optimistic
                 // additions while Spotify is still accepting their writes.
@@ -14651,6 +14653,7 @@ impl App {
             Target::Local => {
                 self.queued_play = None;
                 let mut load = local_load(&request, shuffle);
+                self.load_with_suggestions(&mut load);
                 load.repeat = Some(self.local_repeat());
                 self.local_list = autoplay_list(&load);
                 let shuffle_after = shuffle && load.shuffle.is_none() && !load.uris.is_empty();
@@ -21502,6 +21505,7 @@ fn local_load(request: &PlayRequest, shuffle: bool) -> LoadSpec {
         position_ms: request.position_ms,
         play: true,
         shuffle: (shuffle && !(list && chosen)).then_some(true),
+        smart_shuffle: false,
         repeat: None,
         autoplay: false,
     }
@@ -21649,6 +21653,7 @@ fn cover_error(locale: Locale, error: &crate::api::client::ApiError) -> String {
 
 mod radio;
 mod smart_shuffle;
+mod spotify_suggestions;
 
 /// A list read before the playback session is up may come from a personal
 /// app, which cannot see Spotify's own playlists. The ones shown keep their

@@ -196,9 +196,10 @@ counts once, and the notification reports only the rows actually added.
     empties. To hear the song again, use **Add to queue**, or drop the
     row on the player bar's Queue button.
 
-    Smart Shuffle queues its suggestions here too, one at a time and only
-    while you have queued nothing yourself. They carry a green badge, can be
-    removed like your own songs, and are not saved when the app closes.
+    Where Smart Shuffle takes its suggestions from Spotify's radio, it queues
+    them here too, one at a time and only while you have queued nothing
+    yourself. They carry a green badge, can be removed like your own songs,
+    and are not saved when the app closes.
 
 12. **A song you queued can be removed on its own, only on this
     computer.** Right-click a row under *Playing next*, or open its **…**
@@ -206,4 +207,6 @@ counts once, and the notification reports only the rows actually added.
     copies of the song stay, and so does *Next up*. Like a move, this
     rewrites the queue by clearing it and re-adding the rest, so it is
     offered only while this computer is the active player. *Next up* rows
-    have no such entry; they play from the current context.
+    have no such entry; they play from the current context. The exception is
+    a suggestion Spotify's Smart Shuffle mixed into *Next up*, whose **X**
+    takes it out.
