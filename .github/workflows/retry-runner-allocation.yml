@@ -26,11 +26,12 @@ jobs:
       checks: read
       pull-requests: read
     steps:
-      - uses: actions/checkout@v7
-        with:
-          ref: ${{ github.sha }}
-          persist-credentials: false
       - name: Retry jobs that never acquired a runner
         env:
           GH_TOKEN: ${{ github.token }}
-        run: python3 .github/scripts/retry-runner-allocation.py
+        run: |
+          # workflow_run's github.sha is the default branch commit, so the
+          # fetched script is trusted code regardless of the triggering run.
+          gh api "repos/$GITHUB_REPOSITORY/contents/.github/scripts/retry-runner-allocation.py?ref=$GITHUB_SHA" \
+            -H "Accept: application/vnd.github.raw" > "$RUNNER_TEMP/retry.py"
+          python3 "$RUNNER_TEMP/retry.py"
