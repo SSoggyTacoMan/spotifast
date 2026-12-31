@@ -389,7 +389,9 @@ fn sign_in_column(app: &mut App, ui: &mut egui::Ui, connecting: bool, beside: Op
                 .is_some_and(crate::auth::looks_like_client_id);
             if ui
                 .add_enabled_ui(ready, |ui| {
-                    big_button(ui, app, &gettext(locale, "Sign in with Spotify"))
+                    // Readable while it waits for a Client ID: a dimmed green
+                    // under dark text was hard to make out on the dark theme.
+                    step_button(ui, app, &gettext(locale, "Sign in with Spotify"))
                 })
                 .inner
             {
