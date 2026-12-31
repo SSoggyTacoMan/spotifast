@@ -245,7 +245,13 @@ pub fn open_spotify_url(uri: &str) -> Option<String> {
 /// symbols do: drawn edge to edge it looked heavier and larger than the
 /// icons beside it.
 pub fn tray_template_rgba(size: usize) -> Vec<u8> {
-    let inner = ((size as f32 * TRAY_MARK_SHARE).round() as usize).clamp(1, size);
+    // `mark_rgba` keeps two pixels of its own margin on each side, so the
+    // disc there is four pixels narrower than its canvas. The canvas keeps
+    // the icon's parity, so the margins either side are equal.
+    let mut inner = ((size as f32 * TRAY_MARK_SHARE).round() as usize + 4).min(size);
+    if (size - inner) % 2 == 1 {
+        inner += 1;
+    }
     let offset = (size - inner) / 2;
     let mut mark = mark_rgba(inner, false);
     for pixel in mark.as_chunks_mut::<4>().0 {
@@ -527,10 +533,17 @@ mod tests {
         let template = tray_template_rgba(44);
         assert_eq!(pixel(&template, 44, 24, 22)[3], 0);
         assert_eq!(pixel(&template, 44, 8, 22), [0, 0, 0, 255]);
-        // #and it keeps an optical margin, like the system's own symbols
-        for at in [2, 41] {
-            assert_eq!(pixel(&template, 44, at, 22)[3], 0, "margin at x {at}");
-            assert_eq!(pixel(&template, 44, 22, at)[3], 0, "margin at y {at}");
+        // #and the disc takes about 78% of the width, centred, with equal
+        // margins, like the system's own symbols
+        for size in [22, 36, 44] {
+            let template = tray_template_rgba(size);
+            let opaque: Vec<usize> = (0..size)
+                .filter(|&x| pixel(&template, size, x, size / 2)[3] > 127)
+                .collect();
+            let (first, last) = (opaque[0], *opaque.last().expect("a disc"));
+            let share = (last - first + 1) as f32 / size as f32;
+            assert!((0.72..=0.84).contains(&share), "share {share} at {size}");
+            assert_eq!(first, size - 1 - last, "margins differ at {size}");
         }
     }
 
