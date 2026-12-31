@@ -42,6 +42,9 @@ jobs:
       - name: Policy check regressions
         if: ${{ !cancelled() }}
         run: python3 .github/scripts/test-policy-checks.py
+      - name: Runner allocation retry regressions
+        if: ${{ !cancelled() }}
+        run: python3 .github/scripts/test-retry-runner-allocation.py
       - name: Translation updater regressions
         if: ${{ !cancelled() }}
         run: python3 .github/scripts/test-update-translations.py
