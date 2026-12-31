@@ -1,7 +1,12 @@
 import importlib.util
+import json
+import os
 from pathlib import Path
+import subprocess
 import sys
+import tempfile
 import unittest
+from unittest.mock import patch
 
 sys.dont_write_bytecode = True
 
@@ -252,6 +257,32 @@ class ReviewMediaTest(unittest.TestCase):
 
 
 class CiScopeTest(unittest.TestCase):
+    def workflow_outputs(self, *args):
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory) / "output"
+            argv = ["ci-scope.py", "--repo", "owner/client", *args]
+            with patch.object(sys, "argv", argv), patch.dict(os.environ, GITHUB_OUTPUT=str(output)):
+                ci_scope.main()
+            pairs = (line.split("=", 1) for line in output.read_text().splitlines())
+            return {key: json.loads(value) for key, value in pairs}
+
+    def test_pull_request_keeps_full_matrix_when_file_lookup_fails(self):
+        def lookup(path, jq):
+            if path == "repos/owner/client/issues/42/labels":
+                return []
+            self.assertEqual(path, "repos/owner/client/pulls/42/files")
+            raise subprocess.CalledProcessError(1, ["gh", "api", path])
+
+        with patch.object(ci_scope, "api", lookup):
+            outputs = self.workflow_outputs("--event", "pull_request", "--pr", "42")
+        self.assertEqual(outputs, {"code": True, "platforms": ci_scope.EVERYTHING})
+
+    def test_first_push_runs_everywhere_without_comparing_against_zero_sha(self):
+        with patch.object(ci_scope, "api") as api:
+            outputs = self.workflow_outputs("--event", "push", "--before", "0" * 40, "--after", "a" * 40)
+        api.assert_not_called()
+        self.assertEqual(outputs, {"code": True, "platforms": ci_scope.EVERYTHING})
+
     def test_a_pull_request_tests_on_linux_and_windows(self):
         self.assertEqual(ci_scope.scope("pull_request", ["src/player.rs"], set()), (True, ci_scope.PULL_REQUEST))
 

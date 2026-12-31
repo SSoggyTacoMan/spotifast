@@ -1084,13 +1084,13 @@ impl Animator {
             .collect()
     }
 
-    fn bloom_line<'a>(
+    fn bloom_line(
         &mut self,
         key: usize,
         words: &[Word],
         t: f64,
         end: f64,
-        geometry: Option<&'a Sweep>,
+        geometry: Option<&Sweep>,
     ) -> Arc<Vec<WordAnim>> {
         if t < end {
             self.bloom_final.remove(&key);
@@ -1542,5 +1542,87 @@ mod tests {
             "the active line is already lit: {}",
             states[1].opacity
         );
+    }
+
+    fn single_word_sampler(bloom: bool) -> impl FnMut(f64, f64) -> Vec<LineAnim> {
+        let lines = [line(1000.0, 2000.0, &[(1000.0, 2000.0)])];
+        let mut animator = Animator::new(Config {
+            bloom,
+            ..spring_config()
+        });
+        move |time_ms, now| {
+            animator.animate(
+                &lines,
+                Kind::Syllable,
+                time_ms,
+                1.0 / 60.0,
+                now,
+                false,
+                None,
+                &|_| None,
+                false,
+            )
+        }
+    }
+
+    #[test]
+    fn seeking_back_before_a_line_restores_its_rest_pose() {
+        let mut sample = single_word_sampler(false);
+
+        let active = sample(1500.0, 1.5);
+        assert_eq!(active[0].words[0].state, State::Active);
+
+        let sought = sample(500.0, 2.0);
+        let word = &sought[0].words[0];
+        assert_eq!(sought[0].state, State::NotSung);
+        assert_eq!(word.state, State::NotSung);
+        assert_eq!(word.gradient, -20.0);
+        assert!((word.scale - 0.95).abs() < 1e-6);
+        assert!((word.y - 0.01).abs() < 1e-6);
+        assert_eq!(word.glow, 0.0);
+    }
+
+    #[test]
+    fn bloom_rest_cache_is_reused_only_until_the_line_starts() {
+        let mut sample = single_word_sampler(true);
+
+        let before = sample(0.0, 0.0);
+        let rest = Arc::clone(&before[0].words);
+        assert_eq!(before[0].words[0].state, State::NotSung);
+        assert_eq!(before[0].words[0].gradient, -50.0);
+        assert_eq!(before[0].words[0].scale, 1.0);
+        assert_eq!(before[0].words[0].y, 0.0);
+
+        let still_before = sample(500.0, 0.5);
+        assert!(Arc::ptr_eq(&rest, &still_before[0].words));
+
+        let active_time = 1500.0 + bloom::POSITION_SHIFT_MS;
+        let active = sample(active_time, active_time / 1000.0);
+        assert_eq!(active[0].words[0].state, State::Active);
+        assert!(!Arc::ptr_eq(&rest, &active[0].words));
+        assert!((active[0].words[0].gradient - 25.0).abs() < 1e-6);
+    }
+
+    #[test]
+    fn bloom_seek_back_invalidates_the_settled_pose_cache() {
+        let mut sample = single_word_sampler(true);
+
+        let settled_time = 5000.0 + bloom::POSITION_SHIFT_MS;
+        let settled = sample(settled_time, settled_time / 1000.0);
+        let final_words = Arc::clone(&settled[0].words);
+        assert_eq!(settled[0].words[0].state, State::Sung);
+        assert_eq!(settled[0].words[0].gradient, 100.0);
+
+        let later_time = 6000.0 + bloom::POSITION_SHIFT_MS;
+        let later = sample(later_time, later_time / 1000.0);
+        assert!(Arc::ptr_eq(&final_words, &later[0].words));
+
+        let active_time = 1500.0 + bloom::POSITION_SHIFT_MS;
+        let sought = sample(active_time, 7.0);
+        assert_eq!(sought[0].words[0].state, State::Active);
+        assert!((sought[0].words[0].gradient - 25.0).abs() < 1e-6);
+        let replayed = sample(settled_time, 11.0);
+        assert_eq!(replayed[0].words[0].state, State::Sung);
+        assert!(!Arc::ptr_eq(&final_words, &replayed[0].words));
     }
 }

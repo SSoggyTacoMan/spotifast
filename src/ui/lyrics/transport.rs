@@ -143,4 +143,63 @@ mod tests {
         }
         assert!((value - 1.0).abs() < 0.01, "back to {value}");
     }
+
+    #[test]
+    fn a_nudge_clamps_time_outside_its_run() {
+        assert_eq!(nudge(-1.0), nudge(0.0));
+        assert_eq!(nudge(2.0), nudge(1.0));
+        assert_eq!(nudge(f32::NEG_INFINITY), nudge(0.0));
+        assert_eq!(nudge(f32::INFINITY), nudge(1.0));
+    }
+
+    #[test]
+    fn rapid_skips_queue_only_one_extra_nudge() {
+        let ctx = egui::Context::default();
+        let key = Id::unique("skip-transport-test");
+        let mut centre = egui::Pos2::ZERO;
+        let mut frame = |time, click| {
+            let mut input = egui::RawInput {
+                time: Some(time),
+                ..Default::default()
+            };
+            if click {
+                input.events.push(egui::Event::PointerMoved(centre));
+                for pressed in [true, false] {
+                    input.events.push(egui::Event::PointerButton {
+                        pos: centre,
+                        button: egui::PointerButton::Primary,
+                        pressed,
+                        modifiers: egui::Modifiers::NONE,
+                    });
+                }
+            }
+            let mut output = ctx.run_ui(input, |ui| {
+                let response = animated(ui, key, false, Some(1.0), |ui| ui.button("Next"));
+                centre = response.rect.center();
+                assert_eq!(response.clicked(), click);
+            });
+            output.textures_delta.clear();
+            ctx.data(|data| data.get_temp::<State>(key)).unwrap()
+        };
+        frame(0.0, false);
+        assert_eq!(frame(1.0, true).nudge_since, Some(1.0));
+        assert!(frame(1.1, true).queued);
+        assert!(frame(1.2, true).queued);
+        let second = frame(1.7, false);
+        assert_eq!(second.nudge_since, Some(1.7));
+        assert!(!second.queued);
+        assert_eq!(frame(2.4, false).nudge_since, None);
+    }
+
+    #[test]
+    fn reduced_motion_does_not_start_transport_state() {
+        let ctx = egui::Context::default();
+        let key = Id::unique("reduced-transport-test");
+        let mut output = ctx.run_ui(egui::RawInput::default(), |ui| {
+            let response = animated(ui, key, true, Some(1.0), |ui| ui.button("Next"));
+            assert!(response.rect.width() > 0.0);
+            assert!(ui.data(|data| data.get_temp::<State>(key)).is_none());
+        });
+        output.textures_delta.clear();
+    }
 }

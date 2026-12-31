@@ -1084,4 +1084,108 @@ mod tests {
         let cjk = [word("你", false), word("好", true)];
         assert_eq!(run_starts(&cjk), [0, 1]);
     }
+
+    #[test]
+    fn an_interlude_needs_a_gap_of_at_least_the_threshold() {
+        let gap = |next_at: u32| {
+            Timeline::build(
+                &lyrics(vec![
+                    Line {
+                        at_ms: Some(0),
+                        end_ms: Some(1_000),
+                        text: "one".into(),
+                        ..Line::default()
+                    },
+                    Line::new(Some(next_at), "two"),
+                ]),
+                options(),
+            )
+        };
+        let at_threshold = gap(4_000);
+        let interlude = at_threshold
+            .lines
+            .iter()
+            .find(|line| line.is_interlude())
+            .expect("a 3 s gap draws dots");
+        assert_eq!((interlude.start, interlude.end), (1_000.0, 4_000.0));
+        let just_under = gap(3_999);
+        assert!(
+            !just_under.lines.iter().any(TLine::is_interlude),
+            "a 2999 ms gap draws no dots"
+        );
+    }
+
+    #[test]
+    fn bloom_and_minimal_hold_word_synced_lines_across_short_gaps() {
+        let source = lyrics(vec![
+            Line {
+                at_ms: Some(0),
+                syllables: vec![syl("Hi", 0, 1_000, false)],
+                ..Line::default()
+            },
+            Line {
+                at_ms: Some(3_500),
+                syllables: vec![syl("Yo", 3_500, 4_500, false)],
+                ..Line::default()
+            },
+        ]);
+        for (bloom, minimal, end) in [
+            (false, false, 1_000.0),
+            (true, false, 3_500.0),
+            (false, true, 3_500.0),
+        ] {
+            let timeline = Timeline::build(
+                &source,
+                BuildOptions {
+                    bloom,
+                    minimal,
+                    ..options()
+                },
+            );
+            assert_eq!(
+                timeline.lines[0].end, end,
+                "bloom={bloom}, minimal={minimal}"
+            );
+            assert!(!timeline.lines.iter().any(TLine::is_interlude));
+        }
+    }
+
+    #[test]
+    fn explicit_ends_allow_overlap_but_zero_duration_uses_the_next_start() {
+        for (end, expected) in [(5_000, 5_000.0), (1_000, 3_000.0)] {
+            let source = lyrics(vec![
+                Line {
+                    end_ms: Some(end),
+                    ..Line::new(Some(1_000), "one")
+                },
+                Line::new(Some(3_000), "two"),
+            ]);
+            let timeline = Timeline::build(&source, options());
+            assert_eq!(timeline.lines[0].end, expected, "end_ms={end}");
+        }
+    }
+
+    #[test]
+    fn static_lyrics_stay_whole_and_draw_no_interludes() {
+        let timeline = Timeline::build(
+            &Lyrics {
+                lines: vec![
+                    Line::new(None, "I'm patient (so patient)"),
+                    Line::new(None, "   "),
+                    Line::new(None, "two"),
+                ],
+                synced: false,
+                ..Lyrics::default()
+            },
+            options(),
+        );
+        assert_eq!(timeline.kind, Kind::Static);
+        assert_eq!(timeline.lines.len(), 2, "a blank line is dropped");
+        assert!(!timeline.lines.iter().any(TLine::is_interlude));
+        assert_eq!(
+            timeline.lines[0].words[0].text, "I'm patient (so patient)",
+            "static lyrics keep the bracket whole"
+        );
+        assert_eq!(timeline.last_end, 4_000.0);
+    }
 }
