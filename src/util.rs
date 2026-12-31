@@ -240,9 +240,15 @@ pub fn open_spotify_url(uri: &str) -> Option<String> {
 /// The menu-bar shape for macOS: the circle with the play triangle punched
 /// out. macOS template images use only the alpha channel and paint the
 /// shape themselves, black in a light menu bar and white in a dark one.
+///
+/// The disc sits inside an optical margin, as the system's own menu-bar
+/// symbols do: drawn edge to edge it looked heavier and larger than the
+/// icons beside it.
 pub fn tray_template_rgba(size: usize) -> Vec<u8> {
-    let mut rgba = mark_rgba(size, false);
-    for pixel in rgba.as_chunks_mut::<4>().0 {
+    let inner = ((size as f32 * TRAY_MARK_SHARE).round() as usize).clamp(1, size);
+    let offset = (size - inner) / 2;
+    let mut mark = mark_rgba(inner, false);
+    for pixel in mark.as_chunks_mut::<4>().0 {
         // The triangle is the dark colour; make it a hole instead.
         if pixel[1] < 128 {
             pixel[3] = 0;
@@ -251,8 +257,17 @@ pub fn tray_template_rgba(size: usize) -> Vec<u8> {
         pixel[1] = 0;
         pixel[2] = 0;
     }
+    let mut rgba = vec![0u8; size * size * 4];
+    for row in 0..inner {
+        let from = row * inner * 4;
+        let to = ((row + offset) * size + offset) * 4;
+        rgba[to..to + inner * 4].copy_from_slice(&mark[from..from + inner * 4]);
+    }
     rgba
 }
+
+/// How much of the menu-bar icon's width the disc takes.
+const TRAY_MARK_SHARE: f32 = 0.78;
 
 /// The mark rasterised to pixels: the window icon, the trays and the logo
 /// drawn in the app (`theme::logo`) all use this one picture.
@@ -512,6 +527,11 @@ mod tests {
         let template = tray_template_rgba(44);
         assert_eq!(pixel(&template, 44, 24, 22)[3], 0);
         assert_eq!(pixel(&template, 44, 8, 22), [0, 0, 0, 255]);
+        // #and it keeps an optical margin, like the system's own symbols
+        for at in [2, 41] {
+            assert_eq!(pixel(&template, 44, at, 22)[3], 0, "margin at x {at}");
+            assert_eq!(pixel(&template, 44, 22, at)[3], 0, "margin at y {at}");
+        }
     }
 
     #[test]
