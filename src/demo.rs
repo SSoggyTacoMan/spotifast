@@ -10354,8 +10354,19 @@ mod tests {
     #[cfg(feature = "demo")]
     #[test]
     fn line_spacing_moves_the_lines_apart() {
-        let (ctx, mut app, size) = lyrics_panel_app("lyrics-spacing");
+        let (ctx, mut app) = accessible_app("lyrics-spacing");
+        // Use the Lyrics page so the following line stays visible even at
+        // the wider spacing. The Now Playing card can clip it.
+        app.show_lyrics_panel = true;
+        app.lyrics_uri = app.now_playing().map(|now| now.uri);
+        app.lyrics = Loadable::Loaded(Some(std::sync::Arc::new(word_sample_lyrics())));
+        app.local.position_ms = 80_400;
+        app.local.position_at = None;
+        let size = egui::vec2(1400.0, 900.0);
         let gap = |ctx: &egui::Context, app: &mut App| {
+            for _ in 0..10 {
+                view_frame_sized(ctx, app, Vec::new(), App::frame_ui, size);
+            }
             let drawn = view_frame_sized(ctx, app, Vec::new(), App::frame_ui, size);
             let top = |text: &str| {
                 drawn
@@ -10370,9 +10381,6 @@ mod tests {
         };
         let before = gap(&ctx, &mut app);
         app.settings.lyrics_line_spacing = 150;
-        for _ in 0..10 {
-            view_frame_sized(&ctx, &mut app, Vec::new(), App::frame_ui, size);
-        }
         let after = gap(&ctx, &mut app);
         assert!(
             after > before + 4.0,
