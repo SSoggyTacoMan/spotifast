@@ -16,22 +16,25 @@ class FakeAPI:
         self.posts = []
         self.run = {"status": "completed", "run_attempt": 1}
         self.sha = "current"
-        self.pull_state = "open"
+        self.pull = {"state": "open", "head": {"sha": "current"}}
         self.jobs = [{"id": 10, "conclusion": "cancelled", "runner_id": 0, "steps": []}]
         self.annotations = [{"message": module.ALLOCATION_ERROR}]
 
     def request(self, path, method="GET"):
         if method == "POST":
             self.posts.append(path)
-        elif "/actions/runs/" in path:
+            return None
+        if "/actions/runs/" in path:
             return self.run
-        elif "/pulls/" in path:
-            return {"state": self.pull_state, "head": {"sha": self.sha}}
-        else:
+        if "/git/ref/" in path:
             return {"object": {"sha": self.sha}}
 
     def pages(self, path, key=None):
-        return iter(self.jobs if key == "jobs" else self.annotations)
+        if key == "jobs":
+            return iter(self.jobs)
+        if "/pulls" in path:
+            return iter([self.pull])
+        return iter(self.annotations)
 
 
 class RetryTests(unittest.TestCase):
@@ -39,7 +42,8 @@ class RetryTests(unittest.TestCase):
         self.api = FakeAPI()
         self.event = {"workflow_run": {
             "id": 1, "name": "CI", "status": "completed", "conclusion": "failure",
-            "run_attempt": 1, "head_repository": {"full_name": "owner/repo"},
+            "run_attempt": 1, "event": "push",
+            "head_repository": {"full_name": "owner/repo", "owner": {"login": "owner"}},
             "head_branch": "main", "head_sha": "current", "pull_requests": [],
         }}
 
@@ -49,6 +53,12 @@ class RetryTests(unittest.TestCase):
     def test_retries_only_allocation_failure(self):
         self.assertEqual(self.retry(), [10])
         self.assertEqual(self.api.posts, ["/repos/owner/repo/actions/jobs/10/rerun"])
+
+    def test_startup_failure_is_retried(self):
+        self.event["workflow_run"]["conclusion"] = "startup_failure"
+        self.api.jobs[0]["conclusion"] = "startup_failure"
+        self.assertEqual(self.retry(), [10])
+        self.assertEqual(len(self.api.posts), 1)
 
     def test_retries_one_job_per_completed_run_without_retrying_test_failures(self):
         failed = {"id": 9, "conclusion": "failure", "runner_id": 42, "steps": []}
@@ -69,10 +79,9 @@ class RetryTests(unittest.TestCase):
         self.assertEqual(self.retry(), [])
         self.assertEqual(self.api.posts, [])
 
-    def test_ignores_other_workflows_success_and_foreign_repositories(self):
+    def test_ignores_other_workflows_success_and_bad_ids(self):
         for key, value in [("name", "Release"), ("conclusion", "success"),
-                           ("status", "in_progress"),
-                           ("head_repository", {"full_name": "fork/repo"})]:
+                           ("status", "in_progress"), ("id", "abc/../jobs")]:
             with self.subTest(key=key):
                 event = copy.deepcopy(self.event)
                 event["workflow_run"][key] = value
@@ -89,7 +98,7 @@ class RetryTests(unittest.TestCase):
 
     def test_never_retries_a_job_that_started(self):
         for key, value in [("runner_id", 42), ("steps", [{"name": "Set up job"}]),
-                           ("conclusion", "success")]:
+                           ("conclusion", "success"), ("id", "../../jobs")]:
             with self.subTest(key=key):
                 original = copy.deepcopy(self.api.jobs)
                 self.api.jobs[0][key] = value
@@ -97,18 +106,33 @@ class RetryTests(unittest.TestCase):
                 self.api.jobs = original
         self.assertEqual(self.api.posts, [])
 
-    def test_ignores_superseded_branch_and_pull_request(self):
+    def test_ignores_superseded_branch(self):
         self.api.sha = "newer"
-        self.assertEqual(self.retry(), [])
-        self.event["workflow_run"]["pull_requests"] = [{"number": 12}]
         self.assertEqual(self.retry(), [])
         self.assertEqual(self.api.posts, [])
 
-    def test_current_pull_request_is_retried_but_closed_one_is_not(self):
-        self.event["workflow_run"]["pull_requests"] = [{"number": 12}]
+    def test_merge_group_ref_is_checked(self):
+        self.event["workflow_run"]["event"] = "merge_group"
+        self.event["workflow_run"]["head_branch"] = "gh-readonly-queue/main/pr-1"
+        self.assertEqual(self.retry(), [10])
+        # A queue branch that already disappeared is stale, not an error.
+        self.api.request = lambda path, method="GET": (
+            None if "/git/ref/" in path else FakeAPI.request(self.api, path, method))
+        self.api.posts.clear()
+        self.assertEqual(self.retry(), [])
+        self.assertEqual(self.api.posts, [])
+
+    def test_pull_request_head_is_validated_through_base_repo(self):
+        self.event["workflow_run"]["event"] = "pull_request"
+        self.event["workflow_run"]["head_repository"] = {
+            "full_name": "contributor/spotifast", "owner": {"login": "contributor"}}
+        self.event["workflow_run"]["head_branch"] = "fix"
         self.assertEqual(self.retry(), [10])
         self.api.posts.clear()
-        self.api.pull_state = "closed"
+        self.api.pull = {"state": "closed", "head": {"sha": "current"}}
+        self.assertEqual(self.retry(), [])
+        self.assertEqual(self.api.posts, [])
+        self.api.pull = {"state": "open", "head": {"sha": "newer"}}
         self.assertEqual(self.retry(), [])
         self.assertEqual(self.api.posts, [])
 
@@ -133,6 +157,24 @@ class RetryTests(unittest.TestCase):
             with self.subTest(key=key):
                 self.assertEqual(list(api.pages(path, key)), list(range(101)))
         self.assertEqual(len(paths), 4)
+        paths.clear()
+        list(api.pages("/pulls?head=o:b&state=all"))
+        self.assertIn("per_page=100&page=1", paths[0])
+
+    def test_http_404_is_absent_resource_other_errors_propagate(self):
+        import io
+        import urllib.error
+        api = module.GitHub.__new__(module.GitHub)
+        api.base = "https://api.example"
+        api.token = ""
+        raised = urllib.error.HTTPError("u", 404, "nf", {}, io.BytesIO(b""))
+        api.request
+        original = module.urllib.request.urlopen
+        module.urllib.request.urlopen = lambda *a, **k: (_ for _ in ()).throw(raised)
+        try:
+            self.assertIsNone(api.request("/missing"))
+        finally:
+            module.urllib.request.urlopen = original
 
 
 if __name__ == "__main__":

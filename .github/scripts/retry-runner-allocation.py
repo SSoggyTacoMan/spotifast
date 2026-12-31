@@ -1,10 +1,13 @@
 import json
 import os
+import urllib.error
 import urllib.parse
 import urllib.request
 
 
 ALLOCATION_ERROR = "The job was not acquired by Runner of type hosted even after multiple attempts"
+RETRIABLE_CONCLUSIONS = ("failure", "cancelled", "startup_failure")
+MAX_AUTOMATIC_RETRIES = 3
 
 
 class GitHub:
@@ -20,14 +23,22 @@ class GitHub:
                      "X-GitHub-Api-Version": "2022-11-28"},
             method=method,
         )
-        with urllib.request.urlopen(request, timeout=60) as response:
-            body = response.read()
-            return json.loads(body) if body else None
+        try:
+            with urllib.request.urlopen(request, timeout=60) as response:
+                body = response.read()
+                return json.loads(body) if body else None
+        except urllib.error.HTTPError as error:
+            if error.code == 404:
+                return None
+            raise
 
     def pages(self, path, key=None):
         page = 1
+        separator = "&" if "?" in path else "?"
         while True:
-            data = self.request(f"{path}?per_page=100&page={page}")
+            data = self.request(f"{path}{separator}per_page=100&page={page}")
+            if data is None:
+                return
             items = data[key] if key else data
             yield from items
             if len(items) < 100:
@@ -35,40 +46,58 @@ class GitHub:
             page += 1
 
 
+def numeric_id(value):
+    try:
+        number = int(value)
+    except (TypeError, ValueError):
+        return None
+    return number if 0 < number < 2**63 else None
+
+
+def head_is_current(api, prefix, run):
+    if run["event"] == "pull_request":
+        # The payload's pull_requests list is often empty, so find the PR by
+        # head. Works for forks and reveals closed PRs, which are stale.
+        owner = urllib.parse.quote(run["head_repository"]["owner"]["login"])
+        branch = urllib.parse.quote(run["head_branch"], safe="")
+        pulls = api.pages(f"{prefix}/pulls?head={owner}:{branch}&state=all")
+        return any(pull["state"] == "open" and pull["head"]["sha"] == run["head_sha"]
+                   for pull in pulls)
+    # Branch runs and merge-queue runs validate against the head ref. A
+    # disappeared gh-readonly-queue/... ref means the run was superseded.
+    branch = urllib.parse.quote(run["head_branch"], safe="")
+    ref = api.request(f"{prefix}/git/ref/heads/{branch}")
+    return ref is not None and ref["object"]["sha"] == run["head_sha"]
+
+
+def candidate(api, prefix, job):
+    if (job["conclusion"] not in RETRIABLE_CONCLUSIONS
+            or job.get("runner_id") or job.get("steps")):
+        return False
+    annotations = api.pages(f"{prefix}/check-runs/{numeric_id(job['id'])}/annotations")
+    return any(item["message"].strip() == ALLOCATION_ERROR for item in annotations)
+
+
 def retry(api, repo, event):
     run = event["workflow_run"]
-    if (run["name"] != "CI" or run["status"] != "completed"
-            or run["conclusion"] not in ("failure", "cancelled")
-            or run["run_attempt"] >= 4
-            or run["head_repository"]["full_name"] != repo):
+    run_id = numeric_id(run["id"])
+    if (run["name"] != "CI" or run["status"] != "completed" or run_id is None
+            or run["conclusion"] not in RETRIABLE_CONCLUSIONS
+            or run["run_attempt"] > MAX_AUTOMATIC_RETRIES):
         return []
     prefix = f"/repos/{repo}"
-    current = api.request(f"{prefix}/actions/runs/{run['id']}")
-    if current["status"] != "completed" or current["run_attempt"] != run["run_attempt"]:
+    current = api.request(f"{prefix}/actions/runs/{run_id}")
+    if (current is None or current["status"] != "completed"
+            or current["run_attempt"] != run["run_attempt"]):
         return []
-    pulls = run["pull_requests"]
-    if pulls:
-        for pull in pulls:
-            head = api.request(f"{prefix}/pulls/{pull['number']}")
-            if head["state"] != "open" or head["head"]["sha"] != run["head_sha"]:
-                return []
-    else:
-        branch = urllib.parse.quote(run["head_branch"], safe="")
-        head = api.request(f"{prefix}/git/ref/heads/{branch}")
-        if head["object"]["sha"] != run["head_sha"]:
-            return []
-    jobs = api.pages(
-        f"{prefix}/actions/runs/{run['id']}/jobs", "jobs"
-    )
+    if not head_is_current(api, prefix, run):
+        return []
+    jobs = api.pages(f"{prefix}/actions/runs/{run_id}/jobs", "jobs")
     for job in jobs:
-        if (job["conclusion"] not in ("failure", "cancelled")
-                or job.get("runner_id") or job.get("steps")):
-            continue
-        annotations = api.pages(f"{prefix}/check-runs/{job['id']}/annotations")
-        if not any(item["message"].strip() == ALLOCATION_ERROR for item in annotations):
-            continue
-        api.request(f"{prefix}/actions/jobs/{job['id']}/rerun", method="POST")
-        return [job["id"]]
+        job_id = numeric_id(job["id"])
+        if job_id is not None and candidate(api, prefix, job):
+            api.request(f"{prefix}/actions/jobs/{job_id}/rerun", method="POST")
+            return [job_id]
     return []
 
 
