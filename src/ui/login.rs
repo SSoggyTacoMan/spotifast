@@ -97,15 +97,11 @@ pub fn show(app: &mut App, ui: &mut egui::Ui, connecting: bool) {
             let content_id = egui::Id::unique("login-card-content");
             let content = ui.ctx().data(|data| data.get_temp::<f32>(content_id));
             let card = card_rect(rect, card_width, card_height.min(room), content, room);
-            // The card fades in the first time the screen shows. It keeps
-            // its place, so nothing on it moves under the pointer.
-            let arrived = arrival(ui.ctx());
             let mut card_ui = ui.new_child(
                 egui::UiBuilder::new()
                     .max_rect(card)
                     .layout(Layout::top_down(Align::Center)),
             );
-            card_ui.multiply_opacity(arrived);
             Frame::new()
                 .fill(palette.panel)
                 .stroke(Stroke::new(1.0, palette.outline))
@@ -221,23 +217,6 @@ fn glow(painter: &egui::Painter, center: egui::Pos2, radius: f32, color: egui::C
         }
     }
     painter.add(egui::Shape::mesh(mesh));
-}
-
-/// How far the card has faded in, `0.0` to `1.0` over the first 350 ms the
-/// screen shows; at once with less motion.
-fn arrival(ctx: &egui::Context) -> f32 {
-    let id = egui::Id::unique("login-arrival");
-    let now = ctx.input(|i| i.time);
-    let since = ctx.data_mut(|d| *d.get_temp_mut_or_insert_with(id, || now));
-    let seconds = crate::motion::seconds(ctx, 0.35);
-    if seconds <= 0.0 {
-        return 1.0;
-    }
-    let t = ((now - since) as f32 / seconds).clamp(0.0, 1.0);
-    if t < 1.0 {
-        ctx.request_repaint();
-    }
-    1.0 - (1.0 - t).powi(3)
 }
 
 /// What Spotify's refusal means, and what to do about it.
@@ -827,24 +806,6 @@ fn keychain_help(
 mod tests {
     use super::*;
     use crate::{app::AppOptions, backend::Waker, paths::AppDirs, settings::Settings};
-
-    /// The card fades in over a moment the first time, and then stays.
-    #[test]
-    fn the_card_arrives_once() {
-        let ctx = egui::Context::default();
-        let mut shown = Vec::new();
-        for time in [0.0, 0.1, 1.0, 5.0] {
-            let input = egui::RawInput {
-                time: Some(time),
-                ..Default::default()
-            };
-            let mut output = ctx.run_ui(input, |ui| shown.push(arrival(ui.ctx())));
-            output.textures_delta.clear();
-        }
-        assert_eq!(shown[0], 0.0, "it starts unseen");
-        assert!(shown[1] > 0.0 && shown[1] < 1.0, "it fades in");
-        assert_eq!(shown[2..], [1.0, 1.0], "then it stays");
-    }
 
     /// The glow is a closed disc fading from its middle to nothing at its
     /// radius.
