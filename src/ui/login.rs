@@ -280,13 +280,6 @@ fn sign_in_column(app: &mut App, ui: &mut egui::Ui, connecting: bool, beside: Op
     // the heading is smaller.
     let logo_size = if steps { 56.0 } else { 72.0 };
     let (logo, _) = ui.allocate_exact_size(Vec2::splat(logo_size), egui::Sense::hover());
-    // A soft halo of the accent behind the logo.
-    glow(
-        ui.painter(),
-        logo.center(),
-        logo_size * 1.1,
-        palette.accent.gamma_multiply(0.28),
-    );
     theme::logo(ui, logo.center(), logo_size);
     ui.add_space(6.0);
     theme::text(
