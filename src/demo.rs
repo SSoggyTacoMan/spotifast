@@ -6610,8 +6610,10 @@ mod tests {
                 .take_playlist_add_requests()
                 .into_iter()
                 .filter_map(|request| match request {
+                    // Opening the picker probes unread playlists without adding anything.
+                    ApiRequest::CheckPlaylistDuplicates { probe: true, .. } => None,
                     ApiRequest::CheckPlaylistDuplicates { playlist_id, .. } => Some(playlist_id),
-                    _ => None,
+                    _ => panic!("unexpected playlist write"),
                 })
                 .collect()
         };
@@ -15039,7 +15041,7 @@ mod tests {
     }
 
     #[test]
-    fn side_panels_keep_their_full_height_beside_the_page_toolbar() {
+    fn side_panels_fill_the_space_between_the_toolbar_and_player() {
         for theme in ["dark", "light"] {
             let (ctx, mut app) = accessible_app(&format!("full-height-panels-{theme}"));
             app.open(Page::Playlist("pl1".into()));
@@ -15078,12 +15080,14 @@ mod tests {
                     let library = rect("sidebar");
                     let player = rect("player-bar");
                     assert_eq!(side.top(), library.top(), "{panel} at {width} in {theme}");
-                    assert_eq!(side.top(), 0.0, "{panel} must start at the window top");
+                    let toolbar = rect("topbar");
+                    assert_eq!(toolbar.top(), 0.0);
+                    assert_eq!(side.top(), toolbar.bottom());
                     assert_eq!(side.bottom(), player.top());
                     let search = ctx
                         .read_response(egui::Id::unique("global-search"))
                         .unwrap();
-                    assert!(side.top() < search.rect.top());
+                    assert!(search.rect.bottom() <= side.top());
                 }
             }
             app.backend.shutdown();
