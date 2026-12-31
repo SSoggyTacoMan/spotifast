@@ -97,9 +97,9 @@ pub fn show(app: &mut App, ui: &mut egui::Ui, connecting: bool) {
             let content_id = egui::Id::unique("login-card-content");
             let content = ui.ctx().data(|data| data.get_temp::<f32>(content_id));
             let card = card_rect(rect, card_width, card_height.min(room), content, room);
-            // The card rises into place the first time the screen shows.
+            // The card fades in the first time the screen shows. It keeps
+            // its place, so nothing on it moves under the pointer.
             let arrived = arrival(ui.ctx());
-            let card = card.translate(Vec2::new(0.0, (1.0 - arrived) * 18.0));
             let mut card_ui = ui.new_child(
                 egui::UiBuilder::new()
                     .max_rect(card)
@@ -220,8 +220,8 @@ fn glow(painter: &egui::Painter, center: egui::Pos2, radius: f32, color: egui::C
     painter.add(egui::Shape::mesh(mesh));
 }
 
-/// How far the card has risen into place, `0.0` to `1.0` over the first
-/// 350 ms the screen shows; at once with less motion.
+/// How far the card has faded in, `0.0` to `1.0` over the first 350 ms the
+/// screen shows; at once with less motion.
 fn arrival(ctx: &egui::Context) -> f32 {
     let id = egui::Id::unique("login-arrival");
     let now = ctx.input(|i| i.time);
@@ -808,8 +808,7 @@ mod tests {
     use super::*;
     use crate::{app::AppOptions, backend::Waker, paths::AppDirs, settings::Settings};
 
-    /// The card rises in over a moment the first time, and is then in place
-    /// for good.
+    /// The card fades in over a moment the first time, and then stays.
     #[test]
     fn the_card_arrives_once() {
         let ctx = egui::Context::default();
@@ -822,8 +821,8 @@ mod tests {
             let mut output = ctx.run_ui(input, |ui| shown.push(arrival(ui.ctx())));
             output.textures_delta.clear();
         }
-        assert_eq!(shown[0], 0.0, "it starts below, unseen");
-        assert!(shown[1] > 0.0 && shown[1] < 1.0, "it rises");
+        assert_eq!(shown[0], 0.0, "it starts unseen");
+        assert!(shown[1] > 0.0 && shown[1] < 1.0, "it fades in");
         assert_eq!(shown[2..], [1.0, 1.0], "then it stays");
     }
 
