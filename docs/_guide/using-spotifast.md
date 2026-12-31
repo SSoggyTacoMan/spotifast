@@ -993,7 +993,9 @@ back. As in Spicy Lyrics, the card's buttons and the panel header's buttons stay
 hidden until the pointer is over the panel, dim while it is, and show fully over
 the buttons themselves or while one has keyboard focus or its menu is open. With
 **Spotify Canvas** on (the default), a track that has one plays its loop across
-the panel's top instead, fading into the backdrop under the song. **Next up**
+the panel's top instead, fading into the backdrop under the song. Click the
+loop to let it fill the panel while the card fades away, and click again to
+bring the card back; a double-click still plays or pauses. **Next up**
 follows the card with the time left in the queue, then **About the artist**;
 the panel scrolls. The collapse button folds it to a strip at the window's
 edge with an arrow, and **More** (the three dots) holds the song's menu and the
@@ -1165,7 +1167,8 @@ Full screen gives half the window to the song and half to the words. The cover
 sits at the screen's edge with the progress bar under it, always in view, and
 the song under that; a Canvas fills that half edge to edge, with a dark foot
 under the player, where the progress bar also stays while the transport and
-volume come and go. Turn off **Timeline outside the cover** in the lyrics
+volume come and go. Click the loop to spread it across the whole screen while
+the words fade away, and click again to bring them back. Turn off **Timeline outside the cover** in the lyrics
 settings to keep the progress bar with the controls instead, as compact mode
 always does. The pill at the top holds compact mode, the NowBar, swap sides, the
 system's own full screen, settings and close. At the bottom of the words'
