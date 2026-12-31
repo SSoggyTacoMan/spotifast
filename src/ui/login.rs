@@ -200,8 +200,8 @@ fn glow(painter: &egui::Painter, center: egui::Pos2, radius: f32, color: egui::C
     // Rings from the middle out, each fainter, for a gentle fall instead of a cone.
     const RINGS: [(f32, f32); 4] = [(0.0, 1.0), (0.35, 0.62), (0.7, 0.22), (1.0, 0.0)];
     let mut mesh = egui::Mesh::default();
-    for (ring, (at, strength)) in RINGS.iter().enumerate() {
-        let shade = color.gamma_multiply(*strength);
+    for (ring, &(at, strength)) in RINGS.iter().enumerate() {
+        let shade = color.gamma_multiply(strength);
         for segment in 0..SEGMENTS {
             let angle = segment as f32 / SEGMENTS as f32 * std::f32::consts::TAU;
             let point = center + Vec2::angled(angle) * radius * at;
