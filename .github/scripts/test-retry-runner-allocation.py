@@ -2,6 +2,8 @@ import copy
 import importlib.util
 from pathlib import Path
 import unittest
+from unittest.mock import patch
+import urllib.error
 
 
 spec = importlib.util.spec_from_file_location(
@@ -19,8 +21,11 @@ class FakeAPI:
         self.pull = {"state": "open", "head": {"sha": "current"}}
         self.jobs = [{"id": 10, "conclusion": "cancelled", "runner_id": 0, "steps": []}]
         self.annotations = [{"message": module.ALLOCATION_ERROR}]
+        self.annotations_by_id = {}
+        self.history = {}
+        self.paths = []
 
-    def request(self, path, method="GET"):
+    def request(self, path, method="GET", *, missing_ok=False):
         if method == "POST":
             self.posts.append(path)
             return None
@@ -30,11 +35,15 @@ class FakeAPI:
             return {"object": {"sha": self.sha}}
 
     def pages(self, path, key=None):
+        self.paths.append(path)
+        if "/attempts/" in path:
+            return iter(self.history.get(int(path.split("/attempts/")[1].split("/")[0]), []))
         if key == "jobs":
             return iter(self.jobs)
         if "/pulls" in path:
             return iter([self.pull])
-        return iter(self.annotations)
+        job_id = int(path.split("/check-runs/")[1].split("/")[0])
+        return iter(self.annotations_by_id.get(job_id, self.annotations))
 
 
 class RetryTests(unittest.TestCase):
@@ -116,8 +125,8 @@ class RetryTests(unittest.TestCase):
         self.event["workflow_run"]["head_branch"] = "gh-readonly-queue/main/pr-1"
         self.assertEqual(self.retry(), [10])
         # A queue branch that already disappeared is stale, not an error.
-        self.api.request = lambda path, method="GET": (
-            None if "/git/ref/" in path else FakeAPI.request(self.api, path, method))
+        self.api.request = lambda path, method="GET", **kwargs: (
+            None if "/git/ref/" in path else FakeAPI.request(self.api, path, method, **kwargs))
         self.api.posts.clear()
         self.assertEqual(self.retry(), [])
         self.assertEqual(self.api.posts, [])
@@ -161,20 +170,111 @@ class RetryTests(unittest.TestCase):
         list(api.pages("/pulls?head=o:b&state=all"))
         self.assertIn("per_page=100&page=1", paths[0])
 
-    def test_http_404_is_absent_resource_other_errors_propagate(self):
-        import io
-        import urllib.error
+    def test_http_404_is_only_absent_for_opted_in_get_lookups(self):
         api = module.GitHub.__new__(module.GitHub)
         api.base = "https://api.example"
         api.token = ""
-        raised = urllib.error.HTTPError("u", 404, "nf", {}, io.BytesIO(b""))
-        api.request
-        original = module.urllib.request.urlopen
-        module.urllib.request.urlopen = lambda *a, **k: (_ for _ in ()).throw(raised)
-        try:
-            self.assertIsNone(api.request("/missing"))
-        finally:
-            module.urllib.request.urlopen = original
+        for method, missing_ok, code in [("GET", True, 404), ("GET", False, 404),
+                                         ("POST", False, 404), ("POST", True, 404),
+                                         ("GET", True, 403), ("GET", True, 500)]:
+            with self.subTest(method=method, missing_ok=missing_ok, code=code):
+                error = urllib.error.HTTPError("https://api.example", code, "error", {}, None)
+                with patch.object(module.urllib.request, "urlopen", side_effect=error):
+                    if method == "GET" and missing_ok and code == 404:
+                        self.assertIsNone(api.request("/missing", method, missing_ok=True))
+                    else:
+                        with self.assertRaises(urllib.error.HTTPError):
+                            api.request("/missing", method, missing_ok=missing_ok)
+                error.close()
+
+    def test_missing_branch_is_skipped_but_other_branch_errors_propagate(self):
+        self.api.base = "https://api.example"
+        self.api.token = ""
+        original = self.api.request
+
+        def request(path, method="GET", **kwargs):
+            if "/git/ref/" in path:
+                return module.GitHub.request(self.api, path, method, **kwargs)
+            return original(path, method, **kwargs)
+
+        self.api.request = request
+        for code in (404, 403, 500):
+            with self.subTest(code=code):
+                error = urllib.error.HTTPError("https://api.example", code, "error", {}, None)
+                with patch.object(module.urllib.request, "urlopen", side_effect=error):
+                    if code == 404:
+                        self.assertEqual(self.retry(), [])
+                    else:
+                        with self.assertRaises(urllib.error.HTTPError):
+                            self.retry()
+                error.close()
+                self.assertEqual(self.api.posts, [])
+
+    def test_rejected_rerun_is_not_reported_as_success(self):
+        self.api.base = "https://api.example"
+        self.api.token = ""
+        original = self.api.request
+
+        def request(path, method="GET", **kwargs):
+            if method == "POST":
+                return module.GitHub.request(self.api, path, method, **kwargs)
+            return original(path, method, **kwargs)
+
+        self.api.request = request
+        error = urllib.error.HTTPError("https://api.example", 404, "not found", {}, None)
+        with patch.object(module.urllib.request, "urlopen", side_effect=error):
+            with self.assertRaises(urllib.error.HTTPError):
+                self.retry()
+        error.close()
+
+    def carried_over_jobs(self, attempt):
+        self.event["workflow_run"]["run_attempt"] = attempt
+        self.api.run["run_attempt"] = attempt
+        original = dict(id=10, name="test (macos-latest)", conclusion="cancelled",
+                        runner_id=0, steps=[], started_at="2026-12-31T14:00:00Z",
+                        completed_at="2026-12-31T14:15:00Z")
+        self.api.history[1] = [original]
+        self.api.annotations_by_id[10] = [{"message": module.ALLOCATION_ERROR}]
+        self.api.annotations = []
+        for previous in range(2, attempt):
+            self.api.history[previous] = [dict(original, id=10 + previous)]
+        carried = dict(original, id=20)
+        self.api.jobs = [dict(original, id=19, conclusion="success", runner_id=42), carried]
+        return original, carried
+
+    def test_carried_over_allocation_failure_uses_original_annotation(self):
+        for attempt in (2, 3):
+            with self.subTest(attempt=attempt):
+                self.carried_over_jobs(attempt)
+                self.assertEqual(self.retry(), [20])
+                self.assertEqual(self.api.posts, ["/repos/owner/repo/actions/jobs/20/rerun"])
+                self.assertIn("/repos/owner/repo/actions/runs/1/attempts/1/jobs", self.api.paths)
+                self.api.posts.clear()
+
+    def test_history_must_match_the_same_execution(self):
+        for key, value in [("name", "test (ubuntu-latest)"),
+                           ("started_at", "2026-12-31T13:00:00Z"),
+                           ("completed_at", "2026-12-31T13:15:00Z"),
+                           ("conclusion", "failure"), ("runner_id", 42),
+                           ("steps", [{"name": "Tests"}])]:
+            with self.subTest(key=key):
+                original, _ = self.carried_over_jobs(2)
+                original[key] = value
+                self.assertEqual(self.retry(), [])
+                self.assertEqual(self.api.posts, [])
+
+    def test_history_without_execution_identity_or_allocation_annotation_is_not_retried(self):
+        for key in ("name", "started_at", "completed_at"):
+            with self.subTest(key=key):
+                original, carried = self.carried_over_jobs(2)
+                original.pop(key)
+                carried.pop(key)
+                self.assertEqual(self.retry(), [])
+                self.assertEqual(self.api.posts, [])
+        self.carried_over_jobs(2)
+        self.api.annotations_by_id[10] = [{"message": "The operation was canceled."}]
+        self.assertEqual(self.retry(), [])
+        self.assertEqual(self.api.posts, [])
 
 
 if __name__ == "__main__":

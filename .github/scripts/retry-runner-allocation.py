@@ -15,7 +15,7 @@ class GitHub:
         self.base = os.environ["GITHUB_API_URL"]
         self.token = os.environ["GH_TOKEN"]
 
-    def request(self, path, method="GET"):
+    def request(self, path, method="GET", *, missing_ok=False):
         request = urllib.request.Request(
             self.base + path,
             headers={"Authorization": f"Bearer {self.token}",
@@ -28,7 +28,8 @@ class GitHub:
                 body = response.read()
                 return json.loads(body) if body else None
         except urllib.error.HTTPError as error:
-            if error.code == 404:
+            if method == "GET" and missing_ok and error.code == 404:
+                error.close()
                 return None
             raise
 
@@ -66,16 +67,45 @@ def head_is_current(api, prefix, run):
     # Branch runs and merge-queue runs validate against the head ref. A
     # disappeared gh-readonly-queue/... ref means the run was superseded.
     branch = urllib.parse.quote(run["head_branch"], safe="")
-    ref = api.request(f"{prefix}/git/ref/heads/{branch}")
+    ref = api.request(f"{prefix}/git/ref/heads/{branch}", missing_ok=True)
     return ref is not None and ref["object"]["sha"] == run["head_sha"]
 
 
-def candidate(api, prefix, job):
-    if (job["conclusion"] not in RETRIABLE_CONCLUSIONS
-            or job.get("runner_id") or job.get("steps")):
+def unstarted_failure(job):
+    return (job["conclusion"] in RETRIABLE_CONCLUSIONS
+            and not job.get("runner_id") and not job.get("steps"))
+
+
+def allocation_annotation(api, prefix, job):
+    job_id = numeric_id(job["id"])
+    if job_id is None:
         return False
-    annotations = api.pages(f"{prefix}/check-runs/{numeric_id(job['id'])}/annotations")
+    annotations = api.pages(f"{prefix}/check-runs/{job_id}/annotations")
     return any(item["message"].strip() == ALLOCATION_ERROR for item in annotations)
+
+
+def same_execution(job, previous):
+    identity = ("name", "started_at", "completed_at")
+    return (all(job.get(field) for field in identity)
+            and all(job.get(field) == previous.get(field)
+                    for field in (*identity, "conclusion", "runner_id")))
+
+
+def original_allocation_annotation(api, prefix, job, run):
+    run_id = numeric_id(run["id"])
+    for attempt in range(run["run_attempt"] - 1, 0, -1):
+        jobs = api.pages(f"{prefix}/actions/runs/{run_id}/attempts/{attempt}/jobs", "jobs")
+        for previous in jobs:
+            if (same_execution(job, previous) and unstarted_failure(previous)
+                    and allocation_annotation(api, prefix, previous)):
+                return True
+    return False
+
+
+def candidate(api, prefix, job, run):
+    return (unstarted_failure(job)
+            and (allocation_annotation(api, prefix, job)
+                 or original_allocation_annotation(api, prefix, job, run)))
 
 
 def retry(api, repo, event):
@@ -95,7 +125,7 @@ def retry(api, repo, event):
     jobs = api.pages(f"{prefix}/actions/runs/{run_id}/jobs", "jobs")
     for job in jobs:
         job_id = numeric_id(job["id"])
-        if job_id is not None and candidate(api, prefix, job):
+        if job_id is not None and candidate(api, prefix, job, run):
             api.request(f"{prefix}/actions/jobs/{job_id}/rerun", method="POST")
             return [job_id]
     return []
