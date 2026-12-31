@@ -39,7 +39,7 @@ def retry(api, repo, event):
     run = event["workflow_run"]
     if (run["name"] != "CI" or run["status"] != "completed"
             or run["conclusion"] not in ("failure", "cancelled")
-            or run["run_attempt"] >= 3
+            or run["run_attempt"] >= 4
             or run["head_repository"]["full_name"] != repo):
         return []
     prefix = f"/repos/{repo}"

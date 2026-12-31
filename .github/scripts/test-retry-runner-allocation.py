@@ -57,12 +57,15 @@ class RetryTests(unittest.TestCase):
         self.assertEqual(self.retry(), [10])
         self.assertEqual(len(self.api.posts), 1)
 
-    def test_two_retry_limit(self):
-        self.event["workflow_run"]["run_attempt"] = 2
-        self.api.run["run_attempt"] = 2
-        self.assertEqual(self.retry(), [10])
-        self.api.posts.clear()
-        self.event["workflow_run"]["run_attempt"] = 3
+    def test_three_retry_limit(self):
+        for attempt in (1, 2, 3):
+            with self.subTest(attempt=attempt):
+                self.event["workflow_run"]["run_attempt"] = attempt
+                self.api.run["run_attempt"] = attempt
+                self.assertEqual(self.retry(), [10])
+                self.api.posts.clear()
+        self.event["workflow_run"]["run_attempt"] = 4
+        self.api.run["run_attempt"] = 4
         self.assertEqual(self.retry(), [])
         self.assertEqual(self.api.posts, [])
 
