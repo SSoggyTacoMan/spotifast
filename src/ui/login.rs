@@ -198,20 +198,23 @@ fn backdrop(ui: &egui::Ui, rect: Rect, palette: &theme::Palette) {
 fn glow(painter: &egui::Painter, center: egui::Pos2, radius: f32, color: egui::Color32) {
     const SEGMENTS: u32 = 64;
     // Rings from the middle out, each fainter, for a gentle fall instead of a cone.
-    const RINGS: [(f32, f32); 4] = [(0.0, 1.0), (0.35, 0.62), (0.7, 0.22), (1.0, 0.0)];
+    const RINGS: [(f32, f32); 3] = [(0.35, 0.62), (0.7, 0.22), (1.0, 0.0)];
     let mut mesh = egui::Mesh::default();
+    // The middle is one point, fanned out to the first ring.
+    mesh.colored_vertex(center, color);
     for (ring, &(at, strength)) in RINGS.iter().enumerate() {
         let shade = color.gamma_multiply(strength);
         for segment in 0..SEGMENTS {
             let angle = segment as f32 / SEGMENTS as f32 * std::f32::consts::TAU;
-            let point = center + Vec2::angled(angle) * radius * at;
-            mesh.colored_vertex(point, shade);
+            mesh.colored_vertex(center + Vec2::angled(angle) * radius * at, shade);
         }
-        if ring > 0 {
-            let inner = (ring as u32 - 1) * SEGMENTS;
-            let outer = ring as u32 * SEGMENTS;
-            for segment in 0..SEGMENTS {
-                let next = (segment + 1) % SEGMENTS;
+        let outer = 1 + ring as u32 * SEGMENTS;
+        for segment in 0..SEGMENTS {
+            let next = (segment + 1) % SEGMENTS;
+            if ring == 0 {
+                mesh.add_triangle(0, outer + segment, outer + next);
+            } else {
+                let inner = outer - SEGMENTS;
                 mesh.add_triangle(inner + segment, outer + segment, outer + next);
                 mesh.add_triangle(inner + segment, outer + next, inner + next);
             }
@@ -380,14 +383,16 @@ fn sign_in_column(app: &mut App, ui: &mut egui::Ui, connecting: bool, beside: Op
                 .web_client_id
                 .as_deref()
                 .is_some_and(crate::auth::looks_like_client_id);
-            if ui
-                .add_enabled_ui(ready, |ui| {
-                    // Readable while it waits for a Client ID: a dimmed green
-                    // under dark text was hard to make out on the dark theme.
-                    step_button(ui, app, &gettext(locale, "Sign in with Spotify"))
-                })
-                .inner
-            {
+            // Readable while it waits for a Client ID: a dimmed green under
+            // dark text was hard to make out on the dark theme. Drawn without
+            // a disabled scope, which would halve it again.
+            if big_button_painted(
+                ui,
+                app,
+                &gettext(locale, "Sign in with Spotify"),
+                true,
+                ready,
+            ) {
                 app.actions.push(Action::SignIn);
             }
             ui.add_space(10.0);
@@ -713,17 +718,27 @@ fn proxy_fields(ui: &mut egui::Ui, app: &mut App) {
 }
 
 pub(super) fn big_button(ui: &mut egui::Ui, app: &App, label: &str) -> bool {
-    big_button_painted(ui, app, label, false)
+    let enabled = ui.is_enabled();
+    big_button_painted(ui, app, label, false, enabled)
 }
 
 /// `big_button` whose label stays readable while it is disabled.
 pub(super) fn step_button(ui: &mut egui::Ui, app: &App, label: &str) -> bool {
-    big_button_painted(ui, app, label, true)
+    let enabled = ui.is_enabled();
+    big_button_painted(ui, app, label, true, enabled)
 }
 
-fn big_button_painted(ui: &mut egui::Ui, app: &App, label: &str, readable: bool) -> bool {
+/// The big button; `enabled` decides whether it takes a click, so a caller
+/// can keep it readable without the disabled scope's dimming.
+fn big_button_painted(
+    ui: &mut egui::Ui,
+    app: &App,
+    label: &str,
+    readable: bool,
+    enabled: bool,
+) -> bool {
     let palette = app.palette;
-    let muted = readable && !ui.is_enabled();
+    let muted = readable && !enabled;
     let color = if muted {
         palette.secondary
     } else {
@@ -733,11 +748,16 @@ fn big_button_painted(ui: &mut egui::Ui, app: &App, label: &str, readable: bool)
         .painter()
         .layout_no_wrap(label.to_string(), theme::bold(15.0), color);
     let size = Vec2::new(ui.available_width().min(300.0), 46.0);
-    let (rect, response) = ui.allocate_exact_size(size, egui::Sense::click());
-    response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, ui.is_enabled(), label));
+    let sense = if enabled {
+        egui::Sense::click()
+    } else {
+        egui::Sense::hover()
+    };
+    let (rect, response) = ui.allocate_exact_size(size, sense);
+    response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, enabled, label));
     let fill = if muted {
         palette.surface_active
-    } else if !ui.is_enabled() {
+    } else if !enabled {
         palette.accent.gamma_multiply(0.45)
     } else {
         let lit = crate::motion::fade(ui, response.id, response.hovered());
@@ -747,7 +767,7 @@ fn big_button_painted(ui: &mut egui::Ui, app: &App, label: &str, readable: bool)
     ui.painter()
         .galley(rect.center() - galley.size() / 2.0, galley, color);
     theme::focus_ring(ui, &response);
-    response.clicked()
+    enabled && response.clicked()
 }
 
 /// Keep the explanation visible while macOS may be waiting for approval.
@@ -826,7 +846,8 @@ mod tests {
         assert_eq!(shown[2..], [1.0, 1.0], "then it stays");
     }
 
-    /// The glow is a closed disc of rings, every triangle within its points.
+    /// The glow is a closed disc fading from its middle to nothing at its
+    /// radius.
     #[test]
     fn a_glow_is_a_whole_disc() {
         let ctx = egui::Context::default();
@@ -842,13 +863,20 @@ mod tests {
             })
             .expect("a glow mesh");
         output.textures_delta.clear();
-        assert_eq!(mesh.vertices.len(), 4 * 64);
-        assert_eq!(mesh.indices.len(), 3 * 64 * 6);
+        assert_eq!(mesh.vertices.len(), 1 + 3 * 64);
+        assert_eq!(mesh.indices.len(), 3 * (64 + 2 * 64 * 2));
         assert!(
             mesh.indices
                 .iter()
                 .all(|&i| (i as usize) < mesh.vertices.len())
         );
+        // Its middle is the full colour, its rim nothing, at the radius.
+        assert_eq!(mesh.vertices[0].pos, pos2(50.0, 50.0));
+        assert_eq!(mesh.vertices[0].color, egui::Color32::RED);
+        for rim in &mesh.vertices[1 + 2 * 64..] {
+            assert_eq!(rim.color, egui::Color32::TRANSPARENT);
+            assert!((rim.pos.distance(pos2(50.0, 50.0)) - 40.0).abs() < 0.01);
+        }
     }
 
     #[test]
