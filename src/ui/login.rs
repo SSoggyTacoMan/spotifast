@@ -65,8 +65,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui, connecting: bool) {
                 rect
             };
             fastframe_titlebar::drag(ui, drag_rect);
-            let top = super::blend(palette.window, palette.accent, 0.10);
-            super::widgets::paint_vertical_gradient(ui, rect, top, palette.window);
+            backdrop(ui, rect, &palette);
             let waiting = connecting || matches!(app.auth, AuthStatus::WaitingForBrowser { .. });
             let steps = !waiting && show_steps(app, &ctx);
             // Two columns share what the window has beside the card's
@@ -98,11 +97,15 @@ pub fn show(app: &mut App, ui: &mut egui::Ui, connecting: bool) {
             let content_id = egui::Id::unique("login-card-content");
             let content = ui.ctx().data(|data| data.get_temp::<f32>(content_id));
             let card = card_rect(rect, card_width, card_height.min(room), content, room);
+            // The card rises into place the first time the screen shows.
+            let arrived = arrival(ui.ctx());
+            let card = card.translate(Vec2::new(0.0, (1.0 - arrived) * 18.0));
             let mut card_ui = ui.new_child(
                 egui::UiBuilder::new()
                     .max_rect(card)
                     .layout(Layout::top_down(Align::Center)),
             );
+            card_ui.multiply_opacity(arrived);
             Frame::new()
                 .fill(palette.panel)
                 .stroke(Stroke::new(1.0, palette.outline))
@@ -162,6 +165,78 @@ pub fn show(app: &mut App, ui: &mut egui::Ui, connecting: bool) {
         });
 }
 
+/// The screen's ground: the window's colour lit by two wide, soft glows of
+/// the accent, one above and one low on the far side. Still, so the screen
+/// asks for no frames while it waits.
+fn backdrop(ui: &egui::Ui, rect: Rect, palette: &theme::Palette) {
+    let top = super::blend(palette.window, palette.accent, 0.08);
+    super::widgets::paint_vertical_gradient(ui, rect, top, palette.window);
+    let painter = ui.painter().with_clip_rect(rect);
+    let reach = rect.width().max(rect.height());
+    glow(
+        &painter,
+        pos2(
+            rect.left() + rect.width() * 0.28,
+            rect.top() + rect.height() * 0.12,
+        ),
+        reach * 0.55,
+        palette.accent.gamma_multiply(0.20),
+    );
+    glow(
+        &painter,
+        pos2(
+            rect.left() + rect.width() * 0.82,
+            rect.top() + rect.height() * 0.92,
+        ),
+        reach * 0.45,
+        super::blend(palette.accent, palette.text, 0.35).gamma_multiply(0.10),
+    );
+}
+
+/// A round glow of `color` at `center`, fading softly to nothing at
+/// `radius`.
+fn glow(painter: &egui::Painter, center: egui::Pos2, radius: f32, color: egui::Color32) {
+    const SEGMENTS: u32 = 64;
+    // Rings from the middle out, each fainter, for a gentle fall instead of a cone.
+    const RINGS: [(f32, f32); 4] = [(0.0, 1.0), (0.35, 0.62), (0.7, 0.22), (1.0, 0.0)];
+    let mut mesh = egui::Mesh::default();
+    for (ring, (at, strength)) in RINGS.iter().enumerate() {
+        let shade = color.gamma_multiply(*strength);
+        for segment in 0..SEGMENTS {
+            let angle = segment as f32 / SEGMENTS as f32 * std::f32::consts::TAU;
+            let point = center + Vec2::angled(angle) * radius * at;
+            mesh.colored_vertex(point, shade);
+        }
+        if ring > 0 {
+            let inner = (ring as u32 - 1) * SEGMENTS;
+            let outer = ring as u32 * SEGMENTS;
+            for segment in 0..SEGMENTS {
+                let next = (segment + 1) % SEGMENTS;
+                mesh.add_triangle(inner + segment, outer + segment, outer + next);
+                mesh.add_triangle(inner + segment, outer + next, inner + next);
+            }
+        }
+    }
+    painter.add(egui::Shape::mesh(mesh));
+}
+
+/// How far the card has risen into place, `0.0` to `1.0` over the first
+/// 350 ms the screen shows; at once with less motion.
+fn arrival(ctx: &egui::Context) -> f32 {
+    let id = egui::Id::unique("login-arrival");
+    let now = ctx.input(|i| i.time);
+    let since = ctx.data_mut(|d| *d.get_temp_mut_or_insert_with(id, || now));
+    let seconds = crate::motion::seconds(ctx, 0.35);
+    if seconds <= 0.0 {
+        return 1.0;
+    }
+    let t = ((now - since) as f32 / seconds).clamp(0.0, 1.0);
+    if t < 1.0 {
+        ctx.request_repaint();
+    }
+    1.0 - (1.0 - t).powi(3)
+}
+
 /// What Spotify's refusal means, and what to do about it.
 fn problem_text(locale: crate::i18n::Locale, problem: SignInProblem) -> String {
     match problem {
@@ -205,6 +280,13 @@ fn sign_in_column(app: &mut App, ui: &mut egui::Ui, connecting: bool, beside: Op
     // the heading is smaller.
     let logo_size = if steps { 56.0 } else { 72.0 };
     let (logo, _) = ui.allocate_exact_size(Vec2::splat(logo_size), egui::Sense::hover());
+    // A soft halo of the accent behind the logo.
+    glow(
+        ui.painter(),
+        logo.center(),
+        logo_size * 1.1,
+        palette.accent.gamma_multiply(0.28),
+    );
     theme::logo(ui, logo.center(), logo_size);
     ui.add_space(6.0);
     theme::text(
@@ -730,6 +812,50 @@ fn keychain_help(
 mod tests {
     use super::*;
     use crate::{app::AppOptions, backend::Waker, paths::AppDirs, settings::Settings};
+
+    /// The card rises in over a moment the first time, and is then in place
+    /// for good.
+    #[test]
+    fn the_card_arrives_once() {
+        let ctx = egui::Context::default();
+        let mut shown = Vec::new();
+        for time in [0.0, 0.1, 1.0, 5.0] {
+            let input = egui::RawInput {
+                time: Some(time),
+                ..Default::default()
+            };
+            let mut output = ctx.run_ui(input, |ui| shown.push(arrival(ui.ctx())));
+            output.textures_delta.clear();
+        }
+        assert_eq!(shown[0], 0.0, "it starts below, unseen");
+        assert!(shown[1] > 0.0 && shown[1] < 1.0, "it rises");
+        assert_eq!(shown[2..], [1.0, 1.0], "then it stays");
+    }
+
+    /// The glow is a closed disc of rings, every triangle within its points.
+    #[test]
+    fn a_glow_is_a_whole_disc() {
+        let ctx = egui::Context::default();
+        let mut output = ctx.run_ui(Default::default(), |ui| {
+            glow(ui.painter(), pos2(50.0, 50.0), 40.0, egui::Color32::RED);
+        });
+        let mesh = output
+            .shapes
+            .iter()
+            .find_map(|clipped| match &clipped.shape {
+                egui::Shape::Mesh(mesh) => Some(mesh.clone()),
+                _ => None,
+            })
+            .expect("a glow mesh");
+        output.textures_delta.clear();
+        assert_eq!(mesh.vertices.len(), 4 * 64);
+        assert_eq!(mesh.indices.len(), 3 * 64 * 6);
+        assert!(
+            mesh.indices
+                .iter()
+                .all(|&i| (i as usize) < mesh.vertices.len())
+        );
+    }
 
     #[test]
     fn keychain_help_only_shows_retry_after_a_failed_restore() {
