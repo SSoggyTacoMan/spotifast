@@ -970,7 +970,7 @@ fn next_up_peek(app: &mut App, ui: &mut egui::Ui, body: Rect, inset: f32) {
     let art = 48.0;
     let gap = 12.0;
     let left = body.left() + inset;
-    let max_w = (body.right() - inset - left).min(360.0).max(140.0);
+    let max_w = (body.right() - inset - left).clamp(140.0, 360.0);
     // The reveal: the card rises a little into place as it fades in.
     let rise = (1.0 - shown) * 8.0;
     let card = Rect::from_min_size(
@@ -1390,7 +1390,7 @@ fn now_playing_cover(
         palette,
         app.backend.art(),
         "now-playing-panel",
-        art_url.as_deref(),
+        art_url,
         draw,
         8.0,
     );

@@ -2643,7 +2643,7 @@ mod tests {
             .expect("upcoming release is an accessible button")
             .0;
         let saved_before = app.saved.clone();
-        let playing_before = app.playing_context_uri();
+        let playing_before = app.playing_context_uri().map(|uri| uri.into_owned());
         let _ = accessible_frame_height(
             &ctx,
             &mut app,
@@ -2660,8 +2660,8 @@ mod tests {
             "opening the countdown does not pre-save"
         );
         assert_eq!(
-            app.playing_context_uri(),
-            playing_before,
+            app.playing_context_uri().as_deref(),
+            playing_before.as_deref(),
             "opening the countdown does not play"
         );
         app.backend.shutdown();
@@ -4141,14 +4141,17 @@ mod tests {
 
         let tree = accessible_frame(&ctx, &mut app, vec![]);
         let card = accessible_node(&tree, "Sunday morning", Role::Button);
-        let previous_context = app.playing_context_uri();
+        let previous_context = app.playing_context_uri().map(|uri| uri.into_owned());
         accessible_frame(
             &ctx,
             &mut app,
             vec![accessible_action(card, AccessibleAction::Click, None)],
         );
         assert_eq!(app.page(), &Page::Playlist("pl2".into()));
-        assert_eq!(app.playing_context_uri(), previous_context);
+        assert_eq!(
+            app.playing_context_uri().as_deref(),
+            previous_context.as_deref()
+        );
 
         let tree = accessible_frame(&ctx, &mut app, vec![]);
         let play = accessible_node(&tree, "Play Sunday morning", Role::Button);
