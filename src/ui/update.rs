@@ -1,12 +1,10 @@
-use std::borrow::Cow;
-
 use egui::{Align, CornerRadius, Frame, Layout, Margin, RichText, Stroke};
 
 use crate::app::App;
-use crate::i18n::{Locale, gettext};
+use crate::i18n::gettext;
 use crate::model::Action;
 use crate::theme::{self, Icon};
-use crate::updates::{DownloadState, Manager, Origin, Route};
+use crate::updates::DownloadState;
 
 pub fn show(app: &mut App, ctx: &egui::Context) {
     // Asked while closed too, so the next opening starts from there. It
@@ -177,11 +175,13 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
                             theme::spinner(ui, 16.0, palette.accent);
                         }
                         Some(Err(notice)) => {
-                            let how = notice
-                                .route
-                                .as_ref()
-                                .and_then(|route| how(route, locale))
-                                .unwrap_or_else(|| notice.reason.clone().into());
+                            let how = if notice.route.is_some() {
+                                gettext(locale,
+                                    // Translators: a command to copy follows.
+                                    "Installed from a Flatpak bundle. Download the new one, then install it with this command:")
+                            } else {
+                                std::borrow::Cow::Borrowed(notice.reason.as_str())
+                            };
                             ui.add(
                                 egui::Label::new(
                                     RichText::new(how.as_ref())
@@ -190,31 +190,19 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
                                 )
                                 .wrap(),
                             );
-                            let command = notice.route.as_ref().and_then(Route::command);
-                            if let Some(command) = command {
+                            release_link = gettext(locale, "Download from GitHub");
+                            if let Some(route) = &notice.route {
+                                release_url.clone_from(&route.download);
                                 ui.add_space(8.0);
                                 crate::ui::widgets::copyable_text(
                                     ui,
                                     &palette,
                                     locale,
                                     egui::Id::unique("spotifast-update-command"),
-                                    command,
+                                    &route.command,
                                     12.5,
                                     crate::ui::widgets::CopyFit::OneLine,
                                 );
-                            }
-                            // A package manager's copy reads the notes; one
-                            // that needs a file, or says only why it can't
-                            // update, downloads it from GitHub.
-                            match notice.route.as_ref().and_then(Route::download) {
-                                Some(file) => {
-                                    release_link = gettext(locale, "Download from GitHub");
-                                    release_url = file.to_owned();
-                                }
-                                None if notice.route.is_none() => {
-                                    release_link = gettext(locale, "Download from GitHub");
-                                }
-                                None => {}
                             }
                         }
                         Some(Ok(_)) => {
@@ -251,67 +239,4 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
     if close {
         app.show_update = false;
     }
-}
-
-/// How a copy that can't update itself was installed, and what to do with
-/// the command below it. `None` for a package manager this window has no
-/// words for: it shows fastframe-update's reason instead.
-fn how(route: &Route, locale: Locale) -> Option<Cow<'static, str>> {
-    let managed = |name: &str, command: bool| {
-        if command {
-            gettext(
-                locale,
-                // Translators: {manager} is a package manager such as Homebrew, dnf or Nix. A command to copy follows.
-                "Installed with {manager}. Update it with this command:",
-            )
-        } else {
-            gettext(
-                locale,
-                // Translators: {manager} is a package manager such as Nix.
-                "Installed with {manager}. Update it the way you installed it.",
-            )
-        }
-        .replace("{manager}", name)
-        .into()
-    };
-    Some(match route {
-        Route::Managed { manager, command } => {
-            let name = match manager {
-                Manager::Aur if command.is_some() => {
-                    return Some(gettext(
-                        locale,
-                        // Translators: the AUR is the Arch User Repository. A command to copy follows.
-                        "Installed from the AUR. Update it with this command:",
-                    ));
-                }
-                Manager::Aur | Manager::Pacman => "pacman",
-                Manager::Apt => "apt",
-                Manager::Dnf => "dnf",
-                Manager::Zypper => "zypper",
-                Manager::Homebrew | Manager::HomebrewCask => "Homebrew",
-                Manager::Snap => "Snap",
-                Manager::Nix => "Nix",
-                Manager::Cargo => "Cargo",
-                _ => return None,
-            };
-            managed(name, command.is_some())
-        }
-        Route::Repository { from: Origin::Copr } => gettext(
-            locale,
-            // Translators: COPR is Fedora's community package service. A command to copy follows.
-            "Installed from the Fedora COPR, which no longer gets new versions. Move to Spotifast's package repository with this command:",
-        ),
-        Route::Repository {
-            from: Origin::Download,
-        } => gettext(
-            locale,
-            // Translators: a command to copy follows.
-            "Installed from a downloaded package. Add Spotifast's package repository, which updates it with the rest of your system, with this command:",
-        ),
-        Route::FlatpakBundle { .. } => gettext(
-            locale,
-            // Translators: a command to copy follows.
-            "Installed from a Flatpak bundle. Download the new one, then install it with this command:",
-        ),
-    })
 }

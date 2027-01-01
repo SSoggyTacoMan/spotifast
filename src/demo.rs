@@ -1931,7 +1931,7 @@ pub fn apply_flags(app: &mut App, page: Option<&str>, show: Option<&str>) {
             "update" => {
                 app.update = Some(crate::updates::Release {
                     version: "0.7.1".into(),
-                    url: "https://spotifast.rocks/download/".into(),
+                    url: "https://spotifast.ssoggy.com/download/".into(),
                     published_at: None,
                 });
             }
@@ -1968,41 +1968,19 @@ pub fn apply_flags(app: &mut App, page: Option<&str>, show: Option<&str>) {
             // each way Spotifast is installed.
             "update-aur" | "update-homebrew" | "update-apt" | "update-copr" | "update-nixos"
             | "update-deb" | "update-flatpak" | "update-appimage" => {
-                use crate::updates::{Manager, Notice, Origin, Route};
+                use crate::updates::{Notice, Route};
                 let version = "0.18.0";
                 let file = |name: &str| {
                     format!(
                         "https://github.com/SSoggyTacoMan/spotifast/releases/download/v{version}/{name}"
                     )
                 };
-                let managed = |manager, command: Option<&str>| Route::Managed {
-                    manager,
-                    command: command.map(str::to_owned),
-                };
-                let route = match surface {
-                    "update-aur" => Some(managed(Manager::Aur, Some("yay -Syu spotifast-bin"))),
-                    "update-homebrew" => Some(managed(
-                        Manager::HomebrewCask,
-                        Some("brew upgrade --cask spotifast"),
-                    )),
-                    "update-apt" => Some(managed(
-                        Manager::Apt,
-                        Some("sudo apt update && sudo apt install --only-upgrade spotifast"),
-                    )),
-                    "update-copr" => Some(Route::Repository { from: Origin::Copr }),
-                    "update-nixos" => Some(managed(Manager::Nix, None)),
-                    "update-deb" => Some(Route::Repository {
-                        from: Origin::Download,
-                    }),
-                    "update-flatpak" => Some(Route::FlatpakBundle {
-                        download: file("spotifast-v0.18.0-x86_64.flatpak"),
-                        command:
-                            "flatpak install --user ~/Downloads/spotifast-v0.18.0-x86_64.flatpak"
-                                .into(),
-                    }),
-                    _ => None,
-                };
-                let reason = if route.is_none() {
+                let route = (surface == "update-flatpak").then(|| Route {
+                    download: file("spotifast-v0.18.0-x86_64.flatpak"),
+                    command: "flatpak install --user ~/Downloads/spotifast-v0.18.0-x86_64.flatpak"
+                        .into(),
+                });
+                let reason = if surface == "update-appimage" {
                     crate::updates::Unsupported::NotWritable
                 } else {
                     crate::updates::Unsupported::NotPortable

@@ -42756,7 +42756,7 @@ mod tests {
                 manual,
                 result: Ok(Some(crate::updates::Release {
                     version: "1.2.3".into(),
-                    url: "https://github.com/crmne/spotifast/releases/tag/v1.2.3".into(),
+                    url: "https://github.com/SSoggyTacoMan/spotifast/releases/tag/v1.2.3".into(),
                     published_at: None,
                 })),
             }]);
@@ -42773,11 +42773,11 @@ mod tests {
     /// the same: the window says how to get it, not that the download broke.
     #[test]
     fn a_download_the_release_does_not_sign_becomes_the_notice() {
-        use crate::updates::{DownloadState, Manager, Notice, Route};
+        use crate::updates::{DownloadState, Notice};
         let mut app = headless_app();
         app.update = Some(crate::updates::Release {
             version: "1.2.3".into(),
-            url: "https://github.com/crmne/spotifast/releases/tag/v1.2.3".into(),
+            url: "https://github.com/SSoggyTacoMan/spotifast/releases/tag/v1.2.3".into(),
             published_at: None,
         });
         app.update_download = DownloadState::Downloading {
@@ -42786,10 +42786,7 @@ mod tests {
         };
         let notice = Notice {
             reason: "The release has no signed download".into(),
-            route: Some(Route::Managed {
-                manager: Manager::Aur,
-                command: Some("yay -Syu spotifast-bin".into()),
-            }),
+            route: None,
         };
         app.handle_backend_events(vec![
             Event::UpdateSupport(Err(notice.clone())),
@@ -42812,7 +42809,7 @@ mod tests {
         let mut app = headless_app();
         app.update = Some(crate::updates::Release {
             version: "1.2.3".into(),
-            url: "https://github.com/crmne/spotifast/releases/tag/v1.2.3".into(),
+            url: "https://github.com/SSoggyTacoMan/spotifast/releases/tag/v1.2.3".into(),
             published_at: None,
         });
         app.update_checking = true;
@@ -43051,7 +43048,7 @@ mod tests {
             manual: false,
             result: Ok(Some(crate::updates::Release {
                 version: "1.2.3".into(),
-                url: "https://github.com/crmne/spotifast/releases/tag/v1.2.3".into(),
+                url: "https://github.com/SSoggyTacoMan/spotifast/releases/tag/v1.2.3".into(),
                 published_at: None,
             })),
         }]);
