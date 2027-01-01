@@ -1617,11 +1617,56 @@ fn next_up_key() -> egui::Id {
     egui::Id::unique("next-up-peek")
 }
 
+/// The shade under the Up Next card, darkest at the foot. `soft` is which of
+/// its left and right sides meet the open backdrop rather than an edge, and
+/// so fade out instead of drawing a seam down it. A grid rather than one
+/// quad, which would crease along its diagonal where both fades meet.
+fn next_up_scrim(rect: Rect, shown: f32, soft: [bool; 2]) -> egui::Mesh {
+    const COLUMNS: u32 = 32;
+    const ROWS: u32 = 12;
+    let smooth = |t: f32| t * t * (3.0 - 2.0 * t);
+    let side = |soft: bool, t: f32| {
+        if soft {
+            smooth((t / 0.4).min(1.0))
+        } else {
+            1.0
+        }
+    };
+    let mut mesh = egui::Mesh::default();
+    for row in 0..=ROWS {
+        let down = row as f32 / ROWS as f32;
+        for column in 0..=COLUMNS {
+            let across = column as f32 / COLUMNS as f32;
+            let weight = side(soft[0], across) * side(soft[1], 1.0 - across);
+            mesh.colored_vertex(
+                rect.lerp_inside(vec2(across, down)),
+                Color32::from_black_alpha((150.0 * shown * down * weight).round() as u8),
+            );
+        }
+    }
+    for row in 0..ROWS {
+        for column in 0..COLUMNS {
+            let at = row * (COLUMNS + 1) + column;
+            let below = at + COLUMNS + 1;
+            mesh.add_triangle(at, at + 1, below);
+            mesh.add_triangle(at + 1, below + 1, below);
+        }
+    }
+    mesh
+}
+
 /// Spicy Lyrics' Up Next card: the song queued next, as plain type beside
 /// its cover at the foot of the lyrics once [`NEXT_UP_WINDOW_MS`] of the
 /// song is left. Display only; it fades in and out over 0.28 s. `inset` is
-/// the side inset the lyrics' lines keep, where the card starts.
-fn next_up_peek(app: &mut App, ui: &mut egui::Ui, body: Rect, inset: f32) {
+/// the side inset the lyrics' lines keep, where the card starts. The shade
+/// under it spans `shade`, with [`next_up_scrim`]'s soft sides.
+fn next_up_peek(
+    app: &mut App,
+    ui: &mut egui::Ui,
+    body: Rect,
+    inset: f32,
+    (shade, soft): (Rect, [bool; 2]),
+) {
     let locale = app.locale;
     let mut owned = None;
     let Some(now) = app.frame_now_or_owned(&mut owned) else {
@@ -1674,20 +1719,12 @@ fn next_up_peek(app: &mut App, ui: &mut egui::Ui, body: Rect, inset: f32) {
     ui.interact(card, key.with("card"), Sense::click());
     // A scrim fades the last lines into the card while it shows.
     let scrim = Rect::from_min_max(
-        pos2(body.left(), (card.top() - 72.0).max(body.top())),
-        pos2(body.right(), body.bottom()),
+        pos2(shade.left(), (card.top() - 72.0).max(body.top())),
+        pos2(shade.right(), body.bottom()),
     );
-    let mut mesh = egui::Mesh::default();
-    let top = Color32::from_black_alpha(0);
-    let bottom = Color32::from_black_alpha((150.0 * shown) as u8);
-    mesh.colored_vertex(scrim.left_top(), top);
-    mesh.colored_vertex(scrim.right_top(), top);
-    mesh.colored_vertex(scrim.left_bottom(), bottom);
-    mesh.colored_vertex(scrim.right_bottom(), bottom);
-    mesh.add_triangle(0, 1, 2);
-    mesh.add_triangle(1, 3, 2);
+    let mesh = next_up_scrim(scrim, shown, soft);
     ui.painter()
-        .with_clip_rect(body)
+        .with_clip_rect(shade)
         .add(egui::Shape::mesh(mesh));
     let mut row = ui.new_child(
         UiBuilder::new()
@@ -2266,7 +2303,7 @@ pub fn lyrics_page(app: &mut App, ui: &mut egui::Ui) {
             } else {
                 lyrics_view(app, ui, body, "split", look);
                 if peek > 0.0 {
-                    next_up_peek(app, ui, body, w * 0.18);
+                    next_up_peek(app, ui, body, w * 0.18, (body, [false; 2]));
                 }
             }
             if let Some(show) = card_switch(app, ui, body, queue) {
@@ -2507,7 +2544,14 @@ fn fullscreen_page(app: &mut App, ui: &mut egui::Ui, rect: Rect) {
         };
         lyrics_view(app, ui, words_half, "fullscreen", look);
         if peek > 0.0 {
-            next_up_peek(app, ui, words_half, pad_left);
+            // The cover's half has no shade, so the side beside it is soft.
+            next_up_peek(
+                app,
+                ui,
+                words_half,
+                pad_left,
+                (words_half, [!swapped, swapped]),
+            );
         }
     } else {
         let note_rect = Rect::from_center_size(words_half.center(), vec2(360.0, 160.0));
@@ -2573,7 +2617,7 @@ fn words_only_page(app: &mut App, ui: &mut egui::Ui, page: Rect, words: bool, qu
         };
         lyrics_view(app, ui, body, "fullscreen", look);
         if peek > 0.0 {
-            next_up_peek(app, ui, body, 0.0);
+            next_up_peek(app, ui, body, 0.0, (page, [false; 2]));
         }
     } else {
         let mut note = ui.new_child(
@@ -5098,6 +5142,16 @@ fn background_image(app: &mut App, kind: crate::settings::LyricsBackground) -> O
     photo.or(cover)
 }
 
+/// How bright the refined credits are while the song is still being sung, as
+/// in Spicy Mobile, and how long they take to come up after the last line.
+const CREDITS_DIM: f32 = 0.55;
+const CREDITS_FADE: f32 = 0.4;
+
+/// Spicy's `--CreditsText` and `--CreditsMuted`: the words' own colour, seen
+/// through. An opaque grey sinks into a coloured backdrop.
+const CREDITS_TEXT: f32 = 0.7;
+const CREDITS_MUTED: f32 = 0.55;
+
 /// The credits required beside the words, at the end of the scroll.
 #[allow(clippy::too_many_arguments)]
 fn attribution(
@@ -5129,12 +5183,13 @@ fn attribution(
     };
     if refined {
         // Quiet type close under the last line, dim until the song has been
-        // sung through.
-        let fade = if finished || attribution.requires_credit() {
-            1.0
-        } else {
-            0.5
-        };
+        // sung through, then eased up as Spicy Mobile's footer is.
+        let sung = ui.ctx().animate_bool_with_time(
+            ui.scope_id().with("credits-sung"),
+            finished || attribution.requires_credit(),
+            crate::motion::seconds(ui.ctx(), CREDITS_FADE),
+        );
+        let fade = egui::lerp(CREDITS_DIM..=1.0, sung);
         ui.add_space(10.0);
         ui.horizontal(|ui| {
             ui.add_space(indent);
@@ -5217,7 +5272,10 @@ fn load_stats(
     let (font, colour) = if card {
         (theme::semibold(11.0), palette.text.gamma_multiply(0.5))
     } else {
-        (theme::medium(11.0), palette.dim.gamma_multiply(fade))
+        (
+            theme::medium(11.0),
+            palette.text.gamma_multiply(CREDITS_MUTED * fade),
+        )
     };
     let id = ui.scope_id().with("load-stats");
     let hovered = ui
@@ -5415,7 +5473,7 @@ fn attribution_text(
             gettext(locale, "Written by {names}")
                 .replace("{names}", &lyrics.song_writers.join(", ")),
             theme::regular(11.0),
-            palette.dim.gamma_multiply(fade),
+            palette.text.gamma_multiply(CREDITS_TEXT * fade),
         );
         ui.add_space(5.0);
     }
@@ -5490,7 +5548,7 @@ fn attribution_text(
                 ui,
                 verb,
                 theme::regular(11.0),
-                palette.dim.gamma_multiply(fade),
+                palette.text.gamma_multiply(CREDITS_MUTED * fade),
             );
             let link = attribution.profile_link(credit);
             let colour = if link.is_some() {
@@ -6202,6 +6260,92 @@ mod tests {
         assert_eq!(line(400, true), "Loaded in <1ms · from cache");
         assert_eq!(line(341_600, false), "Loaded in 342ms");
         assert_eq!(line(2_500_000, false), "Loaded in 2500ms");
+    }
+
+    /// Only a side that meets the open backdrop fades, and the shade keeps
+    /// its depth under the card.
+    #[test]
+    fn the_up_next_shade_has_no_seam_beside_the_cover() {
+        let rect = Rect::from_min_size(pos2(550.0, 500.0), vec2(550.0, 220.0));
+        for soft in [[false, false], [true, false], [false, true]] {
+            let mesh = next_up_scrim(rect, 1.0, soft);
+            let foot = |x: f32| {
+                mesh.vertices
+                    .iter()
+                    .find(|v| v.pos == pos2(x, rect.bottom()))
+                    .unwrap()
+                    .color
+                    .a()
+            };
+            assert_eq!(foot(rect.left()) == 0, soft[0]);
+            assert_eq!(foot(rect.right()) == 0, soft[1]);
+            assert_eq!(mesh.vertices.iter().map(|v| v.color.a()).max(), Some(150));
+            assert_eq!(mesh.calc_bounds(), rect);
+        }
+    }
+
+    /// Optional credits come up over a few frames after the last line rather
+    /// than snapping, at once with less motion; required ones never dim.
+    #[test]
+    fn refined_credits_ease_up_after_the_last_line() {
+        let brightness = |ctx: &egui::Context, source: &str, finished: bool, time: f64| {
+            let lyrics = Lyrics {
+                attribution: Some(crate::lyrics::Attribution {
+                    source: source.into(),
+                    ..Default::default()
+                }),
+                ..Default::default()
+            };
+            let mut output = ctx.run_ui(
+                egui::RawInput {
+                    time: Some(time),
+                    predicted_dt: 0.1,
+                    ..Default::default()
+                },
+                |ui| {
+                    attribution(
+                        ui,
+                        &lyrics,
+                        &theme::Palette::dark(),
+                        crate::i18n::Locale::English,
+                        finished,
+                        true,
+                        false,
+                        None,
+                        CreditRows::All,
+                    );
+                },
+            );
+            output.textures_delta.clear();
+            output
+                .shapes
+                .iter()
+                .find_map(|shape| match &shape.shape {
+                    egui::Shape::Text(text) => Some(text.galley.job.sections[0].format.color.a()),
+                    _ => None,
+                })
+                .expect("the source is drawn")
+        };
+        for reduced in [false, true] {
+            let ctx = egui::Context::default();
+            crate::motion::apply(&ctx, reduced);
+            let dim = brightness(&ctx, "lrclib", false, 0.0);
+            let _ = brightness(&ctx, "lrclib", true, 0.1);
+            let during = brightness(&ctx, "lrclib", true, 0.2);
+            let mut lit = during;
+            for frame in 3..12 {
+                lit = brightness(&ctx, "lrclib", true, f64::from(frame) * 0.1);
+            }
+            assert!(dim < lit, "dim {dim}, lit {lit}");
+            if reduced {
+                assert_eq!(during, lit, "less motion shows the end at once");
+            } else {
+                assert!(dim < during && during < lit, "{dim} {during} {lit}");
+            }
+            let required = egui::Context::default();
+            crate::motion::apply(&required, reduced);
+            assert_eq!(brightness(&required, "spicy_lyrics", false, 0.0), lit);
+        }
     }
 
     #[test]
