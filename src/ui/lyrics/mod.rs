@@ -5472,6 +5472,7 @@ fn attribution_text(
                 .fill(palette.accent.gamma_multiply(0.18))
                 .stroke(egui::Stroke::new(1.0, palette.accent.gamma_multiply(0.5)));
             let response = ui.add(button);
+            theme::focus_ring(ui, &response);
             if let Some(url) = link
                 && response
                     .on_hover_cursor(egui::CursorIcon::PointingHand)
@@ -5505,6 +5506,7 @@ fn attribution_text(
             let response = ui
                 .add(egui::Label::new(label).sense(Sense::click()))
                 .on_hover_cursor(egui::CursorIcon::PointingHand);
+            theme::focus_ring(ui, &response);
             if response.clicked() {
                 ui.ctx().open_url(egui::OpenUrl::new_tab(url));
             }
@@ -5945,6 +5947,86 @@ mod tests {
         assert_eq!(line(400, true), "Loaded in <1ms · from cache");
         assert_eq!(line(341_600, false), "Loaded in 342ms");
         assert_eq!(line(2_500_000, false), "Loaded in 2500ms");
+    }
+
+    #[test]
+    fn credit_links_show_keyboard_focus_and_open_the_trusted_profile() {
+        use crate::lyrics::{Attribution, Credit};
+        let url = "https://spicylyrics.org/uid/123";
+        let person = |name: &str, url: &str| Credit {
+            name: name.into(),
+            url: Some(url.into()),
+        };
+        for refined in [false, true] {
+            let ctx = egui::Context::default();
+            let lyrics = Lyrics {
+                attribution: Some(Attribution {
+                    source: "spicy_lyrics".into(),
+                    maker: Some(person("maker", "https://example.org/uid/123")),
+                    uploader: Some(person("uploader", url)),
+                }),
+                ..Default::default()
+            };
+            let frame = |key: Option<egui::Key>| {
+                let events = key
+                    .into_iter()
+                    .map(|key| egui::Event::Key {
+                        key,
+                        physical_key: None,
+                        pressed: true,
+                        repeat: false,
+                        modifiers: egui::Modifiers::NONE,
+                    })
+                    .collect();
+                let mut output = ctx.run_ui(
+                    egui::RawInput {
+                        events,
+                        ..Default::default()
+                    },
+                    |ui| {
+                        attribution(
+                            ui,
+                            &lyrics,
+                            &theme::Palette::dark(),
+                            crate::i18n::Locale::English,
+                            false,
+                            refined,
+                            false,
+                            None,
+                            CreditRows::All,
+                        );
+                    },
+                );
+                output.textures_delta.clear();
+                output
+            };
+            let _ = frame(None);
+            let _ = frame(Some(egui::Key::Tab));
+            let focused = frame(None);
+            let id = ctx
+                .memory(|m| m.focused())
+                .expect("Tab reaches the profile");
+            // The registered hit area can be wider than the painted button.
+            let center = ctx.read_response(id).unwrap().rect.center();
+            assert!(
+                focused.shapes.iter().any(|s| matches!(&s.shape,
+                    egui::Shape::Rect(r) if r.rect.contains(center)
+                        && r.stroke_kind == egui::StrokeKind::Outside
+                )),
+                "missing focus ring, refined={refined}"
+            );
+            let activated = frame(Some(egui::Key::Enter));
+            let opened: Vec<_> = activated
+                .platform_output
+                .commands
+                .iter()
+                .filter_map(|command| match command {
+                    egui::OutputCommand::OpenUrl(target) => Some(target.url.as_str()),
+                    _ => None,
+                })
+                .collect();
+            assert_eq!(opened, [url]);
+        }
     }
 
     /// Spicy's community credits: the maker then the uploader, and an
