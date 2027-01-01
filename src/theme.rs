@@ -179,7 +179,7 @@ impl fastframe_theme::Palette for Palette {
 
     /// Menus, tooltips and dialogs follow a file's window when it leaves
     /// `overlay` out, as Omarchy's template and the shared palettes do:
-    /// otherwise they kept Spotifast's own blue-grey on every other theme.
+    /// otherwise they kept RustiSpot's own blue-grey on every other theme.
     /// The proportions are the built-in palettes': a step above the window
     /// toward the text in dark ones, the panel in light ones.
     fn derive(&mut self, given: &std::collections::BTreeSet<&str>) {
@@ -640,7 +640,7 @@ fn apply_to_style(style: &mut egui::Style, palette: &Palette) {
 fn install_fonts(ctx: &egui::Context) {
     let emoji = egui::FontData::from_static(include_bytes!("../assets/fonts/NotoEmoji.ttf"));
     // fastframe after eef4014 draws the platform's face by default;
-    // Spotifast keeps Inter.
+    // RustiSpot keeps Inter.
     let mut fonts = fastframe_fonts::FontSetup::default()
         .primary(fastframe_fonts::Primary::Inter)
         .companion("noto_emoji", std::sync::Arc::new(emoji))
@@ -652,9 +652,9 @@ fn install_fonts(ctx: &egui::Context) {
 
 fastframe_icons::icons! {
     /// Every icon the interface draws. The shared Lucide icons come from
-    /// fastframe-icons; the rest are Spotifast's own files.
+    /// fastframe-icons; the rest are RustiSpot's own files.
     pub enum Icon {
-        prefix: "spotifast-icon-",
+        prefix: "rustispot-icon-",
         directory: "../assets/icons/",
         ArrowLeft => lucide "arrow-left",
         ArrowLeftRight => "arrow-left-right",
@@ -944,7 +944,7 @@ impl fastframe_ui::ButtonStyle for Unpainted {
 ///
 /// Lucide's play includes a 1/24-width shift, and `play-filled.svg` boxes
 /// its triangle the same unit right of the middle; a measured 3% shift
-/// centers either at Spotifast's sizes. Use this everywhere instead of
+/// centers either at RustiSpot's sizes. Use this everywhere instead of
 /// per-call adjustments.
 pub fn play_glyph_offset(icon: Icon, icon_size: f32) -> Vec2 {
     if matches!(icon, Icon::PlayFilled | Icon::Play) {
@@ -961,7 +961,7 @@ pub fn logo(ui: &egui::Ui, center: egui::Pos2, diameter: f32) {
     let ppp = ui.ctx().pixels_per_point();
     // The raster keeps two pixels of margin on each side of the disc.
     let pixels = (diameter * ppp).round() as usize + 4;
-    let id = egui::Id::unique(("spotifast-logo", pixels));
+    let id = egui::Id::unique(("rustispot-logo", pixels));
     let texture = ui
         .ctx()
         .data(|data| data.get_temp::<egui::TextureHandle>(id))
@@ -972,7 +972,7 @@ pub fn logo(ui: &egui::Ui, center: egui::Pos2, diameter: f32) {
             );
             let texture =
                 ui.ctx()
-                    .load_texture("spotifast-logo", image, egui::TextureOptions::LINEAR);
+                    .load_texture("rustispot-logo", image, egui::TextureOptions::LINEAR);
             ui.ctx()
                 .data_mut(|data| data.insert_temp(id, texture.clone()));
             texture
@@ -1701,7 +1701,7 @@ pub(crate) mod tests {
     }
 
     /// Palette files name the sixteen colours every app shares and
-    /// Spotifast's own `tint`, and only those: a typo is an invalid file,
+    /// RustiSpot's own `tint`, and only those: a typo is an invalid file,
     /// not an ignored colour.
     #[test]
     fn palette_files_set_every_base_colour() {
@@ -1766,7 +1766,7 @@ pub(crate) mod tests {
         );
     }
 
-    /// Spotifast's own template takes Omarchy's semantic shades: the panels
+    /// RustiSpot's own template takes Omarchy's semantic shades: the panels
     /// its darker background, selections its selection, outlines its muted
     /// colour, menus its lighter background.
     #[test]
@@ -1897,7 +1897,7 @@ pub(crate) mod tests {
     }
 
     #[test]
-    fn a_local_palette_keeps_spotifasts_widget_style_local() {
+    fn a_local_palette_keeps_rustispots_widget_style_local() {
         let ctx = egui::Context::default();
         apply(&ctx, &Palette::light());
         let dark = Palette::dark();
@@ -2020,7 +2020,7 @@ pub(crate) mod tests {
 
     /// Both spinners, the bare one and the one in a circle, step ten times
     /// a second, fastframe-ui's default for an indicator without a value
-    /// now that Spotifast keeps no spinner style of its own, and draw no
+    /// now that RustiSpot keeps no spinner style of its own, and draw no
     /// more frames than that; in a background window they hold still and
     /// ask for none once drawn.
     #[test]

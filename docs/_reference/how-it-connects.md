@@ -362,7 +362,7 @@ song whose audio does not arrive is skipped as before.
   No Spotify credential is sent. Missing or invalid publisher signatures are
   rejected; the updater does not fall back to trusting unsigned checksums.
 
-  Updates stage their files in a private `.spotifast-update-*` directory beside
+  Updates stage their files in a private `.rustispot-update-*` directory beside
   the application so replacement stays on the same filesystem. The directory
   retains the previous executable or Mac app bundle and `result.txt` for recovery and diagnosis.
   Helper startup errors are retained in `helper.log`. On macOS the helper runs

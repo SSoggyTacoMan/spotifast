@@ -125,7 +125,7 @@ jobs:
         with:
           cache-generation: test-v1
       - name: Build (demo, debug profile)
-        run: mbx build --locked --all-features --bin spotifast
+        run: mbx build --locked --all-features --bin rustispot
       - name: Capture (Linux, Xvfb with Mesa llvmpipe)
         if: runner.os == 'Linux'
         env:
@@ -135,9 +135,9 @@ jobs:
           THEMES: ${{ inputs.themes || env.DEFAULT_THEMES }}
         run: >-
           xvfb-run -a -s "-screen 0 2560x1600x24"
-          python3 .github/scripts/demo-captures.py target/debug/spotifast captures
+          python3 .github/scripts/demo-captures.py target/debug/rustispot captures
           --surfaces "$SURFACES" --sizes "$SIZES" --themes "$THEMES"
-          --title "Spotifast demo captures (Linux, ${HEAD_SHA:0:7})"
+          --title "RustiSpot demo captures (Linux, ${HEAD_SHA:0:7})"
       - name: Capture (macOS)
         if: runner.os == 'macOS'
         env:
@@ -145,9 +145,9 @@ jobs:
           SIZES: ${{ inputs.sizes || env.DEFAULT_SIZES }}
           THEMES: ${{ inputs.themes || env.DEFAULT_THEMES }}
         run: >-
-          python3 .github/scripts/demo-captures.py target/debug/spotifast captures
+          python3 .github/scripts/demo-captures.py target/debug/rustispot captures
           --surfaces "$SURFACES" --sizes "$SIZES" --themes "$THEMES"
-          --title "Spotifast demo captures (macOS, ${HEAD_SHA:0:7})"
+          --title "RustiSpot demo captures (macOS, ${HEAD_SHA:0:7})"
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
         with:

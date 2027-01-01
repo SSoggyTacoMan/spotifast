@@ -707,7 +707,7 @@ mod tests {
                     .unwrap()
                     .args(["--ignored", "--exact"])
                     .arg("soloist::hidden::tests::sends_and_listens")
-                    .env("SPOTIFAST_TEST_PORT", port.to_string())
+                    .env("RUSTISPOT_TEST_PORT", port.to_string())
                     .status()
                     .await
                     .unwrap()
@@ -762,7 +762,7 @@ mod tests {
     fn sends_and_listens() {
         use std::net::{Ipv4Addr, SocketAddrV4, UdpSocket};
         use std::time::{Duration, Instant};
-        let port = std::env::var("SPOTIFAST_TEST_PORT").map_or(5399, |port| port.parse().unwrap());
+        let port = std::env::var("RUSTISPOT_TEST_PORT").map_or(5399, |port| port.parse().unwrap());
         let group = Ipv4Addr::new(224, 0, 0, 251);
         // Shared, as the system's own mDNS service may hold the port too.
         let listener = socket2::Socket::new(

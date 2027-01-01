@@ -17,7 +17,7 @@ def run(*command)
 end
 
 here = __dir__
-Dir.mktmpdir("spotifast-dmg-") do |directory|
+Dir.mktmpdir("rustispot-dmg-") do |directory|
   tools = File.join(directory, "tools")
   run("python3", "-m", "venv", tools)
   run(File.join(tools, "bin", "python"), "-m", "pip", "install", "--quiet",
@@ -37,7 +37,7 @@ abort "DMG verification failed" unless system("hdiutil", "verify", output)
 
 # dmgbuild ignores ditto's exit status, so a failed copy would still build an
 # image. Check that the app inside it is complete and its signature intact.
-Dir.mktmpdir("spotifast-dmg-check-") do |mount|
+Dir.mktmpdir("rustispot-dmg-check-") do |mount|
   run("hdiutil", "attach", "-readonly", "-nobrowse", "-noautoopen", "-mountpoint", mount, output)
   begin
     run("codesign", "--verify", "--strict", File.join(mount, "RustiSpot.app"))

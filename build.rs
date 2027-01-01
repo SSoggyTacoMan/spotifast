@@ -48,10 +48,10 @@ fn main() {
     fastframe_i18n::build::compile_catalogs("assets/i18n");
     #[cfg(windows)]
     if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("windows") {
-        println!("cargo:rerun-if-changed=packaging/windows/spotifast.ico");
+        println!("cargo:rerun-if-changed=packaging/windows/rustispot.ico");
         let mut resource = winresource::WindowsResource::new();
         resource
-            .set_icon("packaging/windows/spotifast.ico")
+            .set_icon("packaging/windows/rustispot.ico")
             .set("ProductName", "RustiSpot")
             // Task Manager and the Windows mixer name the process by its description.
             .set("FileDescription", "RustiSpot");
@@ -116,5 +116,5 @@ fn native_soloist_audio() {
         println!("cargo:rustc-link-lib=ole32");
         println!("cargo:rustc-link-lib=uuid");
     }
-    build.compile("spotifast_soloist_audio");
+    build.compile("rustispot_soloist_audio");
 }

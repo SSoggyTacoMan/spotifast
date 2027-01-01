@@ -2,10 +2,10 @@ cask "rustispot" do
   version "@VERSION@"
   sha256 "@MACOS_SHA256@"
 
-  url "https://github.com/SSoggyTacoMan/spotifast/releases/download/v#{version}/spotifast-v#{version}-macos-universal.dmg"
+  url "https://github.com/SSoggyTacoMan/rustispot/releases/download/v#{version}/rustispot-v#{version}-macos-universal.dmg"
   name "RustiSpot"
   desc "Native Spotify client"
-  homepage "https://spotifast.ssoggy.com"
+  homepage "https://rustispot.ssoggy.com"
 
   livecheck do
     url :url

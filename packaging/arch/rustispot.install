@@ -1,4 +1,4 @@
-print_spotifast_post_install() {
+print_rustispot_post_install() {
   cat <<'EOF2'
 RustiSpot setup:
 
@@ -9,14 +9,14 @@ RustiSpot setup:
   Closing the window keeps the music playing in the system tray; quit from
   the tray menu or with Ctrl+Q.
 
-Docs: https://spotifast.ssoggy.com/
+Docs: https://rustispot.ssoggy.com/
 EOF2
 }
 
 post_install() {
-  print_spotifast_post_install
+  print_rustispot_post_install
 }
 
 post_upgrade() {
-  print_spotifast_post_install
+  print_rustispot_post_install
 }

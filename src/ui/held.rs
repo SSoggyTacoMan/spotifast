@@ -74,7 +74,7 @@ fn pop(seconds: f32) -> f32 {
 }
 
 fn held_id() -> Id {
-    Id::unique("spotifast-held-menu")
+    Id::unique("rustispot-held-menu")
 }
 
 fn enabled_id() -> Id {

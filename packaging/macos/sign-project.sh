@@ -18,7 +18,7 @@ if [[ "${2:-}" == --verify ]]; then
     exit
 fi
 : "${SPOTIFAST_SIGNING_P12:?}" "${SPOTIFAST_SIGNING_PASSWORD:?}"
-work=$(mktemp -d "$RUNNER_TEMP/spotifast-sign.XXXXXXXX")
+work=$(mktemp -d "$RUNNER_TEMP/rustispot-sign.XXXXXXXX")
 chain="$work/signing.keychain-db"
 cleanup() {
     security delete-keychain "$chain" >/dev/null 2>&1 || true

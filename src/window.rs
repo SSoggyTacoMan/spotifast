@@ -15,7 +15,7 @@ pub fn on_top_unavailable(locale: crate::i18n::Locale) -> std::borrow::Cow<'stat
 
 /// The download guide, which documents the OpenGL 2.0 requirement and is
 /// the help page the no-window dialog offers.
-pub const DOWNLOAD_PAGE: &str = "https://spotifast.ssoggy.com/download/";
+pub const DOWNLOAD_PAGE: &str = "https://rustispot.ssoggy.com/download/";
 
 /// The dialog fastframe-graphics shows when no window could open, in the
 /// interface language: Windows on ARM is pointed at Microsoft's
@@ -54,7 +54,7 @@ fn no_window_body(
         fastframe_graphics::Cause::NoGraphicsDriver => gettext(
             locale,
             // Translators: Keep {url} exactly as written. It becomes the address
-            // of the Spotifast download page.
+            // of the RustiSpot download page.
             "RustiSpot needs a graphics driver with OpenGL 2.0 or newer, and this PC or virtual machine does not provide one. Install the graphics driver, or turn on GPU acceleration for the virtual machine. Open {url} to read more?",
         )
         .replace("{url}", help_url.unwrap_or(DOWNLOAD_PAGE)),

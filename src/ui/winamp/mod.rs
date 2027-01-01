@@ -1347,7 +1347,7 @@ pub fn marquee_text(
         return notice.to_string();
     }
     let Some(now) = now else {
-        return "Spotifast".to_string();
+        return "RustiSpot".to_string();
     };
     if let Some(fraction) = seek_preview
         && now.duration_ms > 0
@@ -1374,7 +1374,7 @@ pub fn marquee_text(
 }
 
 fn marquee(app: &mut App, view: &mut View, now: Option<&NowPlaying>) {
-    let notice = app.toasts.last().map(|toast| toast.message.clone());
+    let notice = app.toasts.last().map(crate::model::Toast::line);
     let text = marquee_text(
         app.locale,
         now,
@@ -1876,7 +1876,7 @@ mod tests {
         );
         assert_eq!(
             marquee_text(Locale::English, None, None, None, None, None),
-            "Spotifast"
+            "RustiSpot"
         );
         let untitled = now("Episode 12", "", 0);
         assert_eq!(

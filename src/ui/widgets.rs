@@ -1188,7 +1188,7 @@ pub fn menu_separator(ui: &mut MenuUi<'_>, _palette: &Palette) {
 pub fn open_menu<R>(ui: &mut Ui, add: impl FnOnce(&mut MenuUi<'_>) -> R) -> Option<R> {
     let trigger = ui.allocate_response(vec2(1.0, 1.0), Sense::click());
     fastframe_ui::Menu::new()
-        .id(egui::Id::unique("spotifast-test-menu"))
+        .id(egui::Id::unique("rustispot-test-menu"))
         .default_open(true)
         .show(&trigger, add)
 }
@@ -4396,23 +4396,101 @@ pub fn loading_row(ui: &mut Ui, palette: &Palette, locale: Locale) {
     });
 }
 
+/// What went wrong, in words for the listener. Spotify's answers and the
+/// network's errors are written for developers ("error sending request for
+/// url", "Bad Gateway"), so the known ones are said plainly; RustiSpot's own
+/// sentences pass through. The log keeps the original.
 pub fn sanitize_error_message<'a>(message: &'a str, locale: Locale) -> std::borrow::Cow<'a, str> {
+    let lower = message.to_ascii_lowercase();
+    let says = |parts: &[&str]| parts.iter().any(|part| lower.contains(part));
     if message.contains(crate::api::QUOTA_EXHAUSTED_TEXT) {
         std::borrow::Cow::Owned(quota_headline(locale))
-    } else if message.contains("http://")
-        || message.contains("https://")
-        || message.contains("error sending request for url")
-        || message.contains("dns error")
-        || message.contains("connection closed")
-    {
-        gettext(locale, "Network connection error. Check your connection.")
+    } else if says(&[
+        "http://",
+        "https://",
+        "network error",
+        "error sending request",
+        "dns error",
+        "connection closed",
+        "connection refused",
+        "connection reset",
+        "connection interrupted",
+        "timed out",
+    ]) {
+        gettext(
+            locale,
+            "Can't connect right now. Check your internet connection and try again.",
+        )
+    } else if says(&["rate limit", "too many requests"]) {
+        gettext(
+            locale,
+            "Spotify is busy right now. Wait a moment, then try again.",
+        )
+    } else if says(&["sign-in expired", "not signed in", "access token"]) {
+        gettext(
+            locale,
+            "Your Spotify sign-in expired. Please sign in again.",
+        )
+    } else if says(&[
+        "unexpected response from spotify",
+        "internal server error",
+        "bad gateway",
+        "service unavailable",
+        "gateway timeout",
+        "server error",
+        "request failed",
+    ]) {
+        gettext(locale, "Spotify is having trouble. Try again in a moment.")
+    } else if says(&["no active device", "device not found"]) {
+        gettext(
+            locale,
+            "That device isn't available any more. Pick another one from the device menu.",
+        )
+    } else if says(&["restriction violated", "restricted device"]) {
+        gettext(locale, "Spotify doesn't allow that here.")
+    } else if says(&["insufficient client scope", "forbidden"]) {
+        gettext(locale, "Spotify doesn't allow this for your account.")
+    } else if says(&["not found", "non existing id", "invalid id"]) {
+        gettext(
+            locale,
+            "Spotify can't find this any more. It may have been removed.",
+        )
     } else {
         std::borrow::Cow::Borrowed(message)
     }
 }
 
+/// What failed and, apart from it, why: `template` names the first and ends
+/// with `{error}`, as in "Couldn't add to queue: {error}". With words after
+/// `{error}` it stays one sentence.
+pub fn failure(template: &str, error: &str) -> (String, Option<String>) {
+    match template.split_once("{error}") {
+        Some((what, rest)) if rest.trim_matches(['.', '\u{3002}', ' ']).is_empty() => {
+            let what = what.trim_end_matches([':', '\u{ff1a}', ' ', '\u{a0}', '\u{202f}']);
+            (what.to_owned(), Some(sentence(error)))
+        }
+        _ => (template.replace("{error}", error), None),
+    }
+}
+
+/// `text` with a capital letter and a full stop, for an error written to
+/// follow a colon.
+fn sentence(text: &str) -> String {
+    let mut chars = text.trim().chars();
+    let mut out: String = chars
+        .next()
+        .into_iter()
+        .flat_map(char::to_uppercase)
+        .collect();
+    out.push_str(chars.as_str());
+    if out.ends_with(|last: char| last.is_alphanumeric()) {
+        out.push('.');
+    }
+    out
+}
+
 /// Where the quota error's "Why?" leads.
-pub const QUOTA_GUIDE: &str = "https://spotifast.ssoggy.com/troubleshooting/#request-allowance";
+pub const QUOTA_GUIDE: &str = "https://rustispot.ssoggy.com/troubleshooting/#request-allowance";
 
 /// What a page or a toast says when Spotify answers `QUOTA_EXCEEDED`:
 /// Spotify's request allowance is used up, in plain words.
@@ -4506,10 +4584,15 @@ pub fn error_state(ui: &mut Ui, app: &mut App, message: &str, retry: Option<Page
     let quota = message == quota_headline(locale);
     let (icon, title, body) = if quota {
         let detail = quota_detail(locale).into();
-        (Icon::CircleAlert, message, detail)
+        (Icon::Clock, message, detail)
     } else {
         let title = gettext(locale, "This didn't load");
-        (Icon::CircleAlert, title, message)
+        let icon = if app.offline {
+            Icon::WifiOff
+        } else {
+            Icon::CircleAlert
+        };
+        (icon, title, message)
     };
     ui.add_space(48.0);
     fastframe_ui::Empty::new()
@@ -4539,6 +4622,23 @@ pub fn empty_state(ui: &mut Ui, palette: &Palette, icon: Icon, title: &str, body
             .title(title)
             .description(body),
     );
+}
+
+/// [`empty_state`] with something to do about it, centred under it.
+pub fn empty_state_with(
+    ui: &mut Ui,
+    palette: &Palette,
+    icon: Icon,
+    title: &str,
+    body: &str,
+    actions: impl FnOnce(&mut Ui),
+) {
+    ui.add_space(48.0);
+    fastframe_ui::Empty::new()
+        .icon(icon.image(palette.dim, 40.0))
+        .title(title)
+        .description(body)
+        .show(ui, actions);
 }
 
 pub enum SliderEvent {
@@ -4785,7 +4885,7 @@ pub fn chip_row(
 /// A text input with the native clipboard actions and a selection-aware menu.
 pub fn text_edit(ui: &mut Ui, locale: Locale, edit: egui::TextEdit<'_>) -> egui::Response {
     // Since 0.37 egui makes a text field at least a widget (`interact_size`)
-    // tall. Spotifast's fields take their height from their text and the
+    // tall. RustiSpot's fields take their height from their text and the
     // frame drawn around them, as before.
     let interact_height = ui.spacing().interact_size.y;
     ui.spacing_mut().interact_size.y = 0.0;
@@ -5025,25 +5125,44 @@ pub fn switch(ui: &mut Ui, _palette: &Palette, label: &str, on: &mut bool) -> eg
     response
 }
 
-/// The author's website, linked from the credit line.
+/// Who made upstream Spotifast, the app RustiSpot is built on.
 pub const AUTHOR_URL: &str = "https://paolino.me";
+/// Upstream Spotifast's own site.
+pub const SPOTIFAST_URL: &str = "https://spotifast.rocks";
 
-/// "Built with love by Carmine Paolino", with the name linking to
-/// [`AUTHOR_URL`]. Returns whether the name was clicked.
-pub fn credit(ui: &mut Ui, palette: &Palette, locale: Locale) -> bool {
-    // Translators: {name} is replaced by the author's name, shown as a link.
-    let sentence = gettext(locale, "Built with love by {name}");
-    let (before, after) = sentence.split_once("{name}").unwrap_or((&sentence, ""));
-    let mut clicked = false;
+/// "Built on Spotifast by Carmine Paolino", each name linking to its site.
+/// Returns the address of the one clicked.
+pub fn credit(ui: &mut Ui, palette: &Palette, locale: Locale) -> Option<&'static str> {
+    // Translators: {app} is the app this one is built on, and {author} is who made it. Both are shown as links.
+    let sentence = gettext(locale, "Built on {app} by {author}");
+    let names = [
+        ("{app}", "Spotifast", SPOTIFAST_URL),
+        ("{author}", "Carmine Paolino", AUTHOR_URL),
+    ];
+    let mut clicked = None;
     ui.horizontal_wrapped(|ui| {
         ui.spacing_mut().item_spacing.x = 0.0;
         theme::text(ui, "\u{2665}  ", theme::regular(13.0), palette.danger);
-        theme::text(ui, before, theme::regular(13.0), palette.secondary);
-        clicked = theme::link(ui, "Carmine Paolino", theme::medium(13.0), palette.text)
-            .on_hover_text(AUTHOR_URL)
-            .clicked();
-        if !after.is_empty() {
-            theme::text(ui, after, theme::regular(13.0), palette.secondary);
+        let mut rest = sentence.as_ref();
+        // The names can come in either order, as the language wants them.
+        while let Some((at, (mark, name, url))) = names
+            .iter()
+            .filter_map(|name| rest.find(name.0).map(|at| (at, *name)))
+            .min_by_key(|(at, _)| *at)
+        {
+            if at > 0 {
+                theme::text(ui, &rest[..at], theme::regular(13.0), palette.secondary);
+            }
+            if theme::link(ui, name, theme::medium(13.0), palette.text)
+                .on_hover_text(url)
+                .clicked()
+            {
+                clicked = Some(url);
+            }
+            rest = &rest[at + mark.len()..];
+        }
+        if !rest.is_empty() {
+            theme::text(ui, rest, theme::regular(13.0), palette.secondary);
         }
     });
     clicked
@@ -5085,7 +5204,7 @@ pub fn setting_note(ui: &mut Ui, _palette: &Palette, label: &str, description: &
 /// its own line below the text.
 ///
 /// The control reserves its column, `control_width` and a margin but at
-/// least `SETTING_CONTROL_WIDTH`, as Spotifast's rows always kept, so
+/// least `SETTING_CONTROL_WIDTH`, as RustiSpot's rows always kept, so
 /// every row's text wraps at the same column whatever its control.
 pub fn setting_row_sized(
     ui: &mut Ui,
@@ -5975,7 +6094,7 @@ mod tests {
 
     fn test_app() -> App {
         let root = std::env::temp_dir().join(format!(
-            "spotifast-virtual-{}-{}",
+            "rustispot-virtual-{}-{}",
             std::process::id(),
             std::time::SystemTime::now()
                 .duration_since(std::time::UNIX_EPOCH)

@@ -880,7 +880,7 @@ mod tests {
 
     fn app(name: &str) -> App {
         let root =
-            std::env::temp_dir().join(format!("spotifast-palette-{name}-{}", std::process::id()));
+            std::env::temp_dir().join(format!("rustispot-palette-{name}-{}", std::process::id()));
         let mut app = App::new(
             &crate::backend::Waker::default(),
             AppDirs {
@@ -1062,9 +1062,9 @@ mod tests {
         let mut app = App::new(
             &waker,
             AppDirs {
-                config: std::env::temp_dir().join(format!("spotifast-palette-{name}-c")),
-                state: std::env::temp_dir().join(format!("spotifast-palette-{name}-s")),
-                cache: std::env::temp_dir().join(format!("spotifast-palette-{name}-a")),
+                config: std::env::temp_dir().join(format!("rustispot-palette-{name}-c")),
+                state: std::env::temp_dir().join(format!("rustispot-palette-{name}-s")),
+                cache: std::env::temp_dir().join(format!("rustispot-palette-{name}-a")),
             },
             Settings::default(),
             AppOptions {

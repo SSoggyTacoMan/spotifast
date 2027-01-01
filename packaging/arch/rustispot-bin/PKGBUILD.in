@@ -4,7 +4,7 @@ pkgver=@VERSION@
 pkgrel=@PKGREL@
 pkgdesc="Native Spotify client"
 arch=('x86_64' 'aarch64')
-url="https://github.com/SSoggyTacoMan/spotifast"
+url="https://github.com/SSoggyTacoMan/rustispot"
 license=('AGPL-3.0-only')
 install="${pkgname}.install"
 # alsa-lib and libpipewire are linked directly; the rest are dlopened by winit
@@ -16,9 +16,9 @@ optdepends=('libxkbcommon-x11: keyboard handling in X11 sessions'
 provides=("rustispot=$pkgver")
 conflicts=('rustispot' 'rustispot-git')
 options=('!debug' '!strip')
-_repo="https://github.com/SSoggyTacoMan/spotifast"
-source_x86_64=("${_repo}/releases/download/v${pkgver}/spotifast-v${pkgver}-x86_64-unknown-linux-gnu.tar.gz")
-source_aarch64=("${_repo}/releases/download/v${pkgver}/spotifast-v${pkgver}-aarch64-unknown-linux-gnu.tar.gz")
+_repo="https://github.com/SSoggyTacoMan/rustispot"
+source_x86_64=("${_repo}/releases/download/v${pkgver}/rustispot-v${pkgver}-x86_64-unknown-linux-gnu.tar.gz")
+source_aarch64=("${_repo}/releases/download/v${pkgver}/rustispot-v${pkgver}-aarch64-unknown-linux-gnu.tar.gz")
 sha256sums_x86_64=('@AMD64_SHA256@')
 sha256sums_aarch64=('@ARM64_SHA256@')
 
@@ -28,14 +28,14 @@ package() {
     x86_64) target="x86_64-unknown-linux-gnu" ;;
     aarch64) target="aarch64-unknown-linux-gnu" ;;
   esac
-  local dir="${srcdir}/spotifast-v${pkgver}-${target}"
+  local dir="${srcdir}/rustispot-v${pkgver}-${target}"
 
-  install -Dm755 "${dir}/spotifast" "${pkgdir}/usr/bin/rustispot"
+  install -Dm755 "${dir}/rustispot" "${pkgdir}/usr/bin/rustispot"
   install -Dm644 "${dir}/LICENSE" "${pkgdir}/usr/share/licenses/${pkgname}/LICENSE"
   install -Dm644 "${dir}/README.md" "${pkgdir}/usr/share/doc/${pkgname}/README.md"
-  install -Dm644 "${dir}/packaging/applications/spotifast.desktop" \
+  install -Dm644 "${dir}/packaging/applications/rustispot.desktop" \
     "${pkgdir}/usr/share/applications/rustispot.desktop"
-  install -Dm644 "${dir}/packaging/icons/spotifast.svg" \
+  install -Dm644 "${dir}/packaging/icons/rustispot.svg" \
     "${pkgdir}/usr/share/icons/hicolor/scalable/apps/rustispot.svg"
   # Older release fixtures predate the optional integration.
   if [[ -d "${dir}/contrib/omarchy" ]]; then

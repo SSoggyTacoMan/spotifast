@@ -18,8 +18,8 @@ import unittest
 sys.dont_write_bytecode = True
 
 WRAPPER = Path(__file__).with_name("update-translations.sh")
-BUGS = "https://github.com/SSoggyTacoMan/spotifast/issues/new?template=translation.yml"
-FIXED_ARGS = ["--package", "RustiSpot", "--domain", "spotifast", "--bugs", BUGS, "--keyword", "gettext"]
+BUGS = "https://github.com/SSoggyTacoMan/rustispot/issues/new?template=translation.yml"
+FIXED_ARGS = ["--package", "RustiSpot", "--domain", "rustispot", "--bugs", BUGS, "--keyword", "gettext"]
 
 # msgmerge's output after a message became obsolete: the live entry keeps its
 # flag, the obsolete one leaves its flag line un-commented above the `#~` block.
@@ -142,7 +142,7 @@ class UpdateTranslationsTest(unittest.TestCase):
     def log(self, name):
         return (self.logs / name).read_text(encoding="utf-8").splitlines()
 
-    def test_runs_fastframe_updater_with_spotifast_arguments(self):
+    def test_runs_fastframe_updater_with_rustispot_arguments(self):
         result = self.run_wrapper()
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(self.log("cargo-args"), ["metadata", "--format-version", "1", "--locked"])

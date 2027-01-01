@@ -19,7 +19,7 @@ RustiSpot uses the Web API for:
 
 - **Account:** profile details, followed artists, top artists and tracks, and
   the last fifty plays. RustiSpot keeps a longer local
-  [history](/using-spotifast/#recent).
+  [history](/using-rustispot/#recent).
 - **Library:** playlists, saved tracks, albums, shows, and episodes. It can
   also save and remove items.
 - **Playlists:** reading, creating, renaming, changing the description and
@@ -282,7 +282,7 @@ The Web API and librespot do not provide these features:
 - **Editing playlist folders.** librespot can only read them.
 - **Spotify's own Smart Shuffle, Jam, Blend, and similar features.** Spotify
   generates these for its own clients. RustiSpot's
-  [Smart Shuffle](/using-spotifast/#smart-shuffle) is its own: it queues songs from
+  [Smart Shuffle](/using-rustispot/#smart-shuffle) is its own: it queues songs from
   Spotify's radio, so its picks and order differ from the ones in Spotify's app.
   A Blend that a Spotify app already made opens like any playlist, with
   who added each song, but RustiSpot cannot start or manage one.

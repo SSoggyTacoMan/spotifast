@@ -1,5 +1,6 @@
 ---
 redirect_from:
+  - /what-is-rustispot/
   - /what-is-fastpotify/
   - /renaming/
 seo:
@@ -41,7 +42,7 @@ cannot play music through RustiSpot on this computer or another device.
   the Lyrics view and full screen add Spring and Bloom motion, Spotify Canvas,
   Kawarp backgrounds, an Up next page and a lyrics settings window. A sleep
   timer lives in the panel's More menu.
-  [Read the lyrics guide](/using-spotifast/#lyrics).
+  [Read the lyrics guide](/using-rustispot/#lyrics).
 - **Search** across songs, artists, albums, playlists, podcasts, and
   episodes, with artist pages, discographies, and related artists. When Spotify
   provides an artist profile, select its name on a song, including the top
@@ -87,9 +88,9 @@ RustiSpot has a limited scope:
 - No video podcasts or social features.
 - Changes at Spotify can briefly interrupt features until an update.
 
-Bug reports should include `spotifast.log`, `panic.log` after a crash, and
+Bug reports should include `rustispot.log`, `panic.log` after a crash, and
 steps to reproduce the problem. See the
-[issue form](https://github.com/SSoggyTacoMan/spotifast/issues/new/choose).
+[issue form](https://github.com/SSoggyTacoMan/rustispot/issues/new/choose).
 Development builds after 0.8.0 also record the app version, operating system,
 and graphics details in the log. If the window fails to open, the log can
 help explain why, even when you started the app from your desktop.

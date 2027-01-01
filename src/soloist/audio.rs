@@ -267,7 +267,7 @@ impl Bridge {
         route_volume: OutputVolume,
     ) -> Option<Self> {
         let bridge = Self {
-            name: format!("spotifast.soloist.{:016x}", rand::random::<u64>()),
+            name: format!("rustispot.soloist.{:016x}", rand::random::<u64>()),
             state: Arc::new(State {
                 route_volume,
                 ..State::new()
@@ -387,7 +387,7 @@ impl Bridge {
     }
 }
 
-/// What the PipeWire Spotifast reaches does with audio.
+/// What the PipeWire RustiSpot reaches does with audio.
 #[cfg(target_os = "linux")]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Server {
@@ -422,7 +422,7 @@ impl Server {
 /// A PipeWire remote nothing listens on, which Soloist's library fails to
 /// reach, so it falls back to PulseAudio.
 #[cfg(target_os = "linux")]
-pub const NO_PIPEWIRE: &str = "spotifast-no-pipewire";
+pub const NO_PIPEWIRE: &str = "rustispot-no-pipewire";
 
 /// The stream properties Soloist runs with, added to any the user set.
 ///
@@ -823,19 +823,19 @@ mod pipewire {
 
     /// Whether a registry object shows PipeWire playing audio: a sink, or a
     /// sound card it manages, though its sinks may not be up yet. Soloist's
-    /// private inputs, ours or another Spotifast's, are not outputs.
+    /// private inputs, ours or another RustiSpot's, are not outputs.
     fn plays_audio(kind: &pw::types::ObjectType, class: &str, name: &str) -> bool {
         match kind {
             pw::types::ObjectType::Node => {
                 matches!(class, "Audio/Sink" | "Audio/Duplex")
-                    && !name.starts_with("spotifast.soloist.")
+                    && !name.starts_with("rustispot.soloist.")
             }
             pw::types::ObjectType::Device => class == "Audio/Device",
             _ => false,
         }
     }
 
-    /// Asks the PipeWire Spotifast reaches whether it is the audio server.
+    /// Asks the PipeWire RustiSpot reaches whether it is the audio server.
     /// It can run beside PulseAudio for screen sharing and cameras alone,
     /// with no sink at all, where a route through it is heard nowhere (#1217).
     pub(super) fn probe() -> Server {
@@ -2448,7 +2448,7 @@ mod pipewire {
             assert!(!audio(ObjectType::Device, "Video/Device", "v4l2_device"));
             assert!(!audio(ObjectType::Node, "Stream/Output/Audio", "game"));
             assert!(
-                !audio(ObjectType::Node, "Audio/Sink", "spotifast.soloist.0123"),
+                !audio(ObjectType::Node, "Audio/Sink", "rustispot.soloist.0123"),
                 "a private input plays nothing"
             );
             assert!(!audio(ObjectType::Link, "Audio/Sink", "anything"));
@@ -3228,7 +3228,7 @@ mod pipewire {
                 use tokio::io::AsyncWriteExt;
                 let output =
                     std::env::var("SOLOIST_AUDIO_TEST_OUTPUT").expect("private null sink required");
-                assert!(output.starts_with("spotifast_test_"));
+                assert!(output.starts_with("rustispot_test_"));
                 assert!(
                     std::env::var("PIPEWIRE_RUNTIME_DIR").is_ok(),
                     "these tests start and stop clients: private instance only"
@@ -3543,7 +3543,7 @@ mod pipewire {
             // audio, as Soloist's mixer does, and the loop hands PipeWire what
             // it has: half a cycle, when the mixer was starved of CPU.
             let work = Duration::from_micros(number("SOLOIST_STAND_IN_WORK_US", 0));
-            // `audio` takes Soloist's thread names, which Spotifast raises;
+            // `audio` takes Soloist's thread names, which RustiSpot raises;
             // `nice` raises other names to nice -11 itself, as before; any
             // other value leaves them at normal priority.
             let names = std::env::var("SOLOIST_STAND_IN_NAMES").unwrap_or_default();
@@ -3773,7 +3773,7 @@ mod pipewire {
             use tokio::io::AsyncWriteExt;
             let output =
                 std::env::var("SOLOIST_AUDIO_TEST_OUTPUT").expect("private null sink required");
-            assert!(output.starts_with("spotifast_test_"));
+            assert!(output.starts_with("rustispot_test_"));
             let tap = crate::vis::AudioTap::new();
             let eq = crate::eq::shared();
             {
@@ -3838,7 +3838,7 @@ mod pipewire {
                 .env(
                     "PIPEWIRE_PROPS",
                     child_props(
-                        "node.name = spotifast_test_soloist media.class = Stream/Output/Audio",
+                        "node.name = rustispot_test_soloist media.class = Stream/Output/Audio",
                     ),
                 )
                 .stdin(Stdio::piped())
@@ -3863,7 +3863,7 @@ mod pipewire {
             let nodes = graph.as_array().unwrap();
             let child = nodes
                 .iter()
-                .find(|node| node["info"]["props"]["node.name"] == "spotifast_test_soloist")
+                .find(|node| node["info"]["props"]["node.name"] == "rustispot_test_soloist")
                 .expect("Soloist stand-in stream registered");
             assert_eq!(
                 child["info"]["props"]["media.class"],
@@ -3914,7 +3914,7 @@ mod pipewire {
                     !target["info"]["props"]["node.name"]
                         .as_str()
                         .unwrap()
-                        .starts_with("spotifast.soloist."),
+                        .starts_with("rustispot.soloist."),
                     "automatic output selection must never choose a private route"
                 );
             }

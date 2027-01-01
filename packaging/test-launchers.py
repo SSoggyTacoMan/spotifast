@@ -26,11 +26,11 @@ def yaml(path):
 def payload(root):
     (root / "packaging/applications").mkdir(parents=True)
     (root / "packaging/icons").mkdir(parents=True)
-    shutil.copyfile(ROOT / "packaging/applications/spotifast.desktop",
-                    root / "packaging/applications/spotifast.desktop")
-    shutil.copyfile(ROOT / "packaging/icons/spotifast.svg", root / "packaging/icons/spotifast.svg")
+    shutil.copyfile(ROOT / "packaging/applications/rustispot.desktop",
+                    root / "packaging/applications/rustispot.desktop")
+    shutil.copyfile(ROOT / "packaging/icons/rustispot.svg", root / "packaging/icons/rustispot.svg")
     (root / "target/release").mkdir(parents=True)
-    for name in ["spotifast", "target/release/spotifast"]:
+    for name in ["rustispot", "target/release/rustispot"]:
         shutil.copyfile(shutil.which("true"), root / name)
     for name in ["LICENSE", "README.md"]:
         shutil.copyfile(ROOT / name, root / name)
@@ -55,7 +55,7 @@ GNU_TOOLS = unittest.skipUnless(gnu("install") and gnu("sed"), "needs GNU instal
 
 class LauncherInstallTest(unittest.TestCase):
     def test_generated_aur_versions_start_at_the_requested_release(self):
-        for package in ["spotifast", "spotifast-bin", "spotifast-git"]:
+        for package in ["rustispot", "rustispot-bin", "rustispot-git"]:
             with self.subTest(package=package), tempfile.TemporaryDirectory() as directory:
                 recipe = Path(directory) / "PKGBUILD"
                 template = (ROOT / f"packaging/arch/{package}/PKGBUILD.in").read_text()
@@ -78,22 +78,22 @@ class LauncherInstallTest(unittest.TestCase):
         self.assertIn("x-scheme-handler/spotify;", entry["MimeType"])
         icons = list((prefix / "share/icons/hicolor/scalable/apps").glob("*.svg"))
         self.assertEqual([p.name for p in icons], [icon + ".svg"])
-        self.assertEqual(icons[0].read_bytes(), (ROOT / "packaging/icons/spotifast.svg").read_bytes())
+        self.assertEqual(icons[0].read_bytes(), (ROOT / "packaging/icons/rustispot.svg").read_bytes())
         self.assertFalse((prefix / "bin/rustispot").is_symlink())
         self.assertTrue((prefix / "bin/rustispot").is_file())
         self.assertEqual([p.name for p in (prefix / "bin").iterdir()], ["rustispot"])
 
     @GNU_TOOLS
     def test_aur_payloads_install_the_launcher(self):
-        for package in ["spotifast", "spotifast-bin", "spotifast-git"]:
+        for package in ["rustispot", "rustispot-bin", "rustispot-git"]:
             with self.subTest(package=package), tempfile.TemporaryDirectory() as directory:
                 root = Path(directory)
                 if package.endswith("-bin"):
-                    relative = "spotifast-v9.8.7-x86_64-unknown-linux-gnu"
+                    relative = "rustispot-v9.8.7-x86_64-unknown-linux-gnu"
                 elif package.endswith("-git"):
                     relative = "rustispot-git"
                 else:
-                    relative = "spotifast-9.8.7"
+                    relative = "rustispot-9.8.7"
                 payload(root / "src" / relative)
                 template = ROOT / f"packaging/arch/{package}/PKGBUILD.in"
                 command = "source " + shlex.quote(str(template)) + "; pkgver=9.8.7; package"
@@ -123,7 +123,7 @@ class LauncherInstallTest(unittest.TestCase):
         contents = {entry["dst"]: entry["src"] for entry in config["nfpm"]["contents"]}
         self.assertEqual(config["nfpm"]["name"], "rustispot")
         self.assertEqual(config["nfpm"]["contents"], yaml(ROOT / "appimage.yaml")["nfpm"]["contents"])
-        self.assertEqual(contents["/usr/bin/rustispot"], "@PAYLOAD@/spotifast-v@VERSION@-@TARGET@/spotifast")
+        self.assertEqual(contents["/usr/bin/rustispot"], "@PAYLOAD@/rustispot-v@VERSION@-@TARGET@/rustispot")
         for path in ["/usr/share/applications/rustispot.desktop",
                      "/usr/share/icons/hicolor/scalable/apps/rustispot.svg"]:
             self.assertTrue((ROOT / contents[path]).is_file())

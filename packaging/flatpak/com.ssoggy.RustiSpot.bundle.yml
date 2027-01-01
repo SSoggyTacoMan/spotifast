@@ -19,15 +19,15 @@ finish-args:
   - --own-name=org.mpris.MediaPlayer2.rustispot
   - --persist=.local/state
 modules:
-  - name: spotifast
+  - name: rustispot
     buildsystem: simple
     build-commands:
-      - install -Dm755 spotifast /app/bin/rustispot
+      - install -Dm755 rustispot /app/bin/rustispot
       - install -Dm644 packaging/applications/*.desktop /app/share/applications/com.ssoggy.RustiSpot.desktop
       - sed -i 's/^Icon=.*$/Icon=com.ssoggy.RustiSpot/;s/^StartupWMClass=rustispot$/StartupWMClass=com.ssoggy.RustiSpot/' /app/share/applications/com.ssoggy.RustiSpot.desktop
       - install -Dm644 packaging/icons/*.svg /app/share/icons/hicolor/scalable/apps/com.ssoggy.RustiSpot.svg
       - install -Dm644 packaging/flatpak/com.ssoggy.RustiSpot.metainfo.xml /app/share/metainfo/com.ssoggy.RustiSpot.metainfo.xml
-      - install -Dm644 LICENSE /app/share/licenses/spotifast/LICENSE
+      - install -Dm644 LICENSE /app/share/licenses/rustispot/LICENSE
     sources:
       - type: dir
         path: built

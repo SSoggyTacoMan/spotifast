@@ -192,7 +192,7 @@ On Windows, choose the app in **Settings → Apps → Default apps**.
 On Linux, after installing the current app launcher:
 
 ```sh
-xdg-mime default spotifast.desktop x-scheme-handler/spotify
+xdg-mime default rustispot.desktop x-scheme-handler/spotify
 ```
 
 ## If your network needs a proxy
@@ -214,7 +214,7 @@ See [proxy options and limits](/how-it-connects/#proxy).
 Build the single binary with Rust 1.98 or newer:
 
 ```bash
-cargo install --git https://github.com/SSoggyTacoMan/spotifast --locked
+cargo install --git https://github.com/SSoggyTacoMan/rustispot --locked
 ```
 
 MilkDrop uses libprojectM, which is built from source. This needs CMake, a C++

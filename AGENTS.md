@@ -1,21 +1,28 @@
-# Spotifast agent guide
+# RustiSpot agent guide
 
 Follow `CONTRIBUTING.md`; it is the canonical product and contribution policy.
 These instructions add implementation constraints for coding agents.
 
 ## Fork notes
 
-This repository is the Spicy Lyrics fork of Spotifast. It is AGPL-3.0-only;
+This repository is RustiSpot, a fork of upstream Spotifast with Spicy Lyrics. It is AGPL-3.0-only;
 unchanged upstream code keeps its MIT notice (`LICENSE`,
 `THIRD_PARTY_NOTICES.md`). Do not revert the license commits or drop the
-Spicy Lyrics credit. `origin` is `SSoggyTacoMan/spotifast`; `upstream` is
+Spicy Lyrics credit. `origin` is `SSoggyTacoMan/rustispot`; `upstream` is
 `crmne/spotifast`.
 
 The app this fork builds is named RustiSpot (`APP_NAME`, `APP_ID` and
 `DESKTOP_ID` in `src/lib.rs`), with its own settings folders, credentials and
-packages, so it installs beside upstream Spotifast. The repository, Cargo
-crate, release archive names, portable marker and translation domain keep the
-`spotifast` name; the updater depends on the archive names.
+packages, so it installs beside upstream Spotifast. Everything of the fork's
+own says RustiSpot; `.github/scripts/rustispot-names.py --check` fails CI on a
+leftover, and its `KEEP` list holds what stays upstream's: credits, links,
+license notices, dependency branches, GitHub secrets and saved keys. Never
+drop the credit to upstream Spotifast and Carmine Paolino in Settings > About,
+the README, the site or the notices.
+
+To sync with upstream, run `.github/scripts/rustispot-names.py` on a branch at
+upstream's commit, commit that, then merge the branch. Both sides then use the
+same names, so only real changes conflict.
 
 The fork's lyrics renderer in `src/ui/lyrics/` is a port of Spicy Lyrics
 Mobile, not upstream Spotifast's renderer. In the author's workspace, the
@@ -58,7 +65,7 @@ the maintainer's, beside `github.com/crmne/`: the librespot crates come from
 
 ## Product boundaries
 
-- Keep Spotifast a small native Spotify client. Do not add a browser engine,
+- Keep RustiSpot a small native Spotify client. Do not add a browser engine,
   telemetry, a hosted backend, or alternate sources for Spotify audio.
 - Built-in playback capabilities come from librespot. The explicitly approved
   optional Soloist integration uses Spotify's own player and documented API.
@@ -274,7 +281,7 @@ A release is not the tag alone. Do these in order:
    Commit and push this before the tag so the binaries report the right
    version. Include written notes in `packaging/release-notes/vVERSION.md`
    so the release publishes the real description immediately. For a stable
-   release, the same commit sets `docs/_config.yml` `spotifast_version` and
+   release, the same commit sets `docs/_config.yml` `rustispot_version` and
    `docs/_data/versions.yml`: the selector carries only the latest stable
    version, so replace its version entry, make it `current`, and point it at
    `/download/`. Do not retain older version entries; they remain available

@@ -278,7 +278,7 @@ int run(uint32_t pid, void *context, Control control, Process process, Event eve
     }
 }
 }
-extern "C" int spotifast_soloist_audio(uint32_t pid, void *context, Control control, Process process, Event event) {
+extern "C" int rustispot_soloist_audio(uint32_t pid, void *context, Control control, Process process, Event event) {
     @autoreleasepool {
         // Not @available: with macOS 11 as the target it calls
         // __isPlatformVersionAtLeast, and link-time optimisation leaves the

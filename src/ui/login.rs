@@ -10,7 +10,7 @@ use crate::settings::ProxyMode;
 use crate::theme;
 
 /// Where listeners create their own Spotify app. Shown as a link they
-/// click; Spotifast never opens it by itself.
+/// click; RustiSpot never opens it by itself.
 pub const DASHBOARD_URL: &str = "https://developer.spotify.com/dashboard";
 
 /// The width of the card on its own, and at most of each column beside
@@ -455,7 +455,7 @@ pub(super) fn step(
     ui.add_space(4.0);
 }
 
-/// How to create the app Spotifast signs in with, the same steps the
+/// How to create the app RustiSpot signs in with, the same steps the
 /// guide gives (make-it-even-faster.md, Make a Spotify app).
 fn setup_steps(app: &mut App, ui: &mut egui::Ui, width: f32) {
     let palette = app.palette;
@@ -767,7 +767,7 @@ mod tests {
         ctx.enable_accesskit();
         theme::install(&ctx);
         let root = std::env::temp_dir().join(format!(
-            "spotifast-proxy-short-login-{}",
+            "rustispot-proxy-short-login-{}",
             std::process::id()
         ));
         let mut app = App::new(

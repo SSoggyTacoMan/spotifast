@@ -310,7 +310,7 @@ impl Drop for DeviceContext {
 /// Creates a windowless Core OpenGL 3.2+ Core context without initializing
 /// AppKit (`NSApplication`). Touching AppKit in a child spawned from the main
 /// `.app` bundle checks the process in with LaunchServices during
-/// `finishLaunching`, which adds duplicate Spotifast entries to the Dock's
+/// `finishLaunching`, which adds duplicate RustiSpot entries to the Dock's
 /// recent-apps section whenever the mini player opens.
 #[cfg(target_os = "macos")]
 fn device_context() -> Option<DeviceContext> {

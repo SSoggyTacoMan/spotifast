@@ -1328,9 +1328,30 @@ pub enum ToastKind {
 
 #[derive(Clone, Debug)]
 pub struct Toast {
+    /// What happened, in one line.
     pub message: String,
+    /// Why, and what to do about it, under it.
+    pub detail: Option<String>,
     pub kind: ToastKind,
     pub created: Instant,
+}
+
+impl Toast {
+    /// How long it stays on screen, its fades included.
+    pub fn lifetime(&self) -> std::time::Duration {
+        match self.kind {
+            ToastKind::Info => crate::app::TOAST_LIFETIME,
+            ToastKind::Error => crate::app::ERROR_TOAST_LIFETIME,
+        }
+    }
+
+    /// The whole of it on one line, for the mini player's marquee.
+    pub fn line(&self) -> String {
+        match &self.detail {
+            Some(detail) => format!("{}. {detail}", self.message),
+            None => self.message.clone(),
+        }
+    }
 }
 
 /// What part of a track's lyrics the view last positioned itself for, so it
@@ -1367,7 +1388,7 @@ pub enum Action {
         offset_index: Option<u32>,
     },
     /// Search one kind of thing and play the best match, as
-    /// `spotifast play-search` asks. Queued like the other play actions so
+    /// `rustispot play-search` asks. Queued like the other play actions so
     /// it takes precedence in the order it was asked for.
     PlaySearch {
         kind: String,
@@ -1549,7 +1570,7 @@ pub enum Action {
     RefreshDevices,
     /// List this computer's audio outputs for the device picker.
     ListOutputDevices,
-    /// Start Spotifast when the person logs in, this way, or not at all.
+    /// Start RustiSpot when the person logs in, this way, or not at all.
     SetStartWithComputer(Option<fastframe_autostart::Start>),
     /// Play through this output, by name; `None` is the system default.
     SetAudioDevice(Option<String>),
@@ -1696,7 +1717,7 @@ pub enum Action {
     SetLanguage(crate::settings::LanguageChoice),
     OpenThemesFolder,
     SetCustomTheme(String),
-    /// Follow system shows this palette file (or Spotifast's own with
+    /// Follow system shows this palette file (or RustiSpot's own with
     /// `None`) while the system is in this appearance.
     SetPairTheme(fastframe_theme::Base, Option<String>),
     ReloadThemes,
@@ -1751,7 +1772,7 @@ pub enum Action {
     SetSkinScale(u8),
     ToggleWinampOnTop,
     SetWinampTaskbar(bool),
-    /// Windows: draw Spotifast's own title bar instead of the standard one.
+    /// Windows: draw RustiSpot's own title bar instead of the standard one.
     SetCustomTitlebar(bool),
     OpenSkinsFolder,
     /// Pick the folder a playlist's local files play from.
