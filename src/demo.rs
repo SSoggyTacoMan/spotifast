@@ -11450,6 +11450,59 @@ mod tests {
         (ctx, app, size)
     }
 
+    /// The playlist's name starts at the panel's left edge, in line with the
+    /// song's title, and makes way for the collapse button only while the
+    /// pointer shows it.
+    #[cfg(feature = "demo")]
+    #[test]
+    fn the_now_playing_header_names_the_playlist_from_the_left_edge() {
+        use egui::accesskit::Role;
+        for width in [crate::theme::SIDE_PANEL_MIN_WIDTH, 360.0] {
+            let (ctx, mut app, size) =
+                lyrics_panel_app_sized("now-playing-header-left", width, egui::vec2(1100.0, 900.0));
+            // The name's, the song's and the button's left and right edges.
+            let edges = |app: &mut App, events: Vec<egui::Event>| {
+                view_frame_sized(&ctx, app, events, App::frame_ui, size);
+                for _ in 0..60 {
+                    view_frame_sized(&ctx, app, vec![], App::frame_ui, size);
+                }
+                let tree = accessible_frame_height(&ctx, app, vec![], size.y);
+                let panel = f64::from(size.x - width) - 20.0;
+                let of = |label: &str, role: Role| {
+                    tree.nodes
+                        .iter()
+                        .filter(|(_, node)| {
+                            // A plain label keeps its words as its value.
+                            [node.label(), node.value()].contains(&Some(label))
+                                && node.role() == role
+                        })
+                        .filter_map(|(_, node)| node.bounds())
+                        .filter(|bounds| bounds.x0 > panel)
+                        .min_by(|a, b| a.y0.total_cmp(&b.y0))
+                        .map(|bounds| (bounds.x0, bounds.x1))
+                        .unwrap_or_else(|| panic!("{label} is in the panel at {width}"))
+                };
+                (
+                    of("Late night focus", Role::Label),
+                    of("Rosewood", Role::Link),
+                    of("Hide Now Playing view", Role::Button),
+                )
+            };
+            let (name, song, _) = edges(&mut app, vec![]);
+            assert!(
+                (name.0 - song.0).abs() < 1.0,
+                "at rest, {width}: {name:?} starts where {song:?} does"
+            );
+            let over = egui::pos2(size.x - width / 2.0, 300.0);
+            let (name, _, hide) = edges(&mut app, vec![egui::Event::PointerMoved(over)]);
+            assert!(
+                name.0 >= hide.1,
+                "pointed at, {width}: {name:?} clears {hide:?}"
+            );
+            app.backend.shutdown();
+        }
+    }
+
     /// Swiping the Now Playing cover skips only with the experimental
     /// setting on; off, a drag across it does nothing.
     #[cfg(feature = "demo")]

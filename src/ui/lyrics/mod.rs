@@ -1410,10 +1410,10 @@ fn gradient(painter: &egui::Painter, rect: Rect, top: Color32, bottom_alpha: f32
     painter.add(egui::Shape::mesh(mesh));
 }
 
-/// The panel's header, Spotify's: the collapse button on the left, the
-/// playing context's name, then More and full screen on the right. Beside a
-/// page the header's full screen button opens the Lyrics view; beside it,
-/// full screen.
+/// The panel's header, Spotify's: the playing context's name from the left
+/// edge, after the collapse button while that shows, then More and full
+/// screen on the right. Beside a page the header's full screen button opens
+/// the Lyrics view; beside it, full screen.
 fn panel_header(app: &mut App, ui: &mut egui::Ui, palette: &theme::Palette, card: bool) {
     let locale = app.locale;
     let mut collapse = false;
@@ -1451,21 +1451,34 @@ fn panel_header(app: &mut App, ui: &mut egui::Ui, palette: &theme::Palette, card
     egui::Sides::new().shrink_left().spacing(6.0).show(
         ui,
         |ui| {
-            collapse = button(
+            let hide = button(
                 ui,
                 Icon::PanelRightClose,
                 20.0,
                 &gettext(locale, "Hide Now Playing view"),
-            )
-            .clicked();
+            );
+            collapse = hide.clicked();
+            // The name starts at the panel's left edge, over the song's title,
+            // and makes way for the button as it fades in, as Spotify's does.
+            let room = ui.available_rect_before_wrap();
+            let left = egui::lerp(hide.rect.left()..=room.left(), (rest / 0.7).min(1.0));
+            let mut title = ui.new_child(
+                UiBuilder::new()
+                    .max_rect(Rect::from_x_y_ranges(
+                        left..=room.right(),
+                        hide.rect.y_range(),
+                    ))
+                    .layout(Layout::left_to_right(Align::Center)),
+            );
             // Fit ordinary playlist names even with both trailing buttons.
             // Longer names scroll, with the full name available on hover.
             let width =
                 crate::bidi::layout_line(ui.painter(), &name, theme::bold(16.), palette.text)
                     .size()
                     .x;
-            let size = (16. * ui.available_width() / width.max(1.)).clamp(13., 16.);
-            widgets::marquee_line(ui, &name, theme::bold(size), palette.text, reduced);
+            let size = (16. * room.width() / width.max(1.)).clamp(13., 16.);
+            widgets::marquee_line(&mut title, &name, theme::bold(size), palette.text, reduced);
+            ui.advance_cursor_after_rect(title.min_rect());
         },
         |ui| {
             let tip = if card {
