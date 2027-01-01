@@ -64,11 +64,16 @@ define_class!(
 
         #[unsafe(method(seek:))]
         fn seek(&self, slider:&NSSlider) {
-            with_controller(self.ivars().id,|controller,_|{
-                let player=&mut controller.player;
-                player.pending=Some((player.uri.clone(),slider.doubleValue().round() as u32));
+            let Some(mtm) = MainThreadMarker::new() else { return; };
+            let dragging = NSApplication::sharedApplication(mtm).currentEvent().is_some_and(|event| {
+                matches!(event.r#type(), NSEventType::LeftMouseDown | NSEventType::LeftMouseDragged)
             });
-            (self.ivars().wake)();
+            with_controller(self.ivars().id, |controller, _| {
+                controller.player.slide(slider.doubleValue().round() as u32, dragging);
+            });
+            if !dragging {
+                (self.ivars().wake)();
+            }
         }
 
         #[unsafe(method(toggle:))]
@@ -289,6 +294,9 @@ struct Player {
     total: Retained<NSTextField>,
     uri: String,
     pending: Option<(String, u32)>,
+    /// The song whose timeline is being dragged. Playback leaves the slider
+    /// alone until it is let go.
+    dragged: Option<String>,
     clock: Option<(u32, u32)>,
 }
 
@@ -312,7 +320,7 @@ impl Player {
             )
         };
         slider.setFrame(frame(60., 100., 212., 26.));
-        slider.setContinuous(false);
+        slider.setContinuous(true);
         slider.setEnabled(false);
         let label = NSString::from_str("Playback position");
         unsafe {
@@ -332,7 +340,25 @@ impl Player {
             total,
             uri: String::new(),
             pending: None,
+            dragged: None,
             clock: None,
+        }
+    }
+
+    /// The slider moved to `position`. A drag only shows the time under it;
+    /// letting go seeks, in the song the drag began on.
+    fn slide(&mut self, position: u32, dragging: bool) {
+        let song = self.dragged.take().unwrap_or_else(|| self.uri.clone());
+        if dragging {
+            self.elapsed
+                .setStringValue(&NSString::from_str(&crate::util::format_duration_ms(
+                    position,
+                )));
+            self.dragged = Some(song);
+        } else {
+            // The next update shows where playback really is.
+            self.clock = None;
+            self.pending = Some((song, position));
         }
     }
 
@@ -352,6 +378,14 @@ impl Player {
             } else {
                 style_button(&self.art, "view-now-playing", "Now Playing");
             }
+        }
+        if self.dragged.is_some() {
+            if NSEvent::pressedMouseButtons() & 1 == 1 {
+                return;
+            }
+            // Let go somewhere the slider did not hear of.
+            self.dragged = None;
+            self.clock = None;
         }
         let uri = now.map_or("", |n| n.uri.as_str());
         if self.uri != uri {
@@ -695,6 +729,12 @@ impl Tray {
     pub(crate) fn attach(&mut self) {
         self.create_item();
         self.dock.attach();
+        // winit brings the app forward only at its first launch, so a window
+        // opened again from the menu bar would come up behind another app's.
+        if let Some(mtm) = MainThreadMarker::new() {
+            #[allow(deprecated)]
+            NSApplication::sharedApplication(mtm).activateIgnoringOtherApps(true);
+        }
     }
     pub(crate) fn is_shown(&self) -> bool {
         self.bridge.shown.load(Ordering::Acquire)

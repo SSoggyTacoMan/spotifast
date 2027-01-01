@@ -1400,6 +1400,12 @@ pub enum Action {
     Next,
     Previous,
     Seek(u32),
+    /// Seeks only while this song still plays, for a seek made on a control
+    /// that an earlier action in the same pass can leave behind.
+    SeekSong {
+        uri: String,
+        position_ms: u32,
+    },
     SeekBy(i64),
     /// Shows the playing song's words this many milliseconds earlier.
     NudgeLyrics(i32),
