@@ -1041,7 +1041,7 @@ impl Default for Settings {
             soloist_enabled: false,
             soloist_quality: None,
             soloist_normalize: true,
-            device_name: "Spotifast".to_string(),
+            device_name: crate::APP_NAME.to_string(),
             bitrate: 320,
             normalisation: false,
             autoplay: true,

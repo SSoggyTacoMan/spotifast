@@ -31,6 +31,6 @@ runs:
         cp packaging/spotifast-portable.txt "dist/$name/"
         # Desktop integration for package builds and hand-installs.
         cp --parents packaging/applications/spotifast.desktop packaging/icons/spotifast.svg "dist/$name/"
-        cp --parents contrib/omarchy/spotifast.json.tpl contrib/omarchy/spotifast-theme "dist/$name/"
+        cp --parents contrib/omarchy/rustispot.json.tpl contrib/omarchy/rustispot-theme "dist/$name/"
         cd dist
         tar czf "$name.tar.gz" "$name"

@@ -1,14 +1,14 @@
-# Italian translation of the Spotifast navigation pilot.
-# Distributed under the same MIT license as Spotifast.
+# Italian translation of the RustiSpot navigation pilot.
+# Distributed under the same MIT license as RustiSpot.
 #
 msgid ""
 msgstr ""
-"Project-Id-Version: Spotifast\n"
+"Project-Id-Version: RustiSpot\n"
 "Report-Msgid-Bugs-To: https://github.com/SSoggyTacoMan/spotifast/issues/new?"
 "template=translation.yml\n"
-"POT-Creation-Date: 2027-01-01 19:35+0100\n"
+"POT-Creation-Date: 2027-01-01 19:45+0100\n"
 "PO-Revision-Date: 2026-09-09 13:30+0000\n"
-"Last-Translator: Spotifast contributors\n"
+"Last-Translator: RustiSpot contributors\n"
 "Language-Team: Italian\n"
 "Language: it\n"
 "MIME-Version: 1.0\n"
@@ -366,8 +366,8 @@ msgid "Mute"
 msgstr "Disattiva audio"
 
 #: src/ui/player_bar.rs:1335
-msgid "This device's volume can't be changed from Spotifast"
-msgstr "Il volume di questo dispositivo non si può cambiare da Spotifast"
+msgid "This device's volume can't be changed from RustiSpot"
+msgstr "Il volume di questo dispositivo non si può cambiare da RustiSpot"
 
 #: src/ui/player_bar.rs:1355 src/ui/devices.rs:460
 msgid "Connect to a device"
@@ -525,9 +525,9 @@ msgstr "Sei offline"
 #: src/ui/collection.rs:3802 src/ui/collection.rs:4105 src/ui/home.rs:34
 #: src/ui/library.rs:284 src/ui/show.rs:69 src/ui/show.rs:115
 #: src/ui/show.rs:145
-msgid "Spotifast will reconnect automatically when your connection returns."
+msgid "RustiSpot will reconnect automatically when your connection returns."
 msgstr ""
-"Spotifast si riconnetterà automaticamente quando la connessione sarà "
+"RustiSpot si riconnetterà automaticamente quando la connessione sarà "
 "ripristinata."
 
 #. Translators: Keep {error} unchanged. It is the original failure detail.
@@ -796,15 +796,15 @@ msgstr "Copia statistiche"
 
 #: src/ui/lyrics/mod.rs:5366
 #, rust-format
-msgid "Spotifast loaded these lyrics in {ms}ms from the cache."
-msgstr "Spotifast ha caricato questo testo in {ms} ms dalla cache."
+msgid "RustiSpot loaded these lyrics in {ms}ms from the cache."
+msgstr "RustiSpot ha caricato questo testo in {ms} ms dalla cache."
 
 #. Translators: {ms} is a number of milliseconds; {source} is where
 #. the lyrics came from, such as "Provided by LRCLIB".
 #: src/ui/lyrics/mod.rs:5371
 #, rust-format
-msgid "Spotifast loaded these lyrics in {ms}ms. {source}."
-msgstr "Spotifast ha caricato questo testo in {ms} ms. {source}."
+msgid "RustiSpot loaded these lyrics in {ms}ms. {source}."
+msgstr "RustiSpot ha caricato questo testo in {ms} ms. {source}."
 
 #: src/ui/lyrics/mod.rs:5415
 #, rust-format
@@ -1437,10 +1437,10 @@ msgstr "Usa il font di sistema"
 
 #: src/ui/lyrics/settings_window.rs:1370
 msgid ""
-"Set the lyrics in San Francisco. Off uses Inter, like the rest of Spotifast."
+"Set the lyrics in San Francisco. Off uses Inter, like the rest of RustiSpot."
 msgstr ""
 "Mostra i testi in San Francisco. Se disattivato usa Inter, come il resto di "
-"Spotifast."
+"RustiSpot."
 
 #: src/ui/lyrics/settings_window.rs:1375
 msgid "Performance"
@@ -1506,10 +1506,10 @@ msgstr "Conserva i testi per"
 
 #: src/ui/lyrics/settings_window.rs:1458
 msgid ""
-"How long saved lyrics are used before Spotifast looks them up again. Older "
+"How long saved lyrics are used before RustiSpot looks them up again. Older "
 "ones still fill in while a source is down."
 msgstr ""
-"Per quanto tempo i testi salvati vengono usati prima che Spotifast li cerchi "
+"Per quanto tempo i testi salvati vengono usati prima che RustiSpot li cerchi "
 "di nuovo. Quelli più vecchi suppliscono ancora quando una fonte non risponde."
 
 #: src/ui/lyrics/settings_window.rs:1464
@@ -1820,8 +1820,8 @@ msgid "Network connection error. Check your connection."
 msgstr "Errore di connessione di rete. Controlla la connessione."
 
 #: src/ui/widgets.rs:4420
-msgid "Spotify has paused Spotifast's requests for now."
-msgstr "Spotify ha sospeso per ora le richieste di Spotifast."
+msgid "Spotify has paused RustiSpot's requests for now."
+msgstr "Spotify ha sospeso per ora le richieste di RustiSpot."
 
 #: src/ui/widgets.rs:4428
 msgid ""
@@ -1906,8 +1906,8 @@ msgid "Restoring proxy settings"
 msgstr "Ripristino delle impostazioni del proxy"
 
 #: src/app.rs:2599
-msgid "Couldn't change how Spotifast starts with your computer."
-msgstr "Impossibile cambiare l’avvio di Spotifast con il computer."
+msgid "Couldn't change how RustiSpot starts with your computer."
+msgstr "Impossibile cambiare l’avvio di RustiSpot con il computer."
 
 #: src/app.rs:2966 src/ui/soloist.rs:939
 msgid "Starting Soloist…"
@@ -2029,12 +2029,12 @@ msgstr ""
 #. Translators: {version} is a version number such as 1.4.0.
 #: src/app.rs:4807
 #, rust-format
-msgid "Spotifast {version} is available"
-msgstr "Spotifast {version} è disponibile"
+msgid "RustiSpot {version} is available"
+msgstr "RustiSpot {version} è disponibile"
 
 #: src/app.rs:4818
-msgid "Spotifast is up to date"
-msgstr "Spotifast è aggiornato"
+msgid "RustiSpot is up to date"
+msgstr "RustiSpot è aggiornato"
 
 #. Translators: {error} is an error message.
 #: src/app.rs:4826
@@ -2052,28 +2052,28 @@ msgstr ""
 
 #: src/app.rs:4917
 msgid ""
-"Spotify's new Soloist build kept crashing on this computer, so Spotifast "
+"Spotify's new Soloist build kept crashing on this computer, so RustiSpot "
 "went back to the previous one."
 msgstr ""
 "La nuova build di Soloist di Spotify continuava a bloccarsi su questo "
-"computer, quindi Spotifast è tornato a quella precedente."
+"computer, quindi RustiSpot è tornato a quella precedente."
 
 #: src/app.rs:4928
 msgid ""
-"Soloist will use this key until Spotifast quits, but can't save it: no "
+"Soloist will use this key until RustiSpot quits, but can't save it: no "
 "Secret portal backend answered. Enable one, such as GNOME Keyring or "
 "KWallet, to keep the key."
 msgstr ""
-"Soloist userà questa chiave finché non chiudi Spotifast, ma non può "
+"Soloist userà questa chiave finché non chiudi RustiSpot, ma non può "
 "salvarla: nessun backend del portale Secret ha risposto. Attivane uno, come "
 "GNOME Keyring o KWallet, per conservare la chiave."
 
 #: src/app.rs:4930
 msgid ""
-"Soloist will use this key until Spotifast quits, but can't save it: the "
+"Soloist will use this key until RustiSpot quits, but can't save it: the "
 "system credential store is unavailable. Unlock or enable it to keep the key."
 msgstr ""
-"Soloist userà questa chiave finché non chiudi Spotifast, ma non può "
+"Soloist userà questa chiave finché non chiudi RustiSpot, ma non può "
 "salvarla: l’archivio delle credenziali di sistema non è disponibile. "
 "Sbloccalo o attivalo per conservare la chiave."
 
@@ -2338,8 +2338,8 @@ msgid "This song's album is not on Spotify"
 msgstr "L’album di questo brano non è su Spotify"
 
 #: src/app.rs:13682
-msgid "Spotifast cannot open this kind of Spotify link"
-msgstr "Spotifast non può aprire questo tipo di link di Spotify"
+msgid "RustiSpot cannot open this kind of Spotify link"
+msgstr "RustiSpot non può aprire questo tipo di link di Spotify"
 
 #: src/app.rs:13708 src/app.rs:16085 src/app.rs:16103 src/app.rs:16112
 #: src/app.rs:16168 src/app.rs:16228 src/app.rs:16241 src/app.rs:16250
@@ -2670,29 +2670,29 @@ msgstr "Registrazione su Spotify"
 
 #: src/ui/settings.rs:597
 msgid ""
-"You're still on the shared sign-in Spotifast used before, which Spotify can "
-"stop accepting at any time. Register Spotifast to keep listening."
+"You're still on the shared sign-in RustiSpot used before, which Spotify can "
+"stop accepting at any time. Register RustiSpot to keep listening."
 msgstr ""
-"Stai ancora usando l’accesso condiviso che Spotifast usava prima, e Spotify "
-"può smettere di accettarlo in qualsiasi momento. Registra Spotifast per "
+"Stai ancora usando l’accesso condiviso che RustiSpot usava prima, e Spotify "
+"può smettere di accettarlo in qualsiasi momento. Registra RustiSpot per "
 "continuare ad ascoltare."
 
 #: src/ui/settings.rs:602
-msgid "Spotifast connects with the Client ID you registered with Spotify."
-msgstr "Spotifast si collega con il Client ID che hai registrato su Spotify."
+msgid "RustiSpot connects with the Client ID you registered with Spotify."
+msgstr "RustiSpot si collega con il Client ID che hai registrato su Spotify."
 
 #: src/ui/settings.rs:607 src/ui/dialogs.rs:62 src/ui/login.rs:469
 #: src/ui/mod.rs:695
-msgid "Register Spotifast"
-msgstr "Registra Spotifast"
+msgid "Register RustiSpot"
+msgstr "Registra RustiSpot"
 
 #: src/ui/settings.rs:610
 msgid "It takes about two minutes in Spotify's developer dashboard."
 msgstr "Bastano circa due minuti nella dashboard per sviluppatori di Spotify."
 
 #: src/ui/settings.rs:615
-msgid "Spotifast registered"
-msgstr "Spotifast registrato"
+msgid "RustiSpot registered"
+msgstr "RustiSpot registrato"
 
 #: src/ui/settings.rs:619
 msgid ""
@@ -2702,8 +2702,8 @@ msgstr ""
 "condiviso."
 
 #: src/ui/settings.rs:624
-msgid "Spotifast uses your Client ID for Spotify's Web API."
-msgstr "Spotifast usa il tuo Client ID per la Web API di Spotify."
+msgid "RustiSpot uses your Client ID for Spotify's Web API."
+msgstr "RustiSpot usa il tuo Client ID per la Web API di Spotify."
 
 #: src/ui/settings.rs:630
 msgid "Authorize your Client ID"
@@ -2865,16 +2865,16 @@ msgstr "Riproduce i brani senza silenzio tra l’uno e l’altro."
 
 #: src/ui/settings.rs:860
 msgid ""
-"Spotifast hides to the system tray. Quit from the tray menu or with Ctrl+Q."
+"RustiSpot hides to the system tray. Quit from the tray menu or with Ctrl+Q."
 msgstr ""
-"Spotifast si nasconde nell’area di notifica. Esci dal menu dell’icona o con "
+"RustiSpot si nasconde nell’area di notifica. Esci dal menu dell’icona o con "
 "Ctrl+Q."
 
 #: src/ui/settings.rs:865
 msgid ""
-"Spotifast hides to the menu bar. Quit from its menu-bar icon or with Cmd+Q."
+"RustiSpot hides to the menu bar. Quit from its menu-bar icon or with Cmd+Q."
 msgstr ""
-"Spotifast si nasconde nella barra dei menu. Esci dalla sua icona nella barra "
+"RustiSpot si nasconde nella barra dei menu. Esci dalla sua icona nella barra "
 "dei menu o con Cmd+Q."
 
 #: src/ui/settings.rs:871
@@ -2912,10 +2912,10 @@ msgstr "File locali"
 
 #: src/ui/settings.rs:897
 msgid ""
-"When off, Spotifast lives in the menu bar and leaves Cmd+Tab. Open it from "
+"When off, RustiSpot lives in the menu bar and leaves Cmd+Tab. Open it from "
 "its menu-bar icon."
 msgstr ""
-"Se disattivato, Spotifast resta nella barra dei menu e non compare in "
+"Se disattivato, RustiSpot resta nella barra dei menu e non compare in "
 "Cmd+Tab. Aprilo dalla sua icona nella barra dei menu."
 
 #: src/ui/settings.rs:903
@@ -3107,9 +3107,9 @@ msgstr ""
 
 #: src/ui/settings.rs:1402
 msgid ""
-"Draw Spotifast's own title bar and window buttons instead of the desktop's."
+"Draw RustiSpot's own title bar and window buttons instead of the desktop's."
 msgstr ""
-"Disegna la barra del titolo e i pulsanti della finestra di Spotifast al "
+"Disegna la barra del titolo e i pulsanti della finestra di RustiSpot al "
 "posto di quelli del desktop."
 
 #: src/ui/settings.rs:1410
@@ -3634,10 +3634,10 @@ msgstr ""
 #: src/ui/settings.rs:2992
 msgid ""
 "Downloads new releases in the background and installs them the next time "
-"Spotifast starts."
+"RustiSpot starts."
 msgstr ""
 "Scarica le nuove versioni in background e le installa al prossimo avvio di "
-"Spotifast."
+"RustiSpot."
 
 #: src/ui/settings.rs:3026 src/ui/show.rs:42
 msgid "About"
@@ -3706,9 +3706,9 @@ msgid "In the tray"
 msgstr "Nell’area di notifica"
 
 #: src/ui/settings.rs:3197
-msgid "Allow Spotifast in System Settings, General, Login Items."
+msgid "Allow RustiSpot in System Settings, General, Login Items."
 msgstr ""
-"Consenti Spotifast in Impostazioni di Sistema, Generali, Elementi login."
+"Consenti RustiSpot in Impostazioni di Sistema, Generali, Elementi login."
 
 #: src/ui/settings.rs:3203
 msgid ""
@@ -3727,12 +3727,12 @@ msgstr ""
 "chiudi la finestra». Fino ad allora si apre la finestra."
 
 #: src/ui/settings.rs:3214
-msgid "Open Spotifast when you log in, with its window or in the menu bar."
-msgstr "Apri Spotifast all’accesso, con la finestra o nella barra dei menu."
+msgid "Open RustiSpot when you log in, with its window or in the menu bar."
+msgstr "Apri RustiSpot all’accesso, con la finestra o nella barra dei menu."
 
 #: src/ui/settings.rs:3219
-msgid "Open Spotifast when you log in, with its window or in the tray."
-msgstr "Apri Spotifast all’accesso, con la finestra o nell’area di notifica."
+msgid "Open RustiSpot when you log in, with its window or in the tray."
+msgstr "Apri RustiSpot all’accesso, con la finestra o nell’area di notifica."
 
 #: src/ui/settings.rs:3325
 msgctxt "language"
@@ -3759,10 +3759,10 @@ msgstr "Ascolta con Spotify Soloist"
 
 #: src/ui/soloist.rs:320
 msgid ""
-"Spotify's own player, running on this computer. Spotifast sets it up and "
+"Spotify's own player, running on this computer. RustiSpot sets it up and "
 "keeps it updated."
 msgstr ""
-"Il lettore ufficiale di Spotify, su questo computer. Spotifast lo configura "
+"Il lettore ufficiale di Spotify, su questo computer. RustiSpot lo configura "
 "e lo tiene aggiornato."
 
 #: src/ui/soloist.rs:326
@@ -3770,8 +3770,8 @@ msgid "Get your personal key from Spotify."
 msgstr "Ottieni la tua chiave personale da Spotify."
 
 #: src/ui/soloist.rs:327
-msgid "Spotifast downloads the player."
-msgstr "Spotifast scarica il lettore."
+msgid "RustiSpot downloads the player."
+msgstr "RustiSpot scarica il lettore."
 
 #: src/ui/soloist.rs:328
 msgid "Choose it once in the Spotify app."
@@ -3795,10 +3795,10 @@ msgstr "Ottieni la tua chiave Soloist"
 
 #: src/ui/soloist.rs:373
 msgid ""
-"Spotify gives each Premium account its own key. Spotifast keeps it in your "
+"Spotify gives each Premium account its own key. RustiSpot keeps it in your "
 "system's credential store."
 msgstr ""
-"Spotify assegna a ogni account Premium la sua chiave. Spotifast la conserva "
+"Spotify assegna a ogni account Premium la sua chiave. RustiSpot la conserva "
 "nell’archivio credenziali del sistema."
 
 #: src/ui/soloist.rs:389
@@ -3954,8 +3954,8 @@ msgid "Soloist needs your key"
 msgstr "Soloist ha bisogno della tua chiave"
 
 #: src/ui/soloist.rs:780 src/ui/soloist.rs:946
-msgid "Spotifast can't find the key you saved."
-msgstr "Spotifast non trova la chiave che hai salvato."
+msgid "RustiSpot can't find the key you saved."
+msgstr "RustiSpot non trova la chiave che hai salvato."
 
 #: src/ui/soloist.rs:783 src/ui/soloist.rs:1118
 msgid "Add your key"
@@ -4033,10 +4033,10 @@ msgstr ""
 #: src/ui/soloist.rs:914
 msgid ""
 "Hidden when last checked. Your own devices still list it. A firewall reload "
-"can show it again until Spotifast puts the rule back."
+"can show it again until RustiSpot puts the rule back."
 msgstr ""
 "Nascosto all’ultimo controllo. I tuoi dispositivi lo mostrano ancora. Un "
-"ricaricamento del firewall può renderlo di nuovo visibile finché Spotifast "
+"ricaricamento del firewall può renderlo di nuovo visibile finché RustiSpot "
 "non ripristina la regola."
 
 #: src/ui/soloist.rs:918
@@ -4134,17 +4134,17 @@ msgstr "Non sembra una chiave Soloist."
 
 #: src/soloist/mod.rs:89
 msgid ""
-"Spotifast couldn't reach your saved key. Unlock the system credential store "
+"RustiSpot couldn't reach your saved key. Unlock the system credential store "
 "and try again."
 msgstr ""
-"Spotifast non è riuscito a raggiungere la chiave salvata. Sblocca l’archivio "
+"RustiSpot non è riuscito a raggiungere la chiave salvata. Sblocca l’archivio "
 "credenziali del sistema e riprova."
 
 #: src/soloist/mod.rs:93
 msgid ""
-"Spotifast couldn't download Soloist. Check your connection and try again."
+"RustiSpot couldn't download Soloist. Check your connection and try again."
 msgstr ""
-"Spotifast non è riuscito a scaricare Soloist. Controlla la connessione e "
+"RustiSpot non è riuscito a scaricare Soloist. Controlla la connessione e "
 "riprova."
 
 #: src/soloist/mod.rs:97
@@ -4457,9 +4457,9 @@ msgstr ""
 
 #: src/theme.rs:270
 msgid ""
-"Custom themes could not be loaded. Run spotifast reload-themes to try again."
+"Custom themes could not be loaded. Run rustispot reload-themes to try again."
 msgstr ""
-"Impossibile caricare i temi personalizzati. Esegui spotifast reload-themes "
+"Impossibile caricare i temi personalizzati. Esegui rustispot reload-themes "
 "per riprovare."
 
 #: src/ui/artist.rs:54
@@ -4792,18 +4792,18 @@ msgid "Play here"
 msgstr "Riproduci qui"
 
 #: src/ui/dialogs.rs:56
-msgid "Register Spotifast with Spotify"
-msgstr "Registra Spotifast su Spotify"
+msgid "Register RustiSpot with Spotify"
+msgstr "Registra RustiSpot su Spotify"
 
 #: src/ui/dialogs.rs:58
 msgid ""
-"You're on the shared sign-in Spotifast used before. Spotifast no longer "
-"offers it, and Spotify can stop accepting it at any time. Register Spotifast "
+"You're on the shared sign-in RustiSpot used before. RustiSpot no longer "
+"offers it, and Spotify can stop accepting it at any time. Register RustiSpot "
 "so nothing stops your music. It takes about two minutes."
 msgstr ""
-"Stai usando l’accesso condiviso che Spotifast usava prima. Spotifast non lo "
+"Stai usando l’accesso condiviso che RustiSpot usava prima. RustiSpot non lo "
 "offre più e Spotify può smettere di accettarlo in qualsiasi momento. "
-"Registra Spotifast, così niente fermerà la tua musica. Bastano circa due "
+"Registra RustiSpot, così niente fermerà la tua musica. Bastano circa due "
 "minuti."
 
 #: src/ui/dialogs.rs:80
@@ -4855,10 +4855,10 @@ msgstr "Questo account non può riprodurre musica qui"
 #: src/ui/dialogs.rs:239
 msgid ""
 "Playback needs Spotify Premium. Free accounts can browse and search, but "
-"cannot play music through Spotifast."
+"cannot play music through RustiSpot."
 msgstr ""
 "La riproduzione richiede Spotify Premium. Gli account Free possono sfogliare "
-"e cercare, ma non riprodurre musica con Spotifast."
+"e cercare, ma non riprodurre musica con RustiSpot."
 
 #: src/ui/dialogs.rs:248
 msgid "OK"
@@ -5346,8 +5346,8 @@ msgstr "Qui compariranno i nuovi album e singoli degli artisti che segui."
 
 #: src/ui/login.rs:156
 #, rust-format
-msgid "Spotifast {version} • not affiliated with Spotify"
-msgstr "Spotifast {version} • non affiliato a Spotify"
+msgid "RustiSpot {version} • not affiliated with Spotify"
+msgstr "RustiSpot {version} • non affiliato a Spotify"
 
 #: src/ui/login.rs:170
 msgid ""
@@ -5375,11 +5375,11 @@ msgstr ""
 
 #: src/ui/login.rs:182
 msgid ""
-"Spotify no longer accepts the shared sign-in Spotifast used before. Register "
-"Spotifast to keep listening."
+"Spotify no longer accepts the shared sign-in RustiSpot used before. Register "
+"RustiSpot to keep listening."
 msgstr ""
-"Spotify non accetta più l’accesso condiviso che Spotifast usava prima. "
-"Registra Spotifast per continuare ad ascoltare."
+"Spotify non accetta più l’accesso condiviso che RustiSpot usava prima. "
+"Registra RustiSpot per continuare ad ascoltare."
 
 #: src/ui/login.rs:219
 msgid "A native Spotify client."
@@ -5408,15 +5408,15 @@ msgstr "Accedi con Spotify"
 
 #: src/ui/login.rs:321
 msgid ""
-"Sign in through your browser. Spotifast never sees your password. Local "
+"Sign in through your browser. RustiSpot never sees your password. Local "
 "playback needs Spotify Premium."
 msgstr ""
-"Accedi dal browser. Spotifast non vede mai la tua password. La riproduzione "
+"Accedi dal browser. RustiSpot non vede mai la tua password. La riproduzione "
 "locale richiede Spotify Premium."
 
 #: src/ui/login.rs:330
-msgid "How to register Spotifast"
-msgstr "Come registrare Spotifast"
+msgid "How to register RustiSpot"
+msgstr "Come registrare RustiSpot"
 
 #: src/ui/login.rs:367
 msgid "Proxy Settings"
@@ -5432,10 +5432,10 @@ msgstr ""
 
 #: src/ui/login.rs:477
 msgid ""
-"Spotify asks you to register Spotifast once, on an account with Premium. It "
+"Spotify asks you to register RustiSpot once, on an account with Premium. It "
 "takes about two minutes and gives you a Client ID."
 msgstr ""
-"Spotify ti chiede di registrare Spotifast una volta, su un account con "
+"Spotify ti chiede di registrare RustiSpot una volta, su un account con "
 "Premium. Bastano circa due minuti e ottieni un Client ID."
 
 #: src/ui/login.rs:487
@@ -5467,21 +5467,21 @@ msgstr "Portachiavi di macOS"
 
 #: src/ui/login.rs:713
 msgid ""
-"Keychain protects your saved sign-in. If you trust this copy of Spotifast, "
+"Keychain protects your saved sign-in. If you trust this copy of RustiSpot, "
 "enter your Mac password only in the macOS prompt. Choose “Always Allow” to "
 "remember access or “Allow” for this time only."
 msgstr ""
 "Il portachiavi protegge il tuo accesso. Se ti fidi di questa copia di "
-"Spotifast, inserisci la password del Mac solo nella finestra di macOS. "
+"RustiSpot, inserisci la password del Mac solo nella finestra di macOS. "
 "Scegli “Consenti sempre” per ricordare il permesso o “Consenti” solo per "
 "questa volta."
 
 #: src/ui/login.rs:720
 msgid ""
-"Access unavailable. If you chose “Deny”, quit and reopen Spotifast to try "
+"Access unavailable. If you chose “Deny”, quit and reopen RustiSpot to try "
 "again."
 msgstr ""
-"Accesso non disponibile. Se hai scelto “Nega”, chiudi e riapri Spotifast per "
+"Accesso non disponibile. Se hai scelto “Nega”, chiudi e riapri RustiSpot per "
 "riprovare."
 
 #: src/ui/mod.rs:687
@@ -5490,20 +5490,20 @@ msgstr "Spotify è lento con l’accesso condiviso."
 
 #: src/ui/mod.rs:690
 msgid ""
-"Spotifast no longer offers the shared sign-in, and Spotify can stop "
-"accepting it at any time. Register Spotifast and you won't have to wait."
+"RustiSpot no longer offers the shared sign-in, and Spotify can stop "
+"accepting it at any time. Register RustiSpot and you won't have to wait."
 msgstr ""
-"Spotifast non offre più l’accesso condiviso e Spotify può smettere di "
-"accettarlo in qualsiasi momento. Registra Spotifast e non dovrai più "
+"RustiSpot non offre più l’accesso condiviso e Spotify può smettere di "
+"accettarlo in qualsiasi momento. Registra RustiSpot e non dovrai più "
 "aspettare."
 
 #: src/ui/mod.rs:724
 msgid ""
-"Spotify refused the key that unlocks the audio. Spotifast can't fix that, "
+"Spotify refused the key that unlocks the audio. RustiSpot can't fix that, "
 "but it sometimes clears up on its own. You can still play on your phone or "
 "another Spotify device."
 msgstr ""
-"Spotify ha rifiutato la chiave che sblocca l’audio. Spotifast non può farci "
+"Spotify ha rifiutato la chiave che sblocca l’audio. RustiSpot non può farci "
 "niente, ma a volte si risolve da solo. Puoi comunque ascoltarlo sul telefono "
 "o su un altro dispositivo Spotify."
 
@@ -5775,9 +5775,9 @@ msgstr "Cosa vuoi ascoltare?"
 
 #: src/ui/topbar.rs:796
 msgid ""
-"Spotifast is offline. Reconnecting automatically when connection returns."
+"RustiSpot is offline. Reconnecting automatically when connection returns."
 msgstr ""
-"Spotifast è offline. Si riconnetterà automaticamente quando la connessione "
+"RustiSpot è offline. Si riconnetterà automaticamente quando la connessione "
 "sarà ripristinata."
 
 #: src/ui/topbar.rs:830
@@ -5803,8 +5803,8 @@ msgid "Version {version} is available."
 msgstr "La versione {version} è disponibile."
 
 #: src/ui/update.rs:27
-msgid "Update Spotifast"
-msgstr "Aggiorna Spotifast"
+msgid "Update RustiSpot"
+msgstr "Aggiorna RustiSpot"
 
 #: src/ui/update.rs:62
 msgid "Close update"
@@ -5819,14 +5819,14 @@ msgid "Ready to install"
 msgstr "Pronto per l’installazione"
 
 #: src/ui/update.rs:127
-msgid "Music playing on this computer will stop when Spotifast restarts."
+msgid "Music playing on this computer will stop when RustiSpot restarts."
 msgstr ""
 "La musica in riproduzione su questo computer si fermerà al riavvio di "
-"Spotifast."
+"RustiSpot."
 
 #: src/ui/update.rs:140
-msgid "If you don't restart now, it installs the next time Spotifast starts."
-msgstr "Se non riavvii ora, si installa al prossimo avvio di Spotifast."
+msgid "If you don't restart now, it installs the next time RustiSpot starts."
+msgstr "Se non riavvii ora, si installa al prossimo avvio di RustiSpot."
 
 #: src/ui/update.rs:148
 msgid "Restart to update"
@@ -6143,8 +6143,8 @@ msgstr ""
 "del tuo desktop."
 
 #: src/window.rs:31
-msgid "Spotifast cannot open its window"
-msgstr "Spotifast non riesce ad aprire la finestra"
+msgid "RustiSpot cannot open its window"
+msgstr "RustiSpot non riesce ad aprire la finestra"
 
 #: src/window.rs:34
 msgid "Open page"
@@ -6152,11 +6152,11 @@ msgstr "Apri la pagina"
 
 #: src/window.rs:51
 msgid ""
-"On Windows on ARM, the OpenGL that Spotifast draws with comes from "
+"On Windows on ARM, the OpenGL that RustiSpot draws with comes from "
 "Microsoft's OpenCL, OpenGL & Vulkan Compatibility Pack. Open its Microsoft "
 "Store page to install or repair it?"
 msgstr ""
-"Su Windows on ARM, l’OpenGL con cui Spotifast disegna proviene dall’OpenCL, "
+"Su Windows on ARM, l’OpenGL con cui RustiSpot disegna proviene dall’OpenCL, "
 "OpenGL & Vulkan Compatibility Pack di Microsoft. Aprire la sua pagina nel "
 "Microsoft Store per installarlo o ripararlo?"
 
@@ -6165,11 +6165,11 @@ msgstr ""
 #: src/window.rs:58
 #, rust-format
 msgid ""
-"Spotifast needs a graphics driver with OpenGL 2.0 or newer, and this PC or "
+"RustiSpot needs a graphics driver with OpenGL 2.0 or newer, and this PC or "
 "virtual machine does not provide one. Install the graphics driver, or turn "
 "on GPU acceleration for the virtual machine. Open {url} to read more?"
 msgstr ""
-"Spotifast ha bisogno di un driver grafico con OpenGL 2.0 o successivo, e "
+"RustiSpot ha bisogno di un driver grafico con OpenGL 2.0 o successivo, e "
 "questo PC o macchina virtuale non lo fornisce. Installa il driver grafico, "
 "oppure attiva l’accelerazione GPU della macchina virtuale. Aprire {url} per "
 "saperne di più?"
@@ -6195,17 +6195,17 @@ msgstr "Schermo intero con testo"
 
 #~ msgid ""
 #~ "Installed from the Fedora COPR, which no longer gets new versions. Move "
-#~ "to Spotifast's package repository with this command:"
+#~ "to RustiSpot's package repository with this command:"
 #~ msgstr ""
 #~ "Installato dal COPR di Fedora, che non riceve più nuove versioni. Passa "
-#~ "al repository dei pacchetti di Spotifast con questo comando:"
+#~ "al repository dei pacchetti di RustiSpot con questo comando:"
 
 #~ msgid ""
-#~ "Installed from a downloaded package. Add Spotifast's package repository, "
+#~ "Installed from a downloaded package. Add RustiSpot's package repository, "
 #~ "which updates it with the rest of your system, with this command:"
 #~ msgstr ""
 #~ "Installato da un pacchetto scaricato. Aggiungi il repository dei "
-#~ "pacchetti di Spotifast, che lo aggiorna insieme al resto del sistema, con "
+#~ "pacchetti di RustiSpot, che lo aggiorna insieme al resto del sistema, con "
 #~ "questo comando:"
 
 #~ msgid "Hide sidebar (Ctrl+B)"

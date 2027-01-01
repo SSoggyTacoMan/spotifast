@@ -8,12 +8,12 @@ case $uid in '' | *[!0-9]*) exit 2 ;; esac
 user=$(id -un "$uid")
 case $user in '' | *[!A-Za-z0-9._-]*) exit 2 ;; esac
 nft=$(command -v nft) || exit 3
-unit=spotifast-hide-soloist-$uid.service
-table=spotifast_$uid
-slice=user.slice/user-$uid.slice/user@$uid.service/spotifastsoloist.slice
+unit=rustispot-hide-soloist-$uid.service
+table=rustispot_$uid
+slice=user.slice/user-$uid.slice/user@$uid.service/rustispotsoloist.slice
 
 cat >"/etc/systemd/system/$unit" <<EOF
-# Written by Spotifast. Remove it from Settings, Spotify Soloist.
+# Written by RustiSpot. Remove it from Settings, Spotify Soloist.
 [Unit]
 Description=Keep $user's Spotify Soloist off the local network
 
@@ -23,8 +23,8 @@ ExecStart=$nft 'add table inet $table; delete table inet $table; table inet $tab
 EOF
 
 mkdir -p /etc/polkit-1/rules.d
-cat >"/etc/polkit-1/rules.d/60-spotifast-hide-soloist-$uid.rules" <<EOF
-// Written by Spotifast. Remove it from Settings, Spotify Soloist.
+cat >"/etc/polkit-1/rules.d/60-rustispot-hide-soloist-$uid.rules" <<EOF
+// Written by RustiSpot. Remove it from Settings, Spotify Soloist.
 polkit.addRule(function (action, subject) {
     if (action.id == "org.freedesktop.systemd1.manage-units" &&
         action.lookup("unit") == "$unit" &&

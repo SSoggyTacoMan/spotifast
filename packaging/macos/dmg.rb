@@ -10,7 +10,7 @@ require "tmpdir"
 payload, output = ARGV
 abort "usage: dmg.rb PAYLOAD OUTPUT.dmg" unless payload && output
 abort "output already exists: #{output}" if File.exist?(output)
-abort "expected the signed Spotifast.app input" unless File.directory?(File.join(payload, "Spotifast.app"))
+abort "expected the signed RustiSpot.app input" unless File.directory?(File.join(payload, "RustiSpot.app"))
 
 def run(*command)
   abort "failed: #{command.join(" ")}" unless system(*command)
@@ -31,7 +31,7 @@ Dir.mktmpdir("spotifast-dmg-") do |directory|
   run(File.join(tools, "bin", "dmgbuild"), "-s", File.join(here, "dmg-settings.py"),
     "-D", "payload=#{File.expand_path(payload)}",
     "-D", "background=#{File.join(art, "background.png")}",
-    "Spotifast", output)
+    "RustiSpot", output)
 end
 abort "DMG verification failed" unless system("hdiutil", "verify", output)
 
@@ -40,7 +40,7 @@ abort "DMG verification failed" unless system("hdiutil", "verify", output)
 Dir.mktmpdir("spotifast-dmg-check-") do |mount|
   run("hdiutil", "attach", "-readonly", "-nobrowse", "-noautoopen", "-mountpoint", mount, output)
   begin
-    run("codesign", "--verify", "--strict", File.join(mount, "Spotifast.app"))
+    run("codesign", "--verify", "--strict", File.join(mount, "RustiSpot.app"))
   ensure
     system("hdiutil", "detach", "-quiet", mount) || system("hdiutil", "detach", "-force", "-quiet", mount)
   end

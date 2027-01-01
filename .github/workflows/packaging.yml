@@ -3,9 +3,9 @@ name: Packaging
 on:
   push:
     branches: [main, master]
-    paths: [native-packages.yaml, packaging/**, contrib/omarchy/**, .github/workflows/packaging.yml, .github/workflows/release.yml]
+    paths: [native-packages.yaml, appimage.yaml, packaging/**, contrib/omarchy/**, .github/workflows/packaging.yml, .github/workflows/release.yml]
   pull_request:
-    paths: [native-packages.yaml, packaging/**, contrib/omarchy/**, .github/workflows/packaging.yml, .github/workflows/release.yml]
+    paths: [native-packages.yaml, appimage.yaml, packaging/**, contrib/omarchy/**, .github/workflows/packaging.yml, .github/workflows/release.yml]
   workflow_dispatch:
     inputs:
       version:
@@ -84,17 +84,17 @@ jobs:
           brew tap-new --no-git spotifast/validation
           tap="$(brew --repository)/Library/Taps/spotifast/homebrew-validation"
           mkdir -p "$tap/Casks"
-          cp dist/native-packages/recipes/homebrew/spotifast.rb "$tap/Casks/spotifast.rb"
+          cp dist/native-packages/recipes/homebrew/rustispot.rb "$tap/Casks/rustispot.rb"
           # Install the pinned fixture only in this throwaway validation tap.
           if [[ "${{ inputs.version == '' }}" == true ]]; then
-            sed -i '' 's|github.com/SSoggyTacoMan/spotifast/|github.com/crmne/spotifast/|' "$tap/Casks/spotifast.rb"
+            sed -i '' -e 's|app "RustiSpot.app"|app "Spotifast.app", target: "RustiSpot.app"|' -e 's|github.com/SSoggyTacoMan/spotifast/|github.com/crmne/spotifast/|' "$tap/Casks/rustispot.rb"
           fi
-          brew install --cask spotifast/validation/spotifast
-          app=/Applications/Spotifast.app
+          brew install --cask spotifast/validation/rustispot
+          app=/Applications/RustiSpot.app
           executable=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$app/Contents/Info.plist")
           "$app/Contents/MacOS/$executable" --version
           codesign --verify --strict "$app"
-          brew uninstall --cask spotifast/validation/spotifast
+          brew uninstall --cask spotifast/validation/rustispot
           test ! -e "$app"
 
   # Releases build their AppImages before publishing (release.yml), not in
@@ -152,7 +152,7 @@ jobs:
             libpulse0
           gem install native-packages --version 0.17.0 --no-document
           source="${{ inputs.version == '' && '--version' || '--release' }}"
-          native-packages build "$source" "$VERSION" --target "$TARGET" --defer-recipes --output dist/appimage
+          native-packages --config appimage.yaml build "$source" "$VERSION" --target "$TARGET" --defer-recipes --output dist/appimage
       - name: Run the AppImage and read its update information
         run: |
           set -- dist/appimage/packages/"$TARGET"/appimage/spotifast-*-"$ARCH".AppImage

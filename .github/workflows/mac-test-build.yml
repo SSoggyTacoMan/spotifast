@@ -1,6 +1,6 @@
 name: Mac test build
 
-# A release build of Spotifast.app for trying a branch on a Mac without
+# A release build of RustiSpot.app for trying a branch on a Mac without
 # building it locally. Only an explicit dispatch can request project signing.
 on:
   push:
@@ -21,7 +21,7 @@ concurrency:
 
 jobs:
   build:
-    name: Spotifast.app (macOS arm64)
+    name: RustiSpot.app (macOS arm64)
     runs-on: macos-latest
     timeout-minutes: 90
     env:
@@ -39,14 +39,14 @@ jobs:
         run: |
           version=$(cargo metadata --no-deps --format-version 1 | python3 -c 'import json,sys; print(json.load(sys.stdin)["packages"][0]["version"])')
           sha=$(git rev-parse --short HEAD)
-          app=dist/Spotifast.app
+          app=dist/RustiSpot.app
           bash packaging/macos/bundle.sh target/release/spotifast "$app" "$version"
-          "$app/Contents/MacOS/Spotifast" --version
+          "$app/Contents/MacOS/RustiSpot" --version
           # ditto keeps the bundle's signature and symlinks intact.
           ditto -c -k --keepParent "$app" "dist/Spotifast-$version-$sha-macos-arm64.zip"
           # The release disk image layout, built the way native-packages does.
           mkdir dist/dmg-input
-          ditto "$app" dist/dmg-input/Spotifast.app
+          ditto "$app" dist/dmg-input/RustiSpot.app
           cp README.md LICENSE dist/dmg-input/
           ruby packaging/macos/dmg.rb dist/dmg-input "dist/Spotifast-$version-$sha-macos-arm64.dmg"
       - uses: actions/upload-artifact@v7
@@ -78,13 +78,13 @@ jobs:
         env:
           SPOTIFAST_SIGNING_P12: ${{ secrets.SPOTIFAST_SIGNING_P12 }}
           SPOTIFAST_SIGNING_PASSWORD: ${{ secrets.SPOTIFAST_SIGNING_PASSWORD }}
-        run: bash packaging/macos/sign-project.sh "$RUNNER_TEMP/input/Spotifast.app"
+        run: bash packaging/macos/sign-project.sh "$RUNNER_TEMP/input/RustiSpot.app"
       - name: Archive the signed bundle
         run: |
           archive="Spotifast-${GITHUB_SHA:0:8}-signed-macos-arm64.zip"
-          ditto -c -k --keepParent "$RUNNER_TEMP/input/Spotifast.app" "$archive"
+          ditto -c -k --keepParent "$RUNNER_TEMP/input/RustiSpot.app" "$archive"
           ditto -x -k "$archive" "$RUNNER_TEMP/roundtrip"
-          bash packaging/macos/sign-project.sh "$RUNNER_TEMP/roundtrip/Spotifast.app" --verify
+          bash packaging/macos/sign-project.sh "$RUNNER_TEMP/roundtrip/RustiSpot.app" --verify
       - uses: actions/upload-artifact@v7
         with:
           name: spotifast-signed-macos-arm64

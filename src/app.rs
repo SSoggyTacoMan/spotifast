@@ -1498,7 +1498,7 @@ const RECENTS_PAGE: u32 = 50;
 /// Who the desktop's media controls belong to. Links to Spotify, as
 /// `spotify:` URIs or web addresses, are what they may ask Spotifast to open.
 fn media_app() -> fastframe_now_playing::App {
-    let mut app = fastframe_now_playing::App::new("spotifast", "Spotifast");
+    let mut app = fastframe_now_playing::App::new(crate::DESKTOP_ID, crate::APP_NAME);
     app.uri_schemes = vec!["spotify".into(), "https".into(), "http".into()];
     app
 }
@@ -1627,12 +1627,12 @@ fn tray_entries(now: Option<&NowPlaying>, saved: Option<bool>) -> Vec<TrayEntry>
 fn tray_tooltip(now: Option<&NowPlaying>) -> String {
     match now {
         Some(now) if !now.title.is_empty() => format!(
-            "Spotifast\n{} \u{b7} {}{}",
+            "RustiSpot\n{} \u{b7} {}{}",
             tray_line(&now.title, TRAY_LINE_CHARS),
             tray_line(&now.subtitle, TRAY_LINE_CHARS),
             if now.playing { "" } else { " (Paused)" }
         ),
-        _ => "Spotifast".to_owned(),
+        _ => crate::APP_NAME.to_owned(),
     }
 }
 
@@ -1683,7 +1683,7 @@ impl fastframe_shell::Resident for App {
     /// window opens instead.
     fn start_hidden(&mut self) -> bool {
         if self.tray.is_none() || !self.settings.keep_playing_in_background {
-            log::info!("starting with the window: nothing would keep Spotifast in the tray");
+            log::info!("starting with the window: nothing would keep RustiSpot in the tray");
             return false;
         }
         self.begin_hidden_start(Instant::now());
@@ -1786,8 +1786,8 @@ fn tray_icon_colour(choice: crate::settings::TrayIcon) -> fastframe_tray::IconCo
 fn tray_config() -> fastframe_tray::Config {
     use fastframe_tray::MenuItem;
     fastframe_tray::Config {
-        id: "spotifast",
-        title: "Spotifast".into(),
+        id: crate::DESKTOP_ID,
+        title: crate::APP_NAME.into(),
         icon: util::app_icon_rgba,
         template_icon: Some(util::tray_template_rgba),
         themed_icon: true,
@@ -1817,7 +1817,7 @@ fn tray_config() -> fastframe_tray::Config {
             MenuItem::action(TRAY_QUEUE, "Queue"),
             MenuItem::action(TRAY_LIKED, "Liked Songs"),
             MenuItem::Separator,
-            MenuItem::action(TRAY_SHOW, "Show or hide Spotifast"),
+            MenuItem::action(TRAY_SHOW, "Show or hide RustiSpot"),
             MenuItem::action(TRAY_MAIN_WINDOW, "Open main window"),
             MenuItem::action(TRAY_SETTINGS, "Settings\u{2026}"),
             MenuItem::action(TRAY_UPDATES, "Check for Updates\u{2026}"),
@@ -2593,10 +2593,10 @@ impl App {
                 }
             }
             Err(error) => {
-                log::warn!("couldn't change how Spotifast starts at login: {error}");
+                log::warn!("couldn't change how RustiSpot starts at login: {error}");
                 self.toast_error(gettext(
                     self.locale,
-                    "Couldn't change how Spotifast starts with your computer.",
+                    "Couldn't change how RustiSpot starts with your computer.",
                 ));
                 // Show what the system really has.
                 self.autostart_wanted = None;
@@ -4804,7 +4804,7 @@ impl App {
                             if manual || self.update.as_ref() != Some(&notice) {
                                 self.toast(
                                     // Translators: {version} is a version number such as 1.4.0.
-                                    gettext(self.locale, "Spotifast {version} is available")
+                                    gettext(self.locale, "RustiSpot {version} is available")
                                         .replace("{version}", &notice.version.to_string()),
                                 );
                             }
@@ -4815,7 +4815,7 @@ impl App {
                         Ok(None) => {
                             self.update = None;
                             if manual {
-                                self.toast(gettext(self.locale, "Spotifast is up to date"));
+                                self.toast(gettext(self.locale, "RustiSpot is up to date"));
                             } else {
                                 log::debug!("this is the newest release");
                             }
@@ -4914,7 +4914,7 @@ impl App {
             }
             Update::UpdateReady(version) => self.soloist_update = Some(version),
             Update::UpdateFailed => self.toast_error(gettext(self.locale, "Soloist could not download its renewal. It will retry tomorrow; the current build is still installed.")),
-            Update::RolledBack => self.toast(gettext(self.locale, "Spotify's new Soloist build kept crashing on this computer, so Spotifast went back to the previous one.")),
+            Update::RolledBack => self.toast(gettext(self.locale, "Spotify's new Soloist build kept crashing on this computer, so RustiSpot went back to the previous one.")),
             Update::Stream(Some(stream)) => {
                 self.soloist_streams.retain(|kept| kept.uri != stream.uri);
                 self.soloist_streams.push(stream);
@@ -4925,9 +4925,9 @@ impl App {
             Update::Stream(None) => self.soloist_streams.clear(),
             Update::KeyNotKept => {
                 let message = if crate::credentials::sealed_by_portal() {
-                    gettext(self.locale, "Soloist will use this key until Spotifast quits, but can't save it: no Secret portal backend answered. Enable one, such as GNOME Keyring or KWallet, to keep the key.")
+                    gettext(self.locale, "Soloist will use this key until RustiSpot quits, but can't save it: no Secret portal backend answered. Enable one, such as GNOME Keyring or KWallet, to keep the key.")
                 } else {
-                    gettext(self.locale, "Soloist will use this key until Spotifast quits, but can't save it: the system credential store is unavailable. Unlock or enable it to keep the key.")
+                    gettext(self.locale, "Soloist will use this key until RustiSpot quits, but can't save it: the system credential store is unavailable. Unlock or enable it to keep the key.")
                 };
                 self.toast_error(message);
             }
@@ -6753,7 +6753,7 @@ impl App {
         use std::fmt::Write as _;
         let s = &self.settings;
         let mut out = format!(
-            "Spotifast {} ({} {})\n",
+            "RustiSpot {} ({} {})\n",
             env!("CARGO_PKG_VERSION"),
             std::env::consts::OS,
             std::env::consts::ARCH
@@ -13679,7 +13679,7 @@ impl App {
                 self.pending_link = None;
                 self.toast_error(gettext(
                     self.locale,
-                    "Spotifast cannot open this kind of Spotify link",
+                    "RustiSpot cannot open this kind of Spotify link",
                 ));
             }
         }
@@ -20392,16 +20392,16 @@ impl App {
         let title = match self.frame_now() {
             Some(now) if now.playing => {
                 if now.subtitle.is_empty() {
-                    format!("{} - Spotifast", now.title)
+                    format!("{} - RustiSpot", now.title)
                 } else {
                     format!("{} - {}", now.subtitle, now.title)
                 }
             }
-            Some(_) => "Spotifast".to_string(),
+            Some(_) => crate::APP_NAME.to_string(),
             None => match self.now_playing().filter(|now| now.playing) {
-                Some(now) if now.subtitle.is_empty() => format!("{} - Spotifast", now.title),
+                Some(now) if now.subtitle.is_empty() => format!("{} - RustiSpot", now.title),
                 Some(now) => format!("{} - {}", now.subtitle, now.title),
-                None => "Spotifast".to_string(),
+                None => crate::APP_NAME.to_string(),
             },
         };
         if title != self.window_title {
@@ -24535,7 +24535,7 @@ mod tests {
     fn lyrics_debug_info_describes_the_song_without_the_account() {
         let mut app = headless_app();
         let empty = app.lyrics_debug_info();
-        assert!(empty.starts_with(&format!("Spotifast {}", env!("CARGO_PKG_VERSION"))));
+        assert!(empty.starts_with(&format!("RustiSpot {}", env!("CARGO_PKG_VERSION"))));
         assert!(empty.contains("Lyrics: not loaded"), "{empty}");
         assert!(empty.contains("kept 30 days"), "{empty}");
         let mut lyrics = crate::lyrics::from_text("[00:01.00] A test line").unwrap();
@@ -35258,7 +35258,7 @@ mod tests {
         let toast = app.toasts.last().expect("a notice");
         assert_eq!(toast.kind, ToastKind::Error);
         assert!(
-            toast.message.contains("until Spotifast quits"),
+            toast.message.contains("until RustiSpot quits"),
             "{}",
             toast.message
         );
@@ -35436,20 +35436,20 @@ mod tests {
     fn soloist_binding_requires_one_exact_device_in_the_signed_in_account() {
         let mut app = test_app("soloist-bind");
         app.soloist_status = crate::soloist::Status::Ready {
-            name: "Spotifast Soloist (specific)".into(),
+            name: "RustiSpot Soloist (specific)".into(),
             version: "test".into(),
             expires: u64::MAX,
         };
         app.devices = vec![Device {
             id: Some("unrelated".into()),
-            name: "Spotifast Soloist".into(),
+            name: "RustiSpot Soloist".into(),
             ..Default::default()
         }];
         app.bind_soloist_device();
         assert!(app.soloist_device_id.is_none());
         let own = Device {
             id: Some("own".into()),
-            name: "Spotifast Soloist (specific)".into(),
+            name: "RustiSpot Soloist (specific)".into(),
             ..Default::default()
         };
         app.devices.push(own.clone());
@@ -40224,9 +40224,9 @@ mod tests {
         let song = tray_song("Rosewood", false);
         assert_eq!(
             tray_tooltip(Some(&song)),
-            "Spotifast\nRosewood \u{b7} Bonobo (Paused)"
+            "RustiSpot\nRosewood \u{b7} Bonobo (Paused)"
         );
-        assert_eq!(tray_tooltip(None), "Spotifast");
+        assert_eq!(tray_tooltip(None), crate::APP_NAME);
     }
 
     /// The stack is placed by its height a frame ago, which must not show:
@@ -42822,7 +42822,7 @@ mod tests {
         assert_eq!(app.update, None);
         assert_eq!(
             app.toasts.last().map(|toast| toast.message.as_str()),
-            Some("Spotifast is up to date")
+            Some("RustiSpot is up to date")
         );
 
         app.toasts.clear();
@@ -43059,7 +43059,7 @@ mod tests {
         );
         assert_eq!(
             app.toasts.last().map(|toast| toast.message.as_str()),
-            Some("Spotifast 1.2.3 is available")
+            Some("RustiSpot 1.2.3 is available")
         );
     }
 
@@ -51104,7 +51104,7 @@ mod tests {
                 "unknown",
                 // Local playback is this computer, which Spotify has not
                 // named because it is not a remote device.
-                "Spotifast",
+                "RustiSpot",
             ]
         );
         // No devices seen yet is an empty array, not an empty string, so a
@@ -52332,7 +52332,7 @@ mod tests {
             .unwrap();
         let call = |uri: &str| {
             client.call_method(
-                Some("org.mpris.MediaPlayer2.spotifast"),
+                Some("org.mpris.MediaPlayer2.rustispot"),
                 "/org/mpris/MediaPlayer2",
                 Some("org.mpris.MediaPlayer2.Player"),
                 "OpenUri",
@@ -52359,7 +52359,7 @@ mod tests {
         assert!(matches!(app.actions.as_slice(), [Action::OpenLink(_)]));
         let schemes: Vec<String> = zbus::blocking::Proxy::new(
             &client,
-            "org.mpris.MediaPlayer2.spotifast",
+            "org.mpris.MediaPlayer2.rustispot",
             "/org/mpris/MediaPlayer2",
             "org.mpris.MediaPlayer2",
         )

@@ -38,8 +38,8 @@ static UPDATER: UpdaterCache = Mutex::new(None);
 
 pub const CONFIG: UpdateConfig = UpdateConfig {
     macos: MacConfig {
-        bundle_ids: &["rocks.spotifast.Spotifast"],
-        executable_names: &["Spotifast"],
+        bundle_ids: &[crate::APP_ID],
+        executable_names: &[crate::APP_NAME],
         legacy_bundle_names: &[],
     },
     // Releases publish an Ed25519 signature for checksums.txt. Require it
@@ -51,7 +51,7 @@ pub const CONFIG: UpdateConfig = UpdateConfig {
     appimage: true,
     ..UpdateConfig::new(
         "SSoggyTacoMan/spotifast",
-        "Spotifast",
+        crate::APP_NAME,
         "spotifast",
         env!("CARGO_PKG_VERSION"),
     )
@@ -490,7 +490,7 @@ mod tests {
     #[test]
     fn a_bundle_stages_beside_itself() {
         let installation = Installation {
-            executable: PathBuf::from("/Applications/Spotifast.app/Contents/MacOS/Spotifast"),
+            executable: PathBuf::from("/Applications/RustiSpot.app/Contents/MacOS/RustiSpot"),
             kind: Kind::MacBundle,
         };
         assert_eq!(
@@ -499,8 +499,7 @@ mod tests {
         );
     }
 
-    /// Spotifast's releases stay on major version 0, so every release
-    /// installs on its own until the person turns it off or goes back.
+    /// Same-major releases follow the automatic update preference.
     #[test]
     fn a_newer_release_installs_on_its_own_unless_the_person_went_back() {
         let major: u64 = VERSION.split('.').next().unwrap().parse().unwrap();

@@ -4417,7 +4417,7 @@ pub const QUOTA_GUIDE: &str = "https://spotifast.ssoggy.com/troubleshooting/#req
 /// What a page or a toast says when Spotify answers `QUOTA_EXCEEDED`:
 /// Spotify's request allowance is used up, in plain words.
 pub fn quota_headline(locale: Locale) -> String {
-    gettext(locale, "Spotify has paused Spotifast's requests for now.").into_owned()
+    gettext(locale, "Spotify has paused RustiSpot's requests for now.").into_owned()
 }
 
 /// The line under [`quota_headline`] on a page: what happened, what still

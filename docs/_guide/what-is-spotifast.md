@@ -3,28 +3,28 @@ redirect_from:
   - /what-is-fastpotify/
   - /renaming/
 seo:
-  title: "What is Spotifast? An Open-Source Spotify Client"
-title: What is Spotifast?
-description: What Spotifast offers, what you need to use it, and its current limits.
+  title: "What is RustiSpot? An Open-Source Spotify Client"
+title: What is RustiSpot?
+description: What RustiSpot offers, what you need to use it, and its current limits.
 nav_order: 0
 ---
 
-## Why Spotifast
+## Why RustiSpot
 
-**Spotify, native and fast.** Spotifast is a lightweight Spotify app for
+**Spotify, native and fast.** RustiSpot is a lightweight Spotify app for
 Linux, macOS, and Windows. It opens in well under a second and typically uses
 100–250 MB of memory, while Spotify's desktop app often uses 600 MB to over 1 GB.
 
 Your Spotify playlists stay on your account.
 
 **Playback needs Spotify Premium.** Free accounts can browse and search, but
-cannot play music through Spotifast on this computer or another device.
+cannot play music through RustiSpot on this computer or another device.
 
-![Spotifast Home with the playlist library, recommendations, queue, and player visible](/screenshot.png)
+![RustiSpot Home with the playlist library, recommendations, queue, and player visible](/screenshot.png)
 
 ## What it does
 
-- **Plays music on this computer.** Spotifast appears as a Spotify Connect
+- **Plays music on this computer.** RustiSpot appears as a Spotify Connect
   device. Select it from your phone or play music in the app. Playback has
   no added gaps between songs and supports up to 320 kbps. Optional settings
   keep songs at a similar loudness and reduce repeat downloads by keeping
@@ -48,7 +48,7 @@ cannot play music through Spotifast on this computer or another device.
   result, to open that page.
 - **Background playback.** Closing the window keeps the music playing from
   the system tray. Use your keyboard's media keys to play, pause, and skip.
-- **Themes.** Choose light, dark, or your own colours. On Omarchy, Spotifast
+- **Themes.** Choose light, dark, or your own colours. On Omarchy, RustiSpot
   can follow your desktop theme automatically. Pages can also take a colour
   from album art.
 
@@ -59,7 +59,7 @@ cannot play music through Spotifast on this computer or another device.
 [Soloist](/soloist/) is Spotify's official player for third-party apps, so
 with Soloist you're listening the way Spotify provides for.
 
-Spotifast never receives your Spotify password: you sign in on Spotify's own
+RustiSpot never receives your Spotify password: you sign in on Spotify's own
 website. It doesn't unlock Premium, remove ads, export songs, or bypass
 Spotify's copy protection.
 
@@ -71,7 +71,7 @@ Spotify sometimes refuses it, which shows up as an
 
 ## What it does not do
 
-Spotifast has a limited scope:
+RustiSpot has a limited scope:
 
 - **Playing needs Spotify Premium**, both on this computer and when
   controlling another device. Free accounts can browse and search.
@@ -79,10 +79,10 @@ Spotifast has a limited scope:
   to play music on this computer. [How it connects](/how-it-connects/)
   explains why.
 - **The built-in player supports up to 320 kbps.** librespot cannot play
-  Spotify Lossless. Since 0.15, Spotifast also offers the optional
+  Spotify Lossless. Since 0.15, RustiSpot also offers the optional
   [Soloist player](/soloist/), which uses Spotify's own implementation with
   lossless support, and shows the audio format Soloist reports.
-  Spotifast's [private audio routes](/soloist/#playback-and-current-limits)
+  RustiSpot's [private audio routes](/soloist/#playback-and-current-limits)
   provide EQ and visualizers on Linux and Mac, and visualizers on Windows.
 - No video podcasts or social features.
 - Changes at Spotify can briefly interrupt features until an update.
@@ -96,16 +96,16 @@ help explain why, even when you started the app from your desktop.
 
 ## Prior art
 
-Spotifast is written in Rust, with [egui](https://www.egui.rs) and
+RustiSpot is written in Rust, with [egui](https://www.egui.rs) and
 [fastframe](https://fastframe.dev) for its interface and
 [librespot](https://github.com/librespot-org/librespot) for Spotify playback.
 fastframe is the shared foundation of a family of native apps, including
 Spotifast's sibling [ZapFast](https://zapfast.rocks), a native client for
-WhatsApp. Spotifast takes inspiration from
+WhatsApp. RustiSpot takes inspiration from
 [spotify-tui](https://github.com/Rigellute/spotify-tui),
 [spotify-player](https://github.com/aome510/spotify-player),
 [ncspot](https://github.com/hrkfdn/ncspot), and
 [Omarchy Spotify](https://github.com/stappmus/Omarchy-Spotify).
 
-Spotifast is an independent project, not affiliated with or endorsed by
+RustiSpot is an independent project, not affiliated with or endorsed by
 Spotify AB. Spotify is a trademark of Spotify AB.

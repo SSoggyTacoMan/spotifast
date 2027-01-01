@@ -118,7 +118,7 @@
               );
             in
             rustPlatform.buildRustPackage rec {
-              pname = "spotifast";
+              pname = "rustispot";
               version = (pkgs.lib.importTOML ./Cargo.toml).package.version;
               src = self;
 
@@ -182,29 +182,30 @@
               # The GUI dlopens its Wayland, X11 and GL libraries at run time.
               postFixup =
                 pkgs.lib.optionalString pkgs.stdenv.hostPlatform.isLinux ''
-                  wrapProgram $out/bin/spotifast \
+                  wrapProgram $out/bin/rustispot \
                     --prefix LD_LIBRARY_PATH : ${pkgs.lib.makeLibraryPath runtimeLibs}
                 ''
                 + pkgs.lib.optionalString pkgs.stdenv.hostPlatform.isDarwin ''
-                  rcodesign sign "$out/Applications/Spotifast.app"
+                  rcodesign sign "$out/Applications/RustiSpot.app"
                 '';
 
               postInstall =
                 pkgs.lib.optionalString pkgs.stdenv.hostPlatform.isLinux ''
+                  mv "$out/bin/spotifast" "$out/bin/rustispot"
                   install -Dm644 packaging/applications/spotifast.desktop \
-                    $out/share/applications/spotifast.desktop
+                    $out/share/applications/rustispot.desktop
                   install -Dm644 packaging/icons/spotifast.svg \
-                    $out/share/icons/hicolor/scalable/apps/spotifast.svg
-                  install -Dm644 contrib/omarchy/spotifast.json.tpl \
-                    $out/share/spotifast/omarchy/spotifast.json.tpl
-                  install -Dm755 contrib/omarchy/spotifast-theme \
-                    $out/share/spotifast/omarchy/spotifast-theme
+                    $out/share/icons/hicolor/scalable/apps/rustispot.svg
+                  install -Dm644 contrib/omarchy/rustispot.json.tpl \
+                    $out/share/rustispot/omarchy/rustispot.json.tpl
+                  install -Dm755 contrib/omarchy/rustispot-theme \
+                    $out/share/rustispot/omarchy/rustispot-theme
                 ''
                 + pkgs.lib.optionalString pkgs.stdenv.hostPlatform.isDarwin ''
-                  app="$out/Applications/Spotifast.app/Contents"
+                  app="$out/Applications/RustiSpot.app/Contents"
                   mkdir -p "$app/MacOS" "$app/Resources"
-                  executable=Spotifast
-                  identifier=rocks.spotifast.Spotifast
+                  executable=RustiSpot
+                  identifier=com.ssoggy.RustiSpot
                   cp "$out/bin/spotifast" "$app/MacOS/$executable"
                   icnsify packaging/macos/icon-1024.png -o "$app/Resources/spotifast.icns"
                   substitute packaging/macos/Info.plist "$app/Info.plist" \
@@ -216,9 +217,9 @@
 
               meta = {
                 description = "Fast native Spotify client with local playback and Spotify Connect";
-                homepage = "https://spotifast.rocks";
+                homepage = "https://spotifast.ssoggy.com";
                 license = pkgs.lib.licenses.agpl3Only;
-                mainProgram = "spotifast";
+                mainProgram = if pkgs.stdenv.hostPlatform.isLinux then "rustispot" else "spotifast";
               };
             };
 

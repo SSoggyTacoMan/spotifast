@@ -4,7 +4,7 @@ description: Shared packaging automation and application-specific release defini
 nav_order: 20
 ---
 
-Spotifast keeps release asset definitions, nFPM configuration and native AUR and
+RustiSpot keeps release asset definitions, nFPM configuration and native AUR and
 Homebrew templates in `native-packages.yaml` and `packaging/`. Common automation comes from the pinned
 [native-packages](https://github.com/crmne/native-packages) gem, installed with `gem install native-packages --version 0.17.0`.
 
@@ -13,14 +13,12 @@ The Linux build jobs also build the AppImages (`appimage-amd64`,
 `appimage-arm64`) from the archives they just made, each with a `.zsync`
 file beside it, so the signed `checksums.txt` lists both and the app's
 updater can replace an AppImage with a signed one. Each AppImage carries the
-update information `gh-releases-zsync|crmne|spotifast|latest|spotifast-*-ARCH.AppImage.zsync`
+update information `gh-releases-zsync|SSoggyTacoMan|spotifast|latest|spotifast-*-ARCH.AppImage.zsync`
 for AppImageUpdate and the updaters built on it; `packaging/release-names.py`
 reads it back and checks each `.zsync` file before anything is signed.
 The shared packaging workflow then verifies their published checksums and attaches
-Linux DEB, RPM and Arch packages and a recipe archive, then publishes those
-packages into the signed apt, dnf and pacman repositories at
-`https://pkgs.plenty.is`. AUR, Homebrew and repository publication require
-their configured repository variables and secrets. PRs build packages from a
+Linux DEB, RPM and Arch packages and a recipe archive to the release. The fork
+publishes no apt, dnf or pacman repository, AUR package or Homebrew tap. PRs build packages from a
 pinned published release without publishing them. Installation checks cover
 Ubuntu 24.04, Debian 13, Fedora 41, current Fedora, openSUSE Tumbleweed and
 Leap 16 on amd64 and arm64, and Arch on amd64, including the GUI libraries
@@ -29,14 +27,12 @@ Spotify playback. Release checks run after the packages are attached.
 
 A prerelease tag such as `v1.2.3-beta.1` runs the same workflows from the same
 `native-packages.yaml`. Its GitHub release is marked a prerelease and carries
-no AppImage. Its DEB, RPM and Arch packages are attached to it and published
-to the beta channel of those repositories alone (`plenty-beta`, under
-`apt/beta`, `rpm/beta` and `arch/beta`), which stable releases also update.
-The stable repositories, the AUR, Homebrew, Flathub and this website never
-carry a prerelease.
+no AppImage. Its DEB, RPM and Arch packages are attached to it. This website
+never carries a prerelease.
 
-On main, after 0.8.0, Linux launcher and icon filenames use Spotifast, as does
-the application's window identity. Historical release fixtures retain their
+Installed packages, launchers, icons and the window identity use `rustispot`.
+Release archives, AppImages and the Cargo binary keep the `spotifast` name,
+which the updater looks for. Historical release fixtures retain their
 original matching filenames and window class because their binaries are
 unchanged. Packaging regressions cover current and historical inputs;
 installation checks require the exact identity expected for that version.
@@ -53,7 +49,7 @@ and Start menu entry, with one entry under installed apps and settings kept.
 
 If the installed `spotifast.exe` is running, uninstalling removes nothing until
 it is closed. The package asks whether to close it (Yes), check again once you
-have quit it (No) or cancel; the setup program offers Retry, Close Spotifast or
+have quit it (No) or cancel; the setup program offers Retry, Close RustiSpot or
 Cancel. Closing ends the installed copy immediately, so unsaved changes may be
 lost. A silent uninstall stops without removing files, while a silent update
 closes the installed copy first. A portable copy elsewhere is never closed and
@@ -61,7 +57,7 @@ never blocks either.
 Uninstalling the package also removes the folders the updater stages updates
 in (`.spotifast-update-*` inside the installation folder); an update keeps
 them, since the updater runs the package from one.
-See the repository's [maintainer packaging guide](https://github.com/crmne/spotifast/blob/main/PACKAGING.md)
+See the repository's [maintainer packaging guide](https://github.com/SSoggyTacoMan/spotifast/blob/main/PACKAGING.md)
 for commands and the shared tool's [platform coverage](https://github.com/crmne/native-packages/blob/main/docs/platforms.md)
 for the boundaries.
 

@@ -36,8 +36,8 @@ def payload(root):
         shutil.copyfile(ROOT / name, root / name)
     shutil.copytree(ROOT / "contrib/omarchy", root / "contrib/omarchy")
     (root / "packaging/flatpak").mkdir()
-    shutil.copyfile(ROOT / "packaging/flatpak/rocks.spotifast.Spotifast.metainfo.xml",
-                    root / "packaging/flatpak/rocks.spotifast.Spotifast.metainfo.xml")
+    shutil.copyfile(ROOT / "packaging/flatpak/com.ssoggy.RustiSpot.metainfo.xml",
+                    root / "packaging/flatpak/com.ssoggy.RustiSpot.metainfo.xml")
 
 
 def gnu(tool):
@@ -71,17 +71,17 @@ class LauncherInstallTest(unittest.TestCase):
         parser = configparser.ConfigParser(interpolation=None)
         parser.read(entries[0])
         entry = parser["Desktop Entry"]
-        self.assertEqual(entry["Name"], "Spotifast")
+        self.assertEqual(entry["Name"], "RustiSpot")
         self.assertEqual(entry["Icon"], icon)
         self.assertEqual(entry["StartupWMClass"], window_class)
-        self.assertEqual(entry["Exec"], "spotifast %u")
+        self.assertEqual(entry["Exec"], "rustispot %u")
         self.assertIn("x-scheme-handler/spotify;", entry["MimeType"])
         icons = list((prefix / "share/icons/hicolor/scalable/apps").glob("*.svg"))
         self.assertEqual([p.name for p in icons], [icon + ".svg"])
         self.assertEqual(icons[0].read_bytes(), (ROOT / "packaging/icons/spotifast.svg").read_bytes())
-        self.assertFalse((prefix / "bin/spotifast").is_symlink())
-        self.assertTrue((prefix / "bin/spotifast").is_file())
-        self.assertEqual([p.name for p in (prefix / "bin").iterdir()], ["spotifast"])
+        self.assertFalse((prefix / "bin/rustispot").is_symlink())
+        self.assertTrue((prefix / "bin/rustispot").is_file())
+        self.assertEqual([p.name for p in (prefix / "bin").iterdir()], ["rustispot"])
 
     @GNU_TOOLS
     def test_aur_payloads_install_the_launcher(self):
@@ -91,7 +91,7 @@ class LauncherInstallTest(unittest.TestCase):
                 if package.endswith("-bin"):
                     relative = "spotifast-v9.8.7-x86_64-unknown-linux-gnu"
                 elif package.endswith("-git"):
-                    relative = package
+                    relative = "rustispot-git"
                 else:
                     relative = "spotifast-9.8.7"
                 payload(root / "src" / relative)
@@ -101,11 +101,11 @@ class LauncherInstallTest(unittest.TestCase):
                     **os.environ, "CARCH": "x86_64", "srcdir": str(root / "src"),
                     "pkgdir": str(root / "pkg"),
                 })
-                self.check_launcher(root / "pkg/usr", "spotifast", "spotifast", "spotifast")
+                self.check_launcher(root / "pkg/usr", "rustispot", "rustispot", "rustispot")
 
     @GNU_TOOLS
     def test_flatpak_install_commands_keep_app_id_and_icon_aligned(self):
-        for manifest in ["rocks.spotifast.Spotifast.yml", "rocks.spotifast.Spotifast.bundle.yml"]:
+        for manifest in ["com.ssoggy.RustiSpot.yml", "com.ssoggy.RustiSpot.bundle.yml"]:
             config = yaml(ROOT / "packaging/flatpak" / manifest)
             commands = config["modules"][-1]["build-commands"]
             with self.subTest(manifest=manifest), tempfile.TemporaryDirectory() as directory:
@@ -120,17 +120,16 @@ class LauncherInstallTest(unittest.TestCase):
 
     def test_native_manifest_installs_the_launcher_and_icon(self):
         config = yaml(ROOT / "native-packages.yaml")
-        entries = [c for c in config["nfpm"]["contents"] if "/packaging/" in c["src"]]
-        self.assertEqual(len(entries), 2)
-        with tempfile.TemporaryDirectory() as directory:
-            root = Path(directory)
-            payload(root / "spotifast-v9.8.7-linux-amd64")
-            for entry in entries:
-                pattern = entry["src"].replace("@PAYLOAD@/", "").replace("@VERSION@", "9.8.7").replace("@TARGET@", "linux-amd64")
-                files = list(root.glob(pattern))
-                self.assertEqual(len(files), 1)
-                self.assertEqual(files[0].stem, "spotifast")
-                self.assertTrue(entry["dst"].endswith("/"))
+        contents = {entry["dst"]: entry["src"] for entry in config["nfpm"]["contents"]}
+        self.assertEqual(config["nfpm"]["name"], "rustispot")
+        self.assertEqual(config["nfpm"]["contents"], yaml(ROOT / "appimage.yaml")["nfpm"]["contents"])
+        self.assertEqual(contents["/usr/bin/rustispot"], "@PAYLOAD@/spotifast-v@VERSION@-@TARGET@/spotifast")
+        for path in ["/usr/share/applications/rustispot.desktop",
+                     "/usr/share/icons/hicolor/scalable/apps/rustispot.svg"]:
+            self.assertTrue((ROOT / contents[path]).is_file())
+        desktop = (ROOT / contents["/usr/share/applications/rustispot.desktop"]).read_text()
+        for line in ["Name=RustiSpot", "Exec=rustispot %u", "StartupWMClass=rustispot", "Icon=rustispot"]:
+            self.assertIn(line, desktop.splitlines())
 
 
 if __name__ == "__main__":

@@ -1,17 +1,17 @@
 ---
-title: Translating Spotifast
-description: Help translate Spotifast and preview the work so far.
+title: Translating RustiSpot
+description: Help translate RustiSpot and preview the work so far.
 nav_order: 6
 ---
 
-Spotifast follows your computer's language when it has a translation for it,
+RustiSpot follows your computer's language when it has a translation for it,
 and uses English otherwise. **Settings → Appearance → Language** picks another
 language, listed under its own name, and applies it at once; **System** follows
 the computer again. This arrived in 0.10.0. Corrections from
 fluent speakers are welcome.
 
 Translations are stored in `.po` files, a common format supported by editors
-such as Poedit and Weblate. They are included with Spotifast, so the app does
+such as Poedit and Weblate. They are included with RustiSpot, so the app does
 not contact an online translation service.
 
 ## Languages and coverage
@@ -60,7 +60,7 @@ or the date in `YYYY-MM-DD` form.
 
 ## Glossary
 
-Keep these names as they are in every language: Spotifast, Spotify, Spotify Premium,
+Keep these names as they are in every language: RustiSpot, Spotify, Spotify Premium,
 Spicy Lyrics, Canvas, DJ, Soloist, librespot, LRCLIB, Musixmatch, Apple Music, NowBar,
 Kawarp, Spring, Bloom, MilkDrop, Winamp and Windows Media Player. Follow the official
 Spotify client's wording for Spotify's own features where it has one, even when it looks

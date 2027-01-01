@@ -11,6 +11,12 @@ unchanged upstream code keeps its MIT notice (`LICENSE`,
 Spicy Lyrics credit. `origin` is `SSoggyTacoMan/spotifast`; `upstream` is
 `crmne/spotifast`.
 
+The app this fork builds is named RustiSpot (`APP_NAME`, `APP_ID` and
+`DESKTOP_ID` in `src/lib.rs`), with its own settings folders, credentials and
+packages, so it installs beside upstream Spotifast. The repository, Cargo
+crate, release archive names, portable marker and translation domain keep the
+`spotifast` name; the updater depends on the archive names.
+
 The fork's lyrics renderer in `src/ui/lyrics/` is a port of Spicy Lyrics
 Mobile, not upstream Spotifast's renderer. In the author's workspace, the
 Kotlin reference is `ref/mobile/`, the TypeScript reference is `ref/desktop/`

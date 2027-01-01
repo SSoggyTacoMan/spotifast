@@ -1,5 +1,11 @@
 //! Spotifast's internals, exposed so diagnostics and tests can reach them.
 
+/// Native application identity. The repository and internal Cargo crate
+/// retain their existing names for source and update compatibility.
+pub const APP_NAME: &str = "RustiSpot";
+pub const APP_ID: &str = "com.ssoggy.RustiSpot";
+pub const DESKTOP_ID: &str = "rustispot";
+
 pub mod account_cache;
 pub mod api;
 pub mod app;

@@ -14,7 +14,7 @@ seo:
 
 Everything below installs **upstream Spotifast v{{ v }}**, which this fork
 builds on. It does not have this fork's lyrics, Smart Shuffle or DJ. The two
-share their settings and app identity, so installing one replaces the other.
+keep separate settings and sign-ins, so they can be installed side by side.
 
 ## Linux
 

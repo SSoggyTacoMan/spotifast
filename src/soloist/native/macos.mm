@@ -175,7 +175,7 @@ struct API_AVAILABLE(macos(14.2)) Route {
         description = channels.mixdown
             ? [[CATapDescription alloc] initStereoMixdownOfProcesses:@[@(process)]]
             : [[CATapDescription alloc] initWithProcesses:@[@(process)] andDeviceUID:uid withStream:channels.stream];
-        description.name = @"Spotifast Soloist";
+        description.name = @"RustiSpot Soloist";
         description.privateTap = YES;
         // Waiting for permission must not silence ordinary playback.
         description.muteBehavior = CATapUnmuted;
@@ -194,7 +194,7 @@ struct API_AVAILABLE(macos(14.2)) Route {
         // the ring even at 192 kHz so the pump never overflows it first.
         cushion = static_cast<size_t>(format.mSampleRate * 0.040) * 2;
         ceiling = std::min(cushion * 4, Ring::capacity / 2);
-        NSDictionary *aggregate = @{@kAudioAggregateDeviceNameKey:@"Spotifast Soloist (private)",
+        NSDictionary *aggregate = @{@kAudioAggregateDeviceNameKey:@"RustiSpot Soloist (private)",
             @kAudioAggregateDeviceUIDKey:NSUUID.UUID.UUIDString, @kAudioAggregateDeviceIsPrivateKey:@YES,
             @kAudioAggregateDeviceTapAutoStartKey:@YES,
             @kAudioAggregateDeviceTapListKey:@[@{@kAudioSubTapUIDKey:description.UUID.UUIDString,

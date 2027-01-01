@@ -14,7 +14,7 @@ files = [
     if not name.startswith(".")
 ]
 symlinks = {"Applications": "/Applications"}
-# Finder already shows Spotifast.app without its extension; setting the flag
+# Finder already shows RustiSpot.app without its extension; setting the flag
 # on the bundle writes Finder info that breaks `codesign --verify --strict`.
 hide_extensions = ["LICENSE.txt", "README.md"]
 
@@ -26,7 +26,7 @@ default_view = "icon-view"
 icon_size = 112
 text_size = 13
 icon_locations = {
-    "Spotifast.app": (170, 175),
+    "RustiSpot.app": (170, 175),
     "Applications": (490, 175),
     "README.md": (250, 350),
     "LICENSE.txt": (410, 350),

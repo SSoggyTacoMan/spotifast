@@ -24,7 +24,7 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
     };
     let palette = app.palette;
     let locale = app.locale;
-    let title = gettext(locale, "Update Spotifast");
+    let title = gettext(locale, "Update RustiSpot");
     let mut close = ctx.input(|input| input.key_pressed(egui::Key::Escape));
     // The window paints its frame outside the contents, so each fades itself.
     let frame = Frame::new()
@@ -124,7 +124,7 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
                         egui::Label::new(
                             RichText::new(gettext(
                                 locale,
-                                "Music playing on this computer will stop when Spotifast restarts.",
+                                "Music playing on this computer will stop when RustiSpot restarts.",
                             ))
                             .font(theme::regular(14.0))
                             .color(palette.secondary),
@@ -137,7 +137,7 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
                             egui::Label::new(
                                 RichText::new(gettext(
                                     locale,
-                                    "If you don't restart now, it installs the next time Spotifast starts.",
+                                    "If you don't restart now, it installs the next time RustiSpot starts.",
                                 ))
                                 .font(theme::regular(14.0))
                                 .color(palette.secondary),

@@ -74,7 +74,7 @@ async fn watch(waker: crate::backend::Waker) {
         });
         let ((number, name), _, _) = futures_util::future::select_all(arrivals).await;
         if REQUESTED.swap(true, Ordering::AcqRel) {
-            log::warn!("{name} again before Spotifast quit: ending it now");
+            log::warn!("{name} again before RustiSpot quit: ending it now");
             std::process::exit(128 + number);
         }
         log::info!("{name}: quitting");

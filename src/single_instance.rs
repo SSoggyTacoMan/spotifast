@@ -11,7 +11,7 @@
 //! port that answers only requests carrying the random token the running
 //! instance writes beside the lock.
 //!
-//! Clients send one `spotifast:<verb>` line and receive one reply. Commands
+//! Clients send one `rustispot:<verb>` line and receive one reply. Commands
 //! enter the same action queue as tray and media-key events. Read commands use
 //! snapshots, so the listener thread never accesses app state. The
 //! `spotifast` command-line subcommands are clients of this channel; MPRIS
@@ -26,7 +26,7 @@
 
 /// The name every request and reply starts with, so a copy of another app
 /// never obeys Spotifast's requests.
-const NAME: &str = "spotifast";
+const NAME: &str = crate::DESKTOP_ID;
 
 /// The reply to an accepted command.
 const OK_REPLY: &str = "ok";
@@ -178,7 +178,7 @@ pub fn send(verb: &str) -> std::io::Result<Reply> {
     reply(&slot().send(verb)?)
 }
 
-/// Reads the running instance's reply, without the `spotifast:` prefix the
+/// Reads the running instance's reply, without the `rustispot:` prefix the
 /// channel already checked.
 fn reply(line: &str) -> std::io::Result<Reply> {
     if line == OK_REPLY {
@@ -190,7 +190,7 @@ fn reply(line: &str) -> std::io::Result<Reply> {
     } else {
         Err(std::io::Error::new(
             std::io::ErrorKind::InvalidData,
-            "the running Spotifast answered something unexpected",
+            "the running RustiSpot answered something unexpected",
         ))
     }
 }
@@ -235,12 +235,12 @@ fn claim(
         }
         fastframe_instance::Claim::Running(_) => Outcome::Surfaced,
         fastframe_instance::Claim::Declined => {
-            log::warn!("Spotifast is already running and declined this launch's request");
+            log::warn!("RustiSpot is already running and declined this launch's request");
             Outcome::Surfaced
         }
         fastframe_instance::Claim::Unanswered | _ => {
             log::warn!(
-                "Spotifast is already running but did not answer; not starting a second copy"
+                "RustiSpot is already running but did not answer; not starting a second copy"
             );
             Outcome::Surfaced
         }
@@ -297,7 +297,7 @@ enum Request {
 }
 
 /// Reads one request line, the channel having already checked and removed
-/// its `spotifast:` prefix.
+/// its `rustispot:` prefix.
 fn parse(line: &str) -> Option<Request> {
     let verb = line.trim_end();
     let (verb, argument) = match verb.split_once(' ') {

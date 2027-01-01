@@ -3,11 +3,11 @@
 set -euo pipefail
 umask 077
 [[ "${GITHUB_ACTIONS:-}" == true && "${RUNNER_ENVIRONMENT:-}" == github-hosted ]]
-app="${1:?expected Spotifast.app}"
+app="${1:?expected RustiSpot.app}"
 [[ -d "$app" && ! -L "$app" ]]
 identity=CCBC845559266A52D623D38F331CC83797217BEA
 fingerprint=6eaaaebe4b2bba33ac9a1594a7f589dc97d958e2cf970fa32403ca7ab73cbad2
-requirement="identifier \"rocks.spotifast.Spotifast\" and certificate leaf = H\"$identity\""
+requirement="identifier \"com.ssoggy.RustiSpot\" and certificate leaf = H\"$identity\""
 verify() {
     codesign --verify --strict --all-architectures --test-requirement "=$requirement" "$app"
     codesign -d -r- "$app"

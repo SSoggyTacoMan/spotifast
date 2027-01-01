@@ -1,14 +1,14 @@
-# Vietnamese translation of Spotifast.
-# Distributed under the same MIT license as Spotifast.
+# Vietnamese translation of RustiSpot.
+# Distributed under the same MIT license as RustiSpot.
 #
 msgid ""
 msgstr ""
-"Project-Id-Version: Spotifast\n"
+"Project-Id-Version: RustiSpot\n"
 "Report-Msgid-Bugs-To: https://github.com/SSoggyTacoMan/spotifast/issues/new?"
 "template=translation.yml\n"
-"POT-Creation-Date: 2027-01-01 19:35+0100\n"
+"POT-Creation-Date: 2027-01-01 19:45+0100\n"
 "PO-Revision-Date: 2026-12-03 03:20+0700\n"
-"Last-Translator: Spotifast contributors\n"
+"Last-Translator: RustiSpot contributors\n"
 "Language-Team: Vietnamese\n"
 "Language: vi\n"
 "MIME-Version: 1.0\n"
@@ -362,8 +362,8 @@ msgid "Mute"
 msgstr "Tắt tiếng"
 
 #: src/ui/player_bar.rs:1335
-msgid "This device's volume can't be changed from Spotifast"
-msgstr "Không thể chỉnh âm lượng thiết bị này từ Spotifast"
+msgid "This device's volume can't be changed from RustiSpot"
+msgstr "Không thể chỉnh âm lượng thiết bị này từ RustiSpot"
 
 #: src/ui/player_bar.rs:1355 src/ui/devices.rs:460
 msgid "Connect to a device"
@@ -521,8 +521,8 @@ msgstr "Bạn đang ngoại tuyến"
 #: src/ui/collection.rs:3802 src/ui/collection.rs:4105 src/ui/home.rs:34
 #: src/ui/library.rs:284 src/ui/show.rs:69 src/ui/show.rs:115
 #: src/ui/show.rs:145
-msgid "Spotifast will reconnect automatically when your connection returns."
-msgstr "Spotifast sẽ tự động kết nối lại khi có mạng."
+msgid "RustiSpot will reconnect automatically when your connection returns."
+msgstr "RustiSpot sẽ tự động kết nối lại khi có mạng."
 
 #. Translators: Keep {error} unchanged. It is the original failure detail.
 #: src/ui/lyrics/mod.rs:162
@@ -783,14 +783,14 @@ msgstr ""
 
 #: src/ui/lyrics/mod.rs:5366
 #, rust-format
-msgid "Spotifast loaded these lyrics in {ms}ms from the cache."
+msgid "RustiSpot loaded these lyrics in {ms}ms from the cache."
 msgstr ""
 
 #. Translators: {ms} is a number of milliseconds; {source} is where
 #. the lyrics came from, such as "Provided by LRCLIB".
 #: src/ui/lyrics/mod.rs:5371
 #, rust-format
-msgid "Spotifast loaded these lyrics in {ms}ms. {source}."
+msgid "RustiSpot loaded these lyrics in {ms}ms. {source}."
 msgstr ""
 
 #: src/ui/lyrics/mod.rs:5415
@@ -1374,7 +1374,7 @@ msgstr ""
 
 #: src/ui/lyrics/settings_window.rs:1370
 msgid ""
-"Set the lyrics in San Francisco. Off uses Inter, like the rest of Spotifast."
+"Set the lyrics in San Francisco. Off uses Inter, like the rest of RustiSpot."
 msgstr ""
 
 #: src/ui/lyrics/settings_window.rs:1375
@@ -1433,7 +1433,7 @@ msgstr ""
 
 #: src/ui/lyrics/settings_window.rs:1458
 msgid ""
-"How long saved lyrics are used before Spotifast looks them up again. Older "
+"How long saved lyrics are used before RustiSpot looks them up again. Older "
 "ones still fill in while a source is down."
 msgstr ""
 
@@ -1735,7 +1735,7 @@ msgid "Network connection error. Check your connection."
 msgstr "Lỗi kết nối mạng. Hãy kiểm tra kết nối của bạn."
 
 #: src/ui/widgets.rs:4420
-msgid "Spotify has paused Spotifast's requests for now."
+msgid "Spotify has paused RustiSpot's requests for now."
 msgstr ""
 
 #: src/ui/widgets.rs:4428
@@ -1817,8 +1817,8 @@ msgid "Restoring proxy settings"
 msgstr "Đang khôi phục cài đặt Proxy"
 
 #: src/app.rs:2599
-msgid "Couldn't change how Spotifast starts with your computer."
-msgstr "Không thể thay đổi cách Spotifast khởi động cùng máy tính."
+msgid "Couldn't change how RustiSpot starts with your computer."
+msgstr "Không thể thay đổi cách RustiSpot khởi động cùng máy tính."
 
 #: src/app.rs:2966 src/ui/soloist.rs:939
 msgid "Starting Soloist…"
@@ -1937,12 +1937,12 @@ msgstr ""
 #. Translators: {version} is a version number such as 1.4.0.
 #: src/app.rs:4807
 #, rust-format
-msgid "Spotifast {version} is available"
-msgstr "Đã có Spotifast {version}"
+msgid "RustiSpot {version} is available"
+msgstr "Đã có RustiSpot {version}"
 
 #: src/app.rs:4818
-msgid "Spotifast is up to date"
-msgstr "Spotifast đang ở phiên bản mới nhất"
+msgid "RustiSpot is up to date"
+msgstr "RustiSpot đang ở phiên bản mới nhất"
 
 #. Translators: {error} is an error message.
 #: src/app.rs:4826
@@ -1960,28 +1960,28 @@ msgstr ""
 
 #: src/app.rs:4917
 msgid ""
-"Spotify's new Soloist build kept crashing on this computer, so Spotifast "
+"Spotify's new Soloist build kept crashing on this computer, so RustiSpot "
 "went back to the previous one."
 msgstr ""
 "Bản dựng Soloist mới của Spotify liên tục gặp sự cố trên máy tính này, nên "
-"Spotifast đã quay về bản trước đó."
+"RustiSpot đã quay về bản trước đó."
 
 #: src/app.rs:4928
 msgid ""
-"Soloist will use this key until Spotifast quits, but can't save it: no "
+"Soloist will use this key until RustiSpot quits, but can't save it: no "
 "Secret portal backend answered. Enable one, such as GNOME Keyring or "
 "KWallet, to keep the key."
 msgstr ""
-"Soloist sẽ dùng khóa này cho đến khi thoát Spotifast, nhưng không thể lưu "
+"Soloist sẽ dùng khóa này cho đến khi thoát RustiSpot, nhưng không thể lưu "
 "khóa: không có backend nào của cổng Secret phản hồi. Hãy bật một backend, "
 "chẳng hạn như GNOME Keyring hoặc KWallet, để giữ khóa."
 
 #: src/app.rs:4930
 msgid ""
-"Soloist will use this key until Spotifast quits, but can't save it: the "
+"Soloist will use this key until RustiSpot quits, but can't save it: the "
 "system credential store is unavailable. Unlock or enable it to keep the key."
 msgstr ""
-"Soloist sẽ dùng khóa này cho đến khi thoát Spotifast, nhưng không thể lưu "
+"Soloist sẽ dùng khóa này cho đến khi thoát RustiSpot, nhưng không thể lưu "
 "khóa: kho thông tin xác thực hệ thống không khả dụng. Hãy mở khóa hoặc bật "
 "kho này để giữ khóa."
 
@@ -2243,8 +2243,8 @@ msgid "This song's album is not on Spotify"
 msgstr "Album của bài hát này không có trên Spotify"
 
 #: src/app.rs:13682
-msgid "Spotifast cannot open this kind of Spotify link"
-msgstr "Spotifast không thể mở loại liên kết Spotify này"
+msgid "RustiSpot cannot open this kind of Spotify link"
+msgstr "RustiSpot không thể mở loại liên kết Spotify này"
 
 #: src/app.rs:13708 src/app.rs:16085 src/app.rs:16103 src/app.rs:16112
 #: src/app.rs:16168 src/app.rs:16228 src/app.rs:16241 src/app.rs:16250
@@ -2563,21 +2563,21 @@ msgstr "Đăng ký Spotify"
 
 #: src/ui/settings.rs:597
 msgid ""
-"You're still on the shared sign-in Spotifast used before, which Spotify can "
-"stop accepting at any time. Register Spotifast to keep listening."
+"You're still on the shared sign-in RustiSpot used before, which Spotify can "
+"stop accepting at any time. Register RustiSpot to keep listening."
 msgstr ""
-"Bạn vẫn đang dùng tài khoản đăng nhập dùng chung mà Spotifast sử dụng trước "
-"đây; Spotify có thể ngừng chấp nhận bất cứ lúc nào. Hãy đăng ký Spotifast để "
+"Bạn vẫn đang dùng tài khoản đăng nhập dùng chung mà RustiSpot sử dụng trước "
+"đây; Spotify có thể ngừng chấp nhận bất cứ lúc nào. Hãy đăng ký RustiSpot để "
 "tiếp tục nghe nhạc."
 
 #: src/ui/settings.rs:602
-msgid "Spotifast connects with the Client ID you registered with Spotify."
-msgstr "Spotifast kết nối bằng Client ID bạn đã đăng ký với Spotify."
+msgid "RustiSpot connects with the Client ID you registered with Spotify."
+msgstr "RustiSpot kết nối bằng Client ID bạn đã đăng ký với Spotify."
 
 #: src/ui/settings.rs:607 src/ui/dialogs.rs:62 src/ui/login.rs:469
 #: src/ui/mod.rs:695
-msgid "Register Spotifast"
-msgstr "Đăng ký Spotifast"
+msgid "Register RustiSpot"
+msgstr "Đăng ký RustiSpot"
 
 #: src/ui/settings.rs:610
 msgid "It takes about two minutes in Spotify's developer dashboard."
@@ -2585,8 +2585,8 @@ msgstr ""
 "Chỉ mất khoảng hai phút trong trang quản trị nhà phát triển của Spotify."
 
 #: src/ui/settings.rs:615
-msgid "Spotifast registered"
-msgstr "Đã đăng ký Spotifast"
+msgid "RustiSpot registered"
+msgstr "Đã đăng ký RustiSpot"
 
 #: src/ui/settings.rs:619
 msgid ""
@@ -2596,8 +2596,8 @@ msgstr ""
 "đăng nhập chung."
 
 #: src/ui/settings.rs:624
-msgid "Spotifast uses your Client ID for Spotify's Web API."
-msgstr "Spotifast dùng Client ID của bạn cho Web API của Spotify."
+msgid "RustiSpot uses your Client ID for Spotify's Web API."
+msgstr "RustiSpot dùng Client ID của bạn cho Web API của Spotify."
 
 #: src/ui/settings.rs:630
 msgid "Authorize your Client ID"
@@ -2759,16 +2759,16 @@ msgstr "Phát các bài hát liên tiếp không có khoảng lặng ở giữa.
 
 #: src/ui/settings.rs:860
 msgid ""
-"Spotifast hides to the system tray. Quit from the tray menu or with Ctrl+Q."
+"RustiSpot hides to the system tray. Quit from the tray menu or with Ctrl+Q."
 msgstr ""
-"Spotifast thu gọn xuống khay hệ thống. Thoát từ menu khay hệ thống hoặc bằng "
+"RustiSpot thu gọn xuống khay hệ thống. Thoát từ menu khay hệ thống hoặc bằng "
 "Ctrl+Q."
 
 #: src/ui/settings.rs:865
 msgid ""
-"Spotifast hides to the menu bar. Quit from its menu-bar icon or with Cmd+Q."
+"RustiSpot hides to the menu bar. Quit from its menu-bar icon or with Cmd+Q."
 msgstr ""
-"Spotifast thu gọn lên thanh menu. Thoát từ biểu tượng trên thanh menu hoặc "
+"RustiSpot thu gọn lên thanh menu. Thoát từ biểu tượng trên thanh menu hoặc "
 "bằng Cmd+Q."
 
 #: src/ui/settings.rs:871
@@ -2805,10 +2805,10 @@ msgstr "Tệp cục bộ"
 
 #: src/ui/settings.rs:897
 msgid ""
-"When off, Spotifast lives in the menu bar and leaves Cmd+Tab. Open it from "
+"When off, RustiSpot lives in the menu bar and leaves Cmd+Tab. Open it from "
 "its menu-bar icon."
 msgstr ""
-"Khi tắt, Spotifast nằm trên thanh menu và ẩn khỏi Cmd+Tab. Mở lại từ biểu "
+"Khi tắt, RustiSpot nằm trên thanh menu và ẩn khỏi Cmd+Tab. Mở lại từ biểu "
 "tượng trên thanh menu."
 
 #: src/ui/settings.rs:903
@@ -2988,9 +2988,9 @@ msgstr ""
 
 #: src/ui/settings.rs:1402
 msgid ""
-"Draw Spotifast's own title bar and window buttons instead of the desktop's."
+"Draw RustiSpot's own title bar and window buttons instead of the desktop's."
 msgstr ""
-"Vẽ thanh tiêu đề và nút cửa sổ riêng của Spotifast thay vì dùng của hệ thống."
+"Vẽ thanh tiêu đề và nút cửa sổ riêng của RustiSpot thay vì dùng của hệ thống."
 
 #: src/ui/settings.rs:1410
 msgid ""
@@ -3487,9 +3487,9 @@ msgstr "Kiểm tra GitHub mỗi ngày một lần. Không gửi dữ liệu cá 
 #: src/ui/settings.rs:2992
 msgid ""
 "Downloads new releases in the background and installs them the next time "
-"Spotifast starts."
+"RustiSpot starts."
 msgstr ""
-"Tải bản phát hành mới ở chế độ nền và cài đặt vào lần khởi động Spotifast "
+"Tải bản phát hành mới ở chế độ nền và cài đặt vào lần khởi động RustiSpot "
 "tiếp theo."
 
 #: src/ui/settings.rs:3026 src/ui/show.rs:42
@@ -3558,9 +3558,9 @@ msgid "In the tray"
 msgstr "Trong khay hệ thống"
 
 #: src/ui/settings.rs:3197
-msgid "Allow Spotifast in System Settings, General, Login Items."
+msgid "Allow RustiSpot in System Settings, General, Login Items."
 msgstr ""
-"Cho phép Spotifast trong Cài đặt hệ thống, Cài đặt chung, Mục đăng nhập."
+"Cho phép RustiSpot trong Cài đặt hệ thống, Cài đặt chung, Mục đăng nhập."
 
 #: src/ui/settings.rs:3203
 msgid ""
@@ -3579,12 +3579,12 @@ msgstr ""
 "Nếu chưa bật, cửa sổ sẽ mở ra."
 
 #: src/ui/settings.rs:3214
-msgid "Open Spotifast when you log in, with its window or in the menu bar."
-msgstr "Mở Spotifast khi bạn đăng nhập, cùng cửa sổ hoặc trên thanh menu."
+msgid "Open RustiSpot when you log in, with its window or in the menu bar."
+msgstr "Mở RustiSpot khi bạn đăng nhập, cùng cửa sổ hoặc trên thanh menu."
 
 #: src/ui/settings.rs:3219
-msgid "Open Spotifast when you log in, with its window or in the tray."
-msgstr "Mở Spotifast khi bạn đăng nhập, cùng cửa sổ hoặc trong khay hệ thống."
+msgid "Open RustiSpot when you log in, with its window or in the tray."
+msgstr "Mở RustiSpot khi bạn đăng nhập, cùng cửa sổ hoặc trong khay hệ thống."
 
 #: src/ui/settings.rs:3325
 msgctxt "language"
@@ -3611,10 +3611,10 @@ msgstr "Nghe bằng Spotify Soloist"
 
 #: src/ui/soloist.rs:320
 msgid ""
-"Spotify's own player, running on this computer. Spotifast sets it up and "
+"Spotify's own player, running on this computer. RustiSpot sets it up and "
 "keeps it updated."
 msgstr ""
-"Trình phát riêng của Spotify, chạy trên máy tính này. Spotifast sẽ thiết lập "
+"Trình phát riêng của Spotify, chạy trên máy tính này. RustiSpot sẽ thiết lập "
 "và tự động cập nhật."
 
 #: src/ui/soloist.rs:326
@@ -3622,8 +3622,8 @@ msgid "Get your personal key from Spotify."
 msgstr "Lấy khóa cá nhân từ Spotify."
 
 #: src/ui/soloist.rs:327
-msgid "Spotifast downloads the player."
-msgstr "Spotifast tải xuống trình phát."
+msgid "RustiSpot downloads the player."
+msgstr "RustiSpot tải xuống trình phát."
 
 #: src/ui/soloist.rs:328
 msgid "Choose it once in the Spotify app."
@@ -3647,10 +3647,10 @@ msgstr "Lấy khóa Soloist"
 
 #: src/ui/soloist.rs:373
 msgid ""
-"Spotify gives each Premium account its own key. Spotifast keeps it in your "
+"Spotify gives each Premium account its own key. RustiSpot keeps it in your "
 "system's credential store."
 msgstr ""
-"Spotify cấp cho mỗi tài khoản Premium một khóa riêng. Spotifast lưu khóa "
+"Spotify cấp cho mỗi tài khoản Premium một khóa riêng. RustiSpot lưu khóa "
 "trong kho thông tin xác thực của hệ thống."
 
 #: src/ui/soloist.rs:389
@@ -3805,8 +3805,8 @@ msgid "Soloist needs your key"
 msgstr "Soloist cần khóa của bạn"
 
 #: src/ui/soloist.rs:780 src/ui/soloist.rs:946
-msgid "Spotifast can't find the key you saved."
-msgstr "Spotifast không tìm thấy khóa bạn đã lưu."
+msgid "RustiSpot can't find the key you saved."
+msgstr "RustiSpot không tìm thấy khóa bạn đã lưu."
 
 #: src/ui/soloist.rs:783 src/ui/soloist.rs:1118
 msgid "Add your key"
@@ -3884,7 +3884,7 @@ msgstr ""
 #: src/ui/soloist.rs:914
 msgid ""
 "Hidden when last checked. Your own devices still list it. A firewall reload "
-"can show it again until Spotifast puts the rule back."
+"can show it again until RustiSpot puts the rule back."
 msgstr ""
 
 #: src/ui/soloist.rs:918
@@ -3976,16 +3976,16 @@ msgstr "Chuỗi này có vẻ không phải là khóa Soloist."
 
 #: src/soloist/mod.rs:89
 msgid ""
-"Spotifast couldn't reach your saved key. Unlock the system credential store "
+"RustiSpot couldn't reach your saved key. Unlock the system credential store "
 "and try again."
 msgstr ""
-"Spotifast không thể truy cập khóa đã lưu. Hãy mở khóa kho thông tin xác thực "
+"RustiSpot không thể truy cập khóa đã lưu. Hãy mở khóa kho thông tin xác thực "
 "hệ thống và thử lại."
 
 #: src/soloist/mod.rs:93
 msgid ""
-"Spotifast couldn't download Soloist. Check your connection and try again."
-msgstr "Spotifast không thể tải Soloist. Kiểm tra kết nối và thử lại."
+"RustiSpot couldn't download Soloist. Check your connection and try again."
+msgstr "RustiSpot không thể tải Soloist. Kiểm tra kết nối và thử lại."
 
 #: src/soloist/mod.rs:97
 msgid ""
@@ -4290,9 +4290,9 @@ msgstr ""
 
 #: src/theme.rs:270
 msgid ""
-"Custom themes could not be loaded. Run spotifast reload-themes to try again."
+"Custom themes could not be loaded. Run rustispot reload-themes to try again."
 msgstr ""
-"Không thể tải giao diện tùy chỉnh. Hãy chạy spotifast reload-themes để thử "
+"Không thể tải giao diện tùy chỉnh. Hãy chạy rustispot reload-themes để thử "
 "lại."
 
 #: src/ui/artist.rs:54
@@ -4614,18 +4614,18 @@ msgid "Play here"
 msgstr "Phát tại đây"
 
 #: src/ui/dialogs.rs:56
-msgid "Register Spotifast with Spotify"
-msgstr "Đăng ký Spotifast với Spotify"
+msgid "Register RustiSpot with Spotify"
+msgstr "Đăng ký RustiSpot với Spotify"
 
 #: src/ui/dialogs.rs:58
 msgid ""
-"You're on the shared sign-in Spotifast used before. Spotifast no longer "
-"offers it, and Spotify can stop accepting it at any time. Register Spotifast "
+"You're on the shared sign-in RustiSpot used before. RustiSpot no longer "
+"offers it, and Spotify can stop accepting it at any time. Register RustiSpot "
 "so nothing stops your music. It takes about two minutes."
 msgstr ""
-"Bạn đang dùng đăng nhập dùng chung trước đây của Spotifast. Spotifast không "
+"Bạn đang dùng đăng nhập dùng chung trước đây của RustiSpot. RustiSpot không "
 "còn cung cấp tùy chọn này nữa và Spotify có thể ngừng chấp nhận bất cứ lúc "
-"nào. Hãy đăng ký Spotifast để việc nghe nhạc không bị gián đoạn. Chỉ mất "
+"nào. Hãy đăng ký RustiSpot để việc nghe nhạc không bị gián đoạn. Chỉ mất "
 "khoảng hai phút."
 
 #: src/ui/dialogs.rs:80
@@ -4677,10 +4677,10 @@ msgstr "Tài khoản này không thể phát nhạc tại đây"
 #: src/ui/dialogs.rs:239
 msgid ""
 "Playback needs Spotify Premium. Free accounts can browse and search, but "
-"cannot play music through Spotifast."
+"cannot play music through RustiSpot."
 msgstr ""
 "Cần Spotify Premium để phát nhạc. Tài khoản miễn phí có thể duyệt và tìm "
-"kiếm, nhưng không thể phát nhạc qua Spotifast."
+"kiếm, nhưng không thể phát nhạc qua RustiSpot."
 
 #: src/ui/dialogs.rs:248
 msgid "OK"
@@ -5152,8 +5152,8 @@ msgstr "Album và đĩa đơn mới từ nghệ sĩ bạn theo dõi sẽ hiện 
 
 #: src/ui/login.rs:156
 #, rust-format
-msgid "Spotifast {version} • not affiliated with Spotify"
-msgstr "Spotifast {version} • không liên kết với Spotify"
+msgid "RustiSpot {version} • not affiliated with Spotify"
+msgstr "RustiSpot {version} • không liên kết với Spotify"
 
 #: src/ui/login.rs:170
 msgid ""
@@ -5181,11 +5181,11 @@ msgstr ""
 
 #: src/ui/login.rs:182
 msgid ""
-"Spotify no longer accepts the shared sign-in Spotifast used before. Register "
-"Spotifast to keep listening."
+"Spotify no longer accepts the shared sign-in RustiSpot used before. Register "
+"RustiSpot to keep listening."
 msgstr ""
-"Spotify không còn chấp nhận đăng nhập dùng chung mà Spotifast từng sử dụng. "
-"Hãy đăng ký Spotifast để tiếp tục nghe."
+"Spotify không còn chấp nhận đăng nhập dùng chung mà RustiSpot từng sử dụng. "
+"Hãy đăng ký RustiSpot để tiếp tục nghe."
 
 #: src/ui/login.rs:219
 msgid "A native Spotify client."
@@ -5214,15 +5214,15 @@ msgstr "Đăng nhập bằng Spotify"
 
 #: src/ui/login.rs:321
 msgid ""
-"Sign in through your browser. Spotifast never sees your password. Local "
+"Sign in through your browser. RustiSpot never sees your password. Local "
 "playback needs Spotify Premium."
 msgstr ""
-"Đăng nhập qua trình duyệt của bạn. Spotifast không bao giờ thấy mật khẩu của "
+"Đăng nhập qua trình duyệt của bạn. RustiSpot không bao giờ thấy mật khẩu của "
 "bạn. Phát nhạc trên máy cần Spotify Premium."
 
 #: src/ui/login.rs:330
-msgid "How to register Spotifast"
-msgstr "Cách đăng ký Spotifast"
+msgid "How to register RustiSpot"
+msgstr "Cách đăng ký RustiSpot"
 
 #: src/ui/login.rs:367
 msgid "Proxy Settings"
@@ -5238,10 +5238,10 @@ msgstr ""
 
 #: src/ui/login.rs:477
 msgid ""
-"Spotify asks you to register Spotifast once, on an account with Premium. It "
+"Spotify asks you to register RustiSpot once, on an account with Premium. It "
 "takes about two minutes and gives you a Client ID."
 msgstr ""
-"Spotify yêu cầu bạn đăng ký Spotifast một lần bằng tài khoản có Premium. Chỉ "
+"Spotify yêu cầu bạn đăng ký RustiSpot một lần bằng tài khoản có Premium. Chỉ "
 "mất khoảng hai phút và bạn sẽ nhận được Client ID."
 
 #: src/ui/login.rs:487
@@ -5272,14 +5272,14 @@ msgstr ""
 
 #: src/ui/login.rs:713
 msgid ""
-"Keychain protects your saved sign-in. If you trust this copy of Spotifast, "
+"Keychain protects your saved sign-in. If you trust this copy of RustiSpot, "
 "enter your Mac password only in the macOS prompt. Choose “Always Allow” to "
 "remember access or “Allow” for this time only."
 msgstr ""
 
 #: src/ui/login.rs:720
 msgid ""
-"Access unavailable. If you chose “Deny”, quit and reopen Spotifast to try "
+"Access unavailable. If you chose “Deny”, quit and reopen RustiSpot to try "
 "again."
 msgstr ""
 
@@ -5289,19 +5289,19 @@ msgstr "Spotify đang phản hồi chậm trên đăng nhập dùng chung."
 
 #: src/ui/mod.rs:690
 msgid ""
-"Spotifast no longer offers the shared sign-in, and Spotify can stop "
-"accepting it at any time. Register Spotifast and you won't have to wait."
+"RustiSpot no longer offers the shared sign-in, and Spotify can stop "
+"accepting it at any time. Register RustiSpot and you won't have to wait."
 msgstr ""
-"Spotifast không còn cung cấp đăng nhập dùng chung, và Spotify có thể ngừng "
-"chấp nhận bất cứ lúc nào. Hãy đăng ký Spotifast để không phải chờ đợi."
+"RustiSpot không còn cung cấp đăng nhập dùng chung, và Spotify có thể ngừng "
+"chấp nhận bất cứ lúc nào. Hãy đăng ký RustiSpot để không phải chờ đợi."
 
 #: src/ui/mod.rs:724
 msgid ""
-"Spotify refused the key that unlocks the audio. Spotifast can't fix that, "
+"Spotify refused the key that unlocks the audio. RustiSpot can't fix that, "
 "but it sometimes clears up on its own. You can still play on your phone or "
 "another Spotify device."
 msgstr ""
-"Spotify đã từ chối khóa giải mã âm thanh. Spotifast không thể sửa lỗi này, "
+"Spotify đã từ chối khóa giải mã âm thanh. RustiSpot không thể sửa lỗi này, "
 "nhưng đôi khi nó sẽ tự hết. Bạn vẫn có thể phát trên điện thoại hoặc thiết "
 "bị Spotify khác."
 
@@ -5572,8 +5572,8 @@ msgstr "Bạn muốn phát gì?"
 
 #: src/ui/topbar.rs:796
 msgid ""
-"Spotifast is offline. Reconnecting automatically when connection returns."
-msgstr "Spotifast đang ngoại tuyến. Sẽ tự động kết nối lại khi có mạng."
+"RustiSpot is offline. Reconnecting automatically when connection returns."
+msgstr "RustiSpot đang ngoại tuyến. Sẽ tự động kết nối lại khi có mạng."
 
 #: src/ui/topbar.rs:830
 msgid "MilkDrop visualiser (Ctrl+Shift+K)"
@@ -5598,8 +5598,8 @@ msgid "Version {version} is available."
 msgstr "Đã có phiên bản {version}."
 
 #: src/ui/update.rs:27
-msgid "Update Spotifast"
-msgstr "Cập nhật Spotifast"
+msgid "Update RustiSpot"
+msgstr "Cập nhật RustiSpot"
 
 #: src/ui/update.rs:62
 msgid "Close update"
@@ -5614,13 +5614,13 @@ msgid "Ready to install"
 msgstr "Sẵn sàng cài đặt"
 
 #: src/ui/update.rs:127
-msgid "Music playing on this computer will stop when Spotifast restarts."
-msgstr "Nhạc đang phát trên máy tính này sẽ dừng khi Spotifast khởi động lại."
+msgid "Music playing on this computer will stop when RustiSpot restarts."
+msgstr "Nhạc đang phát trên máy tính này sẽ dừng khi RustiSpot khởi động lại."
 
 #: src/ui/update.rs:140
-msgid "If you don't restart now, it installs the next time Spotifast starts."
+msgid "If you don't restart now, it installs the next time RustiSpot starts."
 msgstr ""
-"Nếu không khởi động lại ngay, bản cập nhật sẽ được cài vào lần mở Spotifast "
+"Nếu không khởi động lại ngay, bản cập nhật sẽ được cài vào lần mở RustiSpot "
 "tiếp theo."
 
 #: src/ui/update.rs:148
@@ -5931,8 +5931,8 @@ msgstr ""
 "trường desktop."
 
 #: src/window.rs:31
-msgid "Spotifast cannot open its window"
-msgstr "Spotifast không thể mở cửa sổ"
+msgid "RustiSpot cannot open its window"
+msgstr "RustiSpot không thể mở cửa sổ"
 
 #: src/window.rs:34
 msgid "Open page"
@@ -5940,11 +5940,11 @@ msgstr "Mở trang"
 
 #: src/window.rs:51
 msgid ""
-"On Windows on ARM, the OpenGL that Spotifast draws with comes from "
+"On Windows on ARM, the OpenGL that RustiSpot draws with comes from "
 "Microsoft's OpenCL, OpenGL & Vulkan Compatibility Pack. Open its Microsoft "
 "Store page to install or repair it?"
 msgstr ""
-"Trên Windows cho ARM, OpenGL mà Spotifast dùng để hiển thị đến từ Gói tương "
+"Trên Windows cho ARM, OpenGL mà RustiSpot dùng để hiển thị đến từ Gói tương "
 "thích OpenCL, OpenGL & Vulkan của Microsoft. Mở trang Microsoft Store của "
 "gói này để cài đặt hoặc sửa chữa?"
 
@@ -5953,11 +5953,11 @@ msgstr ""
 #: src/window.rs:58
 #, rust-format
 msgid ""
-"Spotifast needs a graphics driver with OpenGL 2.0 or newer, and this PC or "
+"RustiSpot needs a graphics driver with OpenGL 2.0 or newer, and this PC or "
 "virtual machine does not provide one. Install the graphics driver, or turn "
 "on GPU acceleration for the virtual machine. Open {url} to read more?"
 msgstr ""
-"Spotifast cần trình điều khiển đồ họa hỗ trợ OpenGL 2.0 trở lên, nhưng máy "
+"RustiSpot cần trình điều khiển đồ họa hỗ trợ OpenGL 2.0 trở lên, nhưng máy "
 "tính hoặc máy ảo này không có. Hãy cài đặt trình điều khiển đồ họa hoặc bật "
 "tăng tốc GPU cho máy ảo. Mở {url} để đọc thêm?"
 
@@ -5980,16 +5980,16 @@ msgstr ""
 
 #~ msgid ""
 #~ "Installed from the Fedora COPR, which no longer gets new versions. Move "
-#~ "to Spotifast's package repository with this command:"
+#~ "to RustiSpot's package repository with this command:"
 #~ msgstr ""
 #~ "Đã cài đặt từ Fedora COPR, nơi không còn nhận phiên bản mới. Chuyển sang "
-#~ "kho gói của Spotifast bằng lệnh này:"
+#~ "kho gói của RustiSpot bằng lệnh này:"
 
 #~ msgid ""
-#~ "Installed from a downloaded package. Add Spotifast's package repository, "
+#~ "Installed from a downloaded package. Add RustiSpot's package repository, "
 #~ "which updates it with the rest of your system, with this command:"
 #~ msgstr ""
-#~ "Đã cài đặt từ gói tải về. Thêm kho gói của Spotifast, để cập nhật ứng "
+#~ "Đã cài đặt từ gói tải về. Thêm kho gói của RustiSpot, để cập nhật ứng "
 #~ "dụng cùng với phần còn lại của hệ thống, bằng lệnh này:"
 
 #~ msgid "Hide sidebar (Ctrl+B)"

@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="docs/assets/images/logo.svg" alt="Spotifast logo" width="88" height="88">
+  <img src="docs/assets/images/logo.svg" alt="RustiSpot logo" width="88" height="88">
 </p>
 
-<h1 align="center">Spotifast · Lyrics Edition</h1>
+<h1 align="center">RustiSpot · Lyrics Edition</h1>
 
 <p align="center">
   An independent fork by <a href="https://github.com/SSoggyTacoMan">Maaren</a> of
@@ -30,7 +30,7 @@ This fork has no release yet: [build it from source](#install) to try it.
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-AGPL--3.0-1ed760" alt="AGPL-3.0 license"></a>
 </p>
 
-Spotifast is a Spotify client written in Rust with
+RustiSpot is a Spotify client written in Rust with
 [egui](https://www.egui.rs) and [fastframe](https://fastframe.dev), the
 framework behind a family of native desktop apps. It plays music through
 [Spotify Soloist](https://spotifast.ssoggy.com/soloist/) or the built-in
@@ -40,12 +40,12 @@ The interface includes complete
 [translations for all supported languages](docs/_reference/translating.md#languages-and-coverage).
 
 **Playback needs Spotify Premium.** Free accounts can browse and search, but
-cannot play music through Spotifast.
+cannot play music through RustiSpot.
 
-![Spotifast Home with the Now Playing panel, Canvas and lyrics card open beside the playlist library and player](docs/screenshot.png)
+![RustiSpot Home with the Now Playing panel, Canvas and lyrics card open beside the playlist library and player](docs/screenshot.png)
 
 <details>
-<summary><strong>Watch Spotifast in action</strong></summary>
+<summary><strong>Watch RustiSpot in action</strong></summary>
 
 https://github.com/user-attachments/assets/a5f669ce-b3b7-4f8e-9933-976a78876c7e
 
@@ -57,16 +57,16 @@ Since 0.15, setup leads with Spotify's
 [Soloist player](https://spotifast.ssoggy.com/soloist/), with guided key setup,
 one-time pairing and automatic renewal of expiring builds. New listeners and
 people updating see this choice once after sign-in on supported platforms.
-**Use the built-in player** keeps librespot, with Spotifast's EQ, visualizers,
+**Use the built-in player** keeps librespot, with RustiSpot's EQ, visualizers,
 local files and full queue editing. The choice is remembered.
-On Linux with PipeWire, Soloist also supports Spotifast’s EQ and visualizers
+On Linux with PipeWire, Soloist also supports RustiSpot’s EQ and visualizers
 through a private audio route. If your screen-sharing app lets you choose an
-audio stream, select **Spotifast** to share playback at the level set in the app.
+audio stream, select **RustiSpot** to share playback at the level set in the app.
 [Native audio support](https://spotifast.ssoggy.com/soloist/#native-audio)
 adds EQ and visualizers on macOS 14.2 or newer, and visualizers on Windows 11,
 including MilkDrop. Windows Soloist playback does not support audible EQ.
 The Mac route keeps Soloist at full volume after redirecting its output,
-then applies Spotifast’s volume after the visualizers, including mute. Phone
+then applies RustiSpot’s volume after the visualizers, including mute. Phone
 volume changes adjust that output level; Spotify’s indicator returns to 100%.
 Windows visuals keep their level as Soloist’s volume falls and stop only when it is muted.
 When enabled, Soloist appears as **This computer**; settings show the controls
@@ -75,7 +75,7 @@ While Soloist starts and its account is verified, the Spotify loading screen sho
 **Verifying Soloist…** and waits to accept playback commands. Setup takes three
 steps, and ends with choosing the named device in Spotify, with the built-in
 player available as a quiet alternative below the card. If Soloist stops later,
-a banner over the app says so while Spotifast restarts it, and offers **Try
+a banner over the app says so while RustiSpot restarts it, and offers **Try
 again** if that does not work. **Settings → Spotify Soloist → Spotify access**
 connects the separate Spotify session for Made for you, listening activity and
 Spotify lyrics without changing players.
@@ -92,7 +92,7 @@ Spotify lyrics without changing players.
 | **Queue** | Add songs to the queue, or choose **Play next** to put a song or selection first when playing on this computer. Previous highlights the song you are going back to as soon as you press it when the built-in player knows the history. |
 | **Sleep timer** | Pause after 5, 10, 15, 30, 45 or 60 minutes, at the end of this song, or after three more songs, from the Now Playing panel's **More** menu. |
 | **Themes** | Choose light, dark, system appearance, or custom colours, with one theme for light mode and one for dark mode that switch with the system. On Omarchy, follow your desktop theme, in the panel, selection and muted shades each theme defines ([details](https://spotifast.ssoggy.com/settings-and-files/#follow-an-omarchy-theme)). |
-| **Desktop controls** | Use keyboard shortcuts and media keys. In the built-in player, **Previous** restarts the first song when there is no earlier song. Keep music playing from the tray when supported by your desktop and settings. On macOS, click the menu-bar icon to seek, save, shuffle, repeat or open lyrics and the queue. Right-click it for the full menu. Start Spotifast with your computer, with its window or in the tray. **Lift what you right-click**, an experimental setting under **Settings > Appearance** that is off by default, lifts a song or cover over a blurred page with its menu beside it. |
+| **Desktop controls** | Use keyboard shortcuts and media keys. In the built-in player, **Previous** restarts the first song when there is no earlier song. Keep music playing from the tray when supported by your desktop and settings. On macOS, click the menu-bar icon to seek, save, shuffle, repeat or open lyrics and the queue. Right-click it for the full menu. Start RustiSpot with your computer, with its window or in the tray. **Lift what you right-click**, an experimental setting under **Settings > Appearance** that is off by default, lifts a song or cover over a blurred page with its menu beside it. |
 | **Winamp mini player** | Use classic skins with an equalizer, playlist, and animated sound displays. |
 | **MilkDrop** | Watch music-reactive visuals in a separate window or full screen. See platform availability below. |
 
@@ -109,16 +109,16 @@ lists the tools this needs, and how to leave MilkDrop out.
 
 Upstream Spotifast has ready-made builds for Linux, macOS, and Windows on
 [its own download page](https://spotifast.rocks/download/). They do not have
-this fork's lyrics, Smart Shuffle or DJ, and they share its settings and app
-identity, so installing one replaces the other.
+this fork's lyrics, Smart Shuffle or DJ. They keep separate settings and
+sign-ins, so both can be installed.
 
 On macOS, one Keychain item protects your saved credentials. When upgrading
-from an older build, macOS may ask once for each old item as Spotifast
+from an older build, macOS may ask once for each old item as RustiSpot
 [migrates your sign-in](docs/_reference/settings-and-files.md#macos-keychain).
 
 ## Start listening
 
-1. Register Spotifast with Spotify, as the sign-in screen shows: in the
+1. Register RustiSpot with Spotify, as the sign-in screen shows: in the
    [Spotify developer dashboard](https://developer.spotify.com/dashboard),
    click **Create app**, Spotify's name for this registration, with the
    redirect URI `http://127.0.0.1:8989/login` and **Web API** ticked. It takes
@@ -127,14 +127,14 @@ from an older build, macOS may ask once for each old item as Spotifast
    needs a Client ID from someone with Premium who adds the account to theirs.
    [Getting started](https://spotifast.ssoggy.com/getting-started/#make-a-spotify-app)
    has the steps.
-2. Paste the Client ID into Spotifast and choose **Sign in with Spotify**.
+2. Paste the Client ID into RustiSpot and choose **Sign in with Spotify**.
    Approve access in your browser, then return to the app to see your library.
 3. To listen on this computer, open the device menu in the bottom player bar
    and choose **Set up playback here**, also available in Settings.
 4. Complete the separate playback approval in your browser. Your computer
-   appears as a Spotify Connect device named **Spotifast**.
+   appears as a Spotify Connect device named **RustiSpot**.
 
-Library access and local playback have separate approvals. Spotifast remembers
+Library access and local playback have separate approvals. RustiSpot remembers
 both using your computer's protected storage. See
 [Getting started](https://spotifast.ssoggy.com/getting-started/) for the full walkthrough
 and [How it connects](https://spotifast.ssoggy.com/how-it-connects/) for the details.
@@ -167,7 +167,7 @@ unavailable pending an approved native integration. The
 [client SDK](https://developers.spicylyrics.org/docs/moving-to-the-sdk)
 requires a browser page. No personal Spicy Lyrics key is needed.
 
-Beyond Spotify's own lyrics and LRCLIB, Spotifast asks AMLL, Unison, lrc.red, Better Lyrics, NetEase and lrcmux for community timing, and draws
+Beyond Spotify's own lyrics and LRCLIB, RustiSpot asks AMLL, Unison, lrc.red, Better Lyrics, NetEase and lrcmux for community timing, and draws
 word-synced words with Spicy's Spring and Bloom motion, held letters, glow,
 distance blur, background vocals, duets and interlude dots. The gear opens the
 lyrics settings window: Spring or Bloom, size, spacing, motion, whether lines move
@@ -188,7 +188,7 @@ a playlist, and animated sound displays. Switch with **Ctrl+M**
 The spectrum analyser and oscilloscope also work in the collapsed title bar.
 
 <p align="center">
-  <img src="docs/assets/images/winamp.png" alt="Spotifast's Winamp mini player with the built-in skin, equalizer, and playlist" width="320">
+  <img src="docs/assets/images/winamp.png" alt="RustiSpot's Winamp mini player with the built-in skin, equalizer, and playlist" width="320">
 </p>
 
 [Explore the mini player](https://spotifast.ssoggy.com/winamp/), including skins,
@@ -200,7 +200,7 @@ MilkDrop reacts to music playing on this computer, with more than 10,000
 presets downloaded on first use. Open it from the top bar's visualiser button,
 Settings, or the mini player's **V** menu.
 
-![MilkDrop visualiser displaying coloured concentric patterns in Spotifast](docs/assets/images/milkdrop-poster.jpg)
+![MilkDrop visualiser displaying coloured concentric patterns in RustiSpot](docs/assets/images/milkdrop-poster.jpg)
 
 Included on **Linux**, **macOS**, and **Windows Intel/AMD** builds.
 It is not included in the Windows on ARM download.
@@ -235,7 +235,7 @@ cargo run --features demo -- --demo
 ```
 
 Translations live in `assets/i18n/`; see
-[Translating Spotifast](docs/_reference/translating.md). Release packaging
+[Translating RustiSpot](docs/_reference/translating.md). Release packaging
 is described in [PACKAGING.md](PACKAGING.md).
 
 ## More native apps
@@ -247,9 +247,9 @@ is Spotifast's sibling. Both are built on
 ## Spotify Connect updates
 
 With local playback enabled, Spotify pushes changes from other devices over
-Spotifast's existing Connect session. Playback changes trigger a refresh.
+RustiSpot's existing Connect session. Playback changes trigger a refresh.
 Volume-only changes appear directly for the active playback device without
-an extra request; an unconfirmed volume change made in Spotifast takes
+an extra request; an unconfirmed volume change made in RustiSpot takes
 precedence. Push-triggered refreshes are at least a second apart and wait for
 a pending playback read to finish. Changes received during that read are
 folded into one follow-up.
@@ -265,12 +265,12 @@ local playback first, then select the speaker in the device picker.
 
 ## Acknowledgements
 
-Spotifast uses [librespot](https://github.com/librespot-org/librespot),
+RustiSpot uses [librespot](https://github.com/librespot-org/librespot),
 [egui](https://www.egui.rs), [fastframe](https://fastframe.dev), the [Inter](https://rsms.me/inter/)
 and [Outfit](https://fonts.google.com/specimen/Outfit) typefaces (OFL), and
 [Lucide](https://lucide.dev) icons (ISC).
 
-Spotifast is an independent project and is not affiliated with Spotify.
+RustiSpot is an independent project and is not affiliated with Spotify.
 Spotify is a trademark of Spotify AB.
 
 This unofficial fork integrates [Spicy Lyrics Mobile](https://github.com/spicylyrics/mobile)
