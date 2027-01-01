@@ -1,9 +1,7 @@
 <div class="sf">
 
 <figure class="sf-hero-media">
-  <video class="sf-film" controls muted loop playsinline preload="none" poster="{{ '/assets/images/launch-film-poster.jpg' | relative_url }}" aria-label="RustiSpot in a minute: a film of the app, made with its built-in demo content">
-    <source src="{{ '/assets/videos/launch-film.mp4' | relative_url }}" type="video/mp4">
-  </video>
+  <img class="sf-film" src="{{ '/screenshot.png' | relative_url }}" alt="RustiSpot's Home page, with the library on the left and the Now Playing panel with its lyrics card on the right" width="1920" height="1200">
 </figure>
 
 <section class="sf-section sf-problem">
@@ -11,10 +9,10 @@
     <h2>Your music, without a browser behind it</h2>
     <p>Spotify's app draws every page with <a href="https://engineering.atspotify.com/2021/04/building-the-future-of-our-desktop-apps" target="_blank" rel="noreferrer">Chromium</a>, the engine inside Chrome, so it starts and weighs like a browser. RustiSpot draws its window on your graphics card from Rust code. It's one native program with no web page inside.</p>
     <ul class="sf-facts">
-      <li><b>16 MiB</b><span>the Windows installer for 0.19.0 (DEB 24 MiB, Mac 42 MiB for both chips)</span></li>
-      <li><b>0.166 ms</b><span>to draw a frame of Home, measured on a Ryzen 9 9900X</span></li>
+      <li><b>16 MiB</b><span>the Windows installer of Spotifast 0.19.0, which RustiSpot is built on</span></li>
+      <li><b>0.166 ms</b><span>to draw a frame of Home in Spotifast, measured by its author on a Ryzen 9 9900X</span></li>
     </ul>
-    <p>On Linux, Spotify says its own app <a href="https://www.spotify.com/download/linux/" target="_blank" rel="noreferrer">"is currently not a platform that we actively support"</a>. RustiSpot is built and tested on Linux first, and ships for macOS and Windows from the same code.</p>
+    <p>On Linux, Spotify says its own app <a href="https://www.spotify.com/download/linux/" target="_blank" rel="noreferrer">"is currently not a platform that we actively support"</a>. RustiSpot runs on Linux, macOS and Windows from the same code.</p>
     <p>Your playlists, Liked Songs and podcasts stay on your Spotify account. Spotify Connect, lyrics and your queue work as they do in Spotify.</p>
   </div>
   <figure class="sf-shot">
@@ -100,15 +98,16 @@
   </figure>
 </section>
 
-<section class="sf-section sf-proof">
-  <h2>Built in the open by its listeners</h2>
-  <p>This is a fork, and what it stands on is upstream Spotifast: 42 releases since August 2026, each with notes that credit who reported and who fixed. 140 people have contributed code, and the app speaks 18 languages, every one translated in full.</p>
+<section class="sf-section sf-proof" id="credits">
+  <h2>Built on Spotifast</h2>
+  <p>RustiSpot exists because of <a href="https://spotifast.rocks" target="_blank" rel="noreferrer">Spotifast</a>, the native Spotify client by <a href="https://paolino.me" target="_blank" rel="noreferrer">Carmine Paolino</a> and its contributors. The library, playback, Spotify Connect, equalizer, Winamp skins and MilkDrop are their work. RustiSpot is a separate project by <a href="https://github.com/SSoggyTacoMan" target="_blank" rel="noreferrer">Maaren</a> that adds the Spicy Lyrics renderer, the DJ and its own look.</p>
   <ul class="sf-facts sf-facts-row">
-    <li><a href="https://github.com/crmne/spotifast/releases"><b>578,839</b><span>downloads of upstream's builds from GitHub, updates included, on 5 December 2026</span></a></li>
-    <li><a href="https://github.com/crmne/spotifast/graphs/contributors"><b>140</b><span>people have contributed code upstream</span></a></li>
-    <li><a href="{{ '/translating/' | relative_url }}"><b>18</b><span>languages, all complete</span></a></li>
+    <li><a href="https://github.com/crmne/spotifast" target="_blank" rel="noreferrer"><b>Spotifast</b><span>the app underneath, by Carmine Paolino. MIT License</span></a></li>
+    <li><a href="https://github.com/crmne/spotifast/graphs/contributors" target="_blank" rel="noreferrer"><b>140</b><span>people had contributed code to Spotifast by 5 December 2026</span></a></li>
+    <li><a href="https://github.com/spicylyrics/mobile" target="_blank" rel="noreferrer"><b>Spicy Lyrics</b><span>the lyrics renderer's origin, by TX24, Spikerko and contributors. AGPL-3.0</span></a></li>
   </ul>
-  <blockquote>"A new desktop app alternative to Spotify that doesn't swallow up all your RAM and it packs the nostalgia of Winamp skins" <cite>TechRadar</cite></blockquote>
+  <blockquote>"A new desktop app alternative to Spotify that doesn't swallow up all your RAM and it packs the nostalgia of Winamp skins" <cite>TechRadar, about Spotifast</cite></blockquote>
+  <p><a href="{{ '/credits/' | relative_url }}">Everyone RustiSpot is built on</a></p>
 </section>
 
 <section class="sf-section">
@@ -150,8 +149,7 @@
 
 <footer class="sf-close">
   <h2>Spotify, native and fast.</h2>
-  {% include hero_download.html download=page.hero.download id="sf-dl-close" %}
-  <p class="sf-sibling">Want WhatsApp just as fast? <a href="https://zapfast.rocks" target="_blank" rel="noreferrer">ZapFast</a> is Spotifast's sibling, built on <a href="https://fastframe.dev" target="_blank" rel="noreferrer">fastframe</a>.</p>
+  <p>RustiSpot has no release yet. <a href="{{ '/getting-started/#build-from-source' | relative_url }}">Build it from source</a>, or get <a href="https://spotifast.rocks/download/" target="_blank" rel="noreferrer">Spotifast's ready-made builds</a>.</p>
 </footer>
 
 </div>
