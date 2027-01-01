@@ -74,6 +74,8 @@ class ReleaseNamesTest(unittest.TestCase):
         expected = [f"gh-releases-zsync|SSoggyTacoMan|spotifast|latest|spotifast-*-{arch}.AppImage.zsync"
                     for arch in ("x86_64", "aarch64")]
         self.assertCountEqual(feeds, expected)
+        workflow = (Path(__file__).resolve().parents[1] / ".github/workflows/packaging.yml").read_text()
+        self.assertIn(f'expected="{release_names.update_information("$ARCH")}"', workflow)
         self.assertCountEqual([release_names.update_information(arch)
                                for arch in release_names.APPIMAGE_ARCHITECTURES.values()], expected)
 

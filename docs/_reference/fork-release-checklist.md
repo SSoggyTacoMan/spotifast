@@ -24,7 +24,7 @@ on one says so.
 | App identity (10.1) | Decided 2026-12-19: a new name and identity, so the fork installs beside upstream. The owner chose RustiSpot. The bundle ID `rocks.spotifast.Spotifast`, the Flatpak ID and the settings folder change with it. |
 | Update signing key (10.2) | `publish` signs `checksums.txt` with `SPOTIFAST_UPDATE_SIGNING_KEY` from the `release-signing` environment and checks it against `assets/update-public-key.hex`. Done 2026-12-19: the fork's own key pair; the private half is the environment secret (with a Keychain backup on the owner's Mac). |
 | Website (10.3) | The fork's site is on Vercel at `spotifast.ssoggy.com`, built from `docs/` on every push to `main`. `docs.yml` (GitHub Pages) runs only in upstream's repository, so the fork's pushes and releases skip it. The home page and the README say the fork has no release yet, and `docs/_guide/download.md` offers upstream's builds under a notice; all three need the fork's own links with its first release. |
-| Package metadata and feeds (10.4) | `native-packages.yaml` and `packaging/` still name upstream's maintainer and publisher. AppImage update metadata, release validation, package source URLs and the release repository now point to `SSoggyTacoMan/spotifast`. Verify actual archives and checksums before publishing. Keep upstream feed publishing disabled. The fork has no Homebrew tap, AUR package or hosted repository. |
+| Package metadata and feeds (10.4) | `native-packages.yaml` and `packaging/` still name upstream's maintainer and publisher. AppImage update metadata, release validation, package source URLs and the release repository now point to `SSoggyTacoMan/spotifast`. Verify actual archives and checksums before publishing. The packaging workflow receives no downstream publishing secrets. The manifest contains no hosted or upstream publishing destinations. CI uses checksummed upstream v0.17.3 test inputs only when no release is requested. The fork has no Homebrew tap, AUR package or hosted repository. |
 | macOS and Windows signing (10.4) | Without credentials the builds are unsigned. Azure signing is skipped while `AZURE_SIGNING_PROFILE` is empty, and the Apple secrets are optional. |
 
 ## One-time setup
@@ -84,10 +84,8 @@ publish nothing:
 
 ## 3. The tag
 
-- [ ] **Blocked on 10.1 and 10.2.** A stable tag (no `-`) is also blocked on
-  10.4: once `publish` succeeds, `release.yml` starts the `packaging` job by
-  itself, and a later checklist step cannot stop it. Until that is resolved,
-  tag prereleases only.
+- [ ] Confirm side-by-side installation, package ownership and signing before tagging.
+  The release workflow attaches native packages to GitHub automatically.
 - [ ] Tag the release commit and push the tag to `origin`
   (`SSoggyTacoMan/spotifast`) only:
 
