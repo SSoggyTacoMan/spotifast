@@ -41,7 +41,7 @@ jobs:
           mkdir -p dist
           cd dist
           while read -r _ file; do
-            curl --fail --location --retry 3 --output "$file" "https://github.com/crmne/spotifast/releases/download/v0.17.3/$file"
+            curl --proto '=https' --fail --location --retry 3 --output "$file" "https://github.com/crmne/spotifast/releases/download/v0.17.3/$file"
           done < ../packaging/fixture.sha256
           sha256sum --strict --check ../packaging/fixture.sha256
       - uses: actions/upload-artifact@v7
