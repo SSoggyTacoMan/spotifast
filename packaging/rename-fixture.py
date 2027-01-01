@@ -10,33 +10,31 @@ so the program still reports itself as spotifast.
 Usage: rename-fixture.py DIRECTORY
 """
 
-import os
 import sys
 import tarfile
+import tempfile
 from pathlib import Path
+
+ARCHIVE = ".tar.gz"
 
 
 def renamed(name):
-    """A download's or an archive member's name, as a RustiSpot release has it."""
-    folder, slash, rest = name.partition("/")
-    return folder.replace("spotifast-", "rustispot-", 1) + slash + ("rustispot" if rest == "spotifast" else rest)
-
-
-def check_inside(root, name):
-    """Stops on a member that would land outside the folder it is unpacked in."""
-    root = os.path.realpath(root)
-    if not os.path.realpath(os.path.join(root, name)).startswith(root + os.sep):
-        sys.exit(f"unsafe name in the archive: {name}")
+    """A download's name, as a RustiSpot release has it."""
+    return name.replace("spotifast-", "rustispot-", 1)
 
 
 def repack(source, target):
-    with tarfile.open(source, "r:gz") as old, tarfile.open(target, "w:gz") as new:
-        for member in old:
-            check_inside(source.parent, member.name)
-            data = old.extractfile(member) if member.isfile() else None
-            member.name = renamed(member.name)
-            member.pax_headers.pop("path", None)
-            new.addfile(member, data)
+    """Packs `source` again with its folder and program renamed. The names
+    come from the download's own, and the "data" filter refuses a member that
+    would land outside the folder it is unpacked in."""
+    folder = source.name.removesuffix(ARCHIVE)
+    with tempfile.TemporaryDirectory(dir=source.parent) as scratch:
+        with tarfile.open(source, "r:gz") as old:
+            old.extractall(scratch, filter="data")
+        unpacked = Path(scratch) / folder
+        (unpacked / "spotifast").rename(unpacked / "rustispot")
+        with tarfile.open(target, "w:gz") as new:
+            new.add(unpacked, arcname=renamed(folder))
 
 
 def main(directory):
@@ -45,7 +43,7 @@ def main(directory):
         sys.exit("no fixture downloads to rename")
     for source in found:
         target = source.with_name(renamed(source.name))
-        if source.name.endswith("-linux-gnu.tar.gz"):
+        if source.name.endswith("-linux-gnu" + ARCHIVE):
             repack(source, target)
             source.unlink()
         else:
