@@ -29,7 +29,7 @@ libraries:
 nfpm:
   name: spotifast
   maintainer: Carmine Paolino <carmine@paolino.me>
-  homepage: https://spotifast.rocks
+  homepage: https://spotifast.ssoggy.com
   description: A native Spotify client
   license: AGPL-3.0-only
   contents:
@@ -188,7 +188,7 @@ targets:
     compiler_target: x86_64-unknown-linux-gnu
     formats: [appimage]
     appimage:
-      update_information: gh-releases-zsync|crmne|spotifast|latest|spotifast-*-x86_64.AppImage.zsync
+      update_information: gh-releases-zsync|SSoggyTacoMan|spotifast|latest|spotifast-*-x86_64.AppImage.zsync
     input:
       local: dist/spotifast-v@VERSION@-x86_64-unknown-linux-gnu.tar.gz
       release_asset: spotifast-v@VERSION@-x86_64-unknown-linux-gnu.tar.gz
@@ -199,7 +199,7 @@ targets:
     compiler_target: aarch64-unknown-linux-gnu
     formats: [appimage]
     appimage:
-      update_information: gh-releases-zsync|crmne|spotifast|latest|spotifast-*-aarch64.AppImage.zsync
+      update_information: gh-releases-zsync|SSoggyTacoMan|spotifast|latest|spotifast-*-aarch64.AppImage.zsync
     input:
       local: dist/spotifast-v@VERSION@-aarch64-unknown-linux-gnu.tar.gz
       release_asset: spotifast-v@VERSION@-aarch64-unknown-linux-gnu.tar.gz
@@ -228,7 +228,7 @@ targets:
       command: [python, packaging/windows/build-msi.py, '@PAYLOAD@', '@PACKAGE@', '@VERSION@', '@ARCH@']
       output: 'spotifast-@TAG@-@TARGET@.msi'
 release:
-  repository: crmne/spotifast
+  repository: SSoggyTacoMan/spotifast
   prereleases: true
   checksums: checksums.txt
 assets:

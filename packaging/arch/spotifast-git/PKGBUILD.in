@@ -4,7 +4,7 @@ pkgver=@VERSION@
 pkgrel=1
 pkgdesc="Native Spotify client"
 arch=('x86_64' 'aarch64')
-url="https://github.com/crmne/spotifast"
+url="https://github.com/SSoggyTacoMan/spotifast"
 license=('AGPL-3.0-only')
 install="${pkgname}.install"
 depends=('dbus' 'alsa-lib' 'libpipewire' 'libglvnd' 'libxkbcommon' 'wayland' 'libx11')
@@ -23,7 +23,7 @@ conflicts=('spotifast' 'spotifast-bin')
 # undefined ring_core_* symbols. The stable package is prebuilt and never
 # meets this.
 options=('!debug' '!lto')
-source=("${pkgname}::git+https://github.com/crmne/spotifast.git")
+source=("${pkgname}::git+https://github.com/SSoggyTacoMan/spotifast.git")
 sha256sums=('SKIP')
 
 pkgver() {

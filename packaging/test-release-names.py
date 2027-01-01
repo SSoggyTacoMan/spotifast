@@ -66,10 +66,22 @@ class ReleaseNamesTest(unittest.TestCase):
                 ],
             )
 
+    def test_fork_appimages_follow_the_fork_release_feed(self):
+        manifest = (Path(__file__).resolve().parents[1] / "native-packages.yaml").read_text()
+        self.assertIn("  repository: SSoggyTacoMan/spotifast", manifest.splitlines())
+        feeds = [line.strip().removeprefix("update_information: ")
+                 for line in manifest.splitlines() if line.strip().startswith("update_information: ")]
+        expected = [f"gh-releases-zsync|SSoggyTacoMan|spotifast|latest|spotifast-*-{arch}.AppImage.zsync"
+                    for arch in ("x86_64", "aarch64")]
+        self.assertCountEqual(feeds, expected)
+        self.assertCountEqual([release_names.update_information(arch)
+                               for arch in release_names.APPIMAGE_ARCHITECTURES.values()], expected)
+
     def test_a_wrong_or_missing_update_information_fails(self):
         for arch, information, message in [
             ("x86_64", release_names.update_information("aarch64"), "carries"),
-            ("x86_64", "gh-releases-zsync|crmne|spotifast|latest|spotifast-*-x86_64.AppImage", "carries"),
+            ("x86_64", "gh-releases-zsync|crmne|spotifast|latest|spotifast-*-x86_64.AppImage.zsync", "carries"),
+            ("x86_64", "gh-releases-zsync|SSoggyTacoMan|spotifast|latest|spotifast-*-x86_64.AppImage", "carries"),
             ("aarch64", "", "carries ''"),
         ]:
             with tempfile.TemporaryDirectory() as directory:
