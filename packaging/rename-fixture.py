@@ -10,6 +10,7 @@ so the program still reports itself as spotifast.
 Usage: rename-fixture.py DIRECTORY
 """
 
+import os
 import sys
 import tarfile
 from pathlib import Path
@@ -21,9 +22,17 @@ def renamed(name):
     return folder.replace("spotifast-", "rustispot-", 1) + slash + ("rustispot" if rest == "spotifast" else rest)
 
 
+def check_inside(root, name):
+    """Stops on a member that would land outside the folder it is unpacked in."""
+    root = os.path.realpath(root)
+    if not os.path.realpath(os.path.join(root, name)).startswith(root + os.sep):
+        sys.exit(f"unsafe name in the archive: {name}")
+
+
 def repack(source, target):
     with tarfile.open(source, "r:gz") as old, tarfile.open(target, "w:gz") as new:
         for member in old:
+            check_inside(source.parent, member.name)
             data = old.extractfile(member) if member.isfile() else None
             member.name = renamed(member.name)
             member.pax_headers.pop("path", None)

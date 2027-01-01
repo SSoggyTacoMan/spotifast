@@ -1111,6 +1111,76 @@ pub(crate) fn toast_wake(
     .min()
 }
 
+/// One toast: a badge saying how it went, what happened, and under it why.
+/// Returns where it is.
+fn toast_card(
+    ui: &mut egui::Ui,
+    toast: &crate::model::Toast,
+    palette: &theme::Palette,
+    offline: bool,
+) -> Rect {
+    Frame::new()
+        .fill(palette.overlay)
+        .stroke(Stroke::new(1.0, palette.outline))
+        .corner_radius(CornerRadius::same(TOAST_RADIUS))
+        .inner_margin(Margin::symmetric(14, 12))
+        .shadow(egui::epaint::Shadow {
+            offset: [0, 8],
+            blur: 28,
+            spread: 0,
+            color: palette.shadow,
+        })
+        .show(ui, |ui| {
+            ui.spacing_mut().item_spacing = vec2(12.0, 2.0);
+            // Laid out at its own width. The area remembers its
+            // size, so after a short toast a label left to wrap
+            // at the area's width broke long messages on every
+            // word.
+            let lay =
+                |text: &str, font, color| ui.painter().layout(text.to_owned(), font, color, 290.0);
+            let title = if toast.detail.is_some() {
+                lay(&toast.message, theme::semibold(13.5), palette.text)
+            } else {
+                lay(&toast.message, theme::medium(13.5), palette.text)
+            };
+            let detail = toast
+                .detail
+                .as_deref()
+                .map(|text| lay(text, theme::regular(12.5), palette.secondary));
+            // Centred on one line, and beside the first of more.
+            let one_line = detail.is_none() && title.rows.len() == 1;
+            let row = |ui: &mut egui::Ui| {
+                let (icon, color) = match toast.kind {
+                    ToastKind::Info => (Icon::CircleCheck, palette.accent),
+                    ToastKind::Error if offline => (Icon::WifiOff, palette.warning),
+                    ToastKind::Error => (Icon::CircleAlert, palette.danger),
+                };
+                let (badge, _) =
+                    ui.allocate_exact_size(egui::Vec2::splat(28.0), egui::Sense::hover());
+                ui.painter()
+                    .circle_filled(badge.center(), 14.0, color.gamma_multiply(0.16));
+                theme::paint_icon(ui, icon, badge, 16.0, color);
+                if one_line {
+                    ui.add(egui::Label::new(title));
+                    return;
+                }
+                ui.vertical(|ui| {
+                    ui.add(egui::Label::new(title));
+                    if let Some(detail) = detail {
+                        ui.add(egui::Label::new(detail));
+                    }
+                });
+            };
+            if one_line {
+                ui.horizontal(row);
+            } else {
+                ui.horizontal_top(row);
+            }
+        })
+        .response
+        .rect
+}
+
 pub(crate) fn toasts(app: &mut App, ctx: &egui::Context, bottom_offset: f32) {
     if app.toasts.is_empty() {
         return;
@@ -1143,70 +1213,8 @@ pub(crate) fn toasts(app: &mut App, ctx: &egui::Context, bottom_offset: f32) {
                 let start = end(ui.ctx());
                 let top = ui.cursor().top();
                 ui.set_opacity(alpha);
-                let frame = Frame::new()
-                    .fill(palette.overlay)
-                    .stroke(Stroke::new(1.0, palette.outline))
-                    .corner_radius(CornerRadius::same(TOAST_RADIUS))
-                    .inner_margin(Margin::symmetric(14, 12))
-                    .shadow(egui::epaint::Shadow {
-                        offset: [0, 8],
-                        blur: 28,
-                        spread: 0,
-                        color: palette.shadow,
-                    })
-                    .show(ui, |ui| {
-                        ui.spacing_mut().item_spacing = vec2(12.0, 2.0);
-                        // Laid out at its own width. The area remembers its
-                        // size, so after a short toast a label left to wrap
-                        // at the area's width broke long messages on every
-                        // word.
-                        let lay = |text: &str, font, color| {
-                            ui.painter().layout(text.to_owned(), font, color, 290.0)
-                        };
-                        let title = if toast.detail.is_some() {
-                            lay(&toast.message, theme::semibold(13.5), palette.text)
-                        } else {
-                            lay(&toast.message, theme::medium(13.5), palette.text)
-                        };
-                        let detail = toast
-                            .detail
-                            .as_deref()
-                            .map(|text| lay(text, theme::regular(12.5), palette.secondary));
-                        // Centred on one line, and beside the first of more.
-                        let one_line = detail.is_none() && title.rows.len() == 1;
-                        let row = |ui: &mut egui::Ui| {
-                            let (icon, color) = match toast.kind {
-                                ToastKind::Info => (Icon::CircleCheck, palette.accent),
-                                ToastKind::Error if app.offline => (Icon::WifiOff, palette.warning),
-                                ToastKind::Error => (Icon::CircleAlert, palette.danger),
-                            };
-                            let (badge, _) = ui
-                                .allocate_exact_size(egui::Vec2::splat(28.0), egui::Sense::hover());
-                            ui.painter().circle_filled(
-                                badge.center(),
-                                14.0,
-                                color.gamma_multiply(0.16),
-                            );
-                            theme::paint_icon(ui, icon, badge, 16.0, color);
-                            if one_line {
-                                ui.add(egui::Label::new(title));
-                                return;
-                            }
-                            ui.vertical(|ui| {
-                                ui.add(egui::Label::new(title));
-                                if let Some(detail) = detail {
-                                    ui.add(egui::Label::new(detail));
-                                }
-                            });
-                        };
-                        if one_line {
-                            ui.horizontal(row);
-                        } else {
-                            ui.horizontal_top(row);
-                        }
-                    });
+                let right = toast_card(ui, toast, &palette, app.offline).right();
                 let height = ui.min_rect().bottom() - top;
-                let right = frame.response.rect.right();
                 drawn.push((start, end(ui.ctx()), height, right, arrived));
             }
             // The area was placed for the stack it held last frame, so a
