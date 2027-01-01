@@ -4667,22 +4667,26 @@ pub fn thin_slider_at(
             || response.has_focus()
             || response.dragged()
             || dragging_value.is_some();
-        let bar = Rect::from_center_size(rect.center(), vec2(rect.width(), 4.0));
+        let thickness = (rect.height() * 0.25).clamp(4.0, 6.0);
+        let bar = Rect::from_center_size(rect.center(), vec2(rect.width(), thickness));
         let track_color = if palette.dark {
             Color32::from_white_alpha(50)
         } else {
             Color32::from_black_alpha(40)
         };
-        ui.painter().rect_filled(bar, 2.0, track_color);
+        ui.painter().rect_filled(bar, thickness / 2.0, track_color);
         let filled = Rect::from_min_max(
             bar.min,
             pos2(bar.left() + bar.width() * shown.clamp(0.0, 1.0), bar.max.y),
         );
         let fill = if active { palette.accent } else { palette.text };
-        ui.painter().rect_filled(filled, 2.0, fill);
-        if active {
-            ui.painter()
-                .circle_filled(pos2(filled.right(), bar.center().y), 6.0, palette.text);
+        ui.painter().rect_filled(filled, thickness / 2.0, fill);
+        if active || thickness > 4.0 {
+            ui.painter().circle_filled(
+                pos2(filled.right(), bar.center().y),
+                if active { 7.0 } else { 5.0 },
+                palette.text,
+            );
         }
     }
     event

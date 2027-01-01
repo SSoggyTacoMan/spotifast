@@ -692,15 +692,18 @@ position left on an unplugged display.
 
 ## macOS menu bar and Dock menu
 
-Click Spotifast's menu-bar icon to open its menu. It names the playing
-song, its artists and album, and whether it plays here or on another device.
-From there you can play, pause, skip, turn shuffle and repeat, save the song
-to Liked Songs, open Now Playing, Lyrics, full screen lyrics, the queue or
-Liked Songs, show or hide the window, open Settings, check for updates, or
-quit Spotifast. The tray menu on Windows and Linux has the same items. The menu opens from
-either a primary or secondary click, as other macOS menu-bar items do.
-It stays available with the main window open, with the Winamp mini player,
-and after closing the window to the menu bar.
+Click the macOS menu-bar icon, or choose **View > Menu-bar Mini-player**, to
+open the mini-player. Click the artwork for **Now Playing** or the plus
+beside the song to save it. Drag the slider between the elapsed time and
+duration to seek. Shuffle and repeat flank the playback controls.
+**Lyrics** and **Up Next** open their views in the main window.
+
+Right-click or Control-click the menu-bar icon for the full menu, including
+shuffle, repeat, saving the song, lyrics, the queue, Settings, Liked Songs,
+show or hide, update checks, and **Quit RustiSpot**. The Windows and Linux
+tray menus keep their existing interaction. The macOS controls stay available
+with the main window open, with the Winamp mini player, and after closing
+the main window to the menu bar.
 
 Spotifast also shows its Dock icon when run directly through Cargo, without
 an installed app bundle.
@@ -1000,7 +1003,11 @@ the panel's top instead, fading into the backdrop under the song. **Next up**
 follows the card with the time left in the queue, then **About the artist**;
 the panel scrolls. The collapse button folds it to a strip at the window's
 edge with an arrow, and **More** (the three dots) holds the song's menu and the
-sleep timer.
+sleep timer. Next up includes each queued occurrence, even another copy of the
+playing song, and the queue time includes its full duration. The small **Up next**
+card over the lyrics appears in the last 30 seconds, except with Repeat One on.
+Repeat One does not hide the queue you open yourself. Fullscreen **Up next**
+scrolls through the complete queue, keeping repeated songs at their own positions.
 
 Choose the microphone button in the player bar, or press **L**, to open the
 Lyrics view: the words fill the middle of the window over the moving Kawarp

@@ -721,7 +721,7 @@ pub struct App {
     /// from. Finding the file touches the disk and the controls are synced
     /// every frame, so the answer is kept until the artwork changes.
     media_art: Option<(String, PathBuf)>,
-    tray: Option<fastframe_tray::Tray>,
+    tray: Option<crate::tray::Tray>,
     /// A hidden start's deadline for a panel to show the tray item: a start
     /// at login can beat the desktop's tray host, and without one by then
     /// the window opens, since nothing else could bring it back.
@@ -1662,10 +1662,7 @@ impl fastframe_shell::Resident for App {
     fn headless_frame(&mut self, ctx: &egui::Context) -> fastframe_shell::Headless {
         use fastframe_shell::Headless;
         self.background_frame(ctx);
-        let tray_shown = self
-            .tray
-            .as_ref()
-            .is_some_and(fastframe_tray::Tray::is_shown);
+        let tray_shown = self.tray.as_ref().is_some_and(crate::tray::Tray::is_shown);
         self.check_tray_wait(Instant::now(), tray_shown);
         if self.quit_requested {
             Headless::Quit
@@ -1825,7 +1822,7 @@ fn tray_config() -> fastframe_tray::Config {
             MenuItem::action(TRAY_SETTINGS, "Settings\u{2026}"),
             MenuItem::action(TRAY_UPDATES, "Check for Updates\u{2026}"),
             MenuItem::Separator,
-            MenuItem::action(TRAY_QUIT, "Quit"),
+            MenuItem::action(TRAY_QUIT, "Quit RustiSpot"),
         ],
     }
 }
@@ -1941,7 +1938,7 @@ impl App {
         let wake = waker.clone();
         let mut tray = options
             .tray
-            .then(|| fastframe_tray::Tray::spawn(tray_config(), move || wake.wake()))
+            .then(|| crate::tray::Tray::spawn(tray_config(), move || wake.wake()))
             .flatten();
         if let Some(tray) = &mut tray {
             tray.set_icon_colour(tray_icon_colour(settings.tray_icon));
@@ -2508,9 +2505,7 @@ impl App {
     /// Whether closing the window keeps the app in the tray rather than
     /// quitting.
     pub fn hides_to_tray(&self) -> bool {
-        self.tray
-            .as_ref()
-            .is_some_and(fastframe_tray::Tray::is_shown)
+        self.tray.as_ref().is_some_and(crate::tray::Tray::is_shown)
             && self.settings.keep_playing_in_background
     }
 
@@ -8181,9 +8176,19 @@ impl App {
 
     fn handle_tray(&mut self) {
         use fastframe_tray::Event;
-        let Some(events) = self.tray.as_ref().map(fastframe_tray::Tray::events) else {
+        let Some(events) = self.tray.as_ref().map(crate::tray::Tray::events) else {
             return;
         };
+        #[cfg(target_os = "macos")]
+        if let Some((uri, position)) = self.tray.as_ref().and_then(crate::tray::Tray::take_seek)
+            && let Some(now) = self.now_playing()
+            && now.uri == uri
+            && now.can_control
+            && now.duration_ms > 0
+        {
+            self.actions
+                .push(Action::Seek(position.min(now.duration_ms)));
+        }
         for event in events {
             let action = match event {
                 Event::Show => Action::ShowWindow,
@@ -8317,6 +8322,13 @@ impl App {
                 MenuCommand::LikedSongs => (Action::Open(Page::LikedSongs), true),
                 MenuCommand::Sidebar => (Action::ToggleSidebar, true),
                 MenuCommand::Queue => (Action::ToggleQueuePanel, true),
+                #[cfg(target_os = "macos")]
+                MenuCommand::MenuBarPlayer => {
+                    if let Some(tray) = &self.tray {
+                        tray.toggle_player();
+                    }
+                    continue;
+                }
                 MenuCommand::Settings => (Action::Open(Page::Settings), true),
                 MenuCommand::Shortcuts => (Action::ShowDialog(Dialog::Shortcuts), true),
                 MenuCommand::Back => (Action::Back, true),
@@ -8544,6 +8556,10 @@ impl App {
             .as_ref()
             .and_then(|now| now.art_url.as_deref())
             .and_then(|url| self.media_art_file(ctx, url));
+        #[cfg(target_os = "macos")]
+        if let Some(tray) = &self.tray {
+            tray.update_player(now.as_ref(), art_file.as_deref());
+        }
         let state = match now {
             Some(now) => MediaState {
                 // Still loading reads as paused: Play resumes it.
@@ -19129,11 +19145,7 @@ impl App {
                 }
             }
             Action::HideWindow => {
-                if self
-                    .tray
-                    .as_ref()
-                    .is_some_and(fastframe_tray::Tray::is_shown)
-                {
+                if self.tray.as_ref().is_some_and(crate::tray::Tray::is_shown) {
                     self.hide_intent = true;
                     ctx.send_viewport_cmd(egui::ViewportCommand::Close);
                 }
@@ -36728,6 +36740,32 @@ mod tests {
         app.adopt_custom_themes(ctx);
     }
 
+    #[test]
+    fn the_tray_keeps_native_mini_player_routes_and_named_quit() {
+        use fastframe_tray::MenuItem;
+        let config = tray_config();
+        let controls = config
+            .menu
+            .iter()
+            .filter(|item| {
+                matches!(item,
+                    MenuItem::Action { id, .. } if crate::tray::mini_frame(id).is_some()
+                )
+            })
+            .count();
+        assert_eq!(controls, 11);
+        for route in [TRAY_SETTINGS, TRAY_MAIN_WINDOW] {
+            assert!(crate::tray::mini_frame(route).is_none());
+            assert!(config.menu.iter().any(|item| matches!(item,
+                MenuItem::Action { id, enabled: true, visible: true, .. } if *id == route
+            )));
+        }
+        assert!(config.menu.iter().any(|item| matches!(item,
+            MenuItem::Action { id: TRAY_QUIT, label, enabled: true, visible: true }
+                if label == "Quit RustiSpot"
+        )));
+    }
+
     /// The Tray icon setting picks the tray's rendition on Linux and
     /// Windows, Colour being today's icon; the macOS menu bar keeps its
     /// template image whatever the file says (#128).
@@ -36870,6 +36908,19 @@ mod tests {
             repaint <= SAVE_SETTLE + PASS_SLACK && repaint > Duration::from_secs(1),
             "{repaint:?}"
         );
+    }
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn the_menu_bar_mini_player_command_does_not_open_the_main_window() {
+        let mut app = headless_app();
+        app.window_hidden = true;
+        app.actions.clear();
+        app.menu_picks = vec![crate::mac_menu::MenuCommand::MenuBarPlayer];
+        app.handle_app_menu(&egui::Context::default());
+        assert!(app.actions.is_empty());
+        assert!(app.window_hidden);
+        assert!(app.menu_picks.is_empty());
     }
 
     /// A menu-bar pick made while Spotifast runs in the tray is applied by

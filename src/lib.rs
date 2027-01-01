@@ -36,6 +36,8 @@ pub mod mac_menu;
 #[cfg(target_os = "macos")]
 pub mod mac_notch;
 #[cfg(target_os = "macos")]
+mod mac_status;
+#[cfg(target_os = "macos")]
 pub mod mac_touchbar_crash_guard;
 pub mod made_for_you;
 pub mod milkdrop;
@@ -64,6 +66,7 @@ pub mod system_fonts;
 pub mod terminate;
 pub mod theme;
 pub mod thumbbar;
+mod tray;
 pub mod ui;
 pub mod updates;
 pub mod util;

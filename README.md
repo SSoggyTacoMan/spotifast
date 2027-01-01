@@ -92,7 +92,7 @@ Spotify lyrics without changing players.
 | **Queue** | Add songs to the queue, or choose **Play next** to put a song or selection first when playing on this computer. Previous highlights the song you are going back to as soon as you press it when the built-in player knows the history. |
 | **Sleep timer** | Pause after 5, 10, 15, 30, 45 or 60 minutes, at the end of this song, or after three more songs, from the Now Playing panel's **More** menu. |
 | **Themes** | Choose light, dark, system appearance, or custom colours, with one theme for light mode and one for dark mode that switch with the system. On Omarchy, follow your desktop theme, in the panel, selection and muted shades each theme defines ([details](https://spotifast.ssoggy.com/settings-and-files/#follow-an-omarchy-theme)). |
-| **Desktop controls** | Use keyboard shortcuts and media keys. In the built-in player, **Previous** restarts the first song when there is no earlier song. Keep music playing from the tray when supported by your desktop and settings, and start Spotifast with your computer, with its window or in the tray. **Lift what you right-click**, an experimental setting under **Settings > Appearance** that is off by default, lifts a song or cover over a blurred page with its menu beside it. |
+| **Desktop controls** | Use keyboard shortcuts and media keys. In the built-in player, **Previous** restarts the first song when there is no earlier song. Keep music playing from the tray when supported by your desktop and settings. On macOS, click the menu-bar icon to seek, save, shuffle, repeat or open lyrics and the queue. Right-click it for the full menu. Start Spotifast with your computer, with its window or in the tray. **Lift what you right-click**, an experimental setting under **Settings > Appearance** that is off by default, lifts a song or cover over a blurred page with its menu beside it. |
 | **Winamp mini player** | Use classic skins with an equalizer, playlist, and animated sound displays. |
 | **MilkDrop** | Watch music-reactive visuals in a separate window or full screen. See platform availability below. |
 
@@ -154,7 +154,9 @@ microphone button, or **L**, opens the Lyrics view, the words over Kawarp
 beside the sidebar and the panel. **F**, or the expand button, goes full screen:
 the cover and player dock on one side, the words or Up next on the other, with
 compact mode, the NowBar, swapped sides and the system's own full screen in the
-pill above them.
+pill above them. Queued copies of the playing song stay in Next up and count
+toward the time left. Repeat One hides the timed Up next card over the lyrics;
+the queue remains available.
 
 <p align="center">
   <img src="docs/assets/images/lyrics-view.png" alt="The Lyrics view with the Now playing panel, Spotify Canvas and Up next beside it" width="720">

@@ -1446,6 +1446,7 @@ fn panel_header(app: &mut App, ui: &mut egui::Ui, palette: &theme::Palette, card
         .playing_from()
         .map(|from| from.name)
         .unwrap_or_else(|| gettext(locale, "Now playing").to_string());
+    let reduced = app.motion.reduced();
     let top = ui.cursor().top();
     egui::Sides::new().shrink_left().spacing(6.0).show(
         ui,
@@ -1457,14 +1458,14 @@ fn panel_header(app: &mut App, ui: &mut egui::Ui, palette: &theme::Palette, card
                 &gettext(locale, "Hide Now Playing view"),
             )
             .clicked();
-            ui.add(
-                egui::Label::new(
-                    egui::RichText::new(name)
-                        .font(theme::bold(16.0))
-                        .color(palette.text),
-                )
-                .truncate(),
-            );
+            // Fit ordinary playlist names even with both trailing buttons.
+            // Longer names scroll, with the full name available on hover.
+            let width =
+                crate::bidi::layout_line(ui.painter(), &name, theme::bold(16.), palette.text)
+                    .size()
+                    .x;
+            let size = (16. * ui.available_width() / width.max(1.)).clamp(13., 16.);
+            widgets::marquee_line(ui, &name, theme::bold(size), palette.text, reduced);
         },
         |ui| {
             let tip = if card {
