@@ -6,8 +6,8 @@ nav_order: 2
 
 ## Install
 
-Choose your system on the [Download page](/download/) and follow its
-installation steps. Then open **RustiSpot**.
+RustiSpot has no release yet, so [build it from source](#build-from-source).
+The [Download page](/download/) has the short version. Then open **RustiSpot**.
 
 ## Sign in
 

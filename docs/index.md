@@ -18,14 +18,14 @@ hero:
   logo: {src: /assets/images/logo.svg, alt: "", width: 72, height: 72, size: 72}
   name: "RustiSpot:"
   text: "Spotify, native and fast."
-  tagline: Spotify's desktop app runs inside a copy of Chromium. RustiSpot is a lightweight Spotify client for Linux, macOS and Windows, written in Rust, with a ten-band equalizer, Winamp skins and MilkDrop built in.
+  tagline: A lightweight Spotify client for Linux, macOS and Windows, written in Rust, with Spicy Lyrics' motion, a ten-band equalizer, Winamp skins and MilkDrop. Built on Spotifast.
   align: center
   actions:
     - text: Build from source
       link: /getting-started/#build-from-source
     - star: true
     - sponsor: true
-  note: Built on [Spotifast](https://spotifast.rocks) by [Carmine Paolino](https://paolino.me), with Spicy Lyrics' motion. An unofficial fork with no release of its own yet. Built with [fastframe](https://fastframe.dev).
+  note: Made by [Maaren](https://github.com/SSoggyTacoMan), built on [Spotifast](https://spotifast.rocks) by [Carmine Paolino](https://paolino.me). See the [credits](/credits/).
 ---
 
 {::nomarkdown}
