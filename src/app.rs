@@ -41655,6 +41655,62 @@ mod tests {
         let _ = std::fs::remove_dir_all(app.dirs.config.parent().unwrap());
     }
 
+    /// Drive the real scheduler over [0, 600) seconds. A fake immediate
+    /// completion keeps network latency, retries and song changes out of this
+    /// baseline. Count dispatches, not all HTTP traffic from a signed-in app.
+    #[test]
+    fn ten_minutes_of_steady_playback_poll_dispatches() {
+        for (pushes, hidden, playing, expected) in [
+            (true, false, false, 10),
+            (true, false, true, 10),
+            (true, true, false, 2),
+            (true, true, true, 10),
+            (false, false, false, 40),
+            (false, false, true, 40),
+            (false, true, false, 20),
+            (false, true, true, 40),
+        ] {
+            let mut app = headless_app();
+            app.auth = AuthStatus::Connected {
+                username: "alice".into(),
+            };
+            app.local_ready = pushes;
+            app.budget = if hidden {
+                crate::power::Budget::Background
+            } else {
+                crate::power::Budget::Normal
+            };
+            if playing {
+                app.selected_device = Some("phone".into());
+                app.remote = Some(RemoteSnapshot {
+                    state: PlaybackState {
+                        is_playing: true,
+                        item: Some(queued_song("spotify:track:a")),
+                        ..Default::default()
+                    },
+                    received_at: Instant::now(),
+                });
+            }
+            let start = app.remote_poll_seq;
+            let mut last = 0;
+            app.remote_poll_wanted = true;
+            for second in 0..600 {
+                app.remote_polled_at = Instant::now() - Duration::from_secs(second - last);
+                app.poll_remote_if_due();
+                if app.remote_poll_pending {
+                    last = second;
+                    app.remote_poll_pending = false;
+                }
+            }
+            app.backend.shutdown();
+            assert_eq!(
+                app.remote_poll_seq - start,
+                expected,
+                "pushes={pushes}, hidden={hidden}, playing={playing}"
+            );
+        }
+    }
+
     /// Playback polls, which spend the Web API quota, run at most every 15s
     /// even while the logic wakes more often.
     #[test]
