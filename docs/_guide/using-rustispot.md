@@ -1,5 +1,7 @@
 ---
-redirect_from: /using-fastpotify/
+redirect_from:
+  - /using-rustispot/
+  - /using-fastpotify/
 title: Everyday Use
 description: Play music, arrange playlists, find lyrics, and make RustiSpot your own.
 nav_order: 3
@@ -433,9 +435,7 @@ restarts the song keeps it repeating.
 ## Controlling it from the command line
 
 The `rustispot` command controls the copy already running, on every
-platform. The Linux packages install it under that name. Builds from source,
-portable archives and the Windows installer call it `spotifast`. Each verb
-prints nothing on success:
+platform. Each verb prints nothing on success:
 
 ```
 rustispot play-pause          rustispot volume 40
@@ -517,8 +517,8 @@ fetch its updates.
 
 On NixOS or with Home Manager, update it the way you installed it. Other
 installations use the [Download page](/download/). Portable archives
-identify themselves with `spotifast-portable.txt`. On Windows, a portable
-copy keeps its settings, state and caches in the `spotifast-data` folder
+identify themselves with `rustispot-portable.txt`. On Windows, a portable
+copy keeps its settings, state and caches in the `rustispot-data` folder
 next to it, which updates leave as it is (see
 [portable copies](/settings-and-files/#portable-copies)). The AppImage
 updates itself when you own it and can write to its folder, such as

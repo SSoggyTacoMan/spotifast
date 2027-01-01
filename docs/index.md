@@ -25,13 +25,13 @@ hero:
       link: /getting-started/#build-from-source
     - star: true
     - sponsor: true
-  note: An unofficial fork of [Spotifast](https://spotifast.rocks) with Spicy Lyrics' motion. It has no release of its own yet. Built with [fastframe](https://fastframe.dev).
+  note: Built on [Spotifast](https://spotifast.rocks) by [Carmine Paolino](https://paolino.me), with Spicy Lyrics' motion. An unofficial fork with no release of its own yet. Built with [fastframe](https://fastframe.dev).
 ---
 
 {::nomarkdown}
-{% include spotifast/home.html %}
+{% include rustispot/home.html %}
 {:/nomarkdown}
 
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"SoftwareApplication","name":"RustiSpot","url":"https://spotifast.ssoggy.com/","isBasedOn":"https://spotifast.rocks/","softwareVersion":"{{ site.spotifast_version }}","operatingSystem":"Linux, macOS, Windows","applicationCategory":"MultimediaApplication","softwareRequirements":"Spotify Premium for playback","license":"https://github.com/SSoggyTacoMan/spotifast/blob/main/LICENSE","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"image":"https://spotifast.ssoggy.com/screenshot.png","screenshot":["https://spotifast.ssoggy.com/assets/images/home/home-light.webp","https://spotifast.ssoggy.com/assets/images/home/home-dark.webp"],"author":{"@type":"Person","name":"Carmine Paolino","url":"https://paolino.me"}}
+{"@context":"https://schema.org","@type":"SoftwareApplication","name":"RustiSpot","url":"https://rustispot.ssoggy.com/","isBasedOn":"https://spotifast.rocks/","softwareVersion":"{{ site.rustispot_version }}","operatingSystem":"Linux, macOS, Windows","applicationCategory":"MultimediaApplication","softwareRequirements":"Spotify Premium for playback","license":"https://github.com/SSoggyTacoMan/rustispot/blob/main/LICENSE","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"image":"https://rustispot.ssoggy.com/screenshot.png","screenshot":["https://rustispot.ssoggy.com/assets/images/home/home-light.webp","https://rustispot.ssoggy.com/assets/images/home/home-dark.webp"],"author":[{"@type":"Person","name":"Maaren","url":"https://github.com/SSoggyTacoMan"},{"@type":"Person","name":"Carmine Paolino","url":"https://paolino.me"}]}
 </script>

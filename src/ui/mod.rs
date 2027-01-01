@@ -670,9 +670,9 @@ fn central(app: &mut App, ui: &mut egui::Ui) {
 }
 
 /// Where the "Why?" link of the slow-app banner leads.
-const SLOW_BANNER_GUIDE: &str = "https://spotifast.ssoggy.com/troubleshooting/#rate-limits";
+const SLOW_BANNER_GUIDE: &str = "https://rustispot.ssoggy.com/troubleshooting/#rate-limits";
 /// Where the "Why?" link of the audio-key banner leads.
-pub const AUDIO_KEY_GUIDE: &str = "https://spotifast.ssoggy.com/troubleshooting/#audio-key";
+pub const AUDIO_KEY_GUIDE: &str = "https://rustispot.ssoggy.com/troubleshooting/#audio-key";
 
 /// A strip under the top bar suggesting a personal app, after Spotify
 /// told the shared app, which only listeners signed in before 0.14.2 still
@@ -1090,15 +1090,14 @@ const TOAST_FADE_OUT: f32 = 0.4;
 /// How long a toast takes to rise into place.
 const TOAST_ARRIVAL: f32 = 0.25;
 
-/// When the toasts of these `ages` next need a frame: at once while one
+/// When the toasts of these ages, each with its lifetime, next need a frame: at once while one
 /// fades, otherwise when the next starts to fade out or, `unfaded`, leaves.
 /// `None` with no toasts.
 pub(crate) fn toast_wake(
-    ages: impl Iterator<Item = f32>,
+    ages: impl Iterator<Item = (f32, f32)>,
     unfaded: bool,
 ) -> Option<std::time::Duration> {
-    let life = crate::app::TOAST_LIFETIME.as_secs_f32();
-    ages.map(|age| {
+    ages.map(|(age, life)| {
         let fades_out = life - TOAST_FADE_OUT;
         let wait = if unfaded {
             life - age
@@ -1118,7 +1117,7 @@ pub(crate) fn toasts(app: &mut App, ctx: &egui::Context, bottom_offset: f32) {
     }
     let palette = app.palette;
     egui::Area::new(egui::Id::unique("toasts"))
-        .anchor(Align2::RIGHT_BOTTOM, vec2(-20.0, -bottom_offset))
+        .anchor(Align2::RIGHT_BOTTOM, vec2(-TOAST_EDGE, -bottom_offset))
         .order(egui::Order::Tooltip)
         .interactable(false)
         // Each toast fades itself in; the area's own fade would ask for
@@ -1137,43 +1136,78 @@ pub(crate) fn toasts(app: &mut App, ctx: &egui::Context, bottom_offset: f32) {
             };
             let mut drawn = Vec::with_capacity(app.toasts.len());
             for toast in &app.toasts {
-                let (alpha, arrived) = toast_motion(toast.created.elapsed().as_secs_f32());
+                let (alpha, arrived) = toast_motion(
+                    toast.created.elapsed().as_secs_f32(),
+                    toast.lifetime().as_secs_f32(),
+                );
                 let start = end(ui.ctx());
                 let top = ui.cursor().top();
                 ui.set_opacity(alpha);
-                Frame::new()
+                let frame = Frame::new()
                     .fill(palette.overlay)
                     .stroke(Stroke::new(1.0, palette.outline))
-                    .corner_radius(CornerRadius::same(theme::RADIUS))
-                    .inner_margin(Margin::symmetric(14, 10))
+                    .corner_radius(CornerRadius::same(TOAST_RADIUS))
+                    .inner_margin(Margin::symmetric(14, 12))
                     .shadow(egui::epaint::Shadow {
-                        offset: [0, 4],
-                        blur: 16,
+                        offset: [0, 8],
+                        blur: 28,
                         spread: 0,
                         color: palette.shadow,
                     })
                     .show(ui, |ui| {
-                        ui.horizontal(|ui| {
+                        ui.spacing_mut().item_spacing = vec2(12.0, 2.0);
+                        // Laid out at its own width. The area remembers its
+                        // size, so after a short toast a label left to wrap
+                        // at the area's width broke long messages on every
+                        // word.
+                        let lay = |text: &str, font, color| {
+                            ui.painter().layout(text.to_owned(), font, color, 290.0)
+                        };
+                        let title = if toast.detail.is_some() {
+                            lay(&toast.message, theme::semibold(13.5), palette.text)
+                        } else {
+                            lay(&toast.message, theme::medium(13.5), palette.text)
+                        };
+                        let detail = toast
+                            .detail
+                            .as_deref()
+                            .map(|text| lay(text, theme::regular(12.5), palette.secondary));
+                        // Centred on one line, and beside the first of more.
+                        let one_line = detail.is_none() && title.rows.len() == 1;
+                        let row = |ui: &mut egui::Ui| {
                             let (icon, color) = match toast.kind {
                                 ToastKind::Info => (Icon::CircleCheck, palette.accent),
+                                ToastKind::Error if app.offline => (Icon::WifiOff, palette.warning),
                                 ToastKind::Error => (Icon::CircleAlert, palette.danger),
                             };
-                            theme::icon(ui, icon, 16.0, color);
-                            // Laid out at its own width. The area
-                            // remembers its size, so after a short toast a
-                            // label left to wrap at the area's width broke
-                            // long messages on every word.
-                            let galley = ui.painter().layout(
-                                toast.message.clone(),
-                                theme::medium(13.5),
-                                palette.text,
-                                280.0,
+                            let (badge, _) = ui
+                                .allocate_exact_size(egui::Vec2::splat(28.0), egui::Sense::hover());
+                            ui.painter().circle_filled(
+                                badge.center(),
+                                14.0,
+                                color.gamma_multiply(0.16),
                             );
-                            ui.add(egui::Label::new(galley));
-                        });
+                            theme::paint_icon(ui, icon, badge, 16.0, color);
+                            if one_line {
+                                ui.add(egui::Label::new(title));
+                                return;
+                            }
+                            ui.vertical(|ui| {
+                                ui.add(egui::Label::new(title));
+                                if let Some(detail) = detail {
+                                    ui.add(egui::Label::new(detail));
+                                }
+                            });
+                        };
+                        if one_line {
+                            ui.horizontal(row);
+                        } else {
+                            ui.horizontal_top(row);
+                        }
                     });
                 let height = ui.min_rect().bottom() - top;
-                drawn.push((start, end(ui.ctx()), height, arrived));
+                let right = frame.response.rect.right();
+                drawn.push((start, end(ui.ctx()), height, right, arrived));
             }
             // The area was placed for the stack it held last frame, so a
             // toast that has just come or gone leaves its foot out of place.
@@ -1184,12 +1218,14 @@ pub(crate) fn toasts(app: &mut App, ctx: &egui::Context, bottom_offset: f32) {
             // room as it does rather than jump by its height.
             let reduced = app.motion.reduced();
             let mut below = 0.0;
-            for (start, end, height, arrived) in drawn.into_iter().rev() {
+            for (start, end, height, right, arrived) in drawn.into_iter().rev() {
                 let left = if reduced { 0.0 } else { 1.0 - arrived };
                 let shift = settle + below + TOAST_RISE * left;
                 below += (height + gap) * left;
-                if shift != 0.0 {
-                    let down = egui::emath::TSTransform::from_translation(vec2(0.0, shift));
+                // Short and long ones share the right edge they hang from.
+                let across = ctx.content_rect().right() - TOAST_EDGE - right;
+                if shift != 0.0 || across != 0.0 {
+                    let down = egui::emath::TSTransform::from_translation(vec2(across, shift));
                     ctx.graphics_mut(|graphics| {
                         graphics.entry(layer).transform_range(start, end, down);
                     });
@@ -1203,11 +1239,13 @@ pub(crate) const EASE_OUT: lyrics::motion::Bezier = lyrics::motion::Bezier(0.23,
 
 /// How far under its place a toast starts.
 const TOAST_RISE: f32 = 12.0;
+const TOAST_RADIUS: u8 = 14;
+/// The room between the toasts and the window's right edge.
+const TOAST_EDGE: f32 = 20.0;
 
-/// A toast's opacity and how far it has come into place, `age` seconds after
-/// it was made.
-fn toast_motion(age: f32) -> (f32, f32) {
-    let life = crate::app::TOAST_LIFETIME.as_secs_f32();
+/// A toast's opacity and how far it has come into place, `age` seconds into
+/// its `life`.
+fn toast_motion(age: f32, life: f32) -> (f32, f32) {
     let alpha = (age / TOAST_FADE_IN)
         .min((life - age) / TOAST_FADE_OUT)
         .clamp(0.0, 1.0);
@@ -1220,14 +1258,14 @@ mod toast_tests {
 
     #[test]
     fn a_toast_arrives_stays_and_fades() {
-        assert_eq!(toast_motion(0.0), (0.0, 0.0));
-        let (alpha, arrived) = toast_motion(0.1);
+        assert_eq!(toast_motion(0.0, 3.2), (0.0, 0.0));
+        let (alpha, arrived) = toast_motion(0.1, 3.2);
         assert!(alpha > 0.0 && alpha < 1.0 && arrived > 0.5 && arrived < 1.0);
-        assert_eq!(toast_motion(1.0), (1.0, 1.0));
-        let (alpha, arrived) = toast_motion(3.0);
+        assert_eq!(toast_motion(1.0, 3.2), (1.0, 1.0));
+        let (alpha, arrived) = toast_motion(3.0, 3.2);
         assert!(alpha > 0.0 && alpha < 1.0);
         assert_eq!(arrived, 1.0, "it fades where it stands");
-        assert_eq!(toast_motion(3.2).0, 0.0);
+        assert_eq!(toast_motion(3.2, 3.2).0, 0.0);
     }
 }
 
@@ -1240,7 +1278,7 @@ mod toast_wake_tests {
     /// the next fade otherwise. Unfaded, they wait until one leaves.
     #[test]
     fn toasts_wake_the_window_only_to_fade() {
-        let wake = |ages: &[f32], unfaded| toast_wake(ages.iter().copied(), unfaded);
+        let wake = |ages: &[f32], unfaded| toast_wake(ages.iter().map(|age| (*age, 3.2)), unfaded);
         assert_eq!(wake(&[], false), None);
         assert_eq!(wake(&[0.05], false), Some(Duration::ZERO));
         let held = wake(&[1.0], false).unwrap().as_secs_f32();

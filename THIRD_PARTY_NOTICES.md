@@ -1,6 +1,8 @@
-# Spotifast Spicy Lyrics fork: third-party notices
+# RustiSpot: third-party notices
 
-This is a modified fork, not an official release of Spotifast or Spicy Lyrics.
+RustiSpot is built on [Spotifast](https://github.com/crmne/spotifast) by
+Carmine Paolino and its contributors. It is a modified fork, not an official
+release of Spotifast or Spicy Lyrics.
 The native lyrics port was made on **17 November 2026**. The combined fork is
 licensed under **AGPL-3.0-only**; unchanged upstream Spotifast code retains its
 MIT permission and copyright notice. [LICENSE](LICENSE) contains the full AGPL

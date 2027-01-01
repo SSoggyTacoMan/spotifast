@@ -67,14 +67,14 @@ instructions: |
 
   For Spotify capabilities, select docs/_reference/what-spotify-allows.md. For
   Web API slowness or throttling, select docs/_guide/make-it-even-faster.md.
-  Since 0.14.2 every person registers Spotifast and signs in with their own
+  Since 0.14.2 every person registers RustiSpot and signs in with their own
   Client ID; there is no shared one to fall back to. Users still on the old
   shared sign-in can switch in Settings. A Client ID gives a separate quota,
   not caching; it does not
   fix a librespot session or audio-key refusal. Do not dismiss a valid caching
   request or repeat setup advice already tried. Local playback needs Premium.
   No alternate audio sources, DRM bypass, embedded browser, telemetry, or
-  hosted Spotifast service. Use wontfix only for an exactly documented
+  hosted RustiSpot service. Use wontfix only for an exactly documented
   unavailable capability; out-of-scope only for a documented product boundary.
   Never infer an antivirus false positive from a detection name, unsigned
   binary, or source code. Ask for the flagged artifact's SHA-256 when missing.

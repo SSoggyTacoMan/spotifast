@@ -84,7 +84,7 @@ def main():
     parser.add_argument("--sizes", required=True)
     parser.add_argument("--themes", required=True)
     parser.add_argument("--timeout", type=int, default=90)
-    parser.add_argument("--title", default="Spotifast demo captures")
+    parser.add_argument("--title", default="RustiSpot demo captures")
     options = parser.parse_args()
 
     surfaces = options.surfaces.split()

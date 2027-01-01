@@ -31,7 +31,7 @@ pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 
 /// Where the release files are: this fork's releases, not upstream's, so a
 /// fork build never replaces itself with an upstream release.
-const DOWNLOADS: &str = "https://github.com/SSoggyTacoMan/spotifast/releases/download";
+const DOWNLOADS: &str = "https://github.com/SSoggyTacoMan/rustispot/releases/download";
 
 type UpdaterCache = Mutex<Option<(crate::settings::ProxyConfig, Updater)>>;
 static UPDATER: UpdaterCache = Mutex::new(None);
@@ -50,14 +50,14 @@ pub const CONFIG: UpdateConfig = UpdateConfig {
     // next one.
     appimage: true,
     ..UpdateConfig::new(
-        "SSoggyTacoMan/spotifast",
+        "SSoggyTacoMan/rustispot",
         crate::APP_NAME,
-        "spotifast",
+        "rustispot",
         env!("CARGO_PKG_VERSION"),
     )
 };
 
-/// An updater on Spotifast's HTTP client, through the configured proxy.
+/// An updater on RustiSpot's HTTP client, through the configured proxy.
 pub fn updater(proxy: &crate::settings::ProxyConfig) -> anyhow::Result<Updater> {
     cached_updater(&UPDATER, proxy, || {
         let builder = crate::http::blocking_builder(proxy).map_err(anyhow::Error::msg)?;
@@ -201,7 +201,7 @@ fn reject_foreign_downloads(parent: &Path, installation: &Installation) -> std::
 
 /// At a start, before anything opens: hands the update an earlier run
 /// downloaded to the helper when it installs on its own. `true` when the
-/// helper took it and this process must quit now; it relaunches Spotifast
+/// helper took it and this process must quit now; it relaunches RustiSpot
 /// with `arguments` once the new version is in place.
 pub fn install_kept(automatic: bool, newest_run: Option<&str>, arguments: Vec<String>) -> bool {
     let updater = Updater::new(CONFIG, NoNetwork);
@@ -255,6 +255,10 @@ pub struct Notice {
     /// Why, in fastframe-update's English sentence, or the error that kept
     /// the app from finding out. Shown when there is no [`Route`].
     pub reason: String,
+    /// Whether something else installed this copy, such as Homebrew or a
+    /// system package, so the window says where updates come from instead of
+    /// naming a package manager that has no RustiSpot to fetch.
+    pub managed: bool,
     /// How this copy gets the release instead, when the computer tells.
     pub route: Option<Route>,
 }
@@ -264,6 +268,7 @@ impl Notice {
     pub fn failed(error: impl Into<String>) -> Self {
         Self {
             reason: error.into(),
+            managed: false,
             route: None,
         }
     }
@@ -301,6 +306,7 @@ pub fn notice(updater: &Updater, reason: &Unsupported, version: &str) -> Notice 
     };
     Notice {
         reason: reason.to_string(),
+        managed: managed.is_some(),
         route: route(managed, version, std::env::consts::ARCH, saved),
     }
 }
@@ -319,7 +325,7 @@ fn route(
     {
         return None;
     }
-    let name = format!("spotifast-v{version}-{arch}.flatpak");
+    let name = format!("rustispot-v{version}-{arch}.flatpak");
     Some(Route {
         command: format!("flatpak install --user {}", saved(&name)),
         download: format!("{DOWNLOADS}/v{version}/{name}"),
@@ -372,7 +378,7 @@ mod tests {
 
     #[test]
     fn updates_come_from_this_forks_releases() {
-        assert_eq!(CONFIG.repository, "SSoggyTacoMan/spotifast");
+        assert_eq!(CONFIG.repository, "SSoggyTacoMan/rustispot");
         assert_eq!(
             DOWNLOADS,
             format!("https://github.com/{}/releases/download", CONFIG.repository)
@@ -456,14 +462,14 @@ mod tests {
     #[test]
     fn only_this_forks_downloads_are_kept_for_the_next_start() {
         let parent =
-            std::env::temp_dir().join(format!("spotifast-staged-test-{}", std::process::id()));
+            std::env::temp_dir().join(format!("rustispot-staged-test-{}", std::process::id()));
         let installation = |name: &str| Installation {
             executable: parent.join(name),
             kind: Kind::Portable,
         };
-        let ours = installation("spotifast");
+        let ours = installation("rustispot");
         let staged = |suffix: &str, installation: &Installation| {
-            let folder = parent.join(format!(".spotifast-update-{suffix}"));
+            let folder = parent.join(format!(".rustispot-update-{suffix}"));
             std::fs::create_dir_all(&folder).unwrap();
             let record = serde_json::json!({ "installation": installation });
             std::fs::write(folder.join(STAGED), record.to_string()).unwrap();
@@ -550,11 +556,11 @@ mod tests {
                 format!("~/Downloads/{file}")
             })
             .unwrap();
-            let name = format!("spotifast-v1.0.0-{arch}.flatpak");
+            let name = format!("rustispot-v1.0.0-{arch}.flatpak");
             assert_eq!(
                 bundle.download,
                 format!(
-                    "https://github.com/SSoggyTacoMan/spotifast/releases/download/v1.0.0/{name}"
+                    "https://github.com/SSoggyTacoMan/rustispot/releases/download/v1.0.0/{name}"
                 )
             );
             assert_eq!(

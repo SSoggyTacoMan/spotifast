@@ -1,4 +1,4 @@
-# dmgbuild settings for the Spotifast disk image, run by dmg.rb. The icon
+# dmgbuild settings for the RustiSpot disk image, run by dmg.rb. The icon
 # spots are in points from the top left and match dmg-background.swift.
 import os
 

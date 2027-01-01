@@ -25,11 +25,11 @@ current release.
 - **Settings and history.** Settings, window positions, recent plays, the
   last session, skins, themes and MilkDrop presets live in the config
   directory. A copy started from the Windows ZIP keeps them, its state and
-  its caches in `spotifast-data` next to it, so anyone who can read that
+  its caches in `rustispot-data` next to it, so anyone who can read that
   folder, on a shared USB drive say, can read them.
 - **Caches.** Downloaded audio, artwork, lyrics and library metadata live in
   the cache directory and can be deleted at any time.
-- **Log.** `spotifast.log` records errors and diagnostics. It stays on your
+- **Log.** `rustispot.log` records errors and diagnostics. It stays on your
   computer and never contains credentials; share it only if you choose to
   attach it to a bug report.
 
@@ -124,14 +124,14 @@ open in your browser.
 
 ## This website
 
-This fork's website, spotifast.ssoggy.com, runs no analytics. Upstream's site,
+This fork's website, rustispot.ssoggy.com, runs no analytics. Upstream's site,
 spotifast.rocks, counts page visits with [Plausible](https://plausible.io/data-policy),
 which uses no cookies and collects no personal data. The app itself contains
 no analytics.
 
 ## Questions
 
-Ask on [GitHub](https://github.com/SSoggyTacoMan/spotifast/issues).
+Ask on [GitHub](https://github.com/SSoggyTacoMan/rustispot/issues).
 
 ## Optional Spotify Soloist
 

@@ -59,7 +59,7 @@ jobs:
   # Configure SONAR_TOKEN only after switching off SonarCloud automatic analysis.
   sonar:
     needs: coverage
-    if: github.repository == 'SSoggyTacoMan/spotifast' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+    if: github.repository == 'SSoggyTacoMan/rustispot' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:

@@ -477,7 +477,7 @@ pub fn liked_songs(app: &mut App, ui: &mut egui::Ui, id: &str) {
             round: artist.as_ref().is_some_and(|a| !a.images.is_empty()),
         },
     );
-    let context_uri = format!("spotifast:artist-liked:{id}");
+    let context_uri = format!("rustispot:artist-liked:{id}");
     let filter_id = ui.make_persistent_id(("artist-liked-filter", id));
     let mut filter = ui
         .data(|data| data.get_temp::<String>(filter_id))

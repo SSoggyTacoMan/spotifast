@@ -1,4 +1,4 @@
-# Spotifast as a Flatpak, built from source: the manifest Flathub builds
+# RustiSpot as a Flatpak, built from source: the manifest Flathub builds
 # from. The copy in the Flathub repository names a tag and its commit in
 # the source below and carries cargo-sources.json next to it; flathub.sh
 # writes both. For a local build, this one takes the checkout as it is:
@@ -41,20 +41,20 @@ finish-args:
 build-options:
   append-path: /usr/lib/sdk/rust-stable/bin:/usr/lib/sdk/llvm22/bin
   env:
-    CARGO_HOME: /run/build/spotifast/cargo
+    CARGO_HOME: /run/build/rustispot/cargo
     LIBCLANG_PATH: /usr/lib/sdk/llvm22/lib
 modules:
-  - name: spotifast
+  - name: rustispot
     buildsystem: simple
     build-commands:
       - cargo --offline fetch --manifest-path Cargo.toml --verbose
       - cargo --offline build --release --locked
-      - install -Dm755 target/release/spotifast /app/bin/rustispot
+      - install -Dm755 target/release/rustispot /app/bin/rustispot
       - install -Dm644 packaging/applications/*.desktop /app/share/applications/com.ssoggy.RustiSpot.desktop
       - sed -i 's/^Icon=.*$/Icon=com.ssoggy.RustiSpot/;s/^StartupWMClass=rustispot$/StartupWMClass=com.ssoggy.RustiSpot/' /app/share/applications/com.ssoggy.RustiSpot.desktop
       - install -Dm644 packaging/icons/*.svg /app/share/icons/hicolor/scalable/apps/com.ssoggy.RustiSpot.svg
       - install -Dm644 packaging/flatpak/com.ssoggy.RustiSpot.metainfo.xml /app/share/metainfo/com.ssoggy.RustiSpot.metainfo.xml
-      - install -Dm644 LICENSE /app/share/licenses/spotifast/LICENSE
+      - install -Dm644 LICENSE /app/share/licenses/rustispot/LICENSE
     sources:
       - type: dir
         path: ../..

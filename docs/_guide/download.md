@@ -6,7 +6,7 @@ seo:
   title: Download for Linux, macOS, and Windows
 ---
 
-{% assign v = site.spotifast_version %}
+{% assign v = site.rustispot_version %}
 {% assign base = "https://github.com/crmne/spotifast/releases/download/v" | append: v %}
 
 **This fork has no release of its own yet.** To use it,

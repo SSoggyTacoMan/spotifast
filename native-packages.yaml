@@ -27,28 +27,28 @@ libraries:
 nfpm:
   name: rustispot
   maintainer: RustiSpot contributors <SSoggyTacoMan@users.noreply.github.com>
-  homepage: https://spotifast.ssoggy.com
+  homepage: https://rustispot.ssoggy.com
   description: A native Spotify client
   license: AGPL-3.0-only
   contents:
   # Release archives retain the updater slug. Install under the fork name.
-  - src: "@PAYLOAD@/spotifast-v@VERSION@-@TARGET@/spotifast"
+  - src: "@PAYLOAD@/rustispot-v@VERSION@-@TARGET@/rustispot"
     dst: "/usr/bin/rustispot"
     file_info:
       mode: 493
-  - src: "@PAYLOAD@/spotifast-v@VERSION@-@TARGET@/LICENSE"
+  - src: "@PAYLOAD@/rustispot-v@VERSION@-@TARGET@/LICENSE"
     dst: "/usr/share/licenses/rustispot/"
     file_info:
       mode: 420
-  - src: "@PAYLOAD@/spotifast-v@VERSION@-@TARGET@/README.md"
+  - src: "@PAYLOAD@/rustispot-v@VERSION@-@TARGET@/README.md"
     dst: "/usr/share/doc/rustispot/"
     file_info:
       mode: 420
-  - src: packaging/applications/spotifast.desktop
+  - src: packaging/applications/rustispot.desktop
     dst: "/usr/share/applications/rustispot.desktop"
     file_info:
       mode: 420
-  - src: packaging/icons/spotifast.svg
+  - src: packaging/icons/rustispot.svg
     dst: "/usr/share/icons/hicolor/scalable/apps/rustispot.svg"
     file_info:
       mode: 420
@@ -145,7 +145,7 @@ targets:
       local: dist/macos-input
     native:
       command: [ruby, packaging/macos/dmg.rb, '@PAYLOAD@', '@PACKAGE@']
-      output: 'spotifast-@TAG@-macos-universal.dmg'
+      output: 'rustispot-@TAG@-macos-universal.dmg'
   linux-amd64:
     platform: linux
     arch: amd64
@@ -156,8 +156,8 @@ targets:
     - rpm
     - archlinux
     input:
-      local: dist/spotifast-v@VERSION@-x86_64-unknown-linux-gnu.tar.gz
-      release_asset: spotifast-v@VERSION@-x86_64-unknown-linux-gnu.tar.gz
+      local: dist/rustispot-v@VERSION@-x86_64-unknown-linux-gnu.tar.gz
+      release_asset: rustispot-v@VERSION@-x86_64-unknown-linux-gnu.tar.gz
   linux-arm64:
     platform: linux
     arch: arm64
@@ -168,8 +168,8 @@ targets:
     - rpm
     - archlinux
     input:
-      local: dist/spotifast-v@VERSION@-aarch64-unknown-linux-gnu.tar.gz
-      release_asset: spotifast-v@VERSION@-aarch64-unknown-linux-gnu.tar.gz
+      local: dist/rustispot-v@VERSION@-aarch64-unknown-linux-gnu.tar.gz
+      release_asset: rustispot-v@VERSION@-aarch64-unknown-linux-gnu.tar.gz
   # Windows Installer packages, built on each Windows release runner from the
   # binary it built; the input folder holds what the package installs.
   windows-amd64:
@@ -182,7 +182,7 @@ targets:
       local: dist/msi-input-x86_64-pc-windows-msvc
     native:
       command: [python, packaging/windows/build-msi.py, '@PAYLOAD@', '@PACKAGE@', '@VERSION@', '@ARCH@']
-      output: 'spotifast-@TAG@-@TARGET@.msi'
+      output: 'rustispot-@TAG@-@TARGET@.msi'
   windows-arm64:
     platform: windows
     arch: arm64
@@ -193,31 +193,31 @@ targets:
       local: dist/msi-input-aarch64-pc-windows-msvc
     native:
       command: [python, packaging/windows/build-msi.py, '@PAYLOAD@', '@PACKAGE@', '@VERSION@', '@ARCH@']
-      output: 'spotifast-@TAG@-@TARGET@.msi'
+      output: 'rustispot-@TAG@-@TARGET@.msi'
 release:
-  repository: SSoggyTacoMan/spotifast
+  repository: SSoggyTacoMan/rustispot
   prereleases: true
   checksums: checksums.txt
 assets:
   AMD64:
-    file: spotifast-v@VERSION@-x86_64-unknown-linux-gnu.tar.gz
-    local: dist/spotifast-v@VERSION@-x86_64-unknown-linux-gnu.tar.gz
+    file: rustispot-v@VERSION@-x86_64-unknown-linux-gnu.tar.gz
+    local: dist/rustispot-v@VERSION@-x86_64-unknown-linux-gnu.tar.gz
   ARM64:
-    file: spotifast-v@VERSION@-aarch64-unknown-linux-gnu.tar.gz
-    local: dist/spotifast-v@VERSION@-aarch64-unknown-linux-gnu.tar.gz
+    file: rustispot-v@VERSION@-aarch64-unknown-linux-gnu.tar.gz
+    local: dist/rustispot-v@VERSION@-aarch64-unknown-linux-gnu.tar.gz
   SOURCE:
-    file: spotifast-v@VERSION@-source.tar.gz
-    local: dist/spotifast-v@VERSION@-source.tar.gz
+    file: rustispot-v@VERSION@-source.tar.gz
+    local: dist/rustispot-v@VERSION@-source.tar.gz
   MACOS:
-    file: spotifast-v@VERSION@-macos-universal.dmg
-    local: dist/spotifast-v@VERSION@-macos-universal.dmg
+    file: rustispot-v@VERSION@-macos-universal.dmg
+    local: dist/rustispot-v@VERSION@-macos-universal.dmg
 templates:
-  arch/rustispot/PKGBUILD: packaging/arch/spotifast/PKGBUILD.in
-  arch/rustispot/rustispot.install: packaging/arch/spotifast.install
-  arch/rustispot-bin/PKGBUILD: packaging/arch/spotifast-bin/PKGBUILD.in
-  arch/rustispot-bin/rustispot-bin.install: packaging/arch/spotifast.install
-  arch/rustispot-git/PKGBUILD: packaging/arch/spotifast-git/PKGBUILD.in
-  arch/rustispot-git/rustispot-git.install: packaging/arch/spotifast.install
-  homebrew/rustispot.rb: packaging/homebrew/spotifast.rb.in
+  arch/rustispot/PKGBUILD: packaging/arch/rustispot/PKGBUILD.in
+  arch/rustispot/rustispot.install: packaging/arch/rustispot.install
+  arch/rustispot-bin/PKGBUILD: packaging/arch/rustispot-bin/PKGBUILD.in
+  arch/rustispot-bin/rustispot-bin.install: packaging/arch/rustispot.install
+  arch/rustispot-git/PKGBUILD: packaging/arch/rustispot-git/PKGBUILD.in
+  arch/rustispot-git/rustispot-git.install: packaging/arch/rustispot.install
+  homebrew/rustispot.rb: packaging/homebrew/rustispot.rb.in
 # Publish only GitHub assets until the fork owns distribution feeds.
 version_file: Cargo.toml

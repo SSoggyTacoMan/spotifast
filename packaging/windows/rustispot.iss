@@ -1,12 +1,12 @@
 ﻿; No longer shipped: releases after 0.14.2 ship only the Windows Installer
-; package (spotifast.wxs), which takes over a copy this script installed.
+; package (rustispot.wxs), which takes over a copy this script installed.
 ; test-msi.py still builds it to make such a copy to take over.
 ;
 ; The Windows installer, built with Inno Setup 6.3 or later from a release
 ; binary (the release workflow did this on every tag up to 0.14.2):
 ;
-;   iscc /DVersion=0.9.1 /DArch=x86_64 /DBinary=...\spotifast.exe ^
-;        /DOutputDir=dist packaging\windows\spotifast.iss
+;   iscc /DVersion=0.9.1 /DArch=x86_64 /DBinary=...\rustispot.exe ^
+;        /DOutputDir=dist packaging\windows\rustispot.iss
 ;
 ; Arch is x86_64 or aarch64, as in the Rust target triple, so the installer
 ; is named like the zip next to it. It needs no administrator rights: the
@@ -32,7 +32,7 @@
 #endif
 
 #define AppName "RustiSpot"
-#define AppExeName "spotifast.exe"
+#define AppExeName "rustispot.exe"
 #define AppIdentity "RustiSpot"
 
 [Setup]
@@ -43,9 +43,9 @@ AppVersion={#Version}
 AppVerName={#AppName} {#Version}
 AppPublisher=RustiSpot contributors
 AppCopyright=© 2026 Carmine Paolino
-AppPublisherURL=https://spotifast.ssoggy.com
-AppSupportURL=https://github.com/SSoggyTacoMan/spotifast/issues
-AppUpdatesURL=https://spotifast.ssoggy.com/download/
+AppPublisherURL=https://rustispot.ssoggy.com
+AppSupportURL=https://github.com/SSoggyTacoMan/rustispot/issues
+AppUpdatesURL=https://rustispot.ssoggy.com/download/
 DefaultDirName={localappdata}\Programs\{#AppName}
 DefaultGroupName={#AppName}
 DisableProgramGroupPage=yes
@@ -55,8 +55,8 @@ ArchitecturesInstallIn64BitMode={#InnoArch}
 MinVersion=10.0
 LicenseFile=..\..\LICENSE
 OutputDir={#OutputDir}
-OutputBaseFilename=spotifast-v{#Version}-{#Arch}-pc-windows-msvc-setup
-SetupIconFile=spotifast.ico
+OutputBaseFilename=rustispot-v{#Version}-{#Arch}-pc-windows-msvc-setup
+SetupIconFile=rustispot.ico
 Compression=lzma2/max
 SolidCompression=yes
 WizardStyle=modern
@@ -79,17 +79,17 @@ Name: "desktopicon"; Description: "Create a desktop shortcut"; GroupDescription:
 Source: "{#Binary}"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\..\README.md"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\..\LICENSE"; DestDir: "{app}"; Flags: ignoreversion
-Source: "spotifast-installer.txt"; DestDir: "{app}"; Flags: ignoreversion
+Source: "rustispot-installer.txt"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
 Name: "{autoprograms}\{#AppName}"; Filename: "{app}\{#AppExeName}"
 Name: "{autodesktop}\{#AppName}"; Filename: "{app}\{#AppExeName}"; Tasks: desktopicon
 
 [Registry]
-; Spotify links (spotify:track:…) open in Spotifast. Registered for this
+; Spotify links (spotify:track:…) open in RustiSpot. Registered for this
 ; user only, like the program itself. The official client registers the same
 ; scheme when it is installed; whichever was set up last has the links, and
-; Settings > Apps > Default apps can hand them to the other, where Spotifast
+; Settings > Apps > Default apps can hand them to the other, where RustiSpot
 ; is listed through the capabilities below.
 Root: HKCU; Subkey: "Software\Classes\spotify"; ValueType: string; ValueName: ""; ValueData: "URL:Spotify link"
 Root: HKCU; Subkey: "Software\Classes\spotify"; ValueType: string; ValueName: "URL Protocol"; ValueData: ""
@@ -124,7 +124,7 @@ begin
 end;
 #endif
 
-procedure CloseInstalledSpotifast;
+procedure CloseInstalledRustiSpot;
 var
   Locator, Services, Processes, Process, Path: Variant;
   Index: Integer;
@@ -141,10 +141,10 @@ begin
       // A portable copy can have the same name. Never close it by name alone.
       if not VarIsNull(Path) then
         if CompareText(Path, Exe) = 0 then
-          Log('Closing installed Spotifast: result ' + IntToStr(Process.Terminate(0)));
+          Log('Closing installed RustiSpot: result ' + IntToStr(Process.Terminate(0)));
     end;
   except
-    Log('Could not close installed Spotifast: ' + GetExceptionMessage);
+    Log('Could not close installed RustiSpot: ' + GetExceptionMessage);
   end;
 end;
 
@@ -176,7 +176,7 @@ begin
       mbError, MB_YESNOCANCEL, ['Retry', 'Close RustiSpot'], 0, IDCANCEL) of
       IDYES: ;
       IDNO: begin
-        CloseInstalledSpotifast;
+        CloseInstalledRustiSpot;
         Sleep(200);
       end;
     else

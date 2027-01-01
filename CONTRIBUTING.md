@@ -1,6 +1,6 @@
-# Contributing to Spotifast
+# Contributing to RustiSpot
 
-Spotifast is a native Spotify client. Changes should improve the
+RustiSpot is a native Spotify client. Changes should improve the
 desktop app without adding a browser or fallback audio services. Playback uses
 Spotify Soloist through guided setup, with librespot as the built-in alternative.
 
@@ -22,8 +22,8 @@ Some boundaries come from Spotify or from upstream libraries:
   Spotify's DRM are out of scope.
 - Spotify tracks must come from Spotify. Substituting audio from YouTube,
   Piped, `yt-dlp`, or another catalogue is out of scope.
-- Spotifast will not embed a browser engine, add telemetry, or introduce a
-  Spotifast-operated service.
+- RustiSpot will not embed a browser engine, add telemetry, or introduce a
+  RustiSpot-operated service.
 
 [What Spotify Lets a Client Do](docs/_reference/what-spotify-allows.md)
 lists what each of the three surfaces offers and the requests none of them
@@ -96,7 +96,7 @@ separate full-screen player.
 
 ### One look
 
-Spotifast has one appearance, tinted by the album's colours, in light and
+RustiSpot has one appearance, tinted by the album's colours, in light and
 dark. It does not take alternative themes.
 
 ### Player bar buttons
@@ -118,24 +118,24 @@ until then they are collected, not promised.
 
 ### Other projects' Spotify apps
 
-Spotifast never signs in with another project's Spotify Client ID. Until
+RustiSpot never signs in with another project's Spotify Client ID. Until
 0.14.2 it used ncspot's, which ncspot's developer had registered for ncspot
 alone on their own Spotify account; they closed it to other apps in October
 2026, as was their right. A Client ID belongs to whoever registered it and
-its quota to their users, so each person registers Spotifast and the Web API
+its quota to their users, so each person registers RustiSpot and the Web API
 runs on their own Client ID, and a pull request that adds someone else's Client ID or redirect path is closed.
 
 ### Windowing fixes
 
-Spotifast uses a winit fork shared with other apps, so a fix to how the
+RustiSpot uses a winit fork shared with other apps, so a fix to how the
 operating system treats the window goes to winit upstream first, and the
-maintainer carries it in the fork. Spotifast does not patch window procedures
+maintainer carries it in the fork. RustiSpot does not patch window procedures
 or other native window code itself.
 
 ## Pull requests
 
 Keep each pull request to one change. Unrelated fixes, even small ones, go in
-separate pull requests. Explain why it belongs in Spotifast,
+separate pull requests. Explain why it belongs in RustiSpot,
 what changed, and how you tested it. Avoid unrelated formatting, refactors,
 generated prose, and large mechanical rewrites.
 
@@ -243,6 +243,7 @@ python3 .github/scripts/check-dependency-sources.py
 python3 .github/scripts/check-review-evidence.py
 python3 .github/scripts/check-new-settings.py --base origin/main
 python3 .github/scripts/check-potfiles.py
+python3 .github/scripts/rustispot-names.py --check
 python3 .github/scripts/test-policy-checks.py
 python3 .github/scripts/test-update-translations.py
 python3 packaging/test-launchers.py
@@ -290,7 +291,7 @@ job runs the updater and fails when a message changed without refreshing
 Run the script without `--check` when
 translatable source strings change, and review any fuzzy or missing entries in
 the updated PO files. Normal Cargo builds compile the catalogs without gettext
-tools. See [Translating Spotifast](docs/_reference/translating.md) for language
+tools. See [Translating RustiSpot](docs/_reference/translating.md) for language
 coverage and the contributor workflow.
 
 Documentation deployments take their canonical URL from the domain configured

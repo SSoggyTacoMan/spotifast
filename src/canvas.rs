@@ -916,7 +916,7 @@ mod tests {
 
     #[test]
     fn decodes_a_real_canvas_when_asked() {
-        let Ok(path) = std::env::var("SPOTIFAST_CANVAS_MP4") else {
+        let Ok(path) = std::env::var("RUSTISPOT_CANVAS_MP4") else {
             return;
         };
         let bytes = std::fs::read(path).expect("the canvas file");
@@ -931,7 +931,7 @@ mod tests {
 
     #[test]
     fn streams_portrait_cover_frames_when_asked() {
-        let Ok(path) = std::env::var("SPOTIFAST_CANVAS_MP4") else {
+        let Ok(path) = std::env::var("RUSTISPOT_CANVAS_MP4") else {
             return;
         };
         let bytes: Arc<[u8]> = std::fs::read(path).expect("the canvas file").into();

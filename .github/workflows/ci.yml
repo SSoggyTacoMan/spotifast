@@ -51,6 +51,9 @@ jobs:
       - name: Every file with messages is in POTFILES
         if: ${{ !cancelled() }}
         run: python3 .github/scripts/check-potfiles.py
+      - name: No leftover upstream names
+        if: ${{ !cancelled() }}
+        run: python3 .github/scripts/rustispot-names.py --check
       # Pull requests only: the maintainer's own commits on main are not
       # checked. The label is read when the job runs, so after adding
       # setting-approved, re-run this job.
@@ -273,12 +276,12 @@ jobs:
         shell: pwsh
         run: |
           mbx build --locked
-          $imports = & dumpbin /dependents target\debug\spotifast.exe | Out-String
+          $imports = & dumpbin /dependents target\debug\rustispot.exe | Out-String
           $runtime = $imports | Select-String -Pattern 'MSVCP[0-9_]*\.dll|VCRUNTIME[0-9_]*\.dll'
-          if ($runtime) { throw "Spotifast imports an MSVC runtime:`n$runtime" }
+          if ($runtime) { throw "RustiSpot imports an MSVC runtime:`n$runtime" }
           $machine = if ($env:RUNNER_ARCH -eq 'ARM64') { 'AA64 machine \(ARM64\)' } else { '8664 machine \(x64\)' }
-          $headers = & dumpbin /headers target\debug\spotifast.exe | Out-String
-          if ($headers -notmatch $machine) { throw "spotifast.exe is not built for $env:RUNNER_ARCH`:`n$headers" }
+          $headers = & dumpbin /headers target\debug\rustispot.exe | Out-String
+          if ($headers -notmatch $machine) { throw "rustispot.exe is not built for $env:RUNNER_ARCH`:`n$headers" }
 
       - name: Windows installer syntax and renamed inputs
         if: runner.os == 'Windows'
@@ -288,7 +291,7 @@ jobs:
           $iscc = (Get-Command iscc -ErrorAction SilentlyContinue).Source
           if (-not $iscc) { $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" }
           $arch = if ($env:RUNNER_ARCH -eq 'ARM64') { 'aarch64' } else { 'x86_64' }
-          & $iscc "/DVersion=$version" "/DArch=$arch" "/DBinary=$PWD\target\debug\spotifast.exe" "/DOutputDir=$env:RUNNER_TEMP\spotifast-installer-check" packaging\windows\spotifast.iss
+          & $iscc "/DVersion=$version" "/DArch=$arch" "/DBinary=$PWD\target\debug\rustispot.exe" "/DOutputDir=$env:RUNNER_TEMP\rustispot-installer-check" packaging\windows\rustispot.iss
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       # The Windows Installer package, which native-packages builds as the
@@ -311,8 +314,8 @@ jobs:
           $target, $id = if ($env:RUNNER_ARCH -eq 'ARM64') { 'aarch64-pc-windows-msvc', 'windows-arm64' } else { 'x86_64-pc-windows-msvc', 'windows-amd64' }
           $payload = "dist\msi-input-$target"
           New-Item -ItemType Directory -Force $payload | Out-Null
-          Copy-Item target\debug\spotifast.exe, README.md, LICENSE, packaging\windows\spotifast-installer.txt $payload
-          native-packages build --version $version --target $id --defer-recipes --output "$env:RUNNER_TEMP\spotifast-msi-check"
+          Copy-Item target\debug\rustispot.exe, README.md, LICENSE, packaging\windows\rustispot-installer.txt $payload
+          native-packages build --version $version --target $id --defer-recipes --output "$env:RUNNER_TEMP\rustispot-msi-check"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       # Installs, updates and removes throwaway copies of the package, with
@@ -333,33 +336,33 @@ jobs:
         run: |
           mbx build --locked
           version=$(cargo metadata --no-deps --format-version 1 | python3 -c 'import json,sys; print(json.load(sys.stdin)["packages"][0]["version"])')
-          app="$RUNNER_TEMP/spotifast-bundle-check/RustiSpot.app"
-          bash packaging/macos/bundle.sh target/debug/spotifast "$app" "$version"
+          app="$RUNNER_TEMP/rustispot-bundle-check/RustiSpot.app"
+          bash packaging/macos/bundle.sh target/debug/rustispot "$app" "$version"
           executable=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$app/Contents/Info.plist")
           "$app/Contents/MacOS/$executable" --version
           # The bundle promises macOS 11, so a symbol it lacks must be weak
           # or not used at all, or the app dies as it launches (#1595).
-          nm -m "$app/Contents/MacOS/$executable" > "$RUNNER_TEMP/spotifast-symbols.txt"
-          grep -Fq "weak external _OBJC_CLASS_\$_CATapDescription" "$RUNNER_TEMP/spotifast-symbols.txt"
-          if grep -E '\(undefined\) external .*(CATapDescription|bad_function_call|basic_(ifstream|stringbuf|[io]?stringstream))' "$RUNNER_TEMP/spotifast-symbols.txt"; then
+          nm -m "$app/Contents/MacOS/$executable" > "$RUNNER_TEMP/rustispot-symbols.txt"
+          grep -Fq "weak external _OBJC_CLASS_\$_CATapDescription" "$RUNNER_TEMP/rustispot-symbols.txt"
+          if grep -E '\(undefined\) external .*(CATapDescription|bad_function_call|basic_(ifstream|stringbuf|[io]?stringstream))' "$RUNNER_TEMP/rustispot-symbols.txt"; then
             exit 1
           fi
           # @available in our Objective-C++ calls a function the release's
           # link-time optimisation leaves out. This debug build still links,
           # so look for the call itself.
           clang++ -std=c++17 -fobjc-arc -mmacosx-version-min=11.0 \
-            -c src/soloist/native/macos.mm -o "$RUNNER_TEMP/spotifast-native.o"
-          nm -u "$RUNNER_TEMP/spotifast-native.o" > "$RUNNER_TEMP/spotifast-native-undefined.txt"
-          if grep -E '__is(Platform|OS)VersionAtLeast' "$RUNNER_TEMP/spotifast-native-undefined.txt"; then
+            -c src/soloist/native/macos.mm -o "$RUNNER_TEMP/rustispot-native.o"
+          nm -u "$RUNNER_TEMP/rustispot-native.o" > "$RUNNER_TEMP/rustispot-native-undefined.txt"
+          if grep -E '__is(Platform|OS)VersionAtLeast' "$RUNNER_TEMP/rustispot-native-undefined.txt"; then
             exit 1
           fi
           # A missing job must reach our error handler, not die during launch.
           set +e
-          "$app/Contents/MacOS/$executable" --apply-update "$RUNNER_TEMP/spotifast-missing-job.json" 2> "$RUNNER_TEMP/spotifast-helper-check.log"
+          "$app/Contents/MacOS/$executable" --apply-update "$RUNNER_TEMP/rustispot-missing-job.json" 2> "$RUNNER_TEMP/rustispot-helper-check.log"
           status=$?
           set -e
           test "$status" -eq 1
-          test -s "$RUNNER_TEMP/spotifast-helper-check.log"
+          test -s "$RUNNER_TEMP/rustispot-helper-check.log"
 
   nix:
     name: Nix package
@@ -422,4 +425,4 @@ jobs:
         env:
           JEKYLL_ENV: production
         run: |
-          bundle exec jekyll-vitepress build --destination "$RUNNER_TEMP/spotifast-site"
+          bundle exec jekyll-vitepress build --destination "$RUNNER_TEMP/rustispot-site"

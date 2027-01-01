@@ -44,11 +44,12 @@ jobs:
             curl --proto '=https' --fail --location --retry 3 --output "$file" "https://github.com/crmne/spotifast/releases/download/v0.17.3/$file"
           done < ../packaging/fixture.sha256
           sha256sum --strict --check ../packaging/fixture.sha256
+          python3 ../packaging/rename-fixture.py .
       - uses: actions/upload-artifact@v7
         if: inputs.version == ''
         with:
           name: packaging-fixture
-          path: dist/spotifast-v0.17.3-*
+          path: dist/rustispot-v0.17.3-*
           if-no-files-found: error
           retention-days: 1
 
@@ -81,20 +82,20 @@ jobs:
         env:
           HOMEBREW_NO_AUTO_UPDATE: 1
         run: |
-          brew tap-new --no-git spotifast/validation
-          tap="$(brew --repository)/Library/Taps/spotifast/homebrew-validation"
+          brew tap-new --no-git rustispot/validation
+          tap="$(brew --repository)/Library/Taps/rustispot/homebrew-validation"
           mkdir -p "$tap/Casks"
           cp dist/native-packages/recipes/homebrew/rustispot.rb "$tap/Casks/rustispot.rb"
           # Install the pinned fixture only in this throwaway validation tap.
           if [[ "${{ inputs.version == '' }}" == true ]]; then
-            sed -i '' -e 's|app "RustiSpot.app"|app "Spotifast.app", target: "RustiSpot.app"|' -e 's|github.com/SSoggyTacoMan/spotifast/|github.com/crmne/spotifast/|' "$tap/Casks/rustispot.rb"
+            sed -i '' -e 's|app "RustiSpot.app"|app "Spotifast.app", target: "RustiSpot.app"|' -e 's|github.com/SSoggyTacoMan/rustispot/releases/download/v#{version}/rustispot-|github.com/crmne/spotifast/releases/download/v#{version}/spotifast-|' "$tap/Casks/rustispot.rb"
           fi
-          brew install --cask spotifast/validation/rustispot
+          brew install --cask rustispot/validation/rustispot
           app=/Applications/RustiSpot.app
           executable=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$app/Contents/Info.plist")
           "$app/Contents/MacOS/$executable" --version
           codesign --verify --strict "$app"
-          brew uninstall --cask spotifast/validation/rustispot
+          brew uninstall --cask rustispot/validation/rustispot
           test ! -e "$app"
 
   # Releases build their AppImages before publishing (release.yml), not in
@@ -155,10 +156,10 @@ jobs:
           native-packages --config appimage.yaml build "$source" "$VERSION" --target "$TARGET" --defer-recipes --output dist/appimage
       - name: Run the AppImage and read its update information
         run: |
-          set -- dist/appimage/packages/"$TARGET"/appimage/spotifast-*-"$ARCH".AppImage
+          set -- dist/appimage/packages/"$TARGET"/appimage/rustispot-*-"$ARCH".AppImage
           test "$#" -eq 1
-          "$1" --appimage-extract-and-run --version | grep -Ex 'spotifast [0-9]+\.[0-9]+\.[0-9]+.*'
-          expected="gh-releases-zsync|SSoggyTacoMan|spotifast|latest|spotifast-*-$ARCH.AppImage.zsync"
+          "$1" --appimage-extract-and-run --version | grep -Ex '(rustispot|spotifast) [0-9]+\.[0-9]+\.[0-9]+.*'
+          expected="gh-releases-zsync|SSoggyTacoMan|rustispot|latest|rustispot-*-$ARCH.AppImage.zsync"
           found=$("$1" --appimage-updateinformation)
           test "$found" = "$expected" || { echo "Update information: $found" >&2; exit 1; }
           python3 packaging/check-appimage.py "$1" "$ARCH"
@@ -168,9 +169,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release download "$VERSION" --repo "$GITHUB_REPOSITORY" --dir published \
-            --pattern "spotifast-*-$ARCH.AppImage" --pattern "spotifast-*-$ARCH.AppImage.zsync" \
+            --pattern "rustispot-*-$ARCH.AppImage" --pattern "rustispot-*-$ARCH.AppImage.zsync" \
             --pattern checksums.txt
-          name="spotifast-${VERSION#v}-$ARCH.AppImage"
+          name="rustispot-${VERSION#v}-$ARCH.AppImage"
           python3 packaging/check-appimage.py "published/$name" "$ARCH"
           # The signed manifest lists both, so the app's updater accepts the AppImage.
           grep -E "  $name(\.zsync)?\$" published/checksums.txt > published/appimage-checksums.txt

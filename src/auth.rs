@@ -131,7 +131,7 @@ pub async fn client_known(http: &reqwest::Client, client_id: &str) -> Option<boo
         .form(&[
             ("client_id", client_id),
             ("grant_type", "authorization_code"),
-            ("code", "spotifast-client-check"),
+            ("code", "rustispot-client-check"),
             ("redirect_uri", personal_redirect_uri().as_str()),
             ("code_verifier", random_token(48).as_str()),
         ])
@@ -694,7 +694,7 @@ mod tests {
             ..token.clone()
         };
         assert!(expired.needs_refresh());
-        let dir = std::env::temp_dir().join(format!("spotifast-token-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("rustispot-token-{}", std::process::id()));
         let path = dir.join("token.json");
         token.save(&path).unwrap();
         assert!(StoredToken::load(&path) == Some(token));

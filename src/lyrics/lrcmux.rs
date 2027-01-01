@@ -1,5 +1,5 @@
 //! Lyrics from [lrcmux](https://lrcmux.dev), a free lyrics API for any app
-//! that says who it is, which Spotifast's User-Agent does.
+//! that says who it is, which RustiSpot's User-Agent does.
 //!
 //! It asks several catalogues itself and answers with the best one's lines,
 //! timed by word where that catalogue times words, and the track they are

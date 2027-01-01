@@ -2,8 +2,8 @@
 
 **A native desktop player for following a performance, one voice at a time.**
 
-This is [Maaren’s independent fork](https://github.com/SSoggyTacoMan/spotifast)
-of [Spotifast](https://github.com/crmne/spotifast). It runs on Linux, macOS
+This is [Maaren’s independent fork](https://github.com/SSoggyTacoMan/rustispot)
+of [Spotifast](https://github.com/crmne/spotifast) by Carmine Paolino. It runs on Linux, macOS
 and Windows. The project is in development and has no active users yet.
 
 [Watch the desktop demo](docs/assets/images/verse-tour.mp4) · [Try it without signing in](#try-it-without-signing-in) · [How credits work](#who-made-the-sync)

@@ -10,7 +10,7 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
     // Asked while closed too, so the next opening starts from there. It
     // comes in from part way, since from nothing it blinks, and goes at once.
     let arrived = ctx.animate_bool_with_time(
-        egui::Id::unique("spotifast-update").with("arrive"),
+        egui::Id::unique("rustispot-update").with("arrive"),
         app.show_update,
         crate::motion::seconds(ctx, if app.show_update { 0.18 } else { 0.0 }),
     );
@@ -39,7 +39,7 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
             color: palette.shadow.gamma_multiply(shown),
         });
     egui::Window::new(title.as_ref())
-        .id(egui::Id::unique("spotifast-update"))
+        .id(egui::Id::unique("rustispot-update"))
         .title_bar(false)
         .resizable(false)
         .auto_sized()
@@ -179,6 +179,11 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
                                 gettext(locale,
                                     // Translators: a command to copy follows.
                                     "Installed from a Flatpak bundle. Download the new one, then install it with this command:")
+                            } else if notice.managed {
+                                gettext(
+                                    locale,
+                                    "RustiSpot can't update this copy itself. Download the new version from GitHub, or update it the way you installed it.",
+                                )
                             } else {
                                 std::borrow::Cow::Borrowed(notice.reason.as_str())
                             };
@@ -198,7 +203,7 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
                                     ui,
                                     &palette,
                                     locale,
-                                    egui::Id::unique("spotifast-update-command"),
+                                    egui::Id::unique("rustispot-update-command"),
                                     &route.command,
                                     12.5,
                                     crate::ui::widgets::CopyFit::OneLine,

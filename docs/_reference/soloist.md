@@ -333,7 +333,7 @@ PipeWire's own data loops, which rtkit runs at its maximum of 20. RustiSpot
 starts Soloist with a 200 ms realtime CPU limit (`RLIMIT_RTTIME`), which rtkit
 requires: an audio thread that ran that long without sleeping would be stopped
 by the kernel, and RustiSpot would start Soloist again, rather than let it hold
-a CPU. `spotifast.log` says when that happens. A computer that already allows
+a CPU. `rustispot.log` says when that happens. A computer that already allows
 realtime threads less than that keeps its own limit, because only an
 administrator could raise it. Where it allows none at all, Soloist still
 starts, its audio threads stay out of realtime, and playback carries on.
@@ -347,7 +347,7 @@ it gets nice -11 where that is allowed. The log says once why a thread was
 refused, and again when all of them are raised.
 
 Anything that goes wrong on the route is counted and goes to
-`spotifast.log` at most every 10 seconds.
+`rustispot.log` at most every 10 seconds.
 
 The route uses native PipeWire streams and the system's default output. Both
 of its nodes suggest 44.1 kHz as the rate of the graphs they join. PipeWire
@@ -451,7 +451,7 @@ key, your account name, your home folder, long identifiers and URL queries
 replaced. Each start replaces the file and keeps the one before it as
 `soloist-output.previous.log`. On Linux RustiSpot reads it through
 a terminal, which makes Soloist write each line as it happens. It is not
-part of `spotifast.log`. Read it before sharing it: it comes from Spotify's
+part of `rustispot.log`. Read it before sharing it: it comes from Spotify's
 program, and RustiSpot cannot say what else it contains.
 
 The key belongs to your Spotify account and is stored with RustiSpot's other

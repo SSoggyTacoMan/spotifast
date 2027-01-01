@@ -92,6 +92,8 @@ const RESTART_BEFORE_PREVIOUS: u32 = 3_000;
 
 /// How long a toast stays on screen, its fades included.
 pub(crate) const TOAST_LIFETIME: Duration = Duration::from_millis(3200);
+/// The same for an error, which says why and what to do: time to read it.
+pub(crate) const ERROR_TOAST_LIFETIME: Duration = Duration::from_millis(6000);
 /// Identical errors arriving closer than this are one event, not several:
 /// a queued click can ask for playback again before the last answer lands.
 const TOAST_DEDUPE: Duration = Duration::from_secs(3);
@@ -726,7 +728,7 @@ pub struct App {
     /// at login can beat the desktop's tray host, and without one by then
     /// the window opens, since nothing else could bring it back.
     tray_wait: Option<Instant>,
-    /// What the system has registered to start Spotifast at login, as last
+    /// What the system has registered to start RustiSpot at login, as last
     /// read; `None` until the first answer.
     pub autostart: Option<fastframe_autostart::State>,
     /// The person's latest choice of how to start at login, shown until the
@@ -768,7 +770,7 @@ pub struct App {
     pub screen_hz: u32,
     /// Whether the desktop asks for less motion.
     pub motion: crate::motion::Motion,
-    /// macOS: whether the Dock shows Spotifast as this window last made it,
+    /// macOS: whether the Dock shows RustiSpot as this window last made it,
     /// or `None` until the window applies it (winit puts an unbundled run
     /// back in the Dock as it launches).
     #[cfg(target_os = "macos")]
@@ -784,7 +786,7 @@ pub struct App {
     /// The window should close and reopen at once as the other kind: the
     /// big window or the Winamp mini player.
     pub switch_intent: bool,
-    /// Commands from control clients (a second `spotifast <verb>` launch,
+    /// Commands from control clients (a second `rustispot <verb>` launch,
     /// a Raycast script, a link the desktop opens). Drained every frame.
     control_commands: Option<std::sync::Arc<std::sync::Mutex<Vec<ControlCommand>>>>,
     /// Now-playing snapshot for the control channel.
@@ -874,7 +876,7 @@ pub struct App {
     pub(crate) soloist_status_at: Instant,
     /// The app has opened since sign-in, so the loading screen stays away.
     pub(crate) soloist_settled: bool,
-    /// When Spotifast next starts a stopped player by itself.
+    /// When RustiSpot next starts a stopped player by itself.
     pub(crate) soloist_retry_at: Option<Instant>,
     soloist_retries: usize,
     soloist_bound_at: Option<Instant>,
@@ -1333,7 +1335,7 @@ pub struct App {
     /// The listener closed the audio-key banner, and no song has played
     /// here since: further refusals only toast.
     audio_key_banner_closed: bool,
-    /// The banner saying Spotify paused Spotifast's requests for a used-up
+    /// The banner saying Spotify paused RustiSpot's requests for a used-up
     /// allowance is up.
     pub quota_banner: bool,
     /// The listener closed the quota banner; it stays closed until the
@@ -1405,7 +1407,7 @@ pub struct App {
     resume_load: Option<(String, u32)>,
     /// Manually queued songs restored with the remembered track.
     pub resume_queue: Vec<String>,
-    /// Spotifast itself started the remembered song on Soloist, which has no
+    /// RustiSpot itself started the remembered song on Soloist, which has no
     /// queue of its own for it: the saved one follows there.
     resume_on_soloist: bool,
     /// Manually queued songs from this session, oldest first.
@@ -1496,7 +1498,7 @@ const HOME_PODCAST_SHOWS: usize = 8;
 const RECENTS_PAGE: u32 = 50;
 
 /// Who the desktop's media controls belong to. Links to Spotify, as
-/// `spotify:` URIs or web addresses, are what they may ask Spotifast to open.
+/// `spotify:` URIs or web addresses, are what they may ask RustiSpot to open.
 fn media_app() -> fastframe_now_playing::App {
     let mut app = fastframe_now_playing::App::new(crate::DESKTOP_ID, crate::APP_NAME);
     app.uri_schemes = vec!["spotify".into(), "https".into(), "http".into()];
@@ -1715,7 +1717,7 @@ const SOLOIST_DEVICE_RETRY: Duration = Duration::from_secs(1);
 /// Every start reports pairing until Soloist answers, and a dropped session
 /// usually comes back. Only past this does it need the listener.
 pub(crate) const SOLOIST_PAIRING_GRACE: Duration = Duration::from_secs(20);
-/// The waits before Spotifast starts a stopped player again by itself.
+/// The waits before RustiSpot starts a stopped player again by itself.
 const SOLOIST_RETRIES: [Duration; 3] = [
     Duration::from_secs(2),
     Duration::from_secs(10),
@@ -1757,7 +1759,7 @@ fn play_pause_label(playing: bool) -> &'static str {
     if playing { "Pause" } else { "Play" }
 }
 
-/// macOS: whether the Dock shows Spotifast. Settings can take it out, but
+/// macOS: whether the Dock shows RustiSpot. Settings can take it out, but
 /// only while the menu-bar item exists, which is then the way back to a
 /// closed window (#837). There is no setting to hide that item, so in
 /// practice only a capture run, which has no item, keeps the icon anyway.
@@ -1781,7 +1783,7 @@ fn tray_icon_colour(choice: crate::settings::TrayIcon) -> fastframe_tray::IconCo
     }
 }
 
-/// The tray item: Spotifast's icon, and a menu that shows or hides the
+/// The tray item: RustiSpot's icon, and a menu that shows or hides the
 /// window, controls playback and quits.
 fn tray_config() -> fastframe_tray::Config {
     use fastframe_tray::MenuItem;
@@ -2384,7 +2386,7 @@ impl App {
         // What was played here is on disk and needs nothing from the
         // network, so the tab has rows before Spotify has answered.
         app.rebuild_recents();
-        // Whether Spotifast starts at login, for its Settings row; the
+        // Whether RustiSpot starts at login, for its Settings row; the
         // answer comes from the backend's thread.
         if app.autostart_live {
             app.send_autostart(crate::backend::AutostartRequest::Read);
@@ -2426,7 +2428,7 @@ impl App {
         self.winamp_level_reassert = 0;
         // egui's memory went with the last window, the scroll position with it.
         self.restore_scroll = self.page_scroll.clone();
-        // A new window starts titled "Spotifast"; name the playing song
+        // A new window starts titled "RustiSpot"; name the playing song
         // again rather than trust what the replaced window was told.
         self.window_title.clear();
         // An unbundled run is put back in the Dock as AppKit finishes
@@ -2647,7 +2649,7 @@ impl App {
         }
     }
 
-    /// Spotifast is bringing the player back and needs nothing from the
+    /// RustiSpot is bringing the player back and needs nothing from the
     /// listener, so a song chosen now waits for it.
     pub fn soloist_recovering(&self) -> bool {
         use crate::soloist::Status;
@@ -4385,9 +4387,9 @@ impl App {
                 Event::LyricsCacheCleared(result) => {
                     match result {
                         Ok(_) => self.toast(gettext(self.locale, "Stored lyrics cleared")),
-                        Err(error) => self.toast_error(
-                            gettext(self.locale, "Couldn't clear stored lyrics: {error}")
-                                .replace("{error}", &error),
+                        Err(error) => self.toast_failed(
+                            gettext(self.locale, "Couldn't clear stored lyrics: {error}"),
+                            &error,
                         ),
                     }
                     if matches!(self.lyrics, Loadable::NotLoaded) && self.lyrics_on_screen() {
@@ -4410,7 +4412,7 @@ impl App {
                                 self.toast(
                                     ngettext(
                                         self.locale,
-                                        // Translators: Files in the audio cache that Spotifast did not put there, such as .DS_Store. They were not deleted.
+                                        // Translators: Files in the audio cache that RustiSpot did not put there, such as .DS_Store. They were not deleted.
                                         "{count} unrecognized file was left in place.",
                                         "{count} unrecognized files were left in place.",
                                         cleared.skipped as u32,
@@ -4434,10 +4436,10 @@ impl App {
                                 .into_owned(),
                                 ClearAudioError::Failed(error) => error,
                             };
-                            self.toast_error(
+                            self.toast_failed(
                                 // Translators: {error} describes a filesystem or playback error.
-                                gettext(self.locale, "Couldn't clear audio cache: {error}")
-                                    .replace("{error}", &error),
+                                gettext(self.locale, "Couldn't clear audio cache: {error}"),
+                                &error,
                             );
                         }
                     }
@@ -4546,7 +4548,7 @@ impl App {
                             self.devices_fetched_at = None;
                             self.refresh_devices();
                         }
-                        Err(error) => self.toast_error(format!("{name}: {error}")),
+                        Err(error) => self.toast_failed(format!("{name}: {{error}}"), &error),
                     }
                 }
                 Event::Local(state) => self.handle_local(*state),
@@ -4614,6 +4616,20 @@ impl App {
                     result,
                 } => self.handle_proxy_applied(request, config, result),
                 Event::Error(message) => self.toast_error(message),
+                Event::Failed { what, error } => {
+                    use crate::backend::Failing;
+                    let what = match what {
+                        // Translators: {error} is a sentence saying why.
+                        Failing::Network => {
+                            gettext(self.locale, "Couldn't set up the connection: {error}")
+                        }
+                        // Translators: {error} is a sentence saying why.
+                        Failing::Playback => gettext(self.locale, "Couldn't play that: {error}"),
+                        // Translators: {error} is a sentence saying why.
+                        Failing::SignIn => gettext(self.locale, "Couldn't sign you in: {error}"),
+                    };
+                    self.toast_failed(what, &error);
+                }
                 Event::FolderNotOpened { folder, error } => self.folder_not_opened(&folder, &error),
                 Event::Rootlist { result } => match result {
                     Ok(rootlist) => {
@@ -4821,10 +4837,10 @@ impl App {
                             }
                         }
                         Err(error) if manual => {
-                            self.toast_error(
+                            self.toast_failed(
                                 // Translators: {error} is an error message.
-                                gettext(self.locale, "Couldn't check for updates: {error}")
-                                    .replace("{error}", &error.to_string()),
+                                gettext(self.locale, "Couldn't check for updates: {error}"),
+                                &error,
                             );
                         }
                         Err(error) => {
@@ -7001,7 +7017,7 @@ impl App {
             self.settings_dirty = true;
         }
         self.toasts
-            .retain(|toast| toast.created.elapsed() < TOAST_LIFETIME);
+            .retain(|toast| toast.created.elapsed() < toast.lifetime());
         // The chosen row stays marked only while its song is the current
         // one; a later return to that song may be another copy.
         if self
@@ -7297,10 +7313,10 @@ impl App {
                         stream.presets_arrived();
                     }
                 }
-                Err(error) => self.toast_error(
+                Err(error) => self.toast_failed(
                     // Translators: {error} is an error message.
-                    gettext(self.locale, "Couldn't fetch presets: {error}")
-                        .replace("{error}", &error.to_string()),
+                    gettext(self.locale, "Couldn't fetch presets: {error}"),
+                    &error,
                 ),
             }
         }
@@ -7599,11 +7615,11 @@ impl App {
 
     /// Tells that a folder from `open_folder` could not be opened.
     fn folder_not_opened(&mut self, folder: &std::path::Path, error: &str) {
-        self.toast_error(
+        self.toast_failed(
             // Translators: {folder} is a folder path and {error} is an error message.
             gettext(self.locale, "Couldn't open {folder}: {error}")
-                .replace("{folder}", &folder.display().to_string())
-                .replace("{error}", error),
+                .replace("{folder}", &folder.display().to_string()),
+            &error,
         );
     }
 
@@ -7901,7 +7917,10 @@ impl App {
                 }
             }
             Err(error) => {
-                self.toast_error(format!("{}: {error}", crate::winamp::label(&loaded.name)));
+                self.toast_failed(
+                    format!("{}: {{error}}", crate::winamp::label(&loaded.name)),
+                    &error,
+                );
                 // Only if the setting still names this skin: one chosen
                 // while it was being read stays chosen.
                 if !loaded.installed && self.settings.skin.as_deref() == Some(loaded.name.as_str())
@@ -8001,14 +8020,14 @@ impl App {
                     self.toast(gettext(self.locale, "Proxy settings applied"));
                 }
             }
-            Err(error) => self.toast_error(
+            Err(error) => self.toast_failed(
                 gettext(
                     self.locale,
                     // Translators: {error} is an error message.
                     "Proxy could not be applied: {error}. Previous connection settings are still in use.",
-                )
-                .replace("{error}", &error.to_string()),
-            ),
+                ),
+                &error,
+                ),
         }
     }
 
@@ -8102,7 +8121,7 @@ impl App {
     }
 
     /// The palette file's colours to show while the system is `dark` or
-    /// light, `None` for Spotifast's own Light or Dark.
+    /// light, `None` for RustiSpot's own Light or Dark.
     fn custom_palette(&self, dark: bool) -> Option<Palette> {
         self.settings.cached_palette(dark)
     }
@@ -8283,7 +8302,7 @@ impl App {
     }
 
     /// The menu bar's picks, read with or without a window, so an item
-    /// chosen while Spotifast runs in the tray is not held until a window
+    /// chosen while RustiSpot runs in the tray is not held until a window
     /// opens. Without a window, the items that go somewhere in it (a page,
     /// a panel, a dialog) open it, and editing, which belongs to a text
     /// field, has nothing to act on.
@@ -8702,7 +8721,7 @@ impl App {
         self.backend.send(Command::Rootlist);
     }
 
-    /// Spotify's own apps can reorder playlists and folders while Spotifast
+    /// Spotify's own apps can reorder playlists and folders while RustiSpot
     /// waits behind them, so coming back reads the tree again. The read
     /// goes over the playback session and spends no Web API quota. A return
     /// soon after the last read waits out the rest of `ROOTLIST_REFRESH`,
@@ -11359,10 +11378,10 @@ impl App {
                             .into_owned(),
                         );
                     } else {
-                        self.toast_error(
+                        self.toast_failed(
                             // Translators: {error} is an error message.
-                            gettext(self.locale, "Couldn't load your profile: {error}")
-                                .replace("{error}", &error.to_string()),
+                            gettext(self.locale, "Couldn't load your profile: {error}"),
+                            &error,
                         );
                     }
                 }
@@ -11430,10 +11449,10 @@ impl App {
                         Some(check) => self.play_failed(check.error),
                         // The switch is tried again whatever the list says.
                         None if self.waking_device.is_some() => {}
-                        None => self.toast_error(
+                        None => self.toast_failed(
                             // Translators: {error} is an error message.
-                            gettext(self.locale, "Couldn't list devices: {error}")
-                                .replace("{error}", &error.to_string()),
+                            gettext(self.locale, "Couldn't list devices: {error}"),
+                            &error,
                         ),
                     },
                 }
@@ -11947,10 +11966,10 @@ impl App {
                     } else if offset == 0 {
                         library.playlists = Loadable::Failed(error.to_string());
                     } else {
-                        self.toast_error(
+                        self.toast_failed(
                             // Translators: {error} is an error message.
-                            gettext(self.locale, "Couldn't load more playlists: {error}")
-                                .replace("{error}", &error.to_string()),
+                            gettext(self.locale, "Couldn't load more playlists: {error}"),
+                            &error,
                         );
                     }
                 }
@@ -12275,10 +12294,10 @@ impl App {
                         }
                     }
                     Err(error) => {
-                        self.toast_error(
+                        self.toast_failed(
                             // Translators: {error} is an error message.
-                            gettext(self.locale, "Couldn't create the playlist: {error}")
-                                .replace("{error}", &error.to_string()),
+                            gettext(self.locale, "Couldn't create the playlist: {error}"),
+                            &error,
                         )
                     }
                 }
@@ -12349,10 +12368,10 @@ impl App {
                         }
                     }
                     Err(error) => {
-                        self.toast_error(
+                        self.toast_failed(
                             // Translators: {error} is an error message.
-                            gettext(self.locale, "Couldn't update the playlist: {error}")
-                                .replace("{error}", &error.to_string()),
+                            gettext(self.locale, "Couldn't update the playlist: {error}"),
+                            &error,
                         )
                     }
                 }
@@ -12510,10 +12529,10 @@ impl App {
                         }
                     }
                     Err(error) => {
-                        self.toast_error(
+                        self.toast_failed(
                             // Translators: {error} is an error message.
-                            gettext(self.locale, "Playlist change failed: {error}")
-                                .replace("{error}", &error.to_string()),
+                            gettext(self.locale, "Couldn't update the playlist: {error}"),
+                            &error,
                         );
                         if let Some(page) = self.playlist_pages.get_mut(&id) {
                             page.optimistic_snapshot = None;
@@ -12573,10 +12592,10 @@ impl App {
                     self.settle_playlist_edit(&format!("spotify:playlist:{id}"), false);
                     self.saved
                         .insert(format!("spotify:playlist:{id}"), !followed);
-                    self.toast_error(
+                    self.toast_failed(
                         // Translators: {error} is an error message.
-                        gettext(self.locale, "Couldn't update the playlist: {error}")
-                            .replace("{error}", &error.to_string()),
+                        gettext(self.locale, "Couldn't update the playlist: {error}"),
+                        &error,
                     );
                 }
             },
@@ -12845,10 +12864,10 @@ impl App {
                     }
                     Err(error) => {
                         if !current_uris.is_empty() {
-                            self.toast_error(
+                            self.toast_failed(
                                 // Translators: {error} is an error message.
-                                gettext(self.locale, "Couldn't update your library: {error}")
-                                    .replace("{error}", &error.to_string()),
+                                gettext(self.locale, "Couldn't update your library: {error}"),
+                                &error,
                             );
                         }
                     }
@@ -12903,14 +12922,14 @@ impl App {
                         )
                         .replace("{query}", &query),
                     ),
-                    Err(error) => self.toast_error(
+                    Err(error) => self.toast_failed(
                         gettext(
                             self.locale,
                             // Translators: {query} is the words someone searched for; {error} is an error message.
                             "Couldn't search for \u{201c}{query}\u{201d}: {error}",
                         )
-                        .replace("{query}", &query)
-                        .replace("{error}", &error.to_string()),
+                        .replace("{query}", &query),
+                        &error,
                     ),
                 }
             }
@@ -13292,10 +13311,10 @@ impl App {
                             == Some(format!("spotify:track:{id}").as_str())
                         {
                             self.pending_link = None;
-                            self.toast_error(
+                            self.toast_failed(
                                 // Translators: {error} is an error message.
-                                gettext(self.locale, "Cannot open this song: {error}")
-                                    .replace("{error}", &error.to_string()),
+                                gettext(self.locale, "Couldn't open this song: {error}"),
+                                &error,
                             );
                         }
                     }
@@ -13311,10 +13330,10 @@ impl App {
                         "This episode's podcast is not on Spotify",
                     )),
                 },
-                Err(error) => self.toast_error(
+                Err(error) => self.toast_failed(
                     // Translators: {error} is an error message.
-                    gettext(self.locale, "Cannot open this episode: {error}")
-                        .replace("{error}", &error.to_string()),
+                    gettext(self.locale, "Couldn't open this episode: {error}"),
+                    &error,
                 ),
             },
             ApiResponse::Remote { action, result } => {
@@ -13446,10 +13465,10 @@ impl App {
                     // Refresh the queue after the optimistic update.
                     self.refresh_queue(true);
                 }
-                Err(error) => self.toast_error(
+                Err(error) => self.toast_failed(
                     // Translators: {error} is an error message.
-                    gettext(self.locale, "Couldn't add to queue: {error}")
-                        .replace("{error}", &error.to_string()),
+                    gettext(self.locale, "Couldn't add to queue: {error}"),
+                    &error,
                 ),
             },
             ApiResponse::QueueBatchAdded {
@@ -13470,10 +13489,10 @@ impl App {
                     }
                 }
                 if let Err(error) = result {
-                    self.toast_error(
+                    self.toast_failed(
                         // Translators: {error} is an error message.
-                        gettext(self.locale, "Couldn't add to queue: {error}")
-                            .replace("{error}", &error.to_string()),
+                        gettext(self.locale, "Couldn't add to queue: {error}"),
+                        &error,
                     );
                 }
                 self.refresh_queue(true);
@@ -13674,7 +13693,7 @@ impl App {
                 self.pending_link = None;
                 self.toast_error(gettext(
                     self.locale,
-                    "RustiSpot cannot open this kind of Spotify link",
+                    "RustiSpot can't open this kind of Spotify link",
                 ));
             }
         }
@@ -13968,10 +13987,14 @@ impl App {
             self.devices_failed_at,
             self.locale,
         );
-        self.toast_error(format!(
-            "{}: {error}.{hint}",
-            remote_action_label(self.locale, action)
-        ));
+        let what = remote_action_label(self.locale, action);
+        if hint.is_empty() {
+            self.toast_failed(format!("{what}: {{error}}"), error);
+        } else {
+            // The hint says what to do, which the answer does not.
+            log::warn!("{what}: {error}");
+            self.push_error(what.to_string(), Some(hint.trim().to_owned()));
+        }
     }
 
     /// A play held for the device list fails after all.
@@ -15274,7 +15297,7 @@ impl App {
 
     /// `settle` is false while the slider is still moving: the level is heard
     /// at once, and Spotify is told where it ended up on release.
-    /// Whether the playing device takes volume changes from Spotifast.
+    /// Whether the playing device takes volume changes from RustiSpot.
     /// Spotify refuses them for some remote devices, so the controls are
     /// disabled for those rather than failing when used.
     pub fn can_set_volume(&self) -> bool {
@@ -15928,10 +15951,10 @@ impl App {
         self.waking_device = None;
         // The answer to a try still on its way must not start over.
         self.transferring_to = None;
-        self.toast_error(
+        self.toast_failed(
             // Translators: {error} is an error message.
-            gettext(self.locale, "Couldn't switch device: {error}")
-                .replace("{error}", &error.to_string()),
+            gettext(self.locale, "Couldn't switch device: {error}"),
+            &error,
         );
     }
 
@@ -16082,11 +16105,11 @@ impl App {
                 return;
             }
             Err(error) => {
-                self.toast_error(
+                self.toast_failed(
                     // Translators: {name} is an album name and {error} is an error message.
                     gettext(self.locale, "Couldn't add {name} to queue: {error}")
-                        .replace("{name}", &pending.label)
-                        .replace("{error}", &error.to_string()),
+                        .replace("{name}", &pending.label),
+                    &error,
                 );
                 return;
             }
@@ -19244,10 +19267,10 @@ impl App {
                                 .replace("{size}", &format!("{:.1}", bytes as f64 / 1_048_576.0)),
                         );
                     }
-                    Err(error) => self.toast_error(
+                    Err(error) => self.toast_failed(
                         // Translators: {error} is an error message.
-                        gettext(self.locale, "Couldn't clear artwork: {error}")
-                            .replace("{error}", &error.to_string()),
+                        gettext(self.locale, "Couldn't clear artwork: {error}"),
+                        &error,
                     ),
                 }
             }
@@ -19602,6 +19625,7 @@ impl App {
     pub fn toast(&mut self, message: impl Into<String>) {
         self.toasts.push(Toast {
             message: message.into(),
+            detail: None,
             kind: ToastKind::Info,
             created: Instant::now(),
         });
@@ -19610,32 +19634,70 @@ impl App {
         self.toasts.drain(..extra);
     }
 
+    /// Says that something failed. Spotify's and the network's own words are
+    /// for the log; the listener gets them said plainly.
     pub fn toast_error(&mut self, message: impl Into<String>) {
         let message = message.into();
         log::warn!("{message}");
-        // The backend words Spotify's quota answer for the log; say it plainly.
-        let message = if message.contains(crate::api::QUOTA_EXHAUSTED_TEXT) {
-            // The banner already says so while the pause lasts, unless the
-            // listener closed it: then this action still needs a word.
-            if self.backend.activity().quota_paused() && self.quota_banner {
-                return;
-            }
-            crate::ui::widgets::quota_headline(self.locale)
-        } else {
-            message
-        };
+        let say =
+            |text: &str| crate::ui::widgets::sanitize_error_message(text, self.locale).into_owned();
+        let plain = say(&message);
+        // A message that leads with what failed keeps it, over the reason.
+        if plain != crate::ui::widgets::quota_headline(self.locale)
+            && let Some((what, why)) = message.split_once(": ")
+            && say(what) == what
+            && say(why) != why
+        {
+            let (what, why) = crate::ui::widgets::failure(&format!("{what}: {{error}}"), &say(why));
+            self.push_error(what, why);
+            return;
+        }
+        self.push_error(plain, None);
+    }
+
+    /// Says that what `template` names failed because of `error`, which goes
+    /// under it in plain words. `template` ends with `{error}`, as in
+    /// "Couldn't add to queue: {error}"; with words after it, it stays one
+    /// sentence.
+    pub fn toast_failed(&mut self, template: impl Into<String>, error: &dyn std::fmt::Display) {
+        let template = template.into();
+        let error = error.to_string();
+        log::warn!("{}", template.replace("{error}", &error));
+        let plain = crate::ui::widgets::sanitize_error_message(&error, self.locale).into_owned();
+        // The pause is the news, not the one action that ran into it.
+        if plain == crate::ui::widgets::quota_headline(self.locale) {
+            self.push_error(plain, None);
+            return;
+        }
+        let (message, detail) = crate::ui::widgets::failure(&template, &plain);
+        self.push_error(message, detail);
+    }
+
+    fn push_error(&mut self, message: String, detail: Option<String>) {
+        // The banner already says so while the pause lasts, unless the
+        // listener closed it: then this action still needs a word.
+        if message == crate::ui::widgets::quota_headline(self.locale)
+            && self.backend.activity().quota_paused()
+            && self.quota_banner
+        {
+            return;
+        }
         if self.toasts.last().is_some_and(|toast| {
             toast.kind == ToastKind::Error
                 && toast.message == message
+                && toast.detail == detail
                 && toast.created.elapsed() < TOAST_DEDUPE
         }) {
             return;
         }
         self.toasts.push(Toast {
             message,
+            detail,
             kind: ToastKind::Error,
             created: Instant::now(),
         });
+        let extra = self.toasts.len().saturating_sub(4);
+        self.toasts.drain(..extra);
     }
 
     /// What the update helper said when it started this copy again
@@ -20315,7 +20377,7 @@ impl App {
         self.rebuild_recents();
     }
 
-    /// Puts Spotifast in the Dock or takes it out, as Settings asks, on a
+    /// Puts RustiSpot in the Dock or takes it out, as Settings asks, on a
     /// window's first pass and whenever the setting changes (#837).
     #[cfg(target_os = "macos")]
     fn sync_dock_icon(&mut self, ctx: &egui::Context) {
@@ -20492,9 +20554,8 @@ impl App {
         self.sync_media_controls(ctx);
 
         let ages = self.toasts.iter().map(|toast| {
-            drawn_from
-                .saturating_duration_since(toast.created)
-                .as_secs_f32()
+            let age = drawn_from.saturating_duration_since(toast.created);
+            (age.as_secs_f32(), toast.lifetime().as_secs_f32())
         });
         // The mini player shows the latest toast as plain text, unfaded.
         // A fade's frames come at the visualizers' frame rate, and none
@@ -21307,10 +21368,7 @@ fn remote_error_hint(
         if devices_failure == Some(DeviceReadFailure::QuotaExhausted) {
             crate::ui::widgets::quota_headline(locale).into()
         } else {
-            gettext(
-                locale,
-                "Spotify is rate limiting requests or having an outage; try again in a moment.",
-            )
+            gettext(locale, "Spotify is having trouble. Try again in a moment.")
         }
     } else {
         gettext(locale, "Choose a device from the devices menu first.")
@@ -21373,7 +21431,11 @@ fn engine_error_text(locale: Locale, error: &str) -> String {
 
 fn friendly_page_error(locale: Locale, error: &crate::api::ApiError) -> String {
     if error.is_network() {
-        return gettext(locale, "Network connection error. Check your connection.").into_owned();
+        return gettext(
+            locale,
+            "Can't connect right now. Check your internet connection and try again.",
+        )
+        .into_owned();
     }
     if matches!(error, crate::api::ApiError::QuotaExhausted) {
         return crate::ui::widgets::quota_headline(locale);
@@ -21384,18 +21446,28 @@ fn friendly_page_error(locale: Locale, error: &crate::api::ApiError) -> String {
             "Spotify doesn't make this playlist's songs available to third-party apps.",
         )
         .into_owned(),
-        _ => error.to_string(),
+        _ => plain_error(locale, error),
     }
 }
 
 fn friendly_api_error(locale: Locale, error: &crate::api::ApiError) -> String {
     if error.is_network() {
-        gettext(locale, "Network connection error. Check your connection.").into_owned()
+        gettext(
+            locale,
+            "Can't connect right now. Check your internet connection and try again.",
+        )
+        .into_owned()
     } else if matches!(error, crate::api::ApiError::QuotaExhausted) {
         crate::ui::widgets::quota_headline(locale)
     } else {
-        error.to_string()
+        plain_error(locale, error)
     }
+}
+
+/// [`sanitize_error_message`](crate::ui::widgets::sanitize_error_message) of
+/// Spotify's own answer.
+fn plain_error(locale: Locale, error: &crate::api::ApiError) -> String {
+    crate::ui::widgets::sanitize_error_message(&error.to_string(), locale).into_owned()
 }
 
 /// Whether a play asks for Liked Songs as a context.
@@ -24566,8 +24638,8 @@ mod tests {
         assert_eq!(app.toasts.last().unwrap().message, "Stored lyrics cleared");
         app.handle_backend_events(vec![Event::LyricsCacheCleared(Err("denied".into()))]);
         assert_eq!(
-            app.toasts.last().unwrap().message,
-            "Couldn't clear stored lyrics: denied"
+            app.toasts.last().unwrap().line(),
+            "Couldn't clear stored lyrics. Denied."
         );
         app.backend.shutdown();
     }
@@ -28002,7 +28074,7 @@ mod tests {
     #[test]
     fn a_saved_window_below_its_minimum_opens_at_the_default_size() {
         let root = std::env::temp_dir().join(format!(
-            "spotifast-undersized-window-test-{}",
+            "rustispot-undersized-window-test-{}",
             std::process::id()
         ));
         let dirs = || AppDirs {
@@ -28169,7 +28241,7 @@ mod tests {
     #[should_panic(expected = "UI thread")]
     fn a_save_that_waits_for_the_disk_is_refused_on_the_ui_thread() {
         let dir = std::env::temp_dir().join(format!(
-            "spotifast-ui-thread-save-{:016x}",
+            "rustispot-ui-thread-save-{:016x}",
             rand::random::<u64>()
         ));
         fastframe_file::mark_ui_thread();
@@ -30492,7 +30564,7 @@ mod tests {
     }
 
     /// A song asked of another device stays at its start until the device
-    /// accepts it, then runs on Spotifast's own clock while the device's
+    /// accepts it, then runs on RustiSpot's own clock while the device's
     /// report is on its way.
     #[test]
     fn a_song_asked_of_another_device_runs_from_its_acceptance() {
@@ -30853,7 +30925,7 @@ mod tests {
     #[test]
     fn a_saved_queue_comes_back_without_spotifys_padding() {
         let root = std::env::temp_dir().join(format!(
-            "spotifast-queue-padding-test-{}",
+            "rustispot-queue-padding-test-{}",
             std::process::id()
         ));
         let dirs = || AppDirs {
@@ -32958,7 +33030,7 @@ mod tests {
         );
     }
 
-    /// If Spotify returns an unchanged queue order after shuffle, Spotifast
+    /// If Spotify returns an unchanged queue order after shuffle, RustiSpot
     /// retries up to the limit and then accepts the result as a bounded fallback.
     #[test]
     fn unchanged_shuffle_result_has_bounded_fallback() {
@@ -32998,7 +33070,7 @@ mod tests {
             assert!(app.queue_recheck_at.is_some());
         }
 
-        // The next response exceeds the retry limit, so Spotifast accepts it.
+        // The next response exceeds the retry limit, so RustiSpot accepts it.
         app.handle_api(ApiResponse::Queue {
             seq,
             result: Ok(unchanged_response),
@@ -34823,7 +34895,7 @@ mod tests {
         assert!(app.liked_play_wait.is_some());
         assert!(app.library.liked.loading);
 
-        // No cache: Spotifast asks Spotify, and the play still waits.
+        // No cache: RustiSpot asks Spotify, and the play still waits.
         app.receive_liked_cache("listener", app.liked_songs.generation, None);
         assert!(app.backend.take_remote_play_requests().is_empty());
         assert!(app.liked_play_wait.is_some());
@@ -35060,7 +35132,7 @@ mod tests {
         assert!(
             app.toasts
                 .iter()
-                .any(|toast| toast.message.contains("Network connection error"))
+                .any(|toast| toast.line().contains("Can't connect right now"))
         );
         app.backend.shutdown();
     }
@@ -35658,7 +35730,7 @@ mod tests {
 
     fn test_app(name: &str) -> App {
         let root =
-            std::env::temp_dir().join(format!("spotifast-{name}-test-{}", std::process::id()));
+            std::env::temp_dir().join(format!("rustispot-{name}-test-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&root);
         let mut app = App::new(
             &Waker::default(),
@@ -35690,9 +35762,9 @@ mod tests {
             error: "no launcher".into(),
         }]);
         assert_eq!(app.toasts.len(), toasts + 1);
-        let message = &app.toasts.last().unwrap().message;
+        let message = app.toasts.last().unwrap().line();
         assert!(message.contains("/nowhere/skins"), "{message}");
-        assert!(message.contains("no launcher"), "{message}");
+        assert!(message.contains("No launcher"), "{message}");
     }
 
     /// #1233: pages are made sure of on every frame. A playlist whose songs
@@ -36954,7 +37026,7 @@ mod tests {
         assert!(app.menu_picks.is_empty());
     }
 
-    /// A menu-bar pick made while Spotifast runs in the tray is applied by
+    /// A menu-bar pick made while RustiSpot runs in the tray is applied by
     /// the headless tick, not held until a window opens: playback items act
     /// at once, an item that goes somewhere in the window opens it there,
     /// and editing, with no text field to act on, is dropped.
@@ -36982,13 +37054,13 @@ mod tests {
         assert!(matches!(app.page(), Page::Settings));
     }
 
-    /// Help > Spotifast on GitHub opens this fork's repository, the page
+    /// Help > RustiSpot on GitHub opens this fork's repository, the page
     /// About's Source code opens too (both read Cargo's `repository`), and
     /// never upstream's.
     #[test]
     fn the_help_menu_opens_the_fork_repository() {
         use crate::mac_menu::MenuCommand;
-        const FORK: &str = "https://github.com/SSoggyTacoMan/spotifast";
+        const FORK: &str = "https://github.com/SSoggyTacoMan/rustispot";
         assert_eq!(env!("CARGO_PKG_REPOSITORY"), FORK);
         let mut app = headless_app();
         let ctx = egui::Context::default();
@@ -37154,7 +37226,7 @@ mod tests {
         assert_eq!(ctx.theme(), egui::Theme::Dark);
         assert_eq!(app.palette, mocha.palette);
 
-        // Spotifast's own Light for light mode again.
+        // RustiSpot's own Light for light mode again.
         app.apply(Action::SetPairTheme(light, None), &ctx);
         system(&mut app, egui::Theme::Light);
         assert_eq!(app.palette, Palette::light());
@@ -38148,7 +38220,7 @@ mod tests {
     #[test]
     fn the_queue_comes_back_after_a_restart() {
         let root = std::env::temp_dir().join(format!(
-            "spotifast-queue-restart-test-{}",
+            "rustispot-queue-restart-test-{}",
             std::process::id()
         ));
         let _ = std::fs::remove_dir_all(&root);
@@ -38485,7 +38557,7 @@ mod tests {
 
     /// A replaced window, as when the mini player's taskbar setting
     /// changes, is titled with the playing song again, not left as
-    /// "Spotifast".
+    /// "RustiSpot".
     #[test]
     fn a_new_window_is_titled_with_the_playing_song() {
         let ctx = egui::Context::default();
@@ -39313,7 +39385,7 @@ mod tests {
         assert!(!app.window_hidden, "a window this app still owns");
 
         // #when something asks for the window: the Dock, the tray, or
-        // `spotifast show`
+        // `rustispot show`
         let mut output = ctx.run_ui(Default::default(), |ui| {
             app.apply(Action::ShowWindow, ui.ctx());
         });
@@ -39505,7 +39577,7 @@ mod tests {
         });
         change_power(&app, |conditions| conditions.metered = true);
         app.handle_backend_events(vec![Event::UpdateSupport(Ok(Installation {
-            executable: "/test/spotifast".into(),
+            executable: "/test/rustispot".into(),
             kind: Kind::Portable,
         }))]);
         let ctx = egui::Context::default();
@@ -39569,7 +39641,7 @@ mod tests {
                 published_at: None,
             });
             app.handle_backend_events(vec![Event::UpdateSupport(Ok(Installation {
-                executable: "/test/spotifast".into(),
+                executable: "/test/rustispot".into(),
                 kind: Kind::Portable,
             }))]);
             app.apply_actions(&egui::Context::default());
@@ -39612,7 +39684,7 @@ mod tests {
         });
         change_power(&app, |conditions| conditions.metered = true);
         app.handle_backend_events(vec![Event::UpdateSupport(Ok(Installation {
-            executable: "/test/spotifast".into(),
+            executable: "/test/rustispot".into(),
             kind: Kind::Portable,
         }))]);
         let ctx = egui::Context::default();
@@ -39694,8 +39766,8 @@ mod tests {
         assert!(!app.clearing_audio_cache);
         assert_eq!(app.storage_usage.sizes, [crate::storage::Size::Checking; 3]);
         assert_eq!(
-            app.toasts.last().unwrap().message,
-            "Couldn't clear audio cache: fixture failure"
+            app.toasts.last().unwrap().line(),
+            "Couldn't clear audio cache. Fixture failure."
         );
     }
 
@@ -39708,14 +39780,14 @@ mod tests {
                 skipped: 2,
             },
         ))]);
-        let shown = |app: &App| app.toasts.last().unwrap().message.clone();
+        let shown = |app: &App| app.toasts.last().unwrap().line();
         assert_eq!(shown(&app), "2 unrecognized files were left in place.");
         app.handle_backend_events(vec![Event::AudioCacheCleared(Err(
             crate::storage::ClearAudioError::Reconnecting,
         ))]);
         assert_eq!(
             shown(&app),
-            "Couldn't clear audio cache: Playback is reconnecting. Try again once it is ready."
+            "Couldn't clear audio cache. Playback is reconnecting. Try again once it is ready."
         );
     }
 
@@ -40301,7 +40373,7 @@ mod tests {
 
     pub(super) fn headless_app() -> App {
         let root =
-            std::env::temp_dir().join(format!("spotifast-volume-test-{}", std::process::id()));
+            std::env::temp_dir().join(format!("rustispot-volume-test-{}", std::process::id()));
         let dirs = AppDirs {
             config: root.join("config"),
             state: root.join("state"),
@@ -40322,7 +40394,7 @@ mod tests {
         app
     }
 
-    /// Settings takes Spotifast out of the Dock only while its menu-bar
+    /// Settings takes RustiSpot out of the Dock only while its menu-bar
     /// item is there to bring a closed window back (#837).
     #[test]
     fn the_dock_icon_goes_only_while_the_menu_bar_item_stays() {
@@ -42787,7 +42859,7 @@ mod tests {
                 manual,
                 result: Ok(Some(crate::updates::Release {
                     version: "1.2.3".into(),
-                    url: "https://github.com/SSoggyTacoMan/spotifast/releases/tag/v1.2.3".into(),
+                    url: "https://github.com/SSoggyTacoMan/rustispot/releases/tag/v1.2.3".into(),
                     published_at: None,
                 })),
             }]);
@@ -42808,7 +42880,7 @@ mod tests {
         let mut app = headless_app();
         app.update = Some(crate::updates::Release {
             version: "1.2.3".into(),
-            url: "https://github.com/SSoggyTacoMan/spotifast/releases/tag/v1.2.3".into(),
+            url: "https://github.com/SSoggyTacoMan/rustispot/releases/tag/v1.2.3".into(),
             published_at: None,
         });
         app.update_download = DownloadState::Downloading {
@@ -42817,6 +42889,7 @@ mod tests {
         };
         let notice = Notice {
             reason: "The release has no signed download".into(),
+            managed: false,
             route: None,
         };
         app.handle_backend_events(vec![
@@ -42840,7 +42913,7 @@ mod tests {
         let mut app = headless_app();
         app.update = Some(crate::updates::Release {
             version: "1.2.3".into(),
-            url: "https://github.com/SSoggyTacoMan/spotifast/releases/tag/v1.2.3".into(),
+            url: "https://github.com/SSoggyTacoMan/rustispot/releases/tag/v1.2.3".into(),
             published_at: None,
         });
         app.update_checking = true;
@@ -42865,8 +42938,8 @@ mod tests {
 
         assert!(!app.update_checking);
         assert_eq!(
-            app.toasts.last().map(|toast| toast.message.as_str()),
-            Some("Couldn't check for updates: GitHub is unavailable")
+            app.toasts.last().map(crate::model::Toast::line).as_deref(),
+            Some("Couldn't check for updates. GitHub is unavailable.")
         );
         assert_eq!(
             app.toasts.last().map(|toast| &toast.kind),
@@ -42899,8 +42972,7 @@ mod tests {
     #[test]
     fn a_recent_device_read_failure_names_spotify_in_a_404_hint() {
         let recent = Some(Instant::now() - Duration::from_secs(5));
-        let outage =
-            " Spotify is rate limiting requests or having an outage; try again in a moment.";
+        let outage = " Spotify is having trouble. Try again in a moment.";
         let device = " Choose a device from the devices menu first.";
         for failure in [
             DeviceReadFailure::RateLimited,
@@ -43008,8 +43080,7 @@ mod tests {
     fn a_device_failure_is_fresh_only_inside_its_window() {
         let mut app = headless_app();
         let ctx = egui::Context::default();
-        let outage =
-            " Spotify is rate limiting requests or having an outage; try again in a moment.";
+        let outage = " Spotify is having trouble. Try again in a moment.";
         let device = " Choose a device from the devices menu first.";
         let hint = |app: &App| {
             remote_error_hint(
@@ -43051,6 +43122,8 @@ mod tests {
         app.toast_error("Couldn't start playback: Device not found.");
         app.toast_error("Couldn't start playback: Device not found.");
         assert_eq!(app.toasts.len(), 1, "the same failure is shown once");
+        assert_eq!(app.toasts[0].message, "Couldn't start playback");
+        assert!(app.toasts[0].detail.is_some(), "and why, in plain words");
 
         app.toast_error("Couldn't skip: Device not found.");
         assert_eq!(app.toasts.len(), 2, "a different failure is still news");
@@ -43079,7 +43152,7 @@ mod tests {
             manual: false,
             result: Ok(Some(crate::updates::Release {
                 version: "1.2.3".into(),
-                url: "https://github.com/SSoggyTacoMan/spotifast/releases/tag/v1.2.3".into(),
+                url: "https://github.com/SSoggyTacoMan/rustispot/releases/tag/v1.2.3".into(),
                 published_at: None,
             })),
         }]);
@@ -49707,7 +49780,7 @@ mod tests {
         app.selected_device = None;
         app.plays = crate::history::History::default();
         let state_dir =
-            std::env::temp_dir().join(format!("spotifast-repeat-history-{}", std::process::id()));
+            std::env::temp_dir().join(format!("rustispot-repeat-history-{}", std::process::id()));
         app.dirs.state = state_dir.clone();
         for sequence in [1, 2] {
             app.handle_local(LocalState {
@@ -51239,7 +51312,11 @@ mod tests {
                 assert_eq!(app.selected_device.as_deref(), Some("departed-phone"));
                 assert!(loads.is_empty(), "a listed device keeps the play");
                 assert_eq!(app.toasts.len(), 1, "the play fails as Spotify said");
-                assert!(app.toasts[0].message.contains("Device not found"));
+                assert_eq!(
+                    app.toasts[0].message, "Couldn't start playback",
+                    "{:?}",
+                    app.toasts[0].detail
+                );
             } else {
                 assert_eq!(app.selected_device, None);
                 assert!(app.toasts.is_empty(), "{:?}", app.toasts[0].message);
@@ -51717,11 +51794,7 @@ mod tests {
         );
         assert_eq!(app.settings.skin.as_deref(), Some("Dropped.wsz"));
         assert_eq!(app.winamp.worn.as_deref(), Some("Dropped.wsz"));
-        assert!(
-            app.toasts
-                .iter()
-                .any(|toast| toast.message.starts_with("Gone: "))
-        );
+        assert!(app.toasts.iter().any(|toast| toast.message == "Gone"));
     }
 
     /// A link from outside waits for the account and then opens its page;
@@ -51801,7 +51874,7 @@ mod tests {
         assert!(
             app.toasts
                 .iter()
-                .any(|toast| toast.message.contains("Cannot open"))
+                .any(|toast| toast.message.contains("Couldn't open"))
         );
     }
 
@@ -52271,7 +52344,7 @@ mod tests {
         assert!(
             app.toasts
                 .iter()
-                .any(|toast| toast.message.contains("cannot open"))
+                .any(|toast| toast.message.contains("can't open"))
         );
     }
 
@@ -52319,10 +52392,10 @@ mod tests {
     #[test]
     fn mpris_search_links_open_search_on_a_private_bus() {
         use std::time::{Duration, Instant};
-        const CHILD: &str = "SPOTIFAST_SEARCH_PRIVATE_BUS";
+        const CHILD: &str = "RUSTISPOT_SEARCH_PRIVATE_BUS";
         if std::env::var_os(CHILD).is_none() {
             let root = std::env::temp_dir().join(format!(
-                "spotifast-search-bus-{:016x}",
+                "rustispot-search-bus-{:016x}",
                 rand::random::<u64>()
             ));
             std::fs::create_dir(&root).unwrap();
@@ -52562,7 +52635,7 @@ mod tests {
         assert_eq!(app.editable_context_playlist(), None, "no context");
     }
 
-    /// Spotify's own apps reorder playlists while Spotifast is in the
+    /// Spotify's own apps reorder playlists while RustiSpot is in the
     /// background (#683); coming back reads the tree again, at most every
     /// `ROOTLIST_REFRESH`, once every playlist has arrived.
     #[test]
@@ -52631,7 +52704,7 @@ mod tests {
     #[test]
     fn the_last_playlist_tree_stays_visible_for_its_account() {
         let root = std::env::temp_dir().join(format!(
-            "spotifast-rootlist-restart-test-{}",
+            "rustispot-rootlist-restart-test-{}",
             std::process::id()
         ));
         let _ = std::fs::remove_dir_all(&root);
@@ -53373,13 +53446,19 @@ mod tests {
         );
 
         let page_err = friendly_page_error(Locale::English, &raw_network_err);
-        assert_eq!(page_err, "Network connection error. Check your connection.");
+        assert_eq!(
+            page_err,
+            "Can't connect right now. Check your internet connection and try again."
+        );
         assert!(!page_err.contains("https://"));
         assert!(!page_err.contains("api.spotify.com"));
         assert!(!page_err.contains("dns error"));
 
         let api_err = friendly_api_error(Locale::English, &raw_network_err);
-        assert_eq!(api_err, "Network connection error. Check your connection.");
+        assert_eq!(
+            api_err,
+            "Can't connect right now. Check your internet connection and try again."
+        );
         assert!(!api_err.contains("https://"));
         assert!(!api_err.contains("api.spotify.com"));
 
@@ -53389,12 +53468,81 @@ mod tests {
         );
         assert_eq!(
             sanitized.as_ref(),
-            "Network connection error. Check your connection."
+            "Can't connect right now. Check your internet connection and try again."
         );
 
         let server_err =
             widgets::sanitize_error_message("500 Internal Server Error", Locale::English);
-        assert_eq!(server_err.as_ref(), "500 Internal Server Error");
+        assert_eq!(
+            server_err.as_ref(),
+            "Spotify is having trouble. Try again in a moment."
+        );
+    }
+
+    /// Spotify's and the network's words for developers never reach the
+    /// listener, and RustiSpot's own sentences pass through untouched.
+    #[test]
+    fn known_failures_are_said_plainly() {
+        use crate::api::ApiError;
+        use crate::ui::widgets::sanitize_error_message;
+        let status = |status, message: &str| ApiError::Status {
+            status,
+            message: message.into(),
+        };
+        for (error, plain) in [
+            (ApiError::RateLimited, "busy right now"),
+            (ApiError::NotSignedIn, "sign in again"),
+            (ApiError::Decode("EOF at line 1".into()), "having trouble"),
+            (
+                ApiError::Network("operation timed out".into()),
+                "connect right now",
+            ),
+            (status(502, "Bad Gateway"), "having trouble"),
+            (status(429, "Too Many Requests"), "busy right now"),
+            (status(404, "Resource not found"), "can't find this"),
+            (status(404, "Device not found"), "device menu"),
+            (
+                status(403, "Player command failed: Restriction violated"),
+                "allow that here",
+            ),
+        ] {
+            let raw = error.to_string();
+            let said = sanitize_error_message(&raw, Locale::English);
+            assert!(said.contains(plain), "{raw}: {said}");
+        }
+        let own = "Hiding songs needs playback on this computer.";
+        assert_eq!(sanitize_error_message(own, Locale::English), own);
+    }
+
+    /// A failed action's toast says what failed, then why in plain words,
+    /// and stays long enough to read both.
+    #[test]
+    fn a_failed_action_says_what_failed_and_why() {
+        let mut app = test_app("toast-failed");
+        app.toasts.clear();
+        let bad_gateway = crate::api::ApiError::Status {
+            status: 502,
+            message: "Bad Gateway".into(),
+        };
+        app.toast_failed("Couldn't add to queue: {error}", &bad_gateway);
+        let toast = app.toasts.last().unwrap();
+        assert_eq!(toast.message, "Couldn't add to queue");
+        assert_eq!(
+            toast.detail.as_deref(),
+            Some("Spotify is having trouble. Try again in a moment.")
+        );
+        assert!(toast.lifetime() > TOAST_LIFETIME);
+        // Full-width colons go too, and an unknown reason reads as a sentence.
+        app.toast_failed("\u{8ffd}\u{52a0}\u{ff1a}{error}", &"the disk is full");
+        let toast = app.toasts.last().unwrap();
+        assert_eq!(toast.message, "\u{8ffd}\u{52a0}");
+        assert_eq!(toast.detail.as_deref(), Some("The disk is full."));
+        // Words after the reason keep it one sentence.
+        app.toast_failed("No proxy: {error}. Still on the old one.", &"bad port");
+        let toast = app.toasts.last().unwrap();
+        assert_eq!(toast.message, "No proxy: bad port. Still on the old one.");
+        assert_eq!(toast.detail, None);
+        app.backend.shutdown();
     }
 
     /// The quota banner comes up while requests are paused, stays closed
@@ -53456,10 +53604,10 @@ mod tests {
         assert_eq!(app.toasts.len(), 1, "the same news shows once");
         assert_eq!(app.toasts[0].message, widgets::quota_headline(app.locale));
 
-        // Other errors keep their text, and a rate limit is not a quota.
-        assert_eq!(
+        // A rate limit is not a quota.
+        assert_ne!(
             friendly_api_error(Locale::English, &ApiError::RateLimited),
-            ApiError::RateLimited.to_string()
+            widgets::quota_headline(Locale::English)
         );
         app.backend.shutdown();
     }

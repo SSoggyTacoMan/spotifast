@@ -10,7 +10,7 @@ Linux media controls use `playerctl --player=rustispot`.
 
 RustiSpot follows each platform's conventions. Its folders, sign-in and
 login entry are separate from upstream Spotifast's, so both can be installed;
-it does not read or move Spotifast's files. On Linux:
+it does not read or move RustiSpot's files. On Linux:
 
 | What | Where | Safe to delete? |
 | --- | --- | --- |
@@ -34,7 +34,7 @@ it does not read or move Spotifast's files. On Linux:
 | Account-scoped playlist page cache | `~/.cache/rustispot/playlists/<account-id>/` | Always |
 | Account-scoped playlist list | `~/.cache/rustispot/library/` | Always |
 | Account-scoped Home shelves | `~/.cache/rustispot/home/` | Always |
-| Last run's log | `~/.local/state/rustispot/spotifast.log`, at most 10 MiB, with the lines before them in `spotifast.1.log` | Always |
+| Last run's log | `~/.local/state/rustispot/rustispot.log`, at most 10 MiB, with the lines before them in `rustispot.1.log` | Always |
 | Crash log | `~/.local/state/rustispot/panic.log` | Always |
 
 Starting with your computer (Settings > Playback on this computer) is kept
@@ -340,22 +340,22 @@ interface memory are in `app.ron`, in `%APPDATA%\rustispot\data` on Windows.
 ### Portable copies
 
 Since 0.13.4, RustiSpot started from the Windows ZIP keeps its files in a
-`spotifast-data` folder next to `spotifast.exe`, instead of the folders
-above. It knows it is the ZIP copy by the `spotifast-portable.txt` file beside
+`rustispot-data` folder next to `rustispot.exe`, instead of the folders
+above. It knows it is the ZIP copy by the `rustispot-portable.txt` file beside
 it.
 
 | What | Where |
 | --- | --- |
-| Settings, skins, MilkDrop presets, themes | `spotifast-data\config\` |
-| State, history, logs, `app.ron`, credential markers and the encrypted grant copies | `spotifast-data\state\` |
-| Caches | `spotifast-data\cache\` |
+| Settings, skins, MilkDrop presets, themes | `rustispot-data\config\` |
+| State, history, logs, `app.ron`, credential markers and the encrypted grant copies | `rustispot-data\state\` |
+| Caches | `rustispot-data\cache\` |
 
 The first time it starts without that folder, it copies (never moves) your
 settings and state from the folders above, so a ZIP copy you ran before keeps
 your preferences and sign-in. Caches are not copied; RustiSpot fills them
 again. The installed RustiSpot keeps its own files, and from then on the two
 never share settings, history or caches. The copy is made in
-`spotifast-data.partial` and renamed when complete, so a copy interrupted by
+`rustispot-data.partial` and renamed when complete, so a copy interrupted by
 a crash or power cut is made again at the next start.
 
 `app.ron` is in that folder too. A portable copy that has none
@@ -365,9 +365,9 @@ RustiSpot uses it; without an installed copy you can delete it.
 
 If RustiSpot cannot write next to its executable, for example in
 `Program Files` or on read-only media, it uses the folders above and says why
-in the log. Updates replace only `spotifast.exe`, so `spotifast-data` stays as
+in the log. Updates replace only `rustispot.exe`, so `rustispot-data` stays as
 it is through updates and their rollback. To start a portable copy afresh,
-quit it and delete `spotifast-data`; the next start copies from the folders
+quit it and delete `rustispot-data`; the next start copies from the folders
 above again.
 
 Spotify sign-ins themselves are saved in Windows Credential Manager, which
@@ -382,7 +382,7 @@ another folder or drive. On another computer or another Windows account,
 neither Credential Manager nor the encrypted copy can give the sign-in back,
 so sign in again there.
 
-The Linux `.tar.gz` also carries a `spotifast-portable.txt`, but only so the
+The Linux `.tar.gz` also carries a `rustispot-portable.txt`, but only so the
 updater may replace the executable. RustiSpot from it keeps the folders above:
 set `XDG_CONFIG_HOME`, `XDG_STATE_HOME` and `XDG_CACHE_HOME` to move them.
 
@@ -443,7 +443,7 @@ main fields are:
 | `winamp_window` | `false` | The window is the Winamp mini player |
 | `winamp_show_taskbar` | `true` | Windows since 0.8.0, and Linux X11 sessions: show the Winamp window's taskbar button; the main window always keeps its button. Wayland and macOS ignore it |
 | `custom_titlebar` | `false` | Windows and Linux: draw RustiSpot's own title bar and window buttons instead of the desktop's |
-| `skin` | `Spotifast Wide` | File or folder name in the skins folder, or `Spotifast Tall` or `Spotifast Wide`; blank uses the built-in Winamp skin |
+| `skin` | `RustiSpot Wide` | File or folder name in the skins folder, or `RustiSpot Tall` or `RustiSpot Wide`; blank uses the built-in Winamp skin |
 | `random_skin` | `false` | Since 0.11.0: pick a different skin (built-in or installed) each time the mini player opens; `skin` holds the one picked |
 | `skin_scale` | by display | Screen pixels per skin pixel, 1 to 4 |
 | `winamp_on_top` | `false` | Keep the mini player above other windows |
@@ -555,10 +555,10 @@ A link goes to the running RustiSpot when there is one, which then opens
 the page and brings its window forward; otherwise the app starts on it. The
 desktop's handler for `spotify:` links runs exactly this.
 
-Attach `spotifast.log` from the state directory to bug reports. It contains
+Attach `rustispot.log` from the state directory to bug reports. It contains
 the last run's output, including extra lines from `rustispot -v`. It is kept
-under 10 MiB: past that, it becomes `spotifast.1.log` and a new one starts,
-so attach `spotifast.1.log` too when there is one from the same run. A log
+under 10 MiB: past that, it becomes `rustispot.1.log` and a new one starts,
+so attach `rustispot.1.log` too when there is one from the same run. A log
 over 100 MiB that an older version left is deleted when RustiSpot starts.
 After a crash, attach `panic.log` too.
 
@@ -819,8 +819,8 @@ or hook. A package uninstall removes the shared integration assets; your user
 configuration remains, like the rest of your preferences.
 
 For a manual installation, the repository includes an
-[Omarchy template](https://github.com/SSoggyTacoMan/spotifast/blob/main/contrib/omarchy/rustispot.json.tpl)
-and a [theme-change hook](https://github.com/SSoggyTacoMan/spotifast/blob/main/contrib/omarchy/rustispot-theme).
+[Omarchy template](https://github.com/SSoggyTacoMan/rustispot/blob/main/contrib/omarchy/rustispot.json.tpl)
+and a [theme-change hook](https://github.com/SSoggyTacoMan/rustispot/blob/main/contrib/omarchy/rustispot-theme).
 Omarchy resolves its light/dark mode and colors through its
 [template system](https://omarchy.org/manual/making-your-own-theme/).
 The hook copies the result atomically into `themes/omarchy.json`, then asks a

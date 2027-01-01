@@ -1,22 +1,22 @@
 [package]
-name = "spotifast"
-default-run = "spotifast"
+name = "rustispot"
+default-run = "rustispot"
 version = "0.19.0"
 edition = "2024"
 rust-version = "1.98"
 license = "AGPL-3.0-only"
 description = "A native Spotify client"
-repository = "https://github.com/SSoggyTacoMan/spotifast"
+repository = "https://github.com/SSoggyTacoMan/rustispot"
 keywords = ["spotify", "music", "egui", "librespot", "player"]
 categories = ["multimedia::audio"]
 
 [lib]
-name = "spotifast"
+name = "rustispot"
 path = "src/lib.rs"
 
 [[bin]]
-name = "spotifast"
-path = "src/spotifast.rs"
+name = "rustispot"
+path = "src/rustispot.rs"
 
 [dependencies]
 # Spotify Canvas is a short H.264 loop. OpenH264 decodes it and mp4 demuxes
@@ -45,14 +45,14 @@ keyring-core = "1"
 # The clipboard is a feature of its own since 0.37.
 eframe = { version = "0.38.0", default-features = false, features = ["accesskit", "clipboard", "glow", "default_fonts", "links", "wayland", "x11", "persistence"] }
 # egui 0.38 bundles its monochrome emoji faces only behind
-# `monochrome_emoji_fonts`. They stay behind Spotifast's own Noto Emoji
+# `monochrome_emoji_fonts`. They stay behind RustiSpot's own Noto Emoji
 # (src/theme.rs) for the symbols it lacks, and fastframe-emoji paints the
 # colour picture over their glyphs. eframe's `system_fonts` and epaint's
 # `color_fonts` stay off, so egui never draws a colour emoji of its own under
 # fastframe-emoji's.
 egui = { version = "0.38.0", features = ["monochrome_emoji_fonts"] }
 egui_extras = { version = "0.38.0", features = ["image", "svg"] }
-# The shared foundation of Spotifast, ZapFast, RekordFlash and TonePush
+# The shared foundation of RustiSpot, ZapFast, RekordFlash and TonePush
 # (crmne/fastframe). Every crate comes from the same commit; move them
 # together. This is the release-0.19 branch: 0.19.0 with fixes only, among
 # them media controls in Flatpaks on zbus 5 (#1582, #1611). Dock icons and badges share the same foundation as the tray.
@@ -65,7 +65,7 @@ fastframe-theme = { git = "https://github.com/crmne/fastframe", rev = "efeb8a9e0
 # plugin.
 fastframe-emoji = { git = "https://github.com/crmne/fastframe", rev = "efeb8a9e03af6c82b6d2220e87515e6b378279dd" }
 # Experiment: the generic controls (buttons, menus, toggles, settings rows,
-# dialogs) come from fastframe-ui, drawn in Spotifast's own look
+# dialogs) come from fastframe-ui, drawn in RustiSpot's own look
 # (src/look.rs).
 fastframe-ui = { git = "https://github.com/crmne/fastframe", rev = "efeb8a9e03af6c82b6d2220e87515e6b378279dd" }
 # Catalogs compiled from PO files at build time (see build.rs) and the
@@ -111,7 +111,7 @@ fastframe-autostart = { git = "https://github.com/crmne/fastframe", rev = "efeb8
 # launch and the command line hand their requests to.
 fastframe-instance = { git = "https://github.com/crmne/fastframe", rev = "efeb8a9e03af6c82b6d2220e87515e6b378279dd" }
 # The config, state and cache folders: the per-user ones, or for a copy from
-# the portable Windows zip, spotifast-data next to the executable (#703).
+# the portable Windows zip, rustispot-data next to the executable (#703).
 fastframe-dirs = { git = "https://github.com/crmne/fastframe", rev = "efeb8a9e03af6c82b6d2220e87515e6b378279dd" }
 # The Downloads folder an update notice names (fastframe-dirs already builds
 # it). Tests also pin that installed copies keep the folders they had before
@@ -272,7 +272,7 @@ objc2-foundation = { version = "0.3", default-features = false, features = ["std
 windows-native-keyring-store = { version = "1.1", default-features = false }
 # Message loops, the taskbar thumbnail buttons and window styles, and DPAPI
 # for the sealed copies of the grants (src/credentials.rs). The job object
-# ends the Soloist child with Spotifast however it exits (src/soloist/owned.rs).
+# ends the Soloist child with RustiSpot however it exits (src/soloist/owned.rs).
 windows-sys = { version = "0.60", features = ["Win32_Foundation", "Win32_Globalization", "Win32_Graphics_Gdi", "Win32_Security_Cryptography", "Win32_System_Com", "Win32_System_JobObjects", "Win32_System_LibraryLoader", "Win32_System_Registry", "Win32_System_SystemInformation", "Win32_System_Threading", "Win32_UI_Accessibility", "Win32_UI_HiDpi", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
 
 [target.'cfg(target_os = "linux")'.dependencies]
@@ -383,7 +383,7 @@ epaint_default_fonts = { git = "https://github.com/crmne/egui", rev = "1b25156bb
 # crmne/winit apps-0.30, shared with the same apps: winit 0.30.13 plus Wayland
 # `Occluded` for the xdg-shell suspended state with commits on the app's behalf
 # while it isn't presenting (rust-windowing/winit#4709, #4710), macOS Quit
-# through close requests behind a feature Spotifast leaves off (winit#4692),
+# through close requests behind a feature RustiSpot leaves off (winit#4692),
 # a macOS window ordered out and flushed before it closes, so a Touch Bar
 # cannot leave a ghost window behind (winit#4728), preserving the menu-bar
 # window when the event loop exits (winit#4754), starting the event loop after
@@ -401,7 +401,7 @@ epaint_default_fonts = { git = "https://github.com/crmne/egui", rev = "1b25156bb
 # through fullscreen, so no classic title bar flashes when it ends
 # (winit#4871, #1345), and take_quit_request with
 # reply_to_quit_request, which egui apps-0.38 builds against. Both sit behind
-# the macos-quit-as-close feature Spotifast leaves off, so .cargo/config.toml
+# the macos-quit-as-close feature RustiSpot leaves off, so .cargo/config.toml
 # sets no FASTFRAME_WINIT_QUIT_REPLY: fastframe-shell would call
 # reply_to_quit_request, which needs it. eframe from the fork above calls the
 # Occluded API and shares that device. Move both forks together with the
@@ -409,7 +409,7 @@ epaint_default_fonts = { git = "https://github.com/crmne/egui", rev = "1b25156bb
 winit = { git = "https://github.com/crmne/winit", rev = "cfa4c46bcdfa807b3ef82365ba1523ba3d6fa396" }
 # crmne/cpal: cpal 0.18.2 with stream names and roles for PipeWire and
 # PulseAudio (RustAudio/cpal#1409), which fastframe-audio 0.14 uses to name
-# Spotifast in volume mixers. rodio 0.21 gets cpal from crates.io; patching
+# RustiSpot in volume mixers. rodio 0.21 gets cpal from crates.io; patching
 # it to the same fork builds one cpal. Drop this when a cpal release has it.
 cpal = { git = "https://github.com/crmne/cpal", rev = "fcd8b6ebee9d822426fa8d6839cdd89af6e0d491" }
 # projectm-sys 1.2.2 hardcodes the Visual Studio 17 2022 CMake generator,

@@ -64,7 +64,7 @@ impl<'a> RowText<'a> {
 }
 
 /// The guide to writing a palette file for the themes folder.
-const THEMES_GUIDE_URL: &str = "https://spotifast.ssoggy.com/settings-and-files/#custom-themes";
+const THEMES_GUIDE_URL: &str = "https://rustispot.ssoggy.com/settings-and-files/#custom-themes";
 /// Saving the equalizer as a named preset, and deleting the saved preset
 /// that is in use (#702).
 fn eq_preset_controls(app: &mut App, ui: &mut egui::Ui, current: Option<&str>) {
@@ -136,7 +136,7 @@ const RELEASE_NOTES_URL: &str = concat!(
 );
 
 /// fastframe's site, opened by About's fastframe button. fastframe is the
-/// shared desktop layer Spotifast is built on, so it is named there by name.
+/// shared desktop layer RustiSpot is built on, so it is named there by name.
 const FASTFRAME_URL: &str = "https://fastframe.dev";
 
 fn section_matches(needle: &str, title: &str, rows: &[RowText<'_>]) -> bool {
@@ -741,7 +741,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
                     .clicked()
                 {
                     app.actions.push(Action::OpenUrl(
-                        "https://spotifast.ssoggy.com/getting-started/#make-a-spotify-app".into(),
+                        "https://rustispot.ssoggy.com/getting-started/#make-a-spotify-app".into(),
                     ));
                 }
             });
@@ -2433,7 +2433,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
                         .collect();
                     let mut cards = vec![Card {
                         key: BUILT_IN,
-                        label: "Spotifast",
+                        label: "RustiSpot",
                     }];
                     cards.extend(kept.iter().map(|index| Card {
                         key: &choices[*index].name,
@@ -2605,20 +2605,20 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
                 0 => gettext(
                     locale,
                     // Translators: {folder} is the path of the MilkDrop presets folder.
-                    "None yet in {folder}. Add .milk files here. Spotifast downloads presets when MilkDrop first opens with an empty folder.",
+                    "None yet in {folder}. Add .milk files here. RustiSpot downloads presets when MilkDrop first opens with an empty folder.",
                 )
                 .replace("{folder}", &folder),
                 1 => gettext(
                     locale,
                     // Translators: {folder} is the path of the MilkDrop presets folder.
-                    "One preset in {folder}. Add .milk files here. Spotifast downloads presets when MilkDrop first opens with an empty folder.",
+                    "One preset in {folder}. Add .milk files here. RustiSpot downloads presets when MilkDrop first opens with an empty folder.",
                 )
                 .replace("{folder}", &folder),
                 n => ngettext(
                     locale,
                     // Translators: {count} is the number of presets, {folder} the path of the MilkDrop presets folder.
-                    "{count} preset in {folder}. Add .milk files here. Spotifast downloads presets when MilkDrop first opens with an empty folder.",
-                    "{count} presets in {folder}. Add .milk files here. Spotifast downloads presets when MilkDrop first opens with an empty folder.",
+                    "{count} preset in {folder}. Add .milk files here. RustiSpot downloads presets when MilkDrop first opens with an empty folder.",
+                    "{count} presets in {folder}. Add .milk files here. RustiSpot downloads presets when MilkDrop first opens with an empty folder.",
                     u32::try_from(n).unwrap_or(u32::MAX),
                 )
                 .replace("{count}", &n.to_string())
@@ -3036,7 +3036,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
     let licenses = gettext(locale, "Licenses");
     let free_software = gettext(
         locale,
-        "Free software under the GNU AGPL v3.0. Upstream Spotifast code keeps its MIT permission. Lyrics rendering is adapted from Spicy Lyrics Mobile.",
+        "Free software under the GNU AGPL v3.0. Code from Spotifast keeps its MIT license, and the lyrics view is adapted from Spicy Lyrics Mobile.",
     );
     let about_rows = [
         RowText::new(
@@ -3133,9 +3133,8 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
                 }
             });
             ui.add_space(14.0);
-            if widgets::credit(ui, &palette, locale) {
-                app.actions
-                    .push(Action::OpenUrl(widgets::AUTHOR_URL.to_owned()));
+            if let Some(url) = widgets::credit(ui, &palette, locale) {
+                app.actions.push(Action::OpenUrl(url.to_owned()));
             }
         });
     }
@@ -3183,7 +3182,7 @@ fn start_with_computer_choices(
 
 /// What the row says under its title: how to finish a registration the
 /// system holds for approval, why a start in the tray opens the window
-/// while nothing keeps Spotifast there, or what the choices do.
+/// while nothing keeps RustiSpot there, or what the choices do.
 fn start_with_computer_detail(
     locale: crate::i18n::Locale,
     state: Option<fastframe_autostart::State>,
@@ -3268,7 +3267,7 @@ fn start_with_computer_row(
 /// A band's frequency the short way: 60, 170, 1K, 16K.
 /// The interface language: System first, then each language by its own name,
 /// so a reader can find theirs whatever language the app is showing.
-/// Follow system's palette for light or dark mode: Spotifast's own, or a
+/// Follow system's palette for light or dark mode: RustiSpot's own, or a
 /// palette file of that base.
 fn pair_picker(app: &mut App, ui: &mut egui::Ui, base: fastframe_theme::Base, name: &str) {
     let locale = app.locale;
@@ -3515,7 +3514,7 @@ mod tests {
         use crate::model::Action;
         use egui::accesskit::{Action as AccessibleAction, ActionRequest, TreeId};
         let root = std::env::temp_dir().join(format!(
-            "spotifast-eq-presets-{}-{}",
+            "rustispot-eq-presets-{}-{}",
             std::process::id(),
             std::time::SystemTime::now()
                 .duration_since(std::time::UNIX_EPOCH)
@@ -3627,7 +3626,7 @@ mod tests {
         use crate::model::Action;
         use egui::accesskit::{Action as AccessibleAction, ActionRequest, TreeId};
         let root = std::env::temp_dir().join(format!(
-            "spotifast-about-fastframe-{}-{}",
+            "rustispot-about-fastframe-{}-{}",
             std::process::id(),
             std::time::SystemTime::now()
                 .duration_since(std::time::UNIX_EPOCH)

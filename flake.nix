@@ -94,7 +94,7 @@
       packages = forAllSystems (
         pkgs:
         let
-          spotifast =
+          rustispot =
             let
               toolchain = pkgs.rust-bin.fromRustupToolchainFile ./rust-toolchain.toml;
               rustPlatform = pkgs.makeRustPlatform {
@@ -191,10 +191,10 @@
 
               postInstall =
                 pkgs.lib.optionalString pkgs.stdenv.hostPlatform.isLinux ''
-                  mv "$out/bin/spotifast" "$out/bin/rustispot"
-                  install -Dm644 packaging/applications/spotifast.desktop \
+                  mv "$out/bin/rustispot" "$out/bin/rustispot"
+                  install -Dm644 packaging/applications/rustispot.desktop \
                     $out/share/applications/rustispot.desktop
-                  install -Dm644 packaging/icons/spotifast.svg \
+                  install -Dm644 packaging/icons/rustispot.svg \
                     $out/share/icons/hicolor/scalable/apps/rustispot.svg
                   install -Dm644 contrib/omarchy/rustispot.json.tpl \
                     $out/share/rustispot/omarchy/rustispot.json.tpl
@@ -206,8 +206,8 @@
                   mkdir -p "$app/MacOS" "$app/Resources"
                   executable=RustiSpot
                   identifier=com.ssoggy.RustiSpot
-                  cp "$out/bin/spotifast" "$app/MacOS/$executable"
-                  icnsify packaging/macos/icon-1024.png -o "$app/Resources/spotifast.icns"
+                  cp "$out/bin/rustispot" "$app/MacOS/$executable"
+                  icnsify packaging/macos/icon-1024.png -o "$app/Resources/rustispot.icns"
                   substitute packaging/macos/Info.plist "$app/Info.plist" \
                     --replace-fail __VERSION__ "${version}" \
                     --replace-fail __BUILD__ "${pkgs.lib.head (pkgs.lib.splitString "-" version)}" \
@@ -217,19 +217,19 @@
 
               meta = {
                 description = "Fast native Spotify client with local playback and Spotify Connect";
-                homepage = "https://spotifast.ssoggy.com";
+                homepage = "https://rustispot.ssoggy.com";
                 license = pkgs.lib.licenses.agpl3Only;
-                mainProgram = if pkgs.stdenv.hostPlatform.isLinux then "rustispot" else "spotifast";
+                mainProgram = if pkgs.stdenv.hostPlatform.isLinux then "rustispot" else "rustispot";
               };
             };
 
         in
         {
-          default = spotifast;
-          inherit spotifast;
+          default = rustispot;
+          inherit rustispot;
         }
         // pkgs.lib.optionalAttrs pkgs.stdenv.hostPlatform.isDarwin {
-          spotifast-app = spotifast;
+          rustispot-app = rustispot;
         }
       );
 
