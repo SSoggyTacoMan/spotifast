@@ -8180,14 +8180,9 @@ impl App {
             return;
         };
         #[cfg(target_os = "macos")]
-        if let Some((uri, position)) = self.tray.as_ref().and_then(crate::tray::Tray::take_seek)
-            && let Some(now) = self.now_playing()
-            && now.uri == uri
-            && now.can_control
-            && now.duration_ms > 0
+        if let Some((uri, position_ms)) = self.tray.as_ref().and_then(crate::tray::Tray::take_seek)
         {
-            self.actions
-                .push(Action::Seek(position.min(now.duration_ms)));
+            self.actions.push(Action::SeekSong { uri, position_ms });
         }
         for event in events {
             let action = match event {
@@ -17600,6 +17595,7 @@ impl App {
                     | Action::Next
                     | Action::Previous
                     | Action::Seek(_)
+                    | Action::SeekSong { .. }
                     | Action::SeekBy(_)
                     | Action::SetVolume(_)
                     | Action::PreviewVolume(_)
@@ -17943,6 +17939,15 @@ impl App {
                 }
             }
             Action::Seek(position_ms) => self.seek(position_ms),
+            Action::SeekSong { uri, position_ms } => {
+                if let Some(now) = self.now_playing()
+                    && now.uri == uri
+                    && now.can_control
+                    && now.duration_ms > 0
+                {
+                    self.seek(position_ms.min(now.duration_ms));
+                }
+            }
             Action::SeekBy(offset) => {
                 if let Some(now) = self.now_playing() {
                     let target = (i64::from(now.position_ms) + offset)
@@ -29790,6 +29795,32 @@ mod tests {
         assert!(matches!(app.target(), Target::Remote(_)));
         app.apply(Action::Next, &ctx);
         assert_eq!(app.now_playing().unwrap().repeat, RepeatMode::Context);
+        app.backend.shutdown();
+    }
+
+    /// A seek made on the menu-bar timeline belongs to the song it was made
+    /// on: after a skip in the same pass it is dropped, not applied to the
+    /// next song.
+    #[cfg(feature = "demo")]
+    #[test]
+    fn a_seek_for_a_song_that_was_skipped_is_dropped() {
+        let ctx = egui::Context::default();
+        let mut app = test_app("seek-song");
+        crate::demo::populate(&mut app);
+        let now = app.now_playing().expect("the demo song");
+        let sought = |app: &App| {
+            app.pending_remote_position
+                .or(app.pending_local_position)
+                .map(|(position, _)| position)
+        };
+        let seek = |uri: &str| Action::SeekSong {
+            uri: uri.into(),
+            position_ms: now.duration_ms + 5_000,
+        };
+        app.apply(seek("spotify:track:skipped"), &ctx);
+        assert_eq!(sought(&app), None, "another song's seek");
+        app.apply(seek(&now.uri), &ctx);
+        assert_eq!(sought(&app), Some(now.duration_ms), "never past the end");
         app.backend.shutdown();
     }
 
