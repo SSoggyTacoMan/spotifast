@@ -13422,6 +13422,28 @@ mod tests {
                 .any(|(drawn, rect)| drawn == "Otomo" && rect.top() > card.top() - 4.0),
             "the card names the queued song: {painted:?}"
         );
+        for reduced in [false, true] {
+            app.motion.pin(reduced);
+            app.motion.set(reduced);
+            crate::motion::apply(&ctx, reduced);
+            app.local.repeat = crate::player::RepeatMode::Off;
+            app.remote.as_mut().unwrap().state.repeat_state = "off".into();
+            for _ in 0..30 {
+                view_frame_sized(&ctx, &mut app, Vec::new(), App::frame_ui, size);
+            }
+            let painted = view_frame_sized(&ctx, &mut app, Vec::new(), App::frame_ui, size);
+            assert!(painted.iter().any(|(drawn, _)| drawn == "Up next"));
+            app.local.repeat = crate::player::RepeatMode::Track;
+            app.remote.as_mut().unwrap().state.repeat_state = "track".into();
+            for _ in 0..if reduced { 1 } else { 30 } {
+                view_frame_sized(&ctx, &mut app, Vec::new(), App::frame_ui, size);
+            }
+            let painted = view_frame_sized(&ctx, &mut app, Vec::new(), App::frame_ui, size);
+            assert!(
+                !painted.iter().any(|(drawn, _)| drawn == "Up next"),
+                "Repeat One hides the timed card (reduced={reduced}): {painted:?}"
+            );
+        }
         app.backend.shutdown();
     }
 
