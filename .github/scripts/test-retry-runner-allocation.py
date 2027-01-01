@@ -88,6 +88,30 @@ class RetryTests(unittest.TestCase):
         self.assertEqual(self.retry(), [])
         self.assertEqual(self.api.posts, [])
 
+    def test_rejects_out_of_range_and_non_numeric_ids(self):
+        for value in (0, -1, 2**63, "abc/../jobs", None):
+            with self.subTest(value=value):
+                self.assertIsNone(module.numeric_id(value))
+        self.assertEqual(module.numeric_id("10"), 10)
+
+    def test_annotation_message_is_matched_stripped(self):
+        self.api.annotations = [{"message": f"  {module.ALLOCATION_ERROR}\n"}]
+        self.assertEqual(self.retry(), [10])
+
+    def test_ignores_non_retriable_run_conclusions(self):
+        for conclusion in ("success", "timed_out", "action_required", "neutral", "skipped"):
+            with self.subTest(conclusion=conclusion):
+                event = copy.deepcopy(self.event)
+                event["workflow_run"]["conclusion"] = conclusion
+                self.assertEqual(module.retry(self.api, "owner/repo", event), [])
+        self.assertEqual(self.api.posts, [])
+
+    def test_current_annotation_does_not_read_history(self):
+        self.event["workflow_run"]["run_attempt"] = 3
+        self.api.run["run_attempt"] = 3
+        self.assertEqual(self.retry(), [10])
+        self.assertFalse(any("/attempts/" in path for path in self.api.paths))
+
     def test_ignores_other_workflows_success_and_bad_ids(self):
         for key, value in [("name", "Release"), ("conclusion", "success"),
                            ("status", "in_progress"), ("id", "abc/../jobs")]:
