@@ -6,7 +6,7 @@ msgstr ""
 "Project-Id-Version: RustiSpot\n"
 "Report-Msgid-Bugs-To: https://github.com/SSoggyTacoMan/spotifast/issues/new?"
 "template=translation.yml\n"
-"POT-Creation-Date: 2027-01-01 19:45+0100\n"
+"POT-Creation-Date: 2027-01-02 02:49+0100\n"
 "PO-Revision-Date: 2026-10-02 20:30+0300\n"
 "Last-Translator: Barış Berke Çetin <brsberkectn@gmail.com>\n"
 "Language-Team: Turkish\n"
@@ -28,14 +28,14 @@ msgstr "{name} duraklat"
 msgid "Play {name}"
 msgstr "{name} çal"
 
-#: src/ui/sidebar.rs:353 src/app.rs:5984 src/app.rs:38258
+#: src/ui/sidebar.rs:353 src/app.rs:5984 src/app.rs:38289
 #: src/ui/collection.rs:3835 src/ui/collection.rs:4130
 #: src/ui/search_dropdown.rs:406 src/ui/search_dropdown.rs:407
 msgid "Playlist"
 msgstr "Çalma listesi"
 
 #: src/ui/sidebar.rs:359 src/ui/sidebar.rs:881 src/ui/friends.rs:324
-#: src/ui/widgets.rs:1683 src/app.rs:5958 src/app.rs:38263 src/ui/artist.rs:444
+#: src/ui/widgets.rs:1683 src/app.rs:5958 src/app.rs:38294 src/ui/artist.rs:444
 #: src/ui/artist.rs:471 src/ui/artist.rs:599 src/ui/collection.rs:4122
 #: src/ui/home.rs:93 src/ui/keys.rs:411 src/ui/palette.rs:201
 #: src/ui/winamp/playlist.rs:658
@@ -113,7 +113,7 @@ msgstr "Kitaplık genişliğini geri yükle"
 msgid "Expand library"
 msgstr "Kitaplığı genişlet"
 
-#: src/ui/sidebar.rs:2246 src/app.rs:12937 src/model.rs:922
+#: src/ui/sidebar.rs:2246 src/app.rs:12932 src/model.rs:922
 #: src/ui/search.rs:712
 msgid "Playlists"
 msgstr "Çalma listeleri"
@@ -175,7 +175,7 @@ msgstr "Sanatçı"
 msgid "Podcast • {publisher}"
 msgstr "Podcast • {publisher}"
 
-#: src/ui/sidebar.rs:2643 src/app.rs:14461
+#: src/ui/sidebar.rs:2643 src/app.rs:14456
 msgid "Nothing here yet."
 msgstr "Burada henüz bir şey yok."
 
@@ -187,9 +187,9 @@ msgstr "Eşleşme bulunamadı."
 msgid "Sort by recently played"
 msgstr "Son çalınanlara göre sırala"
 
-#: src/ui/sidebar.rs:3310 src/ui/player_bar.rs:1025 src/ui/lyrics/mod.rs:1929
-#: src/ui/lyrics/mod.rs:3369 src/ui/lyrics/mod.rs:3960
-#: src/ui/lyrics/mod.rs:4166 src/ui/widgets.rs:2220 src/ui/artist.rs:864
+#: src/ui/sidebar.rs:3310 src/ui/player_bar.rs:1025 src/ui/lyrics/mod.rs:1998
+#: src/ui/lyrics/mod.rs:3482 src/ui/lyrics/mod.rs:4073
+#: src/ui/lyrics/mod.rs:4279 src/ui/widgets.rs:2220 src/ui/artist.rs:864
 #: src/ui/collection.rs:457 src/ui/new_releases.rs:117 src/ui/prerelease.rs:382
 #: src/ui/search.rs:445 src/ui/show.rs:396 src/ui/search_dropdown.rs:544
 msgid "Play"
@@ -252,16 +252,16 @@ msgstr "{name}, klasör, genişletilmiş"
 msgid "Home"
 msgstr "Ana Sayfa"
 
-#: src/ui/player_bar.rs:253 src/ui/lyrics/mod.rs:144 src/ui/lyrics/mod.rs:1102
+#: src/ui/player_bar.rs:253 src/ui/lyrics/mod.rs:144 src/ui/lyrics/mod.rs:1112
 msgid "Nothing playing"
 msgstr "Hiçbir şey çalmıyor"
 
-#: src/ui/player_bar.rs:259 src/ui/lyrics/mod.rs:1103 src/app.rs:15214
+#: src/ui/player_bar.rs:259 src/ui/lyrics/mod.rs:1113 src/app.rs:15209
 msgid "Pick a song, album, or playlist"
 msgstr "Bir şarkı, albüm veya çalma listesi seçin"
 
 #: src/ui/player_bar.rs:292 src/ui/player_bar.rs:294 src/ui/queue.rs:443
-#: src/ui/lyrics/mod.rs:1448
+#: src/ui/lyrics/mod.rs:1504
 msgid "Now playing"
 msgstr "Şu an çalıyor"
 
@@ -277,7 +277,7 @@ msgstr "DJ"
 msgid "Add to playlist"
 msgstr "Çalma listesine ekle"
 
-#: src/ui/player_bar.rs:715 src/ui/lyrics/mod.rs:3895 src/ui/lyrics/mod.rs:4143
+#: src/ui/player_bar.rs:715 src/ui/lyrics/mod.rs:4008 src/ui/lyrics/mod.rs:4256
 #: src/ui/widgets.rs:1383 src/ui/widgets.rs:1990 src/ui/widgets.rs:3853
 #: src/ui/search_dropdown.rs:662
 msgid "Save to Liked Songs"
@@ -295,52 +295,52 @@ msgstr "Akıllı karışık çalma"
 msgid "Shuffle"
 msgstr "Karışık çal"
 
-#: src/ui/player_bar.rs:980 src/ui/lyrics/mod.rs:3949 src/ui/lyrics/mod.rs:4192
+#: src/ui/player_bar.rs:980 src/ui/lyrics/mod.rs:4062 src/ui/lyrics/mod.rs:4305
 msgid "Previous"
 msgstr "Önceki"
 
 #: src/ui/player_bar.rs:997 src/ui/widgets.rs:4297 src/ui/widgets.rs:4368
-#: src/ui/widgets.rs:4395 src/app.rs:16147 src/app.rs:16204 src/app.rs:20974
+#: src/ui/widgets.rs:4395 src/app.rs:16142 src/app.rs:16199 src/app.rs:20979
 #: src/ui/collection.rs:1437
 msgid "Loading…"
 msgstr "Yükleniyor…"
 
-#: src/ui/player_bar.rs:1023 src/ui/lyrics/mod.rs:3958
-#: src/ui/lyrics/mod.rs:4164 src/ui/friends.rs:228 src/ui/collection.rs:455
+#: src/ui/player_bar.rs:1023 src/ui/lyrics/mod.rs:4071
+#: src/ui/lyrics/mod.rs:4277 src/ui/friends.rs:228 src/ui/collection.rs:455
 msgid "Pause"
 msgstr "Duraklat"
 
-#: src/ui/player_bar.rs:1053 src/ui/lyrics/mod.rs:3988
-#: src/ui/lyrics/mod.rs:4200
+#: src/ui/player_bar.rs:1053 src/ui/lyrics/mod.rs:4101
+#: src/ui/lyrics/mod.rs:4313
 msgid "Next"
 msgstr "Sonraki"
 
-#: src/ui/player_bar.rs:1063 src/ui/lyrics/mod.rs:3997
-#: src/ui/lyrics/mod.rs:4176
+#: src/ui/player_bar.rs:1063 src/ui/lyrics/mod.rs:4110
+#: src/ui/lyrics/mod.rs:4289
 msgid "Repeat"
 msgstr "Tekrarla"
 
-#: src/ui/player_bar.rs:1067 src/ui/lyrics/mod.rs:3998
-#: src/ui/lyrics/mod.rs:4177
+#: src/ui/player_bar.rs:1067 src/ui/lyrics/mod.rs:4111
+#: src/ui/lyrics/mod.rs:4290
 msgid "Repeat one"
 msgstr "Tek şarkıyı tekrarla"
 
-#: src/ui/player_bar.rs:1072 src/ui/lyrics/mod.rs:3999
-#: src/ui/lyrics/mod.rs:4178
+#: src/ui/player_bar.rs:1072 src/ui/lyrics/mod.rs:4112
+#: src/ui/lyrics/mod.rs:4291
 msgid "Repeat off"
 msgstr "Tekrarlamayı kapat"
 
-#: src/ui/player_bar.rs:1146 src/ui/lyrics/mod.rs:3729
-#: src/ui/lyrics/mod.rs:4287
+#: src/ui/player_bar.rs:1146 src/ui/lyrics/mod.rs:3842
+#: src/ui/lyrics/mod.rs:4400
 msgid "Playback position (%)"
 msgstr "Çalma konumu (%)"
 
-#: src/ui/player_bar.rs:1249 src/ui/lyrics/mod.rs:2975
+#: src/ui/player_bar.rs:1249 src/ui/lyrics/mod.rs:3088
 msgid "Leave full screen (Esc)"
 msgstr "Tam ekrandan çık (Esc)"
 
-#: src/ui/player_bar.rs:1251 src/ui/lyrics/mod.rs:1474
-#: src/ui/lyrics/mod.rs:2986 src/ui/keys.rs:342
+#: src/ui/player_bar.rs:1251 src/ui/lyrics/mod.rs:1543
+#: src/ui/lyrics/mod.rs:3099 src/ui/keys.rs:342
 msgid "Full screen lyrics"
 msgstr "Tam ekran şarkı sözleri"
 
@@ -352,8 +352,8 @@ msgstr "Mini çalar (Ctrl+M)"
 msgid "Mini player (Cmd+Shift+M)"
 msgstr "Mini çalar (Cmd+Shift+M)"
 
-#: src/ui/player_bar.rs:1280 src/ui/lyrics/mod.rs:4056
-#: src/ui/lyrics/mod.rs:4324
+#: src/ui/player_bar.rs:1280 src/ui/lyrics/mod.rs:4169
+#: src/ui/lyrics/mod.rs:4437
 msgid "Volume (%)"
 msgstr "Ses düzeyi (%)"
 
@@ -361,7 +361,7 @@ msgstr "Ses düzeyi (%)"
 msgid "Unmute"
 msgstr "Sesi aç"
 
-#: src/ui/player_bar.rs:1319 src/ui/lyrics/mod.rs:4043
+#: src/ui/player_bar.rs:1319 src/ui/lyrics/mod.rs:4156
 msgid "Mute"
 msgstr "Sesi kapat"
 
@@ -378,7 +378,7 @@ msgstr "Bir cihaza bağlan"
 msgid "Queue"
 msgstr "Sıra"
 
-#: src/ui/player_bar.rs:1403 src/ui/lyrics/mod.rs:817 src/ui/lyrics/mod.rs:3100
+#: src/ui/player_bar.rs:1403 src/ui/lyrics/mod.rs:817 src/ui/lyrics/mod.rs:3213
 #: src/ui/lyrics/settings_window.rs:43 src/ui/settings.rs:190
 #: src/ui/settings.rs:1793
 msgid "Lyrics"
@@ -433,7 +433,7 @@ msgstr "Normalleştirme"
 msgid "Recent"
 msgstr "Geçmiş"
 
-#: src/ui/queue.rs:101 src/ui/queue.rs:251 src/ui/lyrics/mod.rs:2992
+#: src/ui/queue.rs:101 src/ui/queue.rs:251 src/ui/lyrics/mod.rs:3105
 #: src/ui/lyrics/settings_window.rs:301 src/ui/friends.rs:76 src/ui/mod.rs:1067
 #: src/ui/share.rs:424 src/window.rs:35
 msgid "Close"
@@ -451,7 +451,7 @@ msgstr "Sırayı temizle"
 msgid "Playing from"
 msgstr "Şuradan çalınıyor"
 
-#: src/ui/queue.rs:524 src/ui/lyrics/mod.rs:3243
+#: src/ui/queue.rs:524 src/ui/lyrics/mod.rs:3356
 msgid "The DJ picks what plays next"
 msgstr "Sırada ne çalacağını DJ seçer"
 
@@ -459,7 +459,7 @@ msgstr "Sırada ne çalacağını DJ seçer"
 msgid "Songs you queue still play first."
 msgstr "Sıraya eklediğiniz şarkılar yine önce çalar."
 
-#: src/ui/queue.rs:529 src/ui/lyrics/mod.rs:3245
+#: src/ui/queue.rs:529 src/ui/lyrics/mod.rs:3358
 msgid "Nothing queued"
 msgstr "Sırada şarkı yok"
 
@@ -472,13 +472,13 @@ msgstr "Sıraya eklenen şarkılar burada görünür."
 msgid "Playing next"
 msgstr "Sıradaki"
 
-#: src/ui/queue.rs:686 src/ui/lyrics/mod.rs:3212
+#: src/ui/queue.rs:686 src/ui/lyrics/mod.rs:3325
 #, rust-format
 msgid "Next from {context}"
 msgstr "{context} içinden sıradakiler"
 
 #. Translators: Upcoming songs from the current playlist or album, after manually queued songs.
-#: src/ui/queue.rs:691 src/ui/lyrics/mod.rs:1809
+#: src/ui/queue.rs:691 src/ui/lyrics/mod.rs:1878
 msgid "Next up"
 msgstr "Daha sonra"
 
@@ -588,7 +588,7 @@ msgstr ""
 msgid "Loading lyrics"
 msgstr "Sözler yükleniyor"
 
-#: src/ui/lyrics/mod.rs:890 src/ui/lyrics/mod.rs:2965
+#: src/ui/lyrics/mod.rs:890 src/ui/lyrics/mod.rs:3078
 msgid "Lyrics settings"
 msgstr "Şarkı sözü ayarları"
 
@@ -622,200 +622,208 @@ msgstr "Emeği geçenleri göster"
 msgid "All settings…"
 msgstr "Tüm ayarlar…"
 
-#: src/ui/lyrics/mod.rs:1281
+#: src/ui/lyrics/mod.rs:1335
 msgid "Show Now Playing view"
 msgstr "Şu an çalıyor görünümünü göster"
 
-#: src/ui/lyrics/mod.rs:1336 src/ui/lyrics/mod.rs:4561
-msgid "Double-click to play or pause"
-msgstr "Oynatmak veya duraklatmak için çift tıklayın"
-
-#: src/ui/lyrics/mod.rs:1458
+#: src/ui/lyrics/mod.rs:1514
 msgid "Hide Now Playing view"
 msgstr "Şu an çalıyor görünümünü gizle"
 
-#: src/ui/lyrics/mod.rs:1472
+#: src/ui/lyrics/mod.rs:1541
 msgid "Expand Now Playing view"
 msgstr "Şu an çalıyor görünümünü genişlet"
 
-#: src/ui/lyrics/mod.rs:1478 src/ui/artist.rs:894 src/ui/collection.rs:564
+#: src/ui/lyrics/mod.rs:1547 src/ui/artist.rs:894 src/ui/collection.rs:564
 #: src/ui/show.rs:261 src/ui/show.rs:474
 msgid "More"
 msgstr "Daha fazla"
 
-#: src/ui/lyrics/mod.rs:1495
+#: src/ui/lyrics/mod.rs:1564
 msgid "Reload lyrics"
 msgstr "Şarkı sözlerini yeniden yükle"
 
-#: src/ui/lyrics/mod.rs:1528 src/ui/lyrics/mod.rs:2910
+#: src/ui/lyrics/mod.rs:1597 src/ui/lyrics/mod.rs:3023
 msgid "Show the original words only"
 msgstr "Yalnızca özgün sözleri göster"
 
-#: src/ui/lyrics/mod.rs:1530 src/ui/lyrics/mod.rs:2912
+#: src/ui/lyrics/mod.rs:1599 src/ui/lyrics/mod.rs:3025
 #: src/ui/lyrics/settings_window.rs:717 src/ui/dialogs.rs:407
 msgid "Translate lyrics"
 msgstr "Şarkı sözlerini çevir"
 
-#: src/ui/lyrics/mod.rs:1535 src/ui/share.rs:329
+#: src/ui/lyrics/mod.rs:1604 src/ui/share.rs:329
 msgid "Share lyrics"
 msgstr "Şarkı sözlerini paylaş"
 
-#: src/ui/lyrics/mod.rs:1725 src/ui/lyrics/mod.rs:3101
-#: src/ui/lyrics/mod.rs:3213
+#: src/ui/lyrics/mod.rs:1794 src/ui/lyrics/mod.rs:3214
+#: src/ui/lyrics/mod.rs:3326
 msgid "Up next"
 msgstr "Sıradaki"
 
-#: src/ui/lyrics/mod.rs:1817
+#: src/ui/lyrics/mod.rs:1886
 msgid "Open queue"
 msgstr "Sırayı aç"
 
-#: src/ui/lyrics/mod.rs:1827 src/ui/lyrics/mod.rs:3224
+#: src/ui/lyrics/mod.rs:1896 src/ui/lyrics/mod.rs:3337
 #, rust-format
 msgid "{time} left in the queue"
 msgstr "Sırada {time} kaldı"
 
-#: src/ui/lyrics/mod.rs:2023
+#: src/ui/lyrics/mod.rs:2092
 msgid "About the artist"
 msgstr "Sanatçı hakkında"
 
 #. Translators: {count} is the number of people who listened
 #. to an artist in the last 28 days, as Spotify counts them.
-#: src/ui/lyrics/mod.rs:2053 src/ui/artist.rs:807
+#: src/ui/lyrics/mod.rs:2122 src/ui/artist.rs:807
 #, rust-format
 msgid "{count} monthly listener"
 msgid_plural "{count} monthly listeners"
 msgstr[0] "{count} aylık dinleyici"
 msgstr[1] "{count} aylık dinleyici"
 
-#: src/ui/lyrics/mod.rs:2068 src/ui/widgets.rs:2108 src/ui/widgets.rs:2115
+#: src/ui/lyrics/mod.rs:2137 src/ui/widgets.rs:2108 src/ui/widgets.rs:2115
 msgid "Go to artist"
 msgstr "Sanatçıya git"
 
-#: src/ui/lyrics/mod.rs:2866
+#: src/ui/lyrics/mod.rs:2979
 msgid "Disable compact mode"
 msgstr "Kompakt modu kapat"
 
-#: src/ui/lyrics/mod.rs:2868
+#: src/ui/lyrics/mod.rs:2981
 msgid "Compact mode"
 msgstr "Kompakt mod"
 
-#: src/ui/lyrics/mod.rs:2876
+#: src/ui/lyrics/mod.rs:2989
 msgid "NowBar"
 msgstr "NowBar"
 
-#: src/ui/lyrics/mod.rs:2884
+#: src/ui/lyrics/mod.rs:2997
 msgid "Swap NowBar side"
 msgstr "NowBar tarafını değiştir"
 
-#: src/ui/lyrics/mod.rs:2893
+#: src/ui/lyrics/mod.rs:3006
 msgid "Leave system full screen"
 msgstr "Sistem tam ekranından çık"
 
-#: src/ui/lyrics/mod.rs:2895
+#: src/ui/lyrics/mod.rs:3008
 msgid "System full screen"
 msgstr "Sistem tam ekranı"
 
-#: src/ui/lyrics/mod.rs:3892 src/ui/lyrics/mod.rs:4140 src/ui/widgets.rs:1380
+#: src/ui/lyrics/mod.rs:4005 src/ui/lyrics/mod.rs:4253 src/ui/widgets.rs:1380
 #: src/ui/widgets.rs:1987 src/ui/search_dropdown.rs:663
 msgid "Remove from Liked Songs"
 msgstr "Beğenilenler'den kaldır"
 
-#: src/ui/lyrics/mod.rs:4464
+#: src/ui/lyrics/mod.rs:4577
 msgid "Album cover: drag sideways to skip, double-click to play or pause"
 msgstr ""
 "Albüm kapağı: atlamak için yanlara sürükleyin, oynatmak veya duraklatmak "
 "için çift tıklayın"
 
-#: src/ui/lyrics/mod.rs:4467
+#: src/ui/lyrics/mod.rs:4580
 msgid "Album cover: double-click to play or pause"
 msgstr "Albüm kapağı: oynatmak veya duraklatmak için çift tıklayın"
 
-#: src/ui/lyrics/mod.rs:4558
+#: src/ui/lyrics/mod.rs:4671
 msgid "Drag sideways to skip, double-click to play or pause"
 msgstr ""
 "Atlamak için yanlara sürükleyin, oynatmak veya duraklatmak için çift tıklayın"
 
+#: src/ui/lyrics/mod.rs:4674 src/ui/lyrics/mod.rs:5824
+msgid "Double-click to play or pause"
+msgstr "Oynatmak veya duraklatmak için çift tıklayın"
+
 #. Translators: {ms} is a number of milliseconds, or "<1" under one.
-#: src/ui/lyrics/mod.rs:5188
+#: src/ui/lyrics/mod.rs:5301
 #, rust-format
 msgid "Loaded in {ms}ms · from cache"
 msgstr "{ms} ms'de yüklendi · önbellekten"
 
 #. Translators: {ms} is a number of milliseconds, or "<1" under one.
-#: src/ui/lyrics/mod.rs:5191
+#: src/ui/lyrics/mod.rs:5304
 #, rust-format
 msgid "Loaded in {ms}ms"
 msgstr "{ms} ms'de yüklendi"
 
-#: src/ui/lyrics/mod.rs:5242 src/ui/lyrics/mod.rs:5426 src/lyrics/spicy.rs:44
+#: src/ui/lyrics/mod.rs:5355 src/ui/lyrics/mod.rs:5539 src/lyrics/spicy.rs:44
 msgid "Source unknown"
 msgstr "Kaynak bilinmiyor"
 
-#: src/ui/lyrics/mod.rs:5279
+#: src/ui/lyrics/mod.rs:5392
 msgid "From this device's cache, while the source could not be reached"
 msgstr "Kaynağa ulaşılamadığı için bu cihazın önbelleğinden"
 
-#: src/ui/lyrics/mod.rs:5282
+#: src/ui/lyrics/mod.rs:5395
 msgid "From this device's cache, no request needed"
 msgstr "Bu cihazın önbelleğinden, istek gerekmedi"
 
-#: src/ui/lyrics/mod.rs:5284
+#: src/ui/lyrics/mod.rs:5397
 msgid "For the lyrics request"
 msgstr "Şarkı sözü isteği için"
 
-#: src/ui/lyrics/mod.rs:5304 src/ui/lyrics/settings_window.rs:977
+#: src/ui/lyrics/mod.rs:5417 src/ui/lyrics/settings_window.rs:977
 msgid "Timing"
 msgstr "Zamanlama"
 
-#: src/ui/lyrics/mod.rs:5309
+#: src/ui/lyrics/mod.rs:5422
 msgid "This read"
 msgstr "Bu okuma"
 
-#: src/ui/lyrics/mod.rs:5311
+#: src/ui/lyrics/mod.rs:5424
 msgid "Request"
 msgstr "İstek"
 
-#: src/ui/lyrics/mod.rs:5318
+#: src/ui/lyrics/mod.rs:5431
 msgid "Details"
 msgstr "Ayrıntılar"
 
-#: src/ui/lyrics/mod.rs:5322
+#: src/ui/lyrics/mod.rs:5435
 msgid "Source"
 msgstr "Kaynak"
 
 #. Translators: shown on the Copy button for a moment after it copied.
-#: src/ui/lyrics/mod.rs:5332 src/ui/widgets.rs:5322 src/app.rs:18480
+#: src/ui/lyrics/mod.rs:5445 src/ui/widgets.rs:5322 src/app.rs:18485
 msgid "Copied"
 msgstr "Kopyalandı"
 
-#: src/ui/lyrics/mod.rs:5334
+#: src/ui/lyrics/mod.rs:5447
 msgid "Copy stats"
 msgstr "İstatistikleri kopyala"
 
-#: src/ui/lyrics/mod.rs:5366
+#: src/ui/lyrics/mod.rs:5479
 #, rust-format
 msgid "RustiSpot loaded these lyrics in {ms}ms from the cache."
 msgstr "RustiSpot bu şarkı sözlerini önbellekten {ms} ms'de yükledi."
 
 #. Translators: {ms} is a number of milliseconds; {source} is where
 #. the lyrics came from, such as "Provided by LRCLIB".
-#: src/ui/lyrics/mod.rs:5371
+#: src/ui/lyrics/mod.rs:5484
 #, rust-format
 msgid "RustiSpot loaded these lyrics in {ms}ms. {source}."
 msgstr "RustiSpot bu şarkı sözlerini {ms} ms'de yükledi. {source}."
 
-#: src/ui/lyrics/mod.rs:5415
+#: src/ui/lyrics/mod.rs:5528
 #, rust-format
 msgid "Written by {names}"
 msgstr "Yazan: {names}"
 
-#: src/ui/lyrics/mod.rs:5438
+#: src/ui/lyrics/mod.rs:5551
 msgid "Made by"
 msgstr "Hazırlayan"
 
-#: src/ui/lyrics/mod.rs:5439
+#: src/ui/lyrics/mod.rs:5552
 msgid "Uploaded by"
 msgstr "Yükleyen"
+
+#: src/ui/lyrics/mod.rs:5815
+msgid "Collapse Canvas"
+msgstr "Canvas'ı daralt"
+
+#: src/ui/lyrics/mod.rs:5817
+msgid "Expand Canvas"
+msgstr "Canvas'ı genişlet"
 
 #: src/ui/lyrics/settings_window.rs:44 src/ui/lyrics/settings_window.rs:865
 msgid "Background"
@@ -1808,7 +1816,7 @@ msgstr "Sola kaydır"
 msgid "Scroll right"
 msgstr "Sağa kaydır"
 
-#: src/ui/widgets.rs:4408 src/app.rs:21371 src/app.rs:21388
+#: src/ui/widgets.rs:4408 src/app.rs:21376 src/app.rs:21393
 msgid "Network connection error. Check your connection."
 msgstr "Ağ bağlantısı hatası. Bağlantınızı kontrol edin."
 
@@ -1851,7 +1859,7 @@ msgstr "Yapıştır"
 msgid "Select all"
 msgstr "Tümünü seç"
 
-#: src/ui/widgets.rs:4935 src/app.rs:12972 src/app.rs:13029 src/ui/keys.rs:386
+#: src/ui/widgets.rs:4935 src/app.rs:12967 src/app.rs:13024 src/ui/keys.rs:386
 #: src/ui/palette.rs:199
 msgid "Search"
 msgstr "Ara"
@@ -2180,210 +2188,210 @@ msgstr ""
 "Proxy uygulanamadı: {error}. Önceki bağlantı ayarları kullanılmaya devam "
 "ediyor."
 
-#: src/app.rs:9860
+#: src/app.rs:9855
 msgid ""
 "Spotify hasn't confirmed your playlist changes yet. Try refreshing again."
 msgstr ""
 "Spotify çalma listesi değişikliklerinizi henüz onaylamadı. Tekrar yenilemeyi "
 "deneyin."
 
-#: src/app.rs:10484
+#: src/app.rs:10479
 msgid "Queue cleared"
 msgstr "Sıra temizlendi"
 
 #. Translators: The name of a playlist saved from Spotify's DJ.
 #. Keep {date} unchanged. It is a date in YYYY-MM-DD form.
-#: src/app.rs:10517
+#: src/app.rs:10512
 #, rust-format
 msgid "DJ {date}"
 msgstr "DJ {date}"
 
 #. Translators: Keep {date} unchanged. It is a date in YYYY-MM-DD form.
-#: src/app.rs:10520 src/app.rs:38248
+#: src/app.rs:10515 src/app.rs:38279
 #, rust-format
 msgid "Queue {date}"
 msgstr "Sıra {date}"
 
-#: src/app.rs:11362 src/ui/login.rs:185
+#: src/app.rs:11357 src/ui/login.rs:185
 msgid "Your Spotify sign-in expired. Please sign in again."
 msgstr "Spotify oturumunuzun süresi doldu. Lütfen yeniden giriş yapın."
 
 #. Translators: {error} is an error message.
-#: src/app.rs:11369
+#: src/app.rs:11364
 #, rust-format
 msgid "Couldn't load your profile: {error}"
 msgstr "Profiliniz yüklenemedi: {error}"
 
 #. Translators: {error} is an error message.
-#: src/app.rs:11440
+#: src/app.rs:11435
 #, rust-format
 msgid "Couldn't list devices: {error}"
 msgstr "Cihazlar listelenemedi: {error}"
 
 #. Translators: {error} is an error message.
-#: src/app.rs:11957
+#: src/app.rs:11952
 #, rust-format
 msgid "Couldn't load more playlists: {error}"
 msgstr "Daha fazla çalma listesi yüklenemedi: {error}"
 
 #. Translators: {name} is a playlist name.
-#: src/app.rs:12250
+#: src/app.rs:12245
 #, rust-format
 msgid "Created {name}"
 msgstr "{name} oluşturuldu"
 
 #. Translators: {error} is an error message.
-#: src/app.rs:12285
+#: src/app.rs:12280
 #, rust-format
 msgid "Couldn't create the playlist: {error}"
 msgstr "Çalma listesi oluşturulamadı: {error}"
 
-#: src/app.rs:12340
+#: src/app.rs:12335
 msgid "Playlist cover updated"
 msgstr "Çalma listesi kapağı güncellendi"
 
-#: src/app.rs:12349
+#: src/app.rs:12344
 msgid "Playlist updated"
 msgstr "Çalma listesi güncellendi"
 
 #. Translators: {error} is an error message.
-#: src/app.rs:12359 src/app.rs:12583
+#: src/app.rs:12354 src/app.rs:12578
 #, rust-format
 msgid "Couldn't update the playlist: {error}"
 msgstr "Çalma listesi güncellenemedi: {error}"
 
 #. Translators: {error} is an error message.
-#: src/app.rs:12520
+#: src/app.rs:12515
 #, rust-format
 msgid "Playlist change failed: {error}"
 msgstr "Çalma listesi değişikliği başarısız oldu: {error}"
 
-#: src/app.rs:12565
+#: src/app.rs:12560
 msgid "Added to Your Library"
 msgstr "Kitaplığına eklendi"
 
-#: src/app.rs:12567 src/app.rs:12845
+#: src/app.rs:12562 src/app.rs:12840
 msgid "Removed from Your Library"
 msgstr "Kitaplığından kaldırıldı"
 
-#: src/app.rs:12838
+#: src/app.rs:12833
 msgid "Added to Liked Songs"
 msgstr "Beğenilenler'e eklendi"
 
-#: src/app.rs:12840
+#: src/app.rs:12835
 msgid "Removed from Liked Songs"
 msgstr "Beğenilenler'den kaldırıldı"
 
-#: src/app.rs:12842
+#: src/app.rs:12837
 msgid "Following artist"
 msgstr "Sanatçı takip ediliyor"
 
-#: src/app.rs:12843
+#: src/app.rs:12838
 msgid "Unfollowed artist"
 msgstr "Sanatçı takipten çıkarıldı"
 
-#: src/app.rs:12844
+#: src/app.rs:12839
 msgid "Saved to Your Library"
 msgstr "Kitaplığına kaydedildi"
 
 #. Translators: {error} is an error message.
-#: src/app.rs:12855
+#: src/app.rs:12850
 #, rust-format
 msgid "Couldn't update your library: {error}"
 msgstr "Kitaplığınız güncellenemedi: {error}"
 
 #. Translators: {query} is the words someone searched for.
-#: src/app.rs:12907
+#: src/app.rs:12902
 #, rust-format
 msgid "Nothing on Spotify matches “{query}”"
 msgstr "Spotify'da “{query}” ile eşleşen bir şey yok"
 
 #. Translators: {query} is the words someone searched for; {error} is an error message.
-#: src/app.rs:12915
+#: src/app.rs:12910
 #, rust-format
 msgid "Couldn't search for “{query}”: {error}"
 msgstr "“{query}” aranamadı: {error}"
 
 #. Translators: {error} is an error message.
-#: src/app.rs:13302
+#: src/app.rs:13297
 #, rust-format
 msgid "Cannot open this song: {error}"
 msgstr "Bu şarkı açılamıyor: {error}"
 
-#: src/app.rs:13316
+#: src/app.rs:13311
 msgid "This episode's podcast is not on Spotify"
 msgstr "Bu bölümün podcast'i Spotify'da bulunmuyor"
 
 #. Translators: {error} is an error message.
-#: src/app.rs:13321
+#: src/app.rs:13316
 #, rust-format
 msgid "Cannot open this episode: {error}"
 msgstr "Bu bölüm açılamıyor: {error}"
 
 #. Translators: {error} is an error message.
-#: src/app.rs:13456 src/app.rs:13480
+#: src/app.rs:13451 src/app.rs:13475
 #, rust-format
 msgid "Couldn't add to queue: {error}"
 msgstr "Sıraya eklenemedi: {error}"
 
-#: src/app.rs:13665
+#: src/app.rs:13660
 msgid "This song's album is not on Spotify"
 msgstr "Bu şarkının albümü Spotify'da bulunmuyor"
 
-#: src/app.rs:13682
+#: src/app.rs:13677
 msgid "RustiSpot cannot open this kind of Spotify link"
 msgstr "RustiSpot bu tür bir Spotify bağlantısını açamaz"
 
-#: src/app.rs:13708 src/app.rs:16085 src/app.rs:16103 src/app.rs:16112
-#: src/app.rs:16168 src/app.rs:16228 src/app.rs:16241 src/app.rs:16250
-#: src/app.rs:16271
+#: src/app.rs:13703 src/app.rs:16080 src/app.rs:16098 src/app.rs:16107
+#: src/app.rs:16163 src/app.rs:16223 src/app.rs:16236 src/app.rs:16245
+#: src/app.rs:16266
 msgid "Couldn't load the album's songs in order. Try again"
 msgstr "Albümün şarkıları sırayla yüklenemedi. Yeniden deneyin"
 
-#: src/app.rs:14083
+#: src/app.rs:14078
 msgid "Nothing is playing. Pick something first"
 msgstr "Hiçbir şey çalmıyor. Önce bir şey seçin"
 
-#: src/app.rs:14448 src/ui/collection.rs:1435
+#: src/app.rs:14443 src/ui/collection.rs:1435
 msgid "You're offline. Reconnect to load more songs."
 msgstr "Çevrimdışısınız. Daha fazla şarkı yüklemek için yeniden bağlanın."
 
-#: src/app.rs:14686
+#: src/app.rs:14681
 msgid "Choose a device, or enable playback on this computer"
 msgstr "Bir cihaz seçin veya bu bilgisayarda çalmayı etkinleştirin"
 
-#: src/app.rs:15186
+#: src/app.rs:15181
 msgid "Pick something to play"
 msgstr "Çalmak için bir şey seçin"
 
 #. Translators: {error} is an error message.
-#: src/app.rs:15938
+#: src/app.rs:15933
 #, rust-format
 msgid "Couldn't switch device: {error}"
 msgstr "Cihaz değiştirilemedi: {error}"
 
 #. Translators: {name} is an album name.
-#: src/app.rs:16057
+#: src/app.rs:16052
 #, rust-format
 msgid "Loading {name} to queue…"
 msgstr "{name} sıraya ekleniyor…"
 
-#: src/app.rs:16076
+#: src/app.rs:16071
 msgid "Playback device changed. Add the album to queue again"
 msgstr "Çalma cihazı değişti. Albümü sıraya tekrar ekleyin"
 
 #. Translators: {name} is an album name and {error} is an error message.
-#: src/app.rs:16092
+#: src/app.rs:16087
 #, rust-format
 msgid "Couldn't add {name} to queue: {error}"
 msgstr "{name} sıraya eklenemedi: {error}"
 
-#: src/app.rs:16322
+#: src/app.rs:16317
 msgid "This album has no playable songs to queue"
 msgstr "Bu albümde sıraya eklenebilecek çalınabilir şarkı yok"
 
 #. Translators: {count} is a number of songs and {name} is an album name.
-#: src/app.rs:16331
+#: src/app.rs:16326
 #, rust-format
 msgid "{count} song from {name} added to queue"
 msgid_plural "{count} songs from {name} added to queue"
@@ -2391,7 +2399,7 @@ msgstr[0] "{count} şarkı ({name}) sıraya eklendi"
 msgstr[1] "{count} şarkı ({name}) sıraya eklendi"
 
 #. Translators: {count} is a number of songs.
-#: src/app.rs:16379
+#: src/app.rs:16374
 #, rust-format
 msgid "{count} song added to queue"
 msgid_plural "{count} songs added to queue"
@@ -2399,46 +2407,46 @@ msgstr[0] "{count} şarkı sıraya eklendi"
 msgstr[1] "{count} şarkı sıraya eklendi"
 
 #. Translators: {name} is a song, episode, album, or playlist name.
-#: src/app.rs:16419
+#: src/app.rs:16414
 #, rust-format
 msgid "{name} added to queue"
 msgstr "{name} sıraya eklendi"
 
-#: src/app.rs:16925
+#: src/app.rs:16920
 msgid "This episode is only for the podcast's subscribers."
 msgstr "Bu bölüm yalnızca podcast abonelerine özeldir."
 
-#: src/app.rs:17288
+#: src/app.rs:17283
 msgid "The clipboard has no Spotify song links"
 msgstr "Panoda Spotify şarkı bağlantısı yok"
 
 #. Translators: {count} is the number of pasted links that failed.
-#: src/app.rs:17369
+#: src/app.rs:17364
 #, rust-format
 msgid "{count} pasted link could not be added"
 msgid_plural "{count} pasted links could not be added"
 msgstr[0] "Yapıştırılan {count} bağlantı eklenemedi"
 msgstr[1] "Yapıştırılan {count} bağlantı eklenemedi"
 
-#: src/app.rs:18406
+#: src/app.rs:18411
 msgid "Spotify doesn't let apps remove a playlist description, so it was kept"
 msgstr ""
 "Spotify uygulamaların çalma listesi açıklamasını silmesine izin vermiyor, bu "
 "nedenle korundu"
 
-#: src/app.rs:18474 src/app.rs:18493
+#: src/app.rs:18479 src/app.rs:18498
 msgid "Link copied"
 msgstr "Bağlantı kopyalandı"
 
 #. Translators: {count} is a number of song links, always more than one.
-#: src/app.rs:18497
+#: src/app.rs:18502
 #, rust-format
 msgid "{count} link copied"
 msgid_plural "{count} links copied"
 msgstr[0] "{count} bağlantı kopyalandı"
 msgstr[1] "{count} bağlantı kopyalandı"
 
-#: src/app.rs:18892
+#: src/app.rs:18897
 msgid ""
 "Spotify doesn't let apps reorder your playlists, so this order is saved on "
 "this computer"
@@ -2446,92 +2454,92 @@ msgstr ""
 "Spotify uygulamaların çalma listelerinizi yeniden sıralamasına izin "
 "vermiyor, bu nedenle bu sıra bu bilgisayara kaydedildi"
 
-#: src/app.rs:19095
+#: src/app.rs:19100
 msgid "Image copied."
 msgstr "Görsel kopyalandı."
 
-#: src/app.rs:19128
+#: src/app.rs:19133
 msgid "Restarting local playback"
 msgstr "Yerel çalma yeniden başlatılıyor"
 
-#: src/app.rs:19160
+#: src/app.rs:19165
 msgid "Local playback needs Spotify Premium"
 msgstr "Yerel çalma için Spotify Premium gerekir"
 
-#: src/app.rs:19219
+#: src/app.rs:19224
 msgid "Play history cleared"
 msgstr "Çalma geçmişi temizlendi"
 
 #. Translators: {size} is a size in megabytes, such as 12.5.
-#: src/app.rs:19238
+#: src/app.rs:19243
 #, rust-format
 msgid "Cleared {size} MB of artwork"
 msgstr "{size} MB albüm kapağı temizlendi"
 
 #. Translators: {error} is an error message.
-#: src/app.rs:19244
+#: src/app.rs:19249
 #, rust-format
 msgid "Couldn't clear artwork: {error}"
 msgstr "Albüm kapakları temizlenemedi: {error}"
 
 #. Translators: {name} is the name of a visualizer preset pack.
-#: src/app.rs:19546
+#: src/app.rs:19551
 #, rust-format
 msgid "Downloading {name} presets"
 msgstr "{name} hazır ayarları indiriliyor"
 
-#: src/app.rs:19645
+#: src/app.rs:19650
 msgid "The update is installed. Restart your computer to finish it."
 msgstr "Güncelleme yüklendi. Tamamlamak için bilgisayarınızı yeniden başlatın."
 
-#: src/app.rs:21243
+#: src/app.rs:21248
 msgid "Couldn't start playback"
 msgstr "Çalma başlatılamadı"
 
-#: src/app.rs:21244
+#: src/app.rs:21249
 msgid "Couldn't pause"
 msgstr "Duraklatılamadı"
 
-#: src/app.rs:21245
+#: src/app.rs:21250
 msgid "Couldn't skip"
 msgstr "Atlanamadı"
 
-#: src/app.rs:21246
+#: src/app.rs:21251
 msgid "Couldn't go back"
 msgstr "Geri gidilemedi"
 
-#: src/app.rs:21247
+#: src/app.rs:21252
 msgid "Couldn't seek"
 msgstr "Konum değiştirilemedi"
 
-#: src/app.rs:21248
+#: src/app.rs:21253
 msgid "Couldn't change the volume"
 msgstr "Ses düzeyi değiştirilemedi"
 
-#: src/app.rs:21249
+#: src/app.rs:21254
 msgid "Couldn't change shuffle"
 msgstr "Karışık çalma modu değiştirilemedi"
 
-#: src/app.rs:21250
+#: src/app.rs:21255
 msgid "Couldn't change repeat"
 msgstr "Tekrarlama modu değiştirilemedi"
 
-#: src/app.rs:21307
+#: src/app.rs:21312
 msgid ""
 "Spotify is rate limiting requests or having an outage; try again in a moment."
 msgstr ""
 "Spotify istekleri sınırlıyor veya bir kesinti yaşıyor. Biraz sonra yeniden "
 "deneyin."
 
-#: src/app.rs:21311
+#: src/app.rs:21316
 msgid "Choose a device from the devices menu first."
 msgstr "Önce cihazlar menüsünden bir cihaz seçin."
 
-#: src/app.rs:21355 src/ui/mod.rs:720
+#: src/app.rs:21360 src/ui/mod.rs:720
 msgid "Spotify won't let this computer play this song right now."
 msgstr "Spotify şu anda bu bilgisayarın bu şarkıyı çalmasına izin vermiyor."
 
-#: src/app.rs:21362
+#: src/app.rs:21367
 msgid ""
 "No audio output device was found. Connect or enable one, then press play "
 "again."
@@ -2539,20 +2547,20 @@ msgstr ""
 "Hiçbir ses çıkış cihazı bulunamadı. Bir cihaz bağlayın veya etkinleştirin, "
 "ardından tekrar çala basın."
 
-#: src/app.rs:21379
+#: src/app.rs:21384
 msgid ""
 "Spotify doesn't make this playlist's songs available to third-party apps."
 msgstr ""
 "Spotify bu çalma listesindeki şarkıları üçüncü taraf uygulamaların erişimine "
 "açmıyor."
 
-#: src/app.rs:21627
+#: src/app.rs:21632
 msgid "Spotify sign-in expired. Sign in again, then retry the cover upload."
 msgstr ""
 "Spotify oturumunuzun süresi doldu. Tekrar giriş yapın ve kapak yüklemeyi "
 "yeniden deneyin."
 
-#: src/app.rs:21632
+#: src/app.rs:21637
 msgid ""
 "Spotify refused this cover. Check that you own the playlist, then sign in "
 "again to grant image upload permission. If you use your own Client ID, "
@@ -2562,19 +2570,19 @@ msgstr ""
 "ve görsel yükleme izni vermek için yeniden giriş yapın. Kendi Client ID'nizi "
 "kullanıyorsanız Ayarlar'dan da yeniden yetkilendirin."
 
-#: src/app.rs:21636
+#: src/app.rs:21641
 msgid "Spotify rejected the image size. Choose a smaller image."
 msgstr "Spotify görsel boyutunu reddetti. Daha küçük bir görsel seçin."
 
 #. Translators: {error} is an error message.
-#: src/app.rs:21639
+#: src/app.rs:21644
 #, rust-format
 msgid "Couldn't upload the cover: {error}. Try again."
 msgstr "Kapak yüklenemedi: {error}. Yeniden deneyin."
 
 #. Translators: Keep {track} unchanged. It is the name of the song,
 #. playlist, album, or artist the radio is based on, not translated.
-#: src/app.rs:38268 src/app/radio.rs:38
+#: src/app.rs:38299 src/app/radio.rs:38
 #, rust-format
 msgid "{track} Radio"
 msgstr "{track} Radyosu"

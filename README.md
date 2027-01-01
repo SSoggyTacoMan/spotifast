@@ -156,7 +156,10 @@ the cover and player dock on one side, the words or Up next on the other, with
 compact mode, the NowBar, swapped sides and the system's own full screen in the
 pill above them. Queued copies of the playing song stay in Next up and count
 toward the time left. Repeat One hides the timed Up next card over the lyrics;
-the queue remains available.
+the queue remains available. Click a Canvas to fill the panel or fullscreen view,
+and click again to restore the lyrics. Next up and About the artist fade away
+while the Canvas fills the panel. Double-click still plays or pauses; focus the
+Canvas and press **Enter** or **Space** to expand or collapse it with the keyboard.
 
 <p align="center">
   <img src="docs/assets/images/lyrics-view.png" alt="The Lyrics view with the Now playing panel, Spotify Canvas and Up next beside it" width="720">

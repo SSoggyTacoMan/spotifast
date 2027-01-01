@@ -995,9 +995,12 @@ the buttons themselves or while one has keyboard focus or its menu is open. With
 **Spotify Canvas** on (the default), a track that has one plays its loop across
 the panel's top instead, fading into the backdrop under the song. Click the
 loop to let it fill the panel while the card fades away, and click again to
-bring the card back; a double-click still plays or pauses. **Next up**
-follows the card with the time left in the queue, then **About the artist**;
-the panel scrolls. The collapse button folds it to a strip at the window's
+bring the card back; a double-click still plays or pauses. With keyboard focus
+on **Expand Canvas** or **Collapse Canvas**, **Enter** or **Space** does the same
+expansion or collapse, including in full screen. **Next up**
+follows the card with the time left in the queue, then **About the artist**.
+These cards fade away while the Canvas fills the panel and return when it collapses.
+The panel scrolls. The collapse button folds it to a strip at the window's
 edge with an arrow, and **More** (the three dots) holds the song's menu and the
 sleep timer. Next up includes each queued occurrence, even another copy of the
 playing song, and the queue time includes its full duration. The small **Up next**
