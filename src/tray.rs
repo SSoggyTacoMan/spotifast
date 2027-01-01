@@ -29,6 +29,16 @@ pub(crate) fn mini_label<'a>(id: &str, label: &'a str) -> &'a str {
     }
 }
 
+/// What VoiceOver and Voice Control call the control: its visible words where
+/// those differ from the menu's.
+#[cfg(any(target_os = "macos", test))]
+pub(crate) fn spoken_label<'a>(id: &str, label: &'a str) -> &'a str {
+    match id {
+        "view-queue" => "Up Next",
+        _ => label,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -68,6 +78,8 @@ mod tests {
     fn mini_player_names_empty_playback() {
         assert_eq!(mini_label("now-title", ""), "Nothing playing");
         assert_eq!(mini_label("now-title", "Rosewood"), "Rosewood");
+        assert_eq!(spoken_label("view-queue", "Queue"), "Up Next");
+        assert_eq!(spoken_label("shuffle", "Shuffle: On"), "Shuffle: On");
         assert!(mini_frame("more").is_none());
         let [x, _, w, _] = mini_frame("play-pause").unwrap();
         assert_eq!(x + w / 2., 166.);

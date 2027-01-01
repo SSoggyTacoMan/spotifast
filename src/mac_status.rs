@@ -172,6 +172,14 @@ fn player_button(
     let background = bar(view, rect, &NSColor::tertiaryLabelColor(), mtm);
     rounded(&background, rect.size.height / 2.);
     background.setAlphaValue(0.);
+    // Decoration only: an empty label would be a silent VoiceOver stop.
+    unsafe {
+        let cell: Option<Retained<NSObject>> = msg_send![&*background, cell];
+        if let Some(cell) = cell {
+            let _: () = msg_send![&*cell,setAccessibilityElement:false];
+        }
+        let _: () = msg_send![&*background,setAccessibilityElement:false];
+    }
     let button: Retained<TransportButton> = unsafe {
         let this = mtm.alloc::<TransportButton>().set_ivars(background);
         msg_send![super(this),initWithFrame:rect]
@@ -266,8 +274,10 @@ fn style_button(button: &NSButton, id: &str, text: &str) {
     };
     button.setContentTintColor(Some(&tint));
     button.setToolTip(Some(&label));
+    // Voice Control asks for a button by the words on it.
+    let spoken = NSString::from_str(crate::tray::spoken_label(id, text));
     unsafe {
-        let _: () = msg_send![button,setAccessibilityLabel:&*label];
+        let _: () = msg_send![button,setAccessibilityLabel:&*spoken];
     }
 }
 
@@ -358,14 +368,19 @@ impl Player {
             let (sec, duration) = clock.unwrap_or_default();
             self.slider.setMaxValue(f64::from(duration.max(1)));
             self.slider.setDoubleValue(f64::from(sec * 1000));
-            self.elapsed
-                .setStringValue(&NSString::from_str(&crate::util::format_duration_ms(
-                    sec * 1000,
-                )));
-            self.total
-                .setStringValue(&NSString::from_str(&crate::util::format_duration_ms(
-                    duration,
-                )));
+            let elapsed = crate::util::format_duration_ms(sec * 1000);
+            let total = crate::util::format_duration_ms(duration);
+            self.elapsed.setStringValue(&NSString::from_str(&elapsed));
+            self.total.setStringValue(&NSString::from_str(&total));
+            // VoiceOver would read the slider's own value, in milliseconds.
+            let spoken = NSString::from_str(&format!("{elapsed} of {total}"));
+            unsafe {
+                let cell: Option<Retained<NSObject>> = msg_send![&*self.slider, cell];
+                if let Some(cell) = cell {
+                    let _: () = msg_send![&*cell,setAccessibilityValueDescription:&*spoken];
+                }
+                let _: () = msg_send![&*self.slider,setAccessibilityValueDescription:&*spoken];
+            }
         }
     }
 }
