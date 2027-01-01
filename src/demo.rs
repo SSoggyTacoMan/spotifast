@@ -6225,6 +6225,53 @@ mod tests {
     }
 
     #[test]
+    fn main_settings_keep_bloom_syllable_pace_available_without_merging() {
+        use crate::settings::{LyricsStyle, SyllableMerge};
+        use egui::accesskit::{Action as AccessibleAction, Role};
+        let (ctx, mut app) = accessible_app("settings-syllable-pace");
+        app.open(Page::Settings);
+        app.settings.lyrics_style = LyricsStyle::Bloom;
+        app.settings.lyrics_syllable_pace = true;
+        ctx.data_mut(|data| {
+            data.insert_temp(
+                egui::Id::unique("settings-filter"),
+                "syllable pace".to_owned(),
+            );
+        });
+        for mode in [
+            SyllableMerge::Off,
+            SyllableMerge::Full,
+            SyllableMerge::Steady,
+            SyllableMerge::Held,
+            SyllableMerge::Off,
+            SyllableMerge::Full,
+        ] {
+            app.settings.lyrics_syllable_merge = mode;
+            accessible_frame(&ctx, &mut app, vec![]);
+            let tree = accessible_frame(&ctx, &mut app, vec![]);
+            let pace = accessible_node(&tree, "Syllable pace", Role::CheckBox);
+            let node = &tree.nodes.iter().find(|(id, _)| *id == pace).unwrap().1;
+            assert!(!node.is_disabled());
+            if mode == SyllableMerge::Off {
+                accessible_frame(
+                    &ctx,
+                    &mut app,
+                    vec![accessible_action(pace, AccessibleAction::Click, None)],
+                );
+                assert!(!app.settings.lyrics_syllable_pace);
+                accessible_frame(
+                    &ctx,
+                    &mut app,
+                    vec![accessible_action(pace, AccessibleAction::Click, None)],
+                );
+            }
+            assert!(app.settings.lyrics_syllable_pace);
+            assert_eq!(settings_filter(&ctx), "syllable pace");
+        }
+        app.backend.shutdown();
+    }
+
+    #[test]
     fn settings_search_filters_rows_clearing_and_empty_state() {
         use egui::accesskit::{Action as AccessibleAction, Role};
         let (ctx, mut app) = accessible_app("settings-search");
