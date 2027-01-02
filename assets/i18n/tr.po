@@ -6,7 +6,7 @@ msgstr ""
 "Project-Id-Version: RustiSpot\n"
 "Report-Msgid-Bugs-To: https://github.com/SSoggyTacoMan/rustispot/issues/new?"
 "template=translation.yml\n"
-"POT-Creation-Date: 2027-01-02 02:14+0100\n"
+"POT-Creation-Date: 2027-01-02 05:09+0100\n"
 "PO-Revision-Date: 2026-10-02 20:30+0300\n"
 "Last-Translator: Barış Berke Çetin <brsberkectn@gmail.com>\n"
 "Language-Team: Turkish\n"
@@ -113,56 +113,56 @@ msgstr "Kitaplık genişliğini geri yükle"
 msgid "Expand library"
 msgstr "Kitaplığı genişlet"
 
-#: src/ui/sidebar.rs:2246 src/app.rs:12951 src/model.rs:922
+#: src/ui/sidebar.rs:2254 src/app.rs:12951 src/model.rs:922
 #: src/ui/search.rs:712
 msgid "Playlists"
 msgstr "Çalma listeleri"
 
-#: src/ui/sidebar.rs:2247 src/model.rs:923 src/ui/library.rs:27
+#: src/ui/sidebar.rs:2255 src/model.rs:923 src/ui/library.rs:27
 #: src/ui/palette.rs:209 src/ui/search.rs:763
 msgid "Podcasts"
 msgstr "Podcast'ler"
 
-#: src/ui/sidebar.rs:2248 src/model.rs:921 src/model.rs:1092
+#: src/ui/sidebar.rs:2256 src/model.rs:921 src/model.rs:1092
 #: src/ui/library.rs:17 src/ui/palette.rs:207 src/ui/search.rs:639
 msgid "Albums"
 msgstr "Albümler"
 
-#: src/ui/sidebar.rs:2249 src/model.rs:920 src/ui/library.rs:22
+#: src/ui/sidebar.rs:2257 src/model.rs:920 src/ui/library.rs:22
 #: src/ui/palette.rs:208 src/ui/search.rs:564
 msgid "Artists"
 msgstr "Sanatçılar"
 
 #. Translators: Library filter for playlists created by the signed-in user.
-#: src/ui/sidebar.rs:2261
+#: src/ui/sidebar.rs:2269
 msgid "By You"
 msgstr "Senin oluşturdukların"
 
-#: src/ui/sidebar.rs:2282
+#: src/ui/sidebar.rs:2290
 msgid "Previous filters"
 msgstr "Önceki filtreler"
 
-#: src/ui/sidebar.rs:2289
+#: src/ui/sidebar.rs:2297
 msgid "More filters"
 msgstr "Diğer filtreler"
 
-#: src/ui/sidebar.rs:2354
+#: src/ui/sidebar.rs:2361
 msgid "Search Your Library"
 msgstr "Kitaplığında ara"
 
-#: src/ui/sidebar.rs:2368
+#: src/ui/sidebar.rs:2375
 msgid "Show as list"
 msgstr "Liste olarak göster"
 
-#: src/ui/sidebar.rs:2370
+#: src/ui/sidebar.rs:2377
 msgid "Show as grid"
 msgstr "Izgara olarak göster"
 
-#: src/ui/sidebar.rs:2391
+#: src/ui/sidebar.rs:2398
 msgid "Search in Your Library"
 msgstr "Kitaplığında ara"
 
-#: src/ui/sidebar.rs:2501 src/ui/widgets.rs:2178 src/app.rs:6035
+#: src/ui/sidebar.rs:2508 src/ui/widgets.rs:2178 src/app.rs:6035
 #: src/ui/artist.rs:294 src/ui/artist.rs:782 src/ui/home.rs:879
 #: src/ui/library.rs:113 src/ui/search.rs:187 src/ui/search.rs:528
 #: src/ui/winamp/playlist.rs:751 src/ui/search_dropdown.rs:393
@@ -170,24 +170,24 @@ msgid "Artist"
 msgstr "Sanatçı"
 
 #. Translators: {publisher} is the podcast's publisher.
-#: src/ui/sidebar.rs:2536 src/ui/search.rs:281
+#: src/ui/sidebar.rs:2543 src/ui/search.rs:281
 #, rust-format
 msgid "Podcast • {publisher}"
 msgstr "Podcast • {publisher}"
 
-#: src/ui/sidebar.rs:2643 src/app.rs:14479
+#: src/ui/sidebar.rs:2650 src/app.rs:14479
 msgid "Nothing here yet."
 msgstr "Burada henüz bir şey yok."
 
-#: src/ui/sidebar.rs:2645
+#: src/ui/sidebar.rs:2652
 msgid "No matches."
 msgstr "Eşleşme bulunamadı."
 
-#: src/ui/sidebar.rs:3291
+#: src/ui/sidebar.rs:3298
 msgid "Sort by recently played"
 msgstr "Son çalınanlara göre sırala"
 
-#: src/ui/sidebar.rs:3310 src/ui/player_bar.rs:1025 src/ui/lyrics/mod.rs:1991
+#: src/ui/sidebar.rs:3317 src/ui/player_bar.rs:1025 src/ui/lyrics/mod.rs:1991
 #: src/ui/lyrics/mod.rs:3438 src/ui/lyrics/mod.rs:4029
 #: src/ui/lyrics/mod.rs:4235 src/ui/widgets.rs:2220 src/ui/artist.rs:864
 #: src/ui/collection.rs:457 src/ui/new_releases.rs:117 src/ui/prerelease.rs:382
@@ -195,11 +195,11 @@ msgstr "Son çalınanlara göre sırala"
 msgid "Play"
 msgstr "Çal"
 
-#: src/ui/sidebar.rs:3328
+#: src/ui/sidebar.rs:3335
 msgid "Unpin"
 msgstr "Sabitlemeyi kaldır"
 
-#: src/ui/sidebar.rs:3330
+#: src/ui/sidebar.rs:3337
 msgid "Pin to top"
 msgstr "Başa sabitle"
 
@@ -787,7 +787,7 @@ msgid "Source"
 msgstr "Kaynak"
 
 #. Translators: shown on the Copy button for a moment after it copied.
-#: src/ui/lyrics/mod.rs:5418 src/ui/widgets.rs:5441 src/app.rs:18508
+#: src/ui/lyrics/mod.rs:5418 src/ui/widgets.rs:5463 src/app.rs:18508
 msgid "Copied"
 msgstr "Kopyalandı"
 
@@ -1528,7 +1528,7 @@ msgstr ""
 "arar."
 
 #: src/ui/lyrics/settings_window.rs:1494 src/ui/lyrics/settings_window.rs:1522
-#: src/ui/widgets.rs:5105 src/ui/dialogs.rs:289
+#: src/ui/widgets.rs:5127 src/ui/dialogs.rs:289
 msgid "Clear"
 msgstr "Temizle"
 
@@ -1570,8 +1570,8 @@ msgstr ""
 "Hata raporu için sürümü, şarkıyı, sözlerin kaynağını ve bu ayarları "
 "kopyalar. Hesap bilgisi eklenmez."
 
-#: src/ui/lyrics/settings_window.rs:1538 src/ui/widgets.rs:4925
-#: src/ui/widgets.rs:5439
+#: src/ui/lyrics/settings_window.rs:1538 src/ui/widgets.rs:4947
+#: src/ui/widgets.rs:5461
 msgid "Copy"
 msgstr "Kopyala"
 
@@ -1872,46 +1872,46 @@ msgstr "Neden?"
 msgid "This didn't load"
 msgstr "Yüklenemedi"
 
-#: src/ui/widgets.rs:4920
+#: src/ui/widgets.rs:4942
 msgid "Cut"
 msgstr "Kes"
 
-#: src/ui/widgets.rs:4930
+#: src/ui/widgets.rs:4952
 msgid "Paste"
 msgstr "Yapıştır"
 
-#: src/ui/widgets.rs:4947
+#: src/ui/widgets.rs:4969
 msgid "Select all"
 msgstr "Tümünü seç"
 
-#: src/ui/widgets.rs:5035 src/app.rs:12986 src/app.rs:13043 src/ui/keys.rs:386
+#: src/ui/widgets.rs:5057 src/app.rs:12986 src/app.rs:13043 src/ui/keys.rs:386
 #: src/ui/palette.rs:199
 msgid "Search"
 msgstr "Ara"
 
 #. Translators: {app} is the app this one is built on, and {author} is who made it. Both are shown as links.
-#: src/ui/widgets.rs:5137
+#: src/ui/widgets.rs:5159
 #, rust-format
 msgid "Built on {app} by {author}"
 msgstr "{author} tarafından geliştirilen {app} temel alınmıştır"
 
-#: src/ui/widgets.rs:5290
+#: src/ui/widgets.rs:5312
 msgid "Host"
 msgstr "Sunucu"
 
-#: src/ui/widgets.rs:5307
+#: src/ui/widgets.rs:5329
 msgid "Port"
 msgstr "Port"
 
-#: src/ui/widgets.rs:5325
+#: src/ui/widgets.rs:5347
 msgid "Username"
 msgstr "Kullanıcı adı"
 
-#: src/ui/widgets.rs:5336
+#: src/ui/widgets.rs:5358
 msgid "Password"
 msgstr "Parola"
 
-#: src/ui/widgets.rs:5354
+#: src/ui/widgets.rs:5376
 msgid ""
 "Proxy login applies to Web requests. Local playback uses this proxy only "
 "without a login."
@@ -1919,7 +1919,7 @@ msgstr ""
 "Proxy girişi web istekleri için geçerlidir. Yerel çalma bu proxy'yi yalnızca "
 "kimlik doğrulamasız kullanır."
 
-#: src/ui/widgets.rs:5358
+#: src/ui/widgets.rs:5380
 msgid ""
 "Spotify hostnames are resolved by the proxy. Local playback connects "
 "directly."
