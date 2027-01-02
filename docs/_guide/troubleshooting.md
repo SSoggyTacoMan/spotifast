@@ -179,6 +179,9 @@ requests and asks again after 15 minutes, then after an hour, then every six
 hours, or as soon as you sign in again. With playback set up on this computer,
 your own and collaborative playlists still open meanwhile: they are read
 through the music connection, which spends none of the allowance.
+Without it, such a page offers **Set up playback here**, which needs Premium.
+Refreshing a page that is already open keeps what it shows when Spotify turns
+the request away.
 
 Registering another Client ID doesn't help: Spotify counts the allowance per
 developer account, not per Client ID, following its

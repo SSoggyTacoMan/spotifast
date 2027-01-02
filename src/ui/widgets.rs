@@ -4430,6 +4430,16 @@ pub fn quota_detail(locale: Locale) -> String {
     .into_owned()
 }
 
+/// What [`quota_detail`] leaves out while this computer's playback is not set
+/// up: its session reads playlists and albums without the allowance.
+pub fn quota_setup_hint(locale: Locale) -> String {
+    gettext(
+        locale,
+        "With playback set up on this computer, playlists and albums open even now.",
+    )
+    .into_owned()
+}
+
 pub fn error_row(ui: &mut Ui, app: &mut App, message: &str, retry: Option<Page>) {
     let palette = app.palette;
     let sanitized = sanitize_error_message(message, app.locale);
@@ -4463,7 +4473,8 @@ pub fn error_row(ui: &mut Ui, app: &mut App, message: &str, retry: Option<Page>)
 }
 
 /// [`error_row`] for a used-up request allowance: the plain headline, what
-/// still works, and the guide instead of a Retry that would fail again.
+/// still works, and the guide instead of a Retry that would fail again, with
+/// playback setup where that opens more pages.
 fn quota_row(ui: &mut Ui, app: &mut App, headline: &str) {
     let palette = app.palette;
     let locale = app.locale;
@@ -4488,10 +4499,31 @@ fn quota_row(ui: &mut Ui, app: &mut App, headline: &str) {
                 )
                 .wrap(),
             );
-            ui.add_space(4.0);
-            if theme::soft_button(ui, &palette, None, &gettext(locale, "Why?"), false).clicked() {
-                app.actions.push(Action::OpenUrl(QUOTA_GUIDE.into()));
+            let offer = app.offers_playback_setup();
+            if offer {
+                ui.add(
+                    egui::Label::new(
+                        egui::RichText::new(quota_setup_hint(locale))
+                            .font(theme::regular(13.0))
+                            .color(palette.secondary),
+                    )
+                    .wrap(),
+                );
             }
+            ui.add_space(4.0);
+            ui.horizontal_wrapped(|ui| {
+                ui.spacing_mut().item_spacing.x = 8.0;
+                if offer {
+                    let label = gettext(locale, "Set up playback here");
+                    if theme::soft_button(ui, &palette, None, &label, false).clicked() {
+                        app.actions.push(Action::EnablePlayback);
+                    }
+                }
+                if theme::soft_button(ui, &palette, None, &gettext(locale, "Why?"), false).clicked()
+                {
+                    app.actions.push(Action::OpenUrl(QUOTA_GUIDE.into()));
+                }
+            });
         });
     });
 }
@@ -4504,14 +4536,21 @@ pub fn error_state(ui: &mut Ui, app: &mut App, message: &str, retry: Option<Page
     let locale = app.locale;
     let message = sanitize_error_message(message, locale);
     let quota = message == quota_headline(locale);
+    let offer = quota && app.offers_playback_setup();
     let (icon, title, body) = if quota {
-        let detail = quota_detail(locale).into();
-        (Icon::CircleAlert, message, detail)
+        let mut detail = quota_detail(locale);
+        if offer {
+            detail = format!("{detail}\n\n{}", quota_setup_hint(locale));
+        }
+        (Icon::CircleAlert, message, detail.into())
     } else {
         let title = gettext(locale, "This didn't load");
         (Icon::CircleAlert, title, message)
     };
     ui.add_space(48.0);
+    // Two buttons that would wrap stand under each other instead: the row
+    // centres only its first line.
+    let stacked = offer && ui.available_width() < 440.0;
     fastframe_ui::Empty::new()
         .icon(icon.image(palette.dim, 40.0))
         .title(title.as_ref())
@@ -4519,8 +4558,24 @@ pub fn error_state(ui: &mut Ui, app: &mut App, message: &str, retry: Option<Page
         .show(ui, |ui| {
             // Retrying cannot help until Spotify resets the allowance.
             if quota {
-                if theme::pill_button(ui, &palette, &gettext(locale, "Why?"), false).clicked() {
-                    app.actions.push(Action::OpenUrl(QUOTA_GUIDE.into()));
+                let mut buttons = |ui: &mut Ui| {
+                    if offer {
+                        let label = gettext(locale, "Set up playback here");
+                        if theme::pill_button(ui, &palette, &label, true).clicked() {
+                            app.actions.push(Action::EnablePlayback);
+                        }
+                    }
+                    if theme::pill_button(ui, &palette, &gettext(locale, "Why?"), false).clicked() {
+                        app.actions.push(Action::OpenUrl(QUOTA_GUIDE.into()));
+                    }
+                };
+                if stacked {
+                    ui.vertical_centered(|ui| {
+                        ui.set_min_width(ui.available_width());
+                        buttons(ui);
+                    });
+                } else {
+                    buttons(ui);
                 }
             } else if let Some(page) = retry
                 && theme::pill_button(ui, &palette, &gettext(locale, "Retry"), false).clicked()

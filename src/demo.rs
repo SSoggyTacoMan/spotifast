@@ -1787,9 +1787,16 @@ pub fn apply_flags(app: &mut App, page: Option<&str>, show: Option<&str>) {
                     _ => {}
                 }
             }
-            // The page itself failed to load.
-            "page-error" => {
-                let error = || "Connection interrupted".to_string();
+            // The page itself failed to load; `page-quota`, for a used-up
+            // request allowance.
+            "page-error" | "page-quota" => {
+                let error = || {
+                    if surface == "page-quota" {
+                        crate::ui::widgets::quota_headline(app.locale)
+                    } else {
+                        "Connection interrupted".to_string()
+                    }
+                };
                 match app.page().clone() {
                     Page::Playlist(id) => {
                         app.playlist_pages.get_mut(&id).unwrap().playlist =
@@ -4206,6 +4213,135 @@ mod tests {
             );
             app.backend.shutdown();
         }
+    }
+
+    /// Without playback on this computer, the page also says what setting it
+    /// up would open, and offers to. A Free account cannot, so it is not told.
+    #[test]
+    fn a_used_up_allowance_offers_playback_setup() {
+        use crate::ui::widgets::{quota_headline, quota_setup_hint};
+        for full_page in [false, true] {
+            let (ctx, mut app) = accessible_app(&format!("quota-setup-{full_page}"));
+            let locale = app.locale;
+            let view: fn(&mut App, &mut egui::Ui) = if full_page {
+                |app, ui| {
+                    let message = crate::ui::widgets::quota_headline(app.locale);
+                    crate::ui::widgets::error_state(ui, app, &message, None);
+                }
+            } else {
+                crate::ui::queue::page
+            };
+            app.queue = Loadable::Failed(quota_headline(locale));
+            let shown = |app: &mut App, text: &str| {
+                view_frame(&ctx, app, vec![], view);
+                view_frame(&ctx, app, vec![], view)
+                    .into_iter()
+                    .find(|(painted, _)| painted.contains(text))
+                    .map(|(_, rect)| rect.center())
+            };
+            let hint = quota_setup_hint(locale);
+            assert!(shown(&mut app, &hint).is_none(), "playback is ready");
+
+            app.local_ready = false;
+            app.local_playback = crate::backend::LocalPlayback::Unavailable;
+            assert!(shown(&mut app, &hint).is_some());
+            let button = shown(&mut app, "Set up playback here").expect("the setup button");
+            app.actions.clear();
+            view_frame(
+                &ctx,
+                &mut app,
+                pointer_click(button, egui::PointerButton::Primary),
+                view,
+            );
+            assert!(
+                app.actions
+                    .iter()
+                    .any(|action| matches!(action, Action::EnablePlayback)),
+                "{:?}",
+                app.actions
+            );
+
+            app.user = Some(crate::api::models::User {
+                product: Some("free".into()),
+                ..Default::default()
+            });
+            view_frame(&ctx, &mut app, vec![], view);
+            let painted = view_frame(&ctx, &mut app, vec![], view);
+            assert!(!painted.iter().any(|(text, _)| text.contains(&hint)));
+            app.backend.shutdown();
+        }
+    }
+
+    /// The page's two buttons share a line where they fit, and otherwise
+    /// stand centred under each other.
+    #[test]
+    fn the_playback_setup_buttons_stay_centred() {
+        use crate::i18n::gettext;
+        for locale in [
+            crate::i18n::Locale::English,
+            crate::i18n::Locale::German,
+            crate::i18n::Locale::Russian,
+        ] {
+            let (ctx, mut app) = accessible_app(&format!("quota-buttons-{locale:?}"));
+            app.locale = locale;
+            app.local_ready = false;
+            app.local_playback = crate::backend::LocalPlayback::Unavailable;
+            for (width, stacked) in [(300.0, true), (430.0, true), (460.0, false), (900.0, false)] {
+                let mut painted = Vec::new();
+                for _ in 0..3 {
+                    painted = view_frame_sized(
+                        &ctx,
+                        &mut app,
+                        vec![],
+                        |app, ui| {
+                            let message = crate::ui::widgets::quota_headline(app.locale);
+                            crate::ui::widgets::error_state(ui, app, &message, None);
+                        },
+                        egui::vec2(width, 900.0),
+                    );
+                }
+                let button = |label: &'static str| {
+                    let label = gettext(locale, label);
+                    let found = painted.iter().find(|(text, _)| *text == label);
+                    found.unwrap_or_else(|| panic!("{label}")).1
+                };
+                let (setup, why) = (button("Set up playback here"), button("Why?"));
+                let at = format!("{locale:?} at {width}: {setup:?} {why:?}");
+                assert_eq!(setup.bottom() < why.top(), stacked, "{at}");
+                let middle = width / 2.0;
+                if stacked {
+                    for rect in [setup, why] {
+                        assert!((rect.center().x - middle).abs() < 2.0, "{at}");
+                    }
+                } else {
+                    let both = setup.union(why).center().x;
+                    assert!((both - middle).abs() < 2.0, "{at}");
+                }
+            }
+            app.backend.shutdown();
+        }
+    }
+
+    /// A library list that failed to load waits for its Retry: asking again
+    /// on every frame would flood Spotify, or spin on a used-up allowance.
+    #[test]
+    fn a_failed_library_list_is_not_asked_for_again_by_itself() {
+        let (ctx, mut app) = accessible_app("library-failed");
+        for failed in [false, true] {
+            app.library.albums.loading = false;
+            app.library.albums.next_offset = Some(app.library.albums.items.len() as u32);
+            app.library.albums.error = failed.then(|| "Connection interrupted".into());
+            app.actions.clear();
+            view_frame(&ctx, &mut app, vec![], |app, ui| {
+                crate::ui::library::show(app, ui, Page::Albums)
+            });
+            let asked = app
+                .actions
+                .iter()
+                .any(|action| matches!(action, Action::LoadMore(Page::Albums)));
+            assert_eq!(asked, !failed);
+        }
+        app.backend.shutdown();
     }
 
     /// The song's title and artists under the full screen cover are links,
@@ -19111,6 +19247,23 @@ mod tests {
             app.track_cache[&id].name, "Cached name",
             "the cached song is kept"
         );
+        app.backend.shutdown();
+    }
+
+    /// Refreshing an artist keeps the discography's cards on screen instead
+    /// of swapping them for placeholders until the answer comes.
+    #[test]
+    fn a_refreshed_discography_keeps_its_cards() {
+        let (ctx, mut app) = accessible_app("discography-refresh");
+        let page = app.artist_pages.get_mut("art0").unwrap();
+        let list = page.albums.get_mut(page.filter.groups()).unwrap();
+        let name = list.items[0].name.clone();
+        list.restart();
+        list.loading = true;
+        let painted = view_frame(&ctx, &mut app, vec![], |app, ui| {
+            crate::ui::artist::show(app, ui, "art0")
+        });
+        assert!(painted.iter().any(|(text, _)| *text == name), "{name}");
         app.backend.shutdown();
     }
 

@@ -220,6 +220,7 @@ The complete guide lives at **[spotifast.ssoggy.com](https://spotifast.ssoggy.co
 | Check storage sizes, clear cached audio and find stored files | [Settings and files](https://spotifast.ssoggy.com/settings-and-files/) |
 | Understand scrolling performance and reduce loading delays | [Make it even faster](https://spotifast.ssoggy.com/make-it-even-faster/) |
 | Fix "Spotify refused the audio key" or "Spotify is being slow" | [When something goes wrong](https://spotifast.ssoggy.com/troubleshooting/) |
+| Keep listening while "Spotify has paused RustiSpot's requests": open pages stay, and playback set up on this computer still opens playlists and albums | [Spotify has paused RustiSpot's requests](https://spotifast.ssoggy.com/troubleshooting/#request-allowance) |
 | Understand what is stored and sent | [Privacy](https://spotifast.ssoggy.com/privacy/) · [How it connects](https://spotifast.ssoggy.com/how-it-connects/) |
 | Check Spotify and librespot limitations | [What Spotify allows](https://spotifast.ssoggy.com/what-spotify-allows/) |
 | Is it safe for my account? | [Account safety](https://spotifast.ssoggy.com/what-is-spotifast/#account-safety) |
