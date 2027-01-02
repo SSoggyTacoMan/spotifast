@@ -2442,6 +2442,43 @@ pub(crate) fn artist_links(
     clicked
 }
 
+/// The parts of a song row that decide its height and its columns, shared by
+/// the rows and the placeholders that stand in for them.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct SongParts {
+    pub cover: bool,
+    pub album: bool,
+    pub added_by: bool,
+    pub added: bool,
+    pub plays: bool,
+    pub compact: bool,
+    pub thin: bool,
+}
+
+impl SongParts {
+    fn of(row: &TrackRow<'_>) -> Self {
+        Self {
+            cover: row.show_cover,
+            album: row.show_album,
+            added_by: row.show_added_by,
+            added: row.added_at.is_some(),
+            plays: row.show_plays,
+            compact: row.compact,
+            thin: row.thin,
+        }
+    }
+
+    fn height(self) -> f32 {
+        if self.thin {
+            theme::THIN_ROW_HEIGHT
+        } else if self.compact {
+            theme::COMPACT_ROW_HEIGHT
+        } else {
+            theme::ROW_HEIGHT
+        }
+    }
+}
+
 /// Column widths of the track table, computed from the available width.
 struct Columns {
     number: f32,
@@ -2463,7 +2500,7 @@ fn plays_fit(width: f32) -> bool {
     width > 560.0
 }
 
-fn columns(width: f32, row: &TrackRow<'_>) -> Columns {
+fn columns(width: f32, row: SongParts) -> Columns {
     let extra_wide = width > 920.0;
     let wide = width > 760.0;
     let medium = width > 560.0;
@@ -2478,27 +2515,23 @@ fn columns(width: f32, row: &TrackRow<'_>) -> Columns {
         } else {
             44.0
         },
-        cover: if row.show_cover {
+        cover: if row.cover {
             if row.compact { 44.0 } else { 52.0 }
         } else {
             0.0
         },
-        album: if row.show_album && medium {
+        album: if row.album && medium {
             (width * 0.28).clamp(140.0, 360.0)
         } else {
             0.0
         },
-        added_by: if row.show_added_by && extra_wide {
+        added_by: if row.added_by && extra_wide {
             130.0
         } else {
             0.0
         },
-        added: if row.added_at.is_some() && wide {
-            120.0
-        } else {
-            0.0
-        },
-        plays: if row.show_plays && !row.compact && plays_fit(width) {
+        added: if row.added && wide { 120.0 } else { 0.0 },
+        plays: if row.plays && !row.compact && plays_fit(width) {
             PLAYS_WIDTH
         } else {
             0.0
@@ -2640,13 +2673,8 @@ fn track_row_contents(
     ids: &mut ScopeIds,
 ) -> (egui::Response, Option<RowPick>) {
     let palette = app.palette;
-    let row_height = if row.thin {
-        theme::THIN_ROW_HEIGHT
-    } else if row.compact {
-        theme::COMPACT_ROW_HEIGHT
-    } else {
-        theme::ROW_HEIGHT
-    };
+    let parts = SongParts::of(&row);
+    let row_height = parts.height();
     let width = ui.available_width();
     // As `allocate_exact_size` in the scope: the parent's one id for the
     // space, the scope's first for the row.
@@ -2660,7 +2688,7 @@ fn track_row_contents(
     if response.gained_focus() {
         response.scroll_to_me(None);
     }
-    let cols = columns(width, &row);
+    let cols = columns(width, parts);
     // The cells' child Uis each took one of the list's automatic ids: a
     // spinner still does, and the Like and More cells' ids stay taken. A row
     // takes as many whether it shows or not, and whether a spinner shows,
@@ -3012,15 +3040,19 @@ pub(crate) fn number_cell(
         } else {
             palette.secondary
         };
-        let label = row.number.unwrap_or(row.index + 1).to_string();
-        ui.painter().text(
-            cell.center(),
-            egui::Align2::CENTER_CENTER,
-            label,
-            theme::regular(14.0),
-            color,
-        );
+        paint_number(ui, cell, row.number.unwrap_or(row.index + 1), color);
     }
+}
+
+/// A song's number, in the middle of its cell.
+pub(crate) fn paint_number(ui: &Ui, cell: Rect, number: usize, color: Color32) {
+    ui.painter().text(
+        cell.center(),
+        egui::Align2::CENTER_CENTER,
+        number.to_string(),
+        theme::regular(14.0),
+        color,
+    );
 }
 
 /// The cover cell, starting at `cell`'s left. Without a number column
@@ -4269,63 +4301,318 @@ pub fn grid(ui: &mut Ui, add_contents: impl FnOnce(&mut Ui)) {
     });
 }
 
-/// The colour of a skeleton's shapes: the surface a loaded row or card
-/// draws on, so the page keeps its look while it loads.
-fn skeleton_fill(palette: &Palette) -> egui::Color32 {
-    palette
-        .surface_hover
-        .gamma_multiply(if palette.dark { 0.9 } else { 1.0 })
+/// Seconds from one pass of a skeleton's light to the next.
+const SHIMMER_PERIOD: f64 = 1.6;
+/// The share of the period the light spends crossing the window; it rests
+/// out of sight for the remainder.
+const SHIMMER_TRAVEL: f32 = 0.78;
+
+/// Where a skeleton's light is at `time` in a window spanning `window`, as
+/// the middle of the band and half its width. It depends on nothing else,
+/// so every bar in the window is lit by the same pass.
+fn shimmer_band(time: f64, window: egui::Rangef) -> (f32, f32) {
+    let half = (window.span() * 0.18).clamp(120.0, 360.0);
+    let pass = (time / SHIMMER_PERIOD).rem_euclid(1.0) as f32;
+    let travelled = (pass / SHIMMER_TRAVEL).min(1.0);
+    let middle = egui::lerp((window.min - half)..=(window.max + half), travelled);
+    (middle, half)
+}
+
+/// The colour of a skeleton's shapes: the text's own, thinned out, so they
+/// show on the page and on a card alike, in dark and light themes.
+pub(super) fn skeleton_fill(palette: &Palette) -> Color32 {
+    palette.text.gamma_multiply(0.10)
+}
+
+/// The colour a skeleton's light adds at the middle of its band.
+fn skeleton_light(palette: &Palette) -> Color32 {
+    if palette.dark {
+        palette.text.gamma_multiply(0.10)
+    } else {
+        Color32::WHITE.gamma_multiply(0.6)
+    }
+}
+
+/// The part of a skeleton's light that falls on `rect`, cut to its rounded
+/// corners. None while the band is elsewhere.
+fn shimmer_mesh(
+    rect: Rect,
+    radius: f32,
+    (middle, half): (f32, f32),
+    light: Color32,
+) -> Option<egui::Mesh> {
+    const CORNER_STOPS: usize = 8;
+    let left = rect.left().max(middle - half);
+    let right = rect.right().min(middle + half);
+    if right - left < 0.5 || rect.height() <= 0.0 {
+        return None;
+    }
+    // The columns the light is drawn in: evenly across it, and closer
+    // together where a corner curves.
+    let mut stops = [0.0_f32; FADE_STOPS + 1 + 2 * CORNER_STOPS];
+    let spans = ((right - left) / half * (FADE_STOPS / 2) as f32)
+        .ceil()
+        .clamp(1.0, FADE_STOPS as f32) as usize;
+    for (index, stop) in stops[..=spans].iter_mut().enumerate() {
+        *stop = egui::lerp(left..=right, index as f32 / spans as f32);
+    }
+    let corner = if radius > 6.0 { CORNER_STOPS } else { 3 };
+    for index in 0..corner {
+        let angle = (index + 1) as f32 / corner as f32 * std::f32::consts::FRAC_PI_2;
+        let inset = radius * (1.0 - angle.cos());
+        let at = spans + 1 + index * 2;
+        stops[at] = (rect.left() + inset).clamp(left, right);
+        stops[at + 1] = (rect.right() - inset).clamp(left, right);
+    }
+    let stops = &mut stops[..spans + 1 + corner * 2];
+    stops.sort_unstable_by(f32::total_cmp);
+
+    let mut mesh = egui::Mesh::default();
+    mesh.reserve_vertices(stops.len() * 2);
+    mesh.reserve_triangles(stops.len() * 2);
+    for (column, &x) in stops.iter().enumerate() {
+        let side = (x - rect.left()).min(rect.right() - x).max(0.0);
+        let inset = if side < radius {
+            radius - (radius.powi(2) - (radius - side).powi(2)).max(0.0).sqrt()
+        } else {
+            0.0
+        };
+        let color = light.gamma_multiply(smoother_step(1.0 - (x - middle).abs() / half));
+        mesh.colored_vertex(pos2(x, rect.top() + inset), color);
+        mesh.colored_vertex(pos2(x, rect.bottom() - inset), color);
+        if column > 0 {
+            let base = column as u32 * 2;
+            mesh.add_triangle(base - 2, base - 1, base);
+            mesh.add_triangle(base - 1, base, base + 1);
+        }
+    }
+    Some(mesh)
+}
+
+/// Paints the bars that stand where a page's values will land, with a soft
+/// light passing over them from left to right.
+///
+/// Take one per region and only while the region is on screen: taking it is
+/// what asks for the next frame, at most thirty a second. Under reduced
+/// motion the bars stand still and ask for nothing, and a window in the
+/// background holds the light where it was.
+#[derive(Clone, Copy)]
+pub struct Skeleton {
+    fill: Color32,
+    light: Color32,
+    band: Option<(f32, f32)>,
+}
+
+impl Skeleton {
+    pub fn of(ui: &Ui, palette: &Palette) -> Self {
+        let window = ui.ctx().content_rect().x_range();
+        Self {
+            fill: skeleton_fill(palette),
+            light: skeleton_light(palette),
+            band: fastframe_ui::motion::indicator_time(ui, fastframe_ui::motion::SMOOTH_FPS)
+                .map(|time| shimmer_band(time, window)),
+        }
+    }
+
+    /// One rounded shape. A `radius` of half the side makes a disc.
+    pub fn bar(&self, painter: &egui::Painter, rect: Rect, radius: f32) {
+        if rect.width() < 1.0 || rect.height() < 1.0 || !painter.clip_rect().intersects(rect) {
+            return;
+        }
+        let radius = radius.min(rect.width().min(rect.height()) / 2.0).max(0.0);
+        painter.rect_filled(rect, CornerRadius::same(radius as u8), self.fill);
+        // Half a point inside the shape, whose edge is smoothed.
+        if let Some(band) = self.band
+            && let Some(mesh) = shimmer_mesh(
+                rect.shrink(0.5),
+                (radius.floor() - 0.5).max(0.0),
+                band,
+                self.light,
+            )
+        {
+            painter.add(egui::Shape::mesh(mesh));
+        }
+    }
+
+    /// A line of text `width` wide from `left`, its middle at `middle`.
+    pub fn line(&self, painter: &egui::Painter, left: f32, middle: f32, width: f32, height: f32) {
+        let rect = Rect::from_min_size(
+            pos2(left, middle - height / 2.0),
+            vec2(width.max(0.0), height),
+        );
+        self.bar(painter, rect, 4.0);
+    }
+
+    /// A song's number, in the middle of its cell.
+    pub(super) fn number(&self, painter: &egui::Painter, cell: Rect) {
+        let width = cell.width().min(12.0);
+        self.line(
+            painter,
+            cell.center().x - width / 2.0,
+            cell.center().y,
+            width,
+            9.0,
+        );
+    }
+
+    /// A song's cover, where [`cover_cell`] puts it.
+    pub(super) fn cover(&self, painter: &egui::Painter, cell: Rect, size: f32) {
+        let centre = pos2(cell.left() + size / 2.0 + 2.0, cell.center().y);
+        self.bar(
+            painter,
+            Rect::from_center_size(centre, Vec2::splat(size)),
+            4.0,
+        );
+    }
+
+    /// A song's name over its artists, or the one line of a thin row.
+    pub(super) fn title(&self, painter: &egui::Painter, cell: Rect, index: usize, thin: bool) {
+        let room = cell.width().min(420.0);
+        if thin {
+            let width = room * skeleton_share(index, 0);
+            self.line(painter, cell.left(), cell.center().y, width, 10.0);
+            return;
+        }
+        // The two lines of text, as `title_cell` stacks them.
+        let top = cell.top() + ((cell.height() - 37.0) / 2.0).max(4.0) + 8.0;
+        for (line, (middle, height)) in [(top, 10.0), (top + 19.0, 8.0)].into_iter().enumerate() {
+            let width = room * skeleton_share(index, line);
+            self.line(painter, cell.left(), middle, width, height);
+        }
+    }
+
+    /// A value at the left of its cell: an album, a name, a date, a count.
+    pub(super) fn value(&self, painter: &egui::Painter, cell: Rect, width: f32) {
+        let width = width.min(cell.width());
+        self.line(painter, cell.left(), cell.center().y, width, 9.0);
+    }
+
+    /// A song's length, which ends where [`duration_cell`] ends it.
+    pub(super) fn duration(&self, painter: &egui::Painter, cell: Rect) {
+        let right = cell.right() - 6.0;
+        let width = (right - cell.left()).min(30.0);
+        self.line(painter, right - width, cell.center().y, width, 9.0);
+    }
 }
 
 /// How wide a skeleton's text bar is, as a share of its room: varied by
 /// row so the placeholder reads as a list rather than a grid.
-fn skeleton_share(index: usize, line: usize) -> f32 {
+pub fn skeleton_share(index: usize, line: usize) -> f32 {
     const SHARES: [f32; 5] = [0.62, 0.48, 0.71, 0.55, 0.4];
     SHARES[(index * 2 + line) % SHARES.len()] * if line == 0 { 1.0 } else { 0.7 }
 }
 
-/// Placeholder rows shaped like the songs a page is loading, in place of a
-/// spinner (#674): a cover and two lines each. They are drawn once and do
-/// not move, so loading asks for no frames. Screen readers hear Loading….
-pub fn skeleton_rows(ui: &mut Ui, palette: &Palette, locale: Locale, count: usize) {
-    let fill = skeleton_fill(palette);
-    let (rect, response) = ui.allocate_exact_size(
-        vec2(ui.available_width(), theme::ROW_HEIGHT * count as f32),
-        Sense::hover(),
-    );
+/// What a screen reader says for a region whose bars it cannot read, once
+/// for the whole region.
+pub fn loading_label(response: &egui::Response, locale: Locale) {
     response.widget_info(|| {
         egui::WidgetInfo::labeled(egui::Role::Label, true, gettext(locale, "Loading…"))
     });
-    if !ui.is_rect_visible(rect) {
-        return;
-    }
-    let painter = ui.painter_at(rect);
-    for index in 0..count {
-        let top = rect.top() + theme::ROW_HEIGHT * index as f32;
-        let cover = Rect::from_min_size(
-            pos2(rect.left() + 12.0, top + (theme::ROW_HEIGHT - 40.0) / 2.0),
-            Vec2::splat(40.0),
-        );
-        painter.rect_filled(cover, CornerRadius::same(4), fill);
-        let room = (rect.right() - cover.right() - 32.0).clamp(0.0, 420.0);
-        for (line, (y, height)) in [(top + 18.0, 10.0), (top + 34.0, 8.0)]
-            .into_iter()
-            .enumerate()
-        {
-            let bar = Rect::from_min_size(
-                pos2(cover.right() + 14.0, y),
-                vec2(room * skeleton_share(index, line), height),
+}
+
+/// Placeholder rows of `height`, `gap` apart, each drawn by `row` from its
+/// place in the list and its rectangle. Only rows on screen are drawn.
+/// The caller names the region with [`loading_label`].
+pub fn skeleton_list(
+    ui: &mut Ui,
+    palette: &Palette,
+    count: usize,
+    height: f32,
+    gap: f32,
+    mut row: impl FnMut(&Skeleton, &egui::Painter, usize, Rect),
+) -> egui::Response {
+    let step = height + gap;
+    let size = vec2(ui.available_width(), (step * count as f32 - gap).max(0.0));
+    let (rect, response) = ui.allocate_exact_size(size, Sense::hover());
+    if count > 0 && ui.is_rect_visible(rect) {
+        let skeleton = Skeleton::of(ui, palette);
+        let painter = ui.painter_at(rect);
+        for index in 0..count {
+            let place = Rect::from_min_size(
+                pos2(rect.left(), rect.top() + step * index as f32),
+                vec2(rect.width(), height),
             );
-            painter.rect_filled(bar, CornerRadius::same(4), fill);
+            if painter.clip_rect().intersects(place) {
+                row(&skeleton, &painter, index, place);
+            }
         }
     }
+    response
+}
+
+/// Placeholder song rows with the cells [`track_row`] gives a song with the
+/// same `parts`, `gap` apart.
+pub fn skeleton_songs(
+    ui: &mut Ui,
+    palette: &Palette,
+    count: usize,
+    parts: SongParts,
+    gap: f32,
+) -> egui::Response {
+    skeleton_list(
+        ui,
+        palette,
+        count,
+        parts.height(),
+        gap,
+        |skeleton, painter, index, rect| song_skeleton(skeleton, painter, index, rect, parts),
+    )
+}
+
+fn song_skeleton(
+    skeleton: &Skeleton,
+    painter: &egui::Painter,
+    index: usize,
+    rect: Rect,
+    parts: SongParts,
+) {
+    let cols = columns(rect.width(), parts);
+    let cell = |left: f32, right: f32| {
+        Rect::from_min_max(pos2(left, rect.top()), pos2(right.max(left), rect.bottom()))
+    };
+    let mut x = rect.left() + 8.0;
+    if cols.number > 0.0 {
+        skeleton.number(painter, cell(x, x + cols.number));
+        x += cols.number;
+    }
+    if cols.cover > 0.0 {
+        let size = row_cover_size(parts.compact);
+        skeleton.cover(painter, cell(x, x + cols.cover), size);
+        x += cols.cover;
+    }
+    let text_right = rect.right()
+        - (cols.heart + cols.duration + cols.more + 8.0)
+        - cols.plays
+        - cols.added
+        - cols.added_by
+        - cols.album;
+    skeleton.title(painter, cell(x, text_right - 12.0), index, parts.thin);
+    x = text_right;
+    if cols.album > 0.0 {
+        let album = cell(x, x + cols.album - 12.0);
+        skeleton.value(painter, album, album.width() * skeleton_share(index, 2));
+        x += cols.album;
+    }
+    if cols.added_by > 0.0 {
+        skeleton.value(painter, cell(x, x + cols.added_by - 12.0), 72.0);
+        x += cols.added_by;
+    }
+    if cols.added > 0.0 {
+        skeleton.value(painter, cell(x, x + cols.added), 72.0);
+        x += cols.added;
+    }
+    if cols.plays > 0.0 {
+        skeleton.value(painter, cell(x, x + cols.plays), 64.0);
+        x += cols.plays;
+    }
+    x += cols.heart;
+    skeleton.duration(painter, cell(x, x + cols.duration));
 }
 
 /// Placeholder cards for a shelf that is loading, the size of the cards it
-/// will show, round for artists. Like [`skeleton_rows`], they do not move.
+/// will show, round for artists.
 pub fn skeleton_cards(ui: &mut Ui, palette: &Palette, locale: Locale, count: usize, round: bool) {
-    const PAD: f32 = 12.0;
-    let height = PAD + CARD_ART + 10.0 + 14.0 + 6.0 + 10.0 + PAD;
+    let height = card_row_height(ui);
     skeleton_cards_sized(ui, palette, locale, count, round, height);
 }
 
@@ -4359,41 +4646,53 @@ fn skeleton_cards_sized(
     round: bool,
     height: f32,
 ) {
-    let fill = skeleton_fill(palette);
-    const PAD: f32 = 12.0;
     for index in 0..count {
-        let (rect, response) = ui.allocate_exact_size(vec2(CARD_WIDTH, height), Sense::hover());
+        let response = skeleton_card(ui, palette, index, round, height);
         if index == 0 {
-            response.widget_info(|| {
-                egui::WidgetInfo::labeled(egui::Role::Label, true, gettext(locale, "Loading…"))
-            });
+            loading_label(&response, locale);
         }
-        if !ui.is_rect_visible(rect) {
-            continue;
-        }
-        let painter = ui.painter();
-        let art = Rect::from_min_size(rect.min + vec2(PAD, PAD), Vec2::splat(CARD_ART));
-        let radius = if round { CARD_ART / 2.0 } else { 6.0 };
-        painter.rect_filled(art, CornerRadius::same(radius as u8), fill);
-        let title = Rect::from_min_size(
-            pos2(art.left(), art.bottom() + 12.0),
-            vec2(CARD_ART * skeleton_share(index, 0), 12.0),
-        );
-        painter.rect_filled(title, CornerRadius::same(4), fill);
-        let subtitle = Rect::from_min_size(
-            pos2(art.left(), title.bottom() + 8.0),
-            vec2(CARD_ART * skeleton_share(index, 1), 9.0),
-        );
-        painter.rect_filled(subtitle, CornerRadius::same(4), fill);
     }
 }
 
-pub fn loading_row(ui: &mut Ui, palette: &Palette, locale: Locale) {
-    ui.horizontal(|ui| {
-        ui.add_space(8.0);
-        theme::spinner(ui, 18.0, palette.accent);
-        theme::subtle(ui, palette, &gettext(locale, "Loading…"));
-    });
+/// One placeholder card, for a grid that goes on past the cards it has.
+/// The caller names the region with [`loading_label`].
+pub fn skeleton_card(
+    ui: &mut Ui,
+    palette: &Palette,
+    index: usize,
+    round: bool,
+    height: f32,
+) -> egui::Response {
+    const PAD: f32 = 12.0;
+    let (rect, response) = ui.allocate_exact_size(vec2(CARD_WIDTH, height), Sense::hover());
+    if ui.is_rect_visible(rect) {
+        let skeleton = Skeleton::of(ui, palette);
+        let painter = ui.painter();
+        let art = Rect::from_min_size(rect.min + Vec2::splat(PAD), Vec2::splat(CARD_ART));
+        skeleton.bar(painter, art, if round { CARD_ART / 2.0 } else { 6.0 });
+        // The title's line and the first of the subtitle's.
+        for (line, (below, height)) in [(19.0, 11.0), (37.5, 9.0)].into_iter().enumerate() {
+            skeleton.line(
+                painter,
+                art.left(),
+                art.bottom() + below,
+                CARD_ART * skeleton_share(index, line),
+                height,
+            );
+        }
+    }
+    response
+}
+
+/// How many placeholder cards follow `shown` cards while more load: enough
+/// to fill the row they end in, or two rows when there is nothing yet.
+pub fn awaited_cards(ui: &Ui, shown: usize) -> usize {
+    let columns = grid_columns(ui.available_width());
+    if shown == 0 {
+        columns * 2
+    } else {
+        columns - shown % columns
+    }
 }
 
 /// The kinds of failure RustiSpot knows from their text, whatever the words
@@ -6247,6 +6546,115 @@ mod tests {
     }
     fn run(size: Vec2, clip: Rect, events: Vec<egui::Event>, f: impl FnMut(&mut Ui)) {
         run_on(&egui::Context::default(), size, clip, events, f);
+    }
+
+    /// One pass of light crosses the whole window, so two bars above each
+    /// other are lit at the same place.
+    #[test]
+    fn skeleton_bars_above_each_other_are_lit_at_the_same_place() {
+        let lit = |top: f32| {
+            let bar = Rect::from_min_size(pos2(100.0, top), vec2(300.0, 10.0));
+            let band = shimmer_band(0.6, egui::Rangef::new(0.0, 800.0));
+            let mesh = shimmer_mesh(bar, 4.0, band, Color32::WHITE).expect("light on the bar");
+            mesh.vertices
+                .iter()
+                .map(|vertex| (vertex.pos.x, vertex.color))
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(lit(20.0), lit(420.0));
+    }
+
+    /// The light comes in from outside the window, leaves it on the other
+    /// side, and rests there before the next pass.
+    #[test]
+    fn a_skeletons_light_starts_and_rests_out_of_sight() {
+        let window = egui::Rangef::new(0.0, 800.0);
+        for (time, past_end) in [
+            (0.0, false),
+            (SHIMMER_PERIOD * 0.9, true),
+            (SHIMMER_PERIOD, false),
+        ] {
+            let (middle, half) = shimmer_band(time, window);
+            if past_end {
+                assert!(middle - half >= window.max - 0.01, "{middle} at {time}");
+            } else {
+                assert!(middle + half <= window.min + 0.01, "{middle} at {time}");
+            }
+        }
+    }
+
+    /// A round cover's light stays inside the circle.
+    #[test]
+    fn a_skeletons_light_keeps_to_rounded_corners() {
+        let disc = Rect::from_min_size(pos2(340.0, 20.0), Vec2::splat(40.0));
+        let band = shimmer_band(0.6, egui::Rangef::new(0.0, 800.0));
+        let mesh = shimmer_mesh(disc, 20.0, band, Color32::WHITE).expect("light on the disc");
+        for vertex in &mesh.vertices {
+            let distance = vertex.pos.distance(disc.center());
+            assert!(distance <= 20.01, "{:?} is outside the disc", vertex.pos);
+        }
+        // Shapes too small to hold a corner draw, or draw nothing, calmly.
+        for size in [Vec2::ZERO, vec2(1.0, 40.0), vec2(40.0, 0.5)] {
+            let _ = shimmer_mesh(
+                Rect::from_min_size(disc.min, size),
+                20.0,
+                band,
+                Color32::WHITE,
+            );
+        }
+    }
+
+    /// A skeleton on screen asks for its next frame later, never at once;
+    /// one out of sight, or under reduced motion, asks for none.
+    #[test]
+    fn skeletons_ask_for_paced_frames_only_while_they_move_on_screen() {
+        use std::time::Duration;
+        let asked = |reduced: bool, hidden: bool| {
+            let ctx = egui::Context::default();
+            if reduced {
+                ctx.global_style_mut(|style| style.animation_time = 0.0);
+            }
+            let mut asked = fastframe_ui::motion::RequestedFrame::default();
+            // The first passes ask for more of their own.
+            for pass in 0..4 {
+                let mut output = ctx.run_ui(
+                    egui::RawInput {
+                        screen_rect: Some(Rect::from_min_size(
+                            egui::Pos2::ZERO,
+                            vec2(600.0, 400.0),
+                        )),
+                        time: Some(1.0 + f64::from(pass) * 0.5),
+                        ..Default::default()
+                    },
+                    |ui| {
+                        if hidden {
+                            ui.add_space(1000.0);
+                        }
+                        let palette = Palette::dark();
+                        skeleton_songs(ui, &palette, 3, SongParts::default(), 0.0);
+                    },
+                );
+                asked = fastframe_ui::motion::requested_frame(&ctx, &output);
+                output.textures_delta.clear();
+            }
+            asked
+        };
+        let moving = asked(false, false);
+        let delay = moving
+            .indicator
+            .expect("a moving skeleton asks for a frame");
+        assert!(
+            delay > Duration::ZERO && delay <= Duration::from_millis(34),
+            "{delay:?}"
+        );
+        assert_eq!(moving.delay, moving.indicator, "nothing asks sooner");
+        for (reduced, hidden) in [(true, false), (false, true)] {
+            assert_eq!(
+                asked(reduced, hidden),
+                fastframe_ui::motion::RequestedFrame::default(),
+                "reduced {reduced}, hidden {hidden}"
+            );
+        }
     }
 
     #[test]

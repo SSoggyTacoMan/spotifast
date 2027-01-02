@@ -4,13 +4,17 @@
 
 use std::sync::Arc;
 
+use egui::{Sense, vec2};
+
 use crate::api::models::PlayableItem;
 use crate::app::App;
 use crate::i18n::gettext;
 use crate::model::{Action, Loadable, Page, RowContext};
 use crate::theme::{self, Icon};
 
-use super::collection::{Table, remember_table_items, songs_and_duration, table, table_items_hit};
+use super::collection::{
+    Table, remember_table_items, skeleton_table, songs_and_duration, table, table_items_hit,
+};
 use super::widgets;
 
 pub fn page(app: &mut App, ui: &mut egui::Ui) {
@@ -67,7 +71,9 @@ pub fn page(app: &mut App, ui: &mut egui::Ui) {
     let tracks = match &app.home.new_release_tracks {
         Loadable::Loaded(tracks) => tracks,
         Loadable::Loading | Loadable::NotLoaded => {
-            widgets::loading_row(ui, &palette, locale);
+            actions(app, ui, &[], None);
+            ui.add_space(12.0);
+            skeleton_table(app, ui, &Table::awaited(Page::NewReleases), 8, true);
             return;
         }
         Loadable::Failed(error) => {
@@ -103,6 +109,39 @@ pub fn page(app: &mut App, ui: &mut egui::Ui) {
         .collect::<Vec<_>>()
         .into();
 
+    actions(app, ui, &uris, Some((count, duration)));
+    ui.add_space(12.0);
+
+    table(
+        app,
+        ui,
+        Table {
+            items: &items,
+            row_offset: 0,
+            pagination: None,
+            context: RowContext::Uris(Arc::clone(&uris)),
+            editable_playlist_name: None,
+            show_album: true,
+            show_cover: true,
+            show_added: false,
+            show_added_by: false,
+            show_plays: false,
+            page: Page::NewReleases,
+            loading: false,
+            error: None,
+            can_load_more: false,
+            filter: "",
+            items_revision: generation,
+            plays_shown_rows: false,
+        },
+    );
+}
+
+/// Play, Shuffle, and how many songs there are for how long: `summary`,
+/// once the songs are known.
+fn actions(app: &mut App, ui: &mut egui::Ui, uris: &[String], summary: Option<(u32, u64)>) {
+    let palette = app.palette;
+    let locale = app.locale;
     ui.horizontal(|ui| {
         ui.spacing_mut().item_spacing.x = 18.0;
         if ui
@@ -150,36 +189,24 @@ pub fn page(app: &mut App, ui: &mut egui::Ui) {
         {
             app.actions.push(Action::SetShuffle(!shuffle));
         }
-        theme::text(
-            ui,
-            songs_and_duration(locale, count, duration),
-            theme::regular(13.5),
-            palette.secondary,
-        );
+        if let Some((count, duration)) = summary {
+            theme::text(
+                ui,
+                songs_and_duration(locale, count, duration),
+                theme::regular(13.5),
+                palette.secondary,
+            );
+        } else {
+            let (rect, _) = ui.allocate_exact_size(vec2(140.0, 16.0), Sense::hover());
+            if ui.is_rect_visible(rect) {
+                widgets::Skeleton::of(ui, &palette).line(
+                    ui.painter(),
+                    rect.left(),
+                    rect.center().y,
+                    rect.width(),
+                    10.0,
+                );
+            }
+        }
     });
-    ui.add_space(12.0);
-
-    table(
-        app,
-        ui,
-        Table {
-            items: &items,
-            row_offset: 0,
-            pagination: None,
-            context: RowContext::Uris(Arc::clone(&uris)),
-            editable_playlist_name: None,
-            show_album: true,
-            show_cover: true,
-            show_added: false,
-            show_added_by: false,
-            show_plays: false,
-            page: Page::NewReleases,
-            loading: false,
-            error: None,
-            can_load_more: false,
-            filter: "",
-            items_revision: generation,
-            plays_shown_rows: false,
-        },
-    );
 }

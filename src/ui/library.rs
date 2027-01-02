@@ -45,7 +45,15 @@ pub fn show(app: &mut App, ui: &mut egui::Ui, page: Page) {
                 let album = &app.library.albums.items.get(index)?.album;
                 pick_image(&album.images, card_art).map(str::to_owned)
             });
-            widgets::virtual_wrapped_cards(ui, count, card_height, |ui, index| {
+            let cards = count + awaited(app, ui, app.library.albums.loading, count);
+            widgets::virtual_wrapped_cards(ui, cards, card_height, |ui, index| {
+                if index >= count {
+                    let card = widgets::skeleton_card(ui, &palette, index, false, card_height);
+                    if index == count {
+                        widgets::loading_label(&card, locale);
+                    }
+                    return;
+                }
                 let album = app.library.albums.items[index].album.clone();
                 let id = album.id.clone();
                 let uri = album.uri.clone();
@@ -116,7 +124,15 @@ pub fn show(app: &mut App, ui: &mut egui::Ui, page: Page) {
                 let artist = app.library.artists.items.get(index)?;
                 pick_image(&artist.images, card_art).map(str::to_owned)
             });
-            widgets::virtual_wrapped_cards(ui, count, card_height, |ui, index| {
+            let cards = count + awaited(app, ui, app.library.artists.loading, count);
+            widgets::virtual_wrapped_cards(ui, cards, card_height, |ui, index| {
+                if index >= count {
+                    let card = widgets::skeleton_card(ui, &palette, index, true, card_height);
+                    if index == count {
+                        widgets::loading_label(&card, locale);
+                    }
+                    return;
+                }
                 let artist = app.library.artists.items[index].clone();
                 let id = artist.id.clone();
                 let uri = artist.uri.clone();
@@ -178,7 +194,15 @@ pub fn show(app: &mut App, ui: &mut egui::Ui, page: Page) {
                 let show = &app.library.shows.items.get(index)?.show;
                 pick_image(&show.images, card_art).map(str::to_owned)
             });
-            widgets::virtual_wrapped_cards(ui, count, card_height, |ui, index| {
+            let cards = count + awaited(app, ui, app.library.shows.loading, count);
+            widgets::virtual_wrapped_cards(ui, cards, card_height, |ui, index| {
+                if index >= count {
+                    let card = widgets::skeleton_card(ui, &palette, index, false, card_height);
+                    if index == count {
+                        widgets::loading_label(&card, locale);
+                    }
+                    return;
+                }
                 let show = app.library.shows.items[index].show.clone();
                 let id = show.id.clone();
                 let card = widgets::card(
@@ -236,6 +260,12 @@ pub fn show(app: &mut App, ui: &mut egui::Ui, page: Page) {
                     super::show::episode_row(app, ui, &episode, None);
                 },
             );
+            let shown = app.library.episodes.items.len();
+            if awaited(app, ui, app.library.episodes.loading, shown) > 0 {
+                let rows = if shown == 0 { 6 } else { 2 };
+                let response = super::show::skeleton_episodes(ui, &palette, rows, 0.0);
+                widgets::loading_label(&response, locale);
+            }
             let list = &app.library.episodes;
             let (loading, error, can_load, empty) = (
                 list.loading,
@@ -256,6 +286,16 @@ pub fn show(app: &mut App, ui: &mut egui::Ui, page: Page) {
                 Icon::Bookmark,
             );
         }
+    }
+}
+
+/// How many placeholder cards follow the `shown` ones while the next page
+/// of the list loads. Offline nothing is on its way.
+fn awaited(app: &App, ui: &egui::Ui, loading: bool, shown: usize) -> usize {
+    if loading && app.network_reachable {
+        widgets::awaited_cards(ui, shown)
+    } else {
+        0
     }
 }
 
@@ -285,10 +325,6 @@ fn footer(
             ),
         );
         return;
-    }
-    if loading {
-        ui.add_space(8.0);
-        widgets::loading_row(ui, &palette, app.locale);
     }
     let failed = error.is_some();
     if let Some(error) = error {
