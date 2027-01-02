@@ -13,7 +13,7 @@ The Linux build jobs also build the AppImages (`appimage-amd64`,
 `appimage-arm64`) from the archives they just made, each with a `.zsync`
 file beside it, so the signed `checksums.txt` lists both and the app's
 updater can replace an AppImage with a signed one. Each AppImage carries the
-update information `gh-releases-zsync|SSoggyTacoMan|spotifast|latest|spotifast-*-ARCH.AppImage.zsync`
+update information `gh-releases-zsync|SSoggyTacoMan|rustispot|latest|rustispot-*-ARCH.AppImage.zsync`
 for AppImageUpdate and the updaters built on it; `packaging/release-names.py`
 reads it back and checks each `.zsync` file before anything is signed.
 The shared packaging workflow then verifies their published checksums and attaches
@@ -30,24 +30,23 @@ A prerelease tag such as `v1.2.3-beta.1` runs the same workflows from the same
 no AppImage. Its DEB, RPM and Arch packages are attached to it. This website
 never carries a prerelease.
 
-Installed packages, launchers, icons and the window identity use `rustispot`.
-Release archives, AppImages and the Cargo binary keep the `spotifast` name,
-which the updater looks for. Historical release fixtures retain their
-original matching filenames and window class because their binaries are
-unchanged. Packaging regressions cover current and historical inputs;
+Installed packages, launchers, icons, the window identity, release archives,
+AppImages and the Cargo binary all use `rustispot`. CI checks use upstream
+Spotifast's pinned v0.17.3 binaries under those names, so they still report
+themselves as upstream's. Packaging regressions cover current and historical inputs;
 installation checks require the exact identity expected for that version.
 
 The application retains its Flatpak manifests, macOS bundle/signing configuration
 and Windows installer sources. nFPM does not replace these platform tools.
 
 Releases after 0.12.0 install on Windows through a per-user Windows Installer
-package (`.msi`, built with the WiX Toolset from `packaging/windows/spotifast.wxs`)
+package (`.msi`, built with the WiX Toolset from `packaging/windows/rustispot.wxs`)
 that needs no administrator password. 0.13.0 to 0.14.2 also shipped the
 earlier Inno Setup program (`-setup.exe`), which older versions updated
 through; later releases ship only the package. The package takes over a copy the setup program installed: the same folder, links
 and Start menu entry, with one entry under installed apps and settings kept.
 
-If the installed `spotifast.exe` is running, uninstalling removes nothing until
+If the installed `rustispot.exe` is running, uninstalling removes nothing until
 it is closed. The package asks whether to close it (Yes), check again once you
 have quit it (No) or cancel; the setup program offers Retry, Close RustiSpot or
 Cancel. Closing ends the installed copy immediately, so unsaved changes may be
@@ -55,9 +54,9 @@ lost. A silent uninstall stops without removing files, while a silent update
 closes the installed copy first. A portable copy elsewhere is never closed and
 never blocks either.
 Uninstalling the package also removes the folders the updater stages updates
-in (`.spotifast-update-*` inside the installation folder); an update keeps
+in (`.rustispot-update-*` inside the installation folder); an update keeps
 them, since the updater runs the package from one.
-See the repository's [maintainer packaging guide](https://github.com/SSoggyTacoMan/spotifast/blob/main/PACKAGING.md)
+See the repository's [maintainer packaging guide](https://github.com/SSoggyTacoMan/rustispot/blob/main/PACKAGING.md)
 for commands and the shared tool's [platform coverage](https://github.com/crmne/native-packages/blob/main/docs/platforms.md)
 for the boundaries.
 

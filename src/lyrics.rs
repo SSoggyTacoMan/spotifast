@@ -1,7 +1,7 @@
 //! Lyrics for the playing track, from Spotify, a local file or LRCLIB.
 //!
 //! [LRCLIB](https://lrclib.net) provides plain and LRC-synced lyrics without an
-//! account or key. Spotifast tries Spotify's transcription first when the
+//! account or key. RustiSpot tries Spotify's transcription first when the
 //! playback session is signed in, then LRCLIB.
 //!
 //! Matching starts with an exact lookup, then ranks search results. Track
@@ -130,7 +130,7 @@ pub struct Query {
 
 /// One timed piece of a line, usually a syllable or a whole word.
 ///
-/// Spotifast's own formats (LRC, Spotify, local tags) leave lines whole, so
+/// RustiSpot's own formats (LRC, Spotify, local tags) leave lines whole, so
 /// these are only present on word-synced lyrics. Every field added after the
 /// first cached format is optional and defaults, keeping old cache files
 /// readable.
@@ -1625,7 +1625,7 @@ mod tests {
         ])
         .await;
         let root =
-            std::env::temp_dir().join(format!("spotifast-lyrics-miss-{}", std::process::id()));
+            std::env::temp_dir().join(format!("rustispot-lyrics-miss-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&root);
         let http = crate::http::plain_builder().no_proxy().build().unwrap();
         assert!(
@@ -1645,7 +1645,7 @@ mod tests {
     async fn outages_keep_old_lyrics_without_renewing_their_cache_or_reusing_old_misses() {
         let http = crate::http::plain_builder().no_proxy().build().unwrap();
         let root =
-            std::env::temp_dir().join(format!("spotifast-lyrics-stale-{}", std::process::id()));
+            std::env::temp_dir().join(format!("rustispot-lyrics-stale-{}", std::process::id()));
         let path = root.join(format!("{}.json", cache_key(&outage_query())));
         for found in [from_text("[00:01.00] A test line"), None] {
             write_cache(&path, &found);
@@ -1703,7 +1703,7 @@ mod tests {
     #[test]
     fn clearing_removes_every_saved_answer_only() {
         let root =
-            std::env::temp_dir().join(format!("spotifast-lyrics-clear-{}", std::process::id()));
+            std::env::temp_dir().join(format!("rustispot-lyrics-clear-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&root);
         assert_eq!(clear(&root), Ok(0), "nothing saved yet");
         store(
@@ -1723,7 +1723,7 @@ mod tests {
     #[tokio::test]
     async fn a_lookup_older_than_a_clear_saves_nothing() {
         let root =
-            std::env::temp_dir().join(format!("spotifast-lyrics-cleared-{}", std::process::id()));
+            std::env::temp_dir().join(format!("rustispot-lyrics-cleared-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&root);
         let path = root.join("late.json");
         bound_to_cache(cache_generation(), async {
@@ -1736,7 +1736,7 @@ mod tests {
 
     #[test]
     fn sdk_syncs_cannot_enter_the_shared_cache_or_outage_fallback() {
-        let root = std::env::temp_dir().join(format!("spotifast-sdk-cache-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("rustispot-sdk-cache-{}", std::process::id()));
         std::fs::create_dir_all(&root).unwrap();
         let path = root.join("renamed.json");
         let found = Some(Lyrics::default().with_source("spl"));
@@ -1756,7 +1756,7 @@ mod tests {
     #[test]
     fn all_retired_spicy_answers_and_old_misses_are_deleted_without_touching_other_lyrics() {
         let root =
-            std::env::temp_dir().join(format!("spotifast-lyrics-purge-{}", std::process::id()));
+            std::env::temp_dir().join(format!("rustispot-lyrics-purge-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&root);
         let stale = std::time::SystemTime::now() - CACHE_LIFETIME - Duration::from_secs(60);
         let week_old = std::time::SystemTime::now() - NONE_LIFETIME - Duration::from_secs(60);
@@ -1810,7 +1810,7 @@ mod tests {
     #[test]
     fn forgetting_a_song_removes_only_its_cached_answers() {
         let root =
-            std::env::temp_dir().join(format!("spotifast-lyrics-forget-{}", std::process::id()));
+            std::env::temp_dir().join(format!("rustispot-lyrics-forget-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&root);
         let song = |title: &str| Query {
             title: title.into(),
@@ -1865,7 +1865,7 @@ mod tests {
     #[tokio::test]
     async fn a_forgotten_answer_is_asked_for_again() {
         let root =
-            std::env::temp_dir().join(format!("spotifast-lyrics-refetch-{}", std::process::id()));
+            std::env::temp_dir().join(format!("rustispot-lyrics-refetch-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&root);
         let path = root.join(format!("{}.json", cache_key(&outage_query())));
         store(&path, &from_text("Old words"));
@@ -1889,7 +1889,7 @@ mod tests {
     #[test]
     fn answers_from_an_older_cache_version_are_fetched_again_but_cover_an_outage() {
         let root =
-            std::env::temp_dir().join(format!("spotifast-lyrics-version-{}", std::process::id()));
+            std::env::temp_dir().join(format!("rustispot-lyrics-version-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&root);
         std::fs::create_dir_all(&root).unwrap();
         let line = from_text("[00:01.00] A test line").unwrap();
@@ -1926,7 +1926,7 @@ mod tests {
     #[tokio::test]
     async fn a_timed_lookup_says_whether_the_cache_supplied_its_answer() {
         let root =
-            std::env::temp_dir().join(format!("spotifast-lyrics-timed-{}", std::process::id()));
+            std::env::temp_dir().join(format!("rustispot-lyrics-timed-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&root);
         std::fs::create_dir_all(&root).unwrap();
         let stored = from_text("[00:01.00] From the cache").unwrap();
@@ -1969,7 +1969,7 @@ mod tests {
     async fn a_miss_is_asked_again_after_a_week() {
         let http = crate::http::plain_builder().no_proxy().build().unwrap();
         let root =
-            std::env::temp_dir().join(format!("spotifast-lyrics-week-{}", std::process::id()));
+            std::env::temp_dir().join(format!("rustispot-lyrics-week-{}", std::process::id()));
         let path = root.join(format!("{}.json", cache_key(&outage_query())));
         let eight_days = std::time::SystemTime::now() - Duration::from_secs(60 * 60 * 24 * 8);
         let age = |path: &Path| {
@@ -2262,7 +2262,7 @@ mod tests {
     #[test]
     fn cache_entries_from_another_shape_are_read_again() {
         let root =
-            std::env::temp_dir().join(format!("spotifast-lyrics-shape-{}", std::process::id()));
+            std::env::temp_dir().join(format!("rustispot-lyrics-shape-{}", std::process::id()));
         let path = root.join("old.json");
         std::fs::create_dir_all(&root).unwrap();
         std::fs::write(

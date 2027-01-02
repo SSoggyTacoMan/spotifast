@@ -3,9 +3,9 @@ title: Fork Release Checklist
 description: The steps to release the Spicy Lyrics fork from its own repository, and which ones are still blocked.
 ---
 
-This page is for maintainers of the Spicy Lyrics fork of Spotifast. It follows
+This page is for maintainers of RustiSpot, the Spicy Lyrics fork of upstream Spotifast. It follows
 `.github/workflows/release.yml` and the "Releases" section of `AGENTS.md`,
-adapted to `SSoggyTacoMan/spotifast`.
+adapted to `SSoggyTacoMan/rustispot`.
 
 No fork release has been published yet. As of December 2026 the fork has
 upstream's tags up to `v0.17.1`, no GitHub releases, no Release workflow
@@ -21,17 +21,17 @@ on one says so.
 | Blocker | Why it matters |
 | --- | --- |
 | Version scheme (10.1) | Decided 2026-12-19: the fork's own line starts at `1.0.0`, with no suffix. The tag must equal `Cargo.toml`'s version with a `v` in front, and a tag with a `-` is a prerelease. Keep the development version until the release commit. |
-| App identity (10.1) | Decided 2026-12-19: a new name and identity, so the fork installs beside upstream. The owner chose RustiSpot. The app and Flatpak use `com.ssoggy.RustiSpot`. Check that a fresh sign-in uses an independent profile and that removing RustiSpot leaves Spotifast working. |
+| App identity (10.1) | Decided 2026-12-19: a new name and identity, so the fork installs beside upstream. The owner chose RustiSpot. The app and Flatpak use `com.ssoggy.RustiSpot`. Check that a fresh sign-in uses an independent profile and that removing RustiSpot leaves upstream Spotifast working. |
 | Update signing key (10.2) | `publish` signs `checksums.txt` with `SPOTIFAST_UPDATE_SIGNING_KEY` from the `release-signing` environment and checks it against `assets/update-public-key.hex`. Done 2026-12-19: the fork's own key pair; the private half is the environment secret (with a Keychain backup on the owner's Mac). |
-| Website (10.3) | The fork's site is on Vercel at `spotifast.ssoggy.com`, built from `docs/` on every push to `main`. `docs.yml` (GitHub Pages) runs only in upstream's repository, so the fork's pushes and releases skip it. The home page and the README say the fork has no release yet, and `docs/_guide/download.md` offers upstream's builds under a notice; all three need the fork's own links with its first release. |
-| Package metadata and feeds (10.4) | Check the RustiSpot package metadata and signing identity on each platform. AppImage update metadata, release validation, package source URLs and the release repository now point to `SSoggyTacoMan/spotifast`. Verify actual archives and checksums before publishing. The packaging workflow receives no downstream publishing secrets. Neither manifest contains hosted or upstream publishing destinations. CI uses checksummed upstream v0.17.3 test inputs only when no release is requested. The fork has no Homebrew tap, AUR package or hosted repository. |
+| Website (10.3) | The fork's site is on Vercel at `rustispot.ssoggy.com`, built from `docs/` on every push to `main`. `docs.yml` (GitHub Pages) runs only in upstream's repository, so the fork's pushes and releases skip it. The home page and the README say the fork has no release yet, and `docs/_guide/download.md` offers upstream's builds under a notice; all three need the fork's own links with its first release. |
+| Package metadata and feeds (10.4) | Check the RustiSpot package metadata and signing identity on each platform. AppImage update metadata, release validation, package source URLs and the release repository now point to `SSoggyTacoMan/rustispot`. Verify actual archives and checksums before publishing. The packaging workflow receives no downstream publishing secrets. Neither manifest contains hosted or upstream publishing destinations. CI uses checksummed upstream v0.17.3 test inputs only when no release is requested. The fork has no Homebrew tap, AUR package or hosted repository. |
 | macOS and Windows signing (10.4) | Without credentials the builds are unsigned. Azure signing is skipped while `AZURE_SIGNING_PROFILE` is empty, and the Apple secrets are optional. |
 
 ## One-time setup
 
 - [x] Make a fork update signing key pair. Commit only the public key, in
   `assets/update-public-key.hex`. Done 2026-12-19.
-- [x] Create a `release-signing` environment in `SSoggyTacoMan/spotifast`
+- [x] Create a `release-signing` environment in `SSoggyTacoMan/rustispot`
   with a required reviewer and deployments limited to `v*` tags. Store the
   private key there as `SPOTIFAST_UPDATE_SIGNING_KEY`. Done 2026-12-19.
 - [ ] Leave `PUBLISH_AUR`, `PUBLISH_HOMEBREW` and `PUBLISH_HOSTED` unset, so
@@ -55,12 +55,12 @@ the right version.
   missing or empty. Follow the release notes style in `AGENTS.md`. Also name
   the upstream Spotifast version the release is based on, and keep the
   Spicy Lyrics credit.
-- [ ] For a stable release, set `spotifast_version` in `docs/_config.yml` and
+- [ ] For a stable release, set `rustispot_version` in `docs/_config.yml` and
   replace the version entry in `docs/_data/versions.yml`. A prerelease leaves
   both alone.
 - [ ] For a stable release, before pushing that commit: in the Vercel project,
   turn off **Auto-assign Custom Production Domains** (Settings, Environments,
-  Production). Vercel then builds `main` but `spotifast.ssoggy.com` keeps the
+  Production). Vercel then builds `main` but `rustispot.ssoggy.com` keeps the
   last promoted page until you promote a new one in section 6.
 - [ ] For a stable release, point both download entry points at the fork's
   files for this version: `docs/_guide/download.md` (the `base` address and the
@@ -87,7 +87,7 @@ publish nothing:
 - [ ] Confirm side-by-side installation, package ownership and signing before tagging.
   The release workflow attaches native packages to GitHub automatically.
 - [ ] Tag the release commit and push the tag to `origin`
-  (`SSoggyTacoMan/spotifast`) only:
+  (`SSoggyTacoMan/rustispot`) only:
 
   ```sh
   git tag vVERSION
@@ -134,9 +134,9 @@ A prerelease stops here.
 - [ ] Once section 5 passes, promote the Vercel deployment of the release
   commit to production. Until then visitors keep the previous download page.
   If publishing stalls, promote nothing.
-- [ ] On `spotifast.ssoggy.com`, follow the installer and checksum links on
+- [ ] On `rustispot.ssoggy.com`, follow the installer and checksum links on
   both the home page and the download page. Every one must download this
-  release from `SSoggyTacoMan/spotifast`.
+  release from `SSoggyTacoMan/rustispot`.
 - [ ] Verify the attached Linux packages install `rustispot` alongside upstream
   and that uninstalling either leaves the other working.
 - [ ] **Blocked on 10.4.** Skip Homebrew and AUR. The fork has neither, and

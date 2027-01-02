@@ -1,4 +1,4 @@
-//! Optional Sentry error reporting for the Spotifast fork.
+//! Optional Sentry error reporting for the RustiSpot fork.
 //!
 //! The project DSN is embedded as a default because desktop releases do not
 //! have a server-side environment to configure it in; `SENTRY_DSN` overrides

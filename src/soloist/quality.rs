@@ -54,7 +54,7 @@ pub fn apply(data: &Path, prefs: &Prefs) {
         if updated == text {
             continue;
         }
-        let staged = path.with_extension("spotifast");
+        let staged = path.with_extension("rustispot");
         if let Err(error) =
             std::fs::write(&staged, updated).and_then(|()| std::fs::rename(&staged, &path))
         {
@@ -84,7 +84,7 @@ fn with_prefs(text: &str, prefs: &Prefs) -> String {
     kept
 }
 
-/// What Spotifast last stored with Spotify for its Soloist device, kept
+/// What RustiSpot last stored with Spotify for its Soloist device, kept
 /// beside Soloist's data so a choice is sent once: one made later in a
 /// Spotify app's device menu then stays.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]

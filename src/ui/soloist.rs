@@ -15,7 +15,7 @@ use crate::{
 use egui::{Align, CornerRadius, Frame, Layout, Margin, Stroke, Vec2};
 use std::{borrow::Cow, time::Duration};
 
-const GUIDE_URL: &str = "https://spotifast.ssoggy.com/soloist/";
+const GUIDE_URL: &str = "https://rustispot.ssoggy.com/soloist/";
 const KEY_URL: &str = "https://developer.spotify.com/dashboard/soloist";
 /// The card's width, as wide as the sign-in card with a little more to say.
 const CARD: f32 = 460.0;
@@ -963,7 +963,7 @@ fn version_text(app: &App) -> Cow<'static, str> {
                 })
                 .unwrap_or_default();
             // Translators: {version} is Soloist's version; {date} is when this
-            // build stops working, unless Spotifast has renewed it by then.
+            // build stops working, unless RustiSpot has renewed it by then.
             gettext(
                 locale,
                 "{version}, good until {date}. Updates automatically.",

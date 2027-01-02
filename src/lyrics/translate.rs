@@ -633,7 +633,7 @@ mod tests {
             digest(&owned(&["Hola", "Adiós"])),
             digest(&owned(&["Hola\nAdiós"]))
         );
-        let root = std::env::temp_dir().join(format!("spotifast-forget-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("rustispot-forget-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&root);
         let file = |lines: &[String], tag| {
             root.join(file_name(

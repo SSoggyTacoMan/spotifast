@@ -3,7 +3,7 @@ title: The librespot Fork
 description: Where this fork's librespot comes from, what it carries, and how to move it to a newer base.
 ---
 
-This page is for maintainers of the Spicy Lyrics fork of Spotifast. It covers
+This page is for maintainers of RustiSpot, a fork of Spotifast. It covers
 the librespot fork that carries Spotify's DJ.
 
 ## Where it lives
@@ -122,10 +122,10 @@ librespot release includes what the pin carries.
    reachable, then make the new branch the active one under a new name and
    update the comment in `Cargo.toml`. No published commit disappears.
 
-   Then update this page in the same Spotifast pull request: the active branch
+   Then update this page in the same RustiSpot pull request: the active branch
    name, the base SHA, the cherry-pick range and the list of carried commits.
 
-5. In Spotifast, set the new SHA on all seven `rev =` lines in `Cargo.toml`,
+5. In RustiSpot, set the new SHA on all seven `rev =` lines in `Cargo.toml`,
    update the comment above them, then refresh the lockfile:
 
    ```sh

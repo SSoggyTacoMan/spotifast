@@ -7,15 +7,15 @@ body:
       value: |
         Please include the log from RustiSpot's last run:
 
-        - Linux: `~/.local/state/rustispot/spotifast.log`
-        - macOS: `~/Library/Application\ Support/com.ssoggy.rustispot/spotifast.log`
-        - Windows: `%LOCALAPPDATA%\ssoggy\rustispot\data\spotifast.log`
+        - Linux: `~/.local/state/rustispot/rustispot.log`
+        - macOS: `~/Library/Application\ Support/com.ssoggy.rustispot/rustispot.log`
+        - Windows: `%LOCALAPPDATA%\ssoggy\rustispot\data\rustispot.log`
 
         If the app crashed or vanished, include `panic.log` from the same folder.
   - type: input
     id: version
     attributes:
-      label: Spotifast version and how you installed it
+      label: RustiSpot version and how you installed it
       placeholder: "0.5.0-rc1 from the AUR / the DMG / the Windows installer / Homebrew / the Flatpak bundle"
     validations:
       required: true
@@ -56,7 +56,7 @@ body:
   - type: textarea
     id: log
     attributes:
-      label: spotifast.log
+      label: rustispot.log
       description: Reproduce the problem, quit the app, then paste the whole file here (and panic.log, if there is one). Paths are above.
       render: text
     validations:

@@ -96,7 +96,7 @@ impl Grant {
         match (slot, self) {
             // The slot says which session a grant belongs to. A shared grant
             // carries the client ID it was issued to and refreshes with it,
-            // so it keeps working without Spotifast knowing that ID.
+            // so it keeps working without RustiSpot knowing that ID.
             (Slot::Shared | Slot::Personal, Self::Web(token)) => {
                 !token.client_id.is_empty() && !token.refresh_token.is_empty()
             }
@@ -427,7 +427,7 @@ struct SealedFiles<S> {
 }
 
 impl<S> SealedFiles<S> {
-    const MAGIC: &'static [u8] = b"spotifast-sealed-grant-1\n";
+    const MAGIC: &'static [u8] = b"rustispot-sealed-grant-1\n";
 
     fn path(&self, key: &str) -> PathBuf {
         // Keys are "<hex profile>:<slot name>"; ':' cannot name a Windows file.
@@ -618,7 +618,7 @@ impl Portal {
             .as_str()
             .trim_start_matches(':')
             .replace('.', "_");
-        let token = format!("spotifast{}", rand::random::<u32>());
+        let token = format!("rustispot{}", rand::random::<u32>());
         let handle = format!("{}/request/{sender}/{token}", Self::PATH);
         let request = zbus::Proxy::new(
             &connection,
@@ -1450,7 +1450,7 @@ mod tests {
         fn new() -> Self {
             static NEXT: AtomicU64 = AtomicU64::new(0);
             let root = std::env::temp_dir().join(format!(
-                "spotifast-credential-tests-{}-{}",
+                "rustispot-credential-tests-{}-{}",
                 std::process::id(),
                 NEXT.fetch_add(1, Ordering::Relaxed)
             ));
@@ -2167,10 +2167,10 @@ mod tests {
     fn portal_secret_arrives_through_the_descriptor_on_a_private_bus() {
         use std::collections::HashMap;
         use zbus::zvariant::{OwnedFd, OwnedObjectPath, OwnedValue};
-        const CHILD: &str = "SPOTIFAST_PORTAL_PRIVATE_BUS";
+        const CHILD: &str = "RUSTISPOT_PORTAL_PRIVATE_BUS";
         if std::env::var_os(CHILD).is_none() {
             let root = std::env::temp_dir().join(format!(
-                "spotifast-portal-bus-{:016x}",
+                "rustispot-portal-bus-{:016x}",
                 rand::random::<u64>()
             ));
             std::fs::create_dir(&root).unwrap();
@@ -2514,7 +2514,7 @@ mod tests {
         }
     }
 
-    /// Spotifast no longer knows the client ID shared access was issued
+    /// RustiSpot no longer knows the client ID shared access was issued
     /// to. A grant saved for it still loads, whatever that ID, and
     /// refreshes with the ID it carries.
     #[tokio::test]

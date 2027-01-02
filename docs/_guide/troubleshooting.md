@@ -209,7 +209,7 @@ This has happened on laptops with two graphics cards, when Windows starts
 RustiSpot on the AMD integrated one with an older driver
 ([#306](https://github.com/crmne/spotifast/issues/306),
 [#1293](https://github.com/crmne/spotifast/issues/1293)). The line starting
-with `OpenGL renderer:` in `spotifast.log` (see
+with `OpenGL renderer:` in `rustispot.log` (see
 [where things live](/settings-and-files/#where-things-live)) names the card
 RustiSpot draws with.
 
@@ -221,7 +221,7 @@ Either of these fixes it:
   black after updating, remove the old driver with Display Driver Uninstaller,
   then install the new one.
 - **Run RustiSpot on the other graphics card.** In Windows, open
-  **Settings → System → Display → Graphics**, add `spotifast.exe` (the
+  **Settings → System → Display → Graphics**, add `rustispot.exe` (the
   installer puts it in `%LOCALAPPDATA%\Programs\RustiSpot`; for a portable
   copy, pick the one in its folder), and choose **High performance**, then
   **Save** if Windows shows that button. Quit RustiSpot from the tray icon,

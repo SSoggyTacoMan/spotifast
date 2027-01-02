@@ -1,4 +1,4 @@
-//! Optional, user-installed Spotify Soloist. Spotifast owns only the child it
+//! Optional, user-installed Spotify Soloist. RustiSpot owns only the child it
 //! started, and keeps its files and credentials separate from librespot.
 mod audio;
 pub mod hidden;
@@ -176,7 +176,7 @@ pub enum Update {
     /// Soloist logged its first Connect cluster message: it has registered
     /// with Spotify, so the device list can name it now.
     Registered,
-    /// The key could not be saved. It still serves until Spotifast quits.
+    /// The key could not be saved. It still serves until RustiSpot quits.
     KeyNotKept,
 }
 pub type Notify = Arc<dyn Fn(Update) + Send + Sync>;
@@ -257,7 +257,7 @@ pub struct Config {
     pub key: Option<String>,
     /// A key entered earlier in this session, used when the store holds none
     /// or cannot be read: a key the store refused still works until
-    /// Spotifast quits (#1473).
+    /// RustiSpot quits (#1473).
     pub session_key: Option<String>,
     pub lease: Lease,
     pub http: Http,
@@ -692,7 +692,7 @@ async fn process(player: Player<'_>, mut stopped: watch::Receiver<bool>) -> Resu
     // Soloist currently requires the key in argv. Never log this command or
     // the child's output: it stays in the private data directory, without the
     // key. See the documented upstream limitation.
-    // The bond ends the child with Spotifast however Spotifast exits, and
+    // The bond ends the child with RustiSpot however RustiSpot exits, and
     // is let go only after the child has been reaped below.
     let (mut child, bond) = owned::spawn(command).await.context(Failure::NotReady)?;
     notify(Update::Announced(!hidden));
@@ -1214,7 +1214,7 @@ async fn copy_output(
     }
 }
 
-/// Stops a Soloist that an earlier Spotifast left running. It still holds the
+/// Stops a Soloist that an earlier RustiSpot left running. It still holds the
 /// data directory's lock, so a new player would exit before it is ready
 /// (#1140). Only a process started from one of our own builds is stopped: the
 /// recorded PID may since belong to an unrelated program.
@@ -1300,12 +1300,12 @@ mod tests {
                 .and_then(|(_, value)| value?.to_str().map(str::to_owned))
         };
         assert_eq!(env(&command, "PULSE_SINK"), None, "no route, no sink");
-        play_into(&mut command, "spotifast.soloist.1234");
+        play_into(&mut command, "rustispot.soloist.1234");
         let args: Vec<_> = command.as_std().get_args().collect();
-        assert_eq!(args, ["--pipewire-device", "spotifast.soloist.1234"]);
+        assert_eq!(args, ["--pipewire-device", "rustispot.soloist.1234"]);
         assert_eq!(
             env(&command, "PULSE_SINK").as_deref(),
-            Some("spotifast.soloist.1234")
+            Some("rustispot.soloist.1234")
         );
         for name in ["PIPEWIRE_PROPS", "PULSE_PROP"] {
             let props = env(&command, name).expect(name).replace(' ', "");

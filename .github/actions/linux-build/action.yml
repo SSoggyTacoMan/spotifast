@@ -26,11 +26,11 @@ runs:
       run: |
         name="${{ inputs.name }}"
         mkdir -p "dist/$name"
-        cp "target/${{ inputs.target }}/release/spotifast" "dist/$name/"
+        cp "target/${{ inputs.target }}/release/rustispot" "dist/$name/"
         cp README.md LICENSE "dist/$name/"
-        cp packaging/spotifast-portable.txt "dist/$name/"
+        cp packaging/rustispot-portable.txt "dist/$name/"
         # Desktop integration for package builds and hand-installs.
-        cp --parents packaging/applications/spotifast.desktop packaging/icons/spotifast.svg "dist/$name/"
+        cp --parents packaging/applications/rustispot.desktop packaging/icons/rustispot.svg "dist/$name/"
         cp --parents contrib/omarchy/rustispot.json.tpl contrib/omarchy/rustispot-theme "dist/$name/"
         cd dist
         tar czf "$name.tar.gz" "$name"

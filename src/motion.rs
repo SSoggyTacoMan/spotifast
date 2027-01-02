@@ -98,7 +98,7 @@ pub fn mix(from: egui::Color32, to: egui::Color32, amount: f32) -> egui::Color32
 }
 
 fn reduced_id() -> egui::Id {
-    egui::Id::unique("spotifast-reduced-motion")
+    egui::Id::unique("rustispot-reduced-motion")
 }
 
 /// Whether less motion is asked for, as last applied to `ctx`.

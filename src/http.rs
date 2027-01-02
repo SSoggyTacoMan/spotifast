@@ -160,7 +160,7 @@ pub(crate) fn plain_client() -> reqwest::Client {
 }
 
 fn user_agent() -> &'static str {
-    concat!("Spotifast/", env!("CARGO_PKG_VERSION"))
+    concat!("RustiSpot/", env!("CARGO_PKG_VERSION"))
 }
 
 #[cfg(test)]
@@ -192,7 +192,7 @@ mod tests {
         let http = Http::default();
         let clone = http.clone();
         let replacement = plain_builder()
-            .user_agent("spotifast-test")
+            .user_agent("rustispot-test")
             .build()
             .unwrap();
         http.replace(replacement.clone());

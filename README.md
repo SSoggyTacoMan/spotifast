@@ -5,22 +5,23 @@
 <h1 align="center">RustiSpot · Lyrics Edition</h1>
 
 <p align="center">
-  An independent fork by <a href="https://github.com/SSoggyTacoMan">Maaren</a> of
-  <a href="https://github.com/crmne/spotifast">crmne/spotifast</a>.<br>
+  Made by <a href="https://github.com/SSoggyTacoMan">Maaren</a>, built on
+  <a href="https://github.com/crmne/spotifast">Spotifast</a> by
+  <a href="https://paolino.me">Carmine Paolino</a> and its contributors.<br>
   <a href="LYRICS.md"><strong>Explore the lyrics edition</strong></a> ·
-  <a href="docs/assets/images/verse-tour.mp4">Watch the demo</a> ·
+  <a href="docs/assets/videos/lyrics.mp4">Watch the demo</a> ·
   <a href="LYRICS.md#who-made-the-sync">Contributor credits</a>
 </p>
 
 The lyrics renderer is an unofficial port. Spicy Lyrics community access is disabled.
 This fork has no release yet: [build it from source](#install) to try it.
 
-<p align="center"><strong>Spotify, native and fast.</strong><br>A lightweight music app for Linux, macOS, and Windows.</p>
+<p align="center"><strong>Spotify in Rust, with lyrics that move.</strong><br>A fast, native Spotify client for Linux, macOS, and Windows.</p>
 
 <p align="center">
   <a href="#install"><strong>Install</strong></a> ·
-  <a href="https://spotifast.ssoggy.com/getting-started/">Getting started</a> ·
-  <a href="https://spotifast.ssoggy.com/using-spotifast/">User guide</a> ·
+  <a href="https://rustispot.ssoggy.com/getting-started/">Getting started</a> ·
+  <a href="https://rustispot.ssoggy.com/using-rustispot/">User guide</a> ·
   <a href="CONTRIBUTING.md">Contribute</a>
 </p>
 
@@ -33,7 +34,7 @@ This fork has no release yet: [build it from source](#install) to try it.
 RustiSpot is a Spotify client written in Rust with
 [egui](https://www.egui.rs) and [fastframe](https://fastframe.dev), the
 framework behind a family of native desktop apps. It plays music through
-[Spotify Soloist](https://spotifast.ssoggy.com/soloist/) or the built-in
+[Spotify Soloist](https://rustispot.ssoggy.com/soloist/) or the built-in
 [librespot](https://github.com/librespot-org/librespot) player, and has no browser engine.
 
 The interface includes complete
@@ -51,10 +52,10 @@ https://github.com/user-attachments/assets/a5f669ce-b3b7-4f8e-9933-976a78876c7e
 
 </details>
 
-[Features](#your-music-on-your-desktop) · [Install](#install) · [First playback](#start-listening) · [Lyrics](#lyrics-in-motion) · [Mini player](#the-winamp-mini-player) · [MilkDrop](#music-in-motion) · [Help](#guides-and-help)
+[Features](#your-music-on-your-desktop) · [Install](#install) · [First playback](#start-listening) · [Lyrics](#lyrics-in-motion) · [Help](#guides-and-help)
 
 Since 0.15, setup leads with Spotify's
-[Soloist player](https://spotifast.ssoggy.com/soloist/), with guided key setup,
+[Soloist player](https://rustispot.ssoggy.com/soloist/), with guided key setup,
 one-time pairing and automatic renewal of expiring builds. New listeners and
 people updating see this choice once after sign-in on supported platforms.
 **Use the built-in player** keeps librespot, with RustiSpot's EQ, visualizers,
@@ -62,7 +63,7 @@ local files and full queue editing. The choice is remembered.
 On Linux with PipeWire, Soloist also supports RustiSpot’s EQ and visualizers
 through a private audio route. If your screen-sharing app lets you choose an
 audio stream, select **RustiSpot** to share playback at the level set in the app.
-[Native audio support](https://spotifast.ssoggy.com/soloist/#native-audio)
+[Native audio support](https://rustispot.ssoggy.com/soloist/#native-audio)
 adds EQ and visualizers on macOS 14.2 or newer, and visualizers on Windows 11,
 including MilkDrop. Windows Soloist playback does not support audible EQ.
 The Mac route keeps Soloist at full volume after redirecting its output,
@@ -91,20 +92,18 @@ Spotify lyrics without changing players.
 | **Spotify Connect** | Play on this computer or control playback on your other devices, including Google Cast speakers and groups. Cast devices appear as they are discovered; frequently and recently chosen outputs rise to the top. Remote volume keeps your chosen level while Spotify updates. On Sonos, you can hear the volume change as you drag the slider, and the song you select stays highlighted while the speaker catches up. When playback moves from the selected device to another one, the controls follow it. If the selected device has left Spotify, Play can continue on this computer. The progress bar starts moving when the other device accepts a song. |
 | **Queue** | Add songs to the queue, or choose **Play next** to put a song or selection first when playing on this computer. Previous highlights the song you are going back to as soon as you press it when the built-in player knows the history. |
 | **Sleep timer** | Pause after 5, 10, 15, 30, 45 or 60 minutes, at the end of this song, or after three more songs, from the Now Playing panel's **More** menu. |
-| **Themes** | Choose light, dark, system appearance, or custom colours, with one theme for light mode and one for dark mode that switch with the system. On Omarchy, follow your desktop theme, in the panel, selection and muted shades each theme defines ([details](https://spotifast.ssoggy.com/settings-and-files/#follow-an-omarchy-theme)). |
+| **Themes** | Choose light, dark, system appearance, or custom colours, with one theme for light mode and one for dark mode that switch with the system. On Omarchy, follow your desktop theme, in the panel, selection and muted shades each theme defines ([details](https://rustispot.ssoggy.com/settings-and-files/#follow-an-omarchy-theme)). |
 | **Desktop controls** | Use keyboard shortcuts and media keys. In the built-in player, **Previous** restarts the first song when there is no earlier song. Keep music playing from the tray when supported by your desktop and settings. On macOS, click the menu-bar icon to seek, save, shuffle, repeat or open lyrics and the queue. Right-click it for the full menu. Start RustiSpot with your computer, with its window or in the tray. **Lift what you right-click**, an experimental setting under **Settings > Appearance** that is off by default, lifts a song or cover over a blurred page with its menu beside it. |
-| **Winamp mini player** | Use classic skins with an equalizer, playlist, and animated sound displays. |
-| **MilkDrop** | Watch music-reactive visuals in a separate window or full screen. See platform availability below. |
 
 ## Install
 
 This fork has no release yet, so build it with Rust 1.98 or newer:
 
 ```sh
-cargo install --git https://github.com/SSoggyTacoMan/spotifast --locked
+cargo install --git https://github.com/SSoggyTacoMan/rustispot --locked
 ```
 
-[Build from source](https://spotifast.ssoggy.com/getting-started/#build-from-source)
+[Build from source](https://rustispot.ssoggy.com/getting-started/#build-from-source)
 lists the tools this needs, and how to leave MilkDrop out.
 
 Upstream Spotifast has ready-made builds for Linux, macOS, and Windows on
@@ -125,7 +124,7 @@ from an older build, macOS may ask once for each old item as RustiSpot
    about two minutes and gives you a Client ID. Spotify requires Premium on the
    account that registers, so a Free account can't do this step itself and
    needs a Client ID from someone with Premium who adds the account to theirs.
-   [Getting started](https://spotifast.ssoggy.com/getting-started/#make-a-spotify-app)
+   [Getting started](https://rustispot.ssoggy.com/getting-started/#make-a-spotify-app)
    has the steps.
 2. Paste the Client ID into RustiSpot and choose **Sign in with Spotify**.
    Approve access in your browser, then return to the app to see your library.
@@ -136,8 +135,8 @@ from an older build, macOS may ask once for each old item as RustiSpot
 
 Library access and local playback have separate approvals. RustiSpot remembers
 both using your computer's protected storage. See
-[Getting started](https://spotifast.ssoggy.com/getting-started/) for the full walkthrough
-and [How it connects](https://spotifast.ssoggy.com/how-it-connects/) for the details.
+[Getting started](https://rustispot.ssoggy.com/getting-started/) for the full walkthrough
+and [How it connects](https://rustispot.ssoggy.com/how-it-connects/) for the details.
 
 In **Your Library**, right-click a playlist and choose **Pin to top**. Drag
 pins to arrange them. Pins stay on this computer and are independent of
@@ -178,52 +177,25 @@ mode. Canvas fills the top of the Now Playing panel and the song's half of full
 screen. Temporary LRCLIB overloads retry and try search; older cached lyrics
 remain available during outages.
 
-[Read the lyrics guide](https://spotifast.ssoggy.com/using-spotifast/#lyrics)
-
-## The Winamp mini player
-
-A classic look for your music, with Winamp 2 `.wsz` and Windows Media Player `.wmz` skins, an equalizer,
-a playlist, and animated sound displays. Switch with **Ctrl+M**
-(**Cmd+Shift+M** on macOS), the shrink button, or Settings.
-The spectrum analyser and oscilloscope also work in the collapsed title bar.
-
-<p align="center">
-  <img src="docs/assets/images/winamp.png" alt="RustiSpot's Winamp mini player with the built-in skin, equalizer, and playlist" width="320">
-</p>
-
-[Explore the mini player](https://spotifast.ssoggy.com/winamp/), including skins,
-window sizes, controls, and the return to the main player.
-
-## Music in motion
-
-MilkDrop reacts to music playing on this computer, with more than 10,000
-presets downloaded on first use. Open it from the top bar's visualiser button,
-Settings, or the mini player's **V** menu.
-
-![MilkDrop visualiser displaying coloured concentric patterns in RustiSpot](docs/assets/images/milkdrop-poster.jpg)
-
-Included on **Linux**, **macOS**, and **Windows Intel/AMD** builds.
-It is not included in the Windows on ARM download.
-[Read the MilkDrop guide](https://spotifast.ssoggy.com/milkdrop/) for presets,
-controls, and fullscreen mode.
+[Read the lyrics guide](https://rustispot.ssoggy.com/using-rustispot/#lyrics)
 
 ## Guides and help
 
-The complete guide lives at **[spotifast.ssoggy.com](https://spotifast.ssoggy.com/)**.
+The complete guide lives at **[rustispot.ssoggy.com](https://rustispot.ssoggy.com/)**.
 
 | You want to… | Read |
 |---|---|
-| Sign in, set up playback, or configure themes, fonts, and proxies | [Getting started](https://spotifast.ssoggy.com/getting-started/) |
-| Learn shortcuts, command-line controls, and updates | [Everyday use](https://spotifast.ssoggy.com/using-spotifast/) |
-| Follow lyrics, the Now Playing panel, and the Up next page | [Lyrics](https://spotifast.ssoggy.com/using-spotifast/#lyrics) |
-| Set a sleep timer | [Sleep while playing](https://spotifast.ssoggy.com/using-spotifast/#sleep-while-playing) |
-| Check storage sizes, clear cached audio and find stored files | [Settings and files](https://spotifast.ssoggy.com/settings-and-files/) |
-| Understand scrolling performance and reduce loading delays | [Make it even faster](https://spotifast.ssoggy.com/make-it-even-faster/) |
-| Fix "Spotify refused the audio key" or "Spotify is being slow" | [When something goes wrong](https://spotifast.ssoggy.com/troubleshooting/) |
-| Understand what is stored and sent | [Privacy](https://spotifast.ssoggy.com/privacy/) · [How it connects](https://spotifast.ssoggy.com/how-it-connects/) |
-| Check Spotify and librespot limitations | [What Spotify allows](https://spotifast.ssoggy.com/what-spotify-allows/) |
-| Is it safe for my account? | [Account safety](https://spotifast.ssoggy.com/what-is-spotifast/#account-safety) |
-| Report a bug or propose a feature | Read [Contributing](CONTRIBUTING.md), then use the [issue forms](https://github.com/SSoggyTacoMan/spotifast/issues/new/choose). |
+| Sign in, set up playback, or configure themes, fonts, and proxies | [Getting started](https://rustispot.ssoggy.com/getting-started/) |
+| Learn shortcuts, command-line controls, and updates | [Everyday use](https://rustispot.ssoggy.com/using-rustispot/) |
+| Follow lyrics, the Now Playing panel, and the Up next page | [Lyrics](https://rustispot.ssoggy.com/using-rustispot/#lyrics) |
+| Set a sleep timer | [Sleep while playing](https://rustispot.ssoggy.com/using-rustispot/#sleep-while-playing) |
+| Check storage sizes, clear cached audio and find stored files | [Settings and files](https://rustispot.ssoggy.com/settings-and-files/) |
+| Understand scrolling performance and reduce loading delays | [Make it even faster](https://rustispot.ssoggy.com/make-it-even-faster/) |
+| Fix "Spotify refused the audio key" or "Spotify is being slow" | [When something goes wrong](https://rustispot.ssoggy.com/troubleshooting/) |
+| Understand what is stored and sent | [Privacy](https://rustispot.ssoggy.com/privacy/) · [How it connects](https://rustispot.ssoggy.com/how-it-connects/) |
+| Check Spotify and librespot limitations | [What Spotify allows](https://rustispot.ssoggy.com/what-spotify-allows/) |
+| Is it safe for my account? | [Account safety](https://rustispot.ssoggy.com/what-is-rustispot/#account-safety) |
+| Report a bug or propose a feature | Read [Contributing](CONTRIBUTING.md), then use the [issue forms](https://github.com/SSoggyTacoMan/rustispot/issues/new/choose). |
 
 ## Contributing
 
@@ -265,7 +237,15 @@ local playback first, then select the speaker in the device picker.
 
 ## Acknowledgements
 
-RustiSpot uses [librespot](https://github.com/librespot-org/librespot),
+**RustiSpot exists because of [Spotifast](https://spotifast.rocks)**, the native
+Spotify client that [Carmine Paolino](https://paolino.me) and
+[its contributors](https://github.com/crmne/spotifast/graphs/contributors) built.
+The library, playback, Connect and equalizer are their work.
+RustiSpot adds the Spicy Lyrics renderer, its own look and features such as the
+macOS menu-bar player. It is a separate project: please report RustiSpot's bugs
+[here](https://github.com/SSoggyTacoMan/rustispot/issues), not to upstream Spotifast.
+
+RustiSpot also uses [librespot](https://github.com/librespot-org/librespot),
 [egui](https://www.egui.rs), [fastframe](https://fastframe.dev), the [Inter](https://rsms.me/inter/)
 and [Outfit](https://fonts.google.com/specimen/Outfit) typefaces (OFL), and
 [Lucide](https://lucide.dev) icons (ISC).

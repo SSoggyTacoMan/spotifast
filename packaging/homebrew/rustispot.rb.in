@@ -1,0 +1,21 @@
+cask "rustispot" do
+  version "@VERSION@"
+  sha256 "@MACOS_SHA256@"
+
+  url "https://github.com/SSoggyTacoMan/rustispot/releases/download/v#{version}/rustispot-v#{version}-macos-universal.dmg"
+  name "RustiSpot"
+  desc "Native Spotify client"
+  homepage "https://rustispot.ssoggy.com"
+
+  livecheck do
+    url :url
+    strategy :github_latest
+  end
+
+  app "RustiSpot.app"
+
+  zap trash: [
+    "~/Library/Application Support/com.ssoggy.rustispot",
+    "~/Library/Caches/com.ssoggy.rustispot",
+  ]
+end
