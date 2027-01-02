@@ -229,6 +229,14 @@ fn row(
         } else {
             gettext(app.locale, "Play {song}").replace("{song}", &friend.track_name)
         };
+        // Every row has one, so the name says which song it is.
+        let name = if playing_here == Some(true) {
+            gettext(app.locale, "Pause {name}").replace("{name}", &friend.track_name)
+        } else {
+            hint.clone()
+        };
+        response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, &name));
+        theme::focus_ring(ui, &response);
         if response
             .on_hover_cursor(egui::CursorIcon::PointingHand)
             .on_hover_text(hint)

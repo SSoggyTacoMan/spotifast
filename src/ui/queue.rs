@@ -185,7 +185,8 @@ pub fn fullscreen_column(app: &mut App, ui: &mut egui::Ui) {
     let grip = ui.interact(
         strip,
         egui::Id::unique("queue-column-resize"),
-        egui::Sense::drag(),
+        // Pointer only, so Tab does not stop on a strip nobody can see.
+        egui::Sense::DRAG,
     );
     if grip.hovered() || grip.dragged() {
         ui.ctx().set_cursor_icon(egui::CursorIcon::ResizeColumn);

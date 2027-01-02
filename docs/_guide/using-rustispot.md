@@ -410,6 +410,18 @@ search and selects the current query, so typing replaces it. Since 0.9.0,
 focus. Text fields keep Space for typing. Unmodified letter shortcuts still
 yield to the focused control.
 
+The equalizer's sliders move half a decibel with the up and down arrows.
+Buttons that open the queue, lyrics, listening activity or the Now Playing bar
+say whether it is open, and the device picker says which device is playing.
+Closing the device picker, the lyrics settings, the update window or an
+enlarged cover puts focus back on the button that opened it. Notifications are
+read out as they appear.
+
+Some things still need a pointer: clicking a lyric line to seek, dragging to
+reorder or to resize a column, and the controls that only appear while the
+pointer is over a full-screen cover. Each of those but resizing has a button or
+shortcut that does a similar job. VoiceOver has not been tested.
+
 This is the first part of screen-reader support. Windows testing with NVDA
 remains tracked in [#262](https://github.com/crmne/spotifast/issues/262).
 Winamp skins do not yet have equivalent accessibility coverage.

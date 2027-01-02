@@ -1877,6 +1877,11 @@ pub fn apply_flags(app: &mut App, page: Option<&str>, show: Option<&str>) {
             // The Now Playing view beside a page.
             "now-playing" => app.show_now_playing_panel = true,
             "devices" => app.show_devices = true,
+            // The same, with keyboard focus held on the playing device.
+            "devices-focus" => {
+                app.show_devices = true;
+                crate::ui::devices::DEMO_FOCUS.store(true, std::sync::atomic::Ordering::Relaxed);
+            }
             // Home while Spotify has yet to answer for its shelves.
             "home-loading" => {
                 app.home.recently_played = Loadable::Loading;
@@ -6934,6 +6939,216 @@ mod tests {
         assert!(on);
         let node = &tree.nodes.iter().find(|(id, _)| *id == switch).unwrap().1;
         assert_eq!(node.toggled(), Some(Toggled::True));
+    }
+
+    /// Whether the button called `label` that reports on or off is on. Other
+    /// buttons may share the name.
+    fn pressed(tree: &egui::accesskit::TreeUpdate, label: &str) -> egui::accesskit::Toggled {
+        tree.nodes
+            .iter()
+            .filter(|(_, node)| node.label() == Some(label))
+            .find_map(|(_, node)| node.toggled())
+            .unwrap_or_else(|| panic!("{label:?} reports no on or off state"))
+    }
+
+    #[test]
+    fn accessible_panel_buttons_say_whether_their_panel_is_open() {
+        use egui::accesskit::{Action, Role, Toggled};
+        let (ctx, mut app) = accessible_app("panel-toggles");
+        app.show_queue_panel = false;
+        app.show_friends_panel = false;
+        app.show_lyrics_panel = false;
+        let _ = accessible_frame(&ctx, &mut app, vec![]);
+        let tree = accessible_frame(&ctx, &mut app, vec![]);
+        for label in ["Queue", "Lyrics", "Listening activity"] {
+            assert_eq!(pressed(&tree, label), Toggled::False, "{label}");
+        }
+        let queue = accessible_node(&tree, "Queue", Role::Button);
+        let _ = accessible_frame(
+            &ctx,
+            &mut app,
+            vec![accessible_action(queue, Action::Click, None)],
+        );
+        let tree = accessible_frame(&ctx, &mut app, vec![]);
+        assert!(app.show_queue_panel);
+        assert_eq!(pressed(&tree, "Queue"), Toggled::True);
+        app.backend.shutdown();
+    }
+
+    #[test]
+    fn accessible_device_picker_names_the_device_and_gives_focus_back() {
+        use egui::accesskit::{Action, Role, Toggled};
+        let (ctx, mut app) = accessible_app("device-picker");
+        app.local_ready = true;
+        let _ = accessible_frame(&ctx, &mut app, vec![]);
+        let tree = accessible_frame(&ctx, &mut app, vec![]);
+        let opener = accessible_node(&tree, "Connect to a device", Role::Button);
+        let _ = accessible_frame(
+            &ctx,
+            &mut app,
+            vec![accessible_action(opener, Action::Focus, None)],
+        );
+        let _ = accessible_frame(
+            &ctx,
+            &mut app,
+            vec![keyboard(egui::Key::Enter, egui::Modifiers::NONE)],
+        );
+        assert!(app.show_devices);
+        for _ in 0..3 {
+            let _ = accessible_frame(&ctx, &mut app, vec![]);
+        }
+        let tree = accessible_frame(&ctx, &mut app, vec![]);
+        assert_eq!(pressed(&tree, "Kitchen speaker"), Toggled::True);
+        assert_eq!(pressed(&tree, "Pixel 9"), Toggled::False);
+        assert_ne!(tree.focus, opener, "focus moves into the picker");
+        let _ = accessible_frame(
+            &ctx,
+            &mut app,
+            vec![keyboard(egui::Key::Escape, egui::Modifiers::NONE)],
+        );
+        assert!(!app.show_devices);
+        let _ = accessible_frame(&ctx, &mut app, vec![]);
+        let tree = accessible_frame(&ctx, &mut app, vec![]);
+        assert_eq!(tree.focus, opener, "and back to the button that opened it");
+        app.backend.shutdown();
+    }
+
+    /// Every slider, drop-down and value box says what it sets.
+    fn assert_controls_are_named(tree: &egui::accesskit::TreeUpdate, page: &str) {
+        use egui::accesskit::Role;
+        for (_, node) in &tree.nodes {
+            if matches!(
+                node.role(),
+                Role::Slider | Role::SpinButton | Role::ComboBox
+            ) {
+                assert!(
+                    node.label().is_some_and(|label| !label.is_empty()),
+                    "{page}: unnamed {:?} showing {:?} / {:?}",
+                    node.role(),
+                    node.value(),
+                    node.numeric_value()
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn accessible_settings_sliders_and_drop_downs_are_named() {
+        let (ctx, mut app) = accessible_app("named-settings");
+        app.open(Page::Settings);
+        let _ = accessible_frame_height(&ctx, &mut app, vec![], 12_000.0);
+        let tree = accessible_frame_height(&ctx, &mut app, vec![], 12_000.0);
+        assert_controls_are_named(&tree, "settings");
+        app.backend.shutdown();
+
+        for category in [
+            "text",
+            "motion",
+            "languages",
+            "background",
+            "timing",
+            "layout",
+            "sources",
+            "troubleshooting",
+        ] {
+            let (ctx, mut app) = accessible_app("named-lyrics-settings");
+            crate::ui::lyrics::open_settings_window_on(&ctx, category);
+            let _ = accessible_frame(&ctx, &mut app, vec![]);
+            let tree = accessible_frame(&ctx, &mut app, vec![]);
+            assert_controls_are_named(&tree, category);
+            app.backend.shutdown();
+        }
+    }
+
+    #[test]
+    fn accessible_equalizer_sliders_take_arrows_and_screen_reader_values() {
+        use egui::accesskit::{Action, ActionData, Role};
+        let (ctx, mut app) = accessible_app("equalizer-sliders");
+        app.open(Page::Settings);
+        ctx.data_mut(|data| {
+            data.insert_temp(egui::Id::unique("settings-filter"), "Equalizer".to_string())
+        });
+        let _ = accessible_frame(&ctx, &mut app, vec![]);
+        let tree = accessible_frame(&ctx, &mut app, vec![]);
+        accessible_node(&tree, "Preamp", Role::Slider);
+        let band = accessible_node(&tree, "1 kHz", Role::Slider);
+        let _ = accessible_frame(
+            &ctx,
+            &mut app,
+            vec![accessible_action(band, Action::Focus, None)],
+        );
+        let _ = accessible_frame(
+            &ctx,
+            &mut app,
+            vec![keyboard(egui::Key::ArrowUp, egui::Modifiers::NONE)],
+        );
+        assert!((app.settings.eq_bands_db[4] - 0.5).abs() < 0.001);
+        let _ = accessible_frame(
+            &ctx,
+            &mut app,
+            vec![accessible_action(
+                band,
+                Action::SetValue,
+                Some(ActionData::NumericValue(-6.0)),
+            )],
+        );
+        assert!((app.settings.eq_bands_db[4] + 6.0).abs() < 0.001);
+        app.backend.shutdown();
+    }
+
+    #[test]
+    fn accessible_now_playing_controls_are_named_and_keyboard_operable() {
+        use egui::accesskit::{Action, Role};
+        let (ctx, mut app) = accessible_app("now-playing-controls");
+        app.show_queue_panel = false;
+        app.show_friends_panel = false;
+        app.show_now_playing_panel = false;
+        app.now_playing_collapsed = true;
+        let _ = accessible_frame(&ctx, &mut app, vec![]);
+        let tree = accessible_frame(&ctx, &mut app, vec![]);
+        let strip = accessible_node(&tree, "Show Now Playing view", Role::Button);
+        let _ = accessible_frame(
+            &ctx,
+            &mut app,
+            vec![accessible_action(strip, Action::Focus, None)],
+        );
+        let _ = accessible_frame(
+            &ctx,
+            &mut app,
+            vec![keyboard(egui::Key::Enter, egui::Modifiers::NONE)],
+        );
+        assert!(app.show_now_playing_panel);
+        for _ in 0..30 {
+            let _ = accessible_frame(&ctx, &mut app, vec![]);
+        }
+        let tree = accessible_frame(&ctx, &mut app, vec![]);
+        let cover = accessible_node(
+            &tree,
+            "Album cover: double-click to play or pause",
+            Role::Button,
+        );
+        let playing = app.believed_playing();
+        let _ = accessible_frame(
+            &ctx,
+            &mut app,
+            vec![accessible_action(cover, Action::Click, None)],
+        );
+        assert_ne!(app.believed_playing(), playing);
+        app.backend.shutdown();
+    }
+
+    #[test]
+    fn accessible_toasts_are_read_out() {
+        let (ctx, mut app) = accessible_app("toasts");
+        app.toast("Added to the queue");
+        let _ = accessible_frame(&ctx, &mut app, vec![]);
+        let tree = accessible_frame(&ctx, &mut app, vec![]);
+        assert!(
+            tree.nodes
+                .iter()
+                .any(|(_, node)| node.live() == Some(egui::accesskit::Live::Polite))
+        );
+        app.backend.shutdown();
     }
 
     #[test]
