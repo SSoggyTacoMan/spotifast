@@ -249,6 +249,36 @@ default order, where the rows on screen match the order saved on Spotify.
 Right-clicking the playing song in the player bar offers the same removal
 while it plays from a playlist you can edit.
 
+## Undoing a removal
+
+When you remove something, the message in the corner offers **Undo** for
+about eight seconds, and stays while the pointer is on it. It works for songs
+removed from a playlist, from the queue or from Liked Songs, for a cleared
+queue, and for an album, artist, podcast or playlist taken out of Your
+Library, including a playlist you deleted.
+
+Songs return to the same place in the playlist, with today as the date they
+were added. A playlist returns to the top of Your Library, outside any folder
+it was in. There is no Undo for local files removed from a playlist, since
+Spotify does not let other apps add them, or for a queue that has moved to
+another device.
+
+## When something fails
+
+The message in the corner says what failed and why. Where there is a way past
+it, the message has a button for it:
+
+- **Try again** repeats what you asked for, such as the songs the queue
+  refused or the playlist details you typed.
+- **Choose a device** opens the device menu when the one you were using is
+  gone.
+- **Sign in** starts a new Spotify sign-in when the old one expired.
+- **Open Settings** leads to the connection settings when a proxy does not
+  work.
+
+There is no button when trying again would only fail again, for example when
+Spotify does not allow something for your account.
+
 ## Viewing cover artwork
 
 Click the cover at the top of a playlist, album, artist, or podcast page to

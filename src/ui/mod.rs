@@ -1068,14 +1068,18 @@ pub(crate) fn toast_wake(ages: impl Iterator<Item = (f32, f32)>) -> Option<std::
 }
 
 /// One toast: a badge saying how it went, what happened, and under it why.
-/// Returns where it is.
+/// Returns where it is, and the room kept in it for its button.
 fn toast_card(
     ui: &mut egui::Ui,
     toast: &crate::model::Toast,
     palette: &theme::Palette,
     offline: bool,
-) -> Rect {
-    Frame::new()
+) -> (Rect, Option<Rect>) {
+    let button = toast
+        .action
+        .as_ref()
+        .map(|action| vec2(theme::soft_button_width(ui, &action.label), TOAST_BUTTON));
+    let card = Frame::new()
         .fill(palette.overlay)
         .stroke(Stroke::new(1.0, palette.outline))
         .corner_radius(CornerRadius::same(TOAST_RADIUS))
@@ -1092,8 +1096,9 @@ fn toast_card(
             // size, so after a short toast a label left to wrap
             // at the area's width broke long messages on every
             // word.
+            let wrap = if button.is_some() { 240.0 } else { 290.0 };
             let lay =
-                |text: &str, font, color| ui.painter().layout(text.to_owned(), font, color, 290.0);
+                |text: &str, font, color| ui.painter().layout(text.to_owned(), font, color, wrap);
             let title = if toast.detail.is_some() {
                 lay(&toast.message, theme::semibold(13.5), palette.text)
             } else {
@@ -1116,25 +1121,33 @@ fn toast_card(
                 ui.painter()
                     .circle_filled(badge.center(), 14.0, color.gamma_multiply(0.16));
                 theme::paint_icon(ui, icon, badge, 16.0, color);
+                let room = |ui: &mut egui::Ui| {
+                    button.map(|size| ui.allocate_exact_size(size, egui::Sense::hover()).0)
+                };
+                // The button ends a single line, and goes under more.
                 if one_line {
                     ui.add(egui::Label::new(title));
-                    return;
+                    return room(ui);
                 }
                 ui.vertical(|ui| {
                     ui.add(egui::Label::new(title));
                     if let Some(detail) = detail {
                         ui.add(egui::Label::new(detail));
                     }
-                });
+                    if button.is_some() {
+                        ui.add_space(6.0);
+                    }
+                    room(ui)
+                })
+                .inner
             };
             if one_line {
-                ui.horizontal(row);
+                ui.horizontal(row).inner
             } else {
-                ui.horizontal_top(row);
+                ui.horizontal_top(row).inner
             }
-        })
-        .response
-        .rect
+        });
+    (card.response.rect, card.inner)
 }
 
 pub(crate) fn toasts(app: &mut App, ctx: &egui::Context, bottom_offset: f32) {
@@ -1142,7 +1155,7 @@ pub(crate) fn toasts(app: &mut App, ctx: &egui::Context, bottom_offset: f32) {
         return;
     }
     let palette = app.palette;
-    egui::Area::new(egui::Id::unique("toasts"))
+    let placed = egui::Area::new(egui::Id::unique("toasts"))
         .anchor(Align2::RIGHT_BOTTOM, vec2(-TOAST_EDGE, -bottom_offset))
         .order(egui::Order::Tooltip)
         .interactable(false)
@@ -1161,6 +1174,7 @@ pub(crate) fn toasts(app: &mut App, ctx: &egui::Context, bottom_offset: f32) {
                 })
             };
             let mut drawn = Vec::with_capacity(app.toasts.len());
+            let mut buttons = Vec::with_capacity(app.toasts.len());
             for toast in &app.toasts {
                 let (alpha, arrived) = toast_motion(
                     toast.created.elapsed().as_secs_f32(),
@@ -1169,9 +1183,10 @@ pub(crate) fn toasts(app: &mut App, ctx: &egui::Context, bottom_offset: f32) {
                 let start = end(ui.ctx());
                 let top = ui.cursor().top();
                 ui.set_opacity(alpha);
-                let right = toast_card(ui, toast, &palette, app.offline).right();
+                let (card, button) = toast_card(ui, toast, &palette, app.offline);
                 let height = ui.min_rect().bottom() - top;
-                drawn.push((start, end(ui.ctx()), height, right, arrived));
+                drawn.push((start, end(ui.ctx()), height, card, arrived));
+                buttons.push(button.map(|button| (button, alpha)));
             }
             // The area was placed for the stack it held last frame, so a
             // toast that has just come or gone leaves its foot out of place.
@@ -1182,12 +1197,18 @@ pub(crate) fn toasts(app: &mut App, ctx: &egui::Context, bottom_offset: f32) {
             // room as it does rather than jump by its height.
             let reduced = app.motion.reduced();
             let mut below = 0.0;
-            for (start, end, height, right, arrived) in drawn.into_iter().rev() {
+            let mut placed = Vec::new();
+            let drawn = app.toasts.iter().zip(drawn).zip(buttons);
+            for ((toast, (start, end, height, card, arrived)), button) in drawn.rev() {
                 let left = if reduced { 0.0 } else { 1.0 - arrived };
                 let shift = settle + below + TOAST_RISE * left;
                 below += (height + gap) * left;
                 // Short and long ones share the right edge they hang from.
-                let across = ctx.content_rect().right() - TOAST_EDGE - right;
+                let across = ctx.content_rect().right() - TOAST_EDGE - card.right();
+                if let Some((button, alpha)) = button {
+                    let by = vec2(across, shift);
+                    placed.push((toast.id, card.translate(by), button.translate(by), alpha));
+                }
                 if shift != 0.0 || across != 0.0 {
                     let down = egui::emath::TSTransform::from_translation(vec2(across, shift));
                     ctx.graphics_mut(|graphics| {
@@ -1195,7 +1216,46 @@ pub(crate) fn toasts(app: &mut App, ctx: &egui::Context, bottom_offset: f32) {
                     });
                 }
             }
-        });
+            placed
+        })
+        .inner;
+    toast_buttons(app, ctx, &palette, placed);
+}
+
+/// The buttons of the toasts that have one, over the cards: each toast's id,
+/// its card, where its button goes and how opaque it is. They are areas of
+/// their own, so a click anywhere else on a toast reaches what is under it.
+fn toast_buttons(
+    app: &mut App,
+    ctx: &egui::Context,
+    palette: &theme::Palette,
+    placed: Vec<(u64, Rect, Rect, f32)>,
+) {
+    let pointer = ctx.pointer_hover_pos();
+    for (id, card, place, alpha) in placed {
+        let Some(toast) = app.toasts.iter_mut().find(|toast| toast.id == id) else {
+            continue;
+        };
+        let Some(action) = &toast.action else {
+            continue;
+        };
+        let button = egui::Area::new(egui::Id::unique("toast-button").with(id))
+            .fixed_pos(place.min)
+            .order(egui::Order::Tooltip)
+            .constrain(false)
+            .fade_in(false)
+            .show(ctx, |ui| {
+                ui.set_opacity(alpha);
+                theme::soft_button(ui, palette, None, &action.label, false)
+            })
+            .inner;
+        if button.has_focus() || pointer.is_some_and(|at| card.contains(at)) {
+            toast.hold();
+        }
+        if button.clicked() {
+            app.actions.push(Action::UseToast(id));
+        }
+    }
 }
 
 /// Quick away and slow to settle, for things that come in.
@@ -1204,6 +1264,8 @@ pub(crate) const EASE_OUT: lyrics::motion::Bezier = lyrics::motion::Bezier(0.23,
 /// How far under its place a toast starts.
 const TOAST_RISE: f32 = 12.0;
 const TOAST_RADIUS: u8 = 14;
+/// The height of a toast's button, which is [`theme::soft_button`]'s.
+const TOAST_BUTTON: f32 = 30.0;
 /// The room between the toasts and the window's right edge.
 const TOAST_EDGE: f32 = 20.0;
 
