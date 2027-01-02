@@ -130,6 +130,9 @@ flate2 = "1"
 # Drawing the Windows taskbar buttons' icons (src/thumbbar.rs). Already compiled for the SVG icons
 # through egui_extras and resvg, so this adds no code to the build.
 tiny-skia = "0.11"
+# Only demo captures use this, to set the macOS event loop's activation policy.
+# The same version eframe already pulls in, so it adds no build.
+winit = { version = "0.30", default-features = false, optional = true }
 # Detect the live window backend.
 # eframe already compiles this crate.
 raw-window-handle = "0.6"
@@ -284,7 +287,7 @@ soloist-native-audio = ["dep:cc"]
 # Keep the existing maintainer preview command working.
 soloist-preview = ["soloist-native-audio"]
 # Sample data and screenshot flags; never part of a release build.
-demo = []
+demo = ["dep:winit"]
 
 [profile.release]
 lto = "thin"
