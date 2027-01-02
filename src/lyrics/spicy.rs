@@ -582,7 +582,7 @@ mod tests {
             r#"{
               "Body": {
                 "Type": "Syllable",
-                "source": "spicy_lyrics",
+                "source": "apple_music",
                 "Content": [
                   {"Lead": {"StartTime": 1.0, "EndTime": 2.0, "TranslatedText": "Hello",
                     "Syllables": [{"Text": "Hola", "StartTime": 1.0, "EndTime": 2.0}]},
