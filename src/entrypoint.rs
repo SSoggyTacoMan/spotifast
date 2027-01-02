@@ -965,9 +965,9 @@ fn native_options(
     #[cfg(not(target_os = "linux"))]
     let app_id = rustispot::DESKTOP_ID;
     let icon = if cfg!(target_os = "macos") {
-        // macOS takes the dock icon from the bundle's .icns, which is the
-        // 1024px drawing with the platform's rounding. Setting a window
-        // icon there replaces it with this flat 128px square.
+        // macOS takes the dock icon from the bundle, which has a light and a
+        // dark look with the platform's rounding. Setting a window icon there
+        // replaces it with this flat 128px square.
         egui::IconData::default()
     } else {
         app_icon()

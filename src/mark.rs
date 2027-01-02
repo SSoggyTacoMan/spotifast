@@ -1,12 +1,13 @@
-//! The RustiSpot mark, drawn to pixels at any size: a handwritten "r" that
-//! runs on into a sound wave, gold on a dark tile.
+//! The RustiSpot mark, drawn to pixels at any size: a handwritten "R" whose
+//! leg runs on into a sound wave, gold on a dark tile or dark on a gold one.
 //!
-//! `packaging/icons/rustispot.svg` is the same drawing. Everything here is in
-//! its units, a 256-unit square centred on 128.
+//! `packaging/icons/rustispot.svg` is the same drawing, and so is the gold
+//! `docs/assets/images/logo-light.svg`. Everything here is in their units, a
+//! 256-unit square centred on 128.
 
 type Point = (f32, f32);
 
-/// One weight of the wave. A thin line vanishes in a small icon, so each
+/// One weight of the letter. A thin line vanishes in a small icon, so each
 /// range of sizes has its own drawing with a heavier line and less detail.
 struct Weight {
     /// Cubic curves, end to end: a start, then three points for each curve.
@@ -15,111 +16,112 @@ struct Weight {
     scale: f32,
     /// The point of the drawing that lands in the middle of the tile.
     centre: Point,
-    /// Leans the wave back by three degrees.
-    tilted: bool,
 }
 
 const FULL: Weight = Weight {
-    strokes: &[&[
-        (42.0, 186.0),
-        (60.0, 150.0),
-        (84.0, 112.0),
-        (84.0, 82.0),
-        (84.0, 56.0),
-        (50.0, 58.0),
-        (53.0, 86.0),
-        (56.0, 110.0),
-        (89.0, 108.0),
-        (110.0, 92.0),
-        (99.0, 120.0),
-        (91.0, 180.0),
-        (113.0, 180.0),
-        (132.0, 180.0),
-        (130.0, 122.0),
-        (147.0, 122.0),
-        (163.0, 122.0),
-        (160.0, 160.0),
-        (176.0, 160.0),
-        (189.0, 160.0),
-        (190.0, 138.0),
-        (200.0, 138.0),
-        (204.0, 138.0),
-        (208.0, 138.0),
-        (212.0, 138.0),
-    ]],
+    strokes: &[
+        &[(70.0, 72.0), (70.0, 114.0), (64.0, 154.0), (54.0, 190.0)],
+        &[
+            (44.0, 92.0),
+            (54.0, 58.0),
+            (138.0, 42.0),
+            (140.0, 82.0),
+            (141.0, 110.0),
+            (104.0, 122.0),
+            (78.0, 125.0),
+            (104.0, 128.0),
+            (108.0, 186.0),
+            (131.0, 186.0),
+            (150.0, 186.0),
+            (149.0, 134.0),
+            (165.0, 134.0),
+            (179.0, 134.0),
+            (178.0, 170.0),
+            (191.0, 170.0),
+            (202.0, 170.0),
+            (203.0, 154.0),
+            (211.0, 154.0),
+            (214.67, 154.0),
+            (218.33, 154.0),
+            (222.0, 154.0),
+        ],
+    ],
     width: 18.5,
-    scale: 0.9044,
-    centre: (129.94, 131.58),
-    tilted: true,
+    scale: 0.8448,
+    centre: (133.00, 124.21),
 };
 
 const MEDIUM: Weight = Weight {
-    strokes: &[&[
-        (42.0, 186.0),
-        (60.0, 150.0),
-        (86.0, 114.0),
-        (86.0, 82.0),
-        (86.0, 52.0),
-        (46.0, 54.0),
-        (50.0, 86.0),
-        (54.0, 112.0),
-        (90.0, 110.0),
-        (113.0, 92.0),
-        (102.0, 120.0),
-        (92.0, 180.0),
-        (115.0, 180.0),
-        (135.0, 180.0),
-        (132.0, 121.0),
-        (150.0, 121.0),
-        (166.0, 121.0),
-        (163.0, 160.0),
-        (179.0, 160.0),
-        (192.0, 160.0),
-        (192.0, 138.0),
-        (210.0, 138.0),
-    ]],
-    width: 22.0,
-    scale: 0.9185,
-    centre: (128.94, 130.11),
-    tilted: true,
-};
-
-/// The "r" loses its loop here: at this size it would fill in.
-const SMALL: Weight = Weight {
     strokes: &[
-        &[(44.0, 190.0), (62.0, 152.0), (78.0, 112.0), (84.0, 64.0)],
+        &[(70.0, 72.0), (70.0, 114.0), (64.0, 154.0), (54.0, 192.0)],
         &[
-            (76.0, 104.0),
-            (96.0, 108.0),
-            (116.0, 102.0),
-            (134.0, 86.0),
-            (120.0, 118.0),
-            (108.0, 184.0),
-            (136.0, 184.0),
-            (164.0, 184.0),
-            (158.0, 126.0),
-            (180.0, 126.0),
-            (192.0, 126.0),
-            (196.0, 138.0),
-            (210.0, 138.0),
+            (43.0, 94.0),
+            (54.0, 56.0),
+            (142.0, 40.0),
+            (144.0, 82.0),
+            (145.0, 112.0),
+            (106.0, 123.0),
+            (76.0, 126.0),
+            (106.0, 130.0),
+            (110.0, 188.0),
+            (135.0, 188.0),
+            (156.0, 188.0),
+            (155.0, 138.0),
+            (172.0, 138.0),
+            (188.0, 138.0),
+            (186.0, 164.0),
+            (200.0, 164.0),
+            (207.33, 164.0),
+            (214.67, 164.0),
+            (222.0, 164.0),
         ],
     ],
-    width: 24.0,
-    scale: 0.9158,
-    centre: (127.0, 127.0),
-    tilted: false,
+    width: 22.0,
+    scale: 0.8657,
+    centre: (132.50, 124.55),
+};
+
+/// The "R" stands upright and loses its hook here, so its bowl stays open.
+const SMALL: Weight = Weight {
+    strokes: &[
+        &[(62.0, 62.0), (62.0, 106.0), (62.0, 150.0), (62.0, 194.0)],
+        &[
+            (62.0, 62.0),
+            (76.0, 62.0),
+            (90.0, 62.0),
+            (104.0, 62.0),
+            (150.0, 62.0),
+            (150.0, 124.0),
+            (104.0, 124.0),
+            (91.33, 124.0),
+            (78.67, 124.0),
+            (66.0, 124.0),
+            (100.0, 124.0),
+            (108.0, 190.0),
+            (138.0, 190.0),
+            (166.0, 190.0),
+            (160.0, 148.0),
+            (184.0, 148.0),
+            (194.0, 148.0),
+            (204.0, 148.0),
+            (214.0, 148.0),
+        ],
+    ],
+    width: 25.0,
+    scale: 0.9831,
+    centre: (138.00, 128.00),
 };
 
 impl Weight {
     fn for_size(size: usize) -> &'static Self {
         match size {
             0..32 => &SMALL,
-            32..96 => &MEDIUM,
+            32..128 => &MEDIUM,
             _ => &FULL,
         }
     }
 
-    /// The wave's centre lines, in place on the tile.
+    /// The letter's centre lines, in place on the tile.
     fn lines(&self) -> Vec<Vec<Point>> {
         self.strokes
             .iter()
@@ -132,13 +134,7 @@ impl Weight {
             .collect()
     }
 
-    fn place(&self, (mut x, mut y): Point) -> Point {
-        if self.tilted {
-            let (sin, cos) = (-3.0_f32).to_radians().sin_cos();
-            let (dx, dy) = (x + 1.0 - 128.0, y + 3.0 - 128.0);
-            x = 128.0 + dx * cos - dy * sin;
-            y = 128.0 + dx * sin + dy * cos;
-        }
+    fn place(&self, (x, y): Point) -> Point {
         (
             128.0 + (x - self.centre.0) * self.scale,
             128.0 + (y - self.centre.1) * self.scale,
@@ -173,20 +169,52 @@ const CORNER: [Point; 7] = [
     (104.0, 31.0),
 ];
 
-/// The tile from its edge inwards: how far in each layer starts, and its
-/// grey at the top, the middle and the bottom. The first three are the thin
-/// lit edge.
-const LAYERS: [(f32, [[f32; 3]; 3]); 4] = [
+/// Which way round the two colours go.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Tile {
+    /// Gold on near-black: the app icon, and the logo on dark pages.
+    Dark,
+    /// Near-black on gold: the logo on light pages.
+    Gold,
+}
+
+/// A tile from its edge inwards: how far in each layer starts, and its
+/// colour at the top, the middle and the bottom. The first three are the
+/// thin lit edge.
+type Layers = [(f32, [[f32; 3]; 3]); 4];
+
+const DARK_LAYERS: Layers = [
     (0.0, [[148.0; 3], [54.0; 3], [83.0; 3]]),
     (1.0, [[98.0; 3], [37.0; 3], [48.0; 3]]),
     (2.0, [[57.0; 3], [36.0; 3], [32.0; 3]]),
     (3.2, [[36.0; 3], [27.0; 3], [12.0, 12.0, 13.0]]),
 ];
 
-const GOLD: [f32; 3] = [255.0, 197.0, 61.0];
+const GOLD_LAYERS: Layers = [
+    (
+        0.0,
+        [
+            [255.0, 238.0, 197.0],
+            [255.0, 203.0, 80.0],
+            [224.0, 173.0, 54.0],
+        ],
+    ),
+    (1.0, [[255.0, 223.0, 148.0], GOLD, GOLD_SHADE]),
+    (2.0, [[255.0, 212.0, 110.0], GOLD, GOLD_SHADE]),
+    (3.2, [[255.0, 205.0, 88.0], GOLD, GOLD_SHADE]),
+];
 
-/// The app icon: the tile with the wave on it.
-pub fn icon(size: usize) -> Vec<u8> {
+const GOLD: [f32; 3] = [255.0, 197.0, 61.0];
+/// The gold tile's lower edge.
+const GOLD_SHADE: [f32; 3] = [230.0, 177.0, 55.0];
+const INK: [f32; 3] = [20.0; 3];
+
+/// The tile with the letter on it.
+pub fn icon(size: usize, tile: Tile) -> Vec<u8> {
+    let (layers, letter) = match tile {
+        Tile::Dark => (&DARK_LAYERS, GOLD),
+        Tile::Gold => (&GOLD_LAYERS, INK),
+    };
     let mut rgba = vec![0u8; size * size * 4];
     // The tile keeps two pixels of margin, so its edge is never clipped.
     let unit = (size as f32 / 2.0 - 2.0) / TILE;
@@ -207,7 +235,7 @@ pub fn icon(size: usize) -> Vec<u8> {
         }
         let down = ((p.1 - (128.0 - TILE)) / (2.0 * TILE)).clamp(0.0, 1.0);
         let mut colour = [0.0; 3];
-        for (inset, [top, middle, bottom]) in LAYERS {
+        for (inset, [top, middle, bottom]) in *layers {
             let tone = if down < 0.5 {
                 mix(top, middle, down * 2.0)
             } else {
@@ -221,7 +249,7 @@ pub fn icon(size: usize) -> Vec<u8> {
             };
             colour = mix(colour, tone, laid);
         }
-        colour = mix(colour, GOLD, covered(weight.depth(&lines, p), unit));
+        colour = mix(colour, letter, covered(weight.depth(&lines, p), unit));
         *pixel = [
             colour[0].round() as u8,
             colour[1].round() as u8,
@@ -232,7 +260,7 @@ pub fn icon(size: usize) -> Vec<u8> {
     rgba
 }
 
-/// The wave on its own, black on nothing, for the macOS menu bar. It fills
+/// The letter on its own, black on nothing, for the macOS menu bar. It fills
 /// most of the width and keeps the margin the system's own symbols have.
 pub fn template(size: usize) -> Vec<u8> {
     const ACROSS: f32 = 200.0;

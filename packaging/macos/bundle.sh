@@ -35,6 +35,25 @@ cp "$here/autostart.plist" "$app/Contents/Library/LaunchAgents/$identifier.autos
 
 cp "$here/rustispot.icns" "$app/Contents/Resources/rustispot.icns"
 
+# macOS 26 and later draw the icon from RustiSpot.icon instead: dark on gold,
+# or gold on dark when the system's icon style is dark. Only actool from Xcode
+# 26 or later can compile it. Without one the app keeps the .icns everywhere,
+# which is fine for a local build but not for one we hand out.
+compiled="$(mktemp -d)"
+if xcrun actool "$here/RustiSpot.icon" --compile "$compiled" \
+    --app-icon RustiSpot --output-partial-info-plist "$compiled/icon.plist" \
+    --platform macosx --target-device mac --minimum-deployment-target 26.0 \
+    > "$compiled/actool.log" 2>&1 && [ -s "$compiled/Assets.car" ]; then
+    cp "$compiled/Assets.car" "$app/Contents/Resources/Assets.car"
+    /usr/libexec/PlistBuddy -c "Add :CFBundleIconName string RustiSpot" \
+        "$app/Contents/Info.plist"
+else
+    cat "$compiled/actool.log" >&2
+    echo "bundle.sh: no light and dark icon, it needs Xcode 26 or later" >&2
+    [ -z "${CI:-}" ] || exit 1
+fi
+rm -rf "$compiled"
+
 # arm64 refuses to launch an unsigned bundle, so sign one way or another.
 if [ -n "${CODESIGN_IDENTITY:-}" ]; then
     codesign --force --timestamp --options runtime \

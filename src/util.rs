@@ -237,17 +237,28 @@ pub fn open_spotify_url(uri: &str) -> Option<String> {
     Some(format!("https://open.spotify.com/{kind}/{id}"))
 }
 
-/// The menu-bar shape for macOS: the wave from the mark, without its tile.
+/// The menu-bar shape for macOS: the letter from the mark, without its tile.
 /// macOS template images use only the alpha channel and paint the shape
 /// themselves, black in a light menu bar and white in a dark one.
 pub fn tray_template_rgba(size: usize) -> Vec<u8> {
     crate::mark::template(size)
 }
 
-/// The mark rasterised to pixels: the window icon, the trays and the logo
-/// drawn in the app (`theme::logo`) all use this one picture.
+/// The app icon rasterised to pixels, for the window and the trays: gold on
+/// a dark tile, like the icon files in `packaging`.
 pub fn app_icon_rgba(size: usize) -> Vec<u8> {
-    crate::mark::icon(size)
+    crate::mark::icon(size, crate::mark::Tile::Dark)
+}
+
+/// The logo drawn in the app (`theme::logo`): the app icon on a dark theme,
+/// and its dark-on-gold twin on a light one.
+pub fn logo_rgba(size: usize, dark_theme: bool) -> Vec<u8> {
+    let tile = if dark_theme {
+        crate::mark::Tile::Dark
+    } else {
+        crate::mark::Tile::Gold
+    };
+    crate::mark::icon(size, tile)
 }
 
 pub fn greeting(locale: Locale) -> Cow<'static, str> {
@@ -384,10 +395,10 @@ mod tests {
         ]
     }
 
-    /// The icon is the gold wave on its dark tile at every size, with a line
+    /// The icon is the gold letter on its dark tile at every size, with a line
     /// heavy enough to read in a tray.
     #[test]
-    fn the_icon_is_the_wave_on_its_tile_at_every_size() {
+    fn the_icon_is_the_letter_on_its_tile_at_every_size() {
         for size in [16, 22, 32, 84, 128, 256] {
             // #given the icon at a size the system or the app asks for
             let icon = app_icon_rgba(size);
@@ -417,9 +428,32 @@ mod tests {
         assert!(app_icon_rgba(4).iter().all(|&byte| byte == 0));
     }
 
-    /// The menu-bar icon is the wave alone, centred, with a margin.
+    /// On a light theme the logo swaps its colours and keeps its shape.
     #[test]
-    fn the_menu_bar_icon_is_the_wave_without_its_tile() {
+    fn the_logo_on_a_light_theme_is_the_icon_the_other_way_round() {
+        for size in [44, 84, 148] {
+            // #given the logo on both themes
+            let (dark, light) = (logo_rgba(size, true), logo_rgba(size, false));
+            assert_eq!(dark, app_icon_rgba(size), "a dark theme shows the icon");
+
+            for (dark, light) in dark.as_chunks::<4>().0.iter().zip(light.as_chunks::<4>().0) {
+                // #then both cover the same pixels
+                assert_eq!(dark[3], light[3]);
+                // #and the gold letter is dark on the gold tile
+                if dark[..3] == [255, 197, 61] {
+                    assert!(light[..3].iter().all(|&tone| tone <= 21), "{light:?}");
+                }
+            }
+
+            // #and the tile itself is gold, above the letter's bowl
+            let face = pixel(&light, size, size / 2, size / 8);
+            assert!(face[0] > 240 && face[1] > 180 && face[2] < 120, "{face:?}");
+        }
+    }
+
+    /// The menu-bar icon is the letter alone, centred, with a margin.
+    #[test]
+    fn the_menu_bar_icon_is_the_letter_without_its_tile() {
         for size in [18, 22, 36, 44] {
             // #given the template at a menu bar's sizes
             let template = tray_template_rgba(size);
@@ -430,7 +464,7 @@ mod tests {
                 assert_eq!(pixel[..3], [0, 0, 0]);
             }
 
-            // #and the wave sits in the middle, clear of every edge
+            // #and the letter sits in the middle, clear of every edge
             let columns: Vec<usize> = (0..size)
                 .filter(|&x| (0..size).any(|y| drawn(x, y)))
                 .collect();
