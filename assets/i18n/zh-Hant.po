@@ -6,7 +6,7 @@ msgstr ""
 "Project-Id-Version: RustiSpot\n"
 "Report-Msgid-Bugs-To: https://github.com/SSoggyTacoMan/rustispot/issues/new?"
 "template=translation.yml\n"
-"POT-Creation-Date: 2027-01-02 04:08+0100\n"
+"POT-Creation-Date: 2027-01-02 04:19+0100\n"
 "PO-Revision-Date: 2026-09-09 13:30+0000\n"
 "Last-Translator: RustiSpot contributors\n"
 "Language-Team: Traditional Chinese\n"
@@ -375,8 +375,7 @@ msgid "Queue"
 msgstr "待播清單"
 
 #: src/ui/player_bar.rs:1403 src/ui/lyrics/mod.rs:829 src/ui/lyrics/mod.rs:3169
-#: src/ui/lyrics/settings_window.rs:43 src/ui/settings.rs:190
-#: src/ui/settings.rs:1793
+#: src/ui/settings.rs:190 src/ui/settings.rs:1793
 msgid "Lyrics"
 msgstr "歌詞"
 
@@ -430,7 +429,7 @@ msgid "Recent"
 msgstr "最近播放"
 
 #: src/ui/queue.rs:101 src/ui/queue.rs:251 src/ui/lyrics/mod.rs:3061
-#: src/ui/lyrics/settings_window.rs:301 src/ui/friends.rs:76 src/ui/mod.rs:1067
+#: src/ui/lyrics/settings_window.rs:306 src/ui/friends.rs:76 src/ui/mod.rs:1067
 #: src/ui/share.rs:424 src/window.rs:35
 msgid "Close"
 msgstr "關閉"
@@ -596,16 +595,17 @@ msgstr "收合歌詞"
 msgid "Expand lyrics"
 msgstr "展開歌詞"
 
-#: src/ui/lyrics/mod.rs:927 src/ui/lyrics/settings_window.rs:861
+#: src/ui/lyrics/mod.rs:927 src/ui/lyrics/settings_window.rs:974
+#: src/ui/lyrics/settings_window.rs:1194
 msgid "Lyrics view"
 msgstr "歌詞檢視"
 
-#: src/ui/lyrics/mod.rs:975 src/ui/lyrics/settings_window.rs:536
+#: src/ui/lyrics/mod.rs:975 src/ui/lyrics/settings_window.rs:548
 #: src/ui/settings.rs:1803
 msgid "Lyrics size"
 msgstr "歌詞大小"
 
-#: src/ui/lyrics/mod.rs:988 src/ui/lyrics/settings_window.rs:546
+#: src/ui/lyrics/mod.rs:988 src/ui/lyrics/settings_window.rs:558
 #: src/ui/settings.rs:1928
 msgid "Line spacing"
 msgstr "行距"
@@ -614,7 +614,7 @@ msgstr "行距"
 msgid "Show credits"
 msgstr "顯示製作人員"
 
-#: src/ui/lyrics/mod.rs:1018 src/ui/lyrics/settings_window.rs:1352
+#: src/ui/lyrics/mod.rs:1018 src/ui/lyrics/settings_window.rs:1363
 msgid "All settings…"
 msgstr "所有設定…"
 
@@ -648,7 +648,7 @@ msgid "Show the original words only"
 msgstr "僅顯示原歌詞"
 
 #: src/ui/lyrics/mod.rs:1555 src/ui/lyrics/mod.rs:2981
-#: src/ui/lyrics/settings_window.rs:717 src/ui/dialogs.rs:407
+#: src/ui/lyrics/settings_window.rs:923 src/ui/dialogs.rs:407
 msgid "Translate lyrics"
 msgstr "翻譯歌詞"
 
@@ -755,7 +755,8 @@ msgstr "從本裝置的快取讀取，無需請求"
 msgid "For the lyrics request"
 msgstr "歌詞請求"
 
-#: src/ui/lyrics/mod.rs:5390 src/ui/lyrics/settings_window.rs:977
+#: src/ui/lyrics/mod.rs:5390 src/ui/lyrics/settings_window.rs:50
+#: src/ui/lyrics/settings_window.rs:1090
 msgid "Timing"
 msgstr "時間"
 
@@ -809,550 +810,551 @@ msgstr "製作者"
 msgid "Uploaded by"
 msgstr "上傳者"
 
-#: src/ui/lyrics/settings_window.rs:44 src/ui/lyrics/settings_window.rs:865
+#: src/ui/lyrics/settings_window.rs:45 src/ui/lyrics/settings_window.rs:544
+msgid "Text"
+msgstr "文字"
+
+#. Translators: How the words of a song move as they are sung.
+#: src/ui/lyrics/settings_window.rs:47
+msgid "Motion"
+msgstr "動態效果"
+
+#: src/ui/lyrics/settings_window.rs:48
+msgid "Languages"
+msgstr "語言"
+
+#: src/ui/lyrics/settings_window.rs:49 src/ui/lyrics/settings_window.rs:978
 msgid "Background"
 msgstr "背景"
 
-#: src/ui/lyrics/settings_window.rs:45
-msgid "Playback"
-msgstr "播放"
+#: src/ui/lyrics/settings_window.rs:51
+msgid "Layout"
+msgstr "版面配置"
 
-#: src/ui/lyrics/settings_window.rs:46
-msgid "Interface"
-msgstr "介面"
-
-#: src/ui/lyrics/settings_window.rs:47 src/ui/settings.rs:1298
-msgid "Appearance"
-msgstr "外觀"
-
-#: src/ui/lyrics/settings_window.rs:48 src/ui/lyrics/settings_window.rs:1429
+#: src/ui/lyrics/settings_window.rs:52 src/ui/lyrics/settings_window.rs:1373
 msgid "Sources"
 msgstr "來源"
 
-#: src/ui/lyrics/settings_window.rs:49
-msgid "Advanced"
-msgstr "進階"
+#: src/ui/lyrics/settings_window.rs:53
+msgid "Troubleshooting"
+msgstr "疑難排解"
 
-#: src/ui/lyrics/settings_window.rs:243 src/ui/settings.rs:521
+#: src/ui/lyrics/settings_window.rs:248 src/ui/settings.rs:521
 #: src/ui/keys.rs:443 src/ui/palette.rs:205 src/ui/topbar.rs:746
 #: src/ui/topbar.rs:811
 msgid "Settings"
 msgstr "設定"
 
-#: src/ui/lyrics/settings_window.rs:252 src/ui/settings.rs:539
+#: src/ui/lyrics/settings_window.rs:257 src/ui/settings.rs:539
 msgid "Search settings"
 msgstr "搜尋設定"
 
-#: src/ui/lyrics/settings_window.rs:287
+#: src/ui/lyrics/settings_window.rs:292
 msgid "Reset to defaults"
 msgstr "重設為預設值"
 
-#: src/ui/lyrics/settings_window.rs:313
+#: src/ui/lyrics/settings_window.rs:318
 msgid "Hold to see the lyrics"
 msgstr "按住以查看歌詞"
 
-#: src/ui/lyrics/settings_window.rs:334
+#: src/ui/lyrics/settings_window.rs:339
 msgid "Results"
 msgstr "結果"
 
-#: src/ui/lyrics/settings_window.rs:358
+#: src/ui/lyrics/settings_window.rs:363
 msgid "No settings match your search."
 msgstr "沒有符合搜尋的設定。"
 
-#: src/ui/lyrics/settings_window.rs:532 src/ui/lyrics/settings_window.rs:1363
-msgid "Text"
-msgstr "文字"
-
-#: src/ui/lyrics/settings_window.rs:537 src/ui/settings.rs:1804
+#: src/ui/lyrics/settings_window.rs:549 src/ui/settings.rs:1804
 msgid "Relative size of lyrics text."
 msgstr "歌詞文字的相對大小。"
 
-#: src/ui/lyrics/settings_window.rs:547 src/ui/settings.rs:1929
+#: src/ui/lyrics/settings_window.rs:559 src/ui/settings.rs:1929
 msgid "Gap between lines as a percentage of the default."
 msgstr "行間距相對預設值的百分比。"
 
-#: src/ui/lyrics/settings_window.rs:553 src/ui/lyrics/settings_window.rs:557
+#: src/ui/lyrics/settings_window.rs:569
+msgid "Use system font"
+msgstr "使用系統字型"
+
+#: src/ui/lyrics/settings_window.rs:572
+msgid ""
+"Set the lyrics in San Francisco. Off uses Inter, like the rest of RustiSpot."
+msgstr "以 San Francisco 顯示歌詞。關閉後與 RustiSpot 其他部分一樣使用 Inter。"
+
+#: src/ui/lyrics/settings_window.rs:577 src/ui/lyrics/settings_window.rs:581
 #: src/ui/settings.rs:1796
 msgid "Style"
 msgstr "樣式"
 
-#: src/ui/lyrics/settings_window.rs:558
+#: src/ui/lyrics/settings_window.rs:582
 msgid "Spring bounces each word; Bloom glows them in."
 msgstr "Spring 讓每個字彈跳；Bloom 讓它們柔和亮起。"
 
-#: src/ui/lyrics/settings_window.rs:584 src/ui/settings.rs:1860
+#: src/ui/lyrics/settings_window.rs:608 src/ui/settings.rs:1860
 msgid "Glow"
 msgstr "光暈"
 
-#: src/ui/lyrics/settings_window.rs:585 src/ui/settings.rs:1861
+#: src/ui/lyrics/settings_window.rs:609 src/ui/settings.rs:1861
 msgid "Soft light around sung words and interlude dots."
 msgstr "環繞已唱字詞和間奏圓點的柔光。"
 
-#: src/ui/lyrics/settings_window.rs:591 src/ui/settings.rs:1853
+#: src/ui/lyrics/settings_window.rs:615 src/ui/settings.rs:1853
 msgid "Distance blur"
 msgstr "距離模糊"
 
-#: src/ui/lyrics/settings_window.rs:594
+#: src/ui/lyrics/settings_window.rs:618
 msgid "Blur lines more the further they are from the sung one."
 msgstr "離正在演唱的行越遠，模糊越強。"
 
-#: src/ui/lyrics/settings_window.rs:601 src/ui/settings.rs:1807
+#: src/ui/lyrics/settings_window.rs:625 src/ui/settings.rs:1807
 msgid "Fade away previous lines"
 msgstr "淡出前面的行"
 
-#: src/ui/lyrics/settings_window.rs:602
+#: src/ui/lyrics/settings_window.rs:626
 msgid "Sung lines fade out in full screen."
 msgstr "全螢幕時已唱的行會淡出。"
 
-#: src/ui/lyrics/settings_window.rs:605
-msgid "Words"
-msgstr "字詞"
+#: src/ui/lyrics/settings_window.rs:629
+msgid "Singers"
+msgstr "人聲"
 
-#: src/ui/lyrics/settings_window.rs:609 src/ui/settings.rs:1814
-msgid "Merge syllables"
-msgstr "合併音節"
+#: src/ui/lyrics/settings_window.rs:633 src/ui/settings.rs:1828
+msgid "Indent duet lines"
+msgstr "對唱行縮排"
 
-#: src/ui/lyrics/settings_window.rs:610
-msgid "Animate whole words instead of each syllable."
-msgstr "以整個單字而非每個音節製作動畫。"
-
-#: src/ui/lyrics/settings_window.rs:632 src/ui/settings.rs:1821
-msgid "Syllable pace"
-msgstr "音節節奏"
-
-#: src/ui/lyrics/settings_window.rs:635
-msgid "Stretch each syllable's motion over its own length."
-msgstr "將每個音節的動畫拉長到它本身的長度。"
-
-#: src/ui/lyrics/settings_window.rs:642 src/ui/settings.rs:1846
-msgid "Original word motion"
-msgstr "原始字詞動態"
+#: src/ui/lyrics/settings_window.rs:636 src/ui/settings.rs:1831
+msgid "Leave more room beside each singer's lines, so it is clear who sings."
+msgstr "在每位歌手的歌詞旁留出更多空間，方便分辨誰在唱。"
 
 #: src/ui/lyrics/settings_window.rs:643
-msgid "Spicy's original, gentler word lift."
-msgstr "Spicy 原本較柔和的字詞浮起效果。"
-
-#: src/ui/lyrics/settings_window.rs:649 src/ui/settings.rs:1839
-msgid "Background vocal pop-out"
-msgstr "和聲突顯"
-
-#: src/ui/lyrics/settings_window.rs:650
-msgid "Background vocals rise as they are sung."
-msgstr "和聲在演唱時浮起。"
-
-#: src/ui/lyrics/settings_window.rs:653
-msgid "Lines"
-msgstr "行"
-
-#: src/ui/lyrics/settings_window.rs:657 src/ui/settings.rs:1828
-msgid "Duet padding"
-msgstr "對唱縮排"
-
-#: src/ui/lyrics/settings_window.rs:658 src/ui/settings.rs:1829
-msgid "Step duet lines in from the singer's side."
-msgstr "從演唱者一側錯開對唱行。"
-
-#: src/ui/lyrics/settings_window.rs:664
-msgid "Highlight on hover"
-msgstr "游標停留時醒目提示"
-
-#: src/ui/lyrics/settings_window.rs:667
-msgid "Light up the line under the pointer. A click still plays from it."
-msgstr "醒目提示游標下方的那一行。點擊仍會從該行開始播放。"
-
-#: src/ui/lyrics/settings_window.rs:674 src/ui/settings.rs:1832
-msgid "Keep overlapping lines"
-msgstr "保留重疊的行"
-
-#: src/ui/lyrics/settings_window.rs:675
-msgid "Keep a line lit while the next one starts over it."
-msgstr "下一行在其上開始時，保持目前的行亮起。"
-
-#: src/ui/lyrics/settings_window.rs:681 src/ui/settings.rs:1882
-msgid "Translations"
-msgstr "翻譯"
-
-#: src/ui/lyrics/settings_window.rs:684 src/ui/settings.rs:1885
-msgid "Show translations and romanisations under the words."
-msgstr "在字詞下方顯示翻譯和羅馬拼音。"
-
-#: src/ui/lyrics/settings_window.rs:692
-msgid "Romanisation"
-msgstr "羅馬拼音"
-
-#: src/ui/lyrics/settings_window.rs:695
-msgid ""
-"Show a line's romanisation in place of its words, or as a smaller row under "
-"them."
-msgstr "將一行的羅馬拼音顯示在原字詞的位置，或以較小的一行顯示在其下方。"
-
-#: src/ui/lyrics/settings_window.rs:720
-msgid ""
-"Translate each song as its lyrics load, with DeepL or Google and your own "
-"key."
-msgstr "歌詞載入時，使用 DeepL 或 Google 和你自己的金鑰翻譯每首歌。"
-
-#: src/ui/lyrics/settings_window.rs:729
-msgid "Translation service"
-msgstr "翻譯服務"
-
-#. Translators: {service} is DeepL or Google Cloud Translation and
-#. {language} a language's own name.
-#: src/ui/lyrics/settings_window.rs:732
-#, rust-format
-msgid "{service}, into {language}."
-msgstr "{service}，譯為{language}。"
-
-#: src/ui/lyrics/settings_window.rs:737
-msgid "Change…"
-msgstr "變更…"
-
-#: src/ui/lyrics/settings_window.rs:745
-msgid "Translated lines"
-msgstr "翻譯的歌詞行"
-
-#: src/ui/lyrics/settings_window.rs:748
-msgid ""
-"In place of the words, a translation is timed by the line, not by the word."
-msgstr "取代原歌詞時，譯文按行而不是按字同步。"
-
-#: src/ui/lyrics/settings_window.rs:769
-msgid "No lyrics notice"
-msgstr "無歌詞提示"
-
-#: src/ui/lyrics/settings_window.rs:772
-msgid "Say so when a song has no lyrics. Errors show either way."
-msgstr "歌曲沒有歌詞時提出提示。錯誤一律會顯示。"
-
-#: src/ui/lyrics/settings_window.rs:779
-msgid "Background vocals in brackets"
-msgstr "括號中的和聲"
-
-#: src/ui/lyrics/settings_window.rs:782
-msgid ""
-"Words in brackets at the start or end of a synced line show as its "
-"background vocals."
-msgstr "將同步歌詞行首或行尾括號中的字詞顯示為和聲。"
-
-#: src/ui/lyrics/settings_window.rs:789
 msgid "Switch sides with the singer"
 msgstr "隨歌手切換左右"
 
-#: src/ui/lyrics/settings_window.rs:792
+#: src/ui/lyrics/settings_window.rs:646
 msgid ""
 "Each change of singer moves to the other side. Off moves only lines marked "
 "as the second singer's."
 msgstr ""
 "每次更換歌手時切換到另一側。關閉時，只有標記為第二位歌手的歌詞才會移動。"
 
-#: src/ui/lyrics/settings_window.rs:796 src/ui/lyrics/settings_window.rs:800
+#: src/ui/lyrics/settings_window.rs:653
+msgid "Background vocals in brackets"
+msgstr "括號中的和聲"
+
+#: src/ui/lyrics/settings_window.rs:656
+msgid ""
+"Words in brackets at the start or end of a synced line show as its "
+"background vocals."
+msgstr "將同步歌詞行首或行尾括號中的字詞顯示為和聲。"
+
+#: src/ui/lyrics/settings_window.rs:663 src/ui/settings.rs:1842
+msgid "Hide background vocals until sung"
+msgstr "唱到之前隱藏和聲"
+
+#: src/ui/lyrics/settings_window.rs:664 src/ui/settings.rs:1843
+msgid "They open under their line when it is sung."
+msgstr "唱到所屬的那一行時，和聲會在其下方出現。"
+
+#: src/ui/lyrics/settings_window.rs:667 src/ui/lyrics/settings_window.rs:671
 #: src/ui/settings.rs:1889
 msgid "Credits"
 msgstr "製作人員"
 
-#: src/ui/lyrics/settings_window.rs:801 src/ui/settings.rs:1890
+#: src/ui/lyrics/settings_window.rs:672 src/ui/settings.rs:1890
 msgid "Show the lyrics source and credits at the end."
 msgstr "在結尾顯示歌詞來源和製作人員。"
 
-#: src/ui/lyrics/settings_window.rs:808 src/ui/settings.rs:1893
-msgid "Refined credits"
+#: src/ui/lyrics/settings_window.rs:679 src/ui/settings.rs:1893
+msgid "Quiet credits"
 msgstr "精簡製作人員"
 
-#: src/ui/lyrics/settings_window.rs:811 src/ui/settings.rs:1896
-msgid ""
-"Show the credits as quiet type close under the last line, dim until the song "
-"is sung."
-msgstr "在最後一行下方以低調字體顯示製作人員，歌曲唱完前保持暗淡。"
+#: src/ui/lyrics/settings_window.rs:682 src/ui/settings.rs:1896
+msgid "Keep the credits small and dim under the last line until it is sung."
+msgstr "在最後一行唱完之前，以較小較淡的文字在其下方顯示製作人員。"
 
-#: src/ui/lyrics/settings_window.rs:818 src/ui/settings.rs:1900
+#: src/ui/lyrics/settings_window.rs:689 src/ui/settings.rs:1900
 msgid "Credits follow the last singer"
 msgstr "製作人員跟隨最後一位演唱者"
 
-#: src/ui/lyrics/settings_window.rs:821 src/ui/settings.rs:1903
+#: src/ui/lyrics/settings_window.rs:692 src/ui/settings.rs:1903
 msgid "Place the credits on the side of the last duet line."
 msgstr "將製作人員放在最後一行對唱所在的一側。"
 
-#: src/ui/lyrics/settings_window.rs:828
-msgid "Load stats"
-msgstr "載入統計"
+#: src/ui/lyrics/settings_window.rs:699
+msgid "Loading time"
+msgstr "載入時間"
 
-#: src/ui/lyrics/settings_window.rs:831
+#: src/ui/lyrics/settings_window.rs:702
 msgid ""
-"Say under the credits how long the lyrics took to load, and when they came "
-"from the cache."
-msgstr "在製作人員下方顯示歌詞載入用時，以及是否來自快取。"
+"Say under the credits how long the lyrics took to load, and whether they "
+"were already saved."
+msgstr "在製作人員下方顯示歌詞載入所花的時間，以及是否已儲存過。"
 
-#: src/ui/lyrics/settings_window.rs:838
+#: src/ui/lyrics/settings_window.rs:709
 msgid "Pinned credits"
 msgstr "固定製作資訊"
 
-#: src/ui/lyrics/settings_window.rs:841
+#: src/ui/lyrics/settings_window.rs:712
 msgid "Keep the credits at the bottom of the lyrics while they scroll."
 msgstr "歌詞捲動時，讓製作資訊持續顯示在底部。"
 
-#: src/ui/lyrics/settings_window.rs:868
-msgid ""
-"Dynamic (Kawarp) swirls the cover art in time with the music. Artist image "
-"uses the artist's photo, or the cover when there isn't one. None leaves the "
-"window's own colour."
-msgstr ""
-"動態（Kawarp）讓封面隨音樂旋動。藝人圖片使用藝人照片，沒有時使用封面。無則保"
-"留視窗本身的顏色。"
+#: src/ui/lyrics/settings_window.rs:732
+msgid "Words"
+msgstr "字詞"
 
-#: src/ui/lyrics/settings_window.rs:895
+#: src/ui/lyrics/settings_window.rs:736 src/ui/settings.rs:1814
+msgid "Animate whole words"
+msgstr "整詞動畫"
+
+#: src/ui/lyrics/settings_window.rs:739 src/ui/settings.rs:1817
+msgid "Light up a word in one go instead of syllable by syllable."
+msgstr "一次點亮整個詞，而不是逐個音節點亮。"
+
+#: src/ui/lyrics/settings_window.rs:762 src/ui/settings.rs:1821
+msgid "Follow each syllable's timing"
+msgstr "跟隨每個音節的節奏"
+
+#: src/ui/lyrics/settings_window.rs:765 src/ui/settings.rs:1824
+msgid ""
+"In long held words, letters light up as each syllable is sung, not at one "
+"even pace."
+msgstr "在拉長的詞中，字母會隨每個音節唱出而點亮，而不是等速點亮。"
+
+#: src/ui/lyrics/settings_window.rs:772 src/ui/settings.rs:1846
+msgid "Gentler word motion"
+msgstr "更柔和的單字動效"
+
+#: src/ui/lyrics/settings_window.rs:775 src/ui/settings.rs:1849
+msgid "Words grow and lift a little less, as in Spicy Lyrics on desktop."
+msgstr "單字的放大和上浮幅度略小，與桌面版 Spicy Lyrics 一致。"
+
+#: src/ui/lyrics/settings_window.rs:782 src/ui/settings.rs:1835
+msgid "Keep overlapping lines"
+msgstr "保留重疊的行"
+
+#: src/ui/lyrics/settings_window.rs:785 src/ui/settings.rs:1838
+msgid ""
+"Keep a line that ends while the one above it is still being sung on screen, "
+"dimmed."
+msgstr "當上一行仍在演唱時結束的行，會以暗淡狀態留在畫面上。"
+
+#: src/ui/lyrics/settings_window.rs:789
+msgid "Scrolling"
+msgstr "捲動"
+
+#: src/ui/lyrics/settings_window.rs:793
+msgid "Between lines"
+msgstr "行與行之間"
+
+#: src/ui/lyrics/settings_window.rs:796
+msgid ""
+"Spicy moves on as a line starts. Handover moves in the pause before it, so "
+"the line is in place when it is sung."
+msgstr "Spicy 在一行開始時移動。交接會在其前的停頓中移動，唱到時該行已就位。"
+
+#: src/ui/lyrics/settings_window.rs:822 src/ui/settings.rs:1864
+msgid "Smooth scrolling"
+msgstr "平滑捲動"
+
+#: src/ui/lyrics/settings_window.rs:825 src/ui/settings.rs:1867
+msgid "A spring moves the lyrics, carrying its speed into the next line."
+msgstr "彈簧推動歌詞移動，並把速度帶入下一行。"
+
+#: src/ui/lyrics/settings_window.rs:833 src/ui/settings.rs:1871
+msgid "Early scroll"
+msgstr "提前捲動"
+
+#: src/ui/lyrics/settings_window.rs:834 src/ui/settings.rs:1872
+msgid "Move to the next line before it starts sounding."
+msgstr "在下一行開始發聲前就移過去。"
+
+#: src/ui/lyrics/settings_window.rs:846
+msgid "Current line at the top"
+msgstr "目前行置頂"
+
+#: src/ui/lyrics/settings_window.rs:849
+msgid "Keep the line being sung near the top, so more of what's next fits."
+msgstr "讓正在演唱的行靠近頂部，以便顯示更多後續歌詞。"
+
+#: src/ui/lyrics/settings_window.rs:857
+msgid "Auto-scroll unsynced lyrics"
+msgstr "自動捲動未同步的歌詞"
+
+#: src/ui/lyrics/settings_window.rs:860
+msgid ""
+"Scroll lyrics without timing evenly through the song. They can drift from "
+"the singing."
+msgstr "讓沒有時間資訊的歌詞隨歌曲等速捲動，可能會與演唱不同步。"
+
+#: src/ui/lyrics/settings_window.rs:874
+msgid "Back to the current line button"
+msgstr "「回到目前歌詞行」按鈕"
+
+#: src/ui/lyrics/settings_window.rs:877
+msgid "Show a button back to the sung line after you scroll away from it."
+msgstr "捲動離開正在演唱的歌詞行時，顯示返回該行的按鈕。"
+
+#: src/ui/lyrics/settings_window.rs:883 src/ui/lyrics/settings_window.rs:887
+#: src/ui/settings.rs:1882
+msgid "Translations"
+msgstr "翻譯"
+
+#: src/ui/lyrics/settings_window.rs:890 src/ui/settings.rs:1885
+msgid "Show translations and romanisations under the words."
+msgstr "在字詞下方顯示翻譯和羅馬拼音。"
+
+#: src/ui/lyrics/settings_window.rs:898
+msgid "Romanisation"
+msgstr "羅馬拼音"
+
+#: src/ui/lyrics/settings_window.rs:901
+msgid ""
+"Show a line's romanisation in place of its words, or as a smaller row under "
+"them."
+msgstr "將一行的羅馬拼音顯示在原字詞的位置，或以較小的一行顯示在其下方。"
+
+#: src/ui/lyrics/settings_window.rs:926
+msgid ""
+"Translate each song as its lyrics load, with DeepL or Google and your own "
+"key."
+msgstr "歌詞載入時，使用 DeepL 或 Google 和你自己的金鑰翻譯每首歌。"
+
+#: src/ui/lyrics/settings_window.rs:935
+msgid "Translation service"
+msgstr "翻譯服務"
+
+#. Translators: {service} is DeepL or Google Cloud Translation and
+#. {language} a language's own name.
+#: src/ui/lyrics/settings_window.rs:938
+#, rust-format
+msgid "{service}, into {language}."
+msgstr "{service}，譯為{language}。"
+
+#: src/ui/lyrics/settings_window.rs:943
+msgid "Change…"
+msgstr "變更…"
+
+#: src/ui/lyrics/settings_window.rs:951
+msgid "Translated lines"
+msgstr "翻譯的歌詞行"
+
+#: src/ui/lyrics/settings_window.rs:954
+msgid ""
+"In place of the words, a translation is timed by the line, not by the word."
+msgstr "取代原歌詞時，譯文按行而不是按字同步。"
+
+#: src/ui/lyrics/settings_window.rs:981
+msgid ""
+"Dynamic swirls the cover art in time with the music. Artist image uses the "
+"artist's photo, or the cover when there isn't one. None leaves the window's "
+"own colour."
+msgstr ""
+"動態讓封面隨音樂旋動。藝人圖片使用藝人照片，沒有時使用封面。無則保留視窗本身"
+"的顏色。"
+
+#: src/ui/lyrics/settings_window.rs:1008
 msgid "Image blur"
 msgstr "圖片模糊"
 
-#: src/ui/lyrics/settings_window.rs:898
+#: src/ui/lyrics/settings_window.rs:1011
 msgid "Softens the Artist image and Cover art backgrounds."
 msgstr "柔化藝人圖片和封面背景。"
 
-#: src/ui/lyrics/settings_window.rs:911 src/ui/lyrics/settings_window.rs:1231
+#: src/ui/lyrics/settings_window.rs:1024 src/ui/lyrics/settings_window.rs:1249
 msgid "Now Playing panel"
 msgstr "「正在播放」面板"
 
-#: src/ui/lyrics/settings_window.rs:915
+#: src/ui/lyrics/settings_window.rs:1028
 msgid "Animated background"
 msgstr "動態背景"
 
-#: src/ui/lyrics/settings_window.rs:918
+#: src/ui/lyrics/settings_window.rs:1031
 msgid "Show the lyrics background behind the Now Playing panel."
 msgstr "在「正在播放」面板後方顯示歌詞背景。"
 
-#: src/ui/lyrics/settings_window.rs:922
+#: src/ui/lyrics/settings_window.rs:1035
 msgid "Canvas and cover"
 msgstr "Canvas 與封面"
 
-#: src/ui/lyrics/settings_window.rs:926 src/ui/settings.rs:1932
+#: src/ui/lyrics/settings_window.rs:1039 src/ui/settings.rs:1932
 msgid "Spotify Canvas"
 msgstr "Spotify Canvas"
 
-#: src/ui/lyrics/settings_window.rs:929
+#: src/ui/lyrics/settings_window.rs:1042
 msgid ""
 "Play the song's Canvas behind the lyrics, in Now Playing and in full screen."
 msgstr "在歌詞後方、「正在播放」和全螢幕中播放歌曲的 Canvas。"
 
-#: src/ui/lyrics/settings_window.rs:939
+#: src/ui/lyrics/settings_window.rs:1052
 msgid "Canvas blur"
 msgstr "Canvas 模糊"
 
-#: src/ui/lyrics/settings_window.rs:942
+#: src/ui/lyrics/settings_window.rs:1055
 msgid ""
 "How soft the Canvas is. Below 100% the video itself plays behind the lyrics."
 msgstr "Canvas 的柔和程度。低於 100% 時，歌詞後方播放的是影片本身。"
 
-#: src/ui/lyrics/settings_window.rs:958 src/ui/settings.rs:1939
+#: src/ui/lyrics/settings_window.rs:1071 src/ui/settings.rs:1939
 msgid "MilkDrop backdrop"
 msgstr "MilkDrop 背景"
 
-#: src/ui/lyrics/settings_window.rs:961 src/ui/settings.rs:1942
+#: src/ui/lyrics/settings_window.rs:1074 src/ui/settings.rs:1942
 msgid ""
 "Show MilkDrop instead of the Spicy background behind full-screen lyrics."
 msgstr "在全螢幕歌詞後方顯示 MilkDrop，而不是 Spicy 背景。"
 
-#: src/ui/lyrics/settings_window.rs:968
+#: src/ui/lyrics/settings_window.rs:1081
 msgid "Cover ambience"
 msgstr "封面氛圍"
 
-#: src/ui/lyrics/settings_window.rs:971
+#: src/ui/lyrics/settings_window.rs:1084
 msgid "The cover's colour glowing in from the left of the player bar."
 msgstr "封面的顏色從播放列左側透出。"
 
-#: src/ui/lyrics/settings_window.rs:982 src/ui/settings.rs:1914
+#: src/ui/lyrics/settings_window.rs:1095 src/ui/settings.rs:1914
 msgid "Timing offset"
 msgstr "時間偏移"
 
-#: src/ui/lyrics/settings_window.rs:985 src/ui/settings.rs:1917
+#: src/ui/lyrics/settings_window.rs:1098 src/ui/settings.rs:1917
 msgid "Shift lyrics timing earlier or later to match audio."
 msgstr "將歌詞提前或延後以配合音訊。"
 
-#: src/ui/lyrics/settings_window.rs:999
+#: src/ui/lyrics/settings_window.rs:1112
 msgid "This song"
 msgstr "這首歌"
 
-#: src/ui/lyrics/settings_window.rs:1002
+#: src/ui/lyrics/settings_window.rs:1115
 msgid ""
 "Timing for this song only, added to the offset above. Positive shows the "
 "words earlier."
 msgstr "僅套用於這首歌的時間調整，會加到上方的偏移中。正值會讓字詞更早顯示。"
 
-#: src/ui/lyrics/settings_window.rs:1013 src/ui/lyrics/settings_window.rs:1508
+#: src/ui/lyrics/settings_window.rs:1126
 msgid "Reset"
 msgstr "重設"
 
-#: src/ui/lyrics/settings_window.rs:1064
-msgid "Source for this song"
-msgstr "這首歌的來源"
+#: src/ui/lyrics/settings_window.rs:1175 src/ui/settings.rs:1875
+msgid "Start tapped lines early"
+msgstr "提前開始所選的行"
 
-#: src/ui/lyrics/settings_window.rs:1067
+#: src/ui/lyrics/settings_window.rs:1178 src/ui/settings.rs:1878
 msgid ""
-"Ask only this source for the playing song's lyrics. Auto follows the Sources "
-"page."
-msgstr "只向這個來源查詢目前歌曲的歌詞。「自動」依照來源頁面的設定。"
+"Playback starts just before the line, so its first word isn't lost as the "
+"sound fades in."
+msgstr "從該行稍前的位置開始播放，避免聲音淡入時聽不到第一個詞。"
 
-#: src/ui/lyrics/settings_window.rs:1070
-msgid "Auto"
-msgstr "自動"
-
-#: src/ui/lyrics/settings_window.rs:1089 src/ui/settings.rs:1875
-msgid "Seek fade compensation"
-msgstr "跳轉淡入補償"
-
-#: src/ui/lyrics/settings_window.rs:1092
-msgid "Start the line's fade early after a seek, so it lands on time."
-msgstr "跳轉後提早開始該行的淡入，讓它準時出現。"
-
-#: src/ui/lyrics/settings_window.rs:1099
+#: src/ui/lyrics/settings_window.rs:1185
 msgid "Timing keys"
 msgstr "時間調整快速鍵"
 
-#: src/ui/lyrics/settings_window.rs:1102
+#: src/ui/lyrics/settings_window.rs:1188
 msgid ""
 "Shift+[ shows the playing song's words later and Shift+] earlier, while "
 "lyrics are on screen."
 msgstr ""
 "歌詞顯示在螢幕上時，Shift+[ 讓目前歌曲的歌詞延後顯示，Shift+] 讓其提前顯示。"
 
-#: src/ui/lyrics/settings_window.rs:1106
-msgid "Scrolling"
-msgstr "捲動"
+#: src/ui/lyrics/settings_window.rs:1198
+msgid "Highlight on hover"
+msgstr "游標停留時醒目提示"
 
-#: src/ui/lyrics/settings_window.rs:1110
-msgid "Between lines"
-msgstr "行與行之間"
+#: src/ui/lyrics/settings_window.rs:1201
+msgid "Light up the line under the pointer. A click still plays from it."
+msgstr "醒目提示游標下方的那一行。點擊仍會從該行開始播放。"
 
-#: src/ui/lyrics/settings_window.rs:1113
-msgid ""
-"Spicy moves on as a line starts. Handover moves in the pause before it, so "
-"the line is in place when it is sung."
-msgstr "Spicy 在一行開始時移動。交接會在其前的停頓中移動，唱到時該行已就位。"
+#: src/ui/lyrics/settings_window.rs:1208
+msgid "No lyrics notice"
+msgstr "無歌詞提示"
 
-#: src/ui/lyrics/settings_window.rs:1139 src/ui/settings.rs:1864
-msgid "Smooth scrolling"
-msgstr "平滑捲動"
+#: src/ui/lyrics/settings_window.rs:1211
+msgid "Say so when a song has no lyrics. Errors show either way."
+msgstr "歌曲沒有歌詞時提出提示。錯誤一律會顯示。"
 
-#: src/ui/lyrics/settings_window.rs:1140
-msgid "Glide between lines instead of springing to them."
-msgstr "在行之間平滑滑動，而不是彈跳過去。"
-
-#: src/ui/lyrics/settings_window.rs:1146
-msgid "Back to the current line button"
-msgstr "「回到目前歌詞行」按鈕"
-
-#: src/ui/lyrics/settings_window.rs:1149
-msgid "Show a button back to the sung line after you scroll away from it."
-msgstr "捲動離開正在演唱的歌詞行時，顯示返回該行的按鈕。"
-
-#: src/ui/lyrics/settings_window.rs:1157 src/ui/settings.rs:1871
-msgid "Early scroll"
-msgstr "提前捲動"
-
-#: src/ui/lyrics/settings_window.rs:1158 src/ui/settings.rs:1872
-msgid "Move to the next line before it starts sounding."
-msgstr "在下一行開始發聲前就移過去。"
-
-#: src/ui/lyrics/settings_window.rs:1171
-msgid "Auto-scroll unsynced lyrics"
-msgstr "自動捲動未同步的歌詞"
-
-#: src/ui/lyrics/settings_window.rs:1174
-msgid ""
-"Scroll lyrics without timing evenly through the song. They can drift from "
-"the singing."
-msgstr "讓沒有時間資訊的歌詞隨歌曲等速捲動，可能會與演唱不同步。"
-
-#: src/ui/lyrics/settings_window.rs:1188
-msgid "Current line at the top"
-msgstr "目前行置頂"
-
-#: src/ui/lyrics/settings_window.rs:1191
-msgid "Keep the line being sung near the top, so more of what's next fits."
-msgstr "讓正在演唱的行靠近頂部，以便顯示更多後續歌詞。"
-
-#: src/ui/lyrics/settings_window.rs:1197
+#: src/ui/lyrics/settings_window.rs:1215
 msgid "Song details"
 msgstr "歌曲詳細資料"
 
-#: src/ui/lyrics/settings_window.rs:1201
+#: src/ui/lyrics/settings_window.rs:1219
 msgid "Release year"
 msgstr "發行年份"
 
-#: src/ui/lyrics/settings_window.rs:1204
+#: src/ui/lyrics/settings_window.rs:1222
 msgid "Show the year the song came out beside its artists."
 msgstr "在藝人旁顯示歌曲的發行年份。"
 
-#: src/ui/lyrics/settings_window.rs:1224
+#: src/ui/lyrics/settings_window.rs:1242
 msgid "Lyric line in the player bar"
 msgstr "播放列中的歌詞行"
 
-#: src/ui/lyrics/settings_window.rs:1227
+#: src/ui/lyrics/settings_window.rs:1245
 msgid ""
 "Show the line being sung under the song. Looks up lyrics for every song you "
 "play."
 msgstr "在歌曲下方顯示正在演唱的歌詞。會為你播放的每首歌查找歌詞。"
 
-#: src/ui/lyrics/settings_window.rs:1235 src/app.rs:6117 src/api/models.rs:324
+#: src/ui/lyrics/settings_window.rs:1253 src/app.rs:6117 src/api/models.rs:324
 #: src/ui/artist.rs:691 src/ui/prerelease.rs:89 src/ui/search_dropdown.rs:399
 msgid "Album"
 msgstr "專輯"
 
-#: src/ui/lyrics/settings_window.rs:1238
+#: src/ui/lyrics/settings_window.rs:1256
 msgid "Show the song's album under its artists, as a link to the album."
 msgstr "在藝人下方顯示歌曲所屬專輯，並連結到該專輯。"
 
-#: src/ui/lyrics/settings_window.rs:1258
+#: src/ui/lyrics/settings_window.rs:1276
 msgid "Lyrics card"
 msgstr "歌詞卡片"
 
-#: src/ui/lyrics/settings_window.rs:1259
+#: src/ui/lyrics/settings_window.rs:1277
 msgid "Show the lyrics card in the Now Playing panel."
 msgstr "在「正在播放」面板中顯示歌詞卡片。"
 
-#: src/ui/lyrics/settings_window.rs:1266
+#: src/ui/lyrics/settings_window.rs:1284
 msgid "Hide when there are no lyrics"
 msgstr "無歌詞時隱藏"
 
-#: src/ui/lyrics/settings_window.rs:1267
+#: src/ui/lyrics/settings_window.rs:1285
 msgid "Leave the card out for songs without lyrics."
 msgstr "沒有歌詞的歌曲不顯示卡片。"
 
-#: src/ui/lyrics/settings_window.rs:1274
+#: src/ui/lyrics/settings_window.rs:1292
 msgid "Swipe the cover to skip"
 msgstr "滑動封面以跳過"
 
-#: src/ui/lyrics/settings_window.rs:1277
+#: src/ui/lyrics/settings_window.rs:1295
 msgid ""
 "Experimental. Drag the cover sideways to skip to the next or previous song, "
 "in Now Playing and full screen."
 msgstr ""
 "實驗性功能。在「正在播放」與全螢幕中，左右拖曳封面即可跳到下一首或上一首。"
 
-#: src/ui/lyrics/settings_window.rs:1281
+#: src/ui/lyrics/settings_window.rs:1299
 msgid "Window"
 msgstr "視窗"
 
-#: src/ui/lyrics/settings_window.rs:1285 src/ui/settings.rs:1921
+#: src/ui/lyrics/settings_window.rs:1303 src/ui/settings.rs:1921
 msgid "In-window full screen"
 msgstr "視窗內全螢幕"
 
-#: src/ui/lyrics/settings_window.rs:1288
+#: src/ui/lyrics/settings_window.rs:1306
 msgid ""
 "Fill the application window instead of entering the system's full screen."
 msgstr "填滿應用程式視窗，而不是進入系統全螢幕。"
 
-#: src/ui/lyrics/settings_window.rs:1295
+#: src/ui/lyrics/settings_window.rs:1313
 msgid "View controls position"
 msgstr "檢視控制項位置"
 
-#: src/ui/lyrics/settings_window.rs:1298
+#: src/ui/lyrics/settings_window.rs:1316
 msgid "Where the Lyrics view's buttons sit, above or below the words."
 msgstr "歌詞檢視按鈕的位置：在歌詞上方或下方。"
 
-#: src/ui/lyrics/settings_window.rs:1318
+#: src/ui/lyrics/settings_window.rs:1336
 msgid "Timeline outside the cover"
 msgstr "進度列位於封面外"
 
-#: src/ui/lyrics/settings_window.rs:1321
+#: src/ui/lyrics/settings_window.rs:1339
 msgid ""
 "In full screen, keep the progress bar under the cover, always in view, "
 "instead of with the controls. Compact mode keeps it with the controls."
@@ -1360,74 +1362,25 @@ msgstr ""
 "全螢幕時，進度列一律顯示在封面下方，而不是隨控制項一起出現。精簡模式下仍隨控"
 "制項顯示。"
 
-#: src/ui/lyrics/settings_window.rs:1328
+#: src/ui/lyrics/settings_window.rs:1346
 msgid "Show the queue when a song has no lyrics"
 msgstr "歌曲沒有歌詞時顯示待播清單"
 
-#: src/ui/lyrics/settings_window.rs:1331
+#: src/ui/lyrics/settings_window.rs:1349
 msgid ""
 "In full screen, open Up Next in place of the lyrics. It closes again on the "
 "next song with lyrics."
 msgstr "全螢幕時，以待播清單取代歌詞。遇到下一首有歌詞的歌曲時會再次關閉。"
 
-#: src/ui/lyrics/settings_window.rs:1338
+#: src/ui/lyrics/settings_window.rs:1356
 msgid "Volume slider"
 msgstr "音量滑桿"
 
-#: src/ui/lyrics/settings_window.rs:1339
+#: src/ui/lyrics/settings_window.rs:1357
 msgid "Show a volume control in full screen's player."
 msgstr "在全螢幕播放器中顯示音量控制項。"
 
-#: src/ui/lyrics/settings_window.rs:1367
-msgid "Use system font"
-msgstr "使用系統字型"
-
-#: src/ui/lyrics/settings_window.rs:1370
-msgid ""
-"Set the lyrics in San Francisco. Off uses Inter, like the rest of RustiSpot."
-msgstr "以 San Francisco 顯示歌詞。關閉後與 RustiSpot 其他部分一樣使用 Inter。"
-
-#: src/ui/lyrics/settings_window.rs:1375
-msgid "Performance"
-msgstr "效能"
-
-#: src/ui/lyrics/settings_window.rs:1379 src/ui/settings.rs:1907
-msgid "Low performance"
-msgstr "低效能"
-
-#: src/ui/lyrics/settings_window.rs:1382 src/ui/settings.rs:1910
-msgid "No blur, glow or background motion, for slower machines."
-msgstr "不使用模糊、光暈或背景動態，適合較慢的電腦。"
-
-#: src/ui/lyrics/settings_window.rs:1389
-msgid "Pause with the music"
-msgstr "隨音樂暫停"
-
-#: src/ui/lyrics/settings_window.rs:1392
-msgid ""
-"The background and the Canvas hold their frame while the music is paused."
-msgstr "音樂暫停時，背景與 Canvas 停在目前的畫面。"
-
-#: src/ui/lyrics/settings_window.rs:1399
-msgid "Limit frame rate"
-msgstr "限制影格速率"
-
-#: src/ui/lyrics/settings_window.rs:1402
-msgid ""
-"Redraw the lyrics, background and scroll less often to save CPU, especially "
-"on high refresh rate displays."
-msgstr "降低歌詞、背景與捲動的重繪頻率以節省 CPU，在高更新率顯示器上尤其明顯。"
-
-#: src/ui/lyrics/settings_window.rs:1414 src/ui/settings.rs:1418
-#: src/ui/settings.rs:2636
-msgid "Frame rate"
-msgstr "影格速率"
-
-#: src/ui/lyrics/settings_window.rs:1415
-msgid "Frames per second while the limit is on."
-msgstr "開啟限制時每秒的影格數。"
-
-#: src/ui/lyrics/settings_window.rs:1439
+#: src/ui/lyrics/settings_window.rs:1383
 msgid ""
 "Synced local lyrics take priority. Otherwise, the most precise timing wins. "
 "For equal timing, the higher source wins."
@@ -1435,15 +1388,29 @@ msgstr ""
 "優先使用已同步的本機歌詞。否則，選擇時間軸最精細的歌詞。精細程度相同時，優先"
 "使用排在上方的來源。"
 
-#: src/ui/lyrics/settings_window.rs:1451
-msgid "Lyrics cache"
-msgstr "歌詞快取"
+#: src/ui/lyrics/settings_window.rs:1398
+msgid "Source for this song"
+msgstr "這首歌的來源"
 
-#: src/ui/lyrics/settings_window.rs:1455
+#: src/ui/lyrics/settings_window.rs:1401
+msgid ""
+"Ask only this source for the playing song's lyrics. Auto follows your source "
+"order."
+msgstr "只向此來源查詢正在播放歌曲的歌詞。「自動」依照來源順序。"
+
+#: src/ui/lyrics/settings_window.rs:1404
+msgid "Auto"
+msgstr "自動"
+
+#: src/ui/lyrics/settings_window.rs:1420
+msgid "Saved lyrics"
+msgstr "已儲存的歌詞"
+
+#: src/ui/lyrics/settings_window.rs:1424
 msgid "Keep lyrics for"
 msgstr "歌詞保留時間"
 
-#: src/ui/lyrics/settings_window.rs:1458
+#: src/ui/lyrics/settings_window.rs:1427
 msgid ""
 "How long saved lyrics are used before RustiSpot looks them up again. Older "
 "ones still fill in while a source is down."
@@ -1451,73 +1418,120 @@ msgstr ""
 "已儲存的歌詞在 RustiSpot 重新查詢前可使用的時間。來源無法使用時，較舊的歌詞仍"
 "會補上。"
 
-#: src/ui/lyrics/settings_window.rs:1464
+#: src/ui/lyrics/settings_window.rs:1433
 #, rust-format
 msgid "{count} day"
 msgid_plural "{count} days"
 msgstr[0] "{count} 天"
 
-#: src/ui/lyrics/settings_window.rs:1488
-msgid "Clear this song's cache"
-msgstr "清除這首歌的快取"
-
-#: src/ui/lyrics/settings_window.rs:1491
-msgid ""
-"Remove everything saved for the song that's playing now, and look its lyrics "
-"up again."
-msgstr "刪除為目前播放歌曲儲存的所有內容，並重新查詢歌詞。"
-
-#: src/ui/lyrics/settings_window.rs:1494 src/ui/lyrics/settings_window.rs:1522
-#: src/ui/widgets.rs:5144 src/ui/dialogs.rs:289
-msgid "Clear"
-msgstr "清除"
-
-#: src/ui/lyrics/settings_window.rs:1502
-msgid "Reset this song's lyrics"
-msgstr "重設這首歌的歌詞"
-
-#: src/ui/lyrics/settings_window.rs:1505
-msgid "Drop the playing song's lyrics from memory only, so they load again."
-msgstr "僅從記憶體中移除目前歌曲的歌詞，讓它重新載入。"
-
-#: src/ui/lyrics/settings_window.rs:1516
-msgid "Clear stored lyrics"
+#: src/ui/lyrics/settings_window.rs:1450
+msgid "Clear saved lyrics"
 msgstr "清除已儲存的歌詞"
 
-#: src/ui/lyrics/settings_window.rs:1519
+#: src/ui/lyrics/settings_window.rs:1453
 msgid ""
 "Delete all saved lyrics. Each song looks its lyrics up again the next time "
 "it plays."
 msgstr "刪除所有已儲存的歌詞。每首歌下次播放時會重新查詢歌詞。"
 
-#: src/ui/lyrics/settings_window.rs:1528
-msgid "Developer"
-msgstr "開發者"
+#: src/ui/lyrics/settings_window.rs:1456 src/ui/widgets.rs:5144
+#: src/ui/dialogs.rs:289
+msgid "Clear"
+msgstr "清除"
 
-#: src/ui/lyrics/settings_window.rs:1532
-msgid "Copy debug info"
-msgstr "複製偵錯資訊"
+#: src/ui/lyrics/settings_window.rs:1464
+msgid "Performance"
+msgstr "效能"
 
-#: src/ui/lyrics/settings_window.rs:1535
+#: src/ui/lyrics/settings_window.rs:1468 src/ui/settings.rs:1907
+msgid "Fewer effects"
+msgstr "減少效果"
+
+#: src/ui/lyrics/settings_window.rs:1471 src/ui/settings.rs:1910
+msgid "No blur, glow or background motion, for slower machines."
+msgstr "不使用模糊、光暈或背景動態，適合較慢的電腦。"
+
+#: src/ui/lyrics/settings_window.rs:1478
+msgid "Pause with the music"
+msgstr "隨音樂暫停"
+
+#: src/ui/lyrics/settings_window.rs:1481
 msgid ""
-"Copy the version, the song, where its lyrics came from and these settings, "
-"for a bug report. No account details are included."
-msgstr "複製版本、歌曲、歌詞來源和這些設定，用於回報問題。不包含任何帳號資訊。"
+"The background and the Canvas hold their frame while the music is paused."
+msgstr "音樂暫停時，背景與 Canvas 停在目前的畫面。"
 
-#: src/ui/lyrics/settings_window.rs:1538 src/ui/widgets.rs:4964
+#: src/ui/lyrics/settings_window.rs:1488
+msgid "Limit frame rate"
+msgstr "限制影格速率"
+
+#: src/ui/lyrics/settings_window.rs:1491
+msgid ""
+"Draw the lyrics and background less often to save battery. It helps most on "
+"120 Hz screens."
+msgstr "降低歌詞和背景的繪製頻率以節省電力。在 120 Hz 螢幕上效果最明顯。"
+
+#: src/ui/lyrics/settings_window.rs:1503 src/ui/settings.rs:1418
+#: src/ui/settings.rs:2636
+msgid "Frame rate"
+msgstr "影格速率"
+
+#: src/ui/lyrics/settings_window.rs:1504
+msgid "Frames per second while the limit is on."
+msgstr "開啟限制時每秒的影格數。"
+
+#: src/ui/lyrics/settings_window.rs:1516
+msgid "Something wrong?"
+msgstr "遇到問題？"
+
+#: src/ui/lyrics/settings_window.rs:1520
+msgid "Look up this song again"
+msgstr "重新查詢這首歌"
+
+#: src/ui/lyrics/settings_window.rs:1523
+msgid "Forget what is saved for the playing song and ask every source again."
+msgstr "清除正在播放歌曲的已儲存內容，並重新查詢所有來源。"
+
+#: src/ui/lyrics/settings_window.rs:1526
+msgid "Look up"
+msgstr "查詢"
+
+#: src/ui/lyrics/settings_window.rs:1534
+msgid "Refresh this song's lyrics"
+msgstr "重新整理這首歌的歌詞"
+
+#: src/ui/lyrics/settings_window.rs:1537
+msgid "For lyrics that look stuck. They load again from the saved copy."
+msgstr "適用於歌詞卡住的情況。將從已儲存的副本重新載入。"
+
+#: src/ui/lyrics/settings_window.rs:1540 src/ui/collection.rs:640
+#: src/ui/devices.rs:473
+msgid "Refresh"
+msgstr "重新整理"
+
+#: src/ui/lyrics/settings_window.rs:1548
+msgid "Copy details for a bug report"
+msgstr "複製錯誤回報用的詳細資料"
+
+#: src/ui/lyrics/settings_window.rs:1551
+msgid ""
+"The version, the song, where its lyrics came from and these settings. No "
+"account details are included."
+msgstr "包括版本、歌曲、歌詞來源和這些設定，不包含任何帳號資訊。"
+
+#: src/ui/lyrics/settings_window.rs:1554 src/ui/widgets.rs:4964
 #: src/ui/widgets.rs:5478
 msgid "Copy"
 msgstr "複製"
 
-#: src/ui/lyrics/settings_window.rs:1572
+#: src/ui/lyrics/settings_window.rs:1597
 msgid "No sync type on"
 msgstr "未開啟任何同步類型"
 
-#: src/ui/lyrics/settings_window.rs:1623 src/ui/widgets.rs:2038
+#: src/ui/lyrics/settings_window.rs:1648 src/ui/widgets.rs:2038
 msgid "Move down"
 msgstr "下移"
 
-#: src/ui/lyrics/settings_window.rs:1634 src/ui/widgets.rs:2025
+#: src/ui/lyrics/settings_window.rs:1659 src/ui/widgets.rs:2025
 msgid "Move up"
 msgstr "上移"
 
@@ -1912,12 +1926,12 @@ msgid "This song's lyrics timing: {time}"
 msgstr "這首歌的歌詞時間：{time}"
 
 #: src/app.rs:4474
-msgid "Stored lyrics cleared"
+msgid "Saved lyrics cleared"
 msgstr "已清除儲存的歌詞"
 
 #: src/app.rs:4476
 #, rust-format
-msgid "Couldn't clear stored lyrics: {error}"
+msgid "Couldn't clear saved lyrics: {error}"
 msgstr "無法清除已儲存的歌詞：{error}"
 
 #. Translators: {size} includes its unit, such as 12.5 MB.
@@ -2923,6 +2937,10 @@ msgstr "移除"
 msgid "Playback settings applied."
 msgstr "已套用播放設定。"
 
+#: src/ui/settings.rs:1298
+msgid "Appearance"
+msgstr "外觀"
+
 #: src/ui/settings.rs:1299
 msgid "Theme"
 msgstr "主題"
@@ -3079,43 +3097,9 @@ msgstr "Spring 是 Spicy Lyrics 自己的風格。Bloom 較柔和，類似 Apple
 msgid "In full screen, sung lines fade out and the next ones wait dimmed."
 msgstr "全螢幕時，已唱的行會淡出，後續的行暗淡等待。"
 
-#: src/ui/settings.rs:1817
-msgid ""
-"Draw a word split into syllables as one word, filling evenly from its first "
-"syllable to its last."
-msgstr "將拆成音節的單字當作一個字繪製，從第一個音節到最後一個音節均勻填滿。"
-
-#: src/ui/settings.rs:1824
-msgid "A merged held word's letters keep each syllable's own pace."
-msgstr "合併後的長音單字中的字母保持各自音節的節奏。"
-
-#: src/ui/settings.rs:1835
-msgid ""
-"Keep a line that ends while the one above it is still being sung on screen, "
-"dimmed."
-msgstr "當上一行仍在演唱時結束的行，會以暗淡狀態留在畫面上。"
-
-#: src/ui/settings.rs:1842
-msgid "Keep background vocals tucked under their line until it is sung."
-msgstr "和聲在演唱前一直收在所屬行的下方。"
-
-#: src/ui/settings.rs:1849
-msgid "Words grow and lift as much as on the desktop, not a quarter more."
-msgstr "字詞的放大和浮起幅度與桌面版相同，而不是多出四分之一。"
-
 #: src/ui/settings.rs:1856
 msgid "Blur lines by their distance from the one being sung."
 msgstr "依照與正在演唱行的距離模糊各行。"
-
-#: src/ui/settings.rs:1867
-msgid "A spring moves the lyrics, carrying its speed into the next line."
-msgstr "彈簧推動歌詞移動，並把速度帶入下一行。"
-
-#: src/ui/settings.rs:1878
-msgid ""
-"Start a little before a line you tap, so the player's fade-in does not "
-"swallow its first word."
-msgstr "從你點按的行稍早處開始，避免播放器的淡入吞掉第一個字。"
 
 #: src/ui/settings.rs:1924
 msgid ""
@@ -4136,8 +4120,8 @@ msgstr "Bloom"
 
 #: src/settings.rs:247
 msgctxt "lyrics background"
-msgid "Dynamic (Kawarp)"
-msgstr "動態（Kawarp）"
+msgid "Dynamic"
+msgstr "動態"
 
 #: src/settings.rs:248
 msgctxt "lyrics background"
@@ -4225,8 +4209,8 @@ msgid "Handover"
 msgstr "交接"
 
 #: src/settings.rs:471
-msgid "Full"
-msgstr "全部"
+msgid "All words"
+msgstr "所有單字"
 
 #: src/settings.rs:472
 msgid "Steadily sung words"
@@ -4381,10 +4365,6 @@ msgstr "篩選"
 #: src/ui/collection.rs:638
 msgid "Refreshing…"
 msgstr "正在重新整理…"
-
-#: src/ui/collection.rs:640 src/ui/devices.rs:473
-msgid "Refresh"
-msgstr "重新整理"
 
 #: src/ui/collection.rs:934
 msgctxt "column heading"
@@ -4684,7 +4664,7 @@ msgid "OK"
 msgstr "確定"
 
 #: src/ui/dialogs.rs:270
-msgid "Clear stored lyrics?"
+msgid "Clear saved lyrics?"
 msgstr "清除已儲存的歌詞？"
 
 #: src/ui/dialogs.rs:277
@@ -5968,6 +5948,142 @@ msgstr "歌曲"
 #: src/ui/winamp/milkdrop.rs:87 src/ui/winamp/wmp.rs:291
 msgid "Full screen with lyrics"
 msgstr "含歌詞全螢幕"
+
+#~ msgid "Playback"
+#~ msgstr "播放"
+
+#~ msgid "Interface"
+#~ msgstr "介面"
+
+#~ msgid "Advanced"
+#~ msgstr "進階"
+
+#~ msgid "Merge syllables"
+#~ msgstr "合併音節"
+
+#~ msgid "Animate whole words instead of each syllable."
+#~ msgstr "以整個單字而非每個音節製作動畫。"
+
+#~ msgid "Syllable pace"
+#~ msgstr "音節節奏"
+
+#~ msgid "Stretch each syllable's motion over its own length."
+#~ msgstr "將每個音節的動畫拉長到它本身的長度。"
+
+#~ msgid "Original word motion"
+#~ msgstr "原始字詞動態"
+
+#~ msgid "Spicy's original, gentler word lift."
+#~ msgstr "Spicy 原本較柔和的字詞浮起效果。"
+
+#~ msgid "Background vocal pop-out"
+#~ msgstr "和聲突顯"
+
+#~ msgid "Background vocals rise as they are sung."
+#~ msgstr "和聲在演唱時浮起。"
+
+#~ msgid "Lines"
+#~ msgstr "行"
+
+#~ msgid "Duet padding"
+#~ msgstr "對唱縮排"
+
+#~ msgid "Step duet lines in from the singer's side."
+#~ msgstr "從演唱者一側錯開對唱行。"
+
+#~ msgid "Keep a line lit while the next one starts over it."
+#~ msgstr "下一行在其上開始時，保持目前的行亮起。"
+
+#~ msgid "Refined credits"
+#~ msgstr "精簡製作人員"
+
+#~ msgid ""
+#~ "Show the credits as quiet type close under the last line, dim until the "
+#~ "song is sung."
+#~ msgstr "在最後一行下方以低調字體顯示製作人員，歌曲唱完前保持暗淡。"
+
+#~ msgid "Load stats"
+#~ msgstr "載入統計"
+
+#~ msgid ""
+#~ "Say under the credits how long the lyrics took to load, and when they "
+#~ "came from the cache."
+#~ msgstr "在製作人員下方顯示歌詞載入用時，以及是否來自快取。"
+
+#~ msgid ""
+#~ "Ask only this source for the playing song's lyrics. Auto follows the "
+#~ "Sources page."
+#~ msgstr "只向這個來源查詢目前歌曲的歌詞。「自動」依照來源頁面的設定。"
+
+#~ msgid "Seek fade compensation"
+#~ msgstr "跳轉淡入補償"
+
+#~ msgid "Start the line's fade early after a seek, so it lands on time."
+#~ msgstr "跳轉後提早開始該行的淡入，讓它準時出現。"
+
+#~ msgid "Glide between lines instead of springing to them."
+#~ msgstr "在行之間平滑滑動，而不是彈跳過去。"
+
+#~ msgid "Low performance"
+#~ msgstr "低效能"
+
+#~ msgid ""
+#~ "Redraw the lyrics, background and scroll less often to save CPU, "
+#~ "especially on high refresh rate displays."
+#~ msgstr ""
+#~ "降低歌詞、背景與捲動的重繪頻率以節省 CPU，在高更新率顯示器上尤其明顯。"
+
+#~ msgid "Lyrics cache"
+#~ msgstr "歌詞快取"
+
+#~ msgid "Clear this song's cache"
+#~ msgstr "清除這首歌的快取"
+
+#~ msgid ""
+#~ "Remove everything saved for the song that's playing now, and look its "
+#~ "lyrics up again."
+#~ msgstr "刪除為目前播放歌曲儲存的所有內容，並重新查詢歌詞。"
+
+#~ msgid "Reset this song's lyrics"
+#~ msgstr "重設這首歌的歌詞"
+
+#~ msgid "Drop the playing song's lyrics from memory only, so they load again."
+#~ msgstr "僅從記憶體中移除目前歌曲的歌詞，讓它重新載入。"
+
+#~ msgid "Developer"
+#~ msgstr "開發者"
+
+#~ msgid "Copy debug info"
+#~ msgstr "複製偵錯資訊"
+
+#~ msgid ""
+#~ "Copy the version, the song, where its lyrics came from and these "
+#~ "settings, for a bug report. No account details are included."
+#~ msgstr ""
+#~ "複製版本、歌曲、歌詞來源和這些設定，用於回報問題。不包含任何帳號資訊。"
+
+#~ msgid ""
+#~ "Draw a word split into syllables as one word, filling evenly from its "
+#~ "first syllable to its last."
+#~ msgstr ""
+#~ "將拆成音節的單字當作一個字繪製，從第一個音節到最後一個音節均勻填滿。"
+
+#~ msgid "A merged held word's letters keep each syllable's own pace."
+#~ msgstr "合併後的長音單字中的字母保持各自音節的節奏。"
+
+#~ msgid "Keep background vocals tucked under their line until it is sung."
+#~ msgstr "和聲在演唱前一直收在所屬行的下方。"
+
+#~ msgid "Words grow and lift as much as on the desktop, not a quarter more."
+#~ msgstr "字詞的放大和浮起幅度與桌面版相同，而不是多出四分之一。"
+
+#~ msgid ""
+#~ "Start a little before a line you tap, so the player's fade-in does not "
+#~ "swallow its first word."
+#~ msgstr "從你點按的行稍早處開始，避免播放器的淡入吞掉第一個字。"
+
+#~ msgid "Full"
+#~ msgstr "全部"
 
 #~ msgid "Couldn't load the album's songs in order. Try again"
 #~ msgstr "無法依順序載入專輯中的歌曲，請再試一次"

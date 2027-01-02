@@ -6,7 +6,7 @@ msgstr ""
 "Project-Id-Version: RustiSpot\n"
 "Report-Msgid-Bugs-To: https://github.com/SSoggyTacoMan/rustispot/issues/new?"
 "template=translation.yml\n"
-"POT-Creation-Date: 2027-01-02 04:08+0100\n"
+"POT-Creation-Date: 2027-01-02 04:19+0100\n"
 "PO-Revision-Date: 2026-10-06 18:00+0300\n"
 "Last-Translator: RustiSpot contributors\n"
 "Language-Team: Ukrainian\n"
@@ -384,8 +384,7 @@ msgid "Queue"
 msgstr "Черга"
 
 #: src/ui/player_bar.rs:1403 src/ui/lyrics/mod.rs:829 src/ui/lyrics/mod.rs:3169
-#: src/ui/lyrics/settings_window.rs:43 src/ui/settings.rs:190
-#: src/ui/settings.rs:1793
+#: src/ui/settings.rs:190 src/ui/settings.rs:1793
 msgid "Lyrics"
 msgstr "Текст пісні"
 
@@ -439,7 +438,7 @@ msgid "Recent"
 msgstr "Нещодавні"
 
 #: src/ui/queue.rs:101 src/ui/queue.rs:251 src/ui/lyrics/mod.rs:3061
-#: src/ui/lyrics/settings_window.rs:301 src/ui/friends.rs:76 src/ui/mod.rs:1067
+#: src/ui/lyrics/settings_window.rs:306 src/ui/friends.rs:76 src/ui/mod.rs:1067
 #: src/ui/share.rs:424 src/window.rs:35
 msgid "Close"
 msgstr "Закрити"
@@ -607,16 +606,17 @@ msgstr "Згорнути текст пісні"
 msgid "Expand lyrics"
 msgstr "Розгорнути текст пісні"
 
-#: src/ui/lyrics/mod.rs:927 src/ui/lyrics/settings_window.rs:861
+#: src/ui/lyrics/mod.rs:927 src/ui/lyrics/settings_window.rs:974
+#: src/ui/lyrics/settings_window.rs:1194
 msgid "Lyrics view"
 msgstr "Вигляд тексту пісні"
 
-#: src/ui/lyrics/mod.rs:975 src/ui/lyrics/settings_window.rs:536
+#: src/ui/lyrics/mod.rs:975 src/ui/lyrics/settings_window.rs:548
 #: src/ui/settings.rs:1803
 msgid "Lyrics size"
 msgstr "Розмір тексту"
 
-#: src/ui/lyrics/mod.rs:988 src/ui/lyrics/settings_window.rs:546
+#: src/ui/lyrics/mod.rs:988 src/ui/lyrics/settings_window.rs:558
 #: src/ui/settings.rs:1928
 msgid "Line spacing"
 msgstr "Міжрядковий інтервал"
@@ -625,7 +625,7 @@ msgstr "Міжрядковий інтервал"
 msgid "Show credits"
 msgstr "Показувати авторів"
 
-#: src/ui/lyrics/mod.rs:1018 src/ui/lyrics/settings_window.rs:1352
+#: src/ui/lyrics/mod.rs:1018 src/ui/lyrics/settings_window.rs:1363
 msgid "All settings…"
 msgstr "Усі налаштування…"
 
@@ -659,7 +659,7 @@ msgid "Show the original words only"
 msgstr "Показувати лише оригінальний текст"
 
 #: src/ui/lyrics/mod.rs:1555 src/ui/lyrics/mod.rs:2981
-#: src/ui/lyrics/settings_window.rs:717 src/ui/dialogs.rs:407
+#: src/ui/lyrics/settings_window.rs:923 src/ui/dialogs.rs:407
 msgid "Translate lyrics"
 msgstr "Перекласти текст"
 
@@ -772,7 +772,8 @@ msgstr "З кешу цього пристрою, без запиту"
 msgid "For the lyrics request"
 msgstr "Для запиту тексту"
 
-#: src/ui/lyrics/mod.rs:5390 src/ui/lyrics/settings_window.rs:977
+#: src/ui/lyrics/mod.rs:5390 src/ui/lyrics/settings_window.rs:50
+#: src/ui/lyrics/settings_window.rs:1090
 msgid "Timing"
 msgstr "Синхронізація"
 
@@ -826,241 +827,132 @@ msgstr "Створено"
 msgid "Uploaded by"
 msgstr "Завантажено"
 
-#: src/ui/lyrics/settings_window.rs:44 src/ui/lyrics/settings_window.rs:865
+#: src/ui/lyrics/settings_window.rs:45 src/ui/lyrics/settings_window.rs:544
+msgid "Text"
+msgstr "Текст"
+
+#. Translators: How the words of a song move as they are sung.
+#: src/ui/lyrics/settings_window.rs:47
+msgid "Motion"
+msgstr "Рух"
+
+#: src/ui/lyrics/settings_window.rs:48
+msgid "Languages"
+msgstr "Мови"
+
+#: src/ui/lyrics/settings_window.rs:49 src/ui/lyrics/settings_window.rs:978
 msgid "Background"
 msgstr "Тло"
 
-#: src/ui/lyrics/settings_window.rs:45
-msgid "Playback"
-msgstr "Відтворення"
+#: src/ui/lyrics/settings_window.rs:51
+msgid "Layout"
+msgstr "Розташування"
 
-#: src/ui/lyrics/settings_window.rs:46
-msgid "Interface"
-msgstr "Інтерфейс"
-
-#: src/ui/lyrics/settings_window.rs:47 src/ui/settings.rs:1298
-msgid "Appearance"
-msgstr "Оформлення"
-
-#: src/ui/lyrics/settings_window.rs:48 src/ui/lyrics/settings_window.rs:1429
+#: src/ui/lyrics/settings_window.rs:52 src/ui/lyrics/settings_window.rs:1373
 msgid "Sources"
 msgstr "Джерела"
 
-#: src/ui/lyrics/settings_window.rs:49
-msgid "Advanced"
-msgstr "Додатково"
+#: src/ui/lyrics/settings_window.rs:53
+msgid "Troubleshooting"
+msgstr "Усунення несправностей"
 
-#: src/ui/lyrics/settings_window.rs:243 src/ui/settings.rs:521
+#: src/ui/lyrics/settings_window.rs:248 src/ui/settings.rs:521
 #: src/ui/keys.rs:443 src/ui/palette.rs:205 src/ui/topbar.rs:746
 #: src/ui/topbar.rs:811
 msgid "Settings"
 msgstr "Налаштування"
 
-#: src/ui/lyrics/settings_window.rs:252 src/ui/settings.rs:539
+#: src/ui/lyrics/settings_window.rs:257 src/ui/settings.rs:539
 msgid "Search settings"
 msgstr "Пошук налаштувань"
 
-#: src/ui/lyrics/settings_window.rs:287
+#: src/ui/lyrics/settings_window.rs:292
 msgid "Reset to defaults"
 msgstr "Скинути до стандартних"
 
-#: src/ui/lyrics/settings_window.rs:313
+#: src/ui/lyrics/settings_window.rs:318
 msgid "Hold to see the lyrics"
 msgstr "Утримуйте, щоб побачити текст пісні"
 
-#: src/ui/lyrics/settings_window.rs:334
+#: src/ui/lyrics/settings_window.rs:339
 msgid "Results"
 msgstr "Результати"
 
-#: src/ui/lyrics/settings_window.rs:358
+#: src/ui/lyrics/settings_window.rs:363
 msgid "No settings match your search."
 msgstr "Немає налаштувань, що відповідають вашому запиту."
 
-#: src/ui/lyrics/settings_window.rs:532 src/ui/lyrics/settings_window.rs:1363
-msgid "Text"
-msgstr "Текст"
-
-#: src/ui/lyrics/settings_window.rs:537 src/ui/settings.rs:1804
+#: src/ui/lyrics/settings_window.rs:549 src/ui/settings.rs:1804
 msgid "Relative size of lyrics text."
 msgstr "Відносний розмір тексту пісні."
 
-#: src/ui/lyrics/settings_window.rs:547 src/ui/settings.rs:1929
+#: src/ui/lyrics/settings_window.rs:559 src/ui/settings.rs:1929
 msgid "Gap between lines as a percentage of the default."
 msgstr "Відстань між рядками у відсотках від стандартної."
 
-#: src/ui/lyrics/settings_window.rs:553 src/ui/lyrics/settings_window.rs:557
+#: src/ui/lyrics/settings_window.rs:569
+msgid "Use system font"
+msgstr "Використовувати системний шрифт"
+
+#: src/ui/lyrics/settings_window.rs:572
+msgid ""
+"Set the lyrics in San Francisco. Off uses Inter, like the rest of RustiSpot."
+msgstr ""
+"Показує тексти шрифтом San Francisco. Якщо вимкнено, використовується Inter, "
+"як і в решті RustiSpot."
+
+#: src/ui/lyrics/settings_window.rs:577 src/ui/lyrics/settings_window.rs:581
 #: src/ui/settings.rs:1796
 msgid "Style"
 msgstr "Стиль"
 
-#: src/ui/lyrics/settings_window.rs:558
+#: src/ui/lyrics/settings_window.rs:582
 msgid "Spring bounces each word; Bloom glows them in."
 msgstr "Spring змушує кожне слово підстрибувати; Bloom — розгорятися."
 
-#: src/ui/lyrics/settings_window.rs:584 src/ui/settings.rs:1860
+#: src/ui/lyrics/settings_window.rs:608 src/ui/settings.rs:1860
 msgid "Glow"
 msgstr "Світіння"
 
-#: src/ui/lyrics/settings_window.rs:585 src/ui/settings.rs:1861
+#: src/ui/lyrics/settings_window.rs:609 src/ui/settings.rs:1861
 msgid "Soft light around sung words and interlude dots."
 msgstr "М’яке світло навколо проспіваних слів і крапок програшу."
 
-#: src/ui/lyrics/settings_window.rs:591 src/ui/settings.rs:1853
+#: src/ui/lyrics/settings_window.rs:615 src/ui/settings.rs:1853
 msgid "Distance blur"
 msgstr "Розмиття за відстанню"
 
-#: src/ui/lyrics/settings_window.rs:594
+#: src/ui/lyrics/settings_window.rs:618
 msgid "Blur lines more the further they are from the sung one."
 msgstr "Розмивати рядки тим сильніше, чим далі вони від того, що співається."
 
-#: src/ui/lyrics/settings_window.rs:601 src/ui/settings.rs:1807
+#: src/ui/lyrics/settings_window.rs:625 src/ui/settings.rs:1807
 msgid "Fade away previous lines"
 msgstr "Приховувати попередні рядки"
 
-#: src/ui/lyrics/settings_window.rs:602
+#: src/ui/lyrics/settings_window.rs:626
 msgid "Sung lines fade out in full screen."
 msgstr "Проспівані рядки зникають у повноекранному режимі."
 
-#: src/ui/lyrics/settings_window.rs:605
-msgid "Words"
-msgstr "Слова"
+#: src/ui/lyrics/settings_window.rs:629
+msgid "Singers"
+msgstr "Вокал"
 
-#: src/ui/lyrics/settings_window.rs:609 src/ui/settings.rs:1814
-msgid "Merge syllables"
-msgstr "Об’єднувати склади"
+#: src/ui/lyrics/settings_window.rs:633 src/ui/settings.rs:1828
+msgid "Indent duet lines"
+msgstr "Відступ рядків у дуеті"
 
-#: src/ui/lyrics/settings_window.rs:610
-msgid "Animate whole words instead of each syllable."
-msgstr "Анімувати слова цілком, а не кожен склад."
-
-#: src/ui/lyrics/settings_window.rs:632 src/ui/settings.rs:1821
-msgid "Syllable pace"
-msgstr "Темп складів"
-
-#: src/ui/lyrics/settings_window.rs:635
-msgid "Stretch each syllable's motion over its own length."
-msgstr "Розтягувати рух кожного складу на його власну тривалість."
-
-#: src/ui/lyrics/settings_window.rs:642 src/ui/settings.rs:1846
-msgid "Original word motion"
-msgstr "Початковий рух слів"
+#: src/ui/lyrics/settings_window.rs:636 src/ui/settings.rs:1831
+msgid "Leave more room beside each singer's lines, so it is clear who sings."
+msgstr ""
+"Залишає більше місця поруч із рядками кожного голосу, щоб було зрозуміло, "
+"хто співає."
 
 #: src/ui/lyrics/settings_window.rs:643
-msgid "Spicy's original, gentler word lift."
-msgstr "Початкове, м’якше піднімання слів зі Spicy."
-
-#: src/ui/lyrics/settings_window.rs:649 src/ui/settings.rs:1839
-msgid "Background vocal pop-out"
-msgstr "Виділення бек-вокалу"
-
-#: src/ui/lyrics/settings_window.rs:650
-msgid "Background vocals rise as they are sung."
-msgstr "Бек-вокал піднімається, коли його співають."
-
-#: src/ui/lyrics/settings_window.rs:653
-msgid "Lines"
-msgstr "Рядки"
-
-#: src/ui/lyrics/settings_window.rs:657 src/ui/settings.rs:1828
-msgid "Duet padding"
-msgstr "Відступ дуету"
-
-#: src/ui/lyrics/settings_window.rs:658 src/ui/settings.rs:1829
-msgid "Step duet lines in from the singer's side."
-msgstr "Зсувати рядки дуету з боку виконавця."
-
-#: src/ui/lyrics/settings_window.rs:664
-msgid "Highlight on hover"
-msgstr "Підсвічувати під час наведення"
-
-#: src/ui/lyrics/settings_window.rs:667
-msgid "Light up the line under the pointer. A click still plays from it."
-msgstr "Підсвічує рядок під вказівником. Клацання й далі відтворює з нього."
-
-#: src/ui/lyrics/settings_window.rs:674 src/ui/settings.rs:1832
-msgid "Keep overlapping lines"
-msgstr "Зберігати рядки, що перекриваються"
-
-#: src/ui/lyrics/settings_window.rs:675
-msgid "Keep a line lit while the next one starts over it."
-msgstr "Не гасити рядок, поки поверх нього починається наступний."
-
-#: src/ui/lyrics/settings_window.rs:681 src/ui/settings.rs:1882
-msgid "Translations"
-msgstr "Переклади"
-
-#: src/ui/lyrics/settings_window.rs:684 src/ui/settings.rs:1885
-msgid "Show translations and romanisations under the words."
-msgstr "Показувати переклади й транслітерацію під словами."
-
-#: src/ui/lyrics/settings_window.rs:692
-msgid "Romanisation"
-msgstr "Транслітерація"
-
-#: src/ui/lyrics/settings_window.rs:695
-msgid ""
-"Show a line's romanisation in place of its words, or as a smaller row under "
-"them."
-msgstr ""
-"Показувати транслітерацію рядка замість його слів або меншим рядком під ними."
-
-#: src/ui/lyrics/settings_window.rs:720
-msgid ""
-"Translate each song as its lyrics load, with DeepL or Google and your own "
-"key."
-msgstr ""
-"Перекладає кожну пісню під час завантаження тексту через DeepL або Google з "
-"вашим ключем."
-
-#: src/ui/lyrics/settings_window.rs:729
-msgid "Translation service"
-msgstr "Служба перекладу"
-
-#. Translators: {service} is DeepL or Google Cloud Translation and
-#. {language} a language's own name.
-#: src/ui/lyrics/settings_window.rs:732
-#, rust-format
-msgid "{service}, into {language}."
-msgstr "{service}, мова: {language}."
-
-#: src/ui/lyrics/settings_window.rs:737
-msgid "Change…"
-msgstr "Змінити…"
-
-#: src/ui/lyrics/settings_window.rs:745
-msgid "Translated lines"
-msgstr "Перекладені рядки"
-
-#: src/ui/lyrics/settings_window.rs:748
-msgid ""
-"In place of the words, a translation is timed by the line, not by the word."
-msgstr "Замість слів переклад іде рядками, а не слово за словом."
-
-#: src/ui/lyrics/settings_window.rs:769
-msgid "No lyrics notice"
-msgstr "Сповіщення про відсутність тексту"
-
-#: src/ui/lyrics/settings_window.rs:772
-msgid "Say so when a song has no lyrics. Errors show either way."
-msgstr "Повідомляє, якщо пісня не має тексту. Помилки показуються завжди."
-
-#: src/ui/lyrics/settings_window.rs:779
-msgid "Background vocals in brackets"
-msgstr "Бек-вокал у дужках"
-
-#: src/ui/lyrics/settings_window.rs:782
-msgid ""
-"Words in brackets at the start or end of a synced line show as its "
-"background vocals."
-msgstr ""
-"Слова в дужках на початку або в кінці синхронізованого рядка показуються як "
-"бек-вокал."
-
-#: src/ui/lyrics/settings_window.rs:789
 msgid "Switch sides with the singer"
 msgstr "Міняти бік разом зі співаком"
 
-#: src/ui/lyrics/settings_window.rs:792
+#: src/ui/lyrics/settings_window.rs:646
 msgid ""
 "Each change of singer moves to the other side. Off moves only lines marked "
 "as the second singer's."
@@ -1068,199 +960,128 @@ msgstr ""
 "Кожна зміна співака переходить на інший бік. Якщо вимкнено, зміщуються лише "
 "рядки, позначені як партія другого співака."
 
-#: src/ui/lyrics/settings_window.rs:796 src/ui/lyrics/settings_window.rs:800
+#: src/ui/lyrics/settings_window.rs:653
+msgid "Background vocals in brackets"
+msgstr "Бек-вокал у дужках"
+
+#: src/ui/lyrics/settings_window.rs:656
+msgid ""
+"Words in brackets at the start or end of a synced line show as its "
+"background vocals."
+msgstr ""
+"Слова в дужках на початку або в кінці синхронізованого рядка показуються як "
+"бек-вокал."
+
+#: src/ui/lyrics/settings_window.rs:663 src/ui/settings.rs:1842
+msgid "Hide background vocals until sung"
+msgstr "Приховувати бек-вокал, доки його не співають"
+
+#: src/ui/lyrics/settings_window.rs:664 src/ui/settings.rs:1843
+msgid "They open under their line when it is sung."
+msgstr "Він з’являється під своїм рядком, коли той співають."
+
+#: src/ui/lyrics/settings_window.rs:667 src/ui/lyrics/settings_window.rs:671
 #: src/ui/settings.rs:1889
 msgid "Credits"
 msgstr "Автори"
 
-#: src/ui/lyrics/settings_window.rs:801 src/ui/settings.rs:1890
+#: src/ui/lyrics/settings_window.rs:672 src/ui/settings.rs:1890
 msgid "Show the lyrics source and credits at the end."
 msgstr "Показувати джерело тексту й авторів наприкінці."
 
-#: src/ui/lyrics/settings_window.rs:808 src/ui/settings.rs:1893
-msgid "Refined credits"
-msgstr "Охайні титри"
+#: src/ui/lyrics/settings_window.rs:679 src/ui/settings.rs:1893
+msgid "Quiet credits"
+msgstr "Непомітні титри"
 
-#: src/ui/lyrics/settings_window.rs:811 src/ui/settings.rs:1896
-msgid ""
-"Show the credits as quiet type close under the last line, dim until the song "
-"is sung."
+#: src/ui/lyrics/settings_window.rs:682 src/ui/settings.rs:1896
+msgid "Keep the credits small and dim under the last line until it is sung."
 msgstr ""
-"Показувати авторів скромним шрифтом одразу під останнім рядком, приглушено, "
-"доки пісню не проспівано."
+"Показує титри дрібно й приглушено під останнім рядком, доки його не "
+"проспівають."
 
-#: src/ui/lyrics/settings_window.rs:818 src/ui/settings.rs:1900
+#: src/ui/lyrics/settings_window.rs:689 src/ui/settings.rs:1900
 msgid "Credits follow the last singer"
 msgstr "Автори слідують за останнім виконавцем"
 
-#: src/ui/lyrics/settings_window.rs:821 src/ui/settings.rs:1903
+#: src/ui/lyrics/settings_window.rs:692 src/ui/settings.rs:1903
 msgid "Place the credits on the side of the last duet line."
 msgstr "Розміщувати авторів на боці останнього рядка дуету."
 
-#: src/ui/lyrics/settings_window.rs:828
-msgid "Load stats"
-msgstr "Статистика завантаження"
+#: src/ui/lyrics/settings_window.rs:699
+msgid "Loading time"
+msgstr "Час завантаження"
 
-#: src/ui/lyrics/settings_window.rs:831
+#: src/ui/lyrics/settings_window.rs:702
 msgid ""
-"Say under the credits how long the lyrics took to load, and when they came "
-"from the cache."
+"Say under the credits how long the lyrics took to load, and whether they "
+"were already saved."
 msgstr ""
-"Показувати під списком авторів, скільки завантажувався текст і коли його "
-"взято з кешу."
+"Показує під титрами, скільки завантажувався текст і чи був він уже "
+"збережений."
 
-#: src/ui/lyrics/settings_window.rs:838
+#: src/ui/lyrics/settings_window.rs:709
 msgid "Pinned credits"
 msgstr "Закріплені відомості про авторів"
 
-#: src/ui/lyrics/settings_window.rs:841
+#: src/ui/lyrics/settings_window.rs:712
 msgid "Keep the credits at the bottom of the lyrics while they scroll."
 msgstr "Залишає відомості про авторів унизу тексту, поки він прокручується."
 
-#: src/ui/lyrics/settings_window.rs:868
+#: src/ui/lyrics/settings_window.rs:732
+msgid "Words"
+msgstr "Слова"
+
+#: src/ui/lyrics/settings_window.rs:736 src/ui/settings.rs:1814
+msgid "Animate whole words"
+msgstr "Анімувати слова цілком"
+
+#: src/ui/lyrics/settings_window.rs:739 src/ui/settings.rs:1817
+msgid "Light up a word in one go instead of syllable by syllable."
+msgstr "Підсвічує слово одразу повністю, а не склад за складом."
+
+#: src/ui/lyrics/settings_window.rs:762 src/ui/settings.rs:1821
+msgid "Follow each syllable's timing"
+msgstr "Слідувати за кожним складом"
+
+#: src/ui/lyrics/settings_window.rs:765 src/ui/settings.rs:1824
 msgid ""
-"Dynamic (Kawarp) swirls the cover art in time with the music. Artist image "
-"uses the artist's photo, or the cover when there isn't one. None leaves the "
-"window's own colour."
+"In long held words, letters light up as each syllable is sung, not at one "
+"even pace."
 msgstr ""
-"«Динамічне (Kawarp)» закручує обкладинку в такт музиці. «Фото виконавця» "
-"використовує фото виконавця або обкладинку, якщо фото немає. «Немає» залишає "
-"власний колір вікна."
+"У протяжних словах літери засвічуються, коли співають кожен склад, а не в "
+"рівному темпі."
 
-#: src/ui/lyrics/settings_window.rs:895
-msgid "Image blur"
-msgstr "Розмиття зображення"
+#: src/ui/lyrics/settings_window.rs:772 src/ui/settings.rs:1846
+msgid "Gentler word motion"
+msgstr "М’якший рух слів"
 
-#: src/ui/lyrics/settings_window.rs:898
-msgid "Softens the Artist image and Cover art backgrounds."
-msgstr "Пом’якшує тло «Фото виконавця» та «Обкладинка»."
+#: src/ui/lyrics/settings_window.rs:775 src/ui/settings.rs:1849
+msgid "Words grow and lift a little less, as in Spicy Lyrics on desktop."
+msgstr ""
+"Слова збільшуються й піднімаються трохи менше, як у Spicy Lyrics на "
+"комп’ютері."
 
-#: src/ui/lyrics/settings_window.rs:911 src/ui/lyrics/settings_window.rs:1231
-msgid "Now Playing panel"
-msgstr "Панель «Відтворюється»"
+#: src/ui/lyrics/settings_window.rs:782 src/ui/settings.rs:1835
+msgid "Keep overlapping lines"
+msgstr "Зберігати рядки, що перекриваються"
 
-#: src/ui/lyrics/settings_window.rs:915
-msgid "Animated background"
-msgstr "Анімоване тло"
-
-#: src/ui/lyrics/settings_window.rs:918
-msgid "Show the lyrics background behind the Now Playing panel."
-msgstr "Показувати тло тексту пісні за панеллю «Відтворюється»."
-
-#: src/ui/lyrics/settings_window.rs:922
-msgid "Canvas and cover"
-msgstr "Canvas та обкладинка"
-
-#: src/ui/lyrics/settings_window.rs:926 src/ui/settings.rs:1932
-msgid "Spotify Canvas"
-msgstr "Spotify Canvas"
-
-#: src/ui/lyrics/settings_window.rs:929
+#: src/ui/lyrics/settings_window.rs:785 src/ui/settings.rs:1838
 msgid ""
-"Play the song's Canvas behind the lyrics, in Now Playing and in full screen."
+"Keep a line that ends while the one above it is still being sung on screen, "
+"dimmed."
 msgstr ""
-"Відтворювати Canvas пісні за текстом, у «Відтворюється» та в повноекранному "
-"режимі."
+"Залишати на екрані, приглушеним, рядок, що закінчується, поки рядок над ним "
+"ще співається."
 
-#: src/ui/lyrics/settings_window.rs:939
-msgid "Canvas blur"
-msgstr "Розмиття Canvas"
-
-#: src/ui/lyrics/settings_window.rs:942
-msgid ""
-"How soft the Canvas is. Below 100% the video itself plays behind the lyrics."
-msgstr ""
-"Наскільки м’яким є Canvas. Нижче 100% за текстом відтворюється саме відео."
-
-#: src/ui/lyrics/settings_window.rs:958 src/ui/settings.rs:1939
-msgid "MilkDrop backdrop"
-msgstr "Тло MilkDrop"
-
-#: src/ui/lyrics/settings_window.rs:961 src/ui/settings.rs:1942
-msgid ""
-"Show MilkDrop instead of the Spicy background behind full-screen lyrics."
-msgstr ""
-"Показувати MilkDrop замість тла Spicy за текстом пісні в повноекранному "
-"режимі."
-
-#: src/ui/lyrics/settings_window.rs:968
-msgid "Cover ambience"
-msgstr "Підсвітка обкладинки"
-
-#: src/ui/lyrics/settings_window.rs:971
-msgid "The cover's colour glowing in from the left of the player bar."
-msgstr "Колір обкладинки, що м’яко світиться зліва на панелі плеєра."
-
-#: src/ui/lyrics/settings_window.rs:982 src/ui/settings.rs:1914
-msgid "Timing offset"
-msgstr "Зсув синхронізації"
-
-#: src/ui/lyrics/settings_window.rs:985 src/ui/settings.rs:1917
-msgid "Shift lyrics timing earlier or later to match audio."
-msgstr "Зсунути текст раніше або пізніше, щоб він збігався зі звуком."
-
-#: src/ui/lyrics/settings_window.rs:999
-msgid "This song"
-msgstr "Ця пісня"
-
-#: src/ui/lyrics/settings_window.rs:1002
-msgid ""
-"Timing for this song only, added to the offset above. Positive shows the "
-"words earlier."
-msgstr ""
-"Синхронізація лише для цієї пісні, додається до зсуву вище. Позитивне "
-"значення показує слова раніше."
-
-#: src/ui/lyrics/settings_window.rs:1013 src/ui/lyrics/settings_window.rs:1508
-msgid "Reset"
-msgstr "Скинути"
-
-#: src/ui/lyrics/settings_window.rs:1064
-msgid "Source for this song"
-msgstr "Джерело для цієї пісні"
-
-#: src/ui/lyrics/settings_window.rs:1067
-msgid ""
-"Ask only this source for the playing song's lyrics. Auto follows the Sources "
-"page."
-msgstr ""
-"Шукати текст пісні, що грає, лише в цьому джерелі. «Автоматично» "
-"дотримується сторінки «Джерела»."
-
-#: src/ui/lyrics/settings_window.rs:1070
-msgid "Auto"
-msgstr "Автоматично"
-
-#: src/ui/lyrics/settings_window.rs:1089 src/ui/settings.rs:1875
-msgid "Seek fade compensation"
-msgstr "Компенсація згасання під час перемотування"
-
-#: src/ui/lyrics/settings_window.rs:1092
-msgid "Start the line's fade early after a seek, so it lands on time."
-msgstr ""
-"Починати згасання рядка раніше після перемотування, щоб він з’явився вчасно."
-
-#: src/ui/lyrics/settings_window.rs:1099
-msgid "Timing keys"
-msgstr "Клавіші синхронізації"
-
-#: src/ui/lyrics/settings_window.rs:1102
-msgid ""
-"Shift+[ shows the playing song's words later and Shift+] earlier, while "
-"lyrics are on screen."
-msgstr ""
-"Shift+[ показує слова поточного треку пізніше, а Shift+] — раніше, поки "
-"текст на екрані."
-
-#: src/ui/lyrics/settings_window.rs:1106
+#: src/ui/lyrics/settings_window.rs:789
 msgid "Scrolling"
 msgstr "Прокручування"
 
-#: src/ui/lyrics/settings_window.rs:1110
+#: src/ui/lyrics/settings_window.rs:793
 msgid "Between lines"
 msgstr "Між рядками"
 
-#: src/ui/lyrics/settings_window.rs:1113
+#: src/ui/lyrics/settings_window.rs:796
 msgid ""
 "Spicy moves on as a line starts. Handover moves in the pause before it, so "
 "the line is in place when it is sung."
@@ -1268,36 +1089,36 @@ msgstr ""
 "Spicy переходить далі, коли рядок починається. Передача рухається в паузі "
 "перед ним, тож рядок уже на місці, коли його співають."
 
-#: src/ui/lyrics/settings_window.rs:1139 src/ui/settings.rs:1864
+#: src/ui/lyrics/settings_window.rs:822 src/ui/settings.rs:1864
 msgid "Smooth scrolling"
 msgstr "Плавне прокручування"
 
-#: src/ui/lyrics/settings_window.rs:1140
-msgid "Glide between lines instead of springing to them."
-msgstr "Плавно ковзати між рядками замість пружних переходів."
+#: src/ui/lyrics/settings_window.rs:825 src/ui/settings.rs:1867
+msgid "A spring moves the lyrics, carrying its speed into the next line."
+msgstr "Пружина рухає текст, переносячи свою швидкість на наступний рядок."
 
-#: src/ui/lyrics/settings_window.rs:1146
-msgid "Back to the current line button"
-msgstr "Кнопка повернення до поточного рядка"
-
-#: src/ui/lyrics/settings_window.rs:1149
-msgid "Show a button back to the sung line after you scroll away from it."
-msgstr ""
-"Показує кнопку повернення до рядка, що звучить, коли ви прокрутили вбік."
-
-#: src/ui/lyrics/settings_window.rs:1157 src/ui/settings.rs:1871
+#: src/ui/lyrics/settings_window.rs:833 src/ui/settings.rs:1871
 msgid "Early scroll"
 msgstr "Раннє прокручування"
 
-#: src/ui/lyrics/settings_window.rs:1158 src/ui/settings.rs:1872
+#: src/ui/lyrics/settings_window.rs:834 src/ui/settings.rs:1872
 msgid "Move to the next line before it starts sounding."
 msgstr "Переходити до наступного рядка, перш ніж він зазвучить."
 
-#: src/ui/lyrics/settings_window.rs:1171
+#: src/ui/lyrics/settings_window.rs:846
+msgid "Current line at the top"
+msgstr "Поточний рядок угорі"
+
+#: src/ui/lyrics/settings_window.rs:849
+msgid "Keep the line being sung near the top, so more of what's next fits."
+msgstr ""
+"Тримає виконуваний рядок ближче до верху, щоб уміщалося більше наступних."
+
+#: src/ui/lyrics/settings_window.rs:857
 msgid "Auto-scroll unsynced lyrics"
 msgstr "Автопрокручування несинхронізованих текстів"
 
-#: src/ui/lyrics/settings_window.rs:1174
+#: src/ui/lyrics/settings_window.rs:860
 msgid ""
 "Scroll lyrics without timing evenly through the song. They can drift from "
 "the singing."
@@ -1305,32 +1126,222 @@ msgstr ""
 "Рівномірно прокручує тексти без таймінгу протягом усього треку. Вони можуть "
 "розходитися зі співом."
 
-#: src/ui/lyrics/settings_window.rs:1188
-msgid "Current line at the top"
-msgstr "Поточний рядок угорі"
+#: src/ui/lyrics/settings_window.rs:874
+msgid "Back to the current line button"
+msgstr "Кнопка повернення до поточного рядка"
 
-#: src/ui/lyrics/settings_window.rs:1191
-msgid "Keep the line being sung near the top, so more of what's next fits."
+#: src/ui/lyrics/settings_window.rs:877
+msgid "Show a button back to the sung line after you scroll away from it."
 msgstr ""
-"Тримає виконуваний рядок ближче до верху, щоб уміщалося більше наступних."
+"Показує кнопку повернення до рядка, що звучить, коли ви прокрутили вбік."
 
-#: src/ui/lyrics/settings_window.rs:1197
+#: src/ui/lyrics/settings_window.rs:883 src/ui/lyrics/settings_window.rs:887
+#: src/ui/settings.rs:1882
+msgid "Translations"
+msgstr "Переклади"
+
+#: src/ui/lyrics/settings_window.rs:890 src/ui/settings.rs:1885
+msgid "Show translations and romanisations under the words."
+msgstr "Показувати переклади й транслітерацію під словами."
+
+#: src/ui/lyrics/settings_window.rs:898
+msgid "Romanisation"
+msgstr "Транслітерація"
+
+#: src/ui/lyrics/settings_window.rs:901
+msgid ""
+"Show a line's romanisation in place of its words, or as a smaller row under "
+"them."
+msgstr ""
+"Показувати транслітерацію рядка замість його слів або меншим рядком під ними."
+
+#: src/ui/lyrics/settings_window.rs:926
+msgid ""
+"Translate each song as its lyrics load, with DeepL or Google and your own "
+"key."
+msgstr ""
+"Перекладає кожну пісню під час завантаження тексту через DeepL або Google з "
+"вашим ключем."
+
+#: src/ui/lyrics/settings_window.rs:935
+msgid "Translation service"
+msgstr "Служба перекладу"
+
+#. Translators: {service} is DeepL or Google Cloud Translation and
+#. {language} a language's own name.
+#: src/ui/lyrics/settings_window.rs:938
+#, rust-format
+msgid "{service}, into {language}."
+msgstr "{service}, мова: {language}."
+
+#: src/ui/lyrics/settings_window.rs:943
+msgid "Change…"
+msgstr "Змінити…"
+
+#: src/ui/lyrics/settings_window.rs:951
+msgid "Translated lines"
+msgstr "Перекладені рядки"
+
+#: src/ui/lyrics/settings_window.rs:954
+msgid ""
+"In place of the words, a translation is timed by the line, not by the word."
+msgstr "Замість слів переклад іде рядками, а не слово за словом."
+
+#: src/ui/lyrics/settings_window.rs:981
+msgid ""
+"Dynamic swirls the cover art in time with the music. Artist image uses the "
+"artist's photo, or the cover when there isn't one. None leaves the window's "
+"own colour."
+msgstr ""
+"«Динамічне» закручує обкладинку в такт музиці. «Фото виконавця» використовує "
+"фото виконавця або обкладинку, якщо фото немає. «Немає» залишає власний "
+"колір вікна."
+
+#: src/ui/lyrics/settings_window.rs:1008
+msgid "Image blur"
+msgstr "Розмиття зображення"
+
+#: src/ui/lyrics/settings_window.rs:1011
+msgid "Softens the Artist image and Cover art backgrounds."
+msgstr "Пом’якшує тло «Фото виконавця» та «Обкладинка»."
+
+#: src/ui/lyrics/settings_window.rs:1024 src/ui/lyrics/settings_window.rs:1249
+msgid "Now Playing panel"
+msgstr "Панель «Відтворюється»"
+
+#: src/ui/lyrics/settings_window.rs:1028
+msgid "Animated background"
+msgstr "Анімоване тло"
+
+#: src/ui/lyrics/settings_window.rs:1031
+msgid "Show the lyrics background behind the Now Playing panel."
+msgstr "Показувати тло тексту пісні за панеллю «Відтворюється»."
+
+#: src/ui/lyrics/settings_window.rs:1035
+msgid "Canvas and cover"
+msgstr "Canvas та обкладинка"
+
+#: src/ui/lyrics/settings_window.rs:1039 src/ui/settings.rs:1932
+msgid "Spotify Canvas"
+msgstr "Spotify Canvas"
+
+#: src/ui/lyrics/settings_window.rs:1042
+msgid ""
+"Play the song's Canvas behind the lyrics, in Now Playing and in full screen."
+msgstr ""
+"Відтворювати Canvas пісні за текстом, у «Відтворюється» та в повноекранному "
+"режимі."
+
+#: src/ui/lyrics/settings_window.rs:1052
+msgid "Canvas blur"
+msgstr "Розмиття Canvas"
+
+#: src/ui/lyrics/settings_window.rs:1055
+msgid ""
+"How soft the Canvas is. Below 100% the video itself plays behind the lyrics."
+msgstr ""
+"Наскільки м’яким є Canvas. Нижче 100% за текстом відтворюється саме відео."
+
+#: src/ui/lyrics/settings_window.rs:1071 src/ui/settings.rs:1939
+msgid "MilkDrop backdrop"
+msgstr "Тло MilkDrop"
+
+#: src/ui/lyrics/settings_window.rs:1074 src/ui/settings.rs:1942
+msgid ""
+"Show MilkDrop instead of the Spicy background behind full-screen lyrics."
+msgstr ""
+"Показувати MilkDrop замість тла Spicy за текстом пісні в повноекранному "
+"режимі."
+
+#: src/ui/lyrics/settings_window.rs:1081
+msgid "Cover ambience"
+msgstr "Підсвітка обкладинки"
+
+#: src/ui/lyrics/settings_window.rs:1084
+msgid "The cover's colour glowing in from the left of the player bar."
+msgstr "Колір обкладинки, що м’яко світиться зліва на панелі плеєра."
+
+#: src/ui/lyrics/settings_window.rs:1095 src/ui/settings.rs:1914
+msgid "Timing offset"
+msgstr "Зсув синхронізації"
+
+#: src/ui/lyrics/settings_window.rs:1098 src/ui/settings.rs:1917
+msgid "Shift lyrics timing earlier or later to match audio."
+msgstr "Зсунути текст раніше або пізніше, щоб він збігався зі звуком."
+
+#: src/ui/lyrics/settings_window.rs:1112
+msgid "This song"
+msgstr "Ця пісня"
+
+#: src/ui/lyrics/settings_window.rs:1115
+msgid ""
+"Timing for this song only, added to the offset above. Positive shows the "
+"words earlier."
+msgstr ""
+"Синхронізація лише для цієї пісні, додається до зсуву вище. Позитивне "
+"значення показує слова раніше."
+
+#: src/ui/lyrics/settings_window.rs:1126
+msgid "Reset"
+msgstr "Скинути"
+
+#: src/ui/lyrics/settings_window.rs:1175 src/ui/settings.rs:1875
+msgid "Start tapped lines early"
+msgstr "Починати вибрані рядки раніше"
+
+#: src/ui/lyrics/settings_window.rs:1178 src/ui/settings.rs:1878
+msgid ""
+"Playback starts just before the line, so its first word isn't lost as the "
+"sound fades in."
+msgstr ""
+"Відтворення починається трохи раніше за рядок, щоб перше слово не губилося, "
+"поки звук наростає."
+
+#: src/ui/lyrics/settings_window.rs:1185
+msgid "Timing keys"
+msgstr "Клавіші синхронізації"
+
+#: src/ui/lyrics/settings_window.rs:1188
+msgid ""
+"Shift+[ shows the playing song's words later and Shift+] earlier, while "
+"lyrics are on screen."
+msgstr ""
+"Shift+[ показує слова поточного треку пізніше, а Shift+] — раніше, поки "
+"текст на екрані."
+
+#: src/ui/lyrics/settings_window.rs:1198
+msgid "Highlight on hover"
+msgstr "Підсвічувати під час наведення"
+
+#: src/ui/lyrics/settings_window.rs:1201
+msgid "Light up the line under the pointer. A click still plays from it."
+msgstr "Підсвічує рядок під вказівником. Клацання й далі відтворює з нього."
+
+#: src/ui/lyrics/settings_window.rs:1208
+msgid "No lyrics notice"
+msgstr "Сповіщення про відсутність тексту"
+
+#: src/ui/lyrics/settings_window.rs:1211
+msgid "Say so when a song has no lyrics. Errors show either way."
+msgstr "Повідомляє, якщо пісня не має тексту. Помилки показуються завжди."
+
+#: src/ui/lyrics/settings_window.rs:1215
 msgid "Song details"
 msgstr "Відомості про пісню"
 
-#: src/ui/lyrics/settings_window.rs:1201
+#: src/ui/lyrics/settings_window.rs:1219
 msgid "Release year"
 msgstr "Рік випуску"
 
-#: src/ui/lyrics/settings_window.rs:1204
+#: src/ui/lyrics/settings_window.rs:1222
 msgid "Show the year the song came out beside its artists."
 msgstr "Показує рік виходу пісні поруч із виконавцями."
 
-#: src/ui/lyrics/settings_window.rs:1224
+#: src/ui/lyrics/settings_window.rs:1242
 msgid "Lyric line in the player bar"
 msgstr "Рядок тексту на панелі відтворення"
 
-#: src/ui/lyrics/settings_window.rs:1227
+#: src/ui/lyrics/settings_window.rs:1245
 msgid ""
 "Show the line being sung under the song. Looks up lyrics for every song you "
 "play."
@@ -1338,36 +1349,36 @@ msgstr ""
 "Показує виконуваний рядок під назвою треку. Шукає текст для кожного треку, "
 "який ви слухаєте."
 
-#: src/ui/lyrics/settings_window.rs:1235 src/app.rs:6117 src/api/models.rs:324
+#: src/ui/lyrics/settings_window.rs:1253 src/app.rs:6117 src/api/models.rs:324
 #: src/ui/artist.rs:691 src/ui/prerelease.rs:89 src/ui/search_dropdown.rs:399
 msgid "Album"
 msgstr "Альбом"
 
-#: src/ui/lyrics/settings_window.rs:1238
+#: src/ui/lyrics/settings_window.rs:1256
 msgid "Show the song's album under its artists, as a link to the album."
 msgstr "Показує альбом пісні під виконавцями як посилання на альбом."
 
-#: src/ui/lyrics/settings_window.rs:1258
+#: src/ui/lyrics/settings_window.rs:1276
 msgid "Lyrics card"
 msgstr "Картка тексту"
 
-#: src/ui/lyrics/settings_window.rs:1259
+#: src/ui/lyrics/settings_window.rs:1277
 msgid "Show the lyrics card in the Now Playing panel."
 msgstr "Показує картку тексту на панелі «Відтворюється»."
 
-#: src/ui/lyrics/settings_window.rs:1266
+#: src/ui/lyrics/settings_window.rs:1284
 msgid "Hide when there are no lyrics"
 msgstr "Приховувати, якщо немає тексту"
 
-#: src/ui/lyrics/settings_window.rs:1267
+#: src/ui/lyrics/settings_window.rs:1285
 msgid "Leave the card out for songs without lyrics."
 msgstr "Прибирає картку для пісень без тексту."
 
-#: src/ui/lyrics/settings_window.rs:1274
+#: src/ui/lyrics/settings_window.rs:1292
 msgid "Swipe the cover to skip"
 msgstr "Гортати обкладинкою"
 
-#: src/ui/lyrics/settings_window.rs:1277
+#: src/ui/lyrics/settings_window.rs:1295
 msgid ""
 "Experimental. Drag the cover sideways to skip to the next or previous song, "
 "in Now Playing and full screen."
@@ -1375,32 +1386,32 @@ msgstr ""
 "Експериментально. Проведіть обкладинку вбік, щоб перейти до наступної чи "
 "попередньої пісні, у «Зараз грає» та на весь екран."
 
-#: src/ui/lyrics/settings_window.rs:1281
+#: src/ui/lyrics/settings_window.rs:1299
 msgid "Window"
 msgstr "Вікно"
 
-#: src/ui/lyrics/settings_window.rs:1285 src/ui/settings.rs:1921
+#: src/ui/lyrics/settings_window.rs:1303 src/ui/settings.rs:1921
 msgid "In-window full screen"
 msgstr "Повноекранний режим у вікні"
 
-#: src/ui/lyrics/settings_window.rs:1288
+#: src/ui/lyrics/settings_window.rs:1306
 msgid ""
 "Fill the application window instead of entering the system's full screen."
 msgstr "Заповнювати вікно застосунку замість системного повноекранного режиму."
 
-#: src/ui/lyrics/settings_window.rs:1295
+#: src/ui/lyrics/settings_window.rs:1313
 msgid "View controls position"
 msgstr "Розташування кнопок вигляду"
 
-#: src/ui/lyrics/settings_window.rs:1298
+#: src/ui/lyrics/settings_window.rs:1316
 msgid "Where the Lyrics view's buttons sit, above or below the words."
 msgstr "Де розташовані кнопки вигляду тексту пісні: над текстом чи під ним."
 
-#: src/ui/lyrics/settings_window.rs:1318
+#: src/ui/lyrics/settings_window.rs:1336
 msgid "Timeline outside the cover"
 msgstr "Шкала часу поза обкладинкою"
 
-#: src/ui/lyrics/settings_window.rs:1321
+#: src/ui/lyrics/settings_window.rs:1339
 msgid ""
 "In full screen, keep the progress bar under the cover, always in view, "
 "instead of with the controls. Compact mode keeps it with the controls."
@@ -1408,11 +1419,11 @@ msgstr ""
 "У повноекранному режимі смуга прогресу завжди видима під обкладинкою, а не "
 "разом із кнопками керування. У компактному режимі вона лишається з кнопками."
 
-#: src/ui/lyrics/settings_window.rs:1328
+#: src/ui/lyrics/settings_window.rs:1346
 msgid "Show the queue when a song has no lyrics"
 msgstr "Показувати чергу, якщо пісня не має тексту"
 
-#: src/ui/lyrics/settings_window.rs:1331
+#: src/ui/lyrics/settings_window.rs:1349
 msgid ""
 "In full screen, open Up Next in place of the lyrics. It closes again on the "
 "next song with lyrics."
@@ -1420,68 +1431,15 @@ msgstr ""
 "У повноекранному режимі відкриває чергу замість тексту. Вона знову "
 "закривається на наступній пісні з текстом."
 
-#: src/ui/lyrics/settings_window.rs:1338
+#: src/ui/lyrics/settings_window.rs:1356
 msgid "Volume slider"
 msgstr "Повзунок гучності"
 
-#: src/ui/lyrics/settings_window.rs:1339
+#: src/ui/lyrics/settings_window.rs:1357
 msgid "Show a volume control in full screen's player."
 msgstr "Показує регулятор гучності в програвачі повноекранного режиму."
 
-#: src/ui/lyrics/settings_window.rs:1367
-msgid "Use system font"
-msgstr "Використовувати системний шрифт"
-
-#: src/ui/lyrics/settings_window.rs:1370
-msgid ""
-"Set the lyrics in San Francisco. Off uses Inter, like the rest of RustiSpot."
-msgstr ""
-"Показує тексти шрифтом San Francisco. Якщо вимкнено, використовується Inter, "
-"як і в решті RustiSpot."
-
-#: src/ui/lyrics/settings_window.rs:1375
-msgid "Performance"
-msgstr "Продуктивність"
-
-#: src/ui/lyrics/settings_window.rs:1379 src/ui/settings.rs:1907
-msgid "Low performance"
-msgstr "Низька продуктивність"
-
-#: src/ui/lyrics/settings_window.rs:1382 src/ui/settings.rs:1910
-msgid "No blur, glow or background motion, for slower machines."
-msgstr "Без розмиття, світіння й руху тла — для повільніших комп’ютерів."
-
-#: src/ui/lyrics/settings_window.rs:1389
-msgid "Pause with the music"
-msgstr "Пауза разом із музикою"
-
-#: src/ui/lyrics/settings_window.rs:1392
-msgid ""
-"The background and the Canvas hold their frame while the music is paused."
-msgstr "Тло й Canvas завмирають на поточному кадрі, поки музику призупинено."
-
-#: src/ui/lyrics/settings_window.rs:1399
-msgid "Limit frame rate"
-msgstr "Обмежити частоту кадрів"
-
-#: src/ui/lyrics/settings_window.rs:1402
-msgid ""
-"Redraw the lyrics, background and scroll less often to save CPU, especially "
-"on high refresh rate displays."
-msgstr ""
-"Рідше перемальовувати текст, тло й прокручування, щоб заощаджувати процесор, "
-"особливо на дисплеях із високою частотою оновлення."
-
-#: src/ui/lyrics/settings_window.rs:1414 src/ui/settings.rs:1418
-#: src/ui/settings.rs:2636
-msgid "Frame rate"
-msgstr "Частота кадрів"
-
-#: src/ui/lyrics/settings_window.rs:1415
-msgid "Frames per second while the limit is on."
-msgstr "Кадрів за секунду, поки обмеження ввімкнено."
-
-#: src/ui/lyrics/settings_window.rs:1439
+#: src/ui/lyrics/settings_window.rs:1383
 msgid ""
 "Synced local lyrics take priority. Otherwise, the most precise timing wins. "
 "For equal timing, the higher source wins."
@@ -1490,15 +1448,31 @@ msgstr ""
 "найточніша синхронізація. За однакової точності перевагу має джерело вище у "
 "списку."
 
-#: src/ui/lyrics/settings_window.rs:1451
-msgid "Lyrics cache"
-msgstr "Кеш текстів"
+#: src/ui/lyrics/settings_window.rs:1398
+msgid "Source for this song"
+msgstr "Джерело для цієї пісні"
 
-#: src/ui/lyrics/settings_window.rs:1455
+#: src/ui/lyrics/settings_window.rs:1401
+msgid ""
+"Ask only this source for the playing song's lyrics. Auto follows your source "
+"order."
+msgstr ""
+"Запитує текст поточної пісні лише в цього джерела. «Автоматично» "
+"дотримується порядку джерел."
+
+#: src/ui/lyrics/settings_window.rs:1404
+msgid "Auto"
+msgstr "Автоматично"
+
+#: src/ui/lyrics/settings_window.rs:1420
+msgid "Saved lyrics"
+msgstr "Збережені тексти"
+
+#: src/ui/lyrics/settings_window.rs:1424
 msgid "Keep lyrics for"
 msgstr "Зберігати тексти"
 
-#: src/ui/lyrics/settings_window.rs:1458
+#: src/ui/lyrics/settings_window.rs:1427
 msgid ""
 "How long saved lyrics are used before RustiSpot looks them up again. Older "
 "ones still fill in while a source is down."
@@ -1506,7 +1480,7 @@ msgstr ""
 "Скільки збережені тексти використовуються, перш ніж RustiSpot знову їх "
 "знайде. Старіші й далі виручають, поки джерело недоступне."
 
-#: src/ui/lyrics/settings_window.rs:1464
+#: src/ui/lyrics/settings_window.rs:1433
 #, rust-format
 msgid "{count} day"
 msgid_plural "{count} days"
@@ -1514,36 +1488,11 @@ msgstr[0] "{count} день"
 msgstr[1] "{count} дні"
 msgstr[2] "{count} днів"
 
-#: src/ui/lyrics/settings_window.rs:1488
-msgid "Clear this song's cache"
-msgstr "Очистити кеш цієї пісні"
-
-#: src/ui/lyrics/settings_window.rs:1491
-msgid ""
-"Remove everything saved for the song that's playing now, and look its lyrics "
-"up again."
-msgstr ""
-"Видалити все, що збережено для пісні, яка грає, і знову знайти її текст."
-
-#: src/ui/lyrics/settings_window.rs:1494 src/ui/lyrics/settings_window.rs:1522
-#: src/ui/widgets.rs:5144 src/ui/dialogs.rs:289
-msgid "Clear"
-msgstr "Очистити"
-
-#: src/ui/lyrics/settings_window.rs:1502
-msgid "Reset this song's lyrics"
-msgstr "Скинути текст цієї пісні"
-
-#: src/ui/lyrics/settings_window.rs:1505
-msgid "Drop the playing song's lyrics from memory only, so they load again."
-msgstr ""
-"Прибрати текст пісні, що грає, лише з пам’яті, щоб він завантажився знову."
-
-#: src/ui/lyrics/settings_window.rs:1516
-msgid "Clear stored lyrics"
+#: src/ui/lyrics/settings_window.rs:1450
+msgid "Clear saved lyrics"
 msgstr "Видалити збережені тексти"
 
-#: src/ui/lyrics/settings_window.rs:1519
+#: src/ui/lyrics/settings_window.rs:1453
 msgid ""
 "Delete all saved lyrics. Each song looks its lyrics up again the next time "
 "it plays."
@@ -1551,36 +1500,108 @@ msgstr ""
 "Видалити всі збережені тексти. Кожна пісня знову знайде свій текст під час "
 "наступного відтворення."
 
-#: src/ui/lyrics/settings_window.rs:1528
-msgid "Developer"
-msgstr "Розробник"
+#: src/ui/lyrics/settings_window.rs:1456 src/ui/widgets.rs:5144
+#: src/ui/dialogs.rs:289
+msgid "Clear"
+msgstr "Очистити"
 
-#: src/ui/lyrics/settings_window.rs:1532
-msgid "Copy debug info"
-msgstr "Скопіювати дані для налагодження"
+#: src/ui/lyrics/settings_window.rs:1464
+msgid "Performance"
+msgstr "Продуктивність"
 
-#: src/ui/lyrics/settings_window.rs:1535
+#: src/ui/lyrics/settings_window.rs:1468 src/ui/settings.rs:1907
+msgid "Fewer effects"
+msgstr "Менше ефектів"
+
+#: src/ui/lyrics/settings_window.rs:1471 src/ui/settings.rs:1910
+msgid "No blur, glow or background motion, for slower machines."
+msgstr "Без розмиття, світіння й руху тла — для повільніших комп’ютерів."
+
+#: src/ui/lyrics/settings_window.rs:1478
+msgid "Pause with the music"
+msgstr "Пауза разом із музикою"
+
+#: src/ui/lyrics/settings_window.rs:1481
 msgid ""
-"Copy the version, the song, where its lyrics came from and these settings, "
-"for a bug report. No account details are included."
-msgstr ""
-"Скопіювати версію, пісню, джерело тексту й ці налаштування для звіту про "
-"помилку. Дані облікового запису не додаються."
+"The background and the Canvas hold their frame while the music is paused."
+msgstr "Тло й Canvas завмирають на поточному кадрі, поки музику призупинено."
 
-#: src/ui/lyrics/settings_window.rs:1538 src/ui/widgets.rs:4964
+#: src/ui/lyrics/settings_window.rs:1488
+msgid "Limit frame rate"
+msgstr "Обмежити частоту кадрів"
+
+#: src/ui/lyrics/settings_window.rs:1491
+msgid ""
+"Draw the lyrics and background less often to save battery. It helps most on "
+"120 Hz screens."
+msgstr ""
+"Рідше перемальовує текст і тло, щоб заощадити заряд. Найпомітніше на екранах "
+"із частотою 120 Гц."
+
+#: src/ui/lyrics/settings_window.rs:1503 src/ui/settings.rs:1418
+#: src/ui/settings.rs:2636
+msgid "Frame rate"
+msgstr "Частота кадрів"
+
+#: src/ui/lyrics/settings_window.rs:1504
+msgid "Frames per second while the limit is on."
+msgstr "Кадрів за секунду, поки обмеження ввімкнено."
+
+#: src/ui/lyrics/settings_window.rs:1516
+msgid "Something wrong?"
+msgstr "Щось не так?"
+
+#: src/ui/lyrics/settings_window.rs:1520
+msgid "Look up this song again"
+msgstr "Знайти цю пісню знову"
+
+#: src/ui/lyrics/settings_window.rs:1523
+msgid "Forget what is saved for the playing song and ask every source again."
+msgstr "Видаляє все збережене для поточної пісні й знову опитує всі джерела."
+
+#: src/ui/lyrics/settings_window.rs:1526
+msgid "Look up"
+msgstr "Знайти"
+
+#: src/ui/lyrics/settings_window.rs:1534
+msgid "Refresh this song's lyrics"
+msgstr "Оновити текст цієї пісні"
+
+#: src/ui/lyrics/settings_window.rs:1537
+msgid "For lyrics that look stuck. They load again from the saved copy."
+msgstr "Якщо текст завис. Він завантажиться знову зі збереженої копії."
+
+#: src/ui/lyrics/settings_window.rs:1540 src/ui/collection.rs:640
+#: src/ui/devices.rs:473
+msgid "Refresh"
+msgstr "Оновити"
+
+#: src/ui/lyrics/settings_window.rs:1548
+msgid "Copy details for a bug report"
+msgstr "Скопіювати відомості для звіту про помилку"
+
+#: src/ui/lyrics/settings_window.rs:1551
+msgid ""
+"The version, the song, where its lyrics came from and these settings. No "
+"account details are included."
+msgstr ""
+"Версія, пісня, джерело тексту й ці налаштування. Дані облікового запису не "
+"додаються."
+
+#: src/ui/lyrics/settings_window.rs:1554 src/ui/widgets.rs:4964
 #: src/ui/widgets.rs:5478
 msgid "Copy"
 msgstr "Копіювати"
 
-#: src/ui/lyrics/settings_window.rs:1572
+#: src/ui/lyrics/settings_window.rs:1597
 msgid "No sync type on"
 msgstr "Жоден тип синхронізації не ввімкнено"
 
-#: src/ui/lyrics/settings_window.rs:1623 src/ui/widgets.rs:2038
+#: src/ui/lyrics/settings_window.rs:1648 src/ui/widgets.rs:2038
 msgid "Move down"
 msgstr "Перемістити вниз"
 
-#: src/ui/lyrics/settings_window.rs:1634 src/ui/widgets.rs:2025
+#: src/ui/lyrics/settings_window.rs:1659 src/ui/widgets.rs:2025
 msgid "Move up"
 msgstr "Перемістити вгору"
 
@@ -1982,12 +2003,12 @@ msgid "This song's lyrics timing: {time}"
 msgstr "Синхронізація тексту цього треку: {time}"
 
 #: src/app.rs:4474
-msgid "Stored lyrics cleared"
+msgid "Saved lyrics cleared"
 msgstr "Збережені тексти видалено"
 
 #: src/app.rs:4476
 #, rust-format
-msgid "Couldn't clear stored lyrics: {error}"
+msgid "Couldn't clear saved lyrics: {error}"
 msgstr "Не вдалося видалити збережені тексти: {error}"
 
 #. Translators: {size} includes its unit, such as 12.5 MB.
@@ -3043,6 +3064,10 @@ msgstr "Видалити"
 msgid "Playback settings applied."
 msgstr "Налаштування відтворення застосовано."
 
+#: src/ui/settings.rs:1298
+msgid "Appearance"
+msgstr "Оформлення"
+
 #: src/ui/settings.rs:1299
 msgid "Theme"
 msgstr "Тема"
@@ -3214,51 +3239,9 @@ msgstr ""
 "У повноекранному режимі проспівані рядки зникають, а наступні чекають "
 "приглушеними."
 
-#: src/ui/settings.rs:1817
-msgid ""
-"Draw a word split into syllables as one word, filling evenly from its first "
-"syllable to its last."
-msgstr ""
-"Малювати слово, поділене на склади, як одне слово, що рівномірно "
-"заповнюється від першого складу до останнього."
-
-#: src/ui/settings.rs:1824
-msgid "A merged held word's letters keep each syllable's own pace."
-msgstr "Літери об’єднаного протяжного слова зберігають темп своїх складів."
-
-#: src/ui/settings.rs:1835
-msgid ""
-"Keep a line that ends while the one above it is still being sung on screen, "
-"dimmed."
-msgstr ""
-"Залишати на екрані, приглушеним, рядок, що закінчується, поки рядок над ним "
-"ще співається."
-
-#: src/ui/settings.rs:1842
-msgid "Keep background vocals tucked under their line until it is sung."
-msgstr "Тримати бек-вокал під його рядком, доки його не проспівають."
-
-#: src/ui/settings.rs:1849
-msgid "Words grow and lift as much as on the desktop, not a quarter more."
-msgstr ""
-"Слова ростуть і піднімаються так само, як на комп’ютері, а не на чверть "
-"більше."
-
 #: src/ui/settings.rs:1856
 msgid "Blur lines by their distance from the one being sung."
 msgstr "Розмивати рядки за їхньою відстанню від того, що співається."
-
-#: src/ui/settings.rs:1867
-msgid "A spring moves the lyrics, carrying its speed into the next line."
-msgstr "Пружина рухає текст, переносячи свою швидкість на наступний рядок."
-
-#: src/ui/settings.rs:1878
-msgid ""
-"Start a little before a line you tap, so the player's fade-in does not "
-"swallow its first word."
-msgstr ""
-"Починати трохи раніше обраного рядка, щоб плавне наростання звуку в плеєрі "
-"не поглинуло перше слово."
 
 #: src/ui/settings.rs:1924
 msgid ""
@@ -4343,8 +4326,8 @@ msgstr "Bloom"
 
 #: src/settings.rs:247
 msgctxt "lyrics background"
-msgid "Dynamic (Kawarp)"
-msgstr "Динамічне (Kawarp)"
+msgid "Dynamic"
+msgstr "Динамічне"
 
 #: src/settings.rs:248
 msgctxt "lyrics background"
@@ -4432,8 +4415,8 @@ msgid "Handover"
 msgstr "Передача"
 
 #: src/settings.rs:471
-msgid "Full"
-msgstr "Повністю"
+msgid "All words"
+msgstr "Усі слова"
 
 #: src/settings.rs:472
 msgid "Steadily sung words"
@@ -4600,10 +4583,6 @@ msgstr "Фільтр"
 #: src/ui/collection.rs:638
 msgid "Refreshing…"
 msgstr "Оновлення…"
-
-#: src/ui/collection.rs:640 src/ui/devices.rs:473
-msgid "Refresh"
-msgstr "Оновити"
 
 #: src/ui/collection.rs:934
 msgctxt "column heading"
@@ -4913,7 +4892,7 @@ msgid "OK"
 msgstr "Гаразд"
 
 #: src/ui/dialogs.rs:270
-msgid "Clear stored lyrics?"
+msgid "Clear saved lyrics?"
 msgstr "Видалити збережені тексти?"
 
 #: src/ui/dialogs.rs:277
@@ -6249,6 +6228,159 @@ msgstr "Пісня"
 #: src/ui/winamp/milkdrop.rs:87 src/ui/winamp/wmp.rs:291
 msgid "Full screen with lyrics"
 msgstr "На весь екран з текстом пісні"
+
+#~ msgid "Playback"
+#~ msgstr "Відтворення"
+
+#~ msgid "Interface"
+#~ msgstr "Інтерфейс"
+
+#~ msgid "Advanced"
+#~ msgstr "Додатково"
+
+#~ msgid "Merge syllables"
+#~ msgstr "Об’єднувати склади"
+
+#~ msgid "Animate whole words instead of each syllable."
+#~ msgstr "Анімувати слова цілком, а не кожен склад."
+
+#~ msgid "Syllable pace"
+#~ msgstr "Темп складів"
+
+#~ msgid "Stretch each syllable's motion over its own length."
+#~ msgstr "Розтягувати рух кожного складу на його власну тривалість."
+
+#~ msgid "Original word motion"
+#~ msgstr "Початковий рух слів"
+
+#~ msgid "Spicy's original, gentler word lift."
+#~ msgstr "Початкове, м’якше піднімання слів зі Spicy."
+
+#~ msgid "Background vocal pop-out"
+#~ msgstr "Виділення бек-вокалу"
+
+#~ msgid "Background vocals rise as they are sung."
+#~ msgstr "Бек-вокал піднімається, коли його співають."
+
+#~ msgid "Lines"
+#~ msgstr "Рядки"
+
+#~ msgid "Duet padding"
+#~ msgstr "Відступ дуету"
+
+#~ msgid "Step duet lines in from the singer's side."
+#~ msgstr "Зсувати рядки дуету з боку виконавця."
+
+#~ msgid "Keep a line lit while the next one starts over it."
+#~ msgstr "Не гасити рядок, поки поверх нього починається наступний."
+
+#~ msgid "Refined credits"
+#~ msgstr "Охайні титри"
+
+#~ msgid ""
+#~ "Show the credits as quiet type close under the last line, dim until the "
+#~ "song is sung."
+#~ msgstr ""
+#~ "Показувати авторів скромним шрифтом одразу під останнім рядком, "
+#~ "приглушено, доки пісню не проспівано."
+
+#~ msgid "Load stats"
+#~ msgstr "Статистика завантаження"
+
+#~ msgid ""
+#~ "Say under the credits how long the lyrics took to load, and when they "
+#~ "came from the cache."
+#~ msgstr ""
+#~ "Показувати під списком авторів, скільки завантажувався текст і коли його "
+#~ "взято з кешу."
+
+#~ msgid ""
+#~ "Ask only this source for the playing song's lyrics. Auto follows the "
+#~ "Sources page."
+#~ msgstr ""
+#~ "Шукати текст пісні, що грає, лише в цьому джерелі. «Автоматично» "
+#~ "дотримується сторінки «Джерела»."
+
+#~ msgid "Seek fade compensation"
+#~ msgstr "Компенсація згасання під час перемотування"
+
+#~ msgid "Start the line's fade early after a seek, so it lands on time."
+#~ msgstr ""
+#~ "Починати згасання рядка раніше після перемотування, щоб він з’явився "
+#~ "вчасно."
+
+#~ msgid "Glide between lines instead of springing to them."
+#~ msgstr "Плавно ковзати між рядками замість пружних переходів."
+
+#~ msgid "Low performance"
+#~ msgstr "Низька продуктивність"
+
+#~ msgid ""
+#~ "Redraw the lyrics, background and scroll less often to save CPU, "
+#~ "especially on high refresh rate displays."
+#~ msgstr ""
+#~ "Рідше перемальовувати текст, тло й прокручування, щоб заощаджувати "
+#~ "процесор, особливо на дисплеях із високою частотою оновлення."
+
+#~ msgid "Lyrics cache"
+#~ msgstr "Кеш текстів"
+
+#~ msgid "Clear this song's cache"
+#~ msgstr "Очистити кеш цієї пісні"
+
+#~ msgid ""
+#~ "Remove everything saved for the song that's playing now, and look its "
+#~ "lyrics up again."
+#~ msgstr ""
+#~ "Видалити все, що збережено для пісні, яка грає, і знову знайти її текст."
+
+#~ msgid "Reset this song's lyrics"
+#~ msgstr "Скинути текст цієї пісні"
+
+#~ msgid "Drop the playing song's lyrics from memory only, so they load again."
+#~ msgstr ""
+#~ "Прибрати текст пісні, що грає, лише з пам’яті, щоб він завантажився знову."
+
+#~ msgid "Developer"
+#~ msgstr "Розробник"
+
+#~ msgid "Copy debug info"
+#~ msgstr "Скопіювати дані для налагодження"
+
+#~ msgid ""
+#~ "Copy the version, the song, where its lyrics came from and these "
+#~ "settings, for a bug report. No account details are included."
+#~ msgstr ""
+#~ "Скопіювати версію, пісню, джерело тексту й ці налаштування для звіту про "
+#~ "помилку. Дані облікового запису не додаються."
+
+#~ msgid ""
+#~ "Draw a word split into syllables as one word, filling evenly from its "
+#~ "first syllable to its last."
+#~ msgstr ""
+#~ "Малювати слово, поділене на склади, як одне слово, що рівномірно "
+#~ "заповнюється від першого складу до останнього."
+
+#~ msgid "A merged held word's letters keep each syllable's own pace."
+#~ msgstr "Літери об’єднаного протяжного слова зберігають темп своїх складів."
+
+#~ msgid "Keep background vocals tucked under their line until it is sung."
+#~ msgstr "Тримати бек-вокал під його рядком, доки його не проспівають."
+
+#~ msgid "Words grow and lift as much as on the desktop, not a quarter more."
+#~ msgstr ""
+#~ "Слова ростуть і піднімаються так само, як на комп’ютері, а не на чверть "
+#~ "більше."
+
+#~ msgid ""
+#~ "Start a little before a line you tap, so the player's fade-in does not "
+#~ "swallow its first word."
+#~ msgstr ""
+#~ "Починати трохи раніше обраного рядка, щоб плавне наростання звуку в "
+#~ "плеєрі не поглинуло перше слово."
+
+#~ msgid "Full"
+#~ msgstr "Повністю"
 
 #~ msgid "Couldn't load the album's songs in order. Try again"
 #~ msgstr "Не вдалося завантажити пісні альбому по порядку. Спробуйте ще раз"
