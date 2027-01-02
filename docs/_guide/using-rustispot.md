@@ -636,11 +636,16 @@ saves energy, and not at all while nobody can see the window: minimised, in the
 tray, with the display off or the screen locked. MilkDrop has its own frame
 rate.
 
+The queue, **Listening activity** and the Now Playing panel slide in from the
+window's edge, and the sidebar folds the same way. Change your mind part way
+and they turn round from where they are.
+
 RustiSpot follows the system when it asks for less motion: **Animation
 effects** turned off in Windows, **Reduce motion** on macOS, or GNOME's
 **Animations** turned off. Its animations then show where they end at once:
-the player bar's colour changes without fading, lyrics jump to the sung line,
-and a new theme replaces the old one without the reveal. The next song's cover
+panels, the sidebar and pages appear in place, buttons keep their size when
+pressed, the player bar's colour changes without fading, lyrics jump to the
+sung line, and a new theme replaces the old one without the reveal. The next song's cover
 in the Now Playing panel and in full screen crossfades briefly instead of
 sliding in. Spinners still turn.
 

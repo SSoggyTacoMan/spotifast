@@ -113,18 +113,17 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
         // Spotify's layout: the top bar spans the window, and the sidebar,
         // the page and the right panels all start under it.
         top_bar(app, ui);
+        // The right panels slide in and out; one taking another's place
+        // swaps at once instead, so the page never jumps twice. The sidebar
+        // makes room for them, so this comes first.
+        snap_right_panel_swaps(app, ui.ctx());
         if app.settings.sidebar_visible {
             sidebar::show(app, ui);
         }
-        // The right panels slide in and out; one taking another's place
-        // swaps at once instead, so the page never jumps twice.
-        snap_right_panel_swaps(app, ui);
         queue::sliding_side_panel(app, ui, app.show_queue_panel);
         friends::sliding_side_panel(app, ui, app.show_friends_panel);
         lyrics::now_playing_side_panel(app, ui, app.show_now_playing_panel);
-        if now_playing_strip_shown(app) {
-            lyrics::collapsed_now_playing_strip(app, ui);
-        }
+        lyrics::collapsed_now_playing_strip(app, ui, now_playing_strip_shown(app));
         if app.show_lyrics_panel {
             lyrics::lyrics_page(app, ui);
         } else {
@@ -187,6 +186,10 @@ fn top_bar(app: &mut App, ui: &mut egui::Ui) {
         });
 }
 
+/// The id of the folded Now Playing panel's strip, which slides as the panels
+/// do.
+pub(crate) const NOW_PLAYING_STRIP: &str = "now-playing-strip";
+
 /// The right panels' ids, with whether each is open.
 fn right_panels(app: &App) -> [(&'static str, bool); 3] {
     [
@@ -196,29 +199,74 @@ fn right_panels(app: &App) -> [(&'static str, bool); 3] {
     ]
 }
 
-/// The id egui animates the slide of panel `id` under, shown in `ui`: since
-/// egui 0.37 a panel's id comes from its parent `Ui` and its salt.
-fn panel_animation_id(ui: &egui::Ui, id: &str) -> Id {
-    ui.make_persistent_id(id).with("animation")
+fn panel_slide_id(id: &'static str) -> Id {
+    Id::unique(("right-panel-slide", id))
 }
 
-/// The slide of a right panel `id` shown in `ui` toward `open`, as egui's
-/// panel animates it: 1 when fully out.
-fn panel_slide(ui: &egui::Ui, id: &str, open: bool) -> f32 {
-    ui.ctx()
-        .animate_bool_responsive(panel_animation_id(ui, id), open)
+/// How far the right panel `id` has slid towards `open`: 1 when fully out.
+fn panel_slide(ctx: &Context, id: &'static str, open: bool) -> f32 {
+    crate::motion::spring(ctx, panel_slide_id(id), open, crate::motion::Feel::Smooth)
 }
 
-/// Whether panel `id`, shown in `ui`, is open and done sliding, so its drawn
-/// width is its own and not a step of the animation.
-pub(crate) fn panel_settled(ui: &egui::Ui, id: &str, open: bool) -> bool {
-    open && panel_slide(ui, id, open) >= 1.0
+/// Whether the right panel `id` is open and done sliding, so its drawn width
+/// is its own.
+pub(crate) fn panel_settled(ui: &egui::Ui, id: &'static str, open: bool) -> bool {
+    open && panel_slide(ui.ctx(), id, open) >= 1.0
+}
+
+/// Shows the right panel `id`, `width` points wide, sliding in from the
+/// window's edge as `open` turns on and back out as it turns off. On the way
+/// it is laid out at its full width, so its text never reflows, and the part
+/// past the edge is cut off; the page beside it is given the rest. `panel`
+/// comes without its frame.
+///
+/// egui slides its panels the same way, but over a fixed time of its own.
+pub(crate) fn sliding_panel<R>(
+    ui: &mut egui::Ui,
+    id: &'static str,
+    open: bool,
+    width: f32,
+    panel: egui::Panel,
+    frame: Frame,
+    add_contents: impl FnOnce(&mut egui::Ui) -> R,
+) -> Option<egui::InnerResponse<R>> {
+    let slide = panel_slide(ui.ctx(), id, open);
+    if slide >= 1.0 {
+        // Only ever told that it is open, egui's own slide never starts.
+        return panel.frame(frame).drag_to_open(false).show_collapsible(
+            ui,
+            &mut true,
+            add_contents,
+        );
+    }
+    let width = width.min(ui.available_width());
+    let visible = (width * slide).round();
+    if visible < 1.0 {
+        // The ids after the panel are the same with it and without, as egui
+        // keeps them for a closed panel.
+        ui.skip_ahead_auto_ids(1);
+        return None;
+    }
+    // The panel's left edge, and with it its contents', is where a strip of
+    // the visible width has it. egui starts from the width it last drew.
+    set_panel_width(ui, id, visible);
+    let inner = (width - frame.total_margin().sum().x).max(0.0);
+    let shown = panel
+        // No handle on the way, or it would pass under the pointer.
+        .resizable(false)
+        .default_size(visible)
+        .size_range(visible..=f32::INFINITY)
+        .frame(frame)
+        .show(ui, |ui| {
+            ui.set_width(inner);
+            add_contents(ui)
+        });
+    Some(shown)
 }
 
 /// When one right panel takes another's place, both jump to where they are
 /// going: two panels sliding past each other would squeeze the page.
-fn snap_right_panel_swaps(app: &App, ui: &egui::Ui) {
-    let ctx = ui.ctx();
+fn snap_right_panel_swaps(app: &App, ctx: &Context) {
     let open = right_panels(app)
         .into_iter()
         .find(|(_, open)| *open)
@@ -229,7 +277,7 @@ fn snap_right_panel_swaps(app: &App, ui: &egui::Ui) {
         && open.is_some_and(|now| now != before)
     {
         for (id, open) in right_panels(app) {
-            ctx.animate_bool_with_time(panel_animation_id(ui, id), open, 0.0);
+            crate::motion::snap(ctx, panel_slide_id(id), open);
         }
     }
     ctx.data_mut(|data| data.insert_temp(last_id, open));
@@ -245,13 +293,21 @@ fn now_playing_strip_shown(app: &App) -> bool {
         && (app.frame_now().is_some() || app.now_playing().is_some())
 }
 
-/// Whether a panel or the folded strip sits right of the page, bringing its
-/// own gap.
-pub(crate) fn right_side_taken(app: &App) -> bool {
-    app.show_queue_panel
-        || app.show_friends_panel
-        || app.show_now_playing_panel
-        || now_playing_strip_shown(app)
+/// How far the right panels have slid in, together: 1 with one fully out.
+pub(crate) fn right_panels_slide(app: &App, ctx: &Context) -> f32 {
+    right_panels(app)
+        .into_iter()
+        .map(|(id, open)| panel_slide(ctx, id, open))
+        .sum::<f32>()
+        .min(1.0)
+}
+
+/// How much of the page's right edge a panel or the folded strip has taken,
+/// bringing its own gap. The strip leaves as a panel arrives, and the two
+/// make up the whole edge all along.
+fn right_side_taken(app: &App, ctx: &Context) -> f32 {
+    let strip = panel_slide(ctx, NOW_PLAYING_STRIP, now_playing_strip_shown(app));
+    (right_panels_slide(app, ctx) + strip).min(1.0)
 }
 
 /// The black between Spotify's cards: the sidebar, the page and the panel
@@ -270,9 +326,10 @@ pub(crate) const INNER_CARD_RADIUS: f32 = 8.0;
 pub(crate) const THUMB_RADIUS: f32 = 4.0;
 
 /// The page's card: under the top bar, a gap from the sidebar and the
-/// player bar, and from the window's edge unless a panel sits beside it.
-pub(crate) fn page_card(app: &App, area: Rect, top: f32) -> Rect {
-    let right = if right_side_taken(app) { 0.0 } else { CARD_GAP };
+/// player bar, and from the window's edge unless a panel sits beside it. That
+/// last gap goes as the panel slides in, so the page only ever moves one way.
+pub(crate) fn page_card(app: &App, ctx: &Context, area: Rect, top: f32) -> Rect {
+    let right = CARD_GAP * (1.0 - right_side_taken(app, ctx));
     Rect::from_min_max(
         pos2(area.left() + CARD_GAP, top),
         pos2(area.right() - right, area.bottom() - CARD_GAP),
@@ -392,6 +449,8 @@ fn keep_room_for_panels(app: &App, ctx: &Context) {
 pub(crate) struct PanelFit {
     /// The widths the panel may take this frame.
     pub range: std::ops::RangeInclusive<f32>,
+    /// The chosen width within them.
+    pub width: f32,
     /// Whether the room the page needs holds the panel under the width the
     /// person chose for it.
     pub yielding: bool,
@@ -419,18 +478,26 @@ pub(crate) fn yielding_panel(
     // its handle, hand it back the chosen width, either way: a resize made
     // elsewhere (the fullscreen queue column shares the queue width) shows
     // here too, and the panel never writes a stale width back over it.
+    if !panel_dragged(ui, id) {
+        set_panel_width(ui, id, width);
+    }
+    PanelFit {
+        range: min..=max,
+        width,
+        yielding: max < chosen - 0.5,
+    }
+}
+
+/// Has egui start the panel `id`, shown in `ui`, from `width`, if it has drawn
+/// it before.
+fn set_panel_width(ui: &egui::Ui, id: &str, width: f32) {
     let ctx = ui.ctx();
     let id = ui.make_persistent_id(id);
-    if !ctx.is_being_dragged(id.with("__resize"))
-        && let Some(mut state) = egui::containers::panel::PanelState::load(ctx, id)
+    if let Some(mut state) = egui::containers::panel::PanelState::load(ctx, id)
         && (state.outer_rect.width() - width).abs() > 0.5
     {
         state.outer_rect.set_width(width);
         ctx.data_mut(|data| data.insert_persisted(id, state));
-    }
-    PanelFit {
-        range: min..=max,
-        yielding: max < chosen - 0.5,
     }
 }
 
@@ -564,7 +631,7 @@ fn central(app: &mut App, ui: &mut egui::Ui) {
             ui.spacing_mut().scroll.fade.strength = 0.0;
             // Spotify's layout: the page a rounded card under the top bar,
             // apart from the sidebar, the panel beside it and the player bar.
-            let card = page_card(app, rect, ui.cursor().top() + CARD_GAP);
+            let card = page_card(app, ui.ctx(), rect, ui.cursor().top() + CARD_GAP);
             if card.height() < 40.0 || card.width() < 40.0 {
                 return;
             }
@@ -602,12 +669,7 @@ fn central(app: &mut App, ui: &mut egui::Ui) {
             }
             let page_key = page.encode();
             // The next page rises into the card as its contents fade in.
-            let arrival = lyrics::Arrival::begin(
-                ui,
-                Id::unique("page-arrival"),
-                &page_key,
-                app.motion.reduced(),
-            );
+            let arrival = lyrics::Arrival::at(ui, page_arrival(ui.ctx(), &page_key));
             let opacity = ui.opacity();
             // It starts part way: from nothing, a change of page blinks.
             ui.set_opacity(opacity * egui::lerp(0.35..=1.0, arrival.shown()));
@@ -667,6 +729,21 @@ fn central(app: &mut App, ui: &mut egui::Ui) {
             );
             round_card_corners(&ui.painter().with_clip_rect(card), card, palette.window);
         });
+}
+
+/// How far the page `key` has arrived, 0 to 1: a change of page starts over,
+/// and the first page of a run is simply there.
+fn page_arrival(ctx: &Context, key: &str) -> f32 {
+    use crate::motion::{Feel, restart, spring};
+    let id = Id::unique("page-arrival");
+    let before = ctx.data(|data| data.get_temp::<Arc<str>>(id));
+    if before.as_deref() != Some(key) {
+        ctx.data_mut(|data| data.insert_temp::<Arc<str>>(id, key.into()));
+        if before.is_some() {
+            restart(ctx, id, Feel::Gentle);
+        }
+    }
+    spring(ctx, id, true, Feel::Gentle)
 }
 
 /// Where the "Why?" link of the slow-app banner leads.
@@ -1459,6 +1536,90 @@ mod window_chrome_tests {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A panel sliding in or out keeps its own width and is cut off at the
+    /// page's edge and the window's, and the page beside it only moves one
+    /// way, even when the slide turns round part way. Settled, it asks for no
+    /// more frames.
+    #[test]
+    fn a_sliding_panel_keeps_to_its_place() {
+        const WINDOW: f32 = 800.0;
+        const WIDTH: f32 = 300.0;
+        const MARGIN: f32 = 10.0;
+        let ctx = Context::default();
+        crate::motion::apply(&ctx, false);
+        let mut time = 0.0;
+        // The page's width, and whether another frame is wanted at once.
+        let mut draw = |open: bool| {
+            time += 1.0 / 60.0;
+            let mut page = 0.0;
+            let mut inside = None;
+            let input = egui::RawInput {
+                time: Some(time),
+                screen_rect: Some(Rect::from_min_size(egui::Pos2::ZERO, vec2(WINDOW, 600.0))),
+                ..Default::default()
+            };
+            let mut output = ctx.run_ui(input, |ui| {
+                inside = None;
+                let panel = egui::Panel::right("slides")
+                    .resizable(false)
+                    .default_size(WIDTH)
+                    .size_range(WIDTH..=WIDTH)
+                    .show_separator_line(false);
+                let frame = Frame::new().inner_margin(Margin::same(MARGIN as i8));
+                sliding_panel(ui, "slides", open, WIDTH, panel, frame, |ui| {
+                    ui.label("Queue");
+                    inside = Some((ui.max_rect(), ui.clip_rect()));
+                });
+                page = ui.available_rect_before_wrap().width();
+            });
+            output.textures_delta.clear();
+            if let Some((content, clip)) = inside {
+                assert!(
+                    (content.width() - (WIDTH - 2.0 * MARGIN)).abs() < 1.0,
+                    "its text never reflows: {content:?}"
+                );
+                assert!(
+                    (content.left() - MARGIN - page).abs() < 1.0,
+                    "it starts where the page ends: {content:?} beside {page}"
+                );
+                assert!(
+                    clip.left() >= page - 1.0 && clip.right() <= WINDOW,
+                    "it is cut off at its place: {clip:?} beside {page}"
+                );
+            }
+            let delay = output.viewport_output[&egui::ViewportId::ROOT].repaint_delay;
+            (page, delay.is_zero())
+        };
+        for _ in 0..5 {
+            draw(false);
+        }
+        assert_eq!(draw(false), (WINDOW, false));
+
+        let mut page = WINDOW;
+        for _ in 0..6 {
+            let (now, _) = draw(true);
+            assert!(now <= page, "opening, the page only narrows");
+            page = now;
+        }
+        assert!(
+            page > WINDOW - WIDTH && page < WINDOW,
+            "part way in: {page}"
+        );
+        // The pointer changes its mind. The panel's speed carries it on a
+        // little, so the page turns round within a few frames.
+        let (turned, _) = draw(false);
+        assert!((turned - page).abs() < 0.15 * WIDTH, "{page} to {turned}");
+        for _ in 0..60 {
+            draw(false);
+        }
+        assert_eq!(draw(false), (WINDOW, false));
+
+        for _ in 0..60 {
+            draw(true);
+        }
+        assert_eq!(draw(true), (WINDOW - WIDTH, false));
+    }
 
     #[test]
     fn double_click_distinguishes_a_dismissed_suggestion_from_the_row_below() {

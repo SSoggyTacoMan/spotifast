@@ -7,6 +7,7 @@ use egui::{Align, Color32, Frame, Layout, Margin, Rect, Sense, UiBuilder, Vec2, 
 use crate::app::{App, NowPlaying};
 use crate::i18n::gettext;
 use crate::model::{Action, DragTrack, Page};
+use crate::motion;
 use crate::player::RepeatMode;
 use crate::theme::{self, Icon};
 use crate::util;
@@ -661,24 +662,28 @@ pub(crate) fn dj_button(app: &mut App, ui: &mut egui::Ui, id: egui::Id, cell: Re
 }
 
 /// Spotify's saved mark over `response`'s icon: a filled green disc with a
-/// dark check, green whatever colour the cover lends the interface.
-fn saved_mark(ui: &egui::Ui, response: &egui::Response, size: f32) {
-    if ui.opacity() <= 0.0 {
+/// dark check, green whatever colour the cover lends the interface. It grows
+/// the last of the way in as a song is saved, `shown` of 1, and back.
+fn saved_mark(ui: &egui::Ui, response: &egui::Response, size: f32, shown: f32) {
+    if ui.opacity() <= 0.0 || shown <= 0.0 {
         return;
     }
-    let green = if response.hovered() {
-        Color32::from_rgb(0x3b, 0xe4, 0x77)
-    } else {
-        Color32::from_rgb(0x1e, 0xd7, 0x60)
-    };
+    let lit = motion::fade(ui, response.id.with("saved-mark"), response.hovered());
+    let green = motion::mix(
+        Color32::from_rgb(0x1e, 0xd7, 0x60),
+        Color32::from_rgb(0x3b, 0xe4, 0x77),
+        lit,
+    );
+    let size = size * egui::lerp(0.7..=1.0, shown);
     let center = response.rect.center();
-    ui.painter().circle_filled(center, size * 0.43, green);
+    ui.painter()
+        .circle_filled(center, size * 0.43, green.gamma_multiply(shown));
     theme::paint_icon(
         ui,
         Icon::Check,
         Rect::from_center_size(center, vec2(size * 0.55, size * 0.55)),
         size * 0.55,
-        Color32::BLACK,
+        Color32::BLACK.gamma_multiply(shown),
     );
 }
 
@@ -719,9 +724,8 @@ pub(crate) fn save_button(
     let key = egui::Id::unique(("save-button", popup));
     let response = animated(ui, key, reduced, Glyph::Plain, |ui| {
         let response = theme::icon_button(ui, icon, size, color, hover, &tooltip);
-        if saved {
-            saved_mark(ui, &response, size);
-        }
+        let shown = motion::fade(ui, key.with("saved"), saved);
+        saved_mark(ui, &response, size, shown);
         response
     });
     let popup_id = egui::Id::unique(popup);
@@ -858,6 +862,23 @@ fn on_dot(ui: &egui::Ui, cell: Rect, color: Color32) {
         .circle_filled(cell.center() + vec2(0.0, 15.0), 2.0, color);
 }
 
+/// How far the toggle `id` has turned on, with its colours on the way: `off`
+/// to the accent, and the same under the pointer.
+fn toggle_look(
+    ui: &egui::Ui,
+    id: egui::Id,
+    on: bool,
+    palette: &theme::Palette,
+    off: Color32,
+) -> (f32, Color32, Color32) {
+    let on = motion::fade(ui, id.with("on"), on);
+    (
+        on,
+        motion::mix(off, palette.accent, on),
+        motion::mix(palette.text, palette.accent_hover, on),
+    )
+}
+
 /// Whether the transport draws its loading spinner in place of play/pause.
 /// It spins from a press of Play or a song pick until Spotify reacts. A play
 /// held for a connecting engine keeps the pause control instead: the wait may
@@ -915,7 +936,7 @@ fn transport(app: &mut App, ui: &mut egui::Ui, now: Option<&NowPlaying>, region:
             dj_button(app, ui, id, shuffle_cell);
         }
     } else {
-        let shuffle_color = if shuffle { palette.accent } else { dim };
+        let (shuffled, shuffle_color, shuffle_hover) = toggle_look(ui, id, shuffle, &palette, dim);
         let smart = shuffle && app.smart_shuffle();
         let shuffle_label = shuffle_label(app, smart);
         let (icon, size) = shuffle_glyph(smart, 17.0);
@@ -932,16 +953,12 @@ fn transport(app: &mut App, ui: &mut egui::Ui, now: Option<&NowPlaying>, region:
                     icon,
                     size,
                     shuffle_color,
-                    if shuffle {
-                        palette.accent_hover
-                    } else {
-                        palette.text
-                    },
+                    shuffle_hover,
                     hidden,
                     &shuffle_label,
                 );
-                if shuffle && !hidden {
-                    on_dot(ui, shuffle_cell, shuffle_color);
+                if shuffled > 0.0 && !hidden {
+                    on_dot(ui, shuffle_cell, palette.accent.gamma_multiply(shuffled));
                 }
                 button
             },
@@ -1059,20 +1076,14 @@ fn transport(app: &mut App, ui: &mut egui::Ui, now: Option<&NowPlaying>, region:
         app.actions.push(Action::Next);
     }
 
-    let (repeat_icon, repeat_color, tooltip) = match repeat {
-        RepeatMode::Off => (Icon::Repeat, dim, gettext(app.locale, "Repeat")),
-        RepeatMode::Context => (
-            Icon::Repeat,
-            palette.accent,
-            gettext(app.locale, "Repeat one"),
-        ),
-        RepeatMode::Track => (
-            Icon::Repeat1,
-            palette.accent,
-            gettext(app.locale, "Repeat off"),
-        ),
+    let (repeat_icon, tooltip) = match repeat {
+        RepeatMode::Off => (Icon::Repeat, gettext(app.locale, "Repeat")),
+        RepeatMode::Context => (Icon::Repeat, gettext(app.locale, "Repeat one")),
+        RepeatMode::Track => (Icon::Repeat1, gettext(app.locale, "Repeat off")),
     };
     let id = transport_id(ui, "repeat");
+    let (repeating, repeat_color, repeat_hover) =
+        toggle_look(ui, id, repeat != RepeatMode::Off, &palette, dim);
     let cell = slot(widths[4]);
     if animated(
         ui,
@@ -1080,8 +1091,8 @@ fn transport(app: &mut App, ui: &mut egui::Ui, now: Option<&NowPlaying>, region:
         reduced,
         Glyph::Plain,
         |ui| {
-            if repeat != RepeatMode::Off && !hidden {
-                on_dot(ui, cell, repeat_color);
+            if repeating > 0.0 && !hidden {
+                on_dot(ui, cell, palette.accent.gamma_multiply(repeating));
             }
             theme::icon_button_in_cell(
                 ui,
@@ -1090,11 +1101,7 @@ fn transport(app: &mut App, ui: &mut egui::Ui, now: Option<&NowPlaying>, region:
                 repeat_icon,
                 17.0,
                 repeat_color,
-                if repeat == RepeatMode::Off {
-                    palette.text
-                } else {
-                    palette.accent_hover
-                },
+                repeat_hover,
                 hidden,
                 &tooltip,
             )
