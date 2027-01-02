@@ -21,8 +21,6 @@ const RAIL_COVER: f32 = 48.0;
 /// Settled rail row allocation, plus the two-point gap under each cover.
 const RAIL_ROW: f32 = 56.0;
 const RAIL_ROW_GAP: f32 = 2.0;
-/// How long the library takes to fold into the rail, or open again.
-const RAIL_FOLD_SECONDS: f32 = 0.28;
 
 struct Entry {
     image: Option<String>,
@@ -590,11 +588,8 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
     // The top bar spans the window above the sidebar and leaves room for
     // the window's buttons, so the first row starts under it.
     let top = 12;
-    let beside = if app.show_queue_panel || app.show_now_playing_panel || app.show_friends_panel {
-        theme::SIDE_PANEL_MIN_WIDTH
-    } else {
-        0.0
-    };
+    // A right panel sliding in takes its room from here as it comes.
+    let beside = theme::SIDE_PANEL_MIN_WIDTH * super::right_panels_slide(app, ui.ctx());
     let open_width = if library_expanded(ui) {
         600.0
     } else {
@@ -677,10 +672,11 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
 
 /// How far the library has folded into the cover rail: 0 open, 1 folded.
 fn rail_fold(ui: &egui::Ui, rail: bool) -> f32 {
-    ui.ctx().animate_bool_with_time(
+    crate::motion::spring(
+        ui.ctx(),
         egui::Id::unique("sidebar-rail-fold"),
         rail,
-        crate::motion::seconds(ui.ctx(), RAIL_FOLD_SECONDS),
+        crate::motion::Feel::Smooth,
     )
 }
 
@@ -1680,9 +1676,7 @@ fn rail_create_button(ui: &mut egui::Ui, palette: &Palette, label: &str) -> egui
         egui::Id::unique("sidebar-rail-create"),
         egui::Sense::click(),
     );
-    let lit = ui
-        .ctx()
-        .animate_bool_with_time(response.id, response.hovered(), 0.12);
+    let lit = crate::motion::fade(ui, response.id, response.hovered());
     ui.painter().circle_filled(
         rect.center(),
         rect.width() / 2.0,

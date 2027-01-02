@@ -1049,23 +1049,28 @@ pub fn now_playing_side_panel(app: &mut App, ui: &mut egui::Ui, open: bool) {
         app.settings.lyrics_width,
         ui.available_width() - super::topbar::least_width(ui.ctx()),
     );
-    let mut shown = open;
-    let response = egui::Panel::right("now-playing-panel")
-        .drag_to_open(false)
+    let panel = egui::Panel::right("now-playing-panel")
         .resizable(true)
         .default_size(app.settings.lyrics_width)
         .size_range(fit.range.clone())
-        .show_separator_line(false)
-        .frame(Frame::new().fill(app.palette.window).inner_margin(Margin {
-            left: 16 + PANEL_GAP as i8,
-            right: 16 + PANEL_GAP as i8,
-            top: 12 + PANEL_GAP as i8,
-            // The column scrolls to the card's own edge, so what scrolls
-            // under it ends in the card's rounded corners, not in a straight
-            // cut above them; the column keeps the margin as its last space.
-            bottom: PANEL_GAP as i8,
-        }))
-        .show_collapsible(ui, &mut shown, |ui| {
+        .show_separator_line(false);
+    let frame = Frame::new().fill(app.palette.window).inner_margin(Margin {
+        left: 16 + PANEL_GAP as i8,
+        right: 16 + PANEL_GAP as i8,
+        top: 12 + PANEL_GAP as i8,
+        // The column scrolls to the card's own edge, so what scrolls
+        // under it ends in the card's rounded corners, not in a straight
+        // cut above them; the column keeps the margin as its last space.
+        bottom: PANEL_GAP as i8,
+    });
+    let response = super::sliding_panel(
+        ui,
+        "now-playing-panel",
+        open,
+        fit.width,
+        panel,
+        frame,
+        |ui| {
             theme::apply_local(ui, &palette);
             let outer = ui
                 .max_rect()
@@ -1171,7 +1176,8 @@ pub fn now_playing_side_panel(app: &mut App, ui: &mut egui::Ui, open: bool) {
                 back,
                 app.palette.window,
             );
-        });
+        },
+    );
     let Some(response) = response else {
         return;
     };
@@ -1269,8 +1275,9 @@ fn panel_inline_lyrics(
 }
 
 /// The folded Now Playing panel: a thin strip at the window's edge with an
-/// arrow pointing out, lit as the pointer comes near; a click unfolds it.
-pub fn collapsed_now_playing_strip(app: &mut App, ui: &mut egui::Ui) {
+/// arrow pointing out, lit as the pointer comes near; a click unfolds it. It
+/// slides out as the panel slides in, and back.
+pub fn collapsed_now_playing_strip(app: &mut App, ui: &mut egui::Ui, shown: bool) {
     let palette = app.palette;
     // Spotify's folded panel: a sliver of its own background with an arrow
     // pointing out, opening a little under the pointer.
@@ -1279,12 +1286,19 @@ pub fn collapsed_now_playing_strip(app: &mut App, ui: &mut egui::Ui) {
         .ctx()
         .data(|data| data.get_temp::<f32>(hover_id))
         .unwrap_or(0.0);
-    egui::Panel::right("now-playing-strip")
-        .exact_size(PANEL_GAP * 2.0 + 24.0 + 10.0 * lit)
+    let width = PANEL_GAP * 2.0 + 24.0 + 10.0 * lit;
+    let panel = egui::Panel::right(super::NOW_PLAYING_STRIP)
+        .exact_size(width)
         .resizable(false)
-        .show_separator_line(false)
-        .frame(Frame::new().fill(app.palette.window))
-        .show(ui, |ui| {
+        .show_separator_line(false);
+    super::sliding_panel(
+        ui,
+        super::NOW_PLAYING_STRIP,
+        shown,
+        width,
+        panel,
+        Frame::new().fill(app.palette.window),
+        |ui| {
             let outer = ui.max_rect();
             let strip = super::side_card(outer);
             let response = ui
@@ -1316,7 +1330,8 @@ pub fn collapsed_now_playing_strip(app: &mut App, ui: &mut egui::Ui) {
             if response.clicked() {
                 app.actions.push(Action::ToggleNowPlayingPanel);
             }
-        });
+        },
+    );
 }
 
 /// The song at the panel's top: the square cover `side` wide over the title,
@@ -2287,7 +2302,7 @@ pub fn lyrics_page(app: &mut App, ui: &mut egui::Ui) {
             // Spotify's layout: the words in a rounded card under the top
             // bar, which spans the window.
             theme::apply_local(ui, &theme::Palette::dark());
-            let card = super::page_card(app, rect, ui.cursor().top() + super::CARD_GAP);
+            let card = super::page_card(app, ui.ctx(), rect, ui.cursor().top() + super::CARD_GAP);
             if card.height() < 80.0 {
                 return;
             }
@@ -3942,7 +3957,11 @@ fn dock_buttons(app: &mut App, ui: &mut egui::Ui, rect: Rect) {
     let w = rect.width();
     let white = Color32::WHITE;
     let soft = Color32::from_white_alpha(225);
-    let lit = |on: bool| if on { palette.accent } else { soft };
+    // A toggle turning on or off eases into its colour.
+    let lit = |ui: &egui::Ui, key: &str, on: bool| {
+        let on = crate::motion::fade(ui, egui::Id::unique(key), on);
+        crate::motion::mix(soft, palette.accent, on)
+    };
     let at = |fraction: f32| pos2(rect.left() + w * fraction, row_y);
     let button = |ui: &mut egui::Ui, centre: egui::Pos2, icon_size: f32| {
         let edge = icon_size + theme::ICON_BUTTON_PAD;
@@ -3995,7 +4014,8 @@ fn dock_buttons(app: &mut App, ui: &mut egui::Ui, rect: Rect) {
             |ui| {
                 let label = super::player_bar::shuffle_label(app, smart);
                 let (icon, size) = super::player_bar::shuffle_glyph(smart, small);
-                theme::icon_button(ui, icon, size, lit(shuffle), white, &label)
+                let colour = lit(ui, "dock-shuffle-on", shuffle);
+                theme::icon_button(ui, icon, size, colour, white, &label)
             },
         )
         .clicked()
@@ -4073,7 +4093,10 @@ fn dock_buttons(app: &mut App, ui: &mut egui::Ui, rect: Rect) {
             egui::Id::unique("dock-repeat"),
             reduced,
             transport::Glyph::Plain,
-            |ui| theme::icon_button(ui, icon, small, lit(on), white, &tip),
+            |ui| {
+                let colour = lit(ui, "dock-repeat-on", on);
+                theme::icon_button(ui, icon, small, colour, white, &tip)
+            },
         )
         .clicked()
     {
@@ -4234,12 +4257,9 @@ fn cover_controls(app: &mut App, ui: &mut egui::Ui, art: Rect, timeline: bool) {
     } else {
         (Icon::PlayFilled, gettext(locale, "Play"))
     };
-    let lit = |on: bool| {
-        if on {
-            theme::Palette::dark().accent
-        } else {
-            white
-        }
+    let lit = |key: &str, on: bool| {
+        let on = crate::motion::fade(&over, egui::Id::unique(key), on);
+        crate::motion::mix(white, theme::Palette::dark().accent, on)
     };
     let (repeat_icon, repeat_on, repeat_tip) = match repeat {
         crate::player::RepeatMode::Off => (Icon::Repeat, false, gettext(locale, "Repeat")),
@@ -4250,7 +4270,7 @@ fn cover_controls(app: &mut App, ui: &mut egui::Ui, art: Rect, timeline: bool) {
         (
             Icon::Shuffle,
             0.06,
-            lit(shuffle),
+            lit("cover-shuffle-on", shuffle),
             super::player_bar::shuffle_label(app, smart),
             Action::CycleShuffle,
         ),
@@ -4272,7 +4292,7 @@ fn cover_controls(app: &mut App, ui: &mut egui::Ui, art: Rect, timeline: bool) {
         (
             repeat_icon,
             0.06,
-            lit(repeat_on),
+            lit("cover-repeat-on", repeat_on),
             repeat_tip,
             Action::CycleRepeat,
         ),
@@ -4865,6 +4885,12 @@ impl Arrival {
         if progress < 1.0 {
             ui.ctx().request_repaint();
         }
+        Self::at(ui, 1.0 - (1.0 - progress).powi(3))
+    }
+
+    /// What follows, `shown` of the way in, for a caller that keeps the time
+    /// itself.
+    pub(crate) fn at(ui: &egui::Ui, shown: f32) -> Self {
         let layer = ui.layer_id();
         let start = ui.ctx().graphics(|graphics| {
             graphics
@@ -4874,7 +4900,7 @@ impl Arrival {
         Self {
             layer,
             start,
-            shown: 1.0 - (1.0 - progress).powi(3),
+            shown,
         }
     }
 

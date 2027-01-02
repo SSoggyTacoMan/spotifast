@@ -11446,8 +11446,8 @@ mod tests {
         };
         let drawn = |app: &mut App| {
             let mut placed = Vec::new();
-            // A panel applies its requested width after the first frame.
-            for _ in 0..2 {
+            // A panel takes a few frames to slide in.
+            for _ in 0..30 {
                 placed.clear();
                 let mut output = ctx.run_ui(input.clone(), |ui| app.frame_ui(ui));
                 output.textures_delta.clear();
@@ -18734,7 +18734,7 @@ mod tests {
         let (ctx, mut app) = accessible_app("topbar-badges");
         // The panels open at once, so each width measures the bar beside a
         // settled panel rather than one sliding in.
-        app.motion.set(true);
+        app.motion.pin(true);
         app.open(Page::Playlist("pl1".into()));
         for panel in [None, Some("queue"), Some("now-playing")] {
             app.show_queue_panel = panel == Some("queue");
@@ -19099,6 +19099,95 @@ mod tests {
                 app.backend.shutdown();
             }
         }
+    }
+
+    /// The queue slides in from the window's edge at its full width, turns
+    /// round part way without a jump, and leaves nothing repainting behind.
+    /// With less motion it is simply there.
+    #[test]
+    fn the_queue_slides_in_and_turns_round_part_way() {
+        const WINDOW: f32 = 1280.0;
+        let (ctx, mut app) = accessible_app("queue-slides");
+        app.backend.set_offline(true);
+        app.show_now_playing_panel = false;
+        app.now_playing_collapsed = true;
+        app.motion.pin(false);
+        // The queue's "Recent" tab, with how far its text may be seen, and
+        // whether another frame is wanted at once.
+        let frame = |app: &mut App| {
+            let mut output = ctx.run_ui(
+                egui::RawInput {
+                    screen_rect: Some(egui::Rect::from_min_size(
+                        egui::Pos2::ZERO,
+                        egui::vec2(WINDOW, 800.0),
+                    )),
+                    ..Default::default()
+                },
+                |ui| app.frame_ui(ui),
+            );
+            output.textures_delta.clear();
+            let tab = output
+                .shapes
+                .iter()
+                .find_map(|clipped| match &clipped.shape {
+                    egui::Shape::Text(text) if text.galley.job.text == "Recent" => {
+                        Some((text.visual_bounding_rect().left(), clipped.clip_rect))
+                    }
+                    _ => None,
+                });
+            let delay = output.viewport_output[&egui::ViewportId::ROOT].repaint_delay;
+            (tab, delay.is_zero())
+        };
+        for _ in 0..60 {
+            frame(&mut app);
+        }
+        let (tab, busy_before) = frame(&mut app);
+        assert!(tab.is_none(), "the queue starts closed");
+
+        app.apply(Action::ToggleQueuePanel, &ctx);
+        let mut seen = Vec::new();
+        for _ in 0..6 {
+            let (tab, busy) = frame(&mut app);
+            assert!(busy, "a sliding panel asks for its next frame");
+            seen.extend(tab);
+        }
+        assert!(
+            seen.windows(2).all(|pair| pair[1].0 < pair[0].0),
+            "it comes in from the edge: {seen:?}"
+        );
+        assert!(
+            seen.iter().all(|(_, clip)| clip.right() <= WINDOW),
+            "nothing is drawn past the window: {seen:?}"
+        );
+
+        // Closed again before it got there, it goes on from where it is.
+        let turned = seen.last().expect("the queue is on its way in").0;
+        app.apply(Action::ToggleQueuePanel, &ctx);
+        let (tab, _) = frame(&mut app);
+        let after = tab.expect("it does not vanish").0;
+        assert!(
+            (after - turned).abs() < 60.0,
+            "from {turned} to {after} in one frame"
+        );
+        for _ in 0..60 {
+            frame(&mut app);
+        }
+        let (tab, busy) = frame(&mut app);
+        assert!(tab.is_none(), "it ends closed");
+        assert!(!busy || busy_before, "a settled window rests as it did");
+
+        // With less motion the first frame is the last.
+        app.motion.pin(true);
+        frame(&mut app);
+        app.apply(Action::ToggleQueuePanel, &ctx);
+        let (first, _) = frame(&mut app);
+        let first = first.expect("open at once").0;
+        for _ in 0..3 {
+            frame(&mut app);
+        }
+        let (last, _) = frame(&mut app);
+        assert!((last.expect("still open").0 - first).abs() < 1.0);
+        app.backend.shutdown();
     }
 
     #[test]
