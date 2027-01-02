@@ -10826,6 +10826,239 @@ mod tests {
         app.backend.shutdown();
     }
 
+    /// The Lyrics view keeps a dark backdrop in a light theme, so its notice
+    /// is written in the dark theme's colours, not the app's.
+    #[cfg(feature = "demo")]
+    #[test]
+    fn the_lyrics_notice_stays_readable_in_a_light_theme() {
+        fn colours(shape: &egui::epaint::Shape, out: &mut Vec<(String, egui::Color32)>) {
+            match shape {
+                egui::epaint::Shape::Text(text) => out.push((
+                    text.galley.job.text.clone(),
+                    text.override_text_color.unwrap_or(text.fallback_color),
+                )),
+                egui::epaint::Shape::Vec(shapes) => {
+                    shapes.iter().for_each(|shape| colours(shape, out));
+                }
+                _ => {}
+            }
+        }
+        let (ctx, mut app, size) = lyrics_panel_app("lyrics-notice-light");
+        app.settings.theme = crate::settings::ThemeChoice::Light;
+        ctx.set_theme(egui::ThemePreference::Light);
+        app.lyrics = Loadable::Loaded(None);
+        app.show_lyrics_panel = true;
+        let mut drawn = Vec::new();
+        for _ in 0..30 {
+            let mut output = ctx.run_ui(
+                egui::RawInput {
+                    screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, size)),
+                    ..Default::default()
+                },
+                |ui| app.frame_ui(ui),
+            );
+            output.textures_delta.clear();
+            drawn.clear();
+            for shape in &output.shapes {
+                colours(&shape.shape, &mut drawn);
+            }
+        }
+        let dark = crate::theme::Palette::dark();
+        for (text, colour) in [
+            ("No lyrics for this song yet", dark.text),
+            (
+                "None of your lyrics sources has it. New lyrics are added all the time, so check back later.",
+                dark.secondary,
+            ),
+        ] {
+            let painted = drawn.iter().find(|(t, _)| t == text).map(|(_, c)| *c);
+            assert_eq!(painted, Some(colour), "{text}: {drawn:?}");
+        }
+        // The rest of the window keeps the light theme's colours.
+        assert_eq!(
+            fastframe_ui::tokens(&ctx).foreground,
+            crate::theme::Palette::light().text
+        );
+        app.backend.shutdown();
+    }
+
+    /// The Now Playing panel writes in the dark theme's colours, so it stays
+    /// a dark card in a light theme when it has no backdrop of its own.
+    #[cfg(feature = "demo")]
+    #[test]
+    fn the_now_playing_panel_stays_readable_in_a_light_theme() {
+        fn visit(shape: &egui::epaint::Shape, out: &mut Vec<(String, egui::Color32)>) {
+            match shape {
+                egui::epaint::Shape::Text(text) => out.push((
+                    text.galley.job.text.clone(),
+                    text.override_text_color.unwrap_or(text.fallback_color),
+                )),
+                egui::epaint::Shape::Vec(shapes) => {
+                    shapes.iter().for_each(|shape| visit(shape, out));
+                }
+                _ => {}
+            }
+        }
+        let (ctx, mut app, size) = lyrics_panel_app("now-playing-light");
+        app.settings.theme = crate::settings::ThemeChoice::Light;
+        ctx.set_theme(egui::ThemePreference::Light);
+        app.remote = None;
+        let dark = crate::theme::Palette::dark();
+        let mut drawn = Vec::new();
+        let mut card = false;
+        for _ in 0..30 {
+            let mut output = ctx.run_ui(
+                egui::RawInput {
+                    screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, size)),
+                    ..Default::default()
+                },
+                |ui| app.frame_ui(ui),
+            );
+            output.textures_delta.clear();
+            drawn.clear();
+            for clipped in &output.shapes {
+                visit(&clipped.shape, &mut drawn);
+            }
+            card = output.shapes.iter().any(|clipped| {
+                matches!(&clipped.shape, egui::epaint::Shape::Rect(rect)
+                    if rect.fill == dark.panel && rect.rect.height() > 400.0)
+            });
+        }
+        assert!(card, "the panel's card is dark");
+        // The player bar says the same in the light theme's own colours.
+        assert!(
+            drawn.contains(&("Nothing playing".to_owned(), dark.text)),
+            "{drawn:?}"
+        );
+        app.backend.shutdown();
+    }
+
+    /// Settings rows remember the size of their control. Two rows that share
+    /// a title must not share that memory, or the page never settles.
+    #[test]
+    fn settings_settle_in_a_narrow_window() {
+        let (ctx, mut app) = accessible_app("settings-settle");
+        app.open(Page::Settings);
+        let mut reasons = Vec::new();
+        for _ in 0..40 {
+            let mut output = ctx.run_ui(
+                egui::RawInput {
+                    screen_rect: Some(egui::Rect::from_min_size(
+                        egui::Pos2::ZERO,
+                        egui::vec2(760.0, 520.0),
+                    )),
+                    ..Default::default()
+                },
+                |ui| app.frame_ui(ui),
+            );
+            output.textures_delta.clear();
+            reasons = output
+                .platform_output
+                .request_discard_reasons
+                .iter()
+                .map(|cause| format!("{cause:?}"))
+                .filter(|cause| cause.contains("setting row"))
+                .collect();
+        }
+        assert!(reasons.is_empty(), "still laying out again: {reasons:?}");
+        app.backend.shutdown();
+    }
+
+    /// In the smallest window the playlist editor still shows its last
+    /// field, and Save and Cancel whole.
+    #[cfg(feature = "demo")]
+    #[test]
+    fn the_playlist_editor_keeps_its_buttons_in_a_short_window() {
+        fn texts(
+            shape: &egui::epaint::Shape,
+            clip: egui::Rect,
+            out: &mut Vec<(String, egui::Rect, egui::Rect)>,
+        ) {
+            match shape {
+                egui::epaint::Shape::Text(text) => out.push((
+                    text.galley.job.text.clone(),
+                    text.galley.rect.translate(text.pos.to_vec2()),
+                    clip,
+                )),
+                egui::epaint::Shape::Vec(shapes) => {
+                    shapes.iter().for_each(|shape| texts(shape, clip, out));
+                }
+                _ => {}
+            }
+        }
+        let (ctx, mut app) = accessible_app("playlist-editor-short");
+        apply_flags(&mut app, Some("playlist:pl1"), Some("edit"));
+        let mut drawn = Vec::new();
+        for _ in 0..40 {
+            let mut output = ctx.run_ui(
+                egui::RawInput {
+                    screen_rect: Some(egui::Rect::from_min_size(
+                        egui::Pos2::ZERO,
+                        egui::vec2(760.0, 520.0),
+                    )),
+                    ..Default::default()
+                },
+                |ui| app.frame_ui(ui),
+            );
+            output.textures_delta.clear();
+            drawn.clear();
+            for clipped in &output.shapes {
+                texts(&clipped.shape, clipped.clip_rect, &mut drawn);
+            }
+        }
+        for label in ["Public playlist", "Save", "Cancel"] {
+            // The last one painted is the dialog's, over the page's.
+            let (_, rect, clip) = drawn
+                .iter()
+                .rfind(|(text, ..)| text == label)
+                .unwrap_or_else(|| panic!("no {label}: {drawn:?}"));
+            assert!(
+                clip.contains_rect(*rect),
+                "{label} is cut off: {rect:?} outside {clip:?}"
+            );
+        }
+        app.backend.shutdown();
+    }
+
+    /// A long keyboard shortcut description wraps inside the dialog's 420
+    /// points rather than running into its padding.
+    #[cfg(feature = "demo")]
+    #[test]
+    fn long_shortcut_descriptions_wrap_inside_the_dialog() {
+        let (ctx, mut app) = accessible_app("shortcuts-wrap");
+        apply_flags(&mut app, None, Some("shortcuts"));
+        let mut drawn = Vec::new();
+        for _ in 0..40 {
+            drawn = view_frame_sized(
+                &ctx,
+                &mut app,
+                Vec::new(),
+                App::frame_ui,
+                egui::vec2(1400.0, 900.0),
+            );
+        }
+        let left = drawn
+            .iter()
+            .find(|(text, _)| text == "Keyboard shortcuts")
+            .unwrap_or_else(|| panic!("no title: {drawn:?}"))
+            .1
+            .left();
+        for description in [
+            "Lyrics: show this song's words later or earlier",
+            "Song list: add the selected songs to the queue",
+        ] {
+            let (_, rect) = drawn
+                .iter()
+                .find(|(text, _)| text == description)
+                .unwrap_or_else(|| panic!("no {description}: {drawn:?}"));
+            assert!(
+                rect.right() <= left + 421.0,
+                "{description} spills: {rect:?} from {left}"
+            );
+        }
+        app.backend.shutdown();
+    }
+
     /// The queue of this computer's DJ names the DJ as where its songs come
     /// from, keeps hand-queued songs first, and says which song its next set
     /// starts with (ROADMAP 8.3 B4, 8.5).

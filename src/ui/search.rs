@@ -52,7 +52,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
         {
             widgets::error_row(ui, app, &error, None);
         } else {
-            widgets::error_state(ui, app, &error, None);
+            widgets::error_state(ui, app, &error, Some(Page::Search));
         }
     }
     if waiting {
@@ -69,7 +69,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
         Loadable::Failed(error) => {
             let error = error.clone();
             if app.search.error.is_none() {
-                widgets::error_state(ui, app, &error, None);
+                widgets::error_state(ui, app, &error, Some(Page::Search));
             }
             return;
         }

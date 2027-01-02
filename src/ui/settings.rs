@@ -331,7 +331,11 @@ fn section(
         })
         .show(ui, |ui| {
             ui.set_width(ui.available_width().min(760.0));
-            add_contents(ui);
+            // A row's measured size is kept under its title, and "Audio
+            // cache" is a row in two sections. Without an id of their own
+            // the two overwrite each other, and the page is laid out twice
+            // in every frame.
+            ui.push_id(title, add_contents);
         });
     ui.add_space(8.0);
 }

@@ -486,40 +486,53 @@ pub fn episode_row(
         ),
         None => meta.push(util::format_episode_ms(app.locale, episode.duration_ms)),
     }
-    let meta_text = meta.join(" • ");
-    let meta_galley =
-        ui.painter()
-            .layout_no_wrap(meta_text, theme::regular(12.5), palette.secondary);
-    let meta_pos = pos2(button.right() + 12.0, footer_y - meta_galley.size().y / 2.0);
+    // The footer ends before the More button, however narrow the row is.
+    let more_rect = Rect::from_center_size(pos2(inner.right() - 16.0, footer_y), Vec2::splat(32.0));
+    let footer_right = more_rect.left() - 8.0;
+    let meta_left = button.right() + 12.0;
+    let mut meta_job = egui::text::LayoutJob::simple_singleline(
+        meta.join(" • "),
+        theme::regular(12.5),
+        palette.secondary,
+    );
+    meta_job.wrap =
+        egui::text::TextWrapping::truncate_at_width((footer_right - meta_left).max(0.0));
+    let meta_galley = ui.painter().layout_job(meta_job);
+    let meta_pos = pos2(meta_left, footer_y - meta_galley.size().y / 2.0);
     ui.painter()
         .galley(meta_pos, meta_galley.clone(), palette.secondary);
-    let mut x = meta_pos.x + meta_galley.size().x + 10.0;
+    let x = meta_pos.x + meta_galley.size().x + 10.0;
+    let room = footer_right - x;
     if let Some(resume) = resume {
-        if resume.fully_played {
+        if resume.fully_played && room >= 16.0 {
             let check = Rect::from_center_size(pos2(x + 8.0, footer_y), Vec2::splat(14.0));
             Icon::CircleCheck
                 .image(palette.accent, 14.0)
                 .paint_at(ui, check);
-            ui.painter().text(
-                pos2(x + 20.0, footer_y),
-                egui::Align2::LEFT_CENTER,
-                gettext(locale, "Played"),
+            let played = ui.painter().layout_no_wrap(
+                gettext(locale, "Played").into_owned(),
                 theme::regular(12.0),
                 palette.secondary,
             );
-        } else if resume.resume_position_ms > 0 && episode.duration_ms > 0 {
-            let bar = Rect::from_min_size(pos2(x, footer_y - 2.0), vec2(72.0, 4.0));
+            // The check alone still says it where the word does not fit.
+            if 20.0 + played.size().x <= room {
+                let at = pos2(x + 20.0, footer_y - played.size().y / 2.0);
+                ui.painter().galley(at, played, palette.secondary);
+            }
+        } else if !resume.fully_played
+            && resume.resume_position_ms > 0
+            && episode.duration_ms > 0
+            && room >= 24.0
+        {
+            let bar = Rect::from_min_size(pos2(x, footer_y - 2.0), vec2(room.min(72.0), 4.0));
             ui.painter().rect_filled(bar, 2.0, palette.surface_active);
             let fraction = resume.resume_position_ms as f32 / episode.duration_ms as f32;
             let filled =
                 Rect::from_min_size(bar.min, vec2(bar.width() * fraction.clamp(0.0, 1.0), 4.0));
             ui.painter().rect_filled(filled, 2.0, palette.accent);
-            x += 80.0;
         }
     }
-    let _ = x;
     // More menu.
-    let more_rect = Rect::from_center_size(pos2(inner.right() - 16.0, footer_y), Vec2::splat(32.0));
     let mut more_ui = ui.new_child(
         UiBuilder::new()
             .max_rect(more_rect)
@@ -575,6 +588,67 @@ mod tests {
                 autostart: false,
             },
         )
+    }
+
+    /// A narrow row's progress bar stops short of the More button, and a
+    /// wide one draws it whole.
+    #[test]
+    fn a_narrow_episode_row_keeps_its_progress_clear_of_more() {
+        let episode = Episode {
+            name: "Tides".into(),
+            duration_ms: 50 * 60_000,
+            release_date: Some("2026-02-02".into()),
+            resume_point: Some(crate::api::models::ResumePoint {
+                fully_played: false,
+                resume_position_ms: 15 * 60_000,
+            }),
+            ..Episode::default()
+        };
+        let ctx = egui::Context::default();
+        theme::install(&ctx);
+        let mut app = test_app();
+        // The row's width, and its progress bar's track if it draws one.
+        let mut bar = |width: f32| {
+            let mut row = Rect::NOTHING;
+            let mut output = ctx.run_ui(
+                egui::RawInput {
+                    screen_rect: Some(Rect::from_min_size(egui::Pos2::ZERO, vec2(900.0, 520.0))),
+                    ..Default::default()
+                },
+                |ui| {
+                    ui.allocate_ui(vec2(width, EPISODE_ROW_HEIGHT), |ui| {
+                        ui.set_width(width);
+                        row = ui.max_rect();
+                        episode_row(&mut app, ui, &episode, None);
+                    });
+                },
+            );
+            output.textures_delta.clear();
+            let surface = app.palette.surface_active;
+            let track = output
+                .shapes
+                .iter()
+                .find_map(|clipped| match &clipped.shape {
+                    egui::epaint::Shape::Rect(shape)
+                        if shape.fill == surface && shape.rect.height() == 4.0 =>
+                    {
+                        Some(shape.rect)
+                    }
+                    _ => None,
+                });
+            (row, track)
+        };
+        let (_, wide) = bar(700.0);
+        assert_eq!(wide.map(|track| track.width()), Some(72.0));
+        for width in [420.0, 400.0, 380.0, 360.0, 300.0] {
+            let (row, track) = bar(width);
+            // 12 of padding, the 32 of More and 8 between.
+            let limit = row.left() + width - 52.0;
+            assert!(
+                track.is_none_or(|track| track.right() <= limit),
+                "at {width}: {track:?} past {limit}"
+            );
+        }
     }
 
     /// A podcast's More menu offers the playlist page's Refresh, which

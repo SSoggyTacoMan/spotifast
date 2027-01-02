@@ -185,7 +185,7 @@ pub enum LyricsBackground {
     Cover,
     /// The cover's colours, in two soft bands.
     Colors,
-    /// The window's own colour.
+    /// The dark theme's window colour, in every theme: the words are white.
     None,
 }
 

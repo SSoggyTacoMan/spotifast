@@ -137,6 +137,24 @@ fn shown_lyrics(app: &App) -> Result<Arc<Lyrics>, Missing> {
 }
 
 fn missing(app: &mut App, ui: &mut egui::Ui, why: Missing) {
+    let palette = app.palette;
+    in_dark_look(ui, &palette, |ui| missing_notice(app, ui, why));
+}
+
+/// Draws over a backdrop that stays dark in every theme. fastframe-ui's
+/// notices and buttons take their colours from the context, not from `ui`,
+/// so in a light `palette` they need the dark look while they draw.
+fn in_dark_look(ui: &mut egui::Ui, palette: &theme::Palette, draw: impl FnOnce(&mut egui::Ui)) {
+    if palette.dark {
+        draw(ui);
+        return;
+    }
+    crate::look::apply(ui.ctx(), &theme::Palette::dark());
+    draw(ui);
+    crate::look::apply(ui.ctx(), palette);
+}
+
+fn missing_notice(app: &mut App, ui: &mut egui::Ui, why: Missing) {
     let palette = theme::Palette::dark();
     let locale = app.locale;
     match why {
@@ -1077,7 +1095,9 @@ pub fn now_playing_side_panel(app: &mut App, ui: &mut egui::Ui, open: bool) {
             if now.is_some() && app.settings.now_playing_background {
                 styled_background(app, ui, back, (2.65, 0.6));
             } else {
-                ui.painter().rect_filled(back, 0, app.palette.panel);
+                // Dark in a light theme too: the header and the song are
+                // drawn in the dark theme's colours with or without Kawarp.
+                ui.painter().rect_filled(back, 0, palette.panel);
             }
             let card = !app.show_lyrics_panel;
             // Spicy's Expand Lyrics: the card grows over the whole panel, the
@@ -1107,13 +1127,15 @@ pub fn now_playing_side_panel(app: &mut App, ui: &mut egui::Ui, open: bool) {
                     panel_header(app, ui, &palette, card);
                     ui.add_space(12.0);
                     let Some(now) = &now else {
-                        widgets::empty_state(
-                            ui,
-                            &palette,
-                            Icon::Music,
-                            &gettext(locale, "Nothing playing"),
-                            &gettext(locale, "Pick a song, album, or playlist"),
-                        );
+                        in_dark_look(ui, &app.palette, |ui| {
+                            widgets::empty_state(
+                                ui,
+                                &palette,
+                                Icon::Music,
+                                &gettext(locale, "Nothing playing"),
+                                &gettext(locale, "Pick a song, album, or playlist"),
+                            );
+                        });
                         return;
                     };
                     let viewport = ui.available_height();
@@ -4966,7 +4988,7 @@ fn background(app: &mut App, ui: &mut egui::Ui, rect: Rect) {
 }
 
 /// The lyrics views' background in the chosen style: Kawarp, a still image,
-/// the cover's colours, or the window's own colour. `filter` is Kawarp's
+/// the cover's colours, or a plain dark colour. `filter` is Kawarp's
 /// saturation and brightness. A change of style crossfades over 900 ms, as
 /// Spicy Lyrics Mobile's Refined Background does (`refined.rs`).
 fn styled_background(app: &mut App, ui: &mut egui::Ui, rect: Rect, filter: (f32, f32)) {
@@ -5006,7 +5028,8 @@ fn background_layer(
             backdrop::paint(app, ui, rect, filter);
         }
         LyricsBackground::None => {
-            painter.rect_filled(rect, 0, app.palette.window);
+            // Dark in a light theme too: the words over it are white.
+            painter.rect_filled(rect, 0, theme::Palette::dark().window);
         }
         LyricsBackground::Colors => {
             painter.rect_filled(rect, 0, Color32::BLACK);

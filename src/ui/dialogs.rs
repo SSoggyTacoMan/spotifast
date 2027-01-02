@@ -186,13 +186,28 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
                     // `theme::text` truncates, which in a grid makes each cell
                     // claim almost no width and turns "Ctrl+Shift+A" into
                     // "Ctrl…". A shortcut is unusable when abbreviated, so
-                    // these cells are sized to their content.
-                    let cell = |ui: &mut egui::Ui, text: &str, font: egui::FontId, color| {
-                        ui.add(
-                            egui::Label::new(egui::RichText::new(text).font(font).color(color))
-                                .extend()
-                                .selectable(false),
-                        );
+                    // the keys are sized to their content and the
+                    // descriptions wrap in the width that leaves them.
+                    let shortcuts = super::keys::shortcuts(locale);
+                    let keys_width = shortcuts
+                        .iter()
+                        .map(|(keys, _)| {
+                            ui.painter()
+                                .layout_no_wrap(
+                                    keys.to_string(),
+                                    theme::semibold(13.0),
+                                    palette.text,
+                                )
+                                .size()
+                                .x
+                        })
+                        .fold(0.0, f32::max);
+                    let description_width = (ui.available_width() - keys_width - 24.0).max(120.0);
+                    let cell = |ui: &mut egui::Ui, text: &str, font: egui::FontId, color, width| {
+                        let galley =
+                            ui.painter()
+                                .layout(text.to_owned(), font, color, width);
+                        ui.add(egui::Label::new(galley).selectable(false));
                     };
                     // The list scrolls in the room the dialog's body has
                     // left, above the footer that holds Done.
@@ -210,13 +225,20 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
                                 .num_columns(2)
                                 .spacing([24.0, 8.0])
                                 .show(ui, |ui| {
-                                    for (keys, description) in super::keys::shortcuts(locale) {
-                                        cell(ui, &keys, theme::semibold(13.0), palette.text);
+                                    for (keys, description) in &shortcuts {
                                         cell(
                                             ui,
-                                            &description,
+                                            keys,
+                                            theme::semibold(13.0),
+                                            palette.text,
+                                            f32::INFINITY,
+                                        );
+                                        cell(
+                                            ui,
+                                            description,
                                             theme::regular(13.5),
                                             palette.secondary,
+                                            description_width,
                                         );
                                         ui.end_row();
                                     }
@@ -752,8 +774,16 @@ fn edit_playlist(app: &mut App, ui: &mut egui::Ui) {
         palette.text,
     );
     ui.add_space(12.0);
+    // The fields scroll in the room the dialog's body has left above Save and
+    // Cancel: the 20 points over them, their 32 and the spacing between.
+    let below = 20.0 + 32.0 + 2.0 * ui.spacing().item_spacing.y + 4.0;
+    let room = ui.clip_rect().bottom() - ui.cursor().top() - below;
+    // All the fields take 300 points. In a window too short for them the
+    // description starts as one line, so the last of them still shows.
+    let description_rows = if room < 304.0 { 1 } else { 3 };
     egui::ScrollArea::vertical()
-        .max_height((ui.ctx().content_rect().height() - 210.0).max(100.0))
+        .max_height(room.max(100.0))
+        .auto_shrink([false, true])
         .show(ui, |ui| {
             ui.horizontal(|ui| {
                 if let Some(selected) = &cover.selection {
@@ -848,7 +878,7 @@ fn edit_playlist(app: &mut App, ui: &mut egui::Ui) {
                             )
                             .font(theme::regular(14.0))
                             .frame(egui::Frame::NONE)
-                            .desired_rows(3)
+                            .desired_rows(description_rows)
                             .desired_width(f32::INFINITY),
                     );
                 });

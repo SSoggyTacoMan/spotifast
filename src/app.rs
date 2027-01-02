@@ -9541,6 +9541,8 @@ impl App {
                 self.radio_pages.remove(seed);
             }
             Page::Queue => self.queue = Loadable::NotLoaded,
+            // A failed search is asked again for the same words.
+            Page::Search => self.run_search(self.search.committed.clone()),
             _ => {}
         }
         self.ensure_loaded(page);
@@ -33130,6 +33132,25 @@ mod tests {
         assert_eq!(app.search.committed, "");
         assert_eq!(app.search.typed_at, None);
         assert_eq!(app.settings.search_history, ["older"]);
+    }
+
+    /// Retry on a search that failed asks for the same words again.
+    #[test]
+    fn retrying_a_failed_search_asks_again() {
+        let mut app = test_app("search-retry");
+        submit_search(&mut app, "bonobo");
+        app.search.catalogue_pending = false;
+        app.search.error = Some("Search: connection interrupted".into());
+        app.search.results = Loadable::Failed("Search: connection interrupted".into());
+        let serial = app.search.serial;
+
+        app.actions.push(Action::Reload(Page::Search));
+        app.apply_actions(&egui::Context::default());
+
+        assert_eq!(app.search.serial, serial + 1);
+        assert_eq!(app.search.committed, "bonobo");
+        assert!(matches!(app.search.results, Loadable::Loading));
+        assert_eq!(app.search.error, None);
     }
 
     /// Text that only looks like a link is still a search.
