@@ -6310,7 +6310,7 @@ mod tests {
         ctx.data_mut(|data| {
             data.insert_temp(
                 egui::Id::unique("settings-filter"),
-                "syllable pace".to_owned(),
+                "each syllable's timing".to_owned(),
             );
         });
         for mode in [
@@ -6324,7 +6324,7 @@ mod tests {
             app.settings.lyrics_syllable_merge = mode;
             accessible_frame(&ctx, &mut app, vec![]);
             let tree = accessible_frame(&ctx, &mut app, vec![]);
-            let pace = accessible_node(&tree, "Syllable pace", Role::CheckBox);
+            let pace = accessible_node(&tree, "Follow each syllable's timing", Role::CheckBox);
             let node = &tree.nodes.iter().find(|(id, _)| *id == pace).unwrap().1;
             assert!(!node.is_disabled());
             if mode == SyllableMerge::Off {
@@ -6341,7 +6341,7 @@ mod tests {
                 );
             }
             assert!(app.settings.lyrics_syllable_pace);
-            assert_eq!(settings_filter(&ctx), "syllable pace");
+            assert_eq!(settings_filter(&ctx), "each syllable's timing");
         }
         app.backend.shutdown();
     }
