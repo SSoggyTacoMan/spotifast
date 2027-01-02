@@ -231,14 +231,9 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
             list.spacing_mut().item_spacing.y = 4.0;
             list.horizontal(|ui| {
                 ui.add_space(4.0);
-                theme::paint_icon(
-                    ui,
-                    Icon::Sparkles,
-                    egui::Rect::from_min_size(ui.cursor().min + vec2(0.0, 1.0), vec2(15.0, 15.0)),
-                    15.0,
-                    palette.secondary,
-                );
-                ui.add_space(21.0);
+                // Takes its place in the row, so the row centres it on the name.
+                let (icon, _) = ui.allocate_exact_size(vec2(15.0, 15.0), Sense::hover());
+                theme::paint_icon(ui, Icon::Sparkles, icon, 15.0, palette.secondary);
                 theme::text(ui, "Spicy Lyrics", theme::medium(13.0), palette.secondary);
             });
             list.horizontal(|ui| {
@@ -425,6 +420,7 @@ fn search_field(ui: &mut egui::Ui, palette: &theme::Palette, hint: &str, query: 
                         .hint_text(egui::RichText::new(hint).color(palette.dim))
                         .frame(egui::Frame::NONE)
                         .font(theme::regular(13.5))
+                        .vertical_align(Align::Center)
                         .desired_width(f32::INFINITY),
                 );
             });
@@ -541,7 +537,7 @@ fn page(app: &mut App, ui: &mut egui::Ui, palette: &theme::Palette, category: Ca
     };
     match category {
         Category::Text => {
-            subheading(ui, palette, &gettext(locale, "Text"));
+            subheading(ui, palette, "");
             changed |= slider(
                 ui,
                 palette,
@@ -1084,7 +1080,7 @@ fn page(app: &mut App, ui: &mut egui::Ui, palette: &theme::Palette, category: Ca
             );
         }
         Category::Timing => {
-            subheading(ui, palette, &gettext(locale, "Timing"));
+            subheading(ui, palette, "");
             let mut offset = s.lyrics_offset_ms.clamp(-500, 500);
             if slider(
                 ui,
@@ -1367,7 +1363,7 @@ fn page(app: &mut App, ui: &mut egui::Ui, palette: &theme::Palette, category: Ca
             }
         }
         Category::Sources => {
-            subheading(ui, palette, &gettext(locale, "Sources"));
+            subheading(ui, palette, "");
             if !searching(ui) {
                 // The group's card starts here, so the note takes a row's padding.
                 Frame::new()
@@ -1720,14 +1716,17 @@ pub(super) fn offset_label(ms: i32) -> String {
 /// A group's name inside a category, as Spicy's Text, Style and Lines.
 /// Left out while searching, when the rows from every category mix.
 /// Its rows share one card, as in Spicy, with a hairline between them.
+/// With no name, the group is the one its category's title already names.
 fn subheading(ui: &mut egui::Ui, palette: &theme::Palette, title: &str) {
     end_group(ui, palette);
     if searching(ui) {
         return;
     }
     ui.add_space(14.0);
-    theme::text(ui, title, theme::semibold(13.0), palette.secondary);
-    ui.add_space(8.0);
+    if !title.is_empty() {
+        theme::text(ui, title, theme::semibold(13.0), palette.secondary);
+        ui.add_space(8.0);
+    }
     let background = ui.painter().add(egui::Shape::Noop);
     let top = ui.cursor().top();
     ui.ctx().data_mut(|data| {
