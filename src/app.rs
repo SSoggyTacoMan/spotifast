@@ -1296,6 +1296,11 @@ pub struct App {
     /// has asked about.
     remote_pushed_at: Option<Instant>,
     pub seek_preview: Option<f32>,
+    /// The two-finger swipe under way over the page.
+    pub swipe: crate::trackpad::Swipe,
+    /// A swipe the demo holds for a still, whatever the window reports.
+    #[cfg(any(test, feature = "demo"))]
+    pub demo_swipe: Option<crate::trackpad::Swipe>,
     pub volume_preview: Option<f32>,
     /// The main window's size, position and maximized state: from the
     /// session file, followed in each logic pass while that window is open,
@@ -2326,6 +2331,9 @@ impl App {
             remote_pushed_at: None,
             seek_preview: None,
             volume_preview: None,
+            swipe: Default::default(),
+            #[cfg(any(test, feature = "demo"))]
+            demo_swipe: None,
             window_geometry: fastframe_shell::window::Geometry {
                 size: crate::window::usable_size(session.window_size),
                 position: session.window_pos,
@@ -18405,15 +18413,24 @@ impl App {
                 self.set_volume(percent, true);
             }
             Action::PreviewVolume(percent) => self.set_volume(percent, false),
+            Action::HapticTick => crate::trackpad::tick(),
             Action::VolumeBy(delta) => {
                 if let Some(now) = self.now_playing() {
                     let next =
                         (i16::from(now.volume_percent) + i16::from(delta)).clamp(0, 100) as u8;
+                    if self.can_set_volume()
+                        && crate::trackpad::volume_limit_reached(now.volume_percent, next)
+                    {
+                        self.actions.push(Action::HapticTick);
+                    }
                     self.volume_before_mute = None;
                     self.set_volume(next, true);
                 } else if self.is_connected() {
                     let current = volume_to_percent(self.local.volume);
                     let next = (i16::from(current) + i16::from(delta)).clamp(0, 100) as u8;
+                    if crate::trackpad::volume_limit_reached(current, next) {
+                        self.actions.push(Action::HapticTick);
+                    }
                     self.set_volume(next, true);
                 }
             }

@@ -1503,6 +1503,8 @@ pub enum Action {
     PreviewVolume(u8),
     VolumeBy(i8),
     ToggleMute,
+    /// A slider under the pointer reached its end: one light tap back.
+    HapticTick,
     ToggleShuffle,
     /// Off, shuffle, Smart Shuffle: the shuffle buttons that show which.
     CycleShuffle,
