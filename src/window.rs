@@ -107,29 +107,6 @@ pub fn supports_hiding_from_taskbar(display: raw_window_handle::RawDisplayHandle
     )
 }
 
-/// Keeps an X11 window out of the taskbar with `_NET_WM_STATE_SKIP_TASKBAR`.
-///
-/// winit can only do this on Windows, so this asks the window manager
-/// directly. A window that is not mapped yet carries the state in its
-/// property, which the window manager reads when it maps the window; a
-/// mapped one asks the window manager, as EWMH requires. Any other handle is
-/// left alone.
-#[cfg(target_os = "linux")]
-pub fn skip_x11_taskbar(window: raw_window_handle::RawWindowHandle) {
-    use raw_window_handle::RawWindowHandle;
-    let window = match window {
-        RawWindowHandle::Xlib(handle) => match u32::try_from(handle.window) {
-            Ok(window) => window,
-            Err(_) => return,
-        },
-        RawWindowHandle::Xcb(handle) => handle.window.get(),
-        _ => return,
-    };
-    if let Err(error) = x11::skip_taskbar(window) {
-        log::warn!("could not hide the mini player from the taskbar: {error}");
-    }
-}
-
 #[cfg(target_os = "linux")]
 mod x11 {
     use x11rb::connection::Connection;

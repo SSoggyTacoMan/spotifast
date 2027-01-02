@@ -1250,9 +1250,9 @@ pub fn repaint_after(ctx: &egui::Context, interval: std::time::Duration) {
 }
 
 /// Asks for a moving visualiser's next frame at `rate` frames a second, from
-/// [`crate::power::visualiser_fps`]: 0 is the display's own rate, and `None`
+/// [`crate::power::motion_fps`]: 0 is the display's own rate, and `None`
 /// asks for nothing, since nobody can see it.
-pub fn visualiser_frame(ctx: &egui::Context, rate: Option<u32>) {
+pub fn motion_frame(ctx: &egui::Context, rate: Option<u32>) {
     let Some(rate) = rate else {
         return;
     };
@@ -2073,9 +2073,9 @@ pub(crate) mod tests {
         ctx.set_request_repaint_callback(move |_| {
             seen.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
         });
-        visualiser_frame(&ctx, None);
+        motion_frame(&ctx, None);
         assert_eq!(asked.load(std::sync::atomic::Ordering::Relaxed), 0);
-        visualiser_frame(&ctx, Some(30));
+        motion_frame(&ctx, Some(30));
         assert_eq!(asked.load(std::sync::atomic::Ordering::Relaxed), 1);
     }
 

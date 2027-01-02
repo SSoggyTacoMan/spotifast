@@ -28,7 +28,7 @@ Better Lyrics, under the MIT License.
 
 ## RustiSpot
 
-RustiSpot is made by [Maaren](https://github.com/SSoggyTacoMan). It adds the
+RustiSpot is made by [SSoggyTacoMan](https://github.com/SSoggyTacoMan). It adds the
 lyrics renderer, Spotify's DJ, the macOS menu-bar player and its own look. It
 is a separate project: please report its bugs
 [to RustiSpot](https://github.com/SSoggyTacoMan/rustispot/issues), not to

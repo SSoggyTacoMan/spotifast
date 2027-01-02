@@ -138,13 +138,11 @@ fn topbar_fit(room: f32, controls: f32, labelled: f32, icons: f32) -> TopbarFit 
 
 /// The controls at the right end that make way, one at a time in this order,
 /// when a window held narrow by its monitor leaves less than `least_width`.
-/// Most are within reach elsewhere: Settings in the account menu, MilkDrop on
-/// its shortcut, the device in the player bar. Listening activity is not, so
+/// Most are within reach elsewhere: Settings in the account menu, the device in the player bar. Listening activity is not, so
 /// it is the last of the buttons to go. The offline sign goes after
 /// everything: without it the pages still say so.
-const YIELDING: [Yielding; 7] = [
+const YIELDING: [Yielding; 6] = [
     Yielding::Settings,
-    Yielding::Visualizer,
     Yielding::Friends,
     Yielding::Spinner,
     Yielding::Device,
@@ -155,7 +153,6 @@ const YIELDING: [Yielding; 7] = [
 #[derive(Clone, Copy, Debug, PartialEq)]
 enum Yielding {
     Settings,
-    Visualizer,
     Friends,
     Spinner,
     Device,
@@ -536,11 +533,6 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
                 ICON_BUTTON_SIZE + 4.0 + ITEM_SPACING
             };
             let controls = RIGHT_CONTROLS_WIDTH
-                - if !app.visualizers_available() {
-                    ICON_BUTTON_SIZE + ITEM_SPACING
-                } else {
-                    0.0
-                }
                 + offline_width
                 + if busy {
                     SPINNER_SIZE + ITEM_SPACING
@@ -570,9 +562,8 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
             let button = ICON_BUTTON_SIZE + ITEM_SPACING;
             let widths = YIELDING.map(|control| match control {
                 Yielding::Settings | Yielding::Friends => button,
-                Yielding::Visualizer if app.visualizers_available() => button,
                 Yielding::Spinner if busy => SPINNER_SIZE + ITEM_SPACING,
-                Yielding::Visualizer | Yielding::Spinner => 0.0,
+                Yielding::Spinner => 0.0,
                 Yielding::Device => device_width(false),
                 Yielding::Update => update_width(false),
                 Yielding::Offline => offline_width,
@@ -813,27 +804,6 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
                     .clicked()
                 {
                     app.actions.push(Action::Open(Page::Settings));
-                }
-                if app.visualizers_available()
-                    && shows(Yielding::Visualizer)
-                    && theme::icon_button(
-                        ui,
-                        Icon::AudioLines,
-                        ICON_BUTTON_ICON,
-                        if app.settings.milkdrop_open {
-                            palette.accent
-                        } else {
-                            palette.secondary
-                        },
-                        palette.text,
-                        super::keys::platform_shortcut(
-                            &gettext(locale, "MilkDrop visualiser (Ctrl+Shift+K)"),
-                            &gettext(locale, "MilkDrop visualiser (Cmd+Shift+K)"),
-                        ),
-                    )
-                    .clicked()
-                {
-                    app.actions.push(Action::ToggleWinampMilkdrop);
                 }
                 if shows(Yielding::Friends)
                     && theme::icon_button(

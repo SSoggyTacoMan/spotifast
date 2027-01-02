@@ -5,7 +5,7 @@
 <h1 align="center">RustiSpot · Lyrics Edition</h1>
 
 <p align="center">
-  Made by <a href="https://github.com/SSoggyTacoMan">Maaren</a>, built on
+  Made by <a href="https://github.com/SSoggyTacoMan">SSoggyTacoMan</a>, built on
   <a href="https://github.com/crmne/spotifast">Spotifast</a> by
   <a href="https://paolino.me">Carmine Paolino</a> and its contributors.<br>
   <a href="LYRICS.md"><strong>Explore the lyrics edition</strong></a> ·

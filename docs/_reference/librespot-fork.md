@@ -34,8 +34,8 @@ On top of `4605310`, `spotifast-dj` carries these commits, oldest first:
 | `2ba9465` | Siddh | connect: play Spotify's DJ |
 | `9df827e` | Siddh | playback: speak the DJ's narration around its tracks |
 | `4623bbe` | Siddh | playback: address DJ review feedback |
-| `b0291b4` | Maaren | playback: report DJ lines, the DJ's state and a narration switch |
-| `cb07dc3` | Maaren | connect: change to the DJ's next set |
+| `b0291b4` | SSoggyTacoMan | playback: report DJ lines, the DJ's state and a narration switch |
+| `cb07dc3` | SSoggyTacoMan | connect: change to the DJ's next set |
 
 The first four are librespot pull request
 [#1797](https://github.com/librespot-org/librespot/pull/1797), "Play Spotify's

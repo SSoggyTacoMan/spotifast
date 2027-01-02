@@ -1382,29 +1382,14 @@ mod tests {
         app.backend.shutdown();
     }
 
-    /// #3: the immersive branch draws the same overlays as the ordinary
-    /// window, from one function, so the palette cannot be missing from full
-    /// screen MilkDrop. The branch itself needs MilkDrop, which this build
-    /// leaves out, so what is checked is the call inside it.
+    /// #3: the palette and the dialogs are drawn from one place, whichever
+    /// view is under them.
     ///
-    /// The source is split into lines before matching, because a Windows
-    /// checkout writes these files with CRLF line endings and a pattern
-    /// containing `\n` would match nothing there.
+    /// Line endings are made the same first, because a Windows checkout
+    /// writes these files with CRLF.
     #[test]
-    fn the_palette_is_drawn_where_the_immersive_branch_cannot_skip_it() {
+    fn the_palette_is_drawn_from_one_place() {
         let source = include_str!("mod.rs").replace("\r\n", "\n");
-        let immersive = source
-            .find("    if app.immersive() {")
-            .expect("ui::show has an immersive branch");
-        let branch = &source[immersive..];
-        let branch_end = branch
-            .find("\n    if titlebar_spans_window")
-            .expect("the immersive branch ends before the ordinary window");
-        assert!(
-            branch[..branch_end].contains("        modals(app, ctx);"),
-            "the immersive branch draws the shared overlays before it returns"
-        );
-        // And the shared function really does draw the palette, once.
         assert_eq!(
             source.matches("    palette::show(app, ctx);\n").count(),
             1,

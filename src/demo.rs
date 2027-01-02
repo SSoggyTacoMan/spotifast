@@ -1301,51 +1301,10 @@ pub(crate) fn demo_sound() -> Vec<f64> {
 #[cfg(feature = "demo")]
 const DEMO_CLIENT_ID: &str = "0123456789abcdef0123456789abcdef";
 
-/// Copies a skin into the demo's skins folder and says what it is called
-/// there. The demo may be pointed at a skin in someone's real folder, so it
-/// writes nothing through a link and never opens the file it would replace:
-/// the copy arrives by rename, which replaces a name, not what it points at.
-#[cfg(any(feature = "demo", all(test, unix)))]
-fn place_skin(source: &std::path::Path, folder: &std::path::Path) -> std::io::Result<String> {
-    use std::io::{Error, ErrorKind};
-    let name = source
-        .file_name()
-        .map(|name| name.to_string_lossy().into_owned())
-        .ok_or_else(|| Error::new(ErrorKind::InvalidInput, "the skin has no file name"))?;
-    // The folder, or the config folder holding it, linked elsewhere would
-    // put the writes below in someone's real data.
-    for level in folder.ancestors().take(2) {
-        if std::fs::symlink_metadata(level).is_ok_and(|meta| meta.file_type().is_symlink()) {
-            return Err(Error::new(
-                ErrorKind::InvalidInput,
-                "the demo's skins folder is a link",
-            ));
-        }
-    }
-    std::fs::create_dir_all(folder)?;
-    let target = folder.join(&name);
-    let source = source.canonicalize()?;
-    if target.canonicalize().is_ok_and(|target| target == source) {
-        return Ok(name);
-    }
-    let temporary = folder.join(format!(".{name}.{}.part", std::process::id()));
-    let written = std::fs::File::open(&source).and_then(|mut from| {
-        let mut to = std::fs::File::create_new(&temporary)?;
-        std::io::copy(&mut from, &mut to)?;
-        std::fs::rename(&temporary, &target)
-    });
-    if written.is_err() {
-        let _ = std::fs::remove_file(&temporary);
-    }
-    written.map(|()| name)
-}
-
 /// Select sample pages and UI states for deterministic, unauthenticated demos.
 /// The By You fixtures cover owned rows and an intentionally unmatched search.
 #[cfg(feature = "demo")]
 pub fn apply_flags(app: &mut App, page: Option<&str>, show: Option<&str>) {
-    // Default screenshots to the main window regardless of saved settings.
-    app.settings.winamp_window = false;
     if matches!(page, Some("prerelease" | "prerelease-fog-lake")) {
         let uri = "spotify:prerelease:0kRaNkRxpO16BjxJU0IQAL";
         if let Ok(mut data) =
@@ -1466,8 +1425,7 @@ pub fn apply_flags(app: &mut App, page: Option<&str>, show: Option<&str>) {
             }
             "soloist-audio" => {
                 app.soloist_audio = true;
-                app.settings.player_bar_vis = crate::settings::PlayerBarVis::Spectrum;
-                app.winamp.tap.push(&demo_sound(), 1.0);
+                app.audio_tap.push(&demo_sound(), 1.0);
             }
             "soloist-welcome" => {
                 app.soloist_onboarding = crate::settings::SoloistOnboarding::Welcome;
@@ -1686,21 +1644,6 @@ pub fn apply_flags(app: &mut App, page: Option<&str>, show: Option<&str>) {
                 // as without this override.
                 play_here(app);
                 app.local.playback = crate::player::Playback::Paused;
-            }
-            "player-bar-spectrum" | "player-bar-waveform" => {
-                app.settings.player_bar_vis = if surface == "player-bar-spectrum" {
-                    crate::settings::PlayerBarVis::Spectrum
-                } else {
-                    crate::settings::PlayerBarVis::Waveform
-                };
-                play_here(app);
-                app.local.playback = crate::player::Playback::Playing;
-                app.winamp.tap.push(&demo_sound(), 1.0);
-                // Read the cover's colours, as a change of song does, so the
-                // visualizer draws in them.
-                if let Some(now) = app.now_playing() {
-                    app.tint_for(now.art_small.or(now.art_url).as_deref());
-                }
             }
             "player-bar-playing-pending" => {
                 play_here(app);
@@ -1970,15 +1913,7 @@ pub fn apply_flags(app: &mut App, page: Option<&str>, show: Option<&str>) {
             }
             // Settings filtered down to the automatic update switch.
             "settings-updates" => {
-                app.winamp.demo_settings_filter = Some("Update automatically".into());
-            }
-            // Settings filtered down to the mini player's visualizer choice.
-            "settings-visualisation" => {
-                app.winamp.demo_settings_filter = Some("Visualisation".into());
-            }
-            // Settings filtered down to the MilkDrop lyrics backdrop.
-            "settings-milkdrop-backdrop" => {
-                app.winamp.demo_settings_filter = Some("MilkDrop backdrop".into());
+                app.demo_settings_filter = Some("Update automatically".into());
             }
             // The update window of a copy that can't update itself, for
             // each way RustiSpot is installed.
@@ -2116,16 +2051,9 @@ pub fn apply_flags(app: &mut App, page: Option<&str>, show: Option<&str>) {
             }
             // Settings filtered down to the equalizer, with Rock applied.
             "settings-equalizer" => {
-                app.winamp.demo_settings_filter = Some("Equalizer".into());
+                app.demo_settings_filter = Some("Equalizer".into());
                 app.settings.eq_on = true;
                 app.settings.eq_bands_db = crate::eq::PRESETS[13].bands_db;
-            }
-            // Settings filtered down to the skin cards.
-            "settings-skins" => {
-                app.winamp.demo_settings_filter = Some("Mini player".into());
-            }
-            "settings-player-skins" => {
-                app.winamp.demo_settings_filter = Some("Windows Media Player".into());
             }
             // Follow system on a desktop fixed light or dark (Linux), for
             // shots of the light and dark mode themes.
@@ -2177,99 +2105,6 @@ pub fn apply_flags(app: &mut App, page: Option<&str>, show: Option<&str>) {
                 app.resume_position_ms = 19_566;
                 app.actions.push(Action::Next);
             }
-            // Use the built-in skin for deterministic screenshots.
-            "winamp" | "winamp-bars" | "winamp-scope" | "winamp-turkish" | "winamp-japanese" => {
-                app.settings.winamp_window = true;
-                app.settings.skin = None;
-                // Two screen pixels per skin pixel, whatever the display, so
-                // captures match the pages that show them.
-                app.settings.skin_scale = Some(2);
-                if surface == "winamp-turkish"
-                    && let Some(remote) = &mut app.remote
-                    && let Some(PlayableItem::Track(track)) = &mut remote.state.item
-                {
-                    // A dotless i must keep the skin font for the whole title.
-                    track.name = "Tokyo Manifesto".into();
-                    track.duration_ms = 265_000;
-                    track.artists[0].name = "Cihangir Eryıldız".into();
-                }
-                if surface == "winamp-japanese"
-                    && let Some(remote) = &mut app.remote
-                    && let Some(PlayableItem::Track(track)) = &mut remote.state.item
-                {
-                    // The skin font has no kana or kanji, so the marquee is
-                    // drawn from the pixel face at the bar's height (#104).
-                    track.name = "夜明けの街角".into();
-                    track.duration_ms = 265_000;
-                    track.artists[0].name = "星野 透".into();
-                }
-                if matches!(surface, "winamp-bars" | "winamp-scope") {
-                    app.settings.vis = if surface == "winamp-bars" {
-                        crate::settings::VisMode::Bars
-                    } else {
-                        crate::settings::VisMode::Scope
-                    };
-                    play_here(app);
-                    app.local.playback = crate::player::Playback::Playing;
-                    app.winamp.tap.push(&demo_sound(), 1.0);
-                }
-            }
-            surface if surface.starts_with("wmp-run=") => {
-                // `|` stands for the comma that separates surfaces.
-                let script = surface["wmp-run=".len()..].replace('|', ",");
-                app.winamp.demo_scripts.push(script);
-            }
-            surface if surface.starts_with("wmp-skin=") => {
-                // Through the skins folder, as the real load path reads it.
-                let path = std::path::Path::new(&surface["wmp-skin=".len()..]);
-                let placed = place_skin(path, &app.dirs.skins_dir());
-                if let Err(error) = &placed {
-                    log::warn!("the demo left {} alone: {error}", path.display());
-                }
-                if let Ok(name) = placed {
-                    app.settings.winamp_window = true;
-                    app.settings.skin = Some(name);
-                    app.settings.skin_scale = Some(1);
-                    app.settings.vis = crate::settings::VisMode::Bars;
-                    play_here(app);
-                    app.local.playback = crate::player::Playback::Playing;
-                    app.winamp.tap.push(&demo_sound(), 1.0);
-                    app.winamp.demo_sounding = true;
-                }
-            }
-            // MilkDrop with something to answer, beside a skin: give it
-            // after the skin, whose window the Winamp frame then opens from.
-            "milkdrop-framed" => {
-                app.settings.milkdrop_open = true;
-                app.settings.skin_scale = Some(2);
-                app.winamp.demo_sounding = true;
-            }
-            // Full screen lyrics with MilkDrop behind them, on whatever is
-            // in the demo's presets folder.
-            "lyrics-immersive" => {
-                app.demo_lyrics_milkdrop(true);
-                app.lyrics = Loadable::Loaded(Some(std::sync::Arc::new(sample_lyrics())));
-                app.winamp.demo_sounding = true;
-                play_here(app);
-                app.local.playback = crate::player::Playback::Playing;
-                app.actions.push(crate::model::Action::EnterImmersive);
-            }
-            "lyrics-milkdrop" | "lyrics-art" => {
-                app.demo_lyrics_milkdrop(surface == "lyrics-milkdrop");
-                app.lyrics = Loadable::Loaded(Some(std::sync::Arc::new(sample_lyrics())));
-                app.winamp.demo_sounding = true;
-                play_here(app);
-                app.local.playback = crate::player::Playback::Playing;
-            }
-            "playlist" => app.settings.playlist_open = true,
-            "shade" => app.settings.winamp_shaded = true,
-            "playlist-shade" => app.settings.playlist_shaded = true,
-            "eq" => {
-                app.settings.eq_open = true;
-                app.settings.eq_on = true;
-                app.settings.eq_bands_db = crate::eq::PRESETS[13].bands_db;
-            }
-            "presets" => app.winamp.open_presets = true,
             // A headphone correction saved as a preset, and in use.
             "eq-user-presets" => {
                 let bands_db = [1.2, 0.0, -1.9, -2.0, 0.0, 1.6, 1.6, 2.6, 0.0, -4.4];
@@ -2305,7 +2140,6 @@ pub fn apply_flags(app: &mut App, page: Option<&str>, show: Option<&str>) {
                 ];
                 app.collapsed_folders = vec!["f2".into()];
             }
-            "small" => app.settings.skin_scale = Some(1),
             "windows-taskbar" => app.demo_windows_controls = true,
             "start-in-tray" => {
                 app.autostart = Some(fastframe_autostart::State::On(
@@ -2316,11 +2150,6 @@ pub fn apply_flags(app: &mut App, page: Option<&str>, show: Option<&str>) {
                 app.settings.sidebar_compact = true;
                 app.settings.tracklist_compact = true;
             }
-            "eq-shade" => {
-                app.settings.eq_open = true;
-                app.settings.eq_shaded = true;
-            }
-            "milkdrop" => app.settings.milkdrop_open = true,
             "pins" => {
                 app.settings.pinned_contexts =
                     vec!["spotify:playlist:pl2".into(), "spotify:playlist:pl4".into()];
@@ -5957,69 +5786,6 @@ mod tests {
         app.backend.shutdown();
     }
 
-    /// The MilkDrop backdrop is a Lyrics setting, off by default, and the
-    /// settings page can turn it on.
-    #[test]
-    fn the_milkdrop_backdrop_is_a_searchable_lyrics_setting() {
-        use egui::accesskit::{Action as AccessibleAction, Role};
-        let (ctx, mut app) = accessible_app("settings-milkdrop-backdrop");
-        app.open(Page::Settings);
-        assert!(!app.settings.lyrics_milkdrop);
-        ctx.data_mut(|data| {
-            data.insert_temp(
-                egui::Id::unique("settings-filter"),
-                "MilkDrop backdrop".to_string(),
-            )
-        });
-        let tree = accessible_frame(&ctx, &mut app, vec![]);
-        let toggle = accessible_node(&tree, "MilkDrop backdrop", Role::CheckBox);
-        accessible_frame(
-            &ctx,
-            &mut app,
-            vec![accessible_action(toggle, AccessibleAction::Click, None)],
-        );
-        assert!(app.settings.lyrics_milkdrop);
-        app.backend.shutdown();
-    }
-
-    /// The mini player's visualiser is chosen in Settings, not by clicking the
-    /// display.
-    #[test]
-    fn the_mini_player_visualizer_is_a_settings_choice() {
-        use crate::settings::VisMode;
-        let (ctx, mut app) = accessible_app("settings-visualisation");
-        app.open(Page::Settings);
-        ctx.data_mut(|data| {
-            data.insert_temp(
-                egui::Id::unique("settings-filter"),
-                "Visualisation".to_string(),
-            )
-        });
-        let painted = view_frame(&ctx, &mut app, vec![], App::frame_ui);
-        let combo = sidebar_text(&painted, "Spectrum analyser").center();
-        view_frame(
-            &ctx,
-            &mut app,
-            pointer_click(combo, egui::PointerButton::Primary),
-            App::frame_ui,
-        );
-        let painted = view_frame(&ctx, &mut app, vec![], App::frame_ui);
-        let scope = painted
-            .iter()
-            .filter(|(text, rect)| text == "Oscilloscope" && rect.center().y > combo.y)
-            .map(|(_, rect)| rect.center())
-            .next()
-            .expect("the visualiser menu");
-        view_frame(
-            &ctx,
-            &mut app,
-            pointer_click(scope, egui::PointerButton::Primary),
-            App::frame_ui,
-        );
-        assert_eq!(app.settings.vis, VisMode::Scope);
-        app.backend.shutdown();
-    }
-
     /// The lyrics settings window's rows share their subheading's card and
     /// stay switches a click toggles.
     #[test]
@@ -6307,8 +6073,6 @@ mod tests {
             ("Sign out", Role::Button),
             ("Normalize volume", Role::CheckBox),
             ("Dark", Role::Button),
-            ("Switch to it", Role::Button),
-            ("MilkDrop window", Role::CheckBox),
             ("Equalizer", Role::CheckBox),
             ("Clear artwork", Role::Button),
             ("Check for updates", Role::Button),
@@ -6457,111 +6221,6 @@ mod tests {
             false,
         );
         app.backend.shutdown();
-    }
-
-    /// `wmp-skin=` pointed at the real skins folder must leave it whole: it
-    /// once truncated a skin by copying it through a link onto itself.
-    #[cfg(unix)]
-    #[test]
-    fn placing_a_demo_skin_never_writes_through_a_link_or_onto_its_source() {
-        use std::os::unix::fs::symlink;
-        let root = std::env::temp_dir().join(format!("rustispot-demo-skin-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&root);
-        let real = root.join("real");
-        std::fs::create_dir_all(&real).unwrap();
-        let skin = real.join("skin.wmz");
-        std::fs::write(&skin, b"the skin").unwrap();
-        let read = |path: &std::path::Path| std::fs::read(path).unwrap();
-
-        // A plain copy, and the source stays put.
-        let plain = root.join("plain/skins");
-        assert_eq!(place_skin(&skin, &plain).unwrap(), "skin.wmz");
-        assert_eq!(read(&plain.join("skin.wmz")), b"the skin");
-
-        // The folder the skin is already in: nothing to write.
-        assert_eq!(place_skin(&skin, &real).unwrap(), "skin.wmz");
-        assert_eq!(read(&skin), b"the skin");
-
-        // A linked skins folder is refused, even though the source is there.
-        let linked = root.join("linked");
-        std::fs::create_dir_all(&linked).unwrap();
-        symlink(&real, linked.join("skins")).unwrap();
-        assert!(place_skin(&skin, &linked.join("skins")).is_err());
-        assert_eq!(read(&skin), b"the skin");
-
-        // So is a linked config folder above it.
-        symlink(&root, root.join("config")).unwrap();
-        assert!(place_skin(&skin, &root.join("config/real")).is_err());
-        assert_eq!(read(&skin), b"the skin");
-
-        // A link where the copy goes is replaced; what it points at is not
-        // touched, however that file is reached.
-        let other = root.join("other.wmz");
-        std::fs::write(&other, b"another skin").unwrap();
-        let folder = root.join("links");
-        std::fs::create_dir_all(&folder).unwrap();
-        symlink(&other, folder.join("skin.wmz")).unwrap();
-        assert_eq!(place_skin(&skin, &folder).unwrap(), "skin.wmz");
-        assert_eq!(read(&other), b"another skin");
-        assert!(
-            !std::fs::symlink_metadata(folder.join("skin.wmz"))
-                .unwrap()
-                .file_type()
-                .is_symlink()
-        );
-
-        // A link back to the source itself: nothing to write.
-        let looped = root.join("looped");
-        std::fs::create_dir_all(&looped).unwrap();
-        symlink(&skin, looped.join("skin.wmz")).unwrap();
-        assert_eq!(place_skin(&skin, &looped).unwrap(), "skin.wmz");
-        assert_eq!(read(&skin), b"the skin");
-
-        // A hard link shares the source's contents; it is replaced too.
-        let hard = root.join("hard");
-        std::fs::create_dir_all(&hard).unwrap();
-        std::fs::hard_link(&skin, hard.join("skin.wmz")).unwrap();
-        assert_eq!(place_skin(&skin, &hard).unwrap(), "skin.wmz");
-        assert_eq!(read(&skin), b"the skin");
-        assert_eq!(read(&hard.join("skin.wmz")), b"the skin");
-
-        let _ = std::fs::remove_dir_all(root);
-    }
-
-    /// A Windows Media Player skin is listed under its own title, even from
-    /// a `.zip`, and choosing one says what it lacks before it has loaded.
-    #[test]
-    fn the_mini_player_settings_give_each_kind_of_skin_its_own_source() {
-        let (ctx, mut app) = accessible_app("settings-media-player-skin");
-        let folder = app.dirs.skins_dir();
-        std::fs::create_dir_all(&folder).unwrap();
-        let archive = crate::skin::zip::write(&[(
-            "chrome.wms",
-            br#"<VIEW width="30" height="20"/>"#.as_slice(),
-            false,
-        )]);
-        std::fs::write(folder.join("chrome.zip"), archive).unwrap();
-        // The folder is listed on another thread.
-        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(10);
-        let mut text = settings_text(&ctx, &mut app, "Mini player");
-        while !text.iter().any(|text| text == "chrome") {
-            assert!(
-                std::time::Instant::now() < deadline,
-                "the skins were not listed: {text:?}"
-            );
-            std::thread::sleep(std::time::Duration::from_millis(5));
-            text = settings_text(&ctx, &mut app, "Mini player");
-        }
-        let count = |wanted: &str| text.iter().filter(|text| *text == wanted).count();
-        assert_eq!(count("Winamp"), 1);
-        assert_eq!(count("Windows Media Player"), 1);
-        assert_eq!(count("chrome"), 1);
-        assert_eq!(count("Skin Museum"), 1);
-        assert_eq!(count("Windows Media Player Skins Collection"), 1);
-        // One folder holds both kinds, so one button opens it, on its own row.
-        assert_eq!(count("Skins folder"), 1);
-        assert_eq!(count("Open folder"), 1);
-        let _ = std::fs::remove_dir_all(folder.parent().unwrap().parent().unwrap());
     }
 
     /// A copy Homebrew or another manager installed is told where updates
@@ -7160,76 +6819,6 @@ mod tests {
         app.backend.shutdown();
     }
 
-    #[test]
-    fn the_windows_taskbar_setting_keeps_its_choice_without_closing_settings() {
-        use egui::accesskit::Role;
-        let (ctx, mut app) = accessible_app("winamp-taskbar-setting");
-        app.open(Page::Settings);
-        accessible_frame(&ctx, &mut app, vec![]);
-        let tree = accessible_frame(&ctx, &mut app, vec![]);
-        if !cfg!(windows) {
-            assert!(
-                !tree
-                    .nodes
-                    .iter()
-                    .any(|(_, node)| node.label() == Some("Show the mini player in taskbar"))
-            );
-        }
-        app.demo_windows_controls = true;
-        // Settle before looking for the switch: the demo flag starts a
-        // scroll-to-me animation (up to 0.3 s of frame time), and the skin
-        // listing lands on another thread and adds its cards to the rows
-        // above this switch. Either landing between the tree frame and the
-        // click frame misses the click, so run frames until the listing has
-        // landed and the scroll has had time to arrive (capped, in case the
-        // listing thread never answers).
-        for frame in 0..120 {
-            accessible_frame(&ctx, &mut app, vec![]);
-            if frame >= 24 && app.winamp.choices_known() {
-                break;
-            }
-        }
-        let tree = accessible_frame(&ctx, &mut app, vec![]);
-        let control = accessible_node(&tree, "Show the mini player in taskbar", Role::CheckBox);
-        let generation = app.winamp.choices_generation();
-        accessible_frame(
-            &ctx,
-            &mut app,
-            vec![accessible_action(
-                control,
-                egui::accesskit::Action::Click,
-                None,
-            )],
-        );
-        let tree_after = accessible_frame(&ctx, &mut app, vec![]);
-        let control_after = accessible_node(
-            &tree_after,
-            "Show the mini player in taskbar",
-            Role::CheckBox,
-        );
-        let toggled = |tree: &egui::accesskit::TreeUpdate, id: egui::accesskit::NodeId| {
-            tree.nodes
-                .iter()
-                .find(|(found, _)| *found == id)
-                .and_then(|(_, node)| node.toggled())
-        };
-        assert!(
-            !app.settings.winamp_show_taskbar,
-            "setting={} control={control:?} after={control_after:?} \
-             toggled_before={:?} toggled_after={:?} generation={generation} generation_after={}",
-            app.settings.winamp_show_taskbar,
-            toggled(&tree, control),
-            toggled(&tree_after, control_after),
-            app.winamp.choices_generation(),
-        );
-        assert!(!app.settings.winamp_window && !app.switch_intent);
-        let path = app.dirs.config.join("winamp-taskbar-choice.json");
-        app.settings.save(&path);
-        app.settings = Settings::load(&path);
-        assert!(!app.settings.winamp_show_taskbar);
-        app.backend.shutdown();
-    }
-
     /// Linux offers middle-click autoscroll as a switch that starts off and
     /// is saved; Windows always autoscrolls and macOS never does, so neither
     /// shows the row.
@@ -7291,31 +6880,6 @@ mod tests {
         app.backend.shutdown();
     }
 
-    #[test]
-    fn wayland_on_top_setting_is_disabled_and_does_not_look_active() {
-        use egui::accesskit::{Role, Toggled};
-        let (ctx, mut app) = accessible_app("wayland-on-top");
-        app.window_level_supported = false;
-        app.settings.winamp_on_top = true;
-        app.open(Page::Settings);
-        accessible_frame(&ctx, &mut app, vec![]);
-        let tree = accessible_frame(&ctx, &mut app, vec![]);
-        let id = accessible_node(&tree, "Always on top", Role::CheckBox);
-        let node = &tree
-            .nodes
-            .iter()
-            .find(|(node_id, _)| *node_id == id)
-            .unwrap()
-            .1;
-        assert!(node.is_disabled());
-        assert_eq!(node.toggled(), Some(Toggled::False));
-        assert!(
-            app.settings.winamp_on_top,
-            "the saved preference is preserved"
-        );
-        app.backend.shutdown();
-    }
-
     fn frame(ctx: &egui::Context, app: &mut App) {
         frame_events(ctx, app, Vec::new());
     }
@@ -7347,318 +6911,6 @@ mod tests {
                     .then_some(shape.rect)
             })
             .collect()
-    }
-
-    /// Where a line of lyrics was drawn, in a frame of full screen lyrics.
-    #[cfg(feature = "milkdrop")]
-    fn lyric_at(ctx: &egui::Context, app: &mut App, line: &str) -> egui::Pos2 {
-        let input = egui::RawInput {
-            screen_rect: Some(egui::Rect::from_min_size(
-                egui::Pos2::ZERO,
-                egui::vec2(1280.0, 800.0),
-            )),
-            ..Default::default()
-        };
-        let mut output = ctx.run_ui(input, |ui| app.frame_ui(ui));
-        output.textures_delta.clear();
-        lyric_lines(ctx)
-            .into_iter()
-            .find_map(|(text, rect)| (text == line).then(|| rect.center()))
-            .expect("the line is drawn")
-    }
-
-    /// A frame at this input time, with what egui hands back.
-    #[cfg(feature = "milkdrop")]
-    fn timed(
-        ctx: &egui::Context,
-        app: &mut App,
-        time: f64,
-        events: Vec<egui::Event>,
-    ) -> Vec<String> {
-        let (text, _) = timed_output(ctx, app, time, events);
-        text
-    }
-
-    #[cfg(feature = "milkdrop")]
-    fn timed_output(
-        ctx: &egui::Context,
-        app: &mut App,
-        time: f64,
-        events: Vec<egui::Event>,
-    ) -> (Vec<String>, egui::CursorIcon) {
-        let input = egui::RawInput {
-            time: Some(time),
-            screen_rect: Some(egui::Rect::from_min_size(
-                egui::Pos2::ZERO,
-                egui::vec2(1280.0, 800.0),
-            )),
-            events,
-            ..Default::default()
-        };
-        let mut output = ctx.run_ui(input, |ui| app.frame_ui(ui));
-        output.textures_delta.clear();
-        let mut text: Vec<String> = output
-            .shapes
-            .iter()
-            .filter_map(|shape| match &shape.shape {
-                egui::Shape::Text(text) => Some(text.galley.job.text.clone()),
-                _ => None,
-            })
-            .collect();
-        text.extend(lyric_lines(ctx).into_iter().map(|(line, _)| line));
-        (text, output.platform_output.cursor_icon)
-    }
-
-    #[cfg(feature = "milkdrop")]
-    fn immersive_app(name: &str) -> (egui::Context, App) {
-        use crate::milkdrop::pane::Picture;
-        let (ctx, mut app) = accessible_app(name);
-        app.backend.set_offline(true);
-        populate(&mut app);
-        app.show_lyrics_panel = true;
-        app.lyrics_fullscreen = Some(false);
-        app.lyrics = Loadable::Loaded(Some(std::sync::Arc::new(sample_lyrics())));
-        app.lyrics_following = false;
-        app.settings.lyrics_milkdrop = true;
-        app.answer_milkdrop(Picture::Frame(egui::TextureId::default()));
-        // With a preset here, nothing is fetched.
-        let presets = app.dirs.milkdrop_dir();
-        std::fs::create_dir_all(&presets).unwrap();
-        std::fs::write(presets.join("test.milk"), "").unwrap();
-        (ctx, app)
-    }
-
-    /// The cover opens MilkDrop alone; any click brings back just what was
-    /// there; the controls come with the mouse and go again.
-    #[cfg(feature = "milkdrop")]
-    #[test]
-    fn the_cover_opens_milkdrop_alone_and_any_click_comes_back() {
-        use egui::PointerButton::Primary;
-        // The line being sung at the demo's 1:23.
-        const LINE: &str = "But the night is wide and the road is long";
-        // Not to the second: the song plays on while a slow run catches up.
-        const BAR: &str = "1:2";
-        let (ctx, mut app) = immersive_app("immersive");
-        // Near the cover's top left, clear of the controls that fade in over
-        // its middle and foot while it is hovered.
-        let cover = egui::pos2(120.0, 220.0);
-        let mut t = 10.0;
-        // Coarse frames, so the cover click's double-click delay expires
-        // well inside the steps below however the click registers.
-        let mut step = |ctx: &egui::Context, app: &mut App, events| {
-            t += 0.2;
-            timed_output(ctx, app, t, events)
-        };
-        let (text, _) = step(&ctx, &mut app, vec![egui::Event::PointerMoved(cover)]);
-        assert!(text.iter().any(|text| text == LINE), "lyrics to begin with");
-        step(&ctx, &mut app, Vec::new());
-        step(&ctx, &mut app, pointer_click(cover, Primary));
-        assert!(app.settings.lyrics_milkdrop, "the chosen backdrop");
-        assert!(app.milkdrop_behind_lyrics(), "MilkDrop comes on");
-        // A single click waits out the double-click window before it opens
-        // MilkDrop, so a double tap can still play or pause.
-        step(&ctx, &mut app, Vec::new());
-        assert!(!app.immersive(), "not before the double-click window ends");
-        // Four more frames: the delay expires on the third, the action lands
-        // after that frame, and the fourth is the first backdrop frame, which
-        // still draws the lyrics until the picture arrives.
-        for _ in 0..4 {
-            step(&ctx, &mut app, Vec::new());
-        }
-        let (text, cursor) = step(&ctx, &mut app, Vec::new());
-        assert!(app.immersive());
-        assert!(text.is_empty(), "nothing but the picture: {text:?}");
-        assert_eq!(cursor, egui::CursorIcon::None, "and no cursor while idle");
-
-        // The mouse brings the controls over the picture, and they leave.
-        let (text, cursor) = step(
-            &ctx,
-            &mut app,
-            vec![egui::Event::PointerMoved(cover + egui::vec2(9.0, 0.0))],
-        );
-        assert!(text.iter().any(|text| text.contains(BAR)), "{text:?}");
-        assert_ne!(cursor, egui::CursorIcon::None);
-        let (text, _) = timed_output(&ctx, &mut app, 40.0, Vec::new());
-        assert!(text.is_empty(), "gone again: {text:?}");
-
-        // Any click: lyrics again, and the backdrop off as it was.
-        let far = egui::pos2(1000.0, 100.0);
-        timed(&ctx, &mut app, 41.0, vec![egui::Event::PointerMoved(far)]);
-        timed(&ctx, &mut app, 41.1, pointer_click(far, Primary));
-        assert!(!app.immersive());
-        assert!(app.milkdrop_behind_lyrics(), "on as it was, not toggled");
-        let text = timed(&ctx, &mut app, 41.2, Vec::new());
-        assert!(text.iter().any(|text| text == LINE));
-
-        // A second trip leaves the chosen backdrop on.
-        timed(&ctx, &mut app, 45.0, vec![egui::Event::PointerMoved(cover)]);
-        timed(&ctx, &mut app, 45.1, Vec::new());
-        timed(&ctx, &mut app, 45.2, pointer_click(cover, Primary));
-        for time in [45.3, 45.4, 45.5, 45.6, 45.7] {
-            timed(&ctx, &mut app, time, Vec::new());
-        }
-        assert!(app.immersive());
-        // Move first, as the first trip out did, so the click lands with the
-        // pointer already there.
-        timed(&ctx, &mut app, 45.8, vec![egui::Event::PointerMoved(far)]);
-        timed(&ctx, &mut app, 45.9, pointer_click(far, Primary));
-        assert!(!app.immersive());
-        assert!(app.milkdrop_behind_lyrics(), "on as it was");
-        assert!(app.settings.lyrics_milkdrop);
-        timed(&ctx, &mut app, 46.0, Vec::new());
-
-        // Esc leaves full screen as ever, and the backdrop as it was.
-        timed(&ctx, &mut app, 49.8, vec![egui::Event::PointerMoved(cover)]);
-        timed(&ctx, &mut app, 49.9, Vec::new());
-        timed(&ctx, &mut app, 50.0, pointer_click(cover, Primary));
-        for time in [50.1, 50.2, 50.3, 50.4, 50.5] {
-            timed(&ctx, &mut app, time, Vec::new());
-        }
-        assert!(app.immersive());
-        let esc = egui::Event::Key {
-            key: egui::Key::Escape,
-            physical_key: None,
-            pressed: true,
-            repeat: false,
-            modifiers: egui::Modifiers::NONE,
-        };
-        timed(&ctx, &mut app, 50.6, vec![esc]);
-        assert!(app.lyrics_fullscreen.is_none());
-        assert!(!app.immersive());
-        app.actions.push(Action::SetLyricsFullscreen(true));
-        timed(&ctx, &mut app, 50.7, Vec::new());
-        assert!(app.milkdrop_behind_lyrics(), "the chosen backdrop");
-        assert!(app.settings.lyrics_milkdrop);
-        app.lyrics = Loadable::Loaded(Some(std::sync::Arc::new(sample_lyrics())));
-
-        // N changes the preset, and nothing else.
-        timed(&ctx, &mut app, 54.8, vec![egui::Event::PointerMoved(cover)]);
-        timed(&ctx, &mut app, 54.9, Vec::new());
-        timed(&ctx, &mut app, 55.0, pointer_click(cover, Primary));
-        for time in [55.1, 55.2, 55.3, 55.4, 55.5] {
-            timed(&ctx, &mut app, time, Vec::new());
-        }
-        assert!(app.immersive());
-        let key = |key| egui::Event::Key {
-            key,
-            physical_key: None,
-            pressed: true,
-            repeat: false,
-            modifiers: egui::Modifiers::NONE,
-        };
-        timed(&ctx, &mut app, 55.6, vec![key(egui::Key::N)]);
-        assert!(app.immersive(), "N changes the preset and nothing else");
-        app.backend.shutdown();
-    }
-
-    /// With no MilkDrop, or no art to click, nothing changes.
-    #[cfg(feature = "milkdrop")]
-    #[test]
-    fn the_cover_changes_nothing_without_milkdrop_or_art() {
-        use crate::milkdrop::pane::Picture;
-        use egui::PointerButton::Primary;
-        let (ctx, mut app) = immersive_app("immersive-none");
-        app.answer_milkdrop(Picture::None);
-        let cover = egui::pos2(288.0, 300.0);
-        timed(&ctx, &mut app, 10.0, vec![egui::Event::PointerMoved(cover)]);
-        timed(&ctx, &mut app, 10.1, Vec::new());
-        timed(&ctx, &mut app, 10.2, pointer_click(cover, Primary));
-        for frame in 0..4 {
-            timed(&ctx, &mut app, 10.3 + f64::from(frame) / 10.0, Vec::new());
-        }
-        assert!(!app.immersive());
-        assert!(app.milkdrop_behind_lyrics(), "the chosen backdrop stays");
-
-        let (ctx, mut app) = immersive_app("immersive-no-art");
-        if let Some(remote) = &mut app.remote
-            && let Some(PlayableItem::Track(track)) = &mut remote.state.item
-        {
-            track.album = None;
-        }
-        timed(&ctx, &mut app, 10.0, vec![egui::Event::PointerMoved(cover)]);
-        timed(&ctx, &mut app, 10.1, Vec::new());
-        timed(&ctx, &mut app, 10.2, pointer_click(cover, Primary));
-        timed(&ctx, &mut app, 10.3, Vec::new());
-        timed(&ctx, &mut app, 10.4, Vec::new());
-        assert!(!app.immersive());
-        app.backend.shutdown();
-    }
-
-    /// The MilkDrop backdrop is a settings choice. A click on nothing, a drag
-    /// or a line does not turn it on or off.
-    #[cfg(feature = "milkdrop")]
-    #[test]
-    fn only_the_setting_puts_milkdrop_behind_the_lyrics() {
-        use egui::PointerButton::Primary;
-        let (ctx, mut app) = accessible_app("lyrics-backdrop-click");
-        app.backend.set_offline(true);
-        populate(&mut app);
-        app.show_lyrics_panel = true;
-        app.lyrics_fullscreen = Some(false);
-        app.lyrics = Loadable::Loaded(Some(std::sync::Arc::new(sample_lyrics())));
-        app.lyrics_following = false;
-        let empty = egui::pos2(20.0, 400.0);
-        for _ in 0..3 {
-            frame(&ctx, &mut app);
-        }
-        assert!(
-            !app.milkdrop_behind_lyrics(),
-            "Spicy's background by default"
-        );
-
-        // Far enough apart in time that no two make a double click.
-        let run = |ctx: &egui::Context, app: &mut App, events: Vec<egui::Event>| {
-            let time = ctx.input(|input| input.time) + 2.0;
-            let input = egui::RawInput {
-                time: Some(time),
-                screen_rect: Some(egui::Rect::from_min_size(
-                    egui::Pos2::ZERO,
-                    egui::vec2(1280.0, 800.0),
-                )),
-                events,
-                ..Default::default()
-            };
-            let mut output = ctx.run_ui(input, |ui| app.frame_ui(ui));
-            output.textures_delta.clear();
-        };
-        run(&ctx, &mut app, vec![egui::Event::PointerMoved(empty)]);
-        run(&ctx, &mut app, pointer_click(empty, Primary));
-        assert!(!app.milkdrop_behind_lyrics(), "a click changes nothing");
-        assert!(!app.settings.lyrics_milkdrop);
-
-        // A synced line still seeks; it does not reach the backdrop.
-        let line = lyric_at(&ctx, &mut app, "But the night is wide and the road is long");
-        run(&ctx, &mut app, vec![egui::Event::PointerMoved(line)]);
-        run(&ctx, &mut app, pointer_click(line, Primary));
-        assert!(!app.milkdrop_behind_lyrics());
-
-        // The setting is the switch; a click leaves it alone.
-        app.settings.lyrics_milkdrop = true;
-        run(&ctx, &mut app, Vec::new());
-        assert!(app.milkdrop_behind_lyrics());
-        run(&ctx, &mut app, vec![egui::Event::PointerMoved(empty)]);
-        run(&ctx, &mut app, pointer_click(empty, Primary));
-        assert!(app.milkdrop_behind_lyrics(), "and a click leaves it on");
-
-        // Full screen's own leave button is a control: it leaves, and the
-        // backdrop stays out of it. In the pill at the top left, its second
-        // button.
-        let label = crate::i18n::gettext(app.locale, "Leave full screen (Esc)");
-        let tree = accessible_frame(&ctx, &mut app, vec![]);
-        let leave = tree
-            .nodes
-            .iter()
-            .find(|(_, node)| node.label() == Some(label.as_ref()))
-            .and_then(|(_, node)| node.bounds())
-            .expect("full screen has its leave button");
-        let button = egui::pos2(
-            ((leave.x0 + leave.x1) / 2.0) as f32,
-            ((leave.y0 + leave.y1) / 2.0) as f32,
-        );
-        run(&ctx, &mut app, vec![egui::Event::PointerMoved(button)]);
-        run(&ctx, &mut app, pointer_click(button, Primary));
-        assert!(app.lyrics_fullscreen.is_none(), "the button leaves");
-        assert!(app.settings.lyrics_milkdrop, "the choice stays");
     }
 
     #[test]
@@ -9017,37 +8269,6 @@ mod tests {
             (heading - album).abs() < 1.0,
             "album heading at {heading}, album names at {album}"
         );
-    }
-
-    /// A notice too long for the mini player's marquee moves through it
-    /// with no song loaded, as a song's name does, until the notice leaves.
-    #[cfg(feature = "demo")]
-    #[test]
-    fn a_long_notice_moves_through_the_mini_players_marquee() {
-        let (ctx, mut app) = accessible_app("winamp-notice");
-        app.backend.set_offline(true);
-        apply_flags(&mut app, None, Some("winamp"));
-        app.remote = None;
-        app.local.track = None;
-        assert!(app.now_playing().is_none());
-        let delay = |app: &mut App| {
-            let mut output = ctx.run_ui(egui::RawInput::default(), |ui| app.frame_ui(ui));
-            output.textures_delta.clear();
-            output.viewport_output[&egui::ViewportId::ROOT].repaint_delay
-        };
-        // The first frames settle start-up work that asks for frames of its
-        // own; the steady state is what matters.
-        app.toast("Downloading MilkDrop preset packs, which takes a while");
-        for _ in 0..3 {
-            delay(&mut app);
-        }
-        let moving = delay(&mut app);
-        assert!(
-            moving <= std::time::Duration::from_millis(250),
-            "the marquee moves a character every 220 ms, not when the notice \
-             leaves: asked for {moving:?}"
-        );
-        app.backend.shutdown();
     }
 
     /// The player bar draws no visualizer, even for an older settings file
@@ -10552,205 +9773,6 @@ mod tests {
         output.textures_delta.clear();
     }
 
-    /// The rolled-up player keeps the real analyser, its repaint cadence,
-    /// and its local-audio-only behaviour inside the skin's tiny display.
-    #[cfg(feature = "demo")]
-    #[test]
-    fn the_collapsed_winamp_visualizer_draws_and_repaints_only_while_moving() {
-        use crate::settings::VisMode;
-        let (ctx, mut app) = accessible_app("winamp-shade-vis");
-        app.backend.set_offline(true);
-        apply_flags(&mut app, None, Some("winamp-bars,shade"));
-        let mut frame = 0;
-        let mut draw = |app: &mut App| {
-            frame += 1;
-            let mut output = ctx.run_ui(
-                egui::RawInput {
-                    time: Some(f64::from(frame) / 60.0),
-                    screen_rect: Some(egui::Rect::from_min_size(
-                        egui::Pos2::ZERO,
-                        egui::vec2(550.0, 28.0),
-                    )),
-                    ..Default::default()
-                },
-                |ui| crate::ui::winamp::show(app, ui),
-            );
-            output.textures_delta.clear();
-            output
-        };
-        let display = egui::Rect::from_min_size(egui::pos2(158.0, 10.0), egui::vec2(76.0, 10.0));
-        let pixels = |output: &egui::FullOutput| {
-            output
-                .shapes
-                .iter()
-                .filter_map(|shape| match &shape.shape {
-                    egui::Shape::Rect(rect)
-                        if display.contains_rect(rect.rect) && rect.rect != display =>
-                    {
-                        Some(rect.rect)
-                    }
-                    _ => None,
-                })
-                .collect::<Vec<_>>()
-        };
-        let wants_frames = |output: &egui::FullOutput| {
-            output.viewport_output[&egui::ViewportId::ROOT].repaint_delay
-                < std::time::Duration::from_millis(100)
-        };
-        draw(&mut app);
-        let bars = draw(&mut app);
-        assert!(!pixels(&bars).is_empty(), "local sound draws compact bars");
-        assert!(
-            wants_frames(&bars),
-            "shade mode must keep the animation cadence"
-        );
-        assert!(!app.winamp.analyser.settled());
-
-        // A loading/live item can have no seek duration. That early return
-        // must still report that the visualiser is moving.
-        app.local.track.as_mut().unwrap().duration_ms = 0;
-        assert!(wants_frames(&draw(&mut app)));
-
-        app.settings.vis = VisMode::Scope;
-        let wave = draw(&mut app);
-        assert_ne!(pixels(&wave), pixels(&bars));
-        assert!(wants_frames(&wave));
-        assert!(
-            pixels(&wave)
-                .iter()
-                .any(|rect| rect.top() != pixels(&wave)[0].top())
-        );
-
-        app.local.playback = crate::player::Playback::Paused;
-        draw(&mut app);
-        let paused = draw(&mut app);
-        let flat = pixels(&paused);
-        assert!(!flat.is_empty());
-        assert!(flat.iter().all(|rect| rect.top() == flat[0].top()));
-        assert!(
-            !wants_frames(&paused),
-            "a paused scope needs no animation frames"
-        );
-
-        app.settings.vis = VisMode::Off;
-        draw(&mut app);
-        let off = draw(&mut app);
-        assert!(pixels(&off).is_empty());
-        assert!(!wants_frames(&off));
-
-        // A remote device must not display the old samples left in the tap.
-        app.local = Default::default();
-        assert!(app.now_playing().is_some_and(|now| !now.local));
-        app.settings.vis = VisMode::Bars;
-        app.winamp.analyser.reset();
-        draw(&mut app);
-        let remote = draw(&mut app);
-        assert!(pixels(&remote).is_empty());
-        assert!(!wants_frames(&remote));
-        app.backend.shutdown();
-    }
-
-    /// A click on the collapsed visualiser changes nothing: the mode is
-    /// chosen in Settings or the V menu.
-    #[cfg(feature = "demo")]
-    #[test]
-    fn clicking_the_collapsed_visualizer_changes_nothing() {
-        use crate::settings::VisMode;
-        let (ctx, mut app) = accessible_app("winamp-shade-vis-click");
-        app.backend.set_offline(true);
-        apply_flags(&mut app, None, Some("winamp-bars,shade"));
-        let draw = |app: &mut App, events: Vec<egui::Event>| {
-            let mut output = ctx.run_ui(
-                egui::RawInput {
-                    screen_rect: Some(egui::Rect::from_min_size(
-                        egui::Pos2::ZERO,
-                        crate::ui::winamp::initial_size(&app.settings, &app.winamp.skin),
-                    )),
-                    events,
-                    ..Default::default()
-                },
-                |ui| crate::ui::winamp::show(app, ui),
-            );
-            output.textures_delta.clear();
-        };
-        // The hit target scales with the skin, and remains active when off.
-        for scale in 1..=4 {
-            app.settings.skin_scale = Some(scale);
-            for mode in [VisMode::Bars, VisMode::Scope, VisMode::Off] {
-                app.settings.vis = mode;
-                draw(&mut app, Vec::new());
-                draw(&mut app, Vec::new());
-                app.actions.clear();
-                let at = egui::pos2(98.0, 7.0) * f32::from(scale);
-                draw(&mut app, pointer_click(at, egui::PointerButton::Primary));
-                assert!(app.actions.is_empty(), "{:?}", app.actions);
-                assert_eq!(app.settings.vis, mode);
-                assert!(app.settings.winamp_shaded);
-                assert!(!app.winamp.time_remaining);
-            }
-        }
-        app.backend.shutdown();
-    }
-
-    /// A click just past the end of the mini player's volume bar is near
-    /// the balance slider, which egui would hand it to, but it leaves the
-    /// balance alone; a click on the balance slider's own track still moves
-    /// it (#804).
-    #[cfg(feature = "demo")]
-    #[test]
-    fn a_click_beside_the_balance_slider_leaves_the_balance_centred() {
-        let (ctx, mut app) = accessible_app("winamp-balance-halo");
-        app.backend.set_offline(true);
-        apply_flags(&mut app, None, Some("winamp"));
-        let draw = |app: &mut App, events: Vec<egui::Event>| {
-            let mut output = ctx.run_ui(
-                egui::RawInput {
-                    screen_rect: Some(egui::Rect::from_min_size(
-                        egui::Pos2::ZERO,
-                        egui::vec2(550.0, 232.0),
-                    )),
-                    events,
-                    ..Default::default()
-                },
-                |ui| app.frame_ui(ui),
-            );
-            output.textures_delta.clear();
-        };
-        draw(&mut app, Vec::new());
-        draw(&mut app, Vec::new());
-        // Two points per skin pixel. The volume bar ends at x 175 and the
-        // balance slider starts at 177, both centred on y 63.5.
-        let y = 63.5 * 2.0;
-        for x in [175.6, 176.4, 176.9] {
-            draw(
-                &mut app,
-                pointer_click(egui::pos2(x * 2.0, y), egui::PointerButton::Primary),
-            );
-            draw(&mut app, Vec::new());
-            assert_eq!(app.settings.balance, 0.0, "a click at x {x}");
-        }
-        // Just outside the slider, above and below.
-        for dy in [-8.0, 8.0] {
-            draw(
-                &mut app,
-                pointer_click(
-                    egui::pos2(200.0 * 2.0, y + dy * 2.0),
-                    egui::PointerButton::Primary,
-                ),
-            );
-            draw(&mut app, Vec::new());
-            assert_eq!(app.settings.balance, 0.0, "a click {dy} skin pixels off");
-        }
-        // The right end of the balance track.
-        draw(
-            &mut app,
-            pointer_click(egui::pos2(214.0 * 2.0, y), egui::PointerButton::Primary),
-        );
-        draw(&mut app, Vec::new());
-        assert_eq!(app.settings.balance, 1.0);
-        app.backend.shutdown();
-    }
-
     /// Every line of the sign-in card is drawn whole, without a scroll bar,
     /// in each state at the smallest main window and a usual one (#782).
     #[test]
@@ -11108,175 +10130,6 @@ mod tests {
             minus < percent.1 && percent.1 < plus,
             "zoom control should read minus, percent, plus; got - at {minus}, 100% at {}, + at {plus}",
             percent.1
-        );
-        app.backend.shutdown();
-        let _ = std::fs::remove_dir_all(root);
-    }
-
-    /// The frame rate is a dial with detents: it stops at the rates
-    /// worth having, names the one it is on, and moving it one notch
-    /// lands on the next of them rather than somewhere in between.
-    #[cfg(feature = "milkdrop")]
-    #[test]
-    fn the_frame_rate_dial_steps_between_its_stops() {
-        let root =
-            std::env::temp_dir().join(format!("rustispot-fps-dial-test-{}", std::process::id()));
-        let dirs = AppDirs {
-            config: root.join("config"),
-            state: root.join("state"),
-            cache: root.join("cache"),
-        };
-        let ctx = egui::Context::default();
-        let waker = crate::backend::Waker::default();
-        waker.attach(&ctx);
-        let mut app = App::new(
-            &waker,
-            dirs,
-            Settings::default(),
-            AppOptions {
-                media_controls: false,
-                restore_sign_in: false,
-                tray: false,
-                autostart: false,
-            },
-        );
-        app.attach(&ctx);
-        populate(&mut app);
-        app.settings.milkdrop_screen_hz = 144;
-        app.settings.milkdrop_fps = 60;
-        // The main window's screen is not MilkDrop's: its dial keeps
-        // the rate MilkDrop reported.
-        app.screen_hz = 60;
-        app.open(Page::Settings);
-
-        // Read labels from the real Settings page.
-        let drawn = |app: &mut App, ctx: &egui::Context| -> Vec<String> {
-            let input = egui::RawInput {
-                // Draw the full Settings page, including MilkDrop.
-                screen_rect: Some(egui::Rect::from_min_size(
-                    egui::Pos2::ZERO,
-                    egui::vec2(1280.0, 8000.0),
-                )),
-                ..Default::default()
-            };
-            let mut output = ctx.run_ui(input, |ui| app.frame_ui(ui));
-            output.textures_delta.clear();
-            let mut said = Vec::new();
-            fn walk(shape: &egui::epaint::Shape, said: &mut Vec<String>) {
-                match shape {
-                    egui::epaint::Shape::Text(text) => said.push(text.galley.job.text.clone()),
-                    egui::epaint::Shape::Vec(shapes) => {
-                        shapes.iter().for_each(|shape| walk(shape, said))
-                    }
-                    _ => {}
-                }
-            }
-            for clipped in &output.shapes {
-                walk(&clipped.shape, &mut said);
-            }
-            said
-        };
-
-        for _ in 0..3 {
-            let said = drawn(&mut app, &ctx);
-            assert!(
-                said.iter().any(|text| text.contains("60 fps")),
-                "the dial names the rate it is on: {said:?}"
-            );
-        }
-
-        // Every stop can be reached, and each names itself.
-        for (rate, expected) in [
-            (144, "144 fps, your screen"),
-            (0, "Uncapped"),
-            (30, "30 fps"),
-        ] {
-            app.settings.milkdrop_fps = rate;
-            let said = drawn(&mut app, &ctx);
-            assert!(
-                said.iter().any(|text| text == expected),
-                "the dial on {rate} should read {expected}: {said:?}"
-            );
-        }
-        app.backend.shutdown();
-    }
-
-    /// The visualizers' frame-rate dial names the rate of the screen showing
-    /// the main window as the screen's with MilkDrop never opened, and
-    /// MilkDrop's until the window's screen has said.
-    #[test]
-    fn the_visualizer_dial_knows_the_screen_without_milkdrop() {
-        let root =
-            std::env::temp_dir().join(format!("rustispot-screen-dial-test-{}", std::process::id()));
-        let dirs = AppDirs {
-            config: root.join("config"),
-            state: root.join("state"),
-            cache: root.join("cache"),
-        };
-        let ctx = egui::Context::default();
-        let waker = crate::backend::Waker::default();
-        waker.attach(&ctx);
-        let mut app = App::new(
-            &waker,
-            dirs,
-            Settings::default(),
-            AppOptions {
-                media_controls: false,
-                restore_sign_in: false,
-                tray: false,
-                autostart: false,
-            },
-        );
-        app.attach(&ctx);
-        populate(&mut app);
-        app.open(Page::Settings);
-
-        // Read labels from the real Settings page.
-        let drawn = |app: &mut App, ctx: &egui::Context| -> Vec<String> {
-            let input = egui::RawInput {
-                screen_rect: Some(egui::Rect::from_min_size(
-                    egui::Pos2::ZERO,
-                    egui::vec2(1280.0, 6000.0),
-                )),
-                ..Default::default()
-            };
-            let mut output = ctx.run_ui(input, |ui| app.frame_ui(ui));
-            output.textures_delta.clear();
-            let mut said = Vec::new();
-            fn walk(shape: &egui::epaint::Shape, said: &mut Vec<String>) {
-                match shape {
-                    egui::epaint::Shape::Text(text) => said.push(text.galley.job.text.clone()),
-                    egui::epaint::Shape::Vec(shapes) => {
-                        shapes.iter().for_each(|shape| walk(shape, said))
-                    }
-                    _ => {}
-                }
-            }
-            for clipped in &output.shapes {
-                walk(&clipped.shape, &mut said);
-            }
-            said
-        };
-
-        assert_eq!(app.settings.milkdrop_screen_hz, 0, "MilkDrop never opened");
-        app.screen_hz = 165;
-        app.settings.visualizer_fps = 165;
-        let mut said = Vec::new();
-        for _ in 0..3 {
-            said = drawn(&mut app, &ctx);
-        }
-        assert!(
-            said.iter().any(|text| text == "165 fps, your screen"),
-            "the dial names the window's screen: {said:?}"
-        );
-
-        app.screen_hz = 0;
-        app.settings.milkdrop_screen_hz = 144;
-        app.settings.visualizer_fps = 144;
-        let said = drawn(&mut app, &ctx);
-        assert!(
-            said.iter().any(|text| text == "144 fps, your screen"),
-            "MilkDrop's screen until the window's has said: {said:?}"
         );
         app.backend.shutdown();
         let _ = std::fs::remove_dir_all(root);
@@ -13244,10 +12097,6 @@ mod tests {
             "the gear click must not seek: {:?}",
             app.actions
         );
-        assert!(
-            !app.milkdrop_behind_lyrics(),
-            "the gear click is not a backdrop switch"
-        );
         let painted = view_frame_sized(
             &ctx,
             &mut app,
@@ -14307,8 +13156,6 @@ mod tests {
                 "Local files",
                 "Audio cache",
                 "Equalizer",
-                "MilkDrop",
-                "Frame rate",
             ] {
                 let text = settings_text(&ctx, &mut app, title);
                 assert_eq!(
@@ -14365,17 +13212,14 @@ mod tests {
         let (ctx, mut app) = accessible_app("soloist-processing");
         app.settings.soloist_enabled = true;
         app.soloist_audio = true;
-        for title in ["Equalizer", "MilkDrop", "Frame rate"] {
-            let text = settings_text(&ctx, &mut app, title);
-            // Windows can observe the owned process but cannot apply EQ to
-            // its audible output. Keep the visualizers without promising EQ.
-            let supported = title != "Equalizer" || !cfg!(target_os = "windows");
-            assert_eq!(
-                text.iter().filter(|label| *label == title).count() > 1,
-                supported,
-                "{title}: {text:?}"
-            );
-        }
+        // Windows can observe the owned process but cannot apply EQ to its
+        // audible output, so it is not offered there.
+        let text = settings_text(&ctx, &mut app, "Equalizer");
+        assert_eq!(
+            text.iter().filter(|label| *label == "Equalizer").count() > 1,
+            !cfg!(target_os = "windows"),
+            "{text:?}"
+        );
         let text = settings_text(&ctx, &mut app, "Normalize volume");
         assert!(
             !text
@@ -14393,26 +13237,6 @@ mod tests {
         }
         app.soloist_audio = false;
         assert!(!app.audio_processing_available());
-        assert!(!app.visualizers_available());
-        app.backend.shutdown();
-    }
-
-    #[cfg(feature = "demo")]
-    #[test]
-    fn soloist_drives_the_media_player_skin_visualizer() {
-        let (_ctx, mut app) = accessible_app("soloist-skin-visualizer");
-        app.backend.set_offline(true);
-        apply_flags(&mut app, None, Some("soloist-playing,devices"));
-        assert!(app.targets_own_soloist());
-        assert!(!app.now_playing().unwrap().local);
-        app.settings.vis = crate::settings::VisMode::Scope;
-        app.winamp.tap.push(&demo_sound(), 1.0);
-        // Soloist's captured sound reaches the skin like the player bar's.
-        app.soloist_audio = true;
-        assert!(crate::ui::winamp::skin_effect_moving(&mut app));
-        // Without the capture there is nothing to show.
-        app.soloist_audio = false;
-        assert!(!crate::ui::winamp::skin_effect_moving(&mut app));
         app.backend.shutdown();
     }
 

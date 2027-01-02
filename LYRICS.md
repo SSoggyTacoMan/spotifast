@@ -2,7 +2,7 @@
 
 **A native desktop player for following a performance, one voice at a time.**
 
-This is [Maaren’s independent fork](https://github.com/SSoggyTacoMan/rustispot)
+This is [SSoggyTacoMan’s independent fork](https://github.com/SSoggyTacoMan/rustispot)
 of [Spotifast](https://github.com/crmne/spotifast) by Carmine Paolino. It runs on Linux, macOS
 and Windows. The project is in development and has no active users yet.
 
