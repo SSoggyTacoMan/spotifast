@@ -1588,22 +1588,25 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
             ),
         ),
         RowText::new(
-            gettext(locale, "Merge syllables"),
+            gettext(locale, "Animate whole words"),
             gettext(
                 locale,
-                "Draw a word split into syllables as one word, filling evenly from its first syllable to its last.",
+                "Light up a word in one go instead of syllable by syllable.",
             ),
         ),
         RowText::new(
-            gettext(locale, "Syllable pace"),
+            gettext(locale, "Follow each syllable's timing"),
             gettext(
                 locale,
-                "A merged held word's letters keep each syllable's own pace.",
+                "In long held words, letters light up as each syllable is sung, not at one even pace.",
             ),
         ),
         RowText::new(
-            gettext(locale, "Duet padding"),
-            gettext(locale, "Step duet lines in from the singer's side."),
+            gettext(locale, "Indent duet lines"),
+            gettext(
+                locale,
+                "Leave more room beside each singer's lines, so it is clear who sings.",
+            ),
         ),
         RowText::new(
             gettext(locale, "Keep overlapping lines"),
@@ -1613,17 +1616,14 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
             ),
         ),
         RowText::new(
-            gettext(locale, "Background vocal pop-out"),
-            gettext(
-                locale,
-                "Keep background vocals tucked under their line until it is sung.",
-            ),
+            gettext(locale, "Hide background vocals until sung"),
+            gettext(locale, "They open under their line when it is sung."),
         ),
         RowText::new(
-            gettext(locale, "Original word motion"),
+            gettext(locale, "Gentler word motion"),
             gettext(
                 locale,
-                "Words grow and lift as much as on the desktop, not a quarter more.",
+                "Words grow and lift a little less, as in Spicy Lyrics on desktop.",
             ),
         ),
         RowText::new(
@@ -1649,10 +1649,10 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
             gettext(locale, "Move to the next line before it starts sounding."),
         ),
         RowText::new(
-            gettext(locale, "Seek fade compensation"),
+            gettext(locale, "Start tapped lines early"),
             gettext(
                 locale,
-                "Start a little before a line you tap, so the player's fade-in does not swallow its first word.",
+                "Playback starts just before the line, so its first word isn't lost as the sound fades in.",
             ),
         ),
         RowText::new(
@@ -1667,10 +1667,10 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
             gettext(locale, "Show the lyrics source and credits at the end."),
         ),
         RowText::new(
-            gettext(locale, "Refined credits"),
+            gettext(locale, "Quiet credits"),
             gettext(
                 locale,
-                "Show the credits as quiet type close under the last line, dim until the song is sung.",
+                "Keep the credits small and dim under the last line until it is sung.",
             ),
         ),
         RowText::new(
@@ -1681,7 +1681,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
             ),
         ),
         RowText::new(
-            gettext(locale, "Low performance"),
+            gettext(locale, "Fewer effects"),
             gettext(
                 locale,
                 "No blur, glow or background motion, for slower machines.",

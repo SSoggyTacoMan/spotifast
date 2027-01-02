@@ -107,8 +107,8 @@ RustiSpot connects only to the services below.
 - **DeepL or Google Cloud Translation.** Only after you turn on **Translate
   lyrics** and give your own key. The words of each song whose lyrics you read
   go to the one you chose, with the language to translate into and your key.
-  Translations are kept with the saved lyrics: **Clear this song's cache**
-  removes those of the lyrics it shows, and **Clear stored lyrics** removes them
+  Translations are kept with the saved lyrics: **Look up this song again**
+  removes those of the lyrics it shows, and **Clear saved lyrics** removes them
   all. Your key is kept in the system credential store, and **Sign out**
   removes it.
 - **GitHub.** Once a day, RustiSpot asks GitHub for the latest release. You

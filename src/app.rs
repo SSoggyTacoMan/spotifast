@@ -4367,9 +4367,9 @@ impl App {
             match event {
                 Event::LyricsCacheCleared(result) => {
                     match result {
-                        Ok(_) => self.toast(gettext(self.locale, "Stored lyrics cleared")),
+                        Ok(_) => self.toast(gettext(self.locale, "Saved lyrics cleared")),
                         Err(error) => self.toast_failed(
-                            gettext(self.locale, "Couldn't clear stored lyrics: {error}"),
+                            gettext(self.locale, "Couldn't clear saved lyrics: {error}"),
                             &error,
                         ),
                     }
@@ -6756,7 +6756,7 @@ impl App {
         }
     }
 
-    /// What the lyrics settings' Copy debug info puts on the clipboard: the
+    /// What the lyrics settings' Copy details for a bug report puts on the clipboard: the
     /// version, the song, where its lyrics came from and how they are
     /// timed and shown. Never an account, a token or a file path.
     pub fn lyrics_debug_info(&self) -> String {
@@ -24033,7 +24033,7 @@ mod tests {
     /// Reload lyrics asks every source again for words already shown,
     /// past their cache. Try again leaves them, and with nothing shown
     /// Reload lyrics retries as Try again does.
-    /// Copy debug info names the version, the song and where its lyrics
+    /// Copy details for a bug report names the version, the song and where its lyrics
     /// came from, and never the account.
     #[test]
     fn lyrics_debug_info_describes_the_song_without_the_account() {
@@ -24056,22 +24056,22 @@ mod tests {
         app.backend.shutdown();
     }
 
-    /// Clear stored lyrics says when it is done, or why it could not.
+    /// Clear saved lyrics says when it is done, or why it could not.
     #[test]
     fn clearing_stored_lyrics_reports_back() {
         let mut app = headless_app();
         app.toasts.clear();
         app.handle_backend_events(vec![Event::LyricsCacheCleared(Ok(4))]);
-        assert_eq!(app.toasts.last().unwrap().message, "Stored lyrics cleared");
+        assert_eq!(app.toasts.last().unwrap().message, "Saved lyrics cleared");
         app.handle_backend_events(vec![Event::LyricsCacheCleared(Err("denied".into()))]);
         assert_eq!(
             app.toasts.last().unwrap().line(),
-            "Couldn't clear stored lyrics. Denied."
+            "Couldn't clear saved lyrics. Denied."
         );
         app.backend.shutdown();
     }
 
-    /// Clearing stored lyrics stops a lookup that could save over the clear.
+    /// Clearing saved lyrics stops a lookup that could save over the clear.
     #[test]
     fn clearing_stored_lyrics_cancels_the_pending_lookup() {
         let mut app = headless_app();

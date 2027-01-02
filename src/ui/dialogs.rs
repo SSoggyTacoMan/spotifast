@@ -267,7 +267,7 @@ fn clear_lyrics(app: &mut App, ui: &mut egui::Ui) {
     let locale = app.locale;
     theme::text(
         ui,
-        gettext(locale, "Clear stored lyrics?"),
+        gettext(locale, "Clear saved lyrics?"),
         theme::bold(20.0),
         palette.text,
     );
