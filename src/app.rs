@@ -5769,6 +5769,7 @@ impl App {
         self.play_count_reads.clear();
         self.play_count_generation = self.play_count_generation.wrapping_add(1);
         self.show_pages.clear();
+        self.radio_pages.clear();
         self.album_types_requested.clear();
         self.audiobook_shows.clear();
         self.audiobooks_requested.clear();
@@ -5788,6 +5789,15 @@ impl App {
         self.queue_shuffle_pending = None;
         self.queue_reorder_pending = None;
         self.queue_removed = None;
+        // What Spotify knows of the account's plays. Those made here stay.
+        self.recents.reset();
+        self.recents_generation = self.recents_generation.wrapping_add(1);
+        self.rebuild_recents();
+        // The backend drops answers still on their way at sign-out, so nothing
+        // else would end these waits.
+        self.remote_poll_pending = false;
+        self.devices_loading = false;
+        self.playlist_busy = false;
         self.devices.clear();
         self.control_devices_stale = true;
         self.devices_fetched_at = None;
@@ -26141,6 +26151,69 @@ mod tests {
             result: Ok(playlist_page(&["theirs"], 0, 1)),
         });
         assert!(app.library.playlists.is_loading());
+    }
+
+    /// Answers on their way at sign-out never come, so what waits for one
+    /// must not wait on into the next account.
+    #[test]
+    fn signing_out_ends_the_waits_for_answers_that_never_come() {
+        let mut app = headless_app();
+        app.backend.set_offline(true);
+        app.load_recents(true);
+        assert!(app.recents.loading);
+        let old = app.recents_generation;
+        app.remote_poll_pending = true;
+        app.devices_loading = true;
+        app.playlist_busy = true;
+        app.radio_pages.insert(
+            "spotify:track:seed".into(),
+            RadioPage {
+                songs: Loadable::Loading,
+                ..Default::default()
+            },
+        );
+
+        app.reset_data();
+        assert!(!app.recents.loading);
+        assert!(!app.remote_poll_pending);
+        assert!(!app.devices_loading);
+        assert!(!app.playlist_busy);
+        assert!(app.radio_pages.is_empty());
+
+        // One that was already handed over is the old account's.
+        app.handle_api(ApiResponse::RecentlyPlayed {
+            who: RecentsFor::Panel,
+            generation: old,
+            limit: RECENTS_PAGE,
+            result: Ok(Default::default()),
+        });
+        assert!(!app.recents.loaded_once);
+        app.load_recents(false);
+        assert!(app.recents.loading, "the next account asks for its own");
+    }
+
+    /// Recently played shows the account's plays from every device, so they
+    /// go when it signs out.
+    #[test]
+    fn signing_out_forgets_the_accounts_recent_plays() {
+        let mut app = headless_app();
+        let here = app.recents_view.len();
+        app.recents.items = vec![crate::api::models::PlayHistory {
+            track: Track {
+                uri: "spotify:track:theirs".into(),
+                name: "Theirs".into(),
+                ..Default::default()
+            },
+            played_at: Some("2027-01-01T10:00:00Z".into()),
+            ..Default::default()
+        }];
+        app.recents.after = Some("their-cursor".into());
+        app.rebuild_recents();
+        assert_eq!(app.recents_view.len(), here + 1);
+        app.reset_data();
+        assert!(app.recents.items.is_empty());
+        assert_eq!(app.recents.after, None);
+        assert_eq!(app.recents_view.len(), here);
     }
 
     #[test]
