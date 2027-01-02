@@ -1803,6 +1803,14 @@ pub fn apply_flags(app: &mut App, page: Option<&str>, show: Option<&str>) {
                     &crate::api::ApiError::Network("error sending request for url".into()),
                 );
             }
+            // A removal that can be taken back, over one that cannot.
+            "toast-undo" => {
+                app.toast("Removed from Liked Songs");
+                app.toast_undo(
+                    "2 songs removed from queue",
+                    Action::RestoreQueued { rows: Vec::new() },
+                );
+            }
             // The page itself failed to load.
             "page-error" => {
                 let error = || "Connection interrupted".to_string();
@@ -16213,6 +16221,62 @@ mod tests {
                 .is_some_and(|text| text.starts_with("Play Queued 1,"))),
             "the removed row leaves the queue at once"
         );
+        app.backend.shutdown();
+    }
+
+    /// The Undo of a toast is a button under the pointer and for a screen
+    /// reader, and holds its toast while the pointer is on it. The rest of
+    /// the toast lets clicks through.
+    #[test]
+    fn a_toasts_undo_can_be_pressed() {
+        use egui::accesskit::Role;
+        let (ctx, mut app) = accessible_app("toast-undo");
+        seed_queued_songs(&mut app);
+        let queued = app.manual_queue.clone();
+        app.toasts.clear();
+        app.apply(Action::ClearQueue, &ctx);
+        assert!(app.manual_queue.is_empty());
+        // In place, rather than on its way up.
+        let settle = |app: &mut App| {
+            for toast in &mut app.toasts {
+                toast.created -= std::time::Duration::from_secs(4);
+            }
+        };
+        settle(&mut app);
+        for _ in 0..3 {
+            accessible_frame(&ctx, &mut app, vec![]);
+        }
+        let tree = accessible_frame(&ctx, &mut app, vec![]);
+        let undo = accessible_node(&tree, "Undo", Role::Button);
+        let bounds = tree
+            .nodes
+            .iter()
+            .find(|(id, _)| *id == undo)
+            .and_then(|(_, node)| node.bounds())
+            .unwrap();
+        let center = egui::pos2(
+            ((bounds.x0 + bounds.x1) / 2.0) as f32,
+            ((bounds.y0 + bounds.y1) / 2.0) as f32,
+        );
+        assert!(app.toasts[0].created.elapsed() > std::time::Duration::from_secs(3));
+        accessible_frame(&ctx, &mut app, vec![egui::Event::PointerMoved(center)]);
+        assert!(
+            app.toasts[0].created.elapsed() < std::time::Duration::from_secs(3),
+            "a toast under the pointer starts its time over"
+        );
+        let beside = center - egui::vec2(bounds.width() as f32, 0.0);
+        assert!(
+            ctx.layer_id_at(beside) != ctx.layer_id_at(center),
+            "only the button takes the pointer"
+        );
+        accessible_frame(
+            &ctx,
+            &mut app,
+            pointer_click(center, egui::PointerButton::Primary),
+        );
+        accessible_frame(&ctx, &mut app, vec![]);
+        assert_eq!(app.manual_queue, queued);
+        assert!(app.toasts.is_empty());
         app.backend.shutdown();
     }
 
