@@ -1790,6 +1790,14 @@ pub enum Action {
     /// Draw the interface in this language from the next frame on.
     SetLanguage(crate::settings::LanguageChoice),
     OpenThemesFolder,
+    /// Ask for theme files to copy into the themes folder.
+    ImportThemes,
+    /// Ask where to save the chosen theme.
+    ExportTheme,
+    /// Select a theme just imported, before the folder is scanned again.
+    SelectImportedTheme(Box<crate::theme::CustomTheme>),
+    /// Open a folder in the file manager.
+    ShowFolder(std::path::PathBuf),
     SetCustomTheme(String),
     /// Follow system shows this palette file (or RustiSpot's own with
     /// `None`) while the system is in this appearance.
