@@ -1073,7 +1073,17 @@ pub fn now_playing_side_panel(app: &mut App, ui: &mut egui::Ui, open: bool) {
             let card_open = card && now.is_some() && card_shown(app);
             let expanded = card_open && app.now_playing_lyrics_expanded;
             let (t, swap) = panel_card_motion(app, ui, expanded, card_open);
-            let (stage, stage_shown) = panel_canvas_stage(app, ui, back, card, now.is_some(), t);
+            // A click on the Canvas grows it over the panel, the lyrics card
+            // fading away under it; another brings the card back.
+            let grow = canvas_expansion(
+                app.motion.reduced(),
+                ui.ctx(),
+                panel_canvas_key(),
+                now.is_some() && !expanded && canvas_cover::ready(app, ui.ctx()),
+                now.as_ref().map_or("", |now| now.uri.as_str()),
+            );
+            let (stage, stage_shown) =
+                panel_canvas_stage(app, ui, back, card, now.is_some(), t, grow);
             let window_controls = super::window_controls_reservation(
                 ui.ctx(),
                 app.show_queue_panel || app.show_friends_panel,
@@ -1126,17 +1136,57 @@ pub fn now_playing_side_panel(app: &mut App, ui: &mut egui::Ui, open: bool) {
                             } else {
                                 width
                             };
-                            song_block(app, ui, now, &palette, side, stage_shown, song_top);
-                            if card_open {
+                            let stage_hit =
+                                song_block(app, ui, now, &palette, side, stage_shown, song_top);
+                            let mut card_hit = None;
+                            if card_open && grow < 1.0 {
                                 ui.add_space(14.0);
                                 let used = ui.cursor().top() - top;
-                                panel_inline_lyrics(app, ui, viewport - used, full, t, expanded);
+                                let card = ui.scope(|ui| {
+                                    ui.multiply_opacity(1.0 - grow);
+                                    panel_inline_lyrics(
+                                        app,
+                                        ui,
+                                        viewport - used,
+                                        full,
+                                        t,
+                                        expanded,
+                                    );
+                                });
+                                // While the card fades it is the Canvas under
+                                // the pointer: a click there turns it back,
+                                // instead of reaching the fading words.
+                                if grow > 0.0 {
+                                    card_hit = Some(canvas_accessible(
+                                        ui.interact(
+                                            card.response.rect,
+                                            ui.scope_id().with("now-playing-fading-card"),
+                                            Sense::click(),
+                                        ),
+                                        panel_canvas_key(),
+                                        locale,
+                                    ));
+                                }
                             }
-                            ui.add_space(18.0);
-                            next_up_card(app, ui, now, &palette, locale);
-                            ui.add_space(12.0);
-                            artist_card(app, ui, now, &palette, locale);
-                            ui.add_space(8.0 + PANEL_BOTTOM_MARGIN);
+                            if let Some(stage_hit) = stage_hit {
+                                let hits: Vec<&egui::Response> = std::iter::once(&stage_hit)
+                                    .chain(card_hit.as_ref())
+                                    .collect();
+                                canvas_click(&mut app.actions, &hits, panel_canvas_key());
+                                for hit in hits {
+                                    canvas_focus(hit);
+                                }
+                            }
+                            if grow < 1.0 {
+                                ui.add_enabled_ui(grow == 0.0, |ui| {
+                                    ui.multiply_opacity(1.0 - grow);
+                                    ui.add_space(18.0);
+                                    next_up_card(app, ui, now, &palette, locale);
+                                    ui.add_space(12.0);
+                                    artist_card(app, ui, now, &palette, locale);
+                                    ui.add_space(8.0 + PANEL_BOTTOM_MARGIN);
+                                });
+                            }
                         });
                 });
             }
@@ -1202,6 +1252,7 @@ fn panel_canvas_stage(
     card: bool,
     playing: bool,
     t: f32,
+    grow: f32,
 ) -> (Rect, f32) {
     // The Canvas stage: the loop fills the panel's top, fading into
     // the backdrop under the song, with the header over it.
@@ -1215,12 +1266,15 @@ fn panel_canvas_stage(
         crate::motion::seconds(ui.ctx(), 0.35),
     );
     // Beside a page the lyrics card needs room under the song.
-    let reach = if card { 0.5 } else { 0.72 };
-    let stage_h = (back.width() * 16.0 / 9.0).min(back.height() * reach);
+    // Expanded by a click, it fills the panel, fading only at its foot.
+    let reach = egui::lerp(if card { 0.5 } else { 0.72 }..=1.0, grow);
+    let fit = egui::lerp(back.width() * 16.0 / 9.0..=back.height(), grow);
+    let stage_h = fit.min(back.height() * reach);
     let stage = Rect::from_min_size(back.min, vec2(back.width(), stage_h));
+    let fade_from = egui::lerp(0.6..=0.85, grow);
     if playing && t < 1.0 {
-        let shapes = canvas_cover::stage_shapes(app, ui, stage, stage_shown, |_, y| {
-            1.0 - canvas_cover::smoothstep(0.6, 1.0, y)
+        let shapes = canvas_cover::stage_shapes(app, ui, stage, stage_shown, move |_, y| {
+            1.0 - canvas_cover::smoothstep(fade_from, 1.0, y)
         });
         if !shapes.is_empty() {
             let mut painter = ui.painter().with_clip_rect(back);
@@ -1309,7 +1363,8 @@ pub fn collapsed_now_playing_strip(app: &mut App, ui: &mut egui::Ui) {
 
 /// The song at the panel's top: the square cover `side` wide over the title,
 /// or, as a Canvas fills the stage (`stage` of the way in), the title alone
-/// where the loop fades out, at `song_top`.
+/// where the loop fades out, at `song_top`. Over a Canvas it returns the
+/// click area over the loop.
 fn song_block(
     app: &mut App,
     ui: &mut egui::Ui,
@@ -1318,12 +1373,12 @@ fn song_block(
     side: f32,
     stage: f32,
     song_top: f32,
-) {
+) -> Option<egui::Response> {
     let locale = app.locale;
     let art_side = side * (1.0 - stage);
     if art_side >= 1.0 {
         now_playing_cover(app, ui, now, palette, side, art_side);
-        return;
+        return None;
     }
     let header = ui.cursor().top();
     ui.add_space((song_top - header).max(0.0));
@@ -1331,14 +1386,15 @@ fn song_block(
         pos2(ui.max_rect().left(), header),
         pos2(ui.max_rect().right(), ui.cursor().top()),
     );
-    if ui
-        .interact(hit, ui.scope_id().with("now-playing-stage"), Sense::click())
-        .on_hover_text(gettext(locale, "Double-click to play or pause"))
-        .double_clicked()
-    {
-        app.actions.push(Action::TogglePlay);
-    }
+    // A click shows the loop alone or brings the words back; a double
+    // click plays or pauses. The caller handles it, with the fading card.
+    let response = canvas_accessible(
+        ui.interact(hit, ui.scope_id().with("now-playing-stage"), Sense::click()),
+        panel_canvas_key(),
+        locale,
+    );
     song_row(app, ui, now, palette);
+    Some(response)
 }
 
 /// The black gap between the page and the Now Playing panel.
@@ -2366,7 +2422,27 @@ fn fullscreen_page(app: &mut App, ui: &mut egui::Ui, rect: Rect) {
     // eased stretch, as Spicy's Canvas Stage mask does, so there is no edge
     // where the picture meets Kawarp.
     let swapped = app.fullscreen_swapped;
-    let reach = w * 0.12;
+    // A click on the Canvas spreads it over the whole screen, the words
+    // fading away; another click brings them back. Registered before the
+    // dock, so the dock's controls keep their clicks.
+    let ready = canvas_cover::ready(app, ui.ctx());
+    let track = app.now_playing().map(|now| now.uri).unwrap_or_default();
+    let grow = canvas_expansion(
+        app.motion.reduced(),
+        ui.ctx(),
+        fullscreen_canvas_key(),
+        ready,
+        &track,
+    );
+    let canvas_hit = (ready && stage > 0.5).then(|| {
+        let hit = if grow > 0.0 { page } else { song_half };
+        canvas_accessible(
+            ui.interact(hit, ui.scope_id().with("fullscreen-canvas"), Sense::click()),
+            fullscreen_canvas_key(),
+            app.locale,
+        )
+    });
+    let reach = egui::lerp(w * 0.12..=half, grow);
     let stage_rect = if swapped {
         Rect::from_min_max(
             pos2(song_half.left() - reach, rect.top()),
@@ -2380,7 +2456,7 @@ fn fullscreen_page(app: &mut App, ui: &mut egui::Ui, rect: Rect) {
     };
     let shapes = canvas_cover::stage_shapes(app, ui, stage_rect, stage, |x, _| {
         let towards_words = if swapped { 1.0 - x } else { x };
-        stage_mask(towards_words)
+        egui::lerp(stage_mask(towards_words)..=1.0, grow)
     });
     let inset = (w * 0.03).clamp(24.0, 56.0);
     if !shapes.is_empty() {
@@ -2488,6 +2564,8 @@ fn fullscreen_page(app: &mut App, ui: &mut egui::Ui, rect: Rect) {
     remember_media(ui, media);
     // The words' half: the lyrics, or the queue in their place, crossfaded.
     let (to_queue, from_lyrics) = view_swap(ui, queue);
+    // Expanded, the Canvas has the screen: the words' half fades away.
+    let (to_queue, from_lyrics) = (to_queue * (1.0 - grow), from_lyrics * (1.0 - grow));
     if to_queue > 0.0 {
         let mut up = swap_layer(ui, words_half, to_queue);
         up_next_page(app, &mut up, swap_rect(words_half, to_queue));
@@ -2533,6 +2611,28 @@ fn fullscreen_page(app: &mut App, ui: &mut egui::Ui, rect: Rect) {
             Ok(_) | Err(Missing::Nothing) => {}
             Err(why) if notice_hidden(app, &why) => {}
             Err(why) => missing(app, &mut note, why),
+        }
+    }
+    // While the words fade the Canvas is what the pointer is over: a click
+    // there turns it back, instead of reaching the fading lines or queue.
+    if let Some(canvas_hit) = &canvas_hit {
+        let words_hit = (grow > 0.0).then(|| {
+            canvas_accessible(
+                ui.interact(
+                    words_half,
+                    ui.scope_id().with("fullscreen-canvas-over-words"),
+                    Sense::click(),
+                ),
+                fullscreen_canvas_key(),
+                app.locale,
+            )
+        });
+        let hits: Vec<&egui::Response> = std::iter::once(canvas_hit)
+            .chain(words_hit.as_ref())
+            .collect();
+        canvas_click(&mut app.actions, &hits, fullscreen_canvas_key());
+        for hit in hits {
+            canvas_focus(hit);
         }
     }
     // After the lyrics, so their click area cannot take the buttons. Over
@@ -5661,6 +5761,145 @@ pub fn immersive_click(app: &mut App, ui: &mut egui::Ui) {
         });
 }
 
+/// How long a click on a Canvas waits for a second one before it shows the
+/// loop alone, so the double click that plays or pauses never also expands it.
+const CANVAS_CLICK_DELAY: f64 = 0.32;
+
+/// Spicy Mobile's big cover, over a Canvas: how far the loop has grown to
+/// fill its view, the words fading away, `0.0` to `1.0` over 400 ms with
+/// CSS's `ease`. It belongs to the `track` it was opened on: a new song, or
+/// one without a Canvas, starts with its words at once.
+fn canvas_expansion(
+    reduced: bool,
+    ctx: &egui::Context,
+    key: egui::Id,
+    ready: bool,
+    track: &str,
+) -> f32 {
+    let on_key = key.with("on");
+    let changed = ctx.data_mut(|d| {
+        let shown = d.get_temp_mut_or_default::<String>(key.with("track"));
+        let changed = *shown != track;
+        if changed {
+            track.clone_into(shown);
+        }
+        changed
+    });
+    if !ready || changed {
+        ctx.data_mut(|d| {
+            d.remove::<bool>(on_key);
+            d.remove::<f64>(key.with("click"));
+        });
+    }
+    let on = ctx.data(|d| d.get_temp::<bool>(on_key)).unwrap_or(false);
+    let seconds = if reduced || changed || !ready {
+        0.0
+    } else {
+        0.4
+    };
+    card_tween(ctx, key.with("tween"), on, seconds, |x| {
+        motion::Bezier(0.25, 0.1, 0.25, 1.0).ease(x)
+    })
+}
+
+fn canvas_accessible(
+    response: egui::Response,
+    key: egui::Id,
+    locale: crate::i18n::Locale,
+) -> egui::Response {
+    let expanded = response
+        .ctx
+        .data(|d| d.get_temp::<bool>(key.with("on")))
+        .unwrap_or(false);
+    let label = if expanded {
+        gettext(locale, "Collapse Canvas")
+    } else {
+        gettext(locale, "Expand Canvas")
+    };
+    response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, &label));
+    response
+        .on_hover_cursor(egui::CursorIcon::PointingHand)
+        .on_hover_text(format!(
+            "{label}\n{}",
+            gettext(locale, "Double-click to play or pause")
+        ))
+}
+
+fn canvas_focus(response: &egui::Response) {
+    if response.has_focus() {
+        response
+            .ctx
+            .layer_painter(response.layer_id)
+            .with_clip_rect(response.interact_rect)
+            .rect_stroke(
+                response.rect,
+                8.0,
+                response.ctx.global_style().visuals.selection.stroke,
+                egui::StrokeKind::Inside,
+            );
+    }
+}
+
+/// A click on the Canvas, through any of the `hits` that cover it, turns its
+/// expansion over once the double-click window has passed. A double click
+/// plays or pauses instead, a triple click does nothing more, and a press
+/// anywhere else drops a click still waiting, as does coming back to a view
+/// long after one was left waiting.
+fn canvas_click(actions: &mut Vec<Action>, hits: &[&egui::Response], key: egui::Id) {
+    let Some(first) = hits.first() else {
+        return;
+    };
+    let ctx = &first.ctx;
+    let click_key = key.with("click");
+    let now = ctx.input(|i| i.time);
+    let any = |test: fn(&egui::Response) -> bool| hits.iter().any(|hit| test(hit));
+    if any(egui::Response::double_clicked) || any(egui::Response::triple_clicked) {
+        ctx.data_mut(|d| d.remove::<f64>(click_key));
+        if any(egui::Response::double_clicked) {
+            actions.push(Action::TogglePlay);
+        }
+        return;
+    }
+    let clicked = any(egui::Response::clicked);
+    if clicked {
+        ctx.data_mut(|d| d.insert_temp(click_key, now));
+    }
+    let Some(clicked_at) = ctx.data(|d| d.get_temp::<f64>(click_key)) else {
+        return;
+    };
+    let pressed_elsewhere = !clicked
+        && ctx.input(|i| i.pointer.any_pressed())
+        && !any(egui::Response::is_pointer_button_down_on);
+    let waited = now - clicked_at;
+    if pressed_elsewhere || waited > CANVAS_CLICK_DELAY + CANVAS_CLICK_STALE {
+        ctx.data_mut(|d| d.remove::<f64>(click_key));
+    } else if waited >= CANVAS_CLICK_DELAY {
+        ctx.data_mut(|d| {
+            d.remove::<f64>(click_key);
+            let on = d.get_temp_mut_or_default::<bool>(key.with("on"));
+            *on = !*on;
+        });
+        ctx.request_repaint();
+    } else {
+        ctx.request_repaint_after(std::time::Duration::from_secs_f64(
+            CANVAS_CLICK_DELAY - waited,
+        ));
+    }
+}
+
+/// How long past its delay a waiting click still counts. A view drawn again
+/// after longer than this, such as one the listener left and came back to,
+/// drops the click instead of acting on it.
+const CANVAS_CLICK_STALE: f64 = 0.5;
+
+fn panel_canvas_key() -> egui::Id {
+    egui::Id::unique("now-playing-canvas-expand")
+}
+
+fn fullscreen_canvas_key() -> egui::Id {
+    egui::Id::unique("fullscreen-canvas-expand")
+}
+
 /// How long a single click waits for a second one before it opens immersive
 /// mode, a little over egui's double-click window, so the double tap that
 /// plays or pauses never also leaves the view.
@@ -6539,6 +6778,236 @@ mod tests {
             transliterated_part_of_word,
             ..crate::lyrics::Syllable::default()
         }
+    }
+
+    /// A click on a Canvas waits out the double-click window, then shows the
+    /// loop alone; a double click plays or pauses without turning it over,
+    /// and a triple click does no more; a press elsewhere or a long absence
+    /// drops a waiting click; a new song or one without a Canvas starts with
+    /// its words.
+    #[test]
+    fn a_click_expands_the_canvas_and_a_double_click_plays() {
+        let ctx = egui::Context::default();
+        let key = egui::Id::unique("canvas-expand-test");
+        let rect = Rect::from_min_size(pos2(10.0, 10.0), vec2(200.0, 200.0));
+        let at = rect.center();
+        let away = pos2(400.0, 400.0);
+        let click = |pos: egui::Pos2| {
+            vec![
+                egui::Event::PointerMoved(pos),
+                egui::Event::PointerButton {
+                    pos,
+                    button: egui::PointerButton::Primary,
+                    pressed: true,
+                    modifiers: egui::Modifiers::NONE,
+                },
+                egui::Event::PointerButton {
+                    pos,
+                    button: egui::PointerButton::Primary,
+                    pressed: false,
+                    modifiers: egui::Modifiers::NONE,
+                },
+            ]
+        };
+        let mut actions = Vec::new();
+        // One frame: the expansion, the click area, and whether the area
+        // was drawn (a view the listener has left draws nothing).
+        let frame = |actions: &mut Vec<Action>,
+                     time: f64,
+                     events: Vec<egui::Event>,
+                     ready: bool,
+                     track: &str,
+                     drawn: bool| {
+            let mut grow = 0.0;
+            let mut output = ctx.run_ui(
+                egui::RawInput {
+                    time: Some(time),
+                    events,
+                    ..Default::default()
+                },
+                |ui| {
+                    grow = canvas_expansion(false, ui.ctx(), key, ready, track);
+                    if drawn {
+                        let response = ui.interact(rect, key.with("hit"), Sense::click());
+                        canvas_click(actions, &[&response], key);
+                    }
+                },
+            );
+            output.textures_delta.clear();
+            grow
+        };
+        let a = &mut actions;
+        frame(
+            a,
+            0.0,
+            vec![egui::Event::PointerMoved(at)],
+            true,
+            "one",
+            true,
+        );
+        frame(a, 1.0, click(at), true, "one", true);
+        assert_eq!(
+            frame(a, 1.1, vec![], true, "one", true),
+            0.0,
+            "a click waits for a second"
+        );
+        frame(a, 1.5, vec![], true, "one", true);
+        frame(a, 1.51, vec![], true, "one", true);
+        let midway = frame(a, 1.7, vec![], true, "one", true);
+        assert!(midway > 0.0 && midway < 1.0);
+        assert_eq!(
+            frame(a, 2.5, vec![], true, "one", true),
+            1.0,
+            "then the loop has the view"
+        );
+        frame(a, 5.0, click(at), true, "one", true);
+        frame(a, 5.1, click(at), true, "one", true);
+        frame(a, 5.2, click(at), true, "one", true);
+        assert_eq!(
+            frame(a, 6.0, vec![], true, "one", true),
+            1.0,
+            "a double or triple click leaves it"
+        );
+        frame(a, 6.1, vec![], true, "one", true);
+        assert_eq!(
+            frame(a, 6.6, vec![], true, "one", true),
+            1.0,
+            "a triple click cannot toggle expansion on a later frame"
+        );
+        assert!(matches!(a.as_slice(), [Action::TogglePlay]));
+        frame(a, 8.0, click(at), true, "one", true);
+        frame(a, 8.1, click(away), true, "one", true);
+        assert_eq!(frame(a, 8.5, vec![], true, "one", true), 1.0);
+        frame(a, 9.0, vec![], true, "one", true);
+        assert_eq!(
+            frame(a, 9.5, vec![], true, "one", true),
+            1.0,
+            "a press elsewhere drops a click"
+        );
+        assert!(matches!(a.as_slice(), [Action::TogglePlay]));
+        frame(a, 11.0, click(at), true, "one", true);
+        frame(a, 13.0, vec![], true, "one", false);
+        frame(a, 20.0, vec![], true, "one", true);
+        assert_eq!(
+            frame(a, 21.0, vec![], true, "one", true),
+            1.0,
+            "a stale click is dropped"
+        );
+        assert_eq!(
+            frame(a, 22.0, vec![], true, "two", true),
+            0.0,
+            "a new song starts with words"
+        );
+        frame(a, 23.0, click(at), true, "two", true);
+        frame(a, 23.5, vec![], true, "two", true);
+        frame(a, 24.0, vec![], true, "two", true);
+        assert_eq!(frame(a, 24.5, vec![], true, "two", true), 1.0);
+        frame(a, 26.0, click(at), true, "two", true);
+        frame(a, 26.5, vec![], true, "two", true);
+        frame(a, 27.0, vec![], true, "two", true);
+        assert_eq!(
+            frame(a, 27.5, vec![], true, "two", true),
+            0.0,
+            "another single click restores the words"
+        );
+        ctx.data_mut(|d| d.insert_temp(key.with("on"), true));
+        frame(a, 28.0, vec![], true, "two", true);
+        assert_eq!(frame(a, 28.5, vec![], true, "two", true), 1.0);
+        assert_eq!(
+            frame(a, 29.0, vec![], false, "two", true),
+            0.0,
+            "no Canvas, no expansion"
+        );
+    }
+
+    #[test]
+    fn canvas_buttons_have_accessible_names_and_keyboard_activation() {
+        let ctx = egui::Context::default();
+        ctx.enable_accesskit();
+        let key = egui::Id::unique("canvas-keyboard-test");
+        let hit = key.with("hit");
+        let mut actions = Vec::new();
+        let mut render = |time, key_pressed: Option<egui::Key>| {
+            let events = key_pressed
+                .map(|key| egui::Event::Key {
+                    key,
+                    physical_key: None,
+                    pressed: true,
+                    repeat: false,
+                    modifiers: egui::Modifiers::NONE,
+                })
+                .into_iter()
+                .collect();
+            let mut grow = 0.0;
+            let mut output = ctx.run_ui(
+                egui::RawInput {
+                    time: Some(time),
+                    events,
+                    ..Default::default()
+                },
+                |ui| {
+                    grow = canvas_expansion(true, ui.ctx(), key, true, "one");
+                    let response = canvas_accessible(
+                        ui.interact(
+                            Rect::from_min_size(pos2(10.0, 10.0), vec2(200.0, 200.0)),
+                            hit,
+                            Sense::click(),
+                        ),
+                        key,
+                        crate::i18n::Locale::English,
+                    );
+                    if time == 0.0 {
+                        response.request_focus();
+                    }
+                    canvas_click(&mut actions, &[&response], key);
+                },
+            );
+            output.textures_delta.clear();
+            (grow, output.platform_output.accesskit_update.unwrap())
+        };
+        let (_, tree) = render(0.0, None);
+        assert!(tree.nodes.iter().any(|(_, node)| {
+            node.role() == egui::accesskit::Role::Button && node.label() == Some("Expand Canvas")
+        }));
+        render(1.0, Some(egui::Key::Enter));
+        render(1.5, None);
+        let (grow, tree) = render(2.0, None);
+        assert_eq!(grow, 1.0);
+        assert!(tree.nodes.iter().any(|(_, node)| {
+            node.role() == egui::accesskit::Role::Button && node.label() == Some("Collapse Canvas")
+        }));
+        render(3.0, Some(egui::Key::Space));
+        render(3.5, None);
+        assert_eq!(render(4.0, None).0, 0.0);
+        assert!(actions.is_empty());
+    }
+
+    #[test]
+    fn reduced_motion_settles_canvas_expansion_and_collapse_at_once() {
+        let ctx = egui::Context::default();
+        let key = egui::Id::unique("canvas-reduced-test");
+        let mut shown = Vec::new();
+        for (time, on, reduced) in [
+            (0.0, false, false),
+            (0.05, true, false),
+            (0.1, true, true),
+            (0.15, false, true),
+        ] {
+            let mut output = ctx.run_ui(
+                egui::RawInput {
+                    time: Some(time),
+                    ..Default::default()
+                },
+                |ui| {
+                    ui.ctx().data_mut(|d| d.insert_temp(key.with("on"), on));
+                    shown.push(canvas_expansion(reduced, ui.ctx(), key, true, "one"));
+                },
+            );
+            output.textures_delta.clear();
+        }
+        assert_eq!(shown[0], 0.0);
+        assert!(shown[1] > 0.0 && shown[1] < 1.0);
+        assert_eq!(&shown[2..], [1.0, 0.0]);
     }
 
     #[test]
