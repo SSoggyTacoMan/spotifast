@@ -39,12 +39,15 @@ pub fn sliding_side_panel(app: &mut App, ui: &mut egui::Ui, open: bool) {
         .resizable(true)
         .default_size(app.settings.queue_width)
         .size_range(fit.range.clone())
-        .show_separator_line(false)
-        .frame(super::side_panel_frame(palette.window, 12));
-    let mut shown = open;
-    let Some(response) = panel
-        .drag_to_open(false)
-        .show_collapsible(ui, &mut shown, |ui| {
+        .show_separator_line(false);
+    let Some(response) = super::sliding_panel(
+        ui,
+        "friends-panel",
+        open,
+        fit.width,
+        panel,
+        super::side_panel_frame(palette.window, 12),
+        |ui| {
             super::side_panel_card(ui, palette.panel, 12);
             // The panel sits where the Queue would, under the same controls.
             let window_controls = super::window_controls_reservation(
@@ -86,8 +89,8 @@ pub fn sliding_side_panel(app: &mut App, ui: &mut egui::Ui, open: bool) {
                 .id_salt("friends-panel-scroll")
                 .auto_shrink([false, false])
                 .show(ui, |ui| contents(app, ui));
-        })
-    else {
+        },
+    ) else {
         return;
     };
     // The Listening activity panel shares the Queue panel's width, so switching
