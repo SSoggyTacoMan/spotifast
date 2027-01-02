@@ -345,15 +345,27 @@ impl Player {
         }
     }
 
+    /// Gives VoiceOver the time, where it would read the slider's own value,
+    /// in milliseconds.
+    fn speak_time(&self, elapsed: &str, total: &str) {
+        let spoken = NSString::from_str(&format!("{elapsed} of {total}"));
+        unsafe {
+            let cell: Option<Retained<NSObject>> = msg_send![&*self.slider, cell];
+            if let Some(cell) = cell {
+                let _: () = msg_send![&*cell,setAccessibilityValueDescription:&*spoken];
+            }
+            let _: () = msg_send![&*self.slider,setAccessibilityValueDescription:&*spoken];
+        }
+    }
+
     /// The slider moved to `position`. A drag only shows the time under it;
     /// letting go seeks, in the song the drag began on.
     fn slide(&mut self, position: u32, dragging: bool) {
         let song = self.dragged.take().unwrap_or_else(|| self.uri.clone());
         if dragging {
-            self.elapsed
-                .setStringValue(&NSString::from_str(&crate::util::format_duration_ms(
-                    position,
-                )));
+            let elapsed = crate::util::format_duration_ms(position);
+            self.elapsed.setStringValue(&NSString::from_str(&elapsed));
+            self.speak_time(&elapsed, &self.total.stringValue().to_string());
             self.dragged = Some(song);
         } else {
             // The next update shows where playback really is.
@@ -406,15 +418,7 @@ impl Player {
             let total = crate::util::format_duration_ms(duration);
             self.elapsed.setStringValue(&NSString::from_str(&elapsed));
             self.total.setStringValue(&NSString::from_str(&total));
-            // VoiceOver would read the slider's own value, in milliseconds.
-            let spoken = NSString::from_str(&format!("{elapsed} of {total}"));
-            unsafe {
-                let cell: Option<Retained<NSObject>> = msg_send![&*self.slider, cell];
-                if let Some(cell) = cell {
-                    let _: () = msg_send![&*cell,setAccessibilityValueDescription:&*spoken];
-                }
-                let _: () = msg_send![&*self.slider,setAccessibilityValueDescription:&*spoken];
-            }
+            self.speak_time(&elapsed, &total);
         }
     }
 }

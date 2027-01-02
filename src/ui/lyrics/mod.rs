@@ -5209,8 +5209,11 @@ fn attribution(
     if refined {
         // Quiet type close under the last line, dim until the song has been
         // sung through, then eased up as Spicy Mobile's footer is.
+        // Required ones keep a fade of their own, so they never start from
+        // where an earlier song's optional ones were.
         let sung = ui.ctx().animate_bool_with_time(
-            ui.scope_id().with("credits-sung"),
+            ui.scope_id()
+                .with(("credits-sung", attribution.requires_credit())),
             finished || attribution.requires_credit(),
             crate::motion::seconds(ui.ctx(), CREDITS_FADE),
         );
@@ -6370,6 +6373,11 @@ mod tests {
             let required = egui::Context::default();
             crate::motion::apply(&required, reduced);
             assert_eq!(brightness(&required, "spicy_lyrics", false, 0.0), lit);
+            // A song with optional credits before it leaves nothing behind.
+            let after = egui::Context::default();
+            crate::motion::apply(&after, reduced);
+            assert_eq!(brightness(&after, "lrclib", false, 0.0), dim);
+            assert_eq!(brightness(&after, "spicy_lyrics", false, 0.1), lit);
         }
     }
 
