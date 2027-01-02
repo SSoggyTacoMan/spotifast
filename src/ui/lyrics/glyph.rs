@@ -3,7 +3,7 @@
 //! the triangle becomes a bar) and the skip glyph's triangles moving on.
 //! Only the frames between rest states are drawn here; at rest the buttons
 //! paint the real SVGs in `assets/icons`, whose 24-unit grid this module
-//! shares.
+//! shares, or on macOS the SF Symbols drawn as tall (`symbols.rs`).
 
 use egui::{Color32, Pos2, Rect, Shape, Stroke, pos2};
 

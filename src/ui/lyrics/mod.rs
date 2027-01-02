@@ -3426,10 +3426,11 @@ fn up_next_page(app: &mut App, ui: &mut egui::Ui, page: Rect) {
                             reduced,
                         );
                     });
-                    ui.painter().text(
+                    theme::paint_time(
+                        ui.painter(),
                         pos2(rect.right(), rect.center().y),
                         egui::Align2::RIGHT_CENTER,
-                        crate::util::format_duration_ms(item.duration_ms()),
+                        &crate::util::format_duration_ms(item.duration_ms()),
                         theme::regular(15.0),
                         Color32::from_white_alpha(170),
                     );
@@ -3835,17 +3836,19 @@ fn dock_timeline(app: &mut App, ui: &mut egui::Ui, rect: Rect) {
     };
     let times = rect.top() + 26.0;
     let dim = Color32::from_white_alpha(165);
-    ui.painter().text(
+    theme::paint_time(
+        ui.painter(),
         pos2(rect.left(), times),
         egui::Align2::LEFT_CENTER,
-        crate::util::format_duration_ms(shown),
+        &crate::util::format_duration_ms(shown),
         theme::medium(13.0),
         dim,
     );
-    ui.painter().text(
+    theme::paint_time(
+        ui.painter(),
         pos2(rect.right(), times),
         egui::Align2::RIGHT_CENTER,
-        crate::util::format_duration_ms(duration),
+        &crate::util::format_duration_ms(duration),
         theme::medium(13.0),
         dim,
     );
@@ -3900,17 +3903,19 @@ fn header_timeline(app: &mut App, ui: &mut egui::Ui, rect: Rect) {
     let Some((shown, duration)) = timeline_times(app) else {
         return;
     };
-    ui.painter().text(
+    theme::paint_time(
+        ui.painter(),
         pos2(row.left(), row.center().y),
         egui::Align2::LEFT_CENTER,
-        crate::util::format_duration_ms(shown),
+        &crate::util::format_duration_ms(shown),
         font.clone(),
         dim,
     );
-    ui.painter().text(
+    theme::paint_time(
+        ui.painter(),
         pos2(row.right(), row.center().y),
         egui::Align2::RIGHT_CENTER,
-        crate::util::format_duration_ms(duration),
+        &crate::util::format_duration_ms(duration),
         font,
         dim,
     );
@@ -4331,17 +4336,19 @@ fn cover_controls(app: &mut App, ui: &mut egui::Ui, art: Rect, timeline: bool) {
         let edge = size * 0.06;
         let label = size * 0.11;
         let dim = Color32::from_white_alpha(200);
-        over.painter().text(
+        theme::paint_time(
+            over.painter(),
             pos2(art.left() + edge, bar_y),
             egui::Align2::LEFT_CENTER,
-            crate::util::format_duration_ms(shown_ms),
+            &crate::util::format_duration_ms(shown_ms),
             theme::medium(times),
             dim,
         );
-        over.painter().text(
+        theme::paint_time(
+            over.painter(),
             pos2(art.right() - edge, bar_y),
             egui::Align2::RIGHT_CENTER,
-            crate::util::format_duration_ms(duration),
+            &crate::util::format_duration_ms(duration),
             theme::medium(times),
             dim,
         );

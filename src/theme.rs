@@ -1,11 +1,15 @@
 //! Shared palette, typography, icons, and base widgets.
 //!
 //! Inter provides real font weights, and Lucide provides a consistent icon set.
+//! On macOS the interface is set in the system's own face instead, San
+//! Francisco, read from the system at run time, and most icons are drawn
+//! from its SF Symbols (`symbols.rs`).
 //! All colors use [`Palette`] so light, dark, and album-art-tinted themes stay
 //! consistent.
 
 use crate::i18n::{Locale, gettext};
 use egui::{Color32, CornerRadius, Rect, Response, Sense, Stroke, Vec2};
+use fastframe_fonts::Weight;
 use std::borrow::Cow;
 
 /// A palette file from the themes directory.
@@ -310,19 +314,170 @@ pub fn titlebar_inset(ctx: &egui::Context) -> f32 {
 }
 
 pub fn regular(size: f32) -> egui::FontId {
-    fastframe_fonts::Weight::Regular.font_id(size)
+    interface_font(system_face().is_some(), Weight::Regular, size)
 }
 
 pub fn medium(size: f32) -> egui::FontId {
-    fastframe_fonts::Weight::Medium.font_id(size)
+    interface_font(system_face().is_some(), Weight::Medium, size)
 }
 
 pub fn semibold(size: f32) -> egui::FontId {
-    fastframe_fonts::Weight::SemiBold.font_id(size)
+    interface_font(system_face().is_some(), Weight::SemiBold, size)
 }
 
 pub fn bold(size: f32) -> egui::FontId {
-    fastframe_fonts::Weight::Bold.font_id(size)
+    interface_font(system_face().is_some(), Weight::Bold, size)
+}
+
+/// San Francisco's two optical sizes: the name their families go by and
+/// where each stands on its `opsz` axis, which runs from 17 to 28.
+///
+/// Small text is not set at the axis's own start. AppKit tightens the
+/// spacing of that cut as it draws it, which egui cannot do, so it comes
+/// out about 8% wider here. At 20 a line is as long as AppKit sets it.
+const SYSTEM_CUTS: [(&str, f32); 2] = [("text", 20.0), ("display", 28.0)];
+
+/// The size from which macOS sets its interface in the display cut.
+const DISPLAY_CUT_FROM: f32 = 20.0;
+
+/// The interface's face at `weight`: the system's where `system` says it has
+/// one, else Inter.
+fn interface_font(system: bool, weight: Weight, size: f32) -> egui::FontId {
+    if system {
+        egui::FontId::new(size, system_family(weight, size))
+    } else {
+        weight.font_id(size)
+    }
+}
+
+/// The family [`add_system_fonts`] adds for `weight` at `size`.
+fn system_family(weight: Weight, size: f32) -> egui::FontFamily {
+    static FAMILIES: std::sync::LazyLock<[[egui::FontFamily; 4]; 2]> =
+        std::sync::LazyLock::new(|| {
+            SYSTEM_CUTS.map(|(cut, _)| {
+                Weight::ALL.map(|weight| {
+                    egui::FontFamily::Name(format!("system-{cut}-{}", weight.value()).into())
+                })
+            })
+        });
+    let weight = match weight {
+        Weight::Regular => 0,
+        Weight::Medium => 1,
+        Weight::SemiBold => 2,
+        Weight::Bold => 3,
+    };
+    FAMILIES[usize::from(size >= DISPLAY_CUT_FROM)][weight].clone()
+}
+
+/// The system's face `bytes` at every interface weight and in both cuts. Each
+/// family goes on to Inter and its fallbacks at the same weight, so a letter
+/// the system's face lacks looks as it did before.
+///
+/// Inter's own families stay as they are, for the lyrics when they are set
+/// in Inter and for the skins, which draw with them.
+fn add_system_fonts(fonts: &mut egui::FontDefinitions, bytes: &'static [u8]) {
+    for weight in Weight::ALL {
+        let behind = fonts
+            .families
+            .get(&weight.family())
+            .cloned()
+            .unwrap_or_default();
+        for (cut, optical_size) in SYSTEM_CUTS {
+            let name = format!("system-{cut}-{}", weight.value());
+            fonts.font_data.insert(
+                name.clone(),
+                std::sync::Arc::new(system_font_data(bytes, weight.value(), optical_size)),
+            );
+            let mut family = vec![name.clone()];
+            family.extend(behind.iter().cloned());
+            fonts
+                .families
+                .insert(egui::FontFamily::Name(name.into()), family);
+        }
+    }
+}
+
+/// The system's variable face at one weight and optical size.
+fn system_font_data(bytes: &'static [u8], weight: f32, optical_size: f32) -> egui::FontData {
+    let mut data = egui::FontData::from_static(bytes);
+    data.tweak.coords =
+        egui::epaint::text::VariationCoords::new([(b"wght", weight), (b"opsz", optical_size)]);
+    data
+}
+
+/// Paints a running time, its digits each in a cell as wide as the widest,
+/// so the time does not shiver as it counts. Inter's digits are all one
+/// width already; San Francisco's are not, and egui cannot ask it for the
+/// ones that are.
+pub fn paint_time(
+    painter: &egui::Painter,
+    anchor: egui::Pos2,
+    align: egui::Align2,
+    time: &str,
+    font: egui::FontId,
+    color: Color32,
+) {
+    let (galley, width) = time_galley(painter, time, font, color);
+    let rect = align.anchor_size(anchor, Vec2::new(width, galley.size().y));
+    painter.galley(rect.min, galley, color);
+}
+
+/// A time laid out as [`paint_time`] paints it, and how wide it stands. The
+/// galley alone stops at the last digit, short of the end of its cell, and
+/// egui rounds its width, by more or less as that digit changes. So the width
+/// comes from the cells: a right-aligned time would step a pixel otherwise.
+pub fn time_galley(
+    painter: &egui::Painter,
+    time: &str,
+    font: egui::FontId,
+    color: Color32,
+) -> (std::sync::Arc<egui::Galley>, f32) {
+    let (digits, between) = painter.fonts_mut(|fonts| {
+        let digits =
+            std::array::from_fn(|digit| fonts.glyph_width(&font, char::from(b'0' + digit as u8)));
+        let between: f32 = time
+            .chars()
+            .filter(|letter| !letter.is_ascii_digit())
+            .map(|letter| fonts.glyph_width(&font, letter))
+            .sum();
+        (digits, between)
+    });
+    match time_job(time, &digits, &font, color) {
+        Some((job, cells)) => (painter.layout_job(job), cells + between),
+        None => {
+            let galley = painter.layout_no_wrap(time.to_owned(), font, color);
+            let width = galley.size().x;
+            (galley, width)
+        }
+    }
+}
+
+/// `time` with every digit centred in a cell as wide as the widest of
+/// `digits`, and how wide those cells are together. `None` when the digits
+/// are all as wide as each other and the text can be set as it is.
+fn time_job(
+    time: &str,
+    digits: &[f32; 10],
+    font: &egui::FontId,
+    color: Color32,
+) -> Option<(egui::text::LayoutJob, f32)> {
+    let widest = digits.iter().copied().fold(0.0, f32::max);
+    if digits.iter().all(|width| widest - width < 0.01) {
+        return None;
+    }
+    let format = egui::TextFormat::simple(font.clone(), color);
+    let mut job = egui::text::LayoutJob::default();
+    let mut owed = 0.0;
+    let mut bytes = [0; 4];
+    for letter in time.chars() {
+        let room = letter
+            .to_digit(10)
+            .map_or(0.0, |digit| (widest - digits[digit as usize]) / 2.0);
+        job.append(letter.encode_utf8(&mut bytes), owed + room, format.clone());
+        owed = room;
+    }
+    let count = time.chars().filter(char::is_ascii_digit).count();
+    Some((job, widest * count as f32))
 }
 
 /// Whether lyrics take the system's face, from the settings at each frame.
@@ -334,20 +489,28 @@ pub fn use_system_lyrics_face(on: bool) {
 
 /// Whether this system has a lyrics face of its own to choose.
 pub fn has_system_lyrics_face() -> bool {
-    lyrics_system_face().is_some()
+    system_face().is_some()
 }
 
 /// The lyrics' face at a weight of 500, 600 or 700: San Francisco where
 /// the system has it, as Spicy Lyrics Mobile bundles, else Inter.
 pub fn lyrics_face(weight: u16, size: f32) -> egui::FontId {
-    if !SYSTEM_LYRICS_FACE.load(std::sync::atomic::Ordering::Relaxed) {
-        return match weight {
-            ..=500 => medium(size),
-            501..=600 => semibold(size),
-            _ => bold(size),
-        };
+    let system = SYSTEM_LYRICS_FACE.load(std::sync::atomic::Ordering::Relaxed);
+    lyrics_font(system, weight, size)
+}
+
+/// [`lyrics_face`], with the lyrics' own setting given. Turned off it asks
+/// for Inter by name, since the interface's face may be the system's too.
+fn lyrics_font(system: bool, weight: u16, size: f32) -> egui::FontId {
+    if system {
+        return egui::FontId::new(size, egui::FontFamily::Name(lyrics_family(weight).into()));
     }
-    egui::FontId::new(size, egui::FontFamily::Name(lyrics_family(weight).into()))
+    match weight {
+        ..=500 => Weight::Medium,
+        501..=600 => Weight::SemiBold,
+        _ => Weight::Bold,
+    }
+    .font_id(size)
 }
 
 fn lyrics_family(weight: u16) -> &'static str {
@@ -359,7 +522,7 @@ fn lyrics_family(weight: u16) -> &'static str {
 }
 
 /// San Francisco's file, read once; `None` off macOS or when it is missing.
-fn lyrics_system_face() -> Option<&'static [u8]> {
+fn system_face() -> Option<&'static [u8]> {
     static FACE: std::sync::OnceLock<Option<&'static [u8]>> = std::sync::OnceLock::new();
     *FACE.get_or_init(|| {
         if !cfg!(target_os = "macos") || cfg!(test) {
@@ -371,23 +534,19 @@ fn lyrics_system_face() -> Option<&'static [u8]> {
     })
 }
 
-/// The lyrics families, each its weight of the face, then the interface
-/// face's fallbacks at the same weight.
+/// The lyrics families, each its weight of the system's face, then Inter and
+/// its fallbacks at the same weight.
 fn add_lyrics_fonts(fonts: &mut egui::FontDefinitions) {
     for (weight, interface) in [
-        (500, fastframe_fonts::Weight::Medium),
-        (600, fastframe_fonts::Weight::SemiBold),
-        (700, fastframe_fonts::Weight::Bold),
+        (500, Weight::Medium),
+        (600, Weight::SemiBold),
+        (700, Weight::Bold),
     ] {
         let mut family = Vec::new();
-        if let Some(bytes) = lyrics_system_face() {
+        if let Some(bytes) = system_face() {
             let name = format!("{}-system", lyrics_family(weight));
-            let mut data = egui::FontData::from_static(bytes);
             // The display cut: lyrics are set large.
-            data.tweak.coords = egui::epaint::text::VariationCoords::new([
-                (b"wght", f32::from(weight)),
-                (b"opsz", 28.0),
-            ]);
+            let data = system_font_data(bytes, f32::from(weight), 28.0);
             fonts
                 .font_data
                 .insert(name.clone(), std::sync::Arc::new(data));
@@ -427,14 +586,30 @@ pub fn install(ctx: &egui::Context) {
     install_fonts(ctx);
     egui_extras::install_image_loaders(ctx);
     fastframe_icons::install::<Icon>(ctx);
+    #[cfg(target_os = "macos")]
+    if !cfg!(test) {
+        crate::mac_symbols::warm_up();
+    }
     fastframe_titlebar::install(ctx);
-    // Keep embedded SVG UI icon textures permanently cached across hover
-    // transitions instead of letting egui's default loader evict secondary
-    // icon sizes every pass (which re-rasterises with resvg and re-uploads
-    // GPU textures on every row hover).
+    // Keep UI icon textures, embedded SVG or macOS's own symbol, permanently
+    // cached across hover transitions instead of letting egui's default
+    // loader evict secondary icon sizes every pass (which re-rasterises and
+    // re-uploads GPU textures on every row hover).
     ctx.add_texture_loader(std::sync::Arc::new(SvgIconTextureLoader::default()));
     // Colour emoji over every text egui draws (see `crate::emoji`).
     ctx.add_plugin(fastframe_emoji::EmojiPlugin::default());
+}
+
+/// macOS's own symbol for the icon at `uri`, where it has one. Everywhere
+/// else, and in tests, which must not depend on the machine they run on,
+/// every icon is its SVG.
+fn system_symbol(uri: &str, size_hint: egui::load::SizeHint) -> Option<egui::ColorImage> {
+    #[cfg(target_os = "macos")]
+    if !cfg!(test) {
+        return crate::symbols::image(uri, size_hint, crate::mac_symbols::mask);
+    }
+    let _ = (uri, size_hint);
+    None
 }
 
 type SvgCacheKey = (String, egui::load::SizeHint, egui::TextureOptions);
@@ -468,7 +643,13 @@ impl egui::load::TextureLoader for SvgIconTextureLoader {
                 texture: egui::load::SizedTexture::new(handle.id(), *source_size),
             });
         }
-        match ctx.try_load_image(uri, size_hint)? {
+        let drawn = match system_symbol(uri, size_hint) {
+            Some(image) => egui::load::ImagePoll::Ready {
+                image: std::sync::Arc::new(image),
+            },
+            None => ctx.try_load_image(uri, size_hint)?,
+        };
+        match drawn {
             egui::load::ImagePoll::Pending { size } => {
                 Ok(egui::load::TexturePoll::Pending { size })
             }
@@ -597,14 +778,13 @@ fn apply_to_style(style: &mut egui::Style, palette: &Palette) {
     visuals.slider_trailing_fill = true;
     visuals.handle_shape = egui::style::HandleShape::Circle;
 
-    use egui::FontFamily::{Monospace, Proportional};
     use egui::{FontId, TextStyle};
     style.text_styles = [
-        (TextStyle::Small, FontId::new(11.5, Proportional)),
-        (TextStyle::Body, FontId::new(14.0, Proportional)),
-        (TextStyle::Button, FontId::new(14.0, Proportional)),
-        (TextStyle::Heading, FontId::new(22.0, Proportional)),
-        (TextStyle::Monospace, FontId::new(13.0, Monospace)),
+        (TextStyle::Small, regular(11.5)),
+        (TextStyle::Body, regular(14.0)),
+        (TextStyle::Button, regular(14.0)),
+        (TextStyle::Heading, regular(22.0)),
+        (TextStyle::Monospace, FontId::monospace(13.0)),
     ]
     .into();
     style.spacing.item_spacing = Vec2::new(8.0, 6.0);
@@ -633,7 +813,8 @@ fn apply_to_style(style: &mut egui::Style, palette: &Palette) {
     style.url_in_tooltip = false;
 }
 
-/// Inter at its four weights with the monochrome emoji face right behind it
+/// The system's face where it has one for its interface, and Inter at its
+/// four weights with the monochrome emoji face right behind it
 /// (so every emoji wears the same style, ahead of egui's own pair), then the
 /// installed faces for the scripts Inter lacks, drawn the way the desktop
 /// renders text.
@@ -646,6 +827,9 @@ fn install_fonts(ctx: &egui::Context) {
         .companion("noto_emoji", std::sync::Arc::new(emoji))
         .definitions();
     add_lyrics_fonts(&mut fonts);
+    if let Some(bytes) = system_face() {
+        add_system_fonts(&mut fonts, bytes);
+    }
     text_rendering().apply_to(&mut fonts);
     ctx.set_fonts(fonts);
 }
@@ -1954,6 +2138,108 @@ pub(crate) mod tests {
         );
     }
 
+    /// Without the system's face, as off macOS and in these tests, the
+    /// interface asks for the families it always did and no others exist.
+    #[test]
+    fn without_a_system_face_the_interface_stays_inter() {
+        for weight in Weight::ALL {
+            for size in [11.5, 14.0, 20.0, 32.0] {
+                assert_eq!(interface_font(false, weight, size), weight.font_id(size));
+            }
+        }
+        assert_eq!(regular(14.0), egui::FontId::proportional(14.0));
+        let ctx = egui::Context::default();
+        install(&ctx);
+        ctx.run_ui(egui::RawInput::default(), |_| {})
+            .textures_delta
+            .clear();
+        let fonts = ctx.fonts(|fonts| fonts.definitions().clone());
+        assert!(fonts.font_data.keys().all(|name| !name.contains("system-")));
+        for weight in Weight::ALL {
+            for size in [14.0, 32.0] {
+                assert!(!fonts.families.contains_key(&system_family(weight, size)));
+            }
+        }
+    }
+
+    /// The system's face leads each of its families and everything that drew
+    /// before follows in the same order, so no script loses its fallback.
+    /// Inter's own families are left alone.
+    #[test]
+    fn a_system_face_leads_and_inter_follows() {
+        let before = fastframe_fonts::FontSetup::default()
+            .primary(fastframe_fonts::Primary::Inter)
+            .definitions();
+        let mut after = before.clone();
+        // Any variable face will do; Apple's stays on the system.
+        add_system_fonts(&mut after, fastframe_fonts::INTER);
+        for weight in Weight::ALL {
+            let inter = &before.families[&weight.family()];
+            assert_eq!(&after.families[&weight.family()], inter, "{weight:?}");
+            for (size, cut) in [
+                (11.5, "text"),
+                (19.5, "text"),
+                (20.0, "display"),
+                (32.0, "display"),
+            ] {
+                let font = interface_font(true, weight, size);
+                assert_eq!(font.size, size);
+                let family = &after.families[&font.family];
+                let name = format!("system-{cut}-{}", weight.value());
+                assert_eq!(family[0], name);
+                assert_eq!(&family[1..], &inter[..], "{name}");
+                assert!(after.font_data.contains_key(&name));
+            }
+        }
+    }
+
+    /// The one setting that chooses a face is the lyrics'. Off means Inter,
+    /// also where the interface is set in the system's face.
+    #[test]
+    fn lyrics_set_in_inter_stay_in_inter() {
+        for (weight, inter) in [
+            (500, Weight::Medium),
+            (600, Weight::SemiBold),
+            (700, Weight::Bold),
+            (800, Weight::Bold),
+        ] {
+            let chosen = lyrics_font(false, weight, 27.0);
+            assert_eq!(chosen, inter.font_id(27.0));
+            assert_ne!(chosen, interface_font(true, inter, 27.0));
+            assert_ne!(chosen, lyrics_font(true, weight, 27.0));
+        }
+    }
+
+    /// A time is as wide at 1:11 as at 0:00 when the face's digits differ,
+    /// and plain text when they do not.
+    #[test]
+    fn a_running_time_keeps_its_width() {
+        let font = regular(12.0);
+        assert!(time_job("1:23", &[7.0; 10], &font, Color32::WHITE).is_none());
+        let mut digits = [7.5; 10];
+        digits[1] = 5.5;
+        digits[7] = 6.5;
+        for time in ["0:00", "1:11", "1:07", "7:71"] {
+            let (job, cells) = time_job(time, &digits, &font, Color32::WHITE).unwrap();
+            assert_eq!(job.text, time);
+            // To the bit: a right-aligned time is placed by it.
+            assert_eq!(cells, 22.5, "{time}");
+            let widths: Vec<f32> = time
+                .chars()
+                .filter_map(|letter| letter.to_digit(10))
+                .map(|digit| digits[digit as usize])
+                .collect();
+            let room: f32 = job
+                .sections
+                .iter()
+                .map(|section| section.leading_space)
+                .sum();
+            let after = cells - widths.iter().sum::<f32>() - room;
+            let last = widths.last().unwrap();
+            assert!((after - (7.5 - last) / 2.0).abs() < 0.001, "{time}");
+        }
+    }
+
     #[test]
     fn fonts_install_and_layout_mixed_cjk() {
         let ctx = egui::Context::default();
@@ -2165,6 +2451,20 @@ pub(crate) mod tests {
             out.textures_delta.clear();
         }
         assert_eq!(load_id(hover), hover_id);
+    }
+
+    /// Without macOS's symbols, as on other systems and in these tests, no
+    /// icon is anything but its own file.
+    #[test]
+    fn without_system_symbols_every_icon_is_its_file() {
+        let hint = egui::load::SizeHint::Size {
+            width: 18,
+            height: 18,
+            maintain_aspect_ratio: true,
+        };
+        for icon in Icon::ALL {
+            assert!(system_symbol(icon.uri(), hint).is_none(), "{icon:?}");
+        }
     }
 
     /// Draws a play disc's spinner in one frame at `time` (or nothing, for a

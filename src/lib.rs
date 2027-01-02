@@ -44,6 +44,8 @@ pub mod mac_notch;
 #[cfg(target_os = "macos")]
 mod mac_status;
 #[cfg(target_os = "macos")]
+mod mac_symbols;
+#[cfg(target_os = "macos")]
 pub mod mac_touchbar_crash_guard;
 pub mod made_for_you;
 pub mod milkdrop;
@@ -68,6 +70,8 @@ pub mod skin_previews;
 pub mod soloist;
 pub mod sonos;
 mod storage;
+#[cfg(any(target_os = "macos", test))]
+mod symbols;
 pub mod system_fonts;
 pub mod terminate;
 pub mod theme;

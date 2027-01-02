@@ -42,6 +42,9 @@ Spotifast or Spicy Lyrics.
 - [Inter](https://rsms.me/inter/) and [Outfit](https://fonts.google.com/specimen/Outfit), the typefaces
 - [Lucide](https://lucide.dev), the icons
 
+On a Mac, RustiSpot uses Apple's San Francisco font and SF Symbols where macOS
+has them. They are not part of RustiSpot.
+
 The cover photos in the screenshots are from [Lorem Picsum](https://picsum.photos)
 and [Unsplash](https://unsplash.com). The words in them are made up.
 
