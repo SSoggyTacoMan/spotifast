@@ -778,6 +778,9 @@ fn edit_playlist(app: &mut App, ui: &mut egui::Ui) {
     // Cancel: the 20 points over them, their 32 and the spacing between.
     let below = 20.0 + 32.0 + 2.0 * ui.spacing().item_spacing.y + 4.0;
     let room = ui.clip_rect().bottom() - ui.cursor().top() - below;
+    // All the fields take 300 points. In a window too short for them the
+    // description starts as one line, so the last of them still shows.
+    let description_rows = if room < 304.0 { 1 } else { 3 };
     egui::ScrollArea::vertical()
         .max_height(room.max(100.0))
         .auto_shrink([false, true])
@@ -875,7 +878,7 @@ fn edit_playlist(app: &mut App, ui: &mut egui::Ui) {
                             )
                             .font(theme::regular(14.0))
                             .frame(egui::Frame::NONE)
-                            .desired_rows(3)
+                            .desired_rows(description_rows)
                             .desired_width(f32::INFINITY),
                     );
                 });

@@ -12009,11 +12009,11 @@ mod tests {
             });
         }
         assert!(card, "the panel's card is dark");
-        let title = drawn
-            .iter()
-            .find(|(text, _)| text == "Nothing playing")
-            .map(|(_, colour)| *colour);
-        assert_eq!(title, Some(dark.text), "{drawn:?}");
+        // The player bar says the same in the light theme's own colours.
+        assert!(
+            drawn.contains(&("Nothing playing".to_owned(), dark.text)),
+            "{drawn:?}"
+        );
         app.backend.shutdown();
     }
 
@@ -12048,8 +12048,8 @@ mod tests {
         app.backend.shutdown();
     }
 
-    /// In the smallest window the playlist editor scrolls its fields and
-    /// keeps Save and Cancel whole.
+    /// In the smallest window the playlist editor still shows its last
+    /// field, and Save and Cancel whole.
     #[cfg(feature = "demo")]
     #[test]
     fn the_playlist_editor_keeps_its_buttons_in_a_short_window() {
@@ -12090,7 +12090,7 @@ mod tests {
                 texts(&clipped.shape, clipped.clip_rect, &mut drawn);
             }
         }
-        for label in ["Save", "Cancel"] {
+        for label in ["Public playlist", "Save", "Cancel"] {
             // The last one painted is the dialog's, over the page's.
             let (_, rect, clip) = drawn
                 .iter()
