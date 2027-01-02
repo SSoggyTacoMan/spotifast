@@ -2775,7 +2775,7 @@ mod tests {
                     .expect("the Create a playlist button");
                 if let Some(label) = label {
                     assert!(
-                        f64::from(label.right()) <= button.x0,
+                        f64::from(label.right()) + 10.0 <= button.x0,
                         "{locale:?} at {width}: the heading ends at {} but the button starts at {}",
                         label.right(),
                         button.x0
