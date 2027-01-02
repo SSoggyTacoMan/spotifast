@@ -1,4 +1,4 @@
-//! Smart Shuffle, Spotifast's own: shuffle that mixes in songs like these.
+//! Smart Shuffle, RustiSpot's own: shuffle that mixes in songs like these.
 //!
 //! Spotify's Smart Shuffle is made for its own clients and offered to no
 //! other. This one takes songs from the radio Spotify already gives for what
@@ -32,7 +32,7 @@ pub(super) struct SmartShuffle {
     queued: Option<String>,
     playing: Option<String>,
     heard: VecDeque<(String, String)>,
-    /// Suggestions the listener took out, kept until Spotifast closes.
+    /// Suggestions the listener took out, kept until RustiSpot closes.
     dismissed: Vec<(String, String)>,
 }
 

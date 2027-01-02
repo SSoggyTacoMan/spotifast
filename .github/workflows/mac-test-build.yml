@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       project_sign:
-        description: Sign with the Spotifast project certificate (owner approval required)
+        description: Sign with the RustiSpot project certificate (owner approval required)
         type: boolean
         default: false
 
@@ -40,26 +40,26 @@ jobs:
           version=$(cargo metadata --no-deps --format-version 1 | python3 -c 'import json,sys; print(json.load(sys.stdin)["packages"][0]["version"])')
           sha=$(git rev-parse --short HEAD)
           app=dist/RustiSpot.app
-          bash packaging/macos/bundle.sh target/release/spotifast "$app" "$version"
+          bash packaging/macos/bundle.sh target/release/rustispot "$app" "$version"
           "$app/Contents/MacOS/RustiSpot" --version
           # ditto keeps the bundle's signature and symlinks intact.
-          ditto -c -k --keepParent "$app" "dist/Spotifast-$version-$sha-macos-arm64.zip"
+          ditto -c -k --keepParent "$app" "dist/RustiSpot-$version-$sha-macos-arm64.zip"
           # The release disk image layout, built the way native-packages does.
           mkdir dist/dmg-input
           ditto "$app" dist/dmg-input/RustiSpot.app
           cp README.md LICENSE dist/dmg-input/
-          ruby packaging/macos/dmg.rb dist/dmg-input "dist/Spotifast-$version-$sha-macos-arm64.dmg"
+          ruby packaging/macos/dmg.rb dist/dmg-input "dist/RustiSpot-$version-$sha-macos-arm64.dmg"
       - uses: actions/upload-artifact@v7
         with:
-          name: spotifast-macos-arm64
+          name: rustispot-macos-arm64
           path: |
-            dist/Spotifast-*.zip
-            dist/Spotifast-*.dmg
+            dist/RustiSpot-*.zip
+            dist/RustiSpot-*.dmg
           if-no-files-found: error
           retention-days: 14
 
   sign:
-    if: github.repository == 'SSoggyTacoMan/spotifast' && github.event_name == 'workflow_dispatch' && inputs.project_sign
+    if: github.repository == 'SSoggyTacoMan/rustispot' && github.event_name == 'workflow_dispatch' && inputs.project_sign
     needs: build
     runs-on: macos-latest
     environment: mac-project-signing
@@ -70,10 +70,10 @@ jobs:
           persist-credentials: false
       - uses: actions/download-artifact@v8
         with:
-          name: spotifast-macos-arm64
+          name: rustispot-macos-arm64
           path: unsigned
       - name: Unpack the built app
-        run: ditto -x -k unsigned/Spotifast-*.zip "$RUNNER_TEMP/input"
+        run: ditto -x -k unsigned/RustiSpot-*.zip "$RUNNER_TEMP/input"
       - name: Sign the reviewed build
         env:
           SPOTIFAST_SIGNING_P12: ${{ secrets.SPOTIFAST_SIGNING_P12 }}
@@ -81,13 +81,13 @@ jobs:
         run: bash packaging/macos/sign-project.sh "$RUNNER_TEMP/input/RustiSpot.app"
       - name: Archive the signed bundle
         run: |
-          archive="Spotifast-${GITHUB_SHA:0:8}-signed-macos-arm64.zip"
+          archive="RustiSpot-${GITHUB_SHA:0:8}-signed-macos-arm64.zip"
           ditto -c -k --keepParent "$RUNNER_TEMP/input/RustiSpot.app" "$archive"
           ditto -x -k "$archive" "$RUNNER_TEMP/roundtrip"
           bash packaging/macos/sign-project.sh "$RUNNER_TEMP/roundtrip/RustiSpot.app" --verify
       - uses: actions/upload-artifact@v7
         with:
-          name: spotifast-signed-macos-arm64
-          path: Spotifast-*-signed-macos-arm64.zip
+          name: rustispot-signed-macos-arm64
+          path: RustiSpot-*-signed-macos-arm64.zip
           if-no-files-found: error
           retention-days: 14

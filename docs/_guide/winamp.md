@@ -15,9 +15,10 @@ the shortcut again, to return to the main window.
 
 ![The mini player wearing the built-in skin](/assets/images/winamp.png)
 
-Watch the skins run, with MilkDrop inside, in the 0.17 film:
+Watch the skins run, with MilkDrop inside, in Spotifast's 0.17 film. RustiSpot
+Tall and Wide are its Spotifast Tall and Wide under a new name:
 
-<video controls playsinline preload="none" poster="/assets/images/skins-0-17-poster.jpg" aria-label="RustiSpot 0.17 in 31 seconds: Spotifast Tall and Wide, the Winamp skin and three classic Windows Media Player skins, all running MilkDrop, then MilkDrop behind lyrics and alone" style="display:block;width:100%;height:auto;border-radius:12px">
+<video controls playsinline preload="none" poster="/assets/images/skins-0-17-poster.jpg" aria-label="Spotifast 0.17 in 31 seconds: Spotifast Tall and Wide, the Winamp skin and three classic Windows Media Player skins, all running MilkDrop, then MilkDrop behind lyrics and alone" style="display:block;width:100%;height:auto;border-radius:12px">
   <source src="/assets/videos/skins-0-17.mp4" type="video/mp4">
 </video>
 
@@ -75,13 +76,13 @@ with a Winamp skin, and pick it in Settings. The Internet Archive's
 has over 170 of them.
 
 RustiSpot comes with two of its own, listed first under Windows Media Player
-in Settings. **Spotifast Tall** is small enough to keep at the side of your screen: a white
+in Settings. **RustiSpot Tall** is small enough to keep at the side of your screen: a white
 ceramic ribbon round a smoked-glass core. It opens with a thread of green light
 tracing its outline, and that light burns under the arch while the music plays.
 Click the square, or the small button below it, to switch between the album art
 and the visualizer. The dots at the top of the glass change its page, from Now
 Playing to the equalizer to the queue, where a click plays a song. It remembers
-what you chose. **Spotifast Wide**, listed after it, is the same object laid on
+what you chose. **RustiSpot Wide**, listed after it, is the same object laid on
 its side, with the ribbon arching over the right of a long glass core, for the
 top or bottom of a screen. It works the same way and remembers its own choices.
 

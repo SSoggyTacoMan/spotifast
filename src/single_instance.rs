@@ -14,7 +14,7 @@
 //! Clients send one `rustispot:<verb>` line and receive one reply. Commands
 //! enter the same action queue as tray and media-key events. Read commands use
 //! snapshots, so the listener thread never accesses app state. The
-//! `spotifast` command-line subcommands are clients of this channel; MPRIS
+//! `rustispot` command-line subcommands are clients of this channel; MPRIS
 //! remains for media keys and desktop players on Linux.
 //!
 //! Clients poll the current snapshot; the app does not push updates.
@@ -25,7 +25,7 @@
 //! instance the same way, as `open-link`.
 
 /// The name every request and reply starts with, so a copy of another app
-/// never obeys Spotifast's requests.
+/// never obeys RustiSpot's requests.
 const NAME: &str = crate::DESKTOP_ID;
 
 /// The reply to an accepted command.
@@ -138,13 +138,13 @@ pub const NO_DEVICES: &str = "[]";
 /// runtime directory on Linux (the app's own inside Flatpak), the user's
 /// private temporary directory on macOS, where a socket path under
 /// Application Support can outgrow the 104 bytes macOS allows with a long
-/// user name, and beside Spotifast's per-user state on Windows.
+/// user name, and beside RustiSpot's per-user state on Windows.
 ///
 /// A portable Windows copy keeps its settings in its own folder (#703), so
 /// it gets a slot of its own for that folder, kept in the user's profile
 /// rather than the portable folder, which may sit on a drive any user can
 /// read: it never hands a launch to the installed copy or to a portable
-/// copy elsewhere, and the `spotifast` command it runs reaches it.
+/// copy elsewhere, and the `rustispot` command it runs reaches it.
 fn slot() -> fastframe_instance::Slot {
     #[cfg(not(windows))]
     let slot = fastframe_instance::Slot::new(NAME);
@@ -520,11 +520,11 @@ mod tests {
         assert!(command("seek-to -1").is_none());
     }
 
-    /// A slot of its own in a throwaway directory, so a Spotifast already
+    /// A slot of its own in a throwaway directory, so a RustiSpot already
     /// running on this machine is left alone.
     fn test_slot(name: &str) -> (fastframe_instance::Slot, std::path::PathBuf) {
         let dir =
-            std::env::temp_dir().join(format!("spotifast-instance-{name}-{}", std::process::id()));
+            std::env::temp_dir().join(format!("rustispot-instance-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         (fastframe_instance::Slot::at(&dir, NAME), dir)
     }
@@ -560,7 +560,7 @@ mod tests {
         let _ = std::fs::remove_dir_all(dir);
     }
 
-    /// A start at login in the tray finds Spotifast already running (the
+    /// A start at login in the tray finds RustiSpot already running (the
     /// person opened it first) and ends without bringing it forward.
     #[test]
     fn a_hidden_second_launch_leaves_the_first_where_it_is() {

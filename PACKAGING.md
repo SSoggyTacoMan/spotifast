@@ -9,8 +9,10 @@ RustiSpot installs as `rustispot` on Linux and Homebrew, `RustiSpot.app` on macO
 and `RustiSpot` on Windows. The bundle, credential service and Flatpak ID are
 `com.ssoggy.RustiSpot`. Installed builds start with their own profile and require
 a fresh sign-in. They leave upstream settings and credentials in place.
-Extract portable archives into a separate directory. The internal Cargo binary,
-release archives, portable markers and update protocol keep the `spotifast` slug.
+Extract portable archives into a separate directory. Release archives, the
+portable marker and the Cargo binary all use `rustispot`. Until the fork has a
+release of its own, CI packages upstream's pinned v0.17.3 binaries, renamed by
+[`packaging/rename-fixture.py`](packaging/rename-fixture.py).
 
 Linux builds provide `rustispot.desktop` and `rustispot.svg`, matching the
 native window and MPRIS desktop-entry ID. Flatpak installs those assets under
@@ -142,13 +144,13 @@ immutable workflow reference, and the gem installation pins in the release and
 CI workflows together.
 Applications need no packaging Gemfile, lockfile or Ruby wrapper.
 
-## Mac signing on the Spotifast fork
+## Mac signing on the RustiSpot fork
 
-On `SSoggyTacoMan/spotifast`, release tags use the project certificate
+On `SSoggyTacoMan/rustispot`, release tags use the project certificate
 when Apple credentials are absent. For a test build, run **Mac test build**
-manually on a reviewed ref, select **Sign with the Spotifast project
+manually on a reviewed ref, select **Sign with the RustiSpot project
 certificate**, approve the signing job, and download
-`spotifast-signed-macos-arm64`. Automatic branch builds stay ad hoc.
+`rustispot-signed-macos-arm64`. Automatic branch builds stay ad hoc.
 The packaging jobs verify the app inside the final ZIP or DMG.
 
 The `mac-project-signing` environment holds `SPOTIFAST_SIGNING_P12`
@@ -210,7 +212,7 @@ the binary or MSI. Verify Authenticode signatures on a Windows machine.
 The release workflow's `windows` job, on x64 for both architectures, signs the
 binary each Windows build job checked and builds the Windows Installer package
 from it; releases up to 0.14.2 also shipped an Inno Setup program
-(`-setup.exe`, `packaging/windows/spotifast.iss`). The package comes from `packaging/windows/spotifast.wxs` (WiX
+(`-setup.exe`, `packaging/windows/rustispot.iss`). The package comes from `packaging/windows/rustispot.wxs` (WiX
 Toolset 5): native-packages selects `windows-amd64` or `windows-arm64` with
 `--defer-recipes` and runs `packaging/windows/build-msi.py`. That script
 compiles the package's custom actions (`running-copy.c`,
@@ -220,7 +222,7 @@ version resource does not carry the release version, and runs WiX with
 
 The fork has its own MSI upgrade code, component ID, Inno ID, registry
 keys and shortcuts. Its installer must never upgrade or remove upstream.
-`spotifast.iss` stays so `test-msi.py` can make a setup program install to
+`rustispot.iss` stays so `test-msi.py` can make a setup program install to
 take over; `test-uninstall.py` and CI's Inno syntax check can go when nobody
 needs them.
 
@@ -230,18 +232,18 @@ INSTALLFOLDER="<the app's folder>"` and accepts exit codes 0 and 3010. The packa
 - installs per user, without elevation, to `%LOCALAPPDATA%\Programs\RustiSpot`
   or `INSTALLFOLDER`. Run by hand, it finds the folder an earlier package or
   the setup program used.
-- keeps one `UpgradeCode`, `{3DFFED43-88FE-4A31-9461-50BE03094316}`, forever.
+- keeps one `UpgradeCode`, `{97FAF5D4-B01A-498C-B2D7-4E2D67DE9D63}`, forever.
   An update replaces the earlier version in one transaction, so a failed
   update restores it.
 - takes over a setup program install in the same transaction. It replaces the
-  files, removes `unins000.*` and the `{FCED1EA0-EBF5-4C32-BA3B-A3AD724BACC3}_is1`
+  files, removes `unins000.*` and the `{483A69E1-AD8E-4182-B66B-4B8DBC9DA81D}_is1`
   uninstall entry, and keeps the Start menu entry and the desktop shortcut
   task. It never runs Inno's uninstaller, which would delete the package's files.
-- installs the `spotifast-installer.txt` marker the updater looks for.
+- installs the `rustispot-installer.txt` marker the updater looks for.
 - replaces every file whatever its version or date (`REINSTALLMODE=amus`).
 - closes a running installed copy before an update, and removes nothing while
   it runs (#766). A portable copy elsewhere is never closed.
-- removes the updater's staging folders (`.spotifast-update-*`, its helper
+- removes the updater's staging folders (`.rustispot-update-*`, its helper
   and the previous version) from the installation folder on a real uninstall,
   so the folder goes too. Never in an update: there the old version is
   uninstalled while the helper in one of them runs the package
@@ -249,11 +251,11 @@ INSTALLFOLDER="<the app's folder>"` and accepts exit codes 0 and 3010. The packa
 
 To build it on Windows, install WiX with
 `dotnet tool install --global wix --version 5.0.2` and open a Visual Studio
-developer prompt for the target architecture. Put `spotifast.exe`, `README.md`,
-`LICENSE` and `packaging\windows\spotifast-installer.txt` in a folder, then:
+developer prompt for the target architecture. Put `rustispot.exe`, `README.md`,
+`LICENSE` and `packaging\windows\rustispot-installer.txt` in a folder, then:
 
 ```powershell
-python packaging\windows\build-msi.py FOLDER dist\spotifast.msi 1.2.3 amd64
+python packaging\windows\build-msi.py FOLDER dist\rustispot.msi 1.2.3 amd64
 ```
 
 With the same files in `dist\msi-input-x86_64-pc-windows-msvc`,
@@ -271,13 +273,13 @@ program's uninstaller.
 
 ## Portable archives
 
-The release workflow puts `packaging/spotifast-portable.txt` (contents
-`spotifast-portable-v1`) next to the executable in the Windows `.zip` and the
+The release workflow puts `packaging/rustispot-portable.txt` (contents
+`rustispot-portable-v1`) next to the executable in the Windows `.zip` and the
 Linux `.tar.gz`. The updater reads it to decide that the copy may replace its
 own executable. On Windows it also makes the copy keep its settings, state and
-caches in `spotifast-data\` beside the executable (fastframe-dirs, #703), made
+caches in `rustispot-data\` beside the executable (fastframe-dirs, #703), made
 the first time from a copy of the per-user settings and state. Never put a
-`spotifast-installer.txt` beside it: the installer marker wins, and the copy
+`rustispot-installer.txt` beside it: the installer marker wins, and the copy
 would update through the package and use the per-user folders. Linux copies
 keep the XDG folders. Keep the marker's name and contents as they are: older
 releases recognise exactly that file.
@@ -294,7 +296,7 @@ the signature covers. AppImages built by the packaging workflow would land in
 the unsigned `packaging-checksums.txt` instead.
 
 Each AppImage carries update information in its `.upd_info` section,
-`gh-releases-zsync|SSoggyTacoMan|spotifast|latest|spotifast-*-x86_64.AppImage.zsync`
+`gh-releases-zsync|SSoggyTacoMan|rustispot|latest|rustispot-*-x86_64.AppImage.zsync`
 (`aarch64` for ARM), so AppImageUpdate, AppImageLauncher, AM and Gear Lever
 find the newest stable release's `.zsync` file and download only the blocks
 that changed. The checks fail loudly instead of shipping a wrong string:
@@ -313,9 +315,9 @@ that changed. The checks fail loudly instead of shipping a wrong string:
   AppImage, its `.zsync` file and their lines in `checksums.txt`.
 
 To check a built AppImage by hand: `python3 packaging/check-appimage.py
-spotifast-1.2.3-x86_64.AppImage x86_64`. Building AppImages locally needs
+rustispot-1.2.3-x86_64.AppImage x86_64`. Building AppImages locally needs
 `zsyncmake` (the zsync package) as well as `mksquashfs`.
 
-`packaging/release-names.py DIST TAG` checks the release's `spotifast-`
+`packaging/release-names.py DIST TAG` checks the release's `rustispot-`
 downloads and writes their checksums. Run `python3 packaging/test-release-names.py`
 when changing this step. Published historical downloads are never rewritten.

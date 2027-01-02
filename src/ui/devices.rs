@@ -712,7 +712,7 @@ mod tests {
     /// a picture: a click on it goes to what is behind.
     #[test]
     fn a_closing_picker_lets_clicks_through_and_goes() {
-        let root = std::env::temp_dir().join(format!("spotifast-picker-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("rustispot-picker-{}", std::process::id()));
         let mut app = App::new(
             &crate::backend::Waker::default(),
             crate::paths::AppDirs {

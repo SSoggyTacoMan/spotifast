@@ -1787,6 +1787,22 @@ pub fn apply_flags(app: &mut App, page: Option<&str>, show: Option<&str>) {
                     _ => {}
                 }
             }
+            // What a finished action, a failed one and a failed one whose
+            // reason is known look like, in the corner.
+            "toasts" => {
+                app.toast("Added to Late night focus");
+                app.toast_failed(
+                    "Couldn't add to queue: {error}",
+                    &crate::api::ApiError::Status {
+                        status: 502,
+                        message: "Bad Gateway".into(),
+                    },
+                );
+                app.toast_failed(
+                    "Couldn't update the playlist: {error}",
+                    &crate::api::ApiError::Network("error sending request for url".into()),
+                );
+            }
             // The page itself failed to load.
             "page-error" => {
                 let error = || "Connection interrupted".to_string();
@@ -1931,19 +1947,19 @@ pub fn apply_flags(app: &mut App, page: Option<&str>, show: Option<&str>) {
             "update" => {
                 app.update = Some(crate::updates::Release {
                     version: "0.7.1".into(),
-                    url: "https://spotifast.ssoggy.com/download/".into(),
+                    url: "https://rustispot.ssoggy.com/download/".into(),
                     published_at: None,
                 });
             }
             // The update window with a download ready to install.
             "update-ready" => {
                 let installation = crate::updates::Installation {
-                    executable: "/opt/spotifast/spotifast".into(),
+                    executable: "/opt/rustispot/rustispot".into(),
                     kind: crate::updates::Kind::Portable,
                 };
                 app.update = Some(crate::updates::Release {
                     version: "0.18.0".into(),
-                    url: "https://github.com/SSoggyTacoMan/spotifast/releases/tag/v0.18.0".into(),
+                    url: "https://github.com/SSoggyTacoMan/rustispot/releases/tag/v0.18.0".into(),
                     published_at: None,
                 });
                 app.update_support = Some(Ok(installation.clone()));
@@ -1965,19 +1981,19 @@ pub fn apply_flags(app: &mut App, page: Option<&str>, show: Option<&str>) {
                 app.winamp.demo_settings_filter = Some("MilkDrop backdrop".into());
             }
             // The update window of a copy that can't update itself, for
-            // each way Spotifast is installed.
+            // each way RustiSpot is installed.
             "update-aur" | "update-homebrew" | "update-apt" | "update-copr" | "update-nixos"
             | "update-deb" | "update-flatpak" | "update-appimage" => {
                 use crate::updates::{Notice, Route};
                 let version = "0.18.0";
                 let file = |name: &str| {
                     format!(
-                        "https://github.com/SSoggyTacoMan/spotifast/releases/download/v{version}/{name}"
+                        "https://github.com/SSoggyTacoMan/rustispot/releases/download/v{version}/{name}"
                     )
                 };
                 let route = (surface == "update-flatpak").then(|| Route {
-                    download: file("spotifast-v0.18.0-x86_64.flatpak"),
-                    command: "flatpak install --user ~/Downloads/spotifast-v0.18.0-x86_64.flatpak"
+                    download: file("rustispot-v0.18.0-x86_64.flatpak"),
+                    command: "flatpak install --user ~/Downloads/rustispot-v0.18.0-x86_64.flatpak"
                         .into(),
                 });
                 let reason = if surface == "update-appimage" {
@@ -1988,12 +2004,13 @@ pub fn apply_flags(app: &mut App, page: Option<&str>, show: Option<&str>) {
                 app.update = Some(crate::updates::Release {
                     version: version.into(),
                     url: format!(
-                        "https://github.com/SSoggyTacoMan/spotifast/releases/tag/v{version}"
+                        "https://github.com/SSoggyTacoMan/rustispot/releases/tag/v{version}"
                     ),
                     published_at: None,
                 });
                 app.update_support = Some(Err(Notice {
                     reason: reason.to_string(),
+                    managed: surface != "update-appimage",
                     route,
                 }));
                 app.show_update = true;
@@ -2690,7 +2707,7 @@ mod tests {
 
     fn accessible_app(name: &str) -> (egui::Context, App) {
         let root =
-            std::env::temp_dir().join(format!("spotifast-a11y-{name}-{}", std::process::id()));
+            std::env::temp_dir().join(format!("rustispot-a11y-{name}-{}", std::process::id()));
         let ctx = egui::Context::default();
         ctx.enable_accesskit();
         let waker = crate::backend::Waker::default();
@@ -3262,7 +3279,7 @@ mod tests {
         use egui::accesskit::Role;
         // fastframe-ui names its menu rows menu items, its checked menu
         // rows menu item check boxes and its switches switches, where
-        // Spotifast's own widgets said button and check box.
+        // RustiSpot's own widgets said button and check box.
         let same = |found: Role| {
             found == role
                 || (role == Role::Button
@@ -4383,16 +4400,23 @@ mod tests {
                     (
                         Loadable::Failed("fixture {count} 42".into()),
                         vec![
-                            gettext(locale, "Couldn't fetch the lyrics: {error}")
-                                .replace("{error}", "fixture {count} 42"),
+                            crate::ui::widgets::failure(
+                                &gettext(locale, "Couldn't get the lyrics: {error}"),
+                                "",
+                            )
+                            .0,
+                            "Fixture {count} 42.".into(),
                         ],
                     ),
                     (
                         Loadable::Loaded(None),
                         vec![
                             gettext(locale, "No lyrics for this song yet").into_owned(),
-                            gettext(locale, "Spicy Lyrics community syncs are unavailable here.")
-                                .into_owned(),
+                            gettext(
+                                locale,
+                                "None of your lyrics sources has it. New lyrics are added all the time, so check back later.",
+                            )
+                            .into_owned(),
                         ],
                     ),
                     (
@@ -5542,7 +5566,7 @@ mod tests {
             published_at: None,
         });
         let installation = Installation {
-            executable: std::path::PathBuf::from("/test/spotifast"),
+            executable: std::path::PathBuf::from("/test/rustispot"),
             kind: Kind::Portable,
         };
         app.update_support = Some(Ok(installation.clone()));
@@ -6488,7 +6512,7 @@ mod tests {
     #[test]
     fn placing_a_demo_skin_never_writes_through_a_link_or_onto_its_source() {
         use std::os::unix::fs::symlink;
-        let root = std::env::temp_dir().join(format!("spotifast-demo-skin-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("rustispot-demo-skin-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&root);
         let real = root.join("real");
         std::fs::create_dir_all(&real).unwrap();
@@ -6587,53 +6611,85 @@ mod tests {
         let _ = std::fs::remove_dir_all(folder.parent().unwrap().parent().unwrap());
     }
 
-    /// The About card ends with the author's credit, and the name opens
-    /// the author's website.
+    /// A copy Homebrew or another manager installed is told where updates
+    /// come from in the listener's language, and any other reason shows as is.
     #[test]
-    fn the_about_card_credits_the_author() {
+    fn a_managed_copy_is_told_how_to_update_in_its_own_language() {
+        use crate::i18n::{Locale, gettext};
+        let (ctx, mut app) = accessible_app("update-managed");
+        app.locale = Locale::German;
+        app.show_update = true;
+        app.update = Some(crate::updates::Release {
+            version: "9.9.9".into(),
+            url: "https://github.com/SSoggyTacoMan/rustispot/releases/tag/v9.9.9".into(),
+            published_at: None,
+        });
+        let told = gettext(
+            Locale::German,
+            "RustiSpot can't update this copy itself. Download the new version from GitHub, or update it the way you installed it.",
+        );
+        let reason = crate::updates::Unsupported::Homebrew.to_string();
+        assert!(!told.contains("GitHub, or"), "the German catalogue has it");
+        for managed in [true, false] {
+            app.update_support = Some(Err(crate::updates::Notice {
+                reason: reason.clone(),
+                managed,
+                route: None,
+            }));
+            let view = |app: &mut App, ui: &mut egui::Ui| app.frame_ui(ui);
+            view_frame(&ctx, &mut app, vec![], view);
+            let painted = view_frame(&ctx, &mut app, vec![], view);
+            let shows = |text: &str| painted.iter().any(|(shown, _)| shown == text);
+            assert_eq!(shows(&told), managed, "{painted:?}");
+            assert_eq!(shows(&reason), !managed, "{painted:?}");
+        }
+        app.backend.shutdown();
+    }
+
+    /// The About card credits upstream Spotifast and who made it, and each name opens
+    /// its own site.
+    #[test]
+    fn the_about_card_credits_upstream_and_its_author() {
         let (ctx, mut app) = accessible_app("about-credit");
-        settings_text(&ctx, &mut app, "Rust");
-        let texts = view_frame(&ctx, &mut app, vec![], crate::ui::settings::show);
-        assert!(
-            texts
+        // Only the About card says this. Other sections fill in from
+        // background reads, which would move the names between the frame that
+        // places them and the click.
+        settings_text(&ctx, &mut app, "librespot");
+        for (name, site) in [
+            ("Spotifast", crate::ui::widgets::SPOTIFAST_URL),
+            ("Carmine Paolino", crate::ui::widgets::AUTHOR_URL),
+        ] {
+            let texts = view_frame(&ctx, &mut app, vec![], crate::ui::settings::show);
+            assert!(
+                texts.iter().any(|(text, _)| text.contains("Built on")),
+                "{texts:?}"
+            );
+            let at = texts
                 .iter()
-                .any(|(text, _)| text.contains("Built with love by")),
-            "{texts:?}"
-        );
-        let name = texts
-            .iter()
-            .find(|(text, _)| text == "Carmine Paolino")
-            .map(|(_, rect)| rect.center())
-            .expect("the author's name");
-        app.actions.clear();
-        view_frame(
-            &ctx,
-            &mut app,
-            vec![
-                egui::Event::PointerMoved(name),
-                egui::Event::PointerButton {
-                    pos: name,
-                    button: egui::PointerButton::Primary,
-                    pressed: true,
-                    modifiers: egui::Modifiers::NONE,
-                },
-                egui::Event::PointerButton {
-                    pos: name,
-                    button: egui::PointerButton::Primary,
-                    pressed: false,
-                    modifiers: egui::Modifiers::NONE,
-                },
-            ],
-            crate::ui::settings::show,
-        );
-        assert!(
-            app.actions.iter().any(|action| matches!(
-                action,
-                Action::OpenUrl(url) if url == crate::ui::widgets::AUTHOR_URL
-            )),
-            "{:?}",
-            app.actions
-        );
+                .find(|(text, _)| text == name)
+                .map(|(_, rect)| rect.center())
+                .unwrap_or_else(|| panic!("{name} is credited: {texts:?}"));
+            app.actions.clear();
+            let press = |pressed| egui::Event::PointerButton {
+                pos: at,
+                button: egui::PointerButton::Primary,
+                pressed,
+                modifiers: egui::Modifiers::NONE,
+            };
+            view_frame(
+                &ctx,
+                &mut app,
+                vec![egui::Event::PointerMoved(at), press(true), press(false)],
+                crate::ui::settings::show,
+            );
+            assert!(
+                app.actions
+                    .iter()
+                    .any(|action| matches!(action, Action::OpenUrl(url) if url == site)),
+                "{name}: {:?}",
+                app.actions
+            );
+        }
         app.backend.shutdown();
     }
 
@@ -8376,7 +8432,7 @@ mod tests {
         // A closed outer context menu no longer draws its submenu at all.
         draw(&mut app, false, vec![]);
         // Open the menu again (Escape closed it), measured first.
-        egui::Popup::open_id(&ctx, egui::Id::unique("spotifast-test-menu"));
+        egui::Popup::open_id(&ctx, egui::Id::unique("rustispot-test-menu"));
         draw(&mut app, true, vec![]);
         draw(&mut app, true, vec![]);
         draw(&mut app, true, open());
@@ -8486,7 +8542,7 @@ mod tests {
             if !pending {
                 assert!(
                     text.iter()
-                        .any(|(label, _)| label.contains("network error"))
+                        .any(|(label, _)| label.contains("Can't connect right now"))
                 );
             }
         }
@@ -8602,7 +8658,8 @@ mod tests {
             app.search.error = has_summary.then(|| error.into());
             search_frame(&ctx, &mut app, vec![]);
             let painted = search_frame(&ctx, &mut app, vec![]);
-            assert_eq!(painted.iter().filter(|(text, _)| text == error).count(), 1);
+            let said = crate::ui::widgets::sanitize_error_message(error, app.locale);
+            assert_eq!(painted.iter().filter(|(text, _)| *text == said).count(), 1);
             assert!(
                 !painted
                     .iter()
@@ -9338,7 +9395,7 @@ mod tests {
             assert!(
                 painted
                     .iter()
-                    .any(|(text, _)| text == "Connection interrupted")
+                    .any(|(text, _)| text.starts_with("Can't connect right now"))
             );
             let retry = painted.iter().find(|(text, _)| text == "Retry").unwrap().1;
             assert!(retry.top() > title.bottom());
@@ -9492,7 +9549,7 @@ mod tests {
             crate::ui::settings::show,
         );
         assert!(app.actions.iter().any(|action| matches!(action,
-            Action::OpenUrl(url) if url == "https://spotifast.ssoggy.com/settings-and-files/#custom-themes")));
+            Action::OpenUrl(url) if url == "https://rustispot.ssoggy.com/settings-and-files/#custom-themes")));
         app.backend.shutdown();
     }
 
@@ -9651,7 +9708,7 @@ mod tests {
         let painted = view_frame(&ctx, &mut app, vec![], App::frame_ui);
         let title = sidebar_text(&painted, "Light mode theme");
         assert!(sidebar_text(&painted, "Dark mode theme").top() > title.top());
-        // The picker beside the title shows Spotifast's own Light.
+        // The picker beside the title shows RustiSpot's own Light.
         let picker = painted
             .iter()
             .find(|(text, rect)| {
@@ -10841,7 +10898,7 @@ mod tests {
     #[test]
     fn a_toast_is_wide_enough_to_read() {
         let root =
-            std::env::temp_dir().join(format!("spotifast-toast-test-{}", std::process::id()));
+            std::env::temp_dir().join(format!("rustispot-toast-test-{}", std::process::id()));
         let dirs = AppDirs {
             config: root.join("config"),
             state: root.join("state"),
@@ -10916,7 +10973,7 @@ mod tests {
     #[test]
     fn the_shortcuts_dialog_fits_a_small_window() {
         let root =
-            std::env::temp_dir().join(format!("spotifast-shortcuts-test-{}", std::process::id()));
+            std::env::temp_dir().join(format!("rustispot-shortcuts-test-{}", std::process::id()));
         let dirs = AppDirs {
             config: root.join("config"),
             state: root.join("state"),
@@ -11031,7 +11088,7 @@ mod tests {
     #[test]
     fn interface_zoom_puts_minus_on_the_left() {
         let root =
-            std::env::temp_dir().join(format!("spotifast-zoom-order-test-{}", std::process::id()));
+            std::env::temp_dir().join(format!("rustispot-zoom-order-test-{}", std::process::id()));
         let dirs = AppDirs {
             config: root.join("config"),
             state: root.join("state"),
@@ -11113,7 +11170,7 @@ mod tests {
     #[test]
     fn the_frame_rate_dial_steps_between_its_stops() {
         let root =
-            std::env::temp_dir().join(format!("spotifast-fps-dial-test-{}", std::process::id()));
+            std::env::temp_dir().join(format!("rustispot-fps-dial-test-{}", std::process::id()));
         let dirs = AppDirs {
             config: root.join("config"),
             state: root.join("state"),
@@ -11200,7 +11257,7 @@ mod tests {
     #[test]
     fn the_visualizer_dial_knows_the_screen_without_milkdrop() {
         let root =
-            std::env::temp_dir().join(format!("spotifast-screen-dial-test-{}", std::process::id()));
+            std::env::temp_dir().join(format!("rustispot-screen-dial-test-{}", std::process::id()));
         let dirs = AppDirs {
             config: root.join("config"),
             state: root.join("state"),
@@ -11347,7 +11404,7 @@ mod tests {
     #[test]
     fn the_narrowest_panels_keep_their_headers_on_one_row() {
         let root = std::env::temp_dir().join(format!(
-            "spotifast-queue-header-test-{}",
+            "rustispot-queue-header-test-{}",
             std::process::id()
         ));
         let dirs = AppDirs {
@@ -11784,7 +11841,7 @@ mod tests {
 
         app.settings.now_playing_hide_empty_card = false;
         app.show_lyrics_panel = true;
-        let notice = "Spicy Lyrics community syncs are unavailable here.";
+        let notice = "None of your lyrics sources has it. New lyrics are added all the time, so check back later.";
         let drawn = settle(&mut app);
         assert!(
             drawn.iter().any(|(t, _)| t == notice),
@@ -14015,7 +14072,7 @@ mod tests {
         accessible_node(&tree, "Licenses", Role::Button);
         let free = crate::i18n::gettext(
             app.locale,
-            "Free software under the GNU AGPL v3.0. Upstream Spotifast code keeps its MIT permission. Lyrics rendering is adapted from Spicy Lyrics Mobile.",
+            "Free software under the GNU AGPL v3.0. Code from Spotifast keeps its MIT license, and the lyrics view is adapted from Spicy Lyrics Mobile.",
         );
         let painted = view_frame_sized(
             &ctx,
@@ -14037,7 +14094,7 @@ mod tests {
     #[test]
     fn the_queue_names_where_the_song_plays_from() {
         let root = std::env::temp_dir().join(format!(
-            "spotifast-playing-from-test-{}",
+            "rustispot-playing-from-test-{}",
             std::process::id()
         ));
         let dirs = AppDirs {
@@ -14929,7 +14986,7 @@ mod tests {
         app.backend.shutdown();
     }
 
-    /// While Spotifast restarts the player there is nothing to press.
+    /// While RustiSpot restarts the player there is nothing to press.
     #[cfg(feature = "demo")]
     #[test]
     fn a_reconnecting_soloist_asks_for_nothing() {
@@ -15052,7 +15109,7 @@ mod tests {
     #[test]
     fn every_surface_renders_headless() {
         let root =
-            std::env::temp_dir().join(format!("spotifast-render-test-{}", std::process::id()));
+            std::env::temp_dir().join(format!("rustispot-render-test-{}", std::process::id()));
         let dirs = AppDirs {
             config: root.join("config"),
             state: root.join("state"),
@@ -15173,7 +15230,7 @@ mod tests {
     #[test]
     fn a_long_virtual_queue_and_library_still_draw() {
         let root =
-            std::env::temp_dir().join(format!("spotifast-virtual-long-{}", std::process::id()));
+            std::env::temp_dir().join(format!("rustispot-virtual-long-{}", std::process::id()));
         let dirs = AppDirs {
             config: root.join("config"),
             state: root.join("state"),
@@ -15240,7 +15297,7 @@ mod tests {
 
     fn drop_songs_on_sidebar(count: usize) {
         let root = std::env::temp_dir().join(format!(
-            "spotifast-drag-test-{}-{count}",
+            "rustispot-drag-test-{}-{count}",
             std::process::id()
         ));
         let dirs = AppDirs {
@@ -15742,7 +15799,7 @@ mod tests {
     #[test]
     fn dragging_the_now_playing_song_supplies_a_playlist_row() {
         let root = std::env::temp_dir().join(format!(
-            "spotifast-now-playing-drag-test-{}",
+            "rustispot-now-playing-drag-test-{}",
             std::process::id()
         ));
         let dirs = AppDirs {
@@ -16255,7 +16312,7 @@ mod tests {
         app.backend.shutdown();
     }
 
-    /// "Next up" plays from the current context, not from a list Spotifast
+    /// "Next up" plays from the current context, not from a list RustiSpot
     /// can rewrite, so it is never a drop target: dropping a queued row on
     /// it must not move or insert anything, even though the row sits inside
     /// the same scrollable list as "Playing next".
@@ -17145,7 +17202,7 @@ mod tests {
     #[test]
     fn dragging_within_the_pinned_block_reorders_it() {
         let root =
-            std::env::temp_dir().join(format!("spotifast-reorder-test-{}", std::process::id()));
+            std::env::temp_dir().join(format!("rustispot-reorder-test-{}", std::process::id()));
         let dirs = AppDirs {
             config: root.join("config"),
             state: root.join("state"),
@@ -17224,7 +17281,7 @@ mod tests {
     #[test]
     fn dropping_between_unpinned_playlists_creates_the_custom_order() {
         let root =
-            std::env::temp_dir().join(format!("spotifast-unpinned-test-{}", std::process::id()));
+            std::env::temp_dir().join(format!("rustispot-unpinned-test-{}", std::process::id()));
         let dirs = AppDirs {
             config: root.join("config"),
             state: root.join("state"),
@@ -18027,7 +18084,7 @@ mod tests {
     /// before asking the server.
     #[test]
     fn dragging_a_row_within_a_playlist_reorders_it() {
-        let root = std::env::temp_dir().join(format!("spotifast-move-test-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("rustispot-move-test-{}", std::process::id()));
         let dirs = AppDirs {
             config: root.join("config"),
             state: root.join("state"),
@@ -18436,7 +18493,7 @@ mod tests {
             editable_playlist: None,
         };
         // The click closed the menu: open it again, measured first.
-        egui::Popup::open_id(&ctx, egui::Id::unique("spotifast-test-menu"));
+        egui::Popup::open_id(&ctx, egui::Id::unique("rustispot-test-menu"));
         paint(&ctx, &mut app, &item, &readonly, vec![]);
         let painted = paint(&ctx, &mut app, &item, &readonly, vec![]);
         assert!(
@@ -18526,7 +18583,7 @@ mod tests {
     #[test]
     fn clicking_search_in_library_shelf_focuses_search_field() {
         let root = std::env::temp_dir().join(format!(
-            "spotifast-sidebar-search-focus-test-{}",
+            "rustispot-sidebar-search-focus-test-{}",
             std::process::id()
         ));
         let dirs = AppDirs {
@@ -18636,7 +18693,7 @@ mod tests {
                     Some("Update ready"),
                     DownloadState::Ready(Box::new(Prepared::sample(
                         Installation {
-                            executable: "/test/spotifast".into(),
+                            executable: "/test/rustispot".into(),
                             kind: Kind::Portable,
                         },
                         "9.9.9",

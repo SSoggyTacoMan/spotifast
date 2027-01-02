@@ -2,15 +2,16 @@
 
 **A native desktop player for following a performance, one voice at a time.**
 
-This is [Maaren’s independent fork](https://github.com/SSoggyTacoMan/spotifast)
-of [Spotifast](https://github.com/crmne/spotifast). It runs on Linux, macOS
+This is [Maaren’s independent fork](https://github.com/SSoggyTacoMan/rustispot)
+of [Spotifast](https://github.com/crmne/spotifast) by Carmine Paolino. It runs on Linux, macOS
 and Windows. The project is in development and has no active users yet.
 
-[Watch the desktop demo](docs/assets/images/verse-tour.mp4) · [Try it without signing in](#try-it-without-signing-in) · [How credits work](#who-made-the-sync)
+[Watch the desktop demo](docs/assets/videos/lyrics.mp4) · [Try it without signing in](#try-it-without-signing-in) · [How credits work](#who-made-the-sync)
 
 ![The desktop lyrics view with library navigation, lyrics and Now Playing](docs/assets/images/lyrics-view.png)
 
-The silent tour combines earlier demo screenshots and an excerpt of the project’s MilkDrop recording with the new credits view captured on Linux. It illustrates the different views, not playback performance.
+The silent clip shows full screen lyrics in demo mode, captured on macOS. The
+words are made up, and the cover photos are from [Lorem Picsum](https://picsum.photos).
 
 ## Follow a verse
 
@@ -80,5 +81,5 @@ cargo run --locked --no-default-features --features demo -- --demo --demo-show l
 cargo run --locked --no-default-features --features demo -- --demo --demo-show lyrics-credits
 ```
 
-The sample player uses no Spotify account. Demo artwork can load from
-a public placeholder service. Demo mode never writes your settings.
+The sample player uses no Spotify account, and its covers are drawn on your
+computer. Demo mode never writes your settings.

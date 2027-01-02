@@ -158,7 +158,7 @@ class RetryTests(unittest.TestCase):
     def test_pull_request_head_is_validated_through_base_repo(self):
         self.event["workflow_run"]["event"] = "pull_request"
         self.event["workflow_run"]["head_repository"] = {
-            "full_name": "contributor/spotifast", "owner": {"login": "contributor"}}
+            "full_name": "contributor/rustispot", "owner": {"login": "contributor"}}
         self.event["workflow_run"]["head_branch"] = "fix"
         self.assertEqual(self.retry(), [10])
         self.api.posts.clear()

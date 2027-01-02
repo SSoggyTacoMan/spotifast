@@ -156,50 +156,62 @@ fn missing(app: &mut App, ui: &mut egui::Ui, why: Missing) {
             ),
         ),
         Missing::Failed(error) => {
-            let message = gettext(
-                locale,
-                // Translators: Keep {error} unchanged. It is the original failure detail.
-                "Couldn't fetch the lyrics: {error}",
-            )
-            .replace("{error}", &error);
-            ui.add_space(8.0);
-            theme::text(ui, message, theme::regular(13.0), palette.secondary);
-            ui.add_space(8.0);
-            ui.horizontal(|ui| {
-                if theme::pill_button(ui, &palette, &gettext(locale, "Try again"), false).clicked()
-                {
-                    app.actions.push(Action::RetryLyrics);
-                }
-                ui.add_space(8.0);
-                // As Spicy's notice: the detail on the clipboard, to paste
-                // into a report.
-                if theme::pill_button(ui, &palette, &gettext(locale, "Copy details"), false)
-                    .clicked()
-                {
-                    ui.ctx()
-                        .copy_text(format!("RustiSpot lyrics fetch failed: {error}"));
-                }
-            });
+            let (what, why) = widgets::failure(
+                // Translators: {error} is a sentence saying why.
+                &gettext(locale, "Couldn't get the lyrics: {error}"),
+                &widgets::sanitize_error_message(&error, locale),
+            );
+            widgets::empty_state_with(
+                ui,
+                &palette,
+                Icon::Mic,
+                &what,
+                why.as_deref().unwrap_or_default(),
+                |ui| {
+                    if theme::pill_button(ui, &palette, &gettext(locale, "Try again"), true)
+                        .clicked()
+                    {
+                        app.actions.push(Action::RetryLyrics);
+                    }
+                    // As Spicy's notice: the detail on the clipboard, to
+                    // paste into a report.
+                    if theme::pill_button(ui, &palette, &gettext(locale, "Copy details"), false)
+                        .clicked()
+                    {
+                        ui.ctx()
+                            .copy_text(format!("RustiSpot lyrics fetch failed: {error}"));
+                    }
+                },
+            );
         }
         Missing::None => {
-            widgets::empty_state(
+            // As Spicy's notice offers: find the song on Spotify.
+            let url = app
+                .now_playing_item()
+                .and_then(|item| crate::util::open_spotify_url(item.uri()));
+            widgets::empty_state_with(
                 ui,
                 &palette,
                 Icon::Mic,
                 &gettext(locale, "No lyrics for this song yet"),
-                &gettext(locale, "Spicy Lyrics community syncs are unavailable here."),
+                &gettext(
+                    locale,
+                    "None of your lyrics sources has it. New lyrics are added all the time, so check back later.",
+                ),
+                |ui| {
+                    if let Some(url) = &url
+                        && theme::pill_button(
+                            ui,
+                            &palette,
+                            &gettext(locale, "Open in Spotify"),
+                            false,
+                        )
+                        .clicked()
+                    {
+                        ui.ctx().open_url(egui::OpenUrl::new_tab(url));
+                    }
+                },
             );
-            // As Spicy's notice offers: find the song on Spotify.
-            if let Some(item) = app.now_playing_item()
-                && let Some(url) = crate::util::open_spotify_url(item.uri())
-            {
-                ui.add_space(8.0);
-                if theme::pill_button(ui, &palette, &gettext(locale, "Open in Spotify"), false)
-                    .clicked()
-                {
-                    ui.ctx().open_url(egui::OpenUrl::new_tab(&url));
-                }
-            }
         }
         Missing::Instrumental => widgets::empty_state(
             ui,
@@ -5768,7 +5780,7 @@ mod tests {
 
     #[cfg(feature = "demo")]
     fn queue_occurrences_app(name: &str) -> App {
-        let root = std::env::temp_dir().join(format!("spotifast-{name}-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("rustispot-{name}-{}", std::process::id()));
         let mut app = App::new(
             &crate::backend::Waker::default(),
             crate::paths::AppDirs {

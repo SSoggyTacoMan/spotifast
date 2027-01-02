@@ -35,8 +35,8 @@ docker run --rm \
     set -- /packages/*."$EXTENSION"
     test "$#" -eq 1
     test -f "$1"
-    mkdir -p /root/.config/spotifast
-    printf "%s\n" "preserve-existing-settings" > /root/.config/spotifast/settings-fixture
+    mkdir -p /root/.config/rustispot
+    printf "%s\n" "preserve-existing-settings" > /root/.config/rustispot/settings-fixture
     case "$MANAGER" in
       apt)
         apt-get update
@@ -80,7 +80,7 @@ docker run --rm \
     grep -qx "StartupWMClass=rustispot" /usr/share/applications/rustispot.desktop
     test -s /usr/share/rustispot/omarchy/rustispot.json.tpl
     test -x /usr/share/rustispot/omarchy/rustispot-theme
-    test "$(cat /root/.config/spotifast/settings-fixture)" = preserve-existing-settings
+    test "$(cat /root/.config/rustispot/settings-fixture)" = preserve-existing-settings
     case "$MANAGER" in
       apt) apt-get remove -y rustispot ;;
       dnf) dnf remove -y rustispot ;;
@@ -92,5 +92,5 @@ docker run --rm \
     test ! -e /usr/share/icons/hicolor/scalable/apps/rustispot.svg
     test ! -e /usr/share/rustispot/omarchy/rustispot.json.tpl
     test ! -e /usr/share/rustispot/omarchy/rustispot-theme
-    test "$(cat /root/.config/spotifast/settings-fixture)" = preserve-existing-settings
+    test "$(cat /root/.config/rustispot/settings-fixture)" = preserve-existing-settings
   '
