@@ -2353,6 +2353,15 @@ pub fn apply_flags(app: &mut App, page: Option<&str>, show: Option<&str>) {
                     },
                 );
             }
+            // A swipe held far enough to go back, its arrow at the page's
+            // edge.
+            "swipe-back" => {
+                app.swipe.start(
+                    true,
+                    false,
+                    egui::vec2(crate::trackpad::SWIPE_DISTANCE, 0.0),
+                );
+            }
             "lyrics"
             | "lyrics-lines"
             | "lyrics-fullscreen"

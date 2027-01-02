@@ -31,6 +31,7 @@ pub mod show;
 pub mod sidebar;
 pub mod skin_cards;
 mod soloist;
+mod swipe;
 pub mod topbar;
 mod update;
 pub mod widgets;
@@ -48,6 +49,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
     let ctx = ui.ctx().clone();
     let ctx = &ctx;
     keys::handle(app, ctx);
+    swipe::handle(app, ctx);
     for path in winamp::dropped_skins(ctx) {
         app.actions.push(Action::InstallSkin(path));
     }
@@ -570,6 +572,7 @@ fn central(app: &mut App, ui: &mut egui::Ui) {
             }
             ui.painter()
                 .add(shape::filled(card, CARD_RADIUS, palette.panel));
+            swipe::page(ui, card);
             // Countdown pages own their hero gradient. The generic artwork wash
             // otherwise leaves an unrelated color band behind the search bar.
             let wash = (!countdown)
@@ -666,6 +669,7 @@ fn central(app: &mut App, ui: &mut egui::Ui) {
                 palette.dark,
             );
             round_card_corners(&ui.painter().with_clip_rect(card), card, palette.window);
+            swipe::arrow(app, ui, card);
         });
 }
 

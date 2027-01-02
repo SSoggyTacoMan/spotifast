@@ -290,6 +290,7 @@ fn setting_slider<N: egui::emath::Numeric>(
                 ui.add(slider(egui::Slider::new(number, range.clone())).show_value(false))
             })
             .inner;
+        super::swipe::blocks(ui, moved.rect);
         let typed = ui
             .scope(|ui| {
                 slider_value_style(ui.style_mut(), palette);
@@ -3374,6 +3375,7 @@ fn eq_slider(ui: &mut egui::Ui, palette: &Palette, label: &str, value: &mut f32,
     ui.vertical(|ui| {
         let (rect, response) =
             ui.allocate_exact_size(vec2(30.0, 118.0), egui::Sense::click_and_drag());
+        super::swipe::blocks(ui, rect);
         let track = Rect::from_center_size(rect.center(), vec2(4.0, rect.height() - 20.0));
         let y_of = |db: f32| track.bottom() - (db + range) / (2.0 * range) * track.height();
         let mut changed = false;

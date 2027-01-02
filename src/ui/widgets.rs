@@ -4205,6 +4205,9 @@ fn shelf_cards(
     // without moving them as the page scrolls.
     view.max.y = view.top() + shelf.content_size.y;
     let end = shelf.content_size.x - view.width();
+    if end > 0.5 {
+        super::swipe::blocks(ui, view);
+    }
     // At rest nothing covers the cards.
     if end > 1.0 && (ui.rect_contains_pointer(view) || keyboard_within(ui, view)) {
         let offset = shelf.state.clamped_offset().x;
@@ -4716,6 +4719,7 @@ pub fn thin_slider_at(
     wheel_step: Option<f32>,
 ) -> SliderEvent {
     let response = ui.interact(rect, id, Sense::click_and_drag());
+    super::swipe::blocks(ui, rect);
     let dragging_value = ui.data(|data| data.get_temp::<f32>(id));
     let pointer_value = response
         .interact_pointer_pos()
@@ -4906,6 +4910,9 @@ pub fn chip_row(
     ui.set_style(style);
     let mut rect = row.inner_rect;
     rect.set_height(row.content_size.y);
+    if row.content_size.x > rect.width() + 0.5 {
+        super::swipe::blocks(ui, rect);
+    }
     let hidden = row.content_size.x - row.state.clamped_offset().x - rect.width();
     if hidden > 0.5 {
         let fade = Rect::from_min_max(pos2(rect.right() - CHIP_FADE, rect.top()), rect.max);
