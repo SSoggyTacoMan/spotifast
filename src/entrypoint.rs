@@ -1055,7 +1055,7 @@ fn profile_options(
 
 /// A capture window stays hidden and out of the Dock, so it neither takes
 /// focus nor covers the screen while it paints frames for the shot.
-#[cfg(any(test, feature = "demo"))]
+#[cfg(feature = "demo")]
 fn quiet_capture_options(mut options: eframe::NativeOptions) -> eframe::NativeOptions {
     options.viewport = options
         .viewport
