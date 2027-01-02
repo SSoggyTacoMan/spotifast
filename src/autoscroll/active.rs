@@ -222,7 +222,6 @@ impl Autoscroll {
                 self.active = None;
                 return Outcome::owned();
             }
-            let mut outcome = Outcome::owned();
             let dt = (owner.input.time - active.time).clamp(0.0, MAX_STEP) as f32;
             active.time = owner.input.time;
             let mut velocity = active.velocity;
@@ -251,7 +250,7 @@ impl Autoscroll {
                 ctx.set_cursor_icon(cursor(velocity, owner.max));
             }
             self.active = Some(active);
-            return outcome;
+            return Outcome::owned();
         }
         let Some(position) = frame.root.pointer.filter(|_| frame.root.middle) else {
             return Outcome::default();

@@ -314,11 +314,6 @@ mod tests {
         assert!(samples[..706].iter().all(|sample| *sample == 0.25));
         assert!(samples[706..].iter().all(|sample| *sample == 0.0));
     }
-    fn sine(hz: f32, amplitude: f32, count: usize) -> Vec<f32> {
-        (0..count)
-            .map(|i| amplitude * (i as f32 / SAMPLE_RATE as f32 * hz * std::f32::consts::TAU).sin())
-            .collect()
-    }
 
     #[test]
     fn the_tap_mixes_stereo_down_and_pads_with_silence() {
