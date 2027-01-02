@@ -4195,6 +4195,9 @@ pub(super) fn disabled_actions_row(
     filter: Option<&mut String>,
 ) {
     ui.add_enabled_ui(false, |ui| actions_row(app, ui, actions, filter));
+    // The row ends in its own space. Inside a scope that space is followed by
+    // one more gap, which would drop the page until its songs arrive.
+    ui.add_space(-ui.spacing().item_spacing.y);
 }
 
 fn album_hero(
@@ -5396,6 +5399,49 @@ mod tests {
             })
             .count();
         assert_eq!(said, 1);
+    }
+
+    /// A page's buttons take the same room while it loads as they do once it
+    /// has, so its songs land where their placeholders stood.
+    #[test]
+    fn buttons_that_wait_are_as_tall_as_the_ones_that_work() {
+        let mut app = test_app();
+        let ctx = egui::Context::default();
+        theme::install(&ctx);
+        theme::apply(&ctx, &app.palette);
+        let mut below = |waiting: bool| {
+            let mut top = 0.0;
+            for _ in 0..2 {
+                let mut output = ctx.run_ui(
+                    egui::RawInput {
+                        screen_rect: Some(Rect::from_min_size(
+                            egui::Pos2::ZERO,
+                            vec2(900.0, 800.0),
+                        )),
+                        ..Default::default()
+                    },
+                    |ui| {
+                        let album = Album {
+                            name: "Album".into(),
+                            uri: "spotify:album:one".into(),
+                            ..Default::default()
+                        };
+                        let actions = album_actions(app.locale, &album, false, None);
+                        if waiting {
+                            disabled_actions_row(&mut app, ui, actions, None);
+                        } else {
+                            actions_row(&mut app, ui, actions, None);
+                        }
+                        top = ui.cursor().top();
+                    },
+                );
+                output.textures_delta.clear();
+            }
+            top
+        };
+        let (waiting, working) = (below(true), below(false));
+        assert!(working > 20.0, "{working}");
+        assert!((waiting - working).abs() < 0.1, "{waiting} {working}");
     }
 
     /// A playlist or album page draws its songs in a table, where a song

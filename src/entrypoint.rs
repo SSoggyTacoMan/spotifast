@@ -1849,6 +1849,11 @@ impl eframe::App for Shell {
     #[cfg(feature = "demo")]
     fn raw_input_hook(&mut self, _ctx: &egui::Context, raw_input: &mut egui::RawInput) {
         let filming = self.filmstrip.lock().is_ok_and(|film| film.is_some());
+        if filming {
+            // A film's window is hidden and never focused, and spinners and
+            // placeholders hold still in such a one.
+            raw_input.focused = true;
+        }
         if self.drag.is_some() || self.shot.is_some() || filming {
             // The script owns the pointer: drop whatever the real one did, so
             // a mouse resting over the window leaves no mark on a capture.

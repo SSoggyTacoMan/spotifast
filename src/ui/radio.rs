@@ -12,8 +12,8 @@ use crate::theme::Icon;
 use crate::util;
 
 use super::collection::{
-    Actions, Hero, HeroArt, Table, actions_row, hero, hero_images, remember_table_items,
-    skeleton_table, songs_and_duration, table, table_items_hit,
+    Actions, Hero, HeroArt, Table, actions_row, disabled_actions_row, hero, hero_images,
+    remember_table_items, skeleton_table, songs_and_duration, table, table_items_hit,
 };
 use super::widgets;
 
@@ -88,14 +88,12 @@ pub fn radio(app: &mut App, ui: &mut egui::Ui, seed: &str) {
     match state {
         Ok(Some(_)) => {}
         Ok(None) => {
-            ui.add_enabled_ui(false, |ui| {
-                actions_row(
-                    app,
-                    ui,
-                    radio_actions(seed, &station, &name, None, false),
-                    None,
-                )
-            });
+            disabled_actions_row(
+                app,
+                ui,
+                radio_actions(seed, &station, &name, None, false),
+                None,
+            );
             if matches!(
                 app.local_playback,
                 LocalPlayback::Unavailable | LocalPlayback::Failed(_)
@@ -115,14 +113,12 @@ pub fn radio(app: &mut App, ui: &mut egui::Ui, seed: &str) {
             return;
         }
         Err(error) => {
-            ui.add_enabled_ui(false, |ui| {
-                actions_row(
-                    app,
-                    ui,
-                    radio_actions(seed, &station, &name, None, false),
-                    None,
-                )
-            });
+            disabled_actions_row(
+                app,
+                ui,
+                radio_actions(seed, &station, &name, None, false),
+                None,
+            );
             widgets::error_state(ui, app, &error, Some(key));
             return;
         }

@@ -8,7 +8,9 @@ workflow uploads the folder as an artifact; nothing here is committed.
 
 A surface is a `--demo-show` value (commas join several), optionally followed
 by `@` and a `--demo-page` value: `lyrics`, `queue,devices`, `@settings`,
-`queue@artist:art0`.
+`queue@artist:art0`. Put `film:` in front to film it instead, for checking
+motion: the frames go to a folder of the same name, each called after its time
+in milliseconds, and its first frame stands for it in the contact sheet.
 """
 
 import argparse
@@ -16,6 +18,7 @@ import base64
 import html
 import os
 import re
+import shutil
 import subprocess
 import sys
 import time
@@ -27,6 +30,10 @@ SURFACE = re.compile(r"^([A-Za-z0-9:,=._/+][A-Za-z0-9:,=._/+-]*)?(@[A-Za-z0-9:._
 THEMES = ("light", "dark")
 # A frame of one colour compresses to a few kilobytes; the app never does.
 BLANK_BYTES = 20_000
+FILM = "film:"
+# Two passes of a placeholder's light, at the rate a software renderer keeps.
+FILM_MS = 3_600
+FILM_FPS = 12
 
 
 def slug(surface):
@@ -34,8 +41,15 @@ def slug(surface):
 
 
 def capture(binary, surface, size, theme, path, timeout, log):
-    show, _, page = surface.partition("@")
-    args = [binary, "--demo", "--demo-shot", str(path), "--demo-size", size]
+    film = surface.startswith(FILM)
+    frames = path.with_suffix("")
+    show, _, page = surface.removeprefix(FILM).partition("@")
+    args = [binary, "--demo", "--demo-size", size]
+    if film:
+        args += ["--demo-filmstrip", str(frames), "--demo-filmstrip-ms", str(FILM_MS)]
+        args += ["--demo-filmstrip-fps", str(FILM_FPS)]
+    else:
+        args += ["--demo-shot", str(path)]
     args += ["--demo-show", ",".join(part for part in (show, theme) if part)]
     if page:
         args += ["--demo-page", page]
@@ -50,6 +64,11 @@ def capture(binary, surface, size, theme, path, timeout, log):
         except subprocess.TimeoutExpired:
             return f"timed out after {timeout}s", time.monotonic() - started
     seconds = time.monotonic() - started
+    if film:
+        taken = sorted(frames.glob("frame-*.png"))
+        if len(taken) < 2:
+            return f"{len(taken)} frames filmed (exit {status})", seconds
+        shutil.copyfile(taken[0], path)
     if not path.exists():
         return f"no file written (exit {status})", seconds
     if path.stat().st_size < BLANK_BYTES:

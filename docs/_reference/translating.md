@@ -119,6 +119,8 @@ its own XDG config, data and state directories on Linux so framework window and
 scroll state do not carry between captures. `--demo-filmstrip DIR` writes PNG
 frames while seeking through the sample lyrics, then exits, for checking motion
 such as scrolling, karaoke fills and the lyrics backdrop. It implies `--demo`.
+The Demo captures workflow films a surface whose name starts with `film:`, for
+example `film:home-loading@home`.
 
 Panel fixtures also include `queue-empty`, `queue-loading`, `queue-error`,
 `recents-empty`, `recents-loading`, `recents-error`, `lyrics-empty`,

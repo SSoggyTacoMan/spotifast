@@ -1846,9 +1846,9 @@ pub fn apply_flags(app: &mut App, page: Option<&str>, show: Option<&str>) {
             "playlist-loading" => {
                 app.open(Page::Playlist("pl1".into()));
                 if let Some(page) = app.playlist_pages.get_mut("pl1") {
-                    page.items.items.truncate(4);
+                    page.items.items.truncate(2);
                     page.items.total = Some(400);
-                    page.items.next_offset = Some(4);
+                    page.items.next_offset = Some(2);
                     page.items.loading = true;
                     page.items.revision += 1;
                 }
