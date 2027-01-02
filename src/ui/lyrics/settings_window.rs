@@ -420,7 +420,7 @@ fn search_field(ui: &mut egui::Ui, palette: &theme::Palette, hint: &str, query: 
                         .hint_text(egui::RichText::new(hint).color(palette.dim))
                         .frame(egui::Frame::NONE)
                         .font(theme::regular(13.5))
-                        .vertical_align(Align::Center)
+                        .align(egui::Align2::LEFT_CENTER)
                         .desired_width(f32::INFINITY),
                 );
             });

@@ -71,9 +71,16 @@ pub fn show(app: &mut App, ui: &mut egui::Ui, id: &str) {
                 );
             } else {
                 let render_episodes = |ui: &mut egui::Ui, app: &mut App| {
+                    let mut arriving =
+                        super::rows_arrival::begin(ui.ctx(), &Page::Show(id.to_string()));
                     widgets::virtual_rows(ui, episodes.len(), EPISODE_ROW_HEIGHT, |ui, index| {
+                        let row = arriving.row(ui, index);
                         episode_row(app, ui, &episodes[index], show_image);
+                        if let Some(row) = row {
+                            row.end(ui);
+                        }
                     });
+                    arriving.end(ui.ctx());
                 };
                 if !app.network_reachable {
                     ui.add_enabled_ui(false, |ui| {
