@@ -126,6 +126,11 @@ impl Menu {
         self
     }
 
+    /// The id the menu is kept under on `response`.
+    pub fn menu_id(&self, response: &Response) -> Id {
+        self.id.unwrap_or_else(|| response.id.with("held-menu"))
+    }
+
     /// Shows the menu as `response`'s context menu.
     pub fn show_context<R>(
         self,
@@ -133,7 +138,7 @@ impl Menu {
         add: impl FnOnce(&mut MenuUi<'_>) -> R,
     ) -> Option<R> {
         let ctx = &response.ctx;
-        let id = self.id.unwrap_or_else(|| response.id.with("held-menu"));
+        let id = self.menu_id(response);
         let shown = fastframe_ui::Menu::new().id(id).show_context(response, add);
         if ctx
             .data(|data| data.get_temp(enabled_id()))

@@ -155,6 +155,12 @@ On macOS, **Share…** under **Copy link** in the right-click menu opens the
 system's share sheet with the link, for AirDrop, Messages, Mail and the other
 places your Mac can share to. Nothing is sent until you pick one.
 
+On macOS, the right-click menus and the **More** menus (the three dots) of
+songs, albums, artists, playlists, shows and queue rows are the system's own.
+VoiceOver reads them, the arrow keys and Enter work in them, and typing the
+start of a name jumps to it, which is the quick way to a playlist in
+**Add to playlist**. Playback and lyrics go on while one is open.
+
 To copy a song's title or artists instead of its link, right-click it and open
 **Copy details**. It offers the song title, the artists, or both as
 "Artist - Title".
@@ -655,8 +661,9 @@ bullet; each artist name remains a separate link.
 **Lift what you right-click**, also there, is experimental and off by default.
 With it on, right-clicking a song, cover or library entry blurs the page and
 lifts the thing you clicked out of it, with its menu under or above it. Click
-anywhere else or press Escape to put it back. If the blur is too much for your
-graphics card, **Fewer effects** in the lyrics settings dims the page
+anywhere else or press Escape to put it back. On macOS, RustiSpot then draws
+these menus itself instead of using the system's. If the blur is too much for
+your graphics card, **Fewer effects** in the lyrics settings dims the page
 instead.
 
 ## Starting with your computer

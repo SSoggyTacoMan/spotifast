@@ -11,8 +11,8 @@ use crate::model::{Action, Loadable, Page, RowContext};
 use crate::theme::{self, Icon};
 use crate::util;
 
-use super::collection::{Hero, HeroArt, hero, hero_images, refresh_menu_item};
-use super::widgets;
+use super::collection::{Hero, HeroArt, hero, hero_images};
+use super::{held, menu, widgets};
 
 pub const EPISODE_ROW_HEIGHT: f32 = 128.0;
 /// The cover of an episode row.
@@ -260,12 +260,13 @@ fn show_actions(
             palette.text,
             &gettext(locale, "More"),
         );
-        fastframe_ui::Menu::new().show(&more, |ui| {
-            widgets::context_menu_items(ui, app, &show.uri, &show.name, None);
+        menu::more(app, &more, None, |app| {
+            let mut menu = menu::collection(app, &show.uri, &show.name, None);
             if app.network_reachable {
-                widgets::menu_separator(ui, &palette);
-                refresh_menu_item(app, ui, &Page::Show(show.id.clone()), refreshing);
+                menu.separator();
+                menu::refresh_item(&mut menu, app, &Page::Show(show.id.clone()), refreshing);
             }
+            menu
         });
     });
     ui.add_space(16.0);
@@ -474,9 +475,11 @@ pub fn episode_row(
         &gettext(locale, "More"),
     );
     let item = PlayableItem::Episode(episode.clone());
-    fastframe_ui::Menu::new().show(&more, |ui| widgets::item_menu(ui, app, &item, None, None));
-    super::held::Menu::new().show_context(&response, |ui| {
-        widgets::item_menu(ui, app, &item, None, None)
+    menu::more(app, &more, None, |app| {
+        menu::song(app, &item, None, None, None)
+    });
+    menu::context(app, &response, held::Menu::new(), |app| {
+        menu::song(app, &item, None, None, None)
     });
     if response.double_clicked() {
         app.actions.push(Action::PlayEpisode {

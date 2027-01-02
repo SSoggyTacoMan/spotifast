@@ -17,6 +17,7 @@ pub mod login;
 pub(crate) mod lyrics;
 #[cfg(feature = "demo")]
 pub use lyrics::enable_frame_hud;
+pub mod menu;
 pub mod new_releases;
 pub mod palette;
 pub mod player_bar;

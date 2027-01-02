@@ -6,7 +6,7 @@ use crate::i18n::gettext;
 use crate::model::{Action, Page};
 use crate::theme::{self, Icon};
 
-use super::widgets;
+use super::{held, menu, widgets};
 
 pub fn show(app: &mut App, ui: &mut egui::Ui, page: Page) {
     let palette = app.palette;
@@ -81,11 +81,12 @@ pub fn show(app: &mut App, ui: &mut egui::Ui, page: Page) {
                 if card.clicked {
                     app.actions.push(Action::Open(Page::Album(id)));
                 }
-                super::held::Menu::new()
-                    .id(ui.make_persistent_id(("library-album-menu", &album.uri)))
-                    .show_context(&card.response, |ui| {
-                        widgets::context_menu_items(ui, app, &album.uri, &album.name, None)
-                    });
+                menu::context(
+                    app,
+                    &card.response,
+                    held::Menu::new().id(ui.make_persistent_id(("library-album-menu", &album.uri))),
+                    |app| menu::collection(app, &album.uri, &album.name, None),
+                );
             });
             let list = &app.library.albums;
             let (loading, error, can_load, empty) = (
@@ -144,11 +145,13 @@ pub fn show(app: &mut App, ui: &mut egui::Ui, page: Page) {
                 if card.clicked {
                     app.actions.push(Action::Open(Page::Artist(id)));
                 }
-                super::held::Menu::new()
-                    .id(ui.make_persistent_id(("library-artist-menu", &artist.uri)))
-                    .show_context(&card.response, |ui| {
-                        widgets::context_menu_items(ui, app, &artist.uri, &artist.name, None)
-                    });
+                menu::context(
+                    app,
+                    &card.response,
+                    held::Menu::new()
+                        .id(ui.make_persistent_id(("library-artist-menu", &artist.uri))),
+                    |app| menu::collection(app, &artist.uri, &artist.name, None),
+                );
             });
             let list = &app.library.artists;
             let (loading, error, can_load, empty) = (
@@ -192,11 +195,12 @@ pub fn show(app: &mut App, ui: &mut egui::Ui, page: Page) {
                 if card.clicked {
                     app.actions.push(Action::Open(Page::Show(id)));
                 }
-                super::held::Menu::new()
-                    .id(ui.make_persistent_id(("library-show-menu", &show.uri)))
-                    .show_context(&card.response, |ui| {
-                        widgets::context_menu_items(ui, app, &show.uri, &show.name, None)
-                    });
+                menu::context(
+                    app,
+                    &card.response,
+                    held::Menu::new().id(ui.make_persistent_id(("library-show-menu", &show.uri))),
+                    |app| menu::collection(app, &show.uri, &show.name, None),
+                );
             });
             let list = &app.library.shows;
             let (loading, error, can_load, empty) = (

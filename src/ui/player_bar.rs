@@ -487,11 +487,12 @@ fn now_playing_block(
     if let Some(item) = &song {
         let context = app.editable_context_playlist();
         for response in &responses {
-            super::held::Menu::new()
-                .drawn_below(super::lyrics::SONG_SWAP_RISE)
-                .show_context(response, |ui| {
-                    super::widgets::item_menu(ui, app, item, context.as_ref(), None)
-                });
+            super::menu::context(
+                app,
+                response,
+                super::held::Menu::new().drawn_below(super::lyrics::SONG_SWAP_RISE),
+                |app| super::menu::song(app, item, context.as_ref(), None, None),
+            );
         }
     }
 
