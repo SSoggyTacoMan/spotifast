@@ -2354,13 +2354,22 @@ pub fn apply_flags(app: &mut App, page: Option<&str>, show: Option<&str>) {
                 );
             }
             // A swipe held far enough to go back, its arrow at the page's
-            // edge.
+            // edge, over a page with another one behind it.
             "swipe-back" => {
-                app.swipe.start(
+                let shown = app.page().clone();
+                app.open(if shown == Page::Home {
+                    Page::LikedSongs
+                } else {
+                    Page::Home
+                });
+                app.open(shown);
+                let mut swipe = crate::trackpad::Swipe::default();
+                swipe.start(
                     true,
                     false,
                     egui::vec2(crate::trackpad::SWIPE_DISTANCE, 0.0),
                 );
+                app.demo_swipe = Some(swipe);
             }
             "lyrics"
             | "lyrics-lines"

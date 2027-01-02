@@ -1298,6 +1298,9 @@ pub struct App {
     pub seek_preview: Option<f32>,
     /// The two-finger swipe under way over the page.
     pub swipe: crate::trackpad::Swipe,
+    /// A swipe the demo holds for a still, whatever the window reports.
+    #[cfg(any(test, feature = "demo"))]
+    pub demo_swipe: Option<crate::trackpad::Swipe>,
     pub volume_preview: Option<f32>,
     /// The main window's size, position and maximized state: from the
     /// session file, followed in each logic pass while that window is open,
@@ -2329,6 +2332,8 @@ impl App {
             seek_preview: None,
             volume_preview: None,
             swipe: Default::default(),
+            #[cfg(any(test, feature = "demo"))]
+            demo_swipe: None,
             window_geometry: fastframe_shell::window::Geometry {
                 size: crate::window::usable_size(session.window_size),
                 position: session.window_pos,

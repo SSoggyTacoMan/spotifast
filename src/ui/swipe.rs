@@ -126,6 +126,12 @@ pub(super) fn handle(app: &mut App, ctx: &Context) {
             _ => app.swipe.cancel(),
         }
     }
+    // No fingers are on a capture's trackpad, and a window that loses focus
+    // there would take the arrow out of the picture.
+    #[cfg(any(test, feature = "demo"))]
+    if let Some(held) = app.demo_swipe {
+        app.swipe = held;
+    }
     if app.swipe.shown().is_some() {
         // The page holds still under a swipe.
         ctx.input_mut(|input| input.smooth_scroll_delta.y = 0.0);
@@ -182,8 +188,9 @@ mod demo_tests {
     use crate::paths::AppDirs;
     use crate::settings::Settings;
 
-    fn demo_app() -> (Context, App) {
-        let root = std::env::temp_dir().join(format!("rustispot-swipe-{}", std::process::id()));
+    fn demo_app(name: &str) -> (Context, App) {
+        let root =
+            std::env::temp_dir().join(format!("rustispot-swipe-{name}-{}", std::process::id()));
         let ctx = Context::default();
         let waker = crate::backend::Waker::default();
         waker.attach(&ctx);
@@ -208,7 +215,7 @@ mod demo_tests {
         (ctx, app)
     }
 
-    fn frame(ctx: &Context, app: &mut App, events: Vec<Event>) {
+    fn frame(ctx: &Context, app: &mut App, events: Vec<Event>) -> Vec<egui::Shape> {
         let mut output = ctx.run_ui(
             egui::RawInput {
                 screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(1280.0, 800.0))),
@@ -218,6 +225,21 @@ mod demo_tests {
             |ui| app.frame_ui(ui),
         );
         output.textures_delta.clear();
+        output
+            .shapes
+            .into_iter()
+            .map(|clipped| clipped.shape)
+            .collect()
+    }
+
+    /// Whether the frame drew the armed arrow of a swipe back.
+    fn armed_back_arrow(ctx: &Context, app: &App, shapes: &[egui::Shape]) -> bool {
+        let card = regions(ctx).page.expect("a page card").1;
+        let at = pos2(card.left() + 32.0, card.center().y);
+        shapes.iter().any(|shape| {
+            matches!(shape, egui::Shape::Circle(circle)
+                if circle.center == at && circle.fill == app.palette.accent)
+        })
     }
 
     fn wheel(phase: TouchPhase, source: MouseWheelSource, across: f32) -> Event {
@@ -246,7 +268,7 @@ mod demo_tests {
 
     #[test]
     fn a_swipe_over_the_page_moves_through_history() {
-        let (ctx, mut app) = demo_app();
+        let (ctx, mut app) = demo_app("history");
         app.open(Page::LikedSongs);
         for _ in 0..3 {
             frame(&ctx, &mut app, Vec::new());
@@ -284,6 +306,21 @@ mod demo_tests {
         let clear = pos2(card.center().x, card.top() + 4.0);
         two_fingers(&ctx, &mut app, clear, -200.0);
         assert_eq!(*app.page(), Page::LikedSongs);
+        app.backend.shutdown();
+    }
+
+    #[test]
+    fn the_demo_surface_shows_the_arrow_whatever_the_window_reports() {
+        let (ctx, mut app) = demo_app("surface");
+        let shapes = frame(&ctx, &mut app, Vec::new());
+        assert!(!armed_back_arrow(&ctx, &app, &shapes));
+
+        crate::demo::apply_flags(&mut app, None, Some("swipe-back"));
+        assert!(app.can_go_back());
+        for event in [Event::PointerGone, Event::WindowFocused(false)] {
+            let shapes = frame(&ctx, &mut app, vec![event]);
+            assert!(armed_back_arrow(&ctx, &app, &shapes));
+        }
         app.backend.shutdown();
     }
 }
