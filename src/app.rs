@@ -43358,6 +43358,10 @@ mod tests {
         }
 
         let mut app = headless_app();
+        // Pages load only for a signed-in account.
+        app.auth = AuthStatus::Connected {
+            username: "listener".into(),
+        };
         app.resume_track = Some("spotify:track:gone".into());
         app.resume_context = Some("spotify:album:missing".into());
         assert_eq!(asked(&mut app), (true, true), "asked for at once");
