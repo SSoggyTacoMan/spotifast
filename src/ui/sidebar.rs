@@ -485,28 +485,41 @@ fn order_entries(app: &App, shelf: Filter, sort: LibrarySort, entries: &mut [Ent
             // Each row sorts under the folders that hold it: its key is the
             // path of names down to it, so a folder's rows follow the folder
             // in name order and the folders sort among their siblings.
-            let mut folders: Vec<(String, String)> = Vec::new();
-            let paths: Vec<Vec<(String, String)>> = entries
-                .iter()
-                .map(|entry| {
-                    folders.truncate(entry.depth as usize);
-                    let key = (
-                        entry.name.to_lowercase(),
-                        match &entry.folder {
-                            Some((id, _, _)) => id.clone(),
-                            None => entry.uri.clone(),
-                        },
-                    );
-                    let mut path = folders.clone();
-                    path.push(key.clone());
-                    if entry.folder.is_some() {
-                        folders.push(key);
-                    }
-                    path
-                })
-                .collect();
-            let mut order: Vec<usize> = (0..entries.len()).collect();
-            order.sort_by(|a, b| paths[*a].cmp(&paths[*b]));
+            // A path holds the rows' places rather than their names, so no
+            // name is copied for every row below it.
+            let order = {
+                let names: Vec<(String, &str)> = entries
+                    .iter()
+                    .map(|entry| {
+                        let id = match &entry.folder {
+                            Some((id, _, _)) => id.as_str(),
+                            None => entry.uri.as_str(),
+                        };
+                        (entry.name.to_lowercase(), id)
+                    })
+                    .collect();
+                let mut folders: Vec<usize> = Vec::new();
+                let paths: Vec<Vec<usize>> = entries
+                    .iter()
+                    .enumerate()
+                    .map(|(index, entry)| {
+                        folders.truncate(entry.depth as usize);
+                        let mut path = folders.clone();
+                        path.push(index);
+                        if entry.folder.is_some() {
+                            folders.push(index);
+                        }
+                        path
+                    })
+                    .collect();
+                let mut order: Vec<usize> = (0..entries.len()).collect();
+                order.sort_by(|a, b| {
+                    let a = paths[*a].iter().map(|index| &names[*index]);
+                    let b = paths[*b].iter().map(|index| &names[*index]);
+                    a.cmp(b)
+                });
+                order
+            };
             permute(entries, &order);
         }
         LibrarySort::RecentlyPlayed => {
@@ -2448,6 +2461,10 @@ fn collect_library(app: &mut App, filter: Filter) -> LibraryShelf {
     let mut loading = false;
     let mut error: Option<String> = None;
     let mut more_page: Option<Page> = None;
+    // Only this order looks at the dates, and reading one is slow enough to
+    // notice for every row of a large Library on every frame.
+    let dated = sort == LibrarySort::RecentlyAdded;
+    let added_at = |value: Option<&str>| if dated { saved_time(value) } else { None };
     match filter {
         Filter::Playlists => {
             playlist_rows(app, sort, &needle, &mut entries);
@@ -2487,7 +2504,7 @@ fn collect_library(app: &mut App, filter: Filter) -> LibraryShelf {
                     playlist_index: None,
                     folder: None,
                     depth: 0,
-                    added_at: saved_time(saved.added_at.as_deref()),
+                    added_at: added_at(saved.added_at.as_deref()),
                 });
             }
             loading = app.library.albums.loading && app.library.albums.items.is_empty();
@@ -2552,7 +2569,7 @@ fn collect_library(app: &mut App, filter: Filter) -> LibraryShelf {
                     playlist_index: None,
                     folder: None,
                     depth: 0,
-                    added_at: saved_time(saved.added_at.as_deref()),
+                    added_at: added_at(saved.added_at.as_deref()),
                 });
             }
             loading = app.library.shows.loading && app.library.shows.items.is_empty();
@@ -4271,6 +4288,104 @@ mod ordering_tests {
         assert!(!LibrarySort::RecentlyAdded.supports(Filter::Playlists));
         assert!(!LibrarySort::RecentlyAdded.supports(Filter::Artists));
         assert!(LibrarySort::RecentlyAdded.supports(Filter::Podcasts));
+        app.backend.shutdown();
+    }
+
+    /// The dates are read for the order that needs them, and for no other.
+    #[test]
+    fn a_shelf_reads_its_dates_only_to_sort_by_them() {
+        use crate::api::models::{Album, SavedAlbum, SavedShow, Show};
+        let mut app = app("shelf-dates");
+        let dates = [
+            ("x", "2026-09-09T09:00:00Z"),
+            ("y", "2026-09-10T09:00:00Z"),
+            ("z", "2026-09-08T09:00:00Z"),
+        ];
+        app.library.albums.items = dates
+            .iter()
+            .map(|(id, date)| SavedAlbum {
+                added_at: Some((*date).into()),
+                album: Album {
+                    id: (*id).into(),
+                    uri: (*id).into(),
+                    name: (*id).into(),
+                    ..Default::default()
+                },
+            })
+            .collect();
+        app.library.shows.items = dates
+            .iter()
+            .map(|(id, date)| SavedShow {
+                added_at: Some((*date).into()),
+                show: Show {
+                    id: (*id).into(),
+                    uri: (*id).into(),
+                    name: (*id).into(),
+                    ..Default::default()
+                },
+            })
+            .collect();
+        for shelf in [Filter::Albums, Filter::Podcasts] {
+            for (sort, expected, dated) in [
+                (LibrarySort::Library, ["x", "y", "z"], false),
+                (LibrarySort::Name, ["x", "y", "z"], false),
+                (LibrarySort::RecentlyAdded, ["y", "x", "z"], true),
+            ] {
+                app.settings.library_sort.insert(shelf, sort);
+                let entries = collect_library(&mut app, shelf).entries;
+                let uris: Vec<&str> = entries.iter().map(|entry| entry.uri.as_str()).collect();
+                assert_eq!(uris, expected, "{shelf:?} by {sort:?}");
+                assert!(
+                    entries
+                        .iter()
+                        .all(|entry| entry.added_at.is_some() == dated),
+                    "{shelf:?} by {sort:?}"
+                );
+            }
+        }
+        app.backend.shutdown();
+    }
+
+    /// Two folders of one name keep their own rows, and every row follows the
+    /// folders that hold it, however deep.
+    #[test]
+    fn name_order_keeps_every_row_under_its_own_folders() {
+        use crate::player::RootlistEntry::{FolderEnd, FolderStart, Playlist};
+        let mut app = app("folder-names");
+        let folder = |id: &str, name: &str| FolderStart {
+            id: id.into(),
+            name: name.into(),
+        };
+        app.rootlist = vec![
+            folder("2", "Mix"),
+            Playlist(uri("a")),
+            folder("3", "Inner"),
+            Playlist(uri("c")),
+            FolderEnd,
+            FolderEnd,
+            folder("1", "mix"),
+            Playlist(uri("b")),
+            FolderEnd,
+            Playlist(uri("d")),
+        ];
+        let mut entries = vec![];
+        folder_rows(&app, "", &mut entries);
+        order_entries(&app, Filter::Playlists, LibrarySort::Name, &mut entries);
+        assert_eq!(
+            entries
+                .iter()
+                .map(|row| (row.name.as_str(), row.depth))
+                .collect::<Vec<_>>(),
+            [
+                ("Beta", 0),
+                ("mix", 0),
+                ("Alpha", 1),
+                ("Mix", 0),
+                ("Inner", 1),
+                ("alpha", 2),
+                ("Zebra", 1),
+            ]
+        );
         app.backend.shutdown();
     }
 

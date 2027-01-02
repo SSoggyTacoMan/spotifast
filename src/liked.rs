@@ -151,6 +151,11 @@ pub struct LikedSongs {
     windows_read: BTreeSet<u32>,
     moved: bool,
     standing: Standing,
+    /// A confirmed change is not in the last [`LikedSongs::checkpoint`] yet.
+    unstored: bool,
+    /// How many checkpoints were made, each a copy of every song.
+    #[cfg(test)]
+    pub checkpoints: u32,
 }
 
 impl LikedSongs {
@@ -571,6 +576,7 @@ impl LikedSongs {
             change.saved = if success { saved } else { !saved };
             change.confirmed = true;
             change.confirmed_generation = self.generation;
+            self.unstored = true;
         }
     }
 
@@ -582,6 +588,7 @@ impl LikedSongs {
         if let Some(change) = self.changes.get_mut(&track.uri) {
             self.synced = None;
             change.item.track = track.clone();
+            self.unstored |= change.confirmed;
             return true;
         }
         false
@@ -589,6 +596,11 @@ impl LikedSongs {
 
     pub fn has_confirmed_changes(&self) -> bool {
         self.changes.values().any(|change| change.confirmed)
+    }
+
+    /// Whether a confirmed change would be lost if the app closed now.
+    pub fn unstored(&self) -> bool {
+        self.unstored
     }
 
     pub fn intents(&self) -> Vec<(String, bool)> {
@@ -755,6 +767,11 @@ impl LikedSongs {
             return None;
         }
         self.saved_through = Some(through);
+        self.unstored = false;
+        #[cfg(test)]
+        {
+            self.checkpoints += 1;
+        }
         Some(Cache {
             version: VERSION,
             account_id,
@@ -1044,6 +1061,33 @@ mod tests {
         songs.sync_view(&mut view);
         assert_eq!(view.items.len(), 50);
         assert_eq!(view.items[0].track.uri, item(0).track.uri);
+    }
+
+    /// A change is owed to the disk from the moment Spotify confirms it until
+    /// a checkpoint holds it, also when a refresh refuses the first one.
+    #[test]
+    fn a_confirmed_change_is_unstored_until_a_checkpoint_holds_it() {
+        let uri = "spotify:track:200";
+        let mut songs = loaded(50, 50);
+        assert!(!songs.unstored());
+        songs.change(uri.into(), true, item(200).track);
+        assert!(!songs.unstored(), "Spotify has not answered yet");
+        songs.confirm(uri, false, true);
+        assert!(!songs.unstored(), "an answer to another change");
+        songs.confirm(uri, true, true);
+        assert!(songs.unstored());
+
+        songs.start_refresh(2);
+        assert!(songs.checkpoint("alice".into(), true).is_none());
+        assert!(songs.unstored(), "a refused checkpoint stored nothing");
+        songs.cancel_refresh();
+        let cache = songs.checkpoint("alice".into(), true).unwrap();
+        assert!(cache.changes.contains_key(uri));
+        assert!(!songs.unstored());
+
+        // The details of a song liked before they were known.
+        assert!(songs.update_track(&item(200).track));
+        assert!(songs.unstored());
     }
 
     #[test]
