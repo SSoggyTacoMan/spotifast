@@ -490,6 +490,9 @@ fn list(
         egui::vec2(ui.available_width(), height),
         egui::Layout::top_down(egui::Align::Min),
         |ui| {
+            // egui's edge fade is a square patch of the card's colour, which
+            // shows outside the card's rounded bottom corners.
+            ui.spacing_mut().scroll.fade.strength = 0.0;
             crate::autoscroll::show(
                 ui,
                 "command-palette-rows",

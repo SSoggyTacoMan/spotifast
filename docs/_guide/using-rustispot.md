@@ -279,6 +279,9 @@ it, the message has a button for it:
 There is no button when trying again would only fail again, for example when
 Spotify does not allow something for your account.
 
+A page that could not load says so in the page itself, with **Retry** under
+the reason. A failed search asks again for the same words.
+
 ## Viewing cover artwork
 
 Click the cover at the top of a playlist, album, artist, or podcast page to
@@ -1147,7 +1150,7 @@ under Text in the lyrics settings.
 
 The Lyrics view can sit over Kawarp, Spicy's moving background that blurs and
 warps the cover in time with the music, or over the artist's image, a still
-cover, the cover's colours, or the window's own colour; the two still images
+cover, the cover's colours, or a plain dark colour; the two still images
 can be blurred. With **Spotify Canvas** on (the default), the loop fills the
 top of the Now playing panel and the song's half of full screen instead, while
 the panel's card keeps its square cover. Canvas is asked of Spotify over the
