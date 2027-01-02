@@ -16,7 +16,7 @@
 The lyrics renderer is an unofficial port. Spicy Lyrics community access is disabled.
 This fork has no release yet: [build it from source](#install) to try it.
 
-<p align="center"><strong>Lyrics that move with the song.</strong><br>A native Spotify client for Linux, macOS, and Windows.</p>
+<p align="center"><strong>Spotify in Rust, with lyrics that move.</strong><br>A fast, native Spotify client for Linux, macOS, and Windows.</p>
 
 <p align="center">
   <a href="#install"><strong>Install</strong></a> ·
