@@ -2184,7 +2184,7 @@ fn library_header(app: &mut App, ui: &mut egui::Ui) {
             16.0,
             palette.secondary,
             palette.text,
-            &gettext(locale, "Collapse to cover rail"),
+            &gettext(locale, "Show covers only"),
         )
         .clicked()
         {
@@ -2589,6 +2589,35 @@ fn collect_library(app: &mut App, filter: Filter) -> LibraryShelf {
     }
 }
 
+/// What an empty shelf says, in the words of its full page. The lines wrap,
+/// since the sidebar can be narrower than they are.
+fn empty_shelf(ui: &mut egui::Ui, palette: &Palette, locale: Locale, filter: Filter) {
+    let page = match filter {
+        Filter::Playlists => None,
+        Filter::Albums => Some(Page::Albums),
+        Filter::Artists => Some(Page::Artists),
+        Filter::Podcasts => Some(Page::Podcasts),
+    };
+    let lines = match page {
+        Some(page) => {
+            let (title, body) = super::library::empty_lines(locale, &page);
+            vec![title, body]
+        }
+        None => vec![gettext(locale, "Nothing here yet.")],
+    };
+    for line in lines {
+        ui.add(
+            egui::Label::new(
+                egui::RichText::new(line)
+                    .font(theme::regular(13.0))
+                    .color(palette.secondary),
+            )
+            .wrap()
+            .selectable(false),
+        );
+    }
+}
+
 /// Draw the Library: shelf controls, its search, and the visible rows.
 /// Playlist ownership and text filters are applied before ordering and pin placement.
 fn contents(app: &mut App, ui: &mut egui::Ui, grid_art: Option<Rect>) {
@@ -2660,15 +2689,11 @@ fn contents(app: &mut App, ui: &mut egui::Ui, grid_art: Option<Rect>) {
             }
             if entries.is_empty() && !loading && error.is_none() {
                 ui.add_space(12.0);
-                theme::subtle(
-                    ui,
-                    &palette,
-                    &if needle.is_empty() {
-                        gettext(app.locale, "Nothing here yet.")
-                    } else {
-                        gettext(app.locale, "No matches.")
-                    },
-                );
+                if needle.is_empty() {
+                    empty_shelf(ui, &palette, app.locale, filter);
+                } else {
+                    theme::subtle(ui, &palette, &gettext(app.locale, "No matches."));
+                }
             }
             if app.settings.sidebar_grid {
                 library_grid(

@@ -6,7 +6,7 @@ msgstr ""
 "Project-Id-Version: RustiSpot\n"
 "Report-Msgid-Bugs-To: https://github.com/SSoggyTacoMan/rustispot/issues/new?"
 "template=translation.yml\n"
-"POT-Creation-Date: 2027-01-02 13:44+0100\n"
+"POT-Creation-Date: 2027-01-02 13:48+0100\n"
 "PO-Revision-Date: 2026-09-09 13:30+0000\n"
 "Last-Translator: RustiSpot contributors\n"
 "Language-Team: Traditional Chinese\n"
@@ -101,8 +101,8 @@ msgid "Create"
 msgstr "建立"
 
 #: src/ui/sidebar.rs:2187
-msgid "Collapse to cover rail"
-msgstr "收合為封面列"
+msgid "Show covers only"
+msgstr "僅顯示封面"
 
 #: src/ui/sidebar.rs:2196
 msgid "Restore library width"
@@ -117,17 +117,17 @@ msgstr "展開音樂庫"
 msgid "Playlists"
 msgstr "播放清單"
 
-#: src/ui/sidebar.rs:2268 src/model.rs:924 src/ui/library.rs:27
+#: src/ui/sidebar.rs:2268 src/model.rs:924 src/ui/library.rs:43
 #: src/ui/palette.rs:209 src/ui/search.rs:763
 msgid "Podcasts"
 msgstr "Podcast"
 
 #: src/ui/sidebar.rs:2269 src/model.rs:922 src/model.rs:1093
-#: src/ui/library.rs:17 src/ui/palette.rs:207 src/ui/search.rs:639
+#: src/ui/library.rs:41 src/ui/palette.rs:207 src/ui/search.rs:639
 msgid "Albums"
 msgstr "專輯"
 
-#: src/ui/sidebar.rs:2270 src/model.rs:921 src/ui/library.rs:22
+#: src/ui/sidebar.rs:2270 src/model.rs:921 src/ui/library.rs:42
 #: src/ui/palette.rs:208 src/ui/search.rs:564
 msgid "Artists"
 msgstr "藝人"
@@ -163,7 +163,7 @@ msgstr "在音樂庫中搜尋"
 
 #: src/ui/sidebar.rs:2525 src/ui/widgets.rs:2178 src/app.rs:6102
 #: src/ui/artist.rs:294 src/ui/artist.rs:782 src/ui/home.rs:914
-#: src/ui/library.rs:113 src/ui/search.rs:187 src/ui/search.rs:528
+#: src/ui/library.rs:123 src/ui/search.rs:187 src/ui/search.rs:528
 #: src/ui/search_dropdown.rs:393
 msgid "Artist"
 msgstr "藝人"
@@ -174,31 +174,31 @@ msgstr "藝人"
 msgid "Podcast • {publisher}"
 msgstr "Podcast • {publisher}"
 
-#: src/ui/sidebar.rs:2667 src/app.rs:14016
+#: src/ui/sidebar.rs:2606 src/app.rs:14016
 msgid "Nothing here yet."
 msgstr "這裡還沒有內容。"
 
-#: src/ui/sidebar.rs:2669
+#: src/ui/sidebar.rs:2695
 msgid "No matches."
 msgstr "沒有相符的項目。"
 
-#: src/ui/sidebar.rs:3315
+#: src/ui/sidebar.rs:3340
 msgid "Sort by recently played"
 msgstr "依最近播放排序"
 
-#: src/ui/sidebar.rs:3334 src/ui/player_bar.rs:1025 src/ui/lyrics/mod.rs:1991
+#: src/ui/sidebar.rs:3359 src/ui/player_bar.rs:1025 src/ui/lyrics/mod.rs:1991
 #: src/ui/lyrics/mod.rs:3437 src/ui/lyrics/mod.rs:4028
 #: src/ui/lyrics/mod.rs:4234 src/ui/widgets.rs:2220 src/ui/artist.rs:864
 #: src/ui/collection.rs:457 src/ui/new_releases.rs:117 src/ui/prerelease.rs:382
-#: src/ui/search.rs:445 src/ui/show.rs:396 src/ui/search_dropdown.rs:544
+#: src/ui/search.rs:445 src/ui/show.rs:409 src/ui/search_dropdown.rs:544
 msgid "Play"
 msgstr "播放"
 
-#: src/ui/sidebar.rs:3352
+#: src/ui/sidebar.rs:3377
 msgid "Unpin"
 msgstr "取消釘選"
 
-#: src/ui/sidebar.rs:3354
+#: src/ui/sidebar.rs:3379
 msgid "Pin to top"
 msgstr "釘選到頂端"
 
@@ -424,7 +424,7 @@ msgstr "最近播放"
 msgid "Close"
 msgstr "關閉"
 
-#: src/ui/queue.rs:310
+#: src/ui/queue.rs:310 src/ui/collection.rs:547 src/ui/collection.rs:575
 msgid "Save as a playlist"
 msgstr "另存為播放清單"
 
@@ -498,8 +498,8 @@ msgstr "播放歌曲以查看歌詞。"
 #: src/ui/collection.rs:3465 src/ui/collection.rs:3491
 #: src/ui/collection.rs:3655 src/ui/collection.rs:3773
 #: src/ui/collection.rs:3799 src/ui/collection.rs:4125 src/ui/home.rs:25
-#: src/ui/library.rs:281 src/ui/search.rs:119 src/ui/show.rs:66
-#: src/ui/show.rs:112 src/ui/show.rs:142
+#: src/ui/library.rs:291 src/ui/search.rs:119 src/ui/show.rs:66
+#: src/ui/show.rs:125 src/ui/show.rs:155
 msgid "You're offline"
 msgstr "目前處於離線狀態"
 
@@ -508,8 +508,8 @@ msgstr "目前處於離線狀態"
 #: src/ui/collection.rs:3468 src/ui/collection.rs:3494
 #: src/ui/collection.rs:3658 src/ui/collection.rs:3776
 #: src/ui/collection.rs:3802 src/ui/collection.rs:4128 src/ui/home.rs:34
-#: src/ui/library.rs:284 src/ui/show.rs:69 src/ui/show.rs:115
-#: src/ui/show.rs:145
+#: src/ui/library.rs:294 src/ui/show.rs:69 src/ui/show.rs:128
+#: src/ui/show.rs:158
 msgid "RustiSpot will reconnect automatically when your connection returns."
 msgstr "連線恢復後，RustiSpot 將自動重新連線。"
 
@@ -625,7 +625,7 @@ msgid "Expand Now Playing view"
 msgstr "展開「正在播放」檢視"
 
 #: src/ui/lyrics/mod.rs:1503 src/ui/artist.rs:894 src/ui/collection.rs:564
-#: src/ui/show.rs:261 src/ui/show.rs:474
+#: src/ui/show.rs:274 src/ui/show.rs:487
 msgid "More"
 msgstr "更多"
 
@@ -1674,11 +1674,11 @@ msgid "Follow"
 msgstr "追蹤"
 
 #: src/ui/widgets.rs:2254 src/ui/collection.rs:3917 src/ui/collection.rs:3940
-#: src/ui/show.rs:243 src/ui/search_dropdown.rs:667
+#: src/ui/show.rs:256 src/ui/search_dropdown.rs:667
 msgid "Remove from Your Library"
 msgstr "從你的音樂庫中移除"
 
-#: src/ui/widgets.rs:2255 src/ui/collection.rs:3916
+#: src/ui/widgets.rs:2255 src/ui/collection.rs:3916 src/ui/collection.rs:3939
 #: src/ui/search_dropdown.rs:666
 msgid "Add to Your Library"
 msgstr "加入你的音樂庫"
@@ -1882,8 +1882,8 @@ msgid "DJ paused"
 msgstr "DJ 已暫停"
 
 #: src/app.rs:3480
-msgid "Change sets in Spotify"
-msgstr "請在 Spotify 中切換曲集"
+msgid "Change DJ sets in the Spotify app"
+msgstr "請在 Spotify 應用程式中切換 DJ 曲集"
 
 #: src/app.rs:3489
 msgid "Turn off repeat to change DJ sets"
@@ -1931,8 +1931,10 @@ msgid "Playback is reconnecting. Try again once it is ready."
 msgstr "播放正在重新連線。請在就緒後再試一次。"
 
 #: src/app.rs:4465
-msgid "The audio cache folder is a symbolic link."
-msgstr "音訊快取資料夾是符號連結。"
+msgid ""
+"The audio cache folder is a shortcut (symbolic link). Delete its files "
+"yourself."
+msgstr "音訊快取資料夾是捷徑（符號連結）。請自行刪除其中的檔案。"
 
 #. Translators: {error} describes a filesystem or playback error.
 #: src/app.rs:4472
@@ -2017,20 +2019,19 @@ msgstr ""
 
 #: src/app.rs:4981
 msgid ""
-"Soloist will use this key until RustiSpot quits, but can't save it: no "
-"Secret portal backend answered. Enable one, such as GNOME Keyring or "
-"KWallet, to keep the key."
+"Soloist will use this key until RustiSpot quits, but can't save it. To keep "
+"the key, set up a password store such as GNOME Keyring or KWallet."
 msgstr ""
-"在結束 RustiSpot 之前，Soloist 會使用此金鑰，但無法儲存它：沒有 Secret 入口後"
-"端回應。請啟用一個後端（例如 GNOME Keyring 或 KWallet）以保留金鑰。"
+"在結束 RustiSpot 之前，Soloist 會使用此金鑰，但無法儲存它。若要保留金鑰，請設"
+"定密碼儲存工具，例如 GNOME Keyring 或 KWallet。"
 
 #: src/app.rs:4983
 msgid ""
-"Soloist will use this key until RustiSpot quits, but can't save it: the "
-"system credential store is unavailable. Unlock or enable it to keep the key."
+"Soloist will use this key until RustiSpot quits, but can't save it. To keep "
+"the key, unlock or set up your system's password store."
 msgstr ""
-"在結束 RustiSpot 之前，Soloist 會使用此金鑰，但無法儲存它：系統的認證存放區無"
-"法使用。請解鎖或啟用它以保留金鑰。"
+"在結束 RustiSpot 之前，Soloist 會使用此金鑰，但無法儲存它。若要保留金鑰，請解"
+"鎖或設定系統的密碼儲存區。"
 
 #: src/app.rs:5063
 msgid ""
@@ -2075,7 +2076,7 @@ msgstr "Spotify 音訊已中斷，正在重新連線本機播放"
 msgid "Radio"
 msgstr "電台"
 
-#: src/app.rs:6121 src/ui/show.rs:190
+#: src/app.rs:6121 src/ui/show.rs:203
 msgid "Podcast"
 msgstr "Podcast"
 
@@ -2091,8 +2092,8 @@ msgstr "你的翻譯額度暫時用完了。"
 
 #: src/app.rs:6777
 msgid ""
-"These lyrics could not be translated. The next song will be tried again."
-msgstr "無法翻譯這些歌詞。下一首歌會再試一次。"
+"Couldn't translate these lyrics. RustiSpot will try again with the next song."
+msgstr "無法翻譯這些歌詞。RustiSpot 會在下一首歌再試一次。"
 
 #. Translators: {folder} is a folder path and {error} is an error message.
 #: src/app.rs:7309
@@ -2197,7 +2198,7 @@ msgstr "無法更新播放清單：{error}"
 msgid "Removed from playlist"
 msgstr "已從播放清單移除"
 
-#: src/app.rs:12073
+#: src/app.rs:12073 src/app.rs:12370
 msgid "Added to Your Library"
 msgstr "已加入你的音樂庫"
 
@@ -2220,10 +2221,6 @@ msgstr "已追蹤藝人"
 #: src/app.rs:12369
 msgid "Unfollowed artist"
 msgstr "已取消追蹤藝人"
-
-#: src/app.rs:12370
-msgid "Saved to Your Library"
-msgstr "已儲存至你的音樂庫"
 
 #. Translators: {error} is an error message.
 #: src/app.rs:12385
@@ -2682,7 +2679,7 @@ msgstr "尚未設定"
 msgid "Requires Spotify Premium and a one-time browser sign-in."
 msgstr "需要 Spotify Premium，以及在瀏覽器中登入一次。"
 
-#: src/ui/settings.rs:693
+#: src/ui/settings.rs:693 src/ui/devices.rs:166
 msgid "Enable playback here"
 msgstr "在這裡啟用播放"
 
@@ -3744,7 +3741,7 @@ msgstr "全部"
 msgid "Songs"
 msgstr "歌曲"
 
-#: src/model.rs:925 src/ui/library.rs:32 src/ui/search.rs:314
+#: src/model.rs:925 src/ui/library.rs:44 src/ui/search.rs:314
 msgid "Episodes"
 msgstr "單集"
 
@@ -3998,8 +3995,8 @@ msgid "{count} follower"
 msgid_plural "{count} followers"
 msgstr[0] "{count} 位追蹤者"
 
-#: src/ui/artist.rs:855 src/ui/collection.rs:443 src/ui/show.rs:220
-#: src/ui/show.rs:387
+#: src/ui/artist.rs:855 src/ui/collection.rs:443 src/ui/show.rs:233
+#: src/ui/show.rs:400
 msgid "Starting…"
 msgstr "正在啟動…"
 
@@ -4015,10 +4012,6 @@ msgstr "這個檢視中沒有可播放的歌曲"
 #: src/ui/collection.rs:509 src/ui/new_releases.rs:144
 msgid "Shuffle off"
 msgstr "關閉隨機播放"
-
-#: src/ui/collection.rs:547 src/ui/collection.rs:575
-msgid "Save as playlist"
-msgstr "儲存為播放清單"
 
 #: src/ui/collection.rs:605 src/ui/collection.rs:620
 msgid "Filter"
@@ -4113,10 +4106,6 @@ msgstr "公開播放清單"
 msgid "Private Playlist"
 msgstr "私人播放清單"
 
-#: src/ui/collection.rs:3939
-msgid "Save to Your Library"
-msgstr "儲存至你的音樂庫"
-
 #. Translators: {count} is the number of people who saved a playlist.
 #: src/ui/collection.rs:4267
 #, rust-format
@@ -4206,10 +4195,6 @@ msgstr "{name}（這台電腦）"
 msgid "Setting up…"
 msgstr "正在設定…"
 
-#: src/ui/devices.rs:166
-msgid "Set up playback here"
-msgstr "在這裡設定播放"
-
 #: src/ui/devices.rs:250
 msgid "Connecting…"
 msgstr "正在連線…"
@@ -4247,8 +4232,8 @@ msgid "Listening on this device"
 msgstr "正在這台裝置上收聽"
 
 #: src/ui/devices.rs:644
-msgid "Restricted"
-msgstr "受限制"
+msgid "Can't be controlled from here"
+msgstr "無法從這裡控制"
 
 #: src/ui/devices.rs:646
 msgid "Play here"
@@ -4725,27 +4710,27 @@ msgstr "沒有已儲存的專輯"
 msgid "Saved albums appear here."
 msgstr "儲存的專輯會顯示在這裡。"
 
-#: src/ui/library.rs:23
+#: src/ui/library.rs:22
 msgid "No followed artists"
 msgstr "沒有追蹤的藝人"
 
-#: src/ui/library.rs:24
+#: src/ui/library.rs:23
 msgid "Followed artists appear here."
 msgstr "追蹤的藝人會顯示在這裡。"
 
-#: src/ui/library.rs:28
+#: src/ui/library.rs:26
 msgid "No podcasts yet"
 msgstr "還沒有 Podcast"
 
-#: src/ui/library.rs:29
+#: src/ui/library.rs:27
 msgid "Followed podcasts appear here."
 msgstr "追蹤的 Podcast 會顯示在這裡。"
 
-#: src/ui/library.rs:33
+#: src/ui/library.rs:30
 msgid "No saved episodes"
 msgstr "沒有已儲存的單集"
 
-#: src/ui/library.rs:34
+#: src/ui/library.rs:31
 msgid "Saved episodes appear here."
 msgstr "儲存的單集會顯示在這裡。"
 
@@ -5102,32 +5087,40 @@ msgstr "複製圖片"
 msgid "All episodes"
 msgstr "所有單集"
 
+#: src/ui/show.rs:82
+msgid "No episodes yet"
+msgstr "還沒有單集"
+
+#: src/ui/show.rs:83
+msgid "New episodes appear here."
+msgstr "新單集會顯示在這裡。"
+
 #. Translators: {count} is the number of episodes of a podcast.
-#: src/ui/show.rs:169
+#: src/ui/show.rs:182
 #, rust-format
 msgid "{count} episode"
 msgid_plural "{count} episodes"
 msgstr[0] "{count} 個單集"
 
-#: src/ui/show.rs:229
+#: src/ui/show.rs:242
 msgid "Play latest episode"
 msgstr "播放最新單集"
 
-#: src/ui/show.rs:249
+#: src/ui/show.rs:262
 msgid "Follow podcast"
 msgstr "追蹤 Podcast"
 
-#: src/ui/show.rs:380
+#: src/ui/show.rs:393
 msgid "Only for the podcast's subscribers"
 msgstr "僅限 Podcast 訂閱者"
 
 #. Translators: {duration} is the time left in an episode, such as "12 min".
-#: src/ui/show.rs:424
+#: src/ui/show.rs:437
 #, rust-format
 msgid "{duration} left"
 msgstr "剩餘 {duration}"
 
-#: src/ui/show.rs:446
+#: src/ui/show.rs:459
 msgid "Played"
 msgstr "已播放"
 
@@ -5430,6 +5423,50 @@ msgstr ""
 #: src/ui/search_dropdown.rs:387
 msgid "Song"
 msgstr "歌曲"
+
+#~ msgid "Collapse to cover rail"
+#~ msgstr "收合為封面列"
+
+#~ msgid "Change sets in Spotify"
+#~ msgstr "請在 Spotify 中切換曲集"
+
+#~ msgid "The audio cache folder is a symbolic link."
+#~ msgstr "音訊快取資料夾是符號連結。"
+
+#~ msgid ""
+#~ "Soloist will use this key until RustiSpot quits, but can't save it: no "
+#~ "Secret portal backend answered. Enable one, such as GNOME Keyring or "
+#~ "KWallet, to keep the key."
+#~ msgstr ""
+#~ "在結束 RustiSpot 之前，Soloist 會使用此金鑰，但無法儲存它：沒有 Secret 入"
+#~ "口後端回應。請啟用一個後端（例如 GNOME Keyring 或 KWallet）以保留金鑰。"
+
+#~ msgid ""
+#~ "Soloist will use this key until RustiSpot quits, but can't save it: the "
+#~ "system credential store is unavailable. Unlock or enable it to keep the "
+#~ "key."
+#~ msgstr ""
+#~ "在結束 RustiSpot 之前，Soloist 會使用此金鑰，但無法儲存它：系統的認證存放"
+#~ "區無法使用。請解鎖或啟用它以保留金鑰。"
+
+#~ msgid ""
+#~ "These lyrics could not be translated. The next song will be tried again."
+#~ msgstr "無法翻譯這些歌詞。下一首歌會再試一次。"
+
+#~ msgid "Saved to Your Library"
+#~ msgstr "已儲存至你的音樂庫"
+
+#~ msgid "Save as playlist"
+#~ msgstr "儲存為播放清單"
+
+#~ msgid "Save to Your Library"
+#~ msgstr "儲存至你的音樂庫"
+
+#~ msgid "Set up playback here"
+#~ msgstr "在這裡設定播放"
+
+#~ msgid "Restricted"
+#~ msgstr "受限制"
 
 #~ msgid "Mini player (Ctrl+M)"
 #~ msgstr "迷你播放器 (Ctrl+M)"

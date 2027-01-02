@@ -3477,7 +3477,7 @@ impl App {
             // playing the DJ can change its set.
             return Some((
                 false,
-                gettext(self.locale, "Change sets in Spotify").into_owned(),
+                gettext(self.locale, "Change DJ sets in the Spotify app").into_owned(),
             ));
         }
         if self.dj_set_pending().is_some() {
@@ -4462,7 +4462,7 @@ impl App {
                                 .into_owned(),
                                 ClearAudioError::FolderIsLink => gettext(
                                     self.locale,
-                                    "The audio cache folder is a symbolic link.",
+                                    "The audio cache folder is a shortcut (symbolic link). Delete its files yourself.",
                                 )
                                 .into_owned(),
                                 ClearAudioError::Failed(error) => error,
@@ -4978,9 +4978,9 @@ impl App {
             Update::Stream(None) => self.soloist_streams.clear(),
             Update::KeyNotKept => {
                 let message = if crate::credentials::sealed_by_portal() {
-                    gettext(self.locale, "Soloist will use this key until RustiSpot quits, but can't save it: no Secret portal backend answered. Enable one, such as GNOME Keyring or KWallet, to keep the key.")
+                    gettext(self.locale, "Soloist will use this key until RustiSpot quits, but can't save it. To keep the key, set up a password store such as GNOME Keyring or KWallet.")
                 } else {
-                    gettext(self.locale, "Soloist will use this key until RustiSpot quits, but can't save it: the system credential store is unavailable. Unlock or enable it to keep the key.")
+                    gettext(self.locale, "Soloist will use this key until RustiSpot quits, but can't save it. To keep the key, unlock or set up your system's password store.")
                 };
                 self.toast_error(message);
             }
@@ -6774,7 +6774,7 @@ impl App {
                     } else {
                         gettext(
                             self.locale,
-                            "These lyrics could not be translated. The next song will be tried again.",
+                            "Couldn't translate these lyrics. RustiSpot will try again with the next song.",
                         )
                     });
                 }
@@ -12367,7 +12367,7 @@ impl App {
                             }
                             (Some("artist"), true) => gettext(self.locale, "Following artist"),
                             (Some("artist"), false) => gettext(self.locale, "Unfollowed artist"),
-                            (_, true) => gettext(self.locale, "Saved to Your Library"),
+                            (_, true) => gettext(self.locale, "Added to Your Library"),
                             (_, false) => gettext(self.locale, "Removed from Your Library"),
                         };
                         if current_uris.is_empty() {
@@ -21604,7 +21604,7 @@ mod tests {
         });
         assert_eq!(
             app.dj_set_button(),
-            Some((false, "Change sets in Spotify".into()))
+            Some((false, "Change DJ sets in the Spotify app".into()))
         );
     }
 
@@ -38351,7 +38351,7 @@ mod tests {
         );
 
         let (mut app, seed, expected) = normalized_song_radio(&ctx);
-        click_labelled(&ctx, &mut app, &seed, "Save as playlist");
+        click_labelled(&ctx, &mut app, &seed, "Save as a playlist");
         match &app.dialog {
             Some(Dialog::CreatePlaylist {
                 name,
@@ -38603,8 +38603,8 @@ mod tests {
         let id = tree
             .nodes
             .iter()
-            .find(|(_, node)| node.label() == Some("Save as playlist"))
-            .expect("a Save as playlist button")
+            .find(|(_, node)| node.label() == Some("Save as a playlist"))
+            .expect("a Save as a playlist button")
             .0;
         let mut output = ctx.run_ui(
             egui::RawInput {

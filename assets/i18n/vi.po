@@ -6,7 +6,7 @@ msgstr ""
 "Project-Id-Version: RustiSpot\n"
 "Report-Msgid-Bugs-To: https://github.com/SSoggyTacoMan/rustispot/issues/new?"
 "template=translation.yml\n"
-"POT-Creation-Date: 2027-01-02 13:44+0100\n"
+"POT-Creation-Date: 2027-01-02 13:48+0100\n"
 "PO-Revision-Date: 2026-12-03 03:20+0700\n"
 "Last-Translator: RustiSpot contributors\n"
 "Language-Team: Vietnamese\n"
@@ -101,7 +101,7 @@ msgid "Create"
 msgstr "Tạo"
 
 #: src/ui/sidebar.rs:2187
-msgid "Collapse to cover rail"
+msgid "Show covers only"
 msgstr ""
 
 #: src/ui/sidebar.rs:2196
@@ -117,17 +117,17 @@ msgstr ""
 msgid "Playlists"
 msgstr "Danh sách phát"
 
-#: src/ui/sidebar.rs:2268 src/model.rs:924 src/ui/library.rs:27
+#: src/ui/sidebar.rs:2268 src/model.rs:924 src/ui/library.rs:43
 #: src/ui/palette.rs:209 src/ui/search.rs:763
 msgid "Podcasts"
 msgstr "Podcast"
 
 #: src/ui/sidebar.rs:2269 src/model.rs:922 src/model.rs:1093
-#: src/ui/library.rs:17 src/ui/palette.rs:207 src/ui/search.rs:639
+#: src/ui/library.rs:41 src/ui/palette.rs:207 src/ui/search.rs:639
 msgid "Albums"
 msgstr "Album"
 
-#: src/ui/sidebar.rs:2270 src/model.rs:921 src/ui/library.rs:22
+#: src/ui/sidebar.rs:2270 src/model.rs:921 src/ui/library.rs:42
 #: src/ui/palette.rs:208 src/ui/search.rs:564
 msgid "Artists"
 msgstr "Nghệ sĩ"
@@ -163,7 +163,7 @@ msgstr "Tìm kiếm trong Thư viện"
 
 #: src/ui/sidebar.rs:2525 src/ui/widgets.rs:2178 src/app.rs:6102
 #: src/ui/artist.rs:294 src/ui/artist.rs:782 src/ui/home.rs:914
-#: src/ui/library.rs:113 src/ui/search.rs:187 src/ui/search.rs:528
+#: src/ui/library.rs:123 src/ui/search.rs:187 src/ui/search.rs:528
 #: src/ui/search_dropdown.rs:393
 msgid "Artist"
 msgstr "Nghệ sĩ"
@@ -174,31 +174,31 @@ msgstr "Nghệ sĩ"
 msgid "Podcast • {publisher}"
 msgstr "Podcast • {publisher}"
 
-#: src/ui/sidebar.rs:2667 src/app.rs:14016
+#: src/ui/sidebar.rs:2606 src/app.rs:14016
 msgid "Nothing here yet."
 msgstr "Chưa có gì ở đây."
 
-#: src/ui/sidebar.rs:2669
+#: src/ui/sidebar.rs:2695
 msgid "No matches."
 msgstr "Không có kết quả khớp."
 
-#: src/ui/sidebar.rs:3315
+#: src/ui/sidebar.rs:3340
 msgid "Sort by recently played"
 msgstr "Sắp xếp theo phát gần đây"
 
-#: src/ui/sidebar.rs:3334 src/ui/player_bar.rs:1025 src/ui/lyrics/mod.rs:1991
+#: src/ui/sidebar.rs:3359 src/ui/player_bar.rs:1025 src/ui/lyrics/mod.rs:1991
 #: src/ui/lyrics/mod.rs:3437 src/ui/lyrics/mod.rs:4028
 #: src/ui/lyrics/mod.rs:4234 src/ui/widgets.rs:2220 src/ui/artist.rs:864
 #: src/ui/collection.rs:457 src/ui/new_releases.rs:117 src/ui/prerelease.rs:382
-#: src/ui/search.rs:445 src/ui/show.rs:396 src/ui/search_dropdown.rs:544
+#: src/ui/search.rs:445 src/ui/show.rs:409 src/ui/search_dropdown.rs:544
 msgid "Play"
 msgstr "Phát"
 
-#: src/ui/sidebar.rs:3352
+#: src/ui/sidebar.rs:3377
 msgid "Unpin"
 msgstr "Bỏ ghim"
 
-#: src/ui/sidebar.rs:3354
+#: src/ui/sidebar.rs:3379
 msgid "Pin to top"
 msgstr "Ghim lên đầu"
 
@@ -424,7 +424,7 @@ msgstr "Gần đây"
 msgid "Close"
 msgstr "Đóng"
 
-#: src/ui/queue.rs:310
+#: src/ui/queue.rs:310 src/ui/collection.rs:547 src/ui/collection.rs:575
 msgid "Save as a playlist"
 msgstr "Lưu thành danh sách phát"
 
@@ -498,8 +498,8 @@ msgstr "Phát một bài hát để xem lời."
 #: src/ui/collection.rs:3465 src/ui/collection.rs:3491
 #: src/ui/collection.rs:3655 src/ui/collection.rs:3773
 #: src/ui/collection.rs:3799 src/ui/collection.rs:4125 src/ui/home.rs:25
-#: src/ui/library.rs:281 src/ui/search.rs:119 src/ui/show.rs:66
-#: src/ui/show.rs:112 src/ui/show.rs:142
+#: src/ui/library.rs:291 src/ui/search.rs:119 src/ui/show.rs:66
+#: src/ui/show.rs:125 src/ui/show.rs:155
 msgid "You're offline"
 msgstr "Bạn đang ngoại tuyến"
 
@@ -508,8 +508,8 @@ msgstr "Bạn đang ngoại tuyến"
 #: src/ui/collection.rs:3468 src/ui/collection.rs:3494
 #: src/ui/collection.rs:3658 src/ui/collection.rs:3776
 #: src/ui/collection.rs:3802 src/ui/collection.rs:4128 src/ui/home.rs:34
-#: src/ui/library.rs:284 src/ui/show.rs:69 src/ui/show.rs:115
-#: src/ui/show.rs:145
+#: src/ui/library.rs:294 src/ui/show.rs:69 src/ui/show.rs:128
+#: src/ui/show.rs:158
 msgid "RustiSpot will reconnect automatically when your connection returns."
 msgstr "RustiSpot sẽ tự động kết nối lại khi có mạng."
 
@@ -625,7 +625,7 @@ msgid "Expand Now Playing view"
 msgstr ""
 
 #: src/ui/lyrics/mod.rs:1503 src/ui/artist.rs:894 src/ui/collection.rs:564
-#: src/ui/show.rs:261 src/ui/show.rs:474
+#: src/ui/show.rs:274 src/ui/show.rs:487
 msgid "More"
 msgstr "Thêm"
 
@@ -1663,11 +1663,11 @@ msgid "Follow"
 msgstr "Theo dõi"
 
 #: src/ui/widgets.rs:2254 src/ui/collection.rs:3917 src/ui/collection.rs:3940
-#: src/ui/show.rs:243 src/ui/search_dropdown.rs:667
+#: src/ui/show.rs:256 src/ui/search_dropdown.rs:667
 msgid "Remove from Your Library"
 msgstr "Xóa khỏi Thư viện"
 
-#: src/ui/widgets.rs:2255 src/ui/collection.rs:3916
+#: src/ui/widgets.rs:2255 src/ui/collection.rs:3916 src/ui/collection.rs:3939
 #: src/ui/search_dropdown.rs:666
 msgid "Add to Your Library"
 msgstr "Thêm vào Thư viện"
@@ -1871,7 +1871,7 @@ msgid "DJ paused"
 msgstr ""
 
 #: src/app.rs:3480
-msgid "Change sets in Spotify"
+msgid "Change DJ sets in the Spotify app"
 msgstr ""
 
 #: src/app.rs:3489
@@ -1920,8 +1920,12 @@ msgid "Playback is reconnecting. Try again once it is ready."
 msgstr "Trình phát nhạc đang kết nối lại. Hãy thử lại khi sẵn sàng."
 
 #: src/app.rs:4465
-msgid "The audio cache folder is a symbolic link."
-msgstr "Thư mục bộ nhớ đệm âm thanh là một liên kết tượng trưng."
+msgid ""
+"The audio cache folder is a shortcut (symbolic link). Delete its files "
+"yourself."
+msgstr ""
+"Thư mục bộ nhớ đệm âm thanh là một lối tắt (liên kết tượng trưng). Hãy tự "
+"xóa các tệp trong đó."
 
 #. Translators: {error} describes a filesystem or playback error.
 #: src/app.rs:4472
@@ -2010,22 +2014,20 @@ msgstr ""
 
 #: src/app.rs:4981
 msgid ""
-"Soloist will use this key until RustiSpot quits, but can't save it: no "
-"Secret portal backend answered. Enable one, such as GNOME Keyring or "
-"KWallet, to keep the key."
+"Soloist will use this key until RustiSpot quits, but can't save it. To keep "
+"the key, set up a password store such as GNOME Keyring or KWallet."
 msgstr ""
 "Soloist sẽ dùng khóa này cho đến khi thoát RustiSpot, nhưng không thể lưu "
-"khóa: không có backend nào của cổng Secret phản hồi. Hãy bật một backend, "
-"chẳng hạn như GNOME Keyring hoặc KWallet, để giữ khóa."
+"khóa. Để giữ khóa, hãy thiết lập kho mật khẩu, chẳng hạn như GNOME Keyring "
+"hoặc KWallet."
 
 #: src/app.rs:4983
 msgid ""
-"Soloist will use this key until RustiSpot quits, but can't save it: the "
-"system credential store is unavailable. Unlock or enable it to keep the key."
+"Soloist will use this key until RustiSpot quits, but can't save it. To keep "
+"the key, unlock or set up your system's password store."
 msgstr ""
 "Soloist sẽ dùng khóa này cho đến khi thoát RustiSpot, nhưng không thể lưu "
-"khóa: kho thông tin xác thực hệ thống không khả dụng. Hãy mở khóa hoặc bật "
-"kho này để giữ khóa."
+"khóa. Để giữ khóa, hãy mở khóa hoặc thiết lập kho mật khẩu của hệ thống."
 
 #: src/app.rs:5063
 msgid ""
@@ -2070,7 +2072,7 @@ msgstr "Âm thanh Spotify bị ngắt kết nối. Đang kết nối lại phát
 msgid "Radio"
 msgstr "Radio"
 
-#: src/app.rs:6121 src/ui/show.rs:190
+#: src/app.rs:6121 src/ui/show.rs:203
 msgid "Podcast"
 msgstr "Podcast"
 
@@ -2086,7 +2088,7 @@ msgstr ""
 
 #: src/app.rs:6777
 msgid ""
-"These lyrics could not be translated. The next song will be tried again."
+"Couldn't translate these lyrics. RustiSpot will try again with the next song."
 msgstr ""
 
 #. Translators: {folder} is a folder path and {error} is an error message.
@@ -2195,7 +2197,7 @@ msgstr "Không thể cập nhật danh sách phát: {error}"
 msgid "Removed from playlist"
 msgstr "Đã xóa khỏi danh sách phát"
 
-#: src/app.rs:12073
+#: src/app.rs:12073 src/app.rs:12370
 msgid "Added to Your Library"
 msgstr "Đã thêm vào Thư viện"
 
@@ -2218,10 +2220,6 @@ msgstr "Đang theo dõi nghệ sĩ"
 #: src/app.rs:12369
 msgid "Unfollowed artist"
 msgstr "Đã bỏ theo dõi nghệ sĩ"
-
-#: src/app.rs:12370
-msgid "Saved to Your Library"
-msgstr "Đã lưu vào Thư viện"
 
 #. Translators: {error} is an error message.
 #: src/app.rs:12385
@@ -2695,7 +2693,7 @@ msgstr "Chưa thiết lập"
 msgid "Requires Spotify Premium and a one-time browser sign-in."
 msgstr "Yêu cầu Spotify Premium và đăng nhập một lần qua trình duyệt."
 
-#: src/ui/settings.rs:693
+#: src/ui/settings.rs:693 src/ui/devices.rs:166
 msgid "Enable playback here"
 msgstr "Bật phát nhạc tại đây"
 
@@ -3786,7 +3784,7 @@ msgstr "Tất cả"
 msgid "Songs"
 msgstr "Bài hát"
 
-#: src/model.rs:925 src/ui/library.rs:32 src/ui/search.rs:314
+#: src/model.rs:925 src/ui/library.rs:44 src/ui/search.rs:314
 msgid "Episodes"
 msgstr "Tập"
 
@@ -4048,8 +4046,8 @@ msgid "{count} follower"
 msgid_plural "{count} followers"
 msgstr[0] "{count} người theo dõi"
 
-#: src/ui/artist.rs:855 src/ui/collection.rs:443 src/ui/show.rs:220
-#: src/ui/show.rs:387
+#: src/ui/artist.rs:855 src/ui/collection.rs:443 src/ui/show.rs:233
+#: src/ui/show.rs:400
 msgid "Starting…"
 msgstr "Đang bắt đầu…"
 
@@ -4065,10 +4063,6 @@ msgstr "Không có bài hát phát được trong chế độ xem này"
 #: src/ui/collection.rs:509 src/ui/new_releases.rs:144
 msgid "Shuffle off"
 msgstr "Tắt phát ngẫu nhiên"
-
-#: src/ui/collection.rs:547 src/ui/collection.rs:575
-msgid "Save as playlist"
-msgstr "Lưu thành danh sách phát"
 
 #: src/ui/collection.rs:605 src/ui/collection.rs:620
 msgid "Filter"
@@ -4161,10 +4155,6 @@ msgstr "Danh sách phát công khai"
 msgid "Private Playlist"
 msgstr "Danh sách phát riêng tư"
 
-#: src/ui/collection.rs:3939
-msgid "Save to Your Library"
-msgstr "Lưu vào Thư viện"
-
 #. Translators: {count} is the number of people who saved a playlist.
 #: src/ui/collection.rs:4267
 #, rust-format
@@ -4254,10 +4244,6 @@ msgstr "{name} (máy tính này)"
 msgid "Setting up…"
 msgstr "Đang thiết lập…"
 
-#: src/ui/devices.rs:166
-msgid "Set up playback here"
-msgstr "Thiết lập phát nhạc tại đây"
-
 #: src/ui/devices.rs:250
 msgid "Connecting…"
 msgstr "Đang kết nối…"
@@ -4296,8 +4282,8 @@ msgid "Listening on this device"
 msgstr "Đang nghe trên thiết bị này"
 
 #: src/ui/devices.rs:644
-msgid "Restricted"
-msgstr "Bị hạn chế"
+msgid "Can't be controlled from here"
+msgstr "Không thể điều khiển từ đây"
 
 #: src/ui/devices.rs:646
 msgid "Play here"
@@ -4771,27 +4757,27 @@ msgstr "Chưa có album đã lưu"
 msgid "Saved albums appear here."
 msgstr "Các album đã lưu sẽ hiện ở đây."
 
-#: src/ui/library.rs:23
+#: src/ui/library.rs:22
 msgid "No followed artists"
 msgstr "Chưa theo dõi nghệ sĩ nào"
 
-#: src/ui/library.rs:24
+#: src/ui/library.rs:23
 msgid "Followed artists appear here."
 msgstr "Các nghệ sĩ bạn theo dõi sẽ hiện ở đây."
 
-#: src/ui/library.rs:28
+#: src/ui/library.rs:26
 msgid "No podcasts yet"
 msgstr "Chưa có podcast nào"
 
-#: src/ui/library.rs:29
+#: src/ui/library.rs:27
 msgid "Followed podcasts appear here."
 msgstr "Các podcast bạn theo dõi sẽ hiện ở đây."
 
-#: src/ui/library.rs:33
+#: src/ui/library.rs:30
 msgid "No saved episodes"
 msgstr "Chưa có tập đã lưu"
 
-#: src/ui/library.rs:34
+#: src/ui/library.rs:31
 msgid "Saved episodes appear here."
 msgstr "Các tập đã lưu sẽ hiện ở đây."
 
@@ -5154,32 +5140,40 @@ msgstr ""
 msgid "All episodes"
 msgstr "Tất cả các tập"
 
+#: src/ui/show.rs:82
+msgid "No episodes yet"
+msgstr ""
+
+#: src/ui/show.rs:83
+msgid "New episodes appear here."
+msgstr ""
+
 #. Translators: {count} is the number of episodes of a podcast.
-#: src/ui/show.rs:169
+#: src/ui/show.rs:182
 #, rust-format
 msgid "{count} episode"
 msgid_plural "{count} episodes"
 msgstr[0] "{count} tập"
 
-#: src/ui/show.rs:229
+#: src/ui/show.rs:242
 msgid "Play latest episode"
 msgstr "Phát tập mới nhất"
 
-#: src/ui/show.rs:249
+#: src/ui/show.rs:262
 msgid "Follow podcast"
 msgstr "Theo dõi podcast"
 
-#: src/ui/show.rs:380
+#: src/ui/show.rs:393
 msgid "Only for the podcast's subscribers"
 msgstr "Chỉ dành cho người đăng ký podcast"
 
 #. Translators: {duration} is the time left in an episode, such as "12 min".
-#: src/ui/show.rs:424
+#: src/ui/show.rs:437
 #, rust-format
 msgid "{duration} left"
 msgstr "Còn {duration}"
 
-#: src/ui/show.rs:446
+#: src/ui/show.rs:459
 msgid "Played"
 msgstr "Đã phát"
 
@@ -5482,6 +5476,42 @@ msgstr ""
 #: src/ui/search_dropdown.rs:387
 msgid "Song"
 msgstr ""
+
+#~ msgid "The audio cache folder is a symbolic link."
+#~ msgstr "Thư mục bộ nhớ đệm âm thanh là một liên kết tượng trưng."
+
+#~ msgid ""
+#~ "Soloist will use this key until RustiSpot quits, but can't save it: no "
+#~ "Secret portal backend answered. Enable one, such as GNOME Keyring or "
+#~ "KWallet, to keep the key."
+#~ msgstr ""
+#~ "Soloist sẽ dùng khóa này cho đến khi thoát RustiSpot, nhưng không thể lưu "
+#~ "khóa: không có backend nào của cổng Secret phản hồi. Hãy bật một backend, "
+#~ "chẳng hạn như GNOME Keyring hoặc KWallet, để giữ khóa."
+
+#~ msgid ""
+#~ "Soloist will use this key until RustiSpot quits, but can't save it: the "
+#~ "system credential store is unavailable. Unlock or enable it to keep the "
+#~ "key."
+#~ msgstr ""
+#~ "Soloist sẽ dùng khóa này cho đến khi thoát RustiSpot, nhưng không thể lưu "
+#~ "khóa: kho thông tin xác thực hệ thống không khả dụng. Hãy mở khóa hoặc "
+#~ "bật kho này để giữ khóa."
+
+#~ msgid "Saved to Your Library"
+#~ msgstr "Đã lưu vào Thư viện"
+
+#~ msgid "Save as playlist"
+#~ msgstr "Lưu thành danh sách phát"
+
+#~ msgid "Save to Your Library"
+#~ msgstr "Lưu vào Thư viện"
+
+#~ msgid "Set up playback here"
+#~ msgstr "Thiết lập phát nhạc tại đây"
+
+#~ msgid "Restricted"
+#~ msgstr "Bị hạn chế"
 
 #~ msgid "Mini player (Ctrl+M)"
 #~ msgstr "Trình phát thu gọn (Ctrl+M)"

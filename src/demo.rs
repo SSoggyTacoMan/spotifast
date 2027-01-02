@@ -1819,6 +1819,14 @@ pub fn apply_flags(app: &mut App, page: Option<&str>, show: Option<&str>) {
             // The Now Playing view beside a page.
             "now-playing" => app.show_now_playing_panel = true,
             "devices" => app.show_devices = true,
+            // A podcast that has loaded and holds no episodes yet.
+            "podcast-empty" => {
+                if let Some(show) = app.show_pages.get_mut("sh0") {
+                    show.episodes.reset();
+                    show.episodes.loaded_once = true;
+                    show.episodes.next_offset = None;
+                }
+            }
             // Home while Spotify has yet to answer for its shelves.
             "home-loading" => {
                 app.home.recently_played = Loadable::Loading;
@@ -8542,6 +8550,63 @@ mod tests {
             );
         }
         app.backend.shutdown();
+    }
+
+    /// A podcast that has loaded and holds no episodes says so, and one
+    /// still loading or failed does not.
+    #[test]
+    fn a_podcast_without_episodes_says_so() {
+        fn show(app: &mut App, ui: &mut egui::Ui) {
+            crate::ui::show::show(app, ui, "sh0");
+        }
+
+        let (ctx, mut app) = accessible_app("podcast-without-episodes");
+        let says_so = |app: &mut App| {
+            view_frame(&ctx, app, vec![], show)
+                .iter()
+                .any(|(text, _)| text == "No episodes yet")
+        };
+        let episodes = &mut app.show_pages.get_mut("sh0").unwrap().episodes;
+        episodes.reset();
+        assert!(!says_so(&mut app), "not asked for yet");
+        app.show_pages.get_mut("sh0").unwrap().episodes.loading = true;
+        assert!(!says_so(&mut app), "loading");
+        let episodes = &mut app.show_pages.get_mut("sh0").unwrap().episodes;
+        episodes.reset();
+        episodes.fail("Connection interrupted".into());
+        assert!(!says_so(&mut app), "failed");
+        let episodes = &mut app.show_pages.get_mut("sh0").unwrap().episodes;
+        episodes.reset();
+        episodes.loaded_once = true;
+        episodes.next_offset = None;
+        assert!(says_so(&mut app));
+        app.backend.shutdown();
+    }
+
+    /// An empty sidebar shelf says what its full page says.
+    #[test]
+    fn empty_sidebar_shelves_say_what_belongs_there() {
+        use crate::settings::LibraryShelf;
+
+        for (shelf, title) in [
+            (LibraryShelf::Albums, "No saved albums"),
+            (LibraryShelf::Artists, "No followed artists"),
+            (LibraryShelf::Podcasts, "No podcasts yet"),
+        ] {
+            let (ctx, mut app) = accessible_app(&format!("empty-shelf-{shelf:?}"));
+            app.library.albums.items.clear();
+            app.library.artists.items.clear();
+            app.library.shows.items.clear();
+            ctx.data_mut(|data| data.insert_temp(egui::Id::unique("sidebar-filter"), shelf));
+            let view = crate::ui::sidebar::show;
+            view_frame(&ctx, &mut app, vec![], view);
+            let painted = view_frame(&ctx, &mut app, vec![], view);
+            assert!(
+                painted.iter().any(|(text, _)| text == title),
+                "{title}: {painted:?}"
+            );
+            app.backend.shutdown();
+        }
     }
 
     /// Home's shelves wait in card-shaped skeletons, not a spinner row, each

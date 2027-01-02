@@ -478,7 +478,7 @@ does not arrive in time shows as the ID. A playlist without a cover of its
 own keeps the mosaic the earlier list showed for it. For an owned playlist
 with songs but no cover, a confirmed write starts the cover checks even when
 the header still describes the empty playlist, and so does a confirmed add to
-a playlist just created, as Save as playlist does. RustiSpot asks for the images
+a playlist just created, as Save as a playlist does. RustiSpot asks for the images
 (`GET /playlists/{id}?fields=images`) after 2 seconds. If still missing,
 it checks the first 50 entries of `GET /me/playlists` 8 seconds later, using
 only the matching cover, then tries the individual playlist once more after
@@ -815,7 +815,7 @@ the saved playback approval: after 5 and 15 seconds, 1, 2 and 5 minutes, and
 then every 10 minutes until it connects. These attempts keep the error on
 screen instead of flickering through "Connecting", and they stop when
 Spotify rejects the approval, playback is set up again, or you sign out.
-**Set up playback here** and **Try again** first reconnect with the saved
+**Enable playback here** and **Try again** first reconnect with the saved
 approval; the browser opens only when there is none or Spotify rejects it.
 
 On macOS, local playback and track loading declare a user-initiated activity

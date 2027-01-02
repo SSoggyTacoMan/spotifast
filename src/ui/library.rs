@@ -1,39 +1,49 @@
 //! Full-page library grids: albums, artists, podcasts, episodes.
 
+use std::borrow::Cow;
+
 use crate::api::models::{join_names, pick_image};
 use crate::app::App;
-use crate::i18n::gettext;
+use crate::i18n::{Locale, gettext};
 use crate::model::{Action, Page};
 use crate::theme::{self, Icon};
 
 use super::widgets;
 
-pub fn show(app: &mut App, ui: &mut egui::Ui, page: Page) {
-    let palette = app.palette;
-    ui.add_space(8.0);
-    let locale = app.locale;
-    let (title, empty_title, empty_body) = match page {
+/// What an empty shelf says, on its page and in the sidebar: a title and a
+/// line about what fills it.
+pub(super) fn empty_lines(locale: Locale, page: &Page) -> (Cow<'static, str>, Cow<'static, str>) {
+    match page {
         Page::Albums => (
-            gettext(locale, "Albums"),
             gettext(locale, "No saved albums"),
             gettext(locale, "Saved albums appear here."),
         ),
         Page::Artists => (
-            gettext(locale, "Artists"),
             gettext(locale, "No followed artists"),
             gettext(locale, "Followed artists appear here."),
         ),
         Page::Podcasts => (
-            gettext(locale, "Podcasts"),
             gettext(locale, "No podcasts yet"),
             gettext(locale, "Followed podcasts appear here."),
         ),
         _ => (
-            gettext(locale, "Episodes"),
             gettext(locale, "No saved episodes"),
             gettext(locale, "Saved episodes appear here."),
         ),
+    }
+}
+
+pub fn show(app: &mut App, ui: &mut egui::Ui, page: Page) {
+    let palette = app.palette;
+    ui.add_space(8.0);
+    let locale = app.locale;
+    let title = match page {
+        Page::Albums => gettext(locale, "Albums"),
+        Page::Artists => gettext(locale, "Artists"),
+        Page::Podcasts => gettext(locale, "Podcasts"),
+        _ => gettext(locale, "Episodes"),
     };
+    let (empty_title, empty_body) = empty_lines(locale, &page);
     theme::text(ui, title.as_ref(), theme::bold(28.0), palette.text);
     ui.add_space(14.0);
     match page {
