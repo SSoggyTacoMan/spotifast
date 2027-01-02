@@ -191,27 +191,45 @@ starting the playlist. Select Shuffle first, then press **Play**.
 ### Smart Shuffle {#smart-shuffle}
 
 The Shuffle button in the player bar and in the lyrics views has a third
-step: off, Shuffle, **Smart Shuffle**. Smart Shuffle keeps shuffling the
-playlist, album, artist or Liked Songs you are playing, and adds one suggestion
-after every second song. The button's arrows gain a star while it is on.
+step: off, Shuffle, **Smart Shuffle**. Smart Shuffle keeps shuffling what you
+are playing and mixes in songs that fit. The button's arrows gain a star while
+it is on.
 
 A green badge before the artist marks a suggestion, in the queue and while it
-plays. Beside it, **X** removes the suggestion, skipping it if it is playing,
-and it is not suggested again until you restart RustiSpot. **+** adds it to the
-playlist you are playing, or to Liked Songs when that playlist is not yours to
-change.
+plays. Beside it, **X** removes the suggestion, skipping it if it is playing.
+**+** adds it to the playlist you are playing, or to Liked Songs when that
+playlist is not yours to change. Your saved playlist changes only when you add
+a suggestion with **+**.
 
-This is RustiSpot's own version. Spotify's Smart Shuffle is made for Spotify's
-own apps and is not available to others, so the picks here are different ones.
-They come from the radio Spotify offers for the playlist, or for the playing
-song in Liked Songs. RustiSpot leaves out songs you liked, hid or played
-lately, and songs in the part of the playlist it has loaded. Your saved
-playlist changes only when you add a suggestion with **+**.
+Where the suggestions come from depends on what you play:
 
-- Songs you queue yourself play first. No suggestion is added until they have.
+- **Playlists and Liked Songs on this computer** use Spotify's own Smart
+  Shuffle. The suggestions are Spotify's picks for that playlist, as far apart
+  as Spotify puts them, and stand among the songs under **Next up**. Turning
+  Smart Shuffle on asks for new ones, and **X** also tells Spotify not to offer
+  that song for the playlist. Other Spotify apps show Smart Shuffle as on, and
+  can turn it on and off here.
+- **Albums, artists, and playlists you sorted or filtered** have no Smart
+  Shuffle in Spotify, and other devices take no Smart Shuffle from RustiSpot.
+  There RustiSpot queues a song from Spotify's radio after every second song
+  (the first may be queued right away when you turn it on). In Liked Songs the
+  radio follows the playing song. It leaves out songs you liked, hid or played
+  lately, and songs in the part of the playlist it has loaded. A suggestion you
+  remove is not suggested again until you restart RustiSpot. If Spotify has no
+  suggestions for a playlist, the radio is used for it too.
+
+With suggestions from the radio:
+
+- On this computer, songs you queue yourself play first; a suggestion already
+  waiting gives way to them. No suggestion is added until they have played.
+  Another device, Soloist included, keeps a suggestion already in its queue, so
+  it can still play before a song you add there.
 - On this computer you can remove a suggestion from the queue, and turning
   Smart Shuffle off takes a waiting one back. Another device, Soloist included,
   keeps the one already in its queue.
+
+In both cases:
+
 - Suggestions need RustiSpot's playback connection to Spotify. Without it the
   button only turns Shuffle on and off. With Soloist, that is
   **Settings → Spotify Soloist → Spotify access**.
