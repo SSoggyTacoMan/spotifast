@@ -1,35 +1,31 @@
-# RustiSpot · Lyrics Edition
+# Lyrics in RustiSpot
 
-**A native desktop player for following a performance, one voice at a time.**
+RustiSpot draws lyrics with an unofficial port of Spicy Lyrics. This page covers
+the line controls, how contributors are credited, and what the app does and does
+not store. The [lyrics guide](https://rustispot.ssoggy.com/using-rustispot/#lyrics)
+covers the settings.
 
-This is [Maaren’s independent fork](https://github.com/SSoggyTacoMan/rustispot)
-of [Spotifast](https://github.com/crmne/spotifast) by Carmine Paolino. It runs on Linux, macOS
-and Windows. The project is in development and has no active users yet.
-
-[Watch the desktop demo](docs/assets/videos/lyrics.mp4) · [Try it without signing in](#try-it-without-signing-in) · [How credits work](#who-made-the-sync)
+[Watch the desktop demo](docs/assets/videos/lyrics.mp4) · [Try it without signing in](#try-it-without-signing-in) · [How credits work](#credits)
 
 ![The desktop lyrics view with library navigation, lyrics and Now Playing](docs/assets/images/lyrics-view.png)
 
 The silent clip shows full screen lyrics in demo mode, captured on macOS. The
 words are made up, and the cover photos are from [Lorem Picsum](https://picsum.photos).
 
-## Follow a verse
+## Moving around a song
 
 Click the player cover to keep lyrics beside the library while you browse.
 Press **L** to give the words more space. Press **F** to put the cover and
 lyrics side by side in full screen. **Esc** returns to the previous view.
 
-| While listening | In Lyrics or full screen |
-| --- | --- |
-| Hear a line again | Press **[** to seek back to the last lead entrance. |
-| Skip to the next vocal | Press **]**. A backing part or instrumental break won't count as a new lead. |
-| See who timed the song | Hold **C**. Playback continues. Release to resume the previous view, including manual scrolling. |
+In the Lyrics view or full screen:
 
-If a backing voice comes in halfway through a sustained word, each voice can
-light up on its own timing. The keyboard follows the lead. Line navigation
-uses the same track offset and fade compensation as clicking a line.
+- **[** goes back to the start of the last line the lead sang.
+- **]** skips to the lead's next line, past backing vocals and instrumental breaks.
+- Holding **C** shows who wrote and timed the song. Letting go returns you to
+  where you were.
 
-## Who made the sync?
+## Credits
 
 ![Synthetic community credits with a songwriter and separate maker and uploader](docs/assets/images/verse-credits.png)
 
@@ -43,7 +39,7 @@ A sole uploader gets **Made by**. Role and handle share one profile button.
 The initial is drawn locally, so opening the credits makes no avatar request.
 Turning off optional credits leaves required attribution in the lyrics scroll.
 
-## What stays on the device
+## Spicy Lyrics data
 
 The fork adapts [Spicy Lyrics Mobile](https://github.com/spicylyrics/mobile)
 and the [desktop extension](https://github.com/Spikerko/spicy-lyrics).
@@ -72,7 +68,7 @@ the team approves this fork and provides a supported native path.
 
 ## Try it without signing in
 
-With the [build prerequisites](https://spotifast.rocks/getting-started/#build-from-source)
+With the [build prerequisites](https://rustispot.ssoggy.com/getting-started/#build-from-source)
 installed, run either command from this fork. The second opens the end
 of the sample song with optional credits disabled.
 

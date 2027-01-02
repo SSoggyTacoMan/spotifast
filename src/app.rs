@@ -6362,8 +6362,8 @@ impl App {
             self.refresh_queue(true);
         }
         if self.lyrics_on_screen() {
-            // Any view showing the words—the Lyrics view, Now Playing's card,
-            // or full screen—needs the new track's lyrics on a track change.
+            // Any view showing the words (the Lyrics view, Now Playing's card
+            // or full screen) needs the new track's lyrics on a track change.
             self.request_lyrics();
         } else if self.lyrics_uri.as_deref() != Some(now.uri.as_str()) {
             self.stop_lyrics_lookup();
