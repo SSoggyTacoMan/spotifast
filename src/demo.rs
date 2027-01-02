@@ -1811,6 +1811,16 @@ pub fn apply_flags(app: &mut App, page: Option<&str>, show: Option<&str>) {
                     Action::RestoreQueued { rows: Vec::new() },
                 );
             }
+            // Failures with each kind of button that gets past them.
+            "toast-errors" => {
+                app.toast_failed_retry(
+                    "Couldn't add to queue: {error}",
+                    &crate::api::ApiError::Network("error sending request for url".into()),
+                    Action::QueueMany { songs: Vec::new() },
+                );
+                app.toast_error("Couldn't start playback: Device not found.");
+                app.toast_error("Couldn't load your profile: not signed in");
+            }
             // The page itself failed to load.
             "page-error" => {
                 let error = || "Connection interrupted".to_string();

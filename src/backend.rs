@@ -38,7 +38,7 @@ pub type ApiResult<T> = Result<T, ApiError>;
 /// What a finished removal from a playlist answers with, which tells it from
 /// the other playlist edits.
 pub(crate) const REMOVED_FROM_PLAYLIST: &str = "Removed from playlist";
-const PREMIUM_NEEDED: &str = "Local playback needs Spotify Premium.";
+pub(crate) const PREMIUM_NEEDED: &str = "Local playback needs Spotify Premium.";
 const ALBUM_TYPE_TIMEOUT: Duration = Duration::from_secs(30);
 // Leave time for access-point retries plus resolver and authentication work.
 const ENGINE_CONNECT_TIMEOUT: Duration = Duration::from_secs(75);
@@ -880,6 +880,7 @@ pub enum ApiResponse {
     /// The URI of the best match for a [`ApiRequest::PlaySearch`], or `None`
     /// when nothing matched.
     PlaySearch {
+        kind: String,
         query: String,
         serial: u64,
         result: ApiResult<Option<String>>,
@@ -7281,6 +7282,7 @@ async fn handle(
                         .map(|t| t.uri),
                 }
             }),
+            kind,
             query,
             serial,
         },
