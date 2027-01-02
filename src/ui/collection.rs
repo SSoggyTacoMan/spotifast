@@ -17,6 +17,7 @@ use crate::theme::{self, Icon, Palette};
 use crate::util;
 use fastframe_ui::UiExt as _;
 
+use super::menu;
 use super::widgets::{self, TrackRow};
 
 pub(super) enum Avatar {
@@ -563,32 +564,24 @@ pub fn actions_row(
                 palette.text,
                 &gettext(locale, "More"),
             );
-            fastframe_ui::Menu::new().show(&more, |ui| {
-                if let Some(seed) = &actions.save_radio {
+            menu::more(app, &more, None, |app| {
+                let mut menu = if let Some(seed) = &actions.save_radio {
                     // As narrow as every other item menu.
-                    ui.ui().set_min_width(200.0);
-                    ui.ui().set_max_width(300.0);
-                    if widgets::menu_item(
-                        ui,
-                        &palette,
-                        Some(Icon::CirclePlus),
-                        &gettext(locale, "Save as playlist"),
-                    ) {
-                        app.actions.push(Action::SaveRadio(seed.clone()));
-                    }
-                } else {
-                    widgets::context_menu_items(
-                        ui,
-                        app,
-                        uri,
-                        actions.name,
-                        actions.owned_playlist.as_ref(),
+                    let mut menu = menu::Menu::new(200.0);
+                    menu.item(
+                        Icon::CirclePlus,
+                        gettext(locale, "Save as playlist"),
+                        Action::SaveRadio(seed.clone()),
                     );
-                }
+                    menu
+                } else {
+                    menu::collection(app, uri, actions.name, actions.owned_playlist.as_ref())
+                };
                 if let Some((page, loading)) = &actions.reload {
-                    widgets::menu_separator(ui, &palette);
-                    refresh_menu_item(app, ui, page, *loading);
+                    menu.separator();
+                    menu::refresh_item(&mut menu, app, page, *loading);
                 }
+                menu
             });
         }
         // On a row of its own where it would run into the buttons.
@@ -622,26 +615,6 @@ pub fn actions_row(
         );
     }
     ui.add_space(14.0);
-}
-
-/// A page's **Refresh** menu item, which reloads it from Spotify. It reads
-/// **Refreshing…** and is disabled while the page is loading.
-pub fn refresh_menu_item(
-    app: &mut App,
-    ui: &mut fastframe_ui::MenuUi<'_>,
-    page: &Page,
-    loading: bool,
-) {
-    let palette = app.palette;
-    let locale = app.locale;
-    let label = if loading {
-        gettext(locale, "Refreshing…")
-    } else {
-        gettext(locale, "Refresh")
-    };
-    if widgets::menu_item_enabled(ui, &palette, Some(Icon::Refresh), &label, !loading) {
-        app.actions.push(Action::Reload(page.clone()));
-    }
 }
 
 /// A track table with virtualised rows and paging.

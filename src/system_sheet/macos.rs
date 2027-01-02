@@ -38,7 +38,7 @@ thread_local! {
 }
 
 /// Runs `work` on the main run loop's next turn.
-fn soon(_: MainThreadMarker, work: impl FnOnce() + 'static) {
+pub fn soon(_: MainThreadMarker, work: impl FnOnce() + 'static) {
     let work = Cell::new(Some(work));
     let block = RcBlock::new(move |_: NonNull<NSTimer>| {
         if let Some(work) = work.take() {
@@ -59,7 +59,7 @@ fn usable(window: &NSWindow) -> bool {
 
 /// The app's window: the main one, or the one showing while another app is in
 /// front. Not the notch card or the menu-bar player, which are panels.
-fn window(mtm: MainThreadMarker) -> Option<Retained<NSWindow>> {
+pub fn window(mtm: MainThreadMarker) -> Option<Retained<NSWindow>> {
     let app = NSApplication::sharedApplication(mtm);
     app.mainWindow()
         .filter(|window| usable(window))

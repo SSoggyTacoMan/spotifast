@@ -15,6 +15,7 @@ use super::collection::{
     table_items_hit, total_duration,
 };
 use super::widgets::{self, TrackRow};
+use super::{held, menu};
 
 /// Draws the artist page and keeps discography loading placeholders in place.
 pub fn show(app: &mut App, ui: &mut egui::Ui, id: &str) {
@@ -220,17 +221,13 @@ pub fn show(app: &mut App, ui: &mut egui::Ui, id: &str) {
                                     app.actions
                                         .push(Action::Open(Page::Album(album.id.clone())));
                                 }
-                                super::held::Menu::new()
-                                    .id(ui.make_persistent_id(("discography-menu", &album.uri)))
-                                    .show_context(&card.response, |ui| {
-                                        widgets::context_menu_items(
-                                            ui,
-                                            app,
-                                            &album.uri,
-                                            &album.name,
-                                            None,
-                                        )
-                                    });
+                                let id = ui.make_persistent_id(("discography-menu", &album.uri));
+                                menu::context(
+                                    app,
+                                    &card.response,
+                                    held::Menu::new().id(id),
+                                    |app| menu::collection(app, &album.uri, &album.name, None),
+                                );
                             }
                         });
                         if list.loading {
@@ -322,17 +319,13 @@ pub fn show(app: &mut App, ui: &mut egui::Ui, id: &str) {
                             app.actions
                                 .push(Action::Open(Page::Artist(artist.id.clone())));
                         }
-                        super::held::Menu::new()
-                            .id(ui.make_persistent_id(("related-artist-menu", &artist.uri)))
-                            .show_context(&card.response, |ui| {
-                                widgets::context_menu_items(
-                                    ui,
-                                    app,
-                                    &artist.uri,
-                                    &artist.name,
-                                    None,
-                                )
-                            });
+                        menu::context(
+                            app,
+                            &card.response,
+                            held::Menu::new()
+                                .id(ui.make_persistent_id(("related-artist-menu", &artist.uri))),
+                            |app| menu::collection(app, &artist.uri, &artist.name, None),
+                        );
                     }
                 });
             }
@@ -893,8 +886,8 @@ fn artist_actions(app: &mut App, ui: &mut egui::Ui, artist: &Artist) {
             palette.text,
             &gettext(locale, "More"),
         );
-        fastframe_ui::Menu::new().show(&more, |ui| {
-            widgets::context_menu_items(ui, app, &artist.uri, &artist.name, None)
+        menu::more(app, &more, None, |app| {
+            menu::collection(app, &artist.uri, &artist.name, None)
         });
     });
     ui.add_space(20.0);

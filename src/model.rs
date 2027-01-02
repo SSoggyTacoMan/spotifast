@@ -1787,6 +1787,8 @@ pub enum Action {
     },
     /// Have the system ask the open dialog's question.
     AskInSheet,
+    /// Have the system open a menu.
+    OpenMenu(Box<crate::system_menu::Request>),
     /// Drop the playing song's lyrics from memory only, so they load again,
     /// from the disk cache when it has them.
     ResetLyrics,

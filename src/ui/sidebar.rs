@@ -11,6 +11,8 @@ use crate::model::{
 use crate::settings::{LIKED_SONGS_KEY, LibraryShelf as Filter, LibrarySort};
 use crate::theme::{self, Icon, Palette};
 
+use super::menu;
+
 const DEFAULT_ROW_HEIGHT: f32 = 60.0;
 const COMPACT_ROW_HEIGHT: f32 = 32.0;
 /// The cover rail's width, and the least it may be squeezed to.
@@ -3281,75 +3283,35 @@ fn entry_menu(app: &mut App, response: &egui::Response, entry: &Entry, custom_or
                     .and_then(|list| list.get(index))
                     .cloned()
             });
-        super::held::Menu::new().show_context(response, |ui| {
-            super::widgets::context_menu_items(
-                ui,
-                app,
-                &entry.uri,
-                &entry.name,
-                owned_playlist.as_ref(),
-            );
-            pin_menu(app, ui, entry.ordering_key());
-            if custom_order
-                && super::widgets::menu_item(
-                    ui,
-                    &app.palette,
-                    Some(Icon::Clock),
-                    &gettext(app.locale, "Sort by recently played"),
-                )
-            {
-                app.actions.push(Action::SetLibrarySort {
-                    shelf: Filter::Playlists,
-                    sort: LibrarySort::RecentlyPlayed,
-                });
+        menu::context(app, response, super::held::Menu::new(), |app| {
+            let mut menu = menu::collection(app, &entry.uri, &entry.name, owned_playlist.as_ref());
+            menu::pin_item(&mut menu, app, entry.ordering_key());
+            if custom_order {
+                menu.item(
+                    Icon::Clock,
+                    gettext(app.locale, "Sort by recently played"),
+                    Action::SetLibrarySort {
+                        shelf: Filter::Playlists,
+                        sort: LibrarySort::RecentlyPlayed,
+                    },
+                );
             }
+            menu
         });
     } else if entry.liked {
-        super::held::Menu::new().show_context(response, |ui| {
-            // The same width as every other menu; without it the menu
-            // stretches as wide as the window.
-            ui.ui().set_min_width(200.0);
-            ui.ui().set_max_width(300.0);
-            if super::widgets::menu_item(
-                ui,
-                &app.palette,
-                Some(Icon::Play),
-                &gettext(app.locale, "Play"),
-            ) && let Some(user) = &app.user
-            {
-                app.actions.push(Action::PlayContext {
+        menu::context(app, response, super::held::Menu::new(), |app| {
+            let mut menu = menu::Menu::new(200.0);
+            let play = app.user.as_ref().map_or(menu::Pick::Nothing, |user| {
+                Action::PlayContext {
                     uri: crate::link::liked_songs_uri(&user.id),
                     offset_uri: None,
                     offset_index: None,
-                });
-            }
-            pin_menu(app, ui, entry.ordering_key());
-        });
-    }
-}
-
-fn pin_menu(app: &mut App, ui: &mut fastframe_ui::MenuUi<'_>, key: &str) {
-    let mut pins = app.settings.library_pins();
-    let pinned = pins.iter().any(|held| held == key);
-    let label = if pinned {
-        gettext(app.locale, "Unpin")
-    } else {
-        gettext(app.locale, "Pin to top")
-    };
-    if super::widgets::menu_item(
-        ui,
-        &app.palette,
-        Some(if pinned { Icon::PinOff } else { Icon::Pin }),
-        &label,
-    ) {
-        if pinned {
-            pins.retain(|held| held != key);
-        } else {
-            pins.push(key.to_string());
-        }
-        app.actions.push(Action::ArrangeLibrary {
-            pinned: pins,
-            playlist_order: None,
+                }
+                .into()
+            });
+            menu.item(Icon::Play, gettext(app.locale, "Play"), play);
+            menu::pin_item(&mut menu, app, entry.ordering_key());
+            menu
         });
     }
 }

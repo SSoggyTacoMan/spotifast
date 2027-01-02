@@ -867,6 +867,8 @@ pub struct App {
     pub offline: bool,
     /// The system's own sheet for the questions in [`crate::ui::confirm`].
     pub(crate) sheets: crate::system_sheet::Sheets,
+    /// The system's own menu for the ones in [`crate::ui::menu`].
+    pub(crate) menus: crate::system_menu::Menus,
     /// OS reports network path is available.
     pub network_reachable: bool,
     pub palette: Palette,
@@ -2092,6 +2094,7 @@ impl App {
             control_devices_stale: true,
             offline: false,
             sheets: crate::system_sheet::Sheets::default(),
+            menus: crate::system_menu::Menus::default(),
             network_reachable: true,
             palette,
             locale,
@@ -8446,10 +8449,45 @@ impl App {
         }
     }
 
-    /// The window is closing: a sheet cannot outlive it. Its question is
-    /// asked again in the next window.
+    /// Whether right-click and **More** menus are the system's own. The demo
+    /// draws its menus, so its captures are the same everywhere.
+    pub(crate) fn system_menus(&self) -> bool {
+        self.menus.available && !self.offline
+    }
+
+    /// Has the system open a menu. One it cannot show is drawn on the next
+    /// pass.
+    fn open_menu(&mut self, request: crate::system_menu::Request, ctx: &egui::Context) {
+        let (id, at) = (request.id, request.at);
+        let wake = ctx.clone();
+        let up = self
+            .menus
+            .open(request, ctx.zoom_factor(), self.palette.dark, move || {
+                wake.request_repaint()
+            });
+        if !up {
+            fastframe_ui::Menu::open_at(ctx, id, at);
+        }
+    }
+
+    /// Turns what was chosen from the system's menu into its action.
+    fn handle_menu(&mut self, ctx: &egui::Context) {
+        let news = self.menus.news();
+        if news.closed {
+            // The menu had the keyboard, so the key that opened it may have
+            // been let go unseen. Its next press would count as a repeat.
+            ctx.input_mut(|input| input.keys_down.clear());
+        }
+        if let Some((pick, at)) = news.chosen {
+            self.actions.extend(pick.action(at));
+        }
+    }
+
+    /// The window is closing: a sheet or a menu cannot outlive it. A sheet's
+    /// question is asked again in the next window.
     pub fn close_sheet(&mut self) {
         self.sheets.dismiss();
+        self.menus.dismiss();
     }
 
     /// The Dock menu's playback items, read with or without a window.
@@ -19659,6 +19697,7 @@ impl App {
                 });
             }
             Action::AskInSheet => self.ask_in_sheet(ctx),
+            Action::OpenMenu(request) => self.open_menu(*request, ctx),
             Action::CopyShareCard(image) => {
                 ctx.copy_image(std::sync::Arc::unwrap_or_clone(image));
                 self.toast(gettext(self.locale, "Image copied."));
@@ -20621,6 +20660,7 @@ impl App {
         self.handle_tray();
         self.handle_app_menu(ctx);
         self.handle_sheet();
+        self.handle_menu(ctx);
         #[cfg(target_os = "macos")]
         self.handle_dock_menu();
         #[cfg(target_os = "macos")]
@@ -36738,6 +36778,369 @@ mod tests {
             assert_eq!(has("Share…"), offered, "{available} {offline} {uri}");
             app.backend.shutdown();
         }
+    }
+
+    /// An app on a system with its own menus.
+    fn menus_app(name: &str) -> (egui::Context, App) {
+        let (ctx, mut app) = sheets_app(name);
+        app.menus.available = true;
+        (ctx, app)
+    }
+
+    /// What [`menu_pass`] drew: the song's row, its More button, and the
+    /// labels on screen.
+    struct MenuPass {
+        row: egui::Response,
+        more: egui::Response,
+        labels: Vec<String>,
+    }
+
+    /// One pass over a song's row and its More button, with its actions
+    /// applied as the app applies them.
+    fn menu_pass(
+        ctx: &egui::Context,
+        app: &mut App,
+        song: &PlayableItem,
+        events: Vec<egui::Event>,
+    ) -> MenuPass {
+        use crate::ui::{held, menu};
+        let input = egui::RawInput {
+            screen_rect: Some(egui::Rect::from_min_size(
+                egui::Pos2::ZERO,
+                egui::vec2(900.0, 900.0),
+            )),
+            events,
+            ..Default::default()
+        };
+        let mut drawn = None;
+        let mut output = ctx.run_ui(input, |ui| {
+            let row = ui.allocate_response(egui::vec2(300.0, 40.0), egui::Sense::click());
+            menu::context(app, &row, held::Menu::new(), |app| {
+                menu::song(app, song, None, None, None)
+            });
+            let more = ui.button("More");
+            menu::more(app, &more, None, |app| {
+                menu::song(app, song, None, None, None)
+            });
+            drawn = Some((row, more));
+        });
+        output.textures_delta.clear();
+        for action in std::mem::take(&mut app.actions) {
+            app.apply(action, ctx);
+        }
+        let (row, more) = drawn.expect("a pass");
+        MenuPass {
+            row,
+            more,
+            labels: output
+                .platform_output
+                .accesskit_update
+                .into_iter()
+                .flat_map(|tree| tree.nodes)
+                .filter_map(|(_, node)| node.label().map(str::to_string))
+                .collect(),
+        }
+    }
+
+    fn menu_click(at: egui::Pos2, button: egui::PointerButton) -> Vec<egui::Event> {
+        let press = |pressed| egui::Event::PointerButton {
+            pos: at,
+            button,
+            pressed,
+            modifiers: egui::Modifiers::NONE,
+        };
+        vec![egui::Event::PointerMoved(at), press(true), press(false)]
+    }
+
+    fn menu_key(key: egui::Key, modifiers: egui::Modifiers) -> Vec<egui::Event> {
+        vec![egui::Event::Key {
+            key,
+            physical_key: None,
+            pressed: true,
+            repeat: false,
+            modifiers,
+        }]
+    }
+
+    fn menu_song() -> PlayableItem {
+        PlayableItem::Track(Track {
+            uri: "spotify:track:abc".into(),
+            name: "Song".into(),
+            ..Default::default()
+        })
+    }
+
+    #[test]
+    fn a_right_click_opens_the_systems_menu_and_its_choice_becomes_an_action() {
+        use crate::system_menu::platform;
+        let (ctx, mut app) = menus_app("system-menu");
+        ctx.set_zoom_factor(1.25);
+        app.palette.dark = false;
+        let song = menu_song();
+        menu_pass(&ctx, &mut app, &song, vec![]);
+        let row = menu_pass(&ctx, &mut app, &song, vec![]).row;
+        let at = row.rect.center();
+        let open = |app: &mut App| {
+            let click = menu_click(at, egui::PointerButton::Secondary);
+            menu_pass(&ctx, app, &song, click);
+            platform::up().expect("a menu")
+        };
+        let up = open(&mut app);
+        assert!(up.at.distance(at * 1.25) < 0.01, "{:?} for {at:?}", up.at);
+        assert!(!up.dark, "the app's theme, not the system's");
+        let labels = menu_pass(&ctx, &mut app, &song, vec![]).labels;
+        assert!(
+            !labels.iter().any(|label| label == "Copy link"),
+            "no menu is drawn under it"
+        );
+        app.handle_menu(&ctx);
+        assert!(app.actions.is_empty(), "nothing is chosen yet");
+
+        platform::choose(&["Copy details", "Song title"]);
+        app.handle_menu(&ctx);
+        assert!(matches!(
+            app.actions.as_slice(),
+            [Action::CopyText(text)] if text == "Song"
+        ));
+        app.actions.clear();
+
+        open(&mut app);
+        platform::choose(&["Share…"]);
+        app.handle_menu(&ctx);
+        assert!(matches!(
+            app.actions.as_slice(),
+            [Action::ShareLink { uri, anchor }]
+                if uri == "spotify:track:abc" && anchor.min == at && anchor.is_positive()
+        ));
+        app.actions.clear();
+
+        open(&mut app);
+        platform::choose(&[]);
+        app.handle_menu(&ctx);
+        assert!(app.actions.is_empty(), "closing it chooses nothing");
+
+        open(&mut app);
+        app.close_sheet();
+        assert!(platform::up().is_none(), "the window takes it along");
+        app.backend.shutdown();
+    }
+
+    #[test]
+    fn the_keyboard_and_the_more_button_open_the_systems_menu() {
+        use crate::system_menu::platform;
+        use egui::{Key, Modifiers};
+        let (ctx, mut app) = menus_app("system-menu-keys");
+        let song = menu_song();
+        menu_pass(&ctx, &mut app, &song, vec![]);
+        let MenuPass { row, more, .. } = menu_pass(&ctx, &mut app, &song, vec![]);
+        let under = |response: &egui::Response| response.rect.left_bottom() + egui::vec2(0.0, 4.0);
+
+        let click = menu_click(more.rect.center(), egui::PointerButton::Primary);
+        menu_pass(&ctx, &mut app, &song, click);
+        assert_eq!(platform::up().expect("More's menu").at, under(&more));
+        platform::dismiss();
+
+        for (opener, key, modifiers) in [
+            (&more, Key::ArrowDown, Modifiers::NONE),
+            (&more, Key::ArrowUp, Modifiers::NONE),
+            (&more, Key::Enter, Modifiers::NONE),
+            (&row, Key::F10, Modifiers::SHIFT),
+        ] {
+            ctx.memory_mut(|memory| memory.request_focus(opener.id));
+            menu_pass(&ctx, &mut app, &song, vec![]);
+            menu_pass(&ctx, &mut app, &song, menu_key(key, modifiers));
+            let up = platform::up().unwrap_or_else(|| panic!("{key:?} opens a menu"));
+            assert_eq!(up.at, under(opener), "{key:?}");
+            // The menu had the keyboard when the key was let go.
+            assert!(ctx.input(|input| input.key_down(key)));
+            platform::choose(&[]);
+            app.handle_menu(&ctx);
+            assert!(!ctx.input(|input| input.key_down(key)), "{key:?}");
+            assert!(
+                ctx.memory(|memory| memory.has_focus(opener.id)),
+                "{key:?} leaves the focus where it was"
+            );
+        }
+        app.backend.shutdown();
+    }
+
+    #[test]
+    fn a_menu_is_drawn_where_the_system_does_not_show_it() {
+        use crate::system_menu::platform;
+        // The demo, another system, menus that lift the row, and a window the
+        // menu could not open in.
+        for case in ["demo", "elsewhere", "lifted", "refused"] {
+            let (ctx, mut app) = menus_app(&format!("drawn-menu-{case}"));
+            match case {
+                "demo" => app.offline = true,
+                "elsewhere" => app.menus.available = false,
+                "lifted" => app.settings.held_menus = true,
+                _ => platform::refuse(),
+            }
+            let song = menu_song();
+            menu_pass(&ctx, &mut app, &song, vec![]);
+            let row = menu_pass(&ctx, &mut app, &song, vec![]).row;
+            let click = menu_click(row.rect.center(), egui::PointerButton::Secondary);
+            menu_pass(&ctx, &mut app, &song, click);
+            for _ in 0..2 {
+                menu_pass(&ctx, &mut app, &song, vec![]);
+            }
+            let labels = menu_pass(&ctx, &mut app, &song, vec![]).labels;
+            assert!(
+                labels.iter().any(|label| label == "Copy link"),
+                "{case}: {labels:?}"
+            );
+            assert!(platform::up().is_none(), "{case}");
+            app.backend.shutdown();
+        }
+    }
+
+    /// The labels of a menu's lines, with a dash for a line between groups.
+    fn menu_labels(lines: &[crate::system_menu::Line]) -> Vec<&str> {
+        use crate::system_menu::Line;
+        lines
+            .iter()
+            .map(|line| match line {
+                Line::Item { label, .. } | Line::Submenu { label, .. } => label.as_str(),
+                Line::Heading(words) => words.as_str(),
+                Line::Separator => "-",
+            })
+            .collect()
+    }
+
+    #[test]
+    fn the_systems_menu_lists_every_playlist_a_song_can_go_in() {
+        use crate::system_menu::{Line, platform};
+        let (ctx, mut app) = menus_app("system-menu-playlists");
+        let song = menu_song();
+        menu_pass(&ctx, &mut app, &song, vec![]);
+        let row = menu_pass(&ctx, &mut app, &song, vec![]).row;
+        let open = |app: &mut App| {
+            let click = menu_click(row.rect.center(), egui::PointerButton::Secondary);
+            menu_pass(&ctx, app, &song, click);
+            let up = platform::up().expect("a menu");
+            up.lines
+                .into_iter()
+                .find_map(|line| match line {
+                    Line::Submenu { label, lines, .. } if label == "Add to playlist" => Some(lines),
+                    _ => None,
+                })
+                .expect("the playlists")
+        };
+        assert_eq!(
+            menu_labels(&open(&mut app)),
+            ["New playlist", "-", "No editable playlists"]
+        );
+
+        app.user = Some(User {
+            id: "me".into(),
+            ..User::default()
+        });
+        app.library.playlists = Loadable::Loaded(
+            (0..300)
+                .map(|index| Playlist {
+                    id: format!("p{index}"),
+                    name: format!("List {index}"),
+                    uri: format!("spotify:playlist:p{index}"),
+                    owner: crate::api::models::Owner {
+                        id: Some("me".into()),
+                        ..Default::default()
+                    },
+                    ..Playlist::default()
+                })
+                .collect(),
+        );
+        assert_eq!(open(&mut app).len(), 302);
+        platform::choose(&["Add to playlist", "List 299"]);
+        app.handle_menu(&ctx);
+        assert!(matches!(
+            app.actions.as_slice(),
+            [Action::AddToPlaylist { playlist_id, items, .. }]
+                if playlist_id == "p299" && items.len() == 1
+        ));
+        app.backend.shutdown();
+    }
+
+    /// Every kind of menu becomes lines without a gap where a group is
+    /// empty, and with a symbol for each icon ([`crate::ui::menu`] asserts
+    /// that as it looks them up).
+    #[test]
+    fn every_menu_can_be_the_systems() {
+        use crate::system_menu::platform;
+        use crate::ui::{held, menu};
+        let (ctx, mut app) = menus_app("system-menu-kinds");
+        let song = menu_song();
+        let episode = PlayableItem::Episode(Episode {
+            uri: "spotify:episode:abc".into(),
+            ..Default::default()
+        });
+        let owned = Playlist {
+            id: "mine".into(),
+            uri: "spotify:playlist:mine".into(),
+            ..Playlist::default()
+        };
+        let mine = RowContext::Context {
+            uri: owned.uri.clone(),
+            editable_playlist: Some(("mine".into(), None)),
+        };
+        app.sleep_timer = Some(SleepTimer::Songs(3));
+        let both = [song.clone(), episode.clone()];
+        let with_page = |app: &App| {
+            let mut menu = menu::collection(app, "spotify:show:abc", "Show", None);
+            menu::pin_item(&mut menu, app, "spotify:show:abc");
+            menu.separator();
+            menu::refresh_item(&mut menu, app, &Page::Search, true);
+            menu
+        };
+        let menus = [
+            menu::song(&app, &song, Some(&mine), Some(1), Some(1)),
+            menu::song(&app, &episode, None, None, None),
+            menu::picked(&app, &both, &[0, 1], Some(&("mine".into(), None))),
+            menu::collection(&app, "spotify:album:abc", "Album", None),
+            menu::collection(&app, "spotify:artist:abc", "Artist", None),
+            menu::collection(&app, &owned.uri, "Mine", Some(&owned)),
+            with_page(&app),
+        ];
+        for (index, menu) in menus.into_iter().enumerate() {
+            let mut menu = Some(menu);
+            for events in [
+                vec![],
+                menu_click(egui::pos2(20.0, 20.0), egui::PointerButton::Secondary),
+            ] {
+                let input = egui::RawInput {
+                    screen_rect: Some(egui::Rect::from_min_size(
+                        egui::Pos2::ZERO,
+                        egui::vec2(900.0, 900.0),
+                    )),
+                    events,
+                    ..Default::default()
+                };
+                let mut output = ctx.run_ui(input, |ui| {
+                    let row = ui.interact(
+                        ui.max_rect(),
+                        egui::Id::unique("any-menu").with(index),
+                        egui::Sense::click(),
+                    );
+                    menu::context(&mut app, &row, held::Menu::new(), |_| {
+                        menu.take().expect("opened once")
+                    });
+                });
+                output.textures_delta.clear();
+            }
+            for action in std::mem::take(&mut app.actions) {
+                app.apply(action, &ctx);
+            }
+            let up = platform::up().unwrap_or_else(|| panic!("menu {index}"));
+            let labels = menu_labels(&up.lines);
+            assert!(labels.len() > 3, "{labels:?}");
+            assert!(
+                !labels.windows(2).any(|pair| pair == ["-", "-"]),
+                "{labels:?}"
+            );
+            assert!(labels.first() != Some(&"-") && labels.last() != Some(&"-"));
+            platform::choose(&[]);
+        }
+        app.backend.shutdown();
     }
 
     /// #1552: the backend opens folders, so the UI thread never waits for a

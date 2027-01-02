@@ -11,6 +11,7 @@ use crate::model::{Action, Loadable, Page, RowContext, TopPeriod};
 use crate::theme::{self, Icon};
 
 use super::widgets::{self, TrackRow};
+use super::{held, menu};
 
 pub fn show(app: &mut App, ui: &mut egui::Ui) {
     let palette = app.palette;
@@ -338,24 +339,18 @@ fn quick_access(app: &mut App, ui: &mut egui::Ui) {
                     && !dj
                     && let Some(uri) = uri
                 {
-                    super::held::Menu::new()
-                        .id(ui.make_persistent_id(("quick-access-menu", uri)))
-                        .show_context(&response, |ui| match song {
-                            Some(track) => widgets::item_menu(
-                                ui,
-                                app,
-                                &PlayableItem::Track(track.clone()),
-                                None,
-                                None,
-                            ),
-                            None => widgets::context_menu_items(
-                                ui,
-                                app,
-                                uri,
-                                name,
-                                owned_playlist.as_ref(),
-                            ),
-                        });
+                    menu::context(
+                        app,
+                        &response,
+                        held::Menu::new().id(ui.make_persistent_id(("quick-access-menu", uri))),
+                        |app| match song {
+                            Some(track) => {
+                                let song = PlayableItem::Track(track.clone());
+                                menu::song(app, &song, None, None, None)
+                            }
+                            None => menu::collection(app, uri, name, owned_playlist.as_ref()),
+                        },
+                    );
                 }
             }
         });
@@ -508,11 +503,12 @@ fn release_card(app: &mut App, ui: &mut egui::Ui, album: &Album) {
         app.actions
             .push(Action::Open(Page::Album(album.id.clone())));
     }
-    super::held::Menu::new()
-        .id(ui.make_persistent_id(("home-new-releases-menu", &album.uri)))
-        .show_context(&card.response, |ui| {
-            widgets::context_menu_items(ui, app, &album.uri, &album.name, None);
-        });
+    menu::context(
+        app,
+        &card.response,
+        held::Menu::new().id(ui.make_persistent_id(("home-new-releases-menu", &album.uri))),
+        |app| menu::collection(app, &album.uri, &album.name, None),
+    );
 }
 
 fn playlist_cards(app: &mut App, ui: &mut egui::Ui, menu: &str, playlists: &[Playlist]) {
@@ -563,18 +559,12 @@ fn playlist_cards(app: &mut App, ui: &mut egui::Ui, menu: &str, playlists: &[Pla
         if dj {
             continue;
         }
-        super::held::Menu::new()
-            .id(ui.make_persistent_id((menu, &playlist.uri)))
-            .show_context(&card.response, |ui| {
-                let owned = app.user_id().is_some_and(|id| playlist.owned_by(id));
-                widgets::context_menu_items(
-                    ui,
-                    app,
-                    &playlist.uri,
-                    &playlist.name,
-                    owned.then_some(playlist),
-                );
-            });
+        menu::context(
+            app,
+            &card.response,
+            held::Menu::new().id(ui.make_persistent_id((menu, &playlist.uri))),
+            |app| menu::playlist(app, playlist),
+        );
     }
 }
 
@@ -653,17 +643,13 @@ fn recently_played(app: &mut App, ui: &mut egui::Ui) {
                     app.actions
                         .push(Action::Open(Page::Album(album.id.clone())));
                 }
-                super::held::Menu::new()
-                    .id(ui.make_persistent_id(("home-recently_played-menu", &track.uri)))
-                    .show_context(&card.response, |ui| {
-                        widgets::item_menu(
-                            ui,
-                            app,
-                            &PlayableItem::Track(track.clone()),
-                            None,
-                            None,
-                        );
-                    });
+                menu::context(
+                    app,
+                    &card.response,
+                    held::Menu::new()
+                        .id(ui.make_persistent_id(("home-recently_played-menu", &track.uri))),
+                    |app| menu::song(app, &PlayableItem::Track(track.clone()), None, None, None),
+                );
             }
         },
     );
@@ -811,17 +797,21 @@ fn podcasts(app: &mut App, ui: &mut egui::Ui) {
                 if card.clicked && !show.id.is_empty() {
                     app.actions.push(Action::Open(Page::Show(show.id.clone())));
                 }
-                super::held::Menu::new()
-                    .id(ui.make_persistent_id(("home-podcasts-menu", &episode.uri)))
-                    .show_context(&card.response, |ui| {
-                        widgets::item_menu(
-                            ui,
+                menu::context(
+                    app,
+                    &card.response,
+                    held::Menu::new()
+                        .id(ui.make_persistent_id(("home-podcasts-menu", &episode.uri))),
+                    |app| {
+                        menu::song(
                             app,
                             &PlayableItem::Episode(episode.clone()),
                             None,
                             None,
-                        );
-                    });
+                            None,
+                        )
+                    },
+                );
             }
         },
     );
@@ -894,11 +884,13 @@ fn top_artists(app: &mut App, ui: &mut egui::Ui) {
                     app.actions
                         .push(Action::Open(Page::Artist(artist.id.clone())));
                 }
-                super::held::Menu::new()
-                    .id(ui.make_persistent_id(("home-top_artists-menu", &artist.uri)))
-                    .show_context(&card.response, |ui| {
-                        widgets::context_menu_items(ui, app, &artist.uri, &artist.name, None);
-                    });
+                menu::context(
+                    app,
+                    &card.response,
+                    held::Menu::new()
+                        .id(ui.make_persistent_id(("home-top_artists-menu", &artist.uri))),
+                    |app| menu::collection(app, &artist.uri, &artist.name, None),
+                );
             }
         },
     );

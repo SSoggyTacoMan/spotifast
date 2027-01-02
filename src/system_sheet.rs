@@ -16,7 +16,7 @@ use crate::model::Dialog;
 
 #[cfg(all(target_os = "macos", not(test)))]
 #[path = "system_sheet/macos.rs"]
-mod platform;
+pub(crate) mod platform;
 
 /// Systems without these sheets: never asked, because [`Sheets::available`]
 /// is false there.

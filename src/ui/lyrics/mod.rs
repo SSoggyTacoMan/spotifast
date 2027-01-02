@@ -12,7 +12,7 @@ use crate::model::{Action, Loadable};
 use crate::settings::{NowPlayingAlbum, ViewControlsPosition};
 use crate::theme::{self, Icon};
 
-use super::widgets;
+use super::{menu, widgets};
 
 mod animator;
 mod backdrop;
@@ -1504,24 +1504,20 @@ fn panel_header(app: &mut App, ui: &mut egui::Ui, palette: &theme::Palette, card
                 let context = app.editable_context_playlist();
                 // No lyrics to reload while the DJ speaks (`shown_lyrics`).
                 let speaking = app.dj().speaking;
-                fastframe_ui::Menu::new().show(&more, |menu| {
-                    widgets::item_menu(menu, app, &item, context.as_ref(), None);
-                    widgets::menu_separator(menu, palette);
+                menu::more(app, &more, None, |app| {
+                    let mut menu = menu::song(app, &item, context.as_ref(), None, None);
+                    menu.separator();
                     if !speaking {
-                        lyrics_menu(app, menu, palette);
+                        lyrics_items(&mut menu, app);
+                        // Spicy's resync: drop this song's lyrics and cached
+                        // answers and ask every source again.
+                        menu.item(
+                            Icon::Refresh,
+                            gettext(app.locale, "Reload lyrics"),
+                            Action::ReloadLyrics,
+                        );
                     }
-                    // Spicy's resync: drop this song's lyrics and cached
-                    // answers and ask every source again.
-                    if !speaking
-                        && widgets::menu_item(
-                            menu,
-                            palette,
-                            Some(Icon::Refresh),
-                            &gettext(locale, "Reload lyrics"),
-                        )
-                    {
-                        app.actions.push(Action::ReloadLyrics);
-                    }
+                    menu
                 });
             }
         },
@@ -1542,7 +1538,7 @@ fn panel_header(app: &mut App, ui: &mut egui::Ui, palette: &theme::Palette, card
 }
 
 /// Translating and sharing the playing song's words, when it has any.
-fn lyrics_menu(app: &mut App, menu: &mut fastframe_ui::MenuUi<'_>, palette: &theme::Palette) {
+fn lyrics_items(menu: &mut menu::Menu, app: &App) {
     let locale = app.locale;
     if !matches!(&app.lyrics, crate::model::Loadable::Loaded(Some(lyrics)) if !lyrics.instrumental)
     {
@@ -1554,13 +1550,12 @@ fn lyrics_menu(app: &mut App, menu: &mut fastframe_ui::MenuUi<'_>, palette: &the
     } else {
         gettext(locale, "Translate lyrics")
     };
-    if widgets::menu_item(menu, palette, Some(Icon::Languages), &label) {
-        app.actions.push(Action::TranslateLyrics(!on));
-    }
-    let share = gettext(locale, "Share lyrics");
-    if widgets::menu_item(menu, palette, Some(Icon::Image), &share) {
-        app.actions.push(Action::ShareLyrics);
-    }
+    menu.item(Icon::Languages, label, Action::TranslateLyrics(!on));
+    menu.item(
+        Icon::Image,
+        gettext(locale, "Share lyrics"),
+        Action::ShareLyrics,
+    );
 }
 
 /// How long the rest of the queue plays, Queue Time's sum of what is left of
@@ -1903,14 +1898,9 @@ fn next_up_card(
                 let (rect, response) =
                     ui.allocate_exact_size(vec2(ui.available_width(), height), Sense::click());
                 // The queue's row menu on a right-click, as Up Next's column.
-                super::held::Menu::on_dark().show_context(&response, |menu| {
-                    widgets::item_menu(
-                        menu,
-                        app,
-                        &item,
-                        Some(&crate::model::RowContext::Queue),
-                        Some(index),
-                    );
+                menu::context(app, &response, super::held::Menu::on_dark(), |app| {
+                    let queue = crate::model::RowContext::Queue;
+                    menu::song(app, &item, Some(&queue), Some(index), None)
                 });
                 let lit = crate::motion::fade(ui, response.id, response.hovered());
                 if lit > 0.0 {
@@ -3348,14 +3338,9 @@ fn up_next_page(app: &mut App, ui: &mut egui::Ui, page: Rect) {
                         ui.allocate_exact_size(vec2(ui.available_width(), 72.0), Sense::click());
                     // The queue's row menu on a right-click: play next, add,
                     // remove from queue, save, and the rest.
-                    super::held::Menu::on_dark().show_context(&response, |menu| {
-                        widgets::item_menu(
-                            menu,
-                            app,
-                            &item,
-                            Some(&crate::model::RowContext::Queue),
-                            Some(index),
-                        );
+                    menu::context(app, &response, super::held::Menu::on_dark(), |app| {
+                        let queue = crate::model::RowContext::Queue;
+                        menu::song(app, &item, Some(&queue), Some(index), None)
                     });
                     let lit = ui.ctx().animate_bool_with_time(
                         response.id,
