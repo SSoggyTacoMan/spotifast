@@ -763,6 +763,12 @@ pub struct LyricsLoadStats {
     pub stale: bool,
 }
 
+#[cfg(test)]
+thread_local! {
+    /// How often this thread called [`App::known_album`].
+    pub(crate) static ALBUM_LOOKUPS: std::cell::Cell<u32> = const { std::cell::Cell::new(0) };
+}
+
 pub struct App {
     pub dirs: AppDirs,
     pub(crate) storage_usage: crate::storage::Usage,
@@ -4297,7 +4303,12 @@ impl App {
             })
     }
 
+    /// Finds an album anywhere the app holds one. An album that is not saved is
+    /// looked for in every liked song and every open playlist, so a view asks
+    /// this only once it knows nothing better.
     pub fn known_album(&self, id: &str) -> Option<&Album> {
+        #[cfg(test)]
+        ALBUM_LOOKUPS.set(ALBUM_LOOKUPS.get() + 1);
         self.library
             .albums
             .items
@@ -13136,7 +13147,11 @@ impl App {
                 }
                 if self.liked_songs.cache_checked && self.liked_songs.has_confirmed_changes() {
                     self.sync_liked_songs();
-                    self.checkpoint_liked_songs(true);
+                    // Storing copies every liked song, which an answer about
+                    // an album or an artist has no reason to do.
+                    if self.liked_songs.unstored() {
+                        self.checkpoint_liked_songs(true);
+                    }
                     self.liked_recheck_at = Some(Instant::now() + Duration::from_secs(5));
                 }
             }
@@ -53846,6 +53861,7 @@ mod tests {
             track: Track {
                 uri: format!("spotify:track:{n}"),
                 name: format!("Song {n}"),
+                duration_ms: 1_000 + n,
                 ..Default::default()
             },
             ..Default::default()
@@ -53889,6 +53905,18 @@ mod tests {
                 .map(|saved| saved.track.uri.clone())
                 .collect();
             assert_eq!(shown, expected, "after page {page}");
+            let length: u64 = app
+                .library
+                .liked
+                .items
+                .iter()
+                .map(|saved| u64::from(saved.track.duration_ms))
+                .sum();
+            assert_eq!(
+                app.table_rows[&Page::LikedSongs].playlist_duration_ms,
+                length,
+                "after page {page}"
+            );
         }
         assert_eq!(app.library.liked.items.len(), 299);
         app.backend.shutdown();
@@ -54007,6 +54035,39 @@ mod tests {
             result: Ok(vec![false]),
         });
         assert_eq!(app.is_saved("spotify:track:new"), Some(true));
+    }
+
+    /// Storing Liked Songs copies all of them, so an answer stores them only
+    /// when it was about one of them. Such an answer stores them at once, in
+    /// the same breath, so quitting right after it loses nothing.
+    #[test]
+    fn only_an_answer_about_a_song_stores_liked_songs() {
+        let mut app = cached_liked_app();
+        let answer = |app: &mut App, uri: &str, saved: bool| {
+            app.handle_api(ApiResponse::SavedChanged {
+                uris: vec![uri.into()],
+                saved,
+                done: 1,
+                result: Ok(()),
+            });
+            app.liked_songs.checkpoints
+        };
+        let before = app.liked_songs.checkpoints;
+        app.set_saved("spotify:track:0".into(), false);
+        assert_eq!(answer(&mut app, "spotify:track:0", false), before + 1);
+        // The unlike is still waiting for Spotify's list to show it.
+        assert!(app.liked_songs.has_confirmed_changes());
+        for (uri, saved) in [
+            ("spotify:album:a", true),
+            ("spotify:artist:b", true),
+            ("spotify:show:c", false),
+        ] {
+            assert_eq!(answer(&mut app, uri, saved), before + 1, "{uri}");
+        }
+        assert!(app.liked_recheck_at.is_some(), "the list is still checked");
+        app.set_saved("spotify:track:new".into(), true);
+        assert_eq!(answer(&mut app, "spotify:track:new", true), before + 2);
+        app.backend.shutdown();
     }
 
     #[test]

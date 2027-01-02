@@ -30,6 +30,7 @@ pub struct TableRowsCache {
     /// Playlist rows retain their server slots, including gaps for unavailable items.
     pub playlist_positions: Option<Arc<Vec<usize>>>,
     pub playlist_raw_count: usize,
+    /// How long the rows play together, for a playlist and Liked Songs.
     pub playlist_duration_ms: u64,
     pub playlist_owner: Option<(Option<String>, String)>,
     /// Set only when the next revision extends this cached playlist prefix.

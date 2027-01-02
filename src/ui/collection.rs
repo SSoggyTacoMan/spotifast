@@ -4027,21 +4027,23 @@ pub(super) fn liked_row(saved: &crate::api::models::SavedTrack) -> TableItem {
 
 /// Liked Songs' rows and where each one shows in the list: the songs from the
 /// top, then the pages further down that were scrolled to.
-fn liked_rows(app: &mut App) -> (Arc<Vec<TableItem>>, Arc<Vec<usize>>) {
+fn liked_rows(app: &mut App) -> LikedRows {
     let page = Page::LikedSongs;
     let revision = app.library.liked.revision;
     let names = app.user_names_revision;
     if let Some(items) = table_items_hit(app, &page, revision, revision, names)
         && let Some(positions) = app.table_rows[&page].playlist_positions.clone()
     {
-        return (items, positions);
+        let duration_ms = app.table_rows[&page].playlist_duration_ms;
+        return (items, positions, duration_ms);
     }
     if let Some(rows) = extend_liked_rows(app, revision, names) {
         return rows;
     }
     let liked = &app.library.liked;
     let from_top = liked.items.len();
-    let rows = liked.loaded().map(liked_row).collect();
+    let rows: Vec<TableItem> = liked.loaded().map(liked_row).collect();
+    let duration_ms = total_duration(&rows);
     let positions: Arc<Vec<usize>> = Arc::new(
         (0..from_top)
             .chain(liked.windows.iter().flat_map(|(start, items)| {
@@ -4054,12 +4056,15 @@ fn liked_rows(app: &mut App) -> (Arc<Vec<TableItem>>, Arc<Vec<usize>>) {
     if let Some(cached) = app.table_rows.get_mut(&page) {
         cached.playlist_positions = Some(Arc::clone(&positions));
         cached.playlist_raw_count = from_top;
+        cached.playlist_duration_ms = duration_ms;
     }
-    (items, positions)
+    (items, positions, duration_ms)
 }
 
-/// The rows of Liked Songs that are loaded, and the place each has in it.
-type LikedRows = (Arc<Vec<TableItem>>, Arc<Vec<usize>>);
+/// The rows of Liked Songs that are loaded, the place each has in it, and how
+/// long they play together, which is kept with them so that a frame does not
+/// add up the whole library.
+type LikedRows = (Arc<Vec<TableItem>>, Arc<Vec<usize>>, u64);
 
 /// A page that only adds songs after the ones from the top adds their rows to
 /// the cached rows, rather than every row being made again for each page.
@@ -4082,18 +4087,36 @@ fn extend_liked_rows(app: &mut App, revision: u64, names: u64) -> Option<LikedRo
     let positions = cached.playlist_positions.as_mut()?;
     Arc::make_mut(positions).splice(held..held, held..from_top);
     let positions = Arc::clone(positions);
+    cached.playlist_duration_ms += total_duration(&rows);
+    let duration_ms = cached.playlist_duration_ms;
     Arc::make_mut(&mut cached.items).splice(held..held, rows);
     cached.playlist_raw_count = from_top;
     cached.generation = revision;
     cached.items_revision = revision;
     let items = Arc::clone(&cached.items);
     app.retain_table_rows(&Page::LikedSongs);
-    Some((items, positions))
+    Some((items, positions, duration_ms))
+}
+
+/// What a row of Liked Songs plays from: the account's collection, or the
+/// songs themselves while the account is not known. Only then are they listed,
+/// since that copies the address of every song.
+fn liked_context(
+    collection_uri: Option<String>,
+    uris: impl FnOnce() -> Arc<[String]>,
+) -> RowContext {
+    match collection_uri {
+        Some(uri) => RowContext::Context {
+            uri,
+            editable_playlist: None,
+        },
+        None => RowContext::Uris(uris()),
+    }
 }
 
 pub fn liked(app: &mut App, ui: &mut egui::Ui) {
     let palette = app.palette;
-    let (items, positions) = liked_rows(app);
+    let (items, positions, duration_ms) = liked_rows(app);
     if items.is_empty() && !app.network_reachable {
         widgets::empty_state(
             ui,
@@ -4115,7 +4138,7 @@ pub fn liked(app: &mut App, ui: &mut egui::Ui) {
         .unwrap_or_default();
     let locale = app.locale;
     let count_text = if app.library.liked.is_complete() {
-        songs_and_duration(locale, total, total_duration(&items))
+        songs_and_duration(locale, total, duration_ms)
     } else {
         song_count(locale, total)
     };
@@ -4177,18 +4200,12 @@ pub fn liked(app: &mut App, ui: &mut egui::Ui) {
         actions_row(app, ui, actions, Some(&mut filter));
     }
     ui.data_mut(|data| data.insert_temp(filter_id, filter.clone()));
-    let uris: Arc<[String]> = items
-        .iter()
-        .map(|(item, _, _)| item.uri().to_string())
-        .collect::<Vec<_>>()
-        .into();
-    let context = match collection_uri {
-        Some(uri) => RowContext::Context {
-            uri,
-            editable_playlist: None,
-        },
-        None => RowContext::Uris(uris),
-    };
+    let context = liked_context(collection_uri, || {
+        items
+            .iter()
+            .map(|(item, _, _)| item.uri().to_string())
+            .collect()
+    });
     let loading = app.library.liked.loading;
     let error = app.library.liked.error.clone();
     let from_top = app.library.liked.items.len();
@@ -7852,6 +7869,54 @@ mod tests {
             after > 80_000,
             "500 tracks with nested metadata should retain a substantial copy: {after}"
         );
+    }
+
+    /// A frame of Liked Songs copies no song's address while the account's
+    /// collection can be played, which is always but for a start without one.
+    #[test]
+    fn liked_songs_list_their_addresses_only_without_a_collection() {
+        let context = liked_context(Some("spotify:user:me:collection".into()), || {
+            panic!("the addresses are not needed")
+        });
+        assert!(matches!(
+            context,
+            RowContext::Context { uri, editable_playlist: None }
+                if uri == "spotify:user:me:collection"
+        ));
+        let context = liked_context(None, || vec!["spotify:track:a".to_string()].into());
+        assert!(matches!(
+            context,
+            RowContext::Uris(uris) if *uris == ["spotify:track:a".to_string()]
+        ));
+    }
+
+    /// How long Liked Songs plays is added up with its rows, not every frame.
+    #[test]
+    fn liked_songs_add_up_their_length_once_for_each_change() {
+        let mut app = test_app();
+        let song = |duration_ms: u32| crate::api::models::SavedTrack {
+            track: Track {
+                duration_ms,
+                ..Default::default()
+            },
+            ..Default::default()
+        };
+        app.library.liked.items = vec![song(1_000), song(2_500)];
+        app.library.liked.revision = 1;
+        assert_eq!(liked_rows(&mut app).2, 3_500);
+
+        // A mark only the kept length can have.
+        app.table_rows
+            .get_mut(&Page::LikedSongs)
+            .unwrap()
+            .playlist_duration_ms = 42;
+        assert_eq!(liked_rows(&mut app).2, 42, "the next frame reads it back");
+
+        app.library.liked.items.push(song(500));
+        app.library.liked.revision += 1;
+        let (items, _, duration_ms) = liked_rows(&mut app);
+        assert_eq!(duration_ms, 4_000, "a changed list is added up again");
+        assert_eq!(duration_ms, total_duration(&items));
     }
 
     /// A radio's More menu is as narrow as every other item menu, not as
