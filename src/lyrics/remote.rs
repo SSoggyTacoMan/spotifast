@@ -39,9 +39,13 @@ pub(crate) async fn get_json(
     if !status.is_success() {
         return Err(anyhow::anyhow!("{url} answered {status}"));
     }
-    Ok(Some(response.json().await.with_context(|| {
-        format!("unexpected answer from {url}")
-    })?))
+    Ok(Some(
+        response
+            .json()
+            .await
+            .map_err(reqwest::Error::without_url)
+            .with_context(|| format!("unexpected answer from {url}"))?,
+    ))
 }
 
 /// The provider's answer, from its 30-day cache when fresh. An outage serves
@@ -109,6 +113,15 @@ fn text(value: &Value) -> Option<&str> {
 
 pub(crate) fn string_at(value: &Value, key: &str) -> Option<String> {
     value.get(key).and_then(text).map(ToString::to_string)
+}
+
+/// A catalogue's id for an entry, which some send as a number and some as
+/// text.
+pub(crate) fn id_at(value: &Value, key: &str) -> Option<String> {
+    match value.get(key)? {
+        Value::Number(number) => Some(number.to_string()),
+        other => text(other).map(ToString::to_string),
+    }
 }
 
 pub(crate) fn number_at(value: &Value, key: &str) -> Option<f64> {
@@ -301,6 +314,32 @@ pub(crate) mod tests {
         assert!(duration_matches(0, &query()));
         assert!(duration_matches(210_000, &query()));
         assert!(!duration_matches(260_000, &query()));
+    }
+
+    /// The request's address names the song, so errors leave it out: they
+    /// are shown, copied into bug reports and logged.
+    #[tokio::test]
+    async fn an_unreadable_answer_does_not_repeat_what_was_asked() {
+        let (base, _asked) = answering("200 OK", "not json".into()).await;
+        let error = get_json(
+            &reqwest::Client::new(),
+            &base,
+            &[("artistName", "Somebody")],
+            &[],
+        )
+        .await
+        .unwrap_err();
+        let told = format!("{error:#}");
+        assert!(!told.contains("Somebody"), "{told}");
+    }
+
+    #[test]
+    fn an_id_is_read_as_a_number_or_as_text() {
+        let entry = serde_json::json!({"number": 186016, "text": "one", "empty": ""});
+        assert_eq!(id_at(&entry, "number").as_deref(), Some("186016"));
+        assert_eq!(id_at(&entry, "text").as_deref(), Some("one"));
+        assert_eq!(id_at(&entry, "empty"), None);
+        assert_eq!(id_at(&entry, "missing"), None);
     }
 
     #[test]

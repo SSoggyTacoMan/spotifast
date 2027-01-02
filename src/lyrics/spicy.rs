@@ -12,14 +12,21 @@ impl Attribution {
         matches!(self.source.as_str(), "spicy_lyrics" | "spl")
     }
 
-    /// Only community credits target Spicy profiles. Direct catalogues
-    /// (for example AMLL on GitHub) supply their own HTTPS links.
+    /// A credit's link, only when it is a profile page on the site its
+    /// source files people under. A saved answer cannot point elsewhere.
     pub fn profile_link<'a>(&self, credit: &'a Credit) -> Option<&'a str> {
         let url = credit.url.as_deref()?;
         if self.is_community() {
-            profile_id(url)?;
+            return profile_id(url).map(|_| url);
         }
-        url.starts_with("https://").then_some(url)
+        let prefix = match self.source.as_str() {
+            "amll_ttml_db" => "https://github.com/",
+            "unison" => "https://unison.boidu.dev/curator/",
+            _ => return None,
+        };
+        let name = url.strip_prefix(prefix)?;
+        let plain = |byte: u8| byte.is_ascii_alphanumeric() || byte == b'-';
+        (!name.is_empty() && name.bytes().all(plain)).then_some(url)
     }
 
     /// Direct catalogues follow the display preference. SDK credits are required.
@@ -514,6 +521,37 @@ mod tests {
     fn body(json: &str) -> Body {
         let envelope: serde_json::Value = serde_json::from_str(json).unwrap();
         serde_json::from_value(envelope["Body"].clone()).unwrap()
+    }
+
+    #[test]
+    fn credit_links_open_only_their_sources_profile_pages() {
+        let opens = |source: &str, url: &str| {
+            let attribution = Attribution {
+                source: source.into(),
+                ..Attribution::default()
+            };
+            let credit = Credit {
+                name: "someone".into(),
+                url: Some(url.into()),
+            };
+            attribution.profile_link(&credit).is_some()
+        };
+        assert!(opens("amll_ttml_db", "https://github.com/octocat"));
+        assert!(opens(
+            "unison",
+            "https://unison.boidu.dev/curator/0123456789abcdef"
+        ));
+        for (source, url) in [
+            ("amll_ttml_db", "https://example.com/octocat"),
+            ("amll_ttml_db", "https://github.com.example.com/octocat"),
+            ("amll_ttml_db", "https://github.com/octocat/repo"),
+            ("amll_ttml_db", "https://github.com/"),
+            ("unison", "https://github.com/octocat"),
+            ("unison", "https://unison.boidu.dev/curator/a?next=x"),
+            ("netease", "https://github.com/octocat"),
+        ] {
+            assert!(!opens(source, url), "{source} {url}");
+        }
     }
 
     #[test]

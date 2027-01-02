@@ -9,7 +9,7 @@ use anyhow::Result;
 use serde_json::Value;
 
 use super::remote::{
-    duration_matches, get_json, same_track, string_at, strings_at, ttml_in, with_cache,
+    duration_matches, get_json, id_at, same_track, strings_at, ttml_in, with_cache,
 };
 use super::{Attribution, Credit, Lyrics, Query, source_key, ttml};
 
@@ -51,7 +51,7 @@ async fn request_from(http: &reqwest::Client, base: &str, query: &Query) -> Resu
     let Some(candidate) = items.iter().find(|item| matches(item, query)) else {
         return Ok(None);
     };
-    let Some(id) = string_at(candidate, "id") else {
+    let Some(id) = id_at(candidate, "id") else {
         return Ok(None);
     };
     let maker = author(candidate);

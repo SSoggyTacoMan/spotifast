@@ -833,6 +833,7 @@ async fn get_from<T: DeserializeOwned>(
         response
             .json()
             .await
+            .map_err(reqwest::Error::without_url)
             .context("unexpected answer from LRCLIB")?,
     ))
 }

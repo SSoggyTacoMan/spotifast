@@ -8162,6 +8162,9 @@ impl BestLyrics {
     }
 }
 
+/// The longest a lookup waits for Spotify's transcription.
+const SPOTIFY_LYRICS_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(8);
+
 /// Spotify's transcription of the track, when the local session can ask for
 /// one. Answers are cached like LRCLIB's, "none" included. An error means the
 /// request failed and nothing was found before.
@@ -8193,7 +8196,12 @@ async fn spotify_lyrics(
             .ok_or_else(|| "no playback session to ask Spotify for lyrics".to_owned());
     };
     let generation = crate::lyrics::cache_generation();
-    match engine.lyrics_json(uri).await {
+    // librespot retries without a limit of its own, and LRCLIB waits its turn
+    // behind this request.
+    let answer = tokio::time::timeout(SPOTIFY_LYRICS_TIMEOUT, engine.lyrics_json(uri))
+        .await
+        .unwrap_or_else(|_| Err(anyhow::anyhow!("Spotify did not answer in time")));
+    match answer {
         Ok(json) => {
             let found = json.as_ref().and_then(crate::lyrics::from_spotify);
             crate::lyrics::store_if_current(&path, &found, generation);
