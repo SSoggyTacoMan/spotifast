@@ -65,8 +65,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui, connecting: bool) {
                 rect
             };
             fastframe_titlebar::drag(ui, drag_rect);
-            let top = super::blend(palette.window, palette.accent, 0.10);
-            super::widgets::paint_vertical_gradient(ui, rect, top, palette.window);
+            backdrop(ui, rect, &palette);
             let waiting = connecting || matches!(app.auth, AuthStatus::WaitingForBrowser { .. });
             let steps = !waiting && show_steps(app, &ctx);
             // Two columns share what the window has beside the card's
@@ -91,13 +90,15 @@ pub fn show(app: &mut App, ui: &mut egui::Ui, connecting: bool) {
             } else {
                 500.0
             };
-            let room = (rect.height() - 64.0).max(0.0);
+            let top_inset = 24.0 + theme::titlebar_inset(&ctx);
+            let room = (rect.height() - top_inset - 52.0).max(0.0);
             // The card keeps its place, and grows down to fit what it holds
             // when that is taller, such as while waiting for the browser
             // (#782). It only scrolls when the window is too short for it.
             let content_id = egui::Id::unique("login-card-content");
             let content = ui.ctx().data(|data| data.get_temp::<f32>(content_id));
             let card = card_rect(rect, card_width, card_height.min(room), content, room);
+            let padding = card_padding(room, content);
             let mut card_ui = ui.new_child(
                 egui::UiBuilder::new()
                     .max_rect(card)
@@ -107,7 +108,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui, connecting: bool) {
                 .fill(palette.panel)
                 .stroke(Stroke::new(1.0, palette.outline))
                 .corner_radius(CornerRadius::same(theme::RADIUS + 8))
-                .inner_margin(Margin::same(36))
+                .inner_margin(Margin::symmetric(36, padding))
                 .shadow(egui::epaint::Shadow {
                     offset: [0, 16],
                     blur: 48,
@@ -117,7 +118,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui, connecting: bool) {
                 .show(&mut card_ui, |ui| {
                     let scroll = egui::ScrollArea::vertical()
                         .id_salt("login-card-scroll")
-                        .max_height((card.height() - 72.0).max(0.0))
+                        .max_height((card.height() - 2.0 * f32::from(padding) - 2.0).max(0.0))
                         .auto_shrink([false, true])
                         .show(ui, |ui| {
                             ui.set_width(inner);
@@ -160,6 +161,64 @@ pub fn show(app: &mut App, ui: &mut egui::Ui, connecting: bool) {
                 palette.dim,
             );
         });
+}
+
+/// The screen's ground: the window's colour lit by two wide, soft glows of
+/// the accent, one above and one low on the far side. Still, so the screen
+/// asks for no frames while it waits.
+fn backdrop(ui: &egui::Ui, rect: Rect, palette: &theme::Palette) {
+    let top = super::blend(palette.window, palette.accent, 0.08);
+    super::widgets::paint_vertical_gradient(ui, rect, top, palette.window);
+    let painter = ui.painter().with_clip_rect(rect);
+    let reach = rect.width().max(rect.height());
+    glow(
+        &painter,
+        pos2(
+            rect.left() + rect.width() * 0.28,
+            rect.top() + rect.height() * 0.12,
+        ),
+        reach * 0.55,
+        palette.accent.gamma_multiply(0.20),
+    );
+    glow(
+        &painter,
+        pos2(
+            rect.left() + rect.width() * 0.82,
+            rect.top() + rect.height() * 0.92,
+        ),
+        reach * 0.45,
+        super::blend(palette.accent, palette.text, 0.35).gamma_multiply(0.10),
+    );
+}
+
+/// A round glow of `color` at `center`, fading softly to nothing at
+/// `radius`.
+fn glow(painter: &egui::Painter, center: egui::Pos2, radius: f32, color: egui::Color32) {
+    const SEGMENTS: u32 = 64;
+    // Rings from the middle out, each fainter, for a gentle fall instead of a cone.
+    const RINGS: [(f32, f32); 3] = [(0.35, 0.62), (0.7, 0.22), (1.0, 0.0)];
+    let mut mesh = egui::Mesh::default();
+    // The middle is one point, fanned out to the first ring.
+    mesh.colored_vertex(center, color);
+    for (ring, &(at, strength)) in RINGS.iter().enumerate() {
+        let shade = color.gamma_multiply(strength);
+        for segment in 0..SEGMENTS {
+            let angle = segment as f32 / SEGMENTS as f32 * std::f32::consts::TAU;
+            mesh.colored_vertex(center + Vec2::angled(angle) * radius * at, shade);
+        }
+        let outer = 1 + ring as u32 * SEGMENTS;
+        for segment in 0..SEGMENTS {
+            let next = (segment + 1) % SEGMENTS;
+            if ring == 0 {
+                mesh.add_triangle(0, outer + segment, outer + next);
+            } else {
+                let inner = outer - SEGMENTS;
+                mesh.add_triangle(inner + segment, outer + segment, outer + next);
+                mesh.add_triangle(inner + segment, outer + next, inner + next);
+            }
+        }
+    }
+    painter.add(egui::Shape::mesh(mesh));
 }
 
 /// What Spotify's refusal means, and what to do about it.
@@ -305,12 +364,16 @@ fn sign_in_column(app: &mut App, ui: &mut egui::Ui, connecting: bool, beside: Op
                 .web_client_id
                 .as_deref()
                 .is_some_and(crate::auth::looks_like_client_id);
-            if ui
-                .add_enabled_ui(ready, |ui| {
-                    big_button(ui, app, &gettext(locale, "Sign in with Spotify"))
-                })
-                .inner
-            {
+            // Readable while it waits for a Client ID: a dimmed green under
+            // dark text was hard to make out on the dark theme. Drawn without
+            // a disabled scope, which would halve it again.
+            if big_button_painted(
+                ui,
+                app,
+                &gettext(locale, "Sign in with Spotify"),
+                true,
+                ready,
+            ) {
                 app.actions.push(Action::SignIn);
             }
             ui.add_space(10.0);
@@ -553,17 +616,23 @@ fn redirect_uri_row(app: &mut App, ui: &mut egui::Ui) {
 /// more, up to the `room` the window has.
 fn card_rect(rect: Rect, width: f32, base: f32, content: Option<f32>, room: f32) -> Rect {
     // The Frame's inner margin and its one-point stroke, above and below.
-    const MARGINS: f32 = 74.0;
+    let margins = 2.0 * f32::from(card_padding(room, content)) + 2.0;
     let height = content
-        .map_or(base, |content| content + MARGINS)
+        .map_or(base, |content| content + margins)
         .max(base)
         .min(room);
     // Past the room it would have, slide up rather than over the version line.
-    let top = (rect.center().y - 20.0 - base / 2.0).min(rect.bottom() - 52.0 - height);
+    let top = (rect.center().y - 20.0 - base / 2.0)
+        .min(rect.bottom() - 52.0 - height)
+        .max(rect.bottom() - 52.0 - room);
     Rect::from_min_size(
         pos2(rect.center().x - width / 2.0, top),
         Vec2::new(width, height),
     )
+}
+
+fn card_padding(room: f32, content: Option<f32>) -> i8 {
+    ((room - content.unwrap_or(0.0) - 2.0) / 2.0).clamp(12.0, 36.0) as i8
 }
 
 fn proxy_fields(ui: &mut egui::Ui, app: &mut App) {
@@ -636,17 +705,27 @@ fn proxy_fields(ui: &mut egui::Ui, app: &mut App) {
 }
 
 pub(super) fn big_button(ui: &mut egui::Ui, app: &App, label: &str) -> bool {
-    big_button_painted(ui, app, label, false)
+    let enabled = ui.is_enabled();
+    big_button_painted(ui, app, label, false, enabled)
 }
 
 /// `big_button` whose label stays readable while it is disabled.
 pub(super) fn step_button(ui: &mut egui::Ui, app: &App, label: &str) -> bool {
-    big_button_painted(ui, app, label, true)
+    let enabled = ui.is_enabled();
+    big_button_painted(ui, app, label, true, enabled)
 }
 
-fn big_button_painted(ui: &mut egui::Ui, app: &App, label: &str, readable: bool) -> bool {
+/// The big button; `enabled` decides whether it takes a click, so a caller
+/// can keep it readable without the disabled scope's dimming.
+fn big_button_painted(
+    ui: &mut egui::Ui,
+    app: &App,
+    label: &str,
+    readable: bool,
+    enabled: bool,
+) -> bool {
     let palette = app.palette;
-    let muted = readable && !ui.is_enabled();
+    let muted = readable && !enabled;
     let color = if muted {
         palette.secondary
     } else {
@@ -656,11 +735,16 @@ fn big_button_painted(ui: &mut egui::Ui, app: &App, label: &str, readable: bool)
         .painter()
         .layout_no_wrap(label.to_string(), theme::bold(15.0), color);
     let size = Vec2::new(ui.available_width().min(300.0), 46.0);
-    let (rect, response) = ui.allocate_exact_size(size, egui::Sense::click());
-    response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, ui.is_enabled(), label));
+    let sense = if enabled {
+        egui::Sense::click()
+    } else {
+        egui::Sense::hover()
+    };
+    let (rect, response) = ui.allocate_exact_size(size, sense);
+    response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, enabled, label));
     let fill = if muted {
         palette.surface_active
-    } else if !ui.is_enabled() {
+    } else if !enabled {
         palette.accent.gamma_multiply(0.45)
     } else {
         let lit = crate::motion::fade(ui, response.id, response.hovered());
@@ -670,7 +754,7 @@ fn big_button_painted(ui: &mut egui::Ui, app: &App, label: &str, readable: bool)
     ui.painter()
         .galley(rect.center() - galley.size() / 2.0, galley, color);
     theme::focus_ring(ui, &response);
-    response.clicked()
+    enabled && response.clicked()
 }
 
 /// Keep the explanation visible while macOS may be waiting for approval.
@@ -730,6 +814,65 @@ fn keychain_help(
 mod tests {
     use super::*;
     use crate::{app::AppOptions, backend::Waker, paths::AppDirs, settings::Settings};
+
+    #[test]
+    fn the_card_respects_reserved_titlebar_space_and_the_footer() {
+        for size in [Vec2::new(760.0, 520.0), Vec2::new(1400.0, 900.0)] {
+            for origin in [egui::Pos2::ZERO, pos2(20.0, 30.0)] {
+                let rect = Rect::from_min_size(origin, size);
+                for inset in [24.0, 52.0] {
+                    let room = size.y - inset - 52.0;
+                    for content in [None, Some(350.0), Some(800.0)] {
+                        let card =
+                            card_rect(rect, size.x - 48.0, 400.0_f32.min(room), content, room);
+                        assert!(
+                            card.top() >= rect.top() + inset,
+                            "card overlaps the reserved top area: {card:?}, inset={inset}"
+                        );
+                        assert!(
+                            card.bottom() <= rect.bottom() - 52.0,
+                            "card overlaps the footer: {card:?}"
+                        );
+                        assert_eq!(card.left(), rect.left() + 24.0);
+                        assert_eq!(card.right(), rect.right() - 24.0);
+                    }
+                }
+            }
+        }
+    }
+
+    /// The glow is a closed disc fading from its middle to nothing at its
+    /// radius.
+    #[test]
+    fn a_glow_is_a_whole_disc() {
+        let ctx = egui::Context::default();
+        let mut output = ctx.run_ui(Default::default(), |ui| {
+            glow(ui.painter(), pos2(50.0, 50.0), 40.0, egui::Color32::RED);
+        });
+        let mesh = output
+            .shapes
+            .iter()
+            .find_map(|clipped| match &clipped.shape {
+                egui::Shape::Mesh(mesh) => Some(mesh.clone()),
+                _ => None,
+            })
+            .expect("a glow mesh");
+        output.textures_delta.clear();
+        assert_eq!(mesh.vertices.len(), 1 + 3 * 64);
+        assert_eq!(mesh.indices.len(), 3 * (64 + 2 * 64 * 2));
+        assert!(
+            mesh.indices
+                .iter()
+                .all(|&i| (i as usize) < mesh.vertices.len())
+        );
+        // Its middle is the full colour, its rim nothing, at the radius.
+        assert_eq!(mesh.vertices[0].pos, pos2(50.0, 50.0));
+        assert_eq!(mesh.vertices[0].color, egui::Color32::RED);
+        for rim in &mesh.vertices[1 + 2 * 64..] {
+            assert_eq!(rim.color, egui::Color32::TRANSPARENT);
+            assert!((rim.pos.distance(pos2(50.0, 50.0)) - 40.0).abs() < 0.01);
+        }
+    }
 
     #[test]
     fn keychain_help_only_shows_retry_after_a_failed_restore() {
