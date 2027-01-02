@@ -1943,6 +1943,10 @@ mod tests {
         translated.lines[0].translated = Some("bonjour".into());
         assert_ne!(first, key(&translated, &options, &config));
 
+        let mut backing = lyrics.clone();
+        backing.lines[0].background_translated = Some("oui".into());
+        assert_ne!(first, key(&backing, &options, &config));
+
         options.notes = false;
         assert_ne!(first, key(&lyrics, &options, &config));
         options = key_options();

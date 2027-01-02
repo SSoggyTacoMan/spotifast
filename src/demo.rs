@@ -2506,6 +2506,25 @@ pub fn apply_flags(app: &mut App, page: Option<&str>, show: Option<&str>) {
             }
             // The translation dialog, and the share card with a cover.
             "translate-setup" => app.actions.push(Action::OpenTranslationSetup),
+            // The line being sung, answered by a backing vocal, both with a
+            // translation from the source. Give it after a lyrics surface.
+            "lyrics-backing-translated" => {
+                if let Loadable::Loaded(Some(lyrics)) = &mut app.lyrics {
+                    let words = std::sync::Arc::make_mut(lyrics);
+                    let sung = words
+                        .lines
+                        .iter_mut()
+                        .find(|line| line.text.starts_with("But the night"));
+                    if let Some(line) = sung {
+                        let at = line.at_ms.unwrap_or(0);
+                        *line = demo_word_line(at, at + 6_500, "Maar de nacht is wijd");
+                        line.translated = Some("But the night is wide".into());
+                        line.background =
+                            demo_word_line(at + 800, at + 6_000, "en de weg is lang").syllables;
+                        line.background_translated = Some("and the road is long".into());
+                    }
+                }
+            }
             // Translated lyrics, without asking anyone. Give it after `lyrics`.
             "lyrics-translated" => {
                 app.settings.lyrics_translate = true;

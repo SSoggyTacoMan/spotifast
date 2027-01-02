@@ -683,7 +683,9 @@ fn syllable_lines(
             let words_end = lead_end;
 
             let mut background = Vec::new();
-            for bg_span in p.elements("span").filter(|span| is_role(span, "x-bg")) {
+            let mut background_translated = Vec::new();
+            let bg_spans = p.elements("span").filter(|span| is_role(span, "x-bg"));
+            for (index, bg_span) in bg_spans.enumerate() {
                 let bg_children: Vec<&Element> = bg_span.elements("span").collect();
                 let bg_vocal: Vec<&Element> = bg_children
                     .iter()
@@ -718,6 +720,7 @@ fn syllable_lines(
                 let start_ms = start.map(ms).unwrap_or(0);
                 let end_ms = end.map(ms).unwrap_or(start_ms).max(start_ms);
                 background.extend(to_syllables(&syllables, start_ms, end_ms));
+                background_translated.extend(translated.background(p, bg_span, index));
             }
 
             let empty = lead.iter().all(|syllable| {
@@ -753,6 +756,7 @@ fn syllable_lines(
                         .map(ToString::to_string),
                     transliterated: lead_roman,
                     translated: translated.lead(p),
+                    background_translated: super::join_backing_translations(background_translated),
                 },
                 untimed,
             ));
@@ -979,7 +983,9 @@ impl TranslationLookup {
         })
     }
 
-    #[allow(dead_code)]
+    /// The translation of the backing vocal `bg_span`, the `index`th in `p`:
+    /// its own, or the head's under its key, or the head's for the line, which
+    /// lists them in order.
     fn background(&mut self, p: &Element, bg_span: &Element, index: usize) -> Option<String> {
         self.inline(bg_span)
             .or_else(|| {
@@ -1696,6 +1702,60 @@ mod tests {
         let body = r#"<div><p begin="1" end="2" itunes:key="L1"><span begin="1" end="2">Hello</span></p></div>"#;
         let line = word(&doc(body, Some("Line"), head));
         assert_eq!(line.translated.as_deref(), Some("Bonjour"));
+        assert_eq!(line.background_translated, None);
+    }
+
+    #[test]
+    fn head_translations_reach_backing_vocals_by_key_or_in_order() {
+        let head = concat!(
+            r#"<iTunesMetadata><translations><translation xml:lang="en">"#,
+            r#"<text for="L1">Hello world<span ttm:role="x-bg">(oh yes)</span><span ttm:role="x-bg">(again)</span></text>"#,
+            r#"<text for="L2">Goodbye</text><text for="B2">see you</text>"#,
+            r#"</translation></translations></iTunesMetadata>"#
+        );
+        let body = concat!(
+            r#"<div><p begin="1s" end="4s" itunes:key="L1"><span begin="1s" end="2s">Hola</span>"#,
+            r#"<span ttm:role="x-bg"><span begin="2s" end="3s">(oh sí)</span></span>"#,
+            r#"<span ttm:role="x-bg"><span begin="3s" end="4s">(otra vez)</span></span></p>"#,
+            r#"<p begin="4s" end="6s" itunes:key="L2"><span begin="4s" end="5s">Adiós</span>"#,
+            r#"<span ttm:role="x-bg" itunes:key="B2"><span begin="5s" end="6s">(nos vemos)</span></span></p></div>"#
+        );
+        let lyrics = parse_xml(&doc(body, Some("Word"), head));
+        let translations: Vec<_> = lyrics
+            .lines
+            .iter()
+            .map(|line| {
+                (
+                    line.translated.as_deref(),
+                    line.background_translated.as_deref(),
+                )
+            })
+            .collect();
+        assert_eq!(
+            translations,
+            [
+                (Some("Hello world"), Some("oh yes again")),
+                (Some("Goodbye"), Some("see you")),
+            ]
+        );
+    }
+
+    #[test]
+    fn a_backing_vocals_own_translation_wins_over_the_heads() {
+        let head = concat!(
+            r#"<iTunesMetadata><translations><translation>"#,
+            r#"<text for="L1">Hello<span ttm:role="x-bg">from the head</span></text>"#,
+            r#"</translation></translations></iTunesMetadata>"#
+        );
+        let body = concat!(
+            r#"<div><p begin="1s" end="3s" itunes:key="L1"><span begin="1s" end="2s">Hola</span>"#,
+            r#"<span ttm:role="x-bg"><span begin="2s" end="3s">sí</span>"#,
+            r#"<span ttm:role="x-translation">yes</span></span></p></div>"#
+        );
+        let line = word(&doc(body, Some("Word"), head));
+        assert_eq!(line.translated.as_deref(), Some("Hello"));
+        assert_eq!(line.background_translated.as_deref(), Some("yes"));
+        assert_eq!(line.background.len(), 1, "the translation is not sung");
     }
 
     #[test]

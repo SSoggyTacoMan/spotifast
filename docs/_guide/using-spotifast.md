@@ -1052,12 +1052,12 @@ Google's free web translator is not used: Google does not offer it to apps.
 **Share lyrics**, in the same More menu, makes a picture of up to six lines with
 the song's cover, to save or copy.
 
-Where a source gives a translation or a romanisation, it shows as a smaller
-row under its line. Set **Romanisation** to **Replace the line**, under Lyrics
-in the lyrics settings, to show a line's romanisation in place of its words
-instead, as Spicy Lyrics can; a translation stays underneath. Word-synced
-lyrics need a romanisation of each word for that, so one written for the whole
-line stays under it.
+Where a source gives a translation or a romanisation, it shows as a smaller row
+under its line; a translated background vocal has its own under it. Set
+**Romanisation** to **Replace the line**, under Lyrics in the lyrics settings,
+to show a line's romanisation in place of its words instead, as Spicy Lyrics
+can; a translation stays underneath. Word-synced lyrics need a romanisation of
+each word for that, so one written for the whole line stays under it.
 
 Words in brackets at the start or end of a synced line, such as
 `(Oh) I'm patient (so patient)`, show as its background vocals; directions such

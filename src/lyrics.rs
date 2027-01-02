@@ -101,7 +101,7 @@ const NONE_LIFETIME: Duration = Duration::from_secs(7 * 24 * 60 * 60);
 /// keep; until the new answer arrives it still covers an outage. Files
 /// without a version are version 0, which kept neither the source of every
 /// answer nor its writers.
-const CACHE_VERSION: u32 = 2;
+const CACHE_VERSION: u32 = 3;
 /// A candidate this far from the playing track's length is another
 /// recording, however well the names match.
 const MAX_DRIFT_SECS: f64 = 30.0;
@@ -196,6 +196,50 @@ pub struct Line {
     pub transliterated: Option<String>,
     #[serde(default)]
     pub translated: Option<String>,
+    /// A translation of `background`, without the brackets around it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub background_translated: Option<String>,
+}
+
+/// One translation for all of a line's backing vocals, which show as one row.
+/// Each loses the brackets that mark it as a backing vocal: the smaller row
+/// already says so.
+fn join_backing_translations(parts: impl IntoIterator<Item = String>) -> Option<String> {
+    let parts: Vec<String> = parts
+        .into_iter()
+        .map(|part| without_wrapping_brackets(&part).to_string())
+        .filter(|part| !part.is_empty())
+        .collect();
+    (!parts.is_empty()).then(|| parts.join(" "))
+}
+
+/// `text` without the brackets around all of it, or a lone one at its edge,
+/// as Spicy Lyrics Mobile's `WrappingParens`. Brackets inside it stay, and so
+/// do the ones in `(a) b (c)`, where the first closes before the end.
+fn without_wrapping_brackets(text: &str) -> &str {
+    let text = text.trim();
+    let inner = match (text.strip_prefix('('), text.strip_suffix(')')) {
+        (Some(_), Some(_)) => {
+            let mut depth = 0usize;
+            let closes_early = text[..text.len() - 1].chars().any(|ch| {
+                match ch {
+                    '(' => depth += 1,
+                    ')' => depth = depth.saturating_sub(1),
+                    _ => {}
+                }
+                depth == 0
+            });
+            if closes_early {
+                text
+            } else {
+                &text[1..text.len() - 1]
+            }
+        }
+        (Some(rest), None) if !rest.contains(')') => rest,
+        (None, Some(rest)) if !rest.contains('(') => rest,
+        _ => text,
+    };
+    inner.trim()
 }
 
 impl Line {
@@ -1445,6 +1489,28 @@ fn write_cache(path: &Path, found: &Option<Lyrics>) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_brackets_around_a_whole_backing_translation_go() {
+        for (given, kept) in [
+            ("(oh yes)", "oh yes"),
+            (" ( oh yes ) ", "oh yes"),
+            ("(oh (yes))", "oh (yes)"),
+            ("(oh yes", "oh yes"),
+            ("oh yes)", "oh yes"),
+            ("(oh) yes (now)", "(oh) yes (now)"),
+            ("oh (yes)", "oh (yes)"),
+            ("(oh) yes", "(oh) yes"),
+            ("(はい)", "はい"),
+            ("(", ""),
+            ("()", ""),
+        ] {
+            assert_eq!(without_wrapping_brackets(given), kept, "{given:?}");
+        }
+        let parts = ["(oh)", "()", "yeah"].map(String::from);
+        assert_eq!(join_backing_translations(parts).as_deref(), Some("oh yeah"));
+        assert_eq!(join_backing_translations(["( )".to_string()]), None);
+    }
 
     /// Every answer names where it came from: Spotify's and LRCLIB's
     /// parsers say so, and a provider's own attribution is never replaced.

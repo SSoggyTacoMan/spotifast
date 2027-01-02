@@ -177,6 +177,7 @@ pub fn apply(lyrics: &Lyrics, found: &Translations, replace: bool) -> Lyrics {
             line.background.clear();
             line.transliterated = None;
             line.translated = None;
+            line.background_translated = None;
         } else {
             line.translated = Some(translation.clone());
         }
@@ -504,6 +505,8 @@ mod tests {
             text: "Hola".into(),
             ..Syllable::default()
         }];
+        sung.background = sung.syllables.clone();
+        sung.background_translated = Some("Hey".into());
         let lyrics = Lyrics {
             lines: vec![sung, Line::new(Some(2000), "Hello")],
             synced: true,
@@ -513,10 +516,16 @@ mod tests {
         let under = apply(&lyrics, &found, false);
         assert_eq!(under.lines[0].translated.as_deref(), Some("Hello"));
         assert!(under.word_synced(), "the words keep their timing");
+        assert_eq!(
+            under.lines[0].background_translated.as_deref(),
+            Some("Hey"),
+            "the backing vocals were not asked about"
+        );
         let instead = apply(&lyrics, &found, true);
         assert_eq!(instead.lines[0].text, "Hello");
         assert_eq!(instead.lines[0].at_ms, Some(1000));
         assert!(!instead.word_synced() && instead.lines[0].translated.is_none());
+        assert!(instead.lines[0].background_translated.is_none());
         assert_eq!(under.lines[1], lyrics.lines[1], "no answer, no change");
     }
 
