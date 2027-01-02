@@ -2386,18 +2386,29 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
                     .iter()
                     .find(|(mode, _)| *mode == current)
                     .map_or("", |(_, label)| label.as_ref());
-                egui::ComboBox::from_id_salt("mini-player-visualisation")
+                let response = egui::ComboBox::from_id_salt("mini-player-visualisation")
                     .selected_text(selected)
                     .width(180.0)
                     .show_ui(ui, |ui| {
-                        for (mode, label) in choices {
-                            if ui.selectable_label(current == mode, label).clicked()
-                                && current != mode
+                        for (mode, label) in &choices {
+                            if ui
+                                .selectable_label(current == *mode, label.as_ref())
+                                .clicked()
+                                && current != *mode
                             {
-                                app.actions.push(Action::SetVisualiser(mode));
+                                app.actions.push(Action::SetVisualiser(*mode));
                             }
                         }
                     });
+                response.response.widget_info(|| {
+                    let mut info = egui::WidgetInfo::labeled(
+                        egui::Role::ComboBox,
+                        ui.is_enabled(),
+                        mini_rows[8].title.as_ref(),
+                    );
+                    info.current_text_value = Some(selected.to_owned());
+                    info
+                });
             });
             let choices = app.winamp.choices.clone();
             let generation = app.winamp.choices_generation();
@@ -3447,7 +3458,7 @@ fn eq_slider(
                 steps += input.num_presses(egui::Key::ArrowUp) as i32
                     - input.num_presses(egui::Key::ArrowDown) as i32;
             }
-            let mut asked = (steps != 0).then(|| *value + steps as f32 * EQ_STEP_DB);
+            let mut asked = (steps != 0).then_some(*value + steps as f32 * EQ_STEP_DB);
             for request in input.accesskit_action_requests(response.id, Action::SetValue) {
                 if let Some(ActionData::NumericValue(db)) = request.data
                     && db.is_finite()

@@ -6,7 +6,7 @@ msgstr ""
 "Project-Id-Version: RustiSpot\n"
 "Report-Msgid-Bugs-To: https://github.com/SSoggyTacoMan/rustispot/issues/new?"
 "template=translation.yml\n"
-"POT-Creation-Date: 2027-01-02 09:28+0100\n"
+"POT-Creation-Date: 2027-01-02 09:55+0100\n"
 "PO-Revision-Date: 2026-12-03 03:20+0700\n"
 "Last-Translator: RustiSpot contributors\n"
 "Language-Team: Vietnamese\n"
@@ -1468,7 +1468,7 @@ msgid ""
 msgstr ""
 
 #: src/ui/lyrics/settings_window.rs:1543 src/ui/settings.rs:1427
-#: src/ui/settings.rs:2648
+#: src/ui/settings.rs:2659
 msgid "Frame rate"
 msgstr "Tốc độ khung hình"
 
@@ -2573,7 +2573,7 @@ msgid "Preset name"
 msgstr "Tên mẫu thiết lập"
 
 #. Translators: a search keyword for saving equalizer presets.
-#: src/ui/settings.rs:101 src/ui/settings.rs:2817
+#: src/ui/settings.rs:101 src/ui/settings.rs:2828
 msgid "Save preset"
 msgstr "Lưu mẫu thiết lập"
 
@@ -3028,7 +3028,7 @@ msgstr "Theo hệ thống sẽ dùng bảng màu Omarchy của bạn."
 msgid "Follow system uses your desktop's light or dark appearance."
 msgstr "Theo hệ thống sẽ dùng giao diện sáng hoặc tối của màn hình nền."
 
-#: src/ui/settings.rs:1364 src/ui/settings.rs:3376
+#: src/ui/settings.rs:1364 src/ui/settings.rs:3387
 msgid "Language"
 msgstr "Ngôn ngữ"
 
@@ -3218,11 +3218,11 @@ msgstr ""
 "Dùng giao diện Winamp hoặc Windows Media Player. Nhấn Cmd+Shift+M để quay "
 "lại. Kéo thả tệp giao diện vào cửa sổ bất kỳ để thêm."
 
-#: src/ui/settings.rs:2305 src/ui/settings.rs:2424
+#: src/ui/settings.rs:2305 src/ui/settings.rs:2435
 msgid "Classic .wsz skins. Find more at the Winamp Skin Museum."
 msgstr "Giao diện .wsz cổ điển. Tìm thêm tại Winamp Skin Museum."
 
-#: src/ui/settings.rs:2316 src/ui/settings.rs:2477
+#: src/ui/settings.rs:2316 src/ui/settings.rs:2488
 msgid ""
 "Windows Media Player .wmz skins. Find more in the Internet Archive's "
 "collection."
@@ -3294,24 +3294,24 @@ msgctxt "visualiser"
 msgid "Nothing"
 msgstr "Không có"
 
-#: src/ui/settings.rs:2433
+#: src/ui/settings.rs:2444
 msgid "Skin Museum"
 msgstr "Skin Museum"
 
-#: src/ui/settings.rs:2485
+#: src/ui/settings.rs:2496
 msgid "Windows Media Player Skins Collection"
 msgstr "Bộ sưu tập giao diện Windows Media Player"
 
-#: src/ui/settings.rs:2508
+#: src/ui/settings.rs:2519
 #, rust-format
 msgid "Installed skins are in {folder}. None of this kind yet."
 msgstr "Các giao diện đã cài nằm trong {folder}. Chưa có giao diện loại này."
 
-#: src/ui/settings.rs:2597
+#: src/ui/settings.rs:2608
 msgid "MilkDrop window"
 msgstr "Cửa sổ MilkDrop"
 
-#: src/ui/settings.rs:2605
+#: src/ui/settings.rs:2616
 msgid ""
 "A projectM visualiser for local playback. Open it here, from the top bar, "
 "with Ctrl+Shift+K, or from the mini player's V menu. Press ? or F1 for its "
@@ -3321,7 +3321,7 @@ msgstr ""
 "trên cùng, bằng Ctrl+Shift+K, hoặc từ menu V của trình phát mini. Nhấn ? "
 "hoặc F1 để xem phím tắt."
 
-#: src/ui/settings.rs:2609
+#: src/ui/settings.rs:2620
 msgid ""
 "A projectM visualiser for local playback. Open it here, from the top bar, "
 "with Cmd+Shift+K, or from the mini player's V menu. Press ? or F1 for its "
@@ -3331,12 +3331,12 @@ msgstr ""
 "trên cùng, bằng Cmd+Shift+K, hoặc từ menu V của trình phát mini. Nhấn ? hoặc "
 "F1 để xem phím tắt."
 
-#: src/ui/settings.rs:2615 src/ui/settings.rs:2800
+#: src/ui/settings.rs:2626 src/ui/settings.rs:2811
 msgid "Presets"
 msgstr "Mẫu thiết lập"
 
 #. Translators: {folder} is the path of the MilkDrop presets folder.
-#: src/ui/settings.rs:2620
+#: src/ui/settings.rs:2631
 #, rust-format
 msgid ""
 "None yet in {folder}. Add .milk files here. RustiSpot downloads presets when "
@@ -3346,7 +3346,7 @@ msgstr ""
 "mẫu thiết lập khi mở MilkDrop lần đầu với thư mục trống."
 
 #. Translators: {folder} is the path of the MilkDrop presets folder.
-#: src/ui/settings.rs:2626
+#: src/ui/settings.rs:2637
 #, rust-format
 msgid ""
 "One preset in {folder}. Add .milk files here. RustiSpot downloads presets "
@@ -3356,7 +3356,7 @@ msgstr ""
 "tải mẫu thiết lập khi mở MilkDrop lần đầu với thư mục trống."
 
 #. Translators: {count} is the number of presets, {folder} the path of the MilkDrop presets folder.
-#: src/ui/settings.rs:2632
+#: src/ui/settings.rs:2643
 #, rust-format
 msgid ""
 "{count} preset in {folder}. Add .milk files here. RustiSpot downloads "
@@ -3368,22 +3368,22 @@ msgstr[0] ""
 "Có {count} mẫu thiết lập trong {folder}. Hãy thêm tệp .milk vào đây. "
 "RustiSpot sẽ tải mẫu thiết lập khi mở MilkDrop lần đầu với thư mục trống."
 
-#: src/ui/settings.rs:2641
+#: src/ui/settings.rs:2652
 msgid "Time per preset"
 msgstr "Thời lượng mỗi mẫu"
 
-#: src/ui/settings.rs:2644
+#: src/ui/settings.rs:2655
 msgid "How long each preset plays before the next fades in."
 msgstr "Thời gian phát mỗi mẫu trước khi chuyển mờ sang mẫu tiếp theo."
 
-#: src/ui/settings.rs:2652
+#: src/ui/settings.rs:2663
 msgid "Lower rates use fewer resources. Uncapped draws as fast as possible."
 msgstr ""
 "Tốc độ thấp hơn dùng ít tài nguyên hơn. Không giới hạn sẽ vẽ nhanh nhất có "
 "thể."
 
 #. Translators: {hz} is the screen's refresh rate in hertz.
-#: src/ui/settings.rs:2657
+#: src/ui/settings.rs:2668
 #, rust-format
 msgid ""
 "Your screen refreshes at {hz} Hz. Higher rates do not add visible frames. "
@@ -3392,50 +3392,50 @@ msgstr ""
 "Màn hình của bạn làm tươi ở mức {hz} Hz. Tốc độ cao hơn không tạo thêm khung "
 "hình hiển thị được. Không giới hạn sẽ vẽ nhanh nhất có thể."
 
-#: src/ui/settings.rs:2664
+#: src/ui/settings.rs:2675
 msgid "Resolution"
 msgstr "Độ phân giải"
 
-#: src/ui/settings.rs:2667
+#: src/ui/settings.rs:2678
 msgid "Half and Quarter use fewer resources and scale the image back up."
 msgstr ""
 "Một nửa và Một phần tư dùng ít tài nguyên hơn rồi phóng to hình ảnh lại."
 
 #. Translators: search keywords for the MilkDrop preset download buttons.
-#: src/ui/settings.rs:2674
+#: src/ui/settings.rs:2685
 msgid "Get presets"
 msgstr "Tải mẫu thiết lập"
 
-#: src/ui/settings.rs:2712
+#: src/ui/settings.rs:2723
 msgid "Fetching..."
 msgstr "Đang tải..."
 
 #. Translators: {pack} is the name of a MilkDrop preset pack.
-#: src/ui/settings.rs:2715
+#: src/ui/settings.rs:2726
 #, rust-format
 msgid "Get {pack}"
 msgstr "Tải {pack}"
 
-#: src/ui/settings.rs:2772
+#: src/ui/settings.rs:2783
 msgctxt "resolution"
 msgid "Full"
 msgstr "Đầy đủ"
 
-#: src/ui/settings.rs:2773
+#: src/ui/settings.rs:2784
 msgctxt "resolution"
 msgid "Half"
 msgstr "Một nửa"
 
-#: src/ui/settings.rs:2774
+#: src/ui/settings.rs:2785
 msgctxt "resolution"
 msgid "Quarter"
 msgstr "Một phần tư"
 
-#: src/ui/settings.rs:2788
+#: src/ui/settings.rs:2799
 msgid "Equalizer"
 msgstr "Bộ chỉnh âm"
 
-#: src/ui/settings.rs:2794
+#: src/ui/settings.rs:2805
 msgid ""
 "A ten-band equalizer for playback on this computer. It does not affect other "
 "devices."
@@ -3444,98 +3444,98 @@ msgstr ""
 "đến các thiết bị khác."
 
 #. Translators: a search keyword for the equalizer's preamplifier slider.
-#: src/ui/settings.rs:2802 src/ui/settings.rs:2887
+#: src/ui/settings.rs:2813 src/ui/settings.rs:2898
 msgid "Preamp"
 msgstr "Tiền khuếch đại"
 
 #. Translators: a search keyword for the equalizer's frequency band sliders.
-#: src/ui/settings.rs:2804
+#: src/ui/settings.rs:2815
 msgid "Bands"
 msgstr "Băng tần"
 
 #. Translators: short label under the equalizer's preamplifier slider.
-#: src/ui/settings.rs:2886
+#: src/ui/settings.rs:2897
 msgctxt "equalizer"
 msgid "Pre"
 msgstr "Pre"
 
-#: src/ui/settings.rs:2910
+#: src/ui/settings.rs:2921
 msgid "Storage"
 msgstr "Lưu trữ"
 
-#: src/ui/settings.rs:2913
+#: src/ui/settings.rs:2924
 msgid "Artwork cache"
 msgstr "Bộ nhớ đệm ảnh bìa"
 
 #. Translators: {folder} is the path of a cache folder.
-#: src/ui/settings.rs:2915 src/ui/settings.rs:2921
+#: src/ui/settings.rs:2926 src/ui/settings.rs:2932
 #, rust-format
 msgid "Stored in {folder}"
 msgstr "Lưu tại {folder}"
 
-#: src/ui/settings.rs:2928
+#: src/ui/settings.rs:2939
 msgid "Play history"
 msgstr "Lịch sử phát"
 
 #. Translators: {file} is the path of the play history file.
-#: src/ui/settings.rs:2932
+#: src/ui/settings.rs:2943
 #, rust-format
 msgid "Tracks played here are stored in {file}. This file is never uploaded."
 msgstr ""
 "Các bài hát đã phát tại đây được lưu trong {file}. Tệp này không bao giờ "
 "được tải lên."
 
-#: src/ui/settings.rs:2937
+#: src/ui/settings.rs:2948
 msgid "Sign-in"
 msgstr "Đăng nhập"
 
-#: src/ui/settings.rs:2940
+#: src/ui/settings.rs:2951
 msgid "Sign-ins are saved in the system credential store when available."
 msgstr ""
 "Thông tin đăng nhập được lưu trong trình quản lý xác thực của hệ thống khi "
 "khả dụng."
 
-#: src/ui/settings.rs:2949 src/ui/settings.rs:3057
+#: src/ui/settings.rs:2960 src/ui/settings.rs:3068
 msgid "Checking…"
 msgstr "Đang kiểm tra…"
 
-#: src/ui/settings.rs:2951 src/ui/collection.rs:1429 src/ui/collection.rs:1461
+#: src/ui/settings.rs:2962 src/ui/collection.rs:1429 src/ui/collection.rs:1461
 msgid "Unavailable"
 msgstr "Không khả dụng"
 
-#: src/ui/settings.rs:2961
+#: src/ui/settings.rs:2972
 msgid "Clear artwork"
 msgstr "Xóa ảnh bìa"
 
-#: src/ui/settings.rs:2971
+#: src/ui/settings.rs:2982
 msgid "Clearing…"
 msgstr "Đang xóa…"
 
-#: src/ui/settings.rs:2973
+#: src/ui/settings.rs:2984
 msgid "Clear audio"
 msgstr "Xóa âm thanh"
 
-#: src/ui/settings.rs:2990
+#: src/ui/settings.rs:3001
 msgid "Clear history"
 msgstr "Xóa lịch sử"
 
-#: src/ui/settings.rs:3002
+#: src/ui/settings.rs:3013
 msgid "Updates"
 msgstr "Cập nhật"
 
-#: src/ui/settings.rs:3003
+#: src/ui/settings.rs:3014
 msgid "Automatic update checks"
 msgstr "Tự động kiểm tra cập nhật"
 
-#: src/ui/settings.rs:3004
+#: src/ui/settings.rs:3015
 msgid "Update automatically"
 msgstr "Tự động cập nhật"
 
-#: src/ui/settings.rs:3010
+#: src/ui/settings.rs:3021
 msgid "Checks GitHub once a day. No personal data is sent."
 msgstr "Kiểm tra GitHub mỗi ngày một lần. Không gửi dữ liệu cá nhân."
 
-#: src/ui/settings.rs:3017
+#: src/ui/settings.rs:3028
 msgid ""
 "Downloads new releases in the background and installs them the next time "
 "RustiSpot starts."
@@ -3543,77 +3543,77 @@ msgstr ""
 "Tải bản phát hành mới ở chế độ nền và cài đặt vào lần khởi động RustiSpot "
 "tiếp theo."
 
-#: src/ui/settings.rs:3051 src/ui/show.rs:42
+#: src/ui/settings.rs:3062 src/ui/show.rs:42
 msgid "About"
 msgstr "Giới thiệu"
 
-#: src/ui/settings.rs:3054
+#: src/ui/settings.rs:3065
 msgid ""
 "Built with Rust, egui, fastframe, and librespot. Not affiliated with Spotify."
 msgstr ""
 "Được xây dựng bằng Rust, egui, fastframe và librespot. Không liên kết với "
 "Spotify."
 
-#: src/ui/settings.rs:3056
+#: src/ui/settings.rs:3067
 msgid "Check for updates"
 msgstr "Kiểm tra cập nhật"
 
-#: src/ui/settings.rs:3058 src/ui/dialogs.rs:190 src/ui/keys.rs:453
+#: src/ui/settings.rs:3069 src/ui/dialogs.rs:190 src/ui/keys.rs:453
 #: src/ui/topbar.rs:754
 msgid "Keyboard shortcuts"
 msgstr "Phím tắt"
 
-#: src/ui/settings.rs:3059 src/ui/update.rs:77
+#: src/ui/settings.rs:3070 src/ui/update.rs:77
 msgid "Release notes"
 msgstr "Ghi chú phát hành"
 
-#: src/ui/settings.rs:3060
+#: src/ui/settings.rs:3071
 msgid "Source code"
 msgstr "Mã nguồn"
 
-#: src/ui/settings.rs:3061
+#: src/ui/settings.rs:3072
 msgid "Licenses"
 msgstr ""
 
-#: src/ui/settings.rs:3064
+#: src/ui/settings.rs:3075
 msgid ""
 "Free software under the GNU AGPL v3.0. Code from Spotifast keeps its MIT "
 "license, and the lyrics view is adapted from Spicy Lyrics Mobile."
 msgstr ""
 
 #. Translators: {query} is the text typed into the settings search field.
-#: src/ui/settings.rs:3173
+#: src/ui/settings.rs:3184
 #, rust-format
 msgid "No settings for “{query}”"
 msgstr "Không có cài đặt nào cho “{query}”"
 
-#: src/ui/settings.rs:3174
+#: src/ui/settings.rs:3185
 msgid "Try fewer words, or check the spelling."
 msgstr "Thử dùng ít từ hơn hoặc kiểm tra chính tả."
 
-#: src/ui/settings.rs:3195
+#: src/ui/settings.rs:3206
 msgctxt "start with your computer"
 msgid "Off"
 msgstr "Tắt"
 
-#: src/ui/settings.rs:3196
+#: src/ui/settings.rs:3207
 msgid "With the window"
 msgstr "Cùng với cửa sổ"
 
-#: src/ui/settings.rs:3200
+#: src/ui/settings.rs:3211
 msgid "In the menu bar"
 msgstr "Trên thanh menu"
 
-#: src/ui/settings.rs:3202
+#: src/ui/settings.rs:3213
 msgid "In the tray"
 msgstr "Trong khay hệ thống"
 
-#: src/ui/settings.rs:3221
+#: src/ui/settings.rs:3232
 msgid "Allow RustiSpot in System Settings, General, Login Items."
 msgstr ""
 "Cho phép RustiSpot trong Cài đặt hệ thống, Cài đặt chung, Mục đăng nhập."
 
-#: src/ui/settings.rs:3227
+#: src/ui/settings.rs:3238
 msgid ""
 "Starting in the menu bar needs Keep music playing when the window closes. "
 "Until then, the window opens."
@@ -3621,7 +3621,7 @@ msgstr ""
 "Khởi động trên thanh menu cần bật Tiếp tục phát nhạc khi đóng cửa sổ. Nếu "
 "chưa bật, cửa sổ sẽ mở ra."
 
-#: src/ui/settings.rs:3232
+#: src/ui/settings.rs:3243
 msgid ""
 "Starting in the tray needs Keep music playing when the window closes. Until "
 "then, the window opens."
@@ -3629,15 +3629,15 @@ msgstr ""
 "Khởi động trong khay hệ thống cần bật Tiếp tục phát nhạc khi đóng cửa sổ. "
 "Nếu chưa bật, cửa sổ sẽ mở ra."
 
-#: src/ui/settings.rs:3238
+#: src/ui/settings.rs:3249
 msgid "Open RustiSpot when you log in, with its window or in the menu bar."
 msgstr "Mở RustiSpot khi bạn đăng nhập, cùng cửa sổ hoặc trên thanh menu."
 
-#: src/ui/settings.rs:3243
+#: src/ui/settings.rs:3254
 msgid "Open RustiSpot when you log in, with its window or in the tray."
 msgstr "Mở RustiSpot khi bạn đăng nhập, cùng cửa sổ hoặc trong khay hệ thống."
 
-#: src/ui/settings.rs:3349
+#: src/ui/settings.rs:3360
 msgctxt "language"
 msgid "System"
 msgstr "Hệ thống"
@@ -4644,15 +4644,15 @@ msgstr ""
 msgid "This computer"
 msgstr "Máy tính này"
 
-#: src/ui/devices.rs:675
+#: src/ui/devices.rs:678
 msgid "Listening on this device"
 msgstr "Đang nghe trên thiết bị này"
 
-#: src/ui/devices.rs:677
+#: src/ui/devices.rs:680
 msgid "Restricted"
 msgstr "Bị hạn chế"
 
-#: src/ui/devices.rs:679
+#: src/ui/devices.rs:682
 msgid "Play here"
 msgstr "Phát tại đây"
 

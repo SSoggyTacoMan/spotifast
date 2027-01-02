@@ -648,6 +648,9 @@ pub fn popup(app: &mut App, ctx: &egui::Context) {
                                 if active
                                     && DEMO_FOCUS.load(std::sync::atomic::Ordering::Relaxed)
                                 {
+                                    // A capture's window is never focused,
+                                    // and egui shows no focus in such a one.
+                                    ui.input_mut(|input| input.focused = true);
                                     response.request_focus();
                                 }
                                 theme::focus_ring(ui, &response);
