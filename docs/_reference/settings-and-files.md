@@ -650,6 +650,8 @@ cargo run --release --features demo -- \
 
 The image uses the current window size. `--demo-size WIDTHxHEIGHT` sets that
 size in logical pixels for a shot (for example `760x800` or `1240x800`).
+`--demo-shot` and `--demo-filmstrip` render in a hidden window, so a capture
+runs without taking focus or covering the screen.
 `--demo-shot-delay <MS>` sets how long to wait for cover art before taking it.
 `--demo-click X,Y` clicks there before the shot, to show an open menu.
 `--demo-drag X,Y:X,Y` shows a drag in progress: the pointer presses at the

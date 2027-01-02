@@ -450,6 +450,8 @@ pub(crate) fn run() -> eframe::Result<()> {
     #[cfg(feature = "demo")]
     let demo = cli.demo || cli.demo_shot.is_some() || cli.demo_filmstrip.is_some();
     #[cfg(feature = "demo")]
+    let capture = cli.demo_shot.is_some() || cli.demo_filmstrip.is_some();
+    #[cfg(feature = "demo")]
     let guarded = !demo;
     #[cfg(not(feature = "demo"))]
     let guarded = true;
@@ -719,8 +721,13 @@ pub(crate) fn run() -> eframe::Result<()> {
                 demo_inner,
                 geometry,
             );
-            if demo {
+            let options = if demo {
                 demo_native_options(options, demo_storage.clone())
+            } else {
+                options
+            };
+            if capture {
+                quiet_capture_options(options)
             } else {
                 options
             }
@@ -1057,6 +1064,26 @@ fn profile_options(
     options
 }
 
+/// A capture window stays hidden and out of the Dock, so it neither takes
+/// focus nor covers the screen while it paints frames for the shot.
+#[cfg(feature = "demo")]
+fn quiet_capture_options(mut options: eframe::NativeOptions) -> eframe::NativeOptions {
+    options.viewport = options
+        .viewport
+        .with_visible(false)
+        .with_active(false)
+        .with_taskbar(false);
+    #[cfg(target_os = "macos")]
+    {
+        use winit::platform::macos::{ActivationPolicy, EventLoopBuilderExtMacOS};
+        options.event_loop_builder = Some(Box::new(|builder| {
+            builder.with_activation_policy(ActivationPolicy::Prohibited);
+            builder.with_activate_ignoring_other_apps(false);
+        }));
+    }
+    options
+}
+
 #[cfg(any(test, feature = "demo"))]
 fn demo_native_options(
     mut options: eframe::NativeOptions,
@@ -1374,6 +1401,20 @@ mod native_window_tests {
         );
     }
 
+    #[cfg(feature = "demo")]
+    #[test]
+    fn captures_render_in_a_hidden_window_without_covering_the_screen() {
+        let options = quiet_capture_options(native_options(true, None, None, Geometry::default()));
+        assert_eq!(options.viewport.visible, Some(false));
+        assert_eq!(options.viewport.active, Some(false));
+        assert_eq!(options.viewport.taskbar, Some(false));
+        #[cfg(target_os = "macos")]
+        assert!(
+            options.event_loop_builder.is_some(),
+            "a capture on macOS needs the non-activating event loop policy"
+        );
+    }
+
     #[test]
     fn demo_size_parses_width_by_height() {
         assert_eq!(parse_demo_size("760x800").unwrap(), [760.0, 800.0]);
@@ -1506,6 +1547,20 @@ impl Shell {
         self.drive_shot(ctx);
         #[cfg(feature = "demo")]
         self.drive_filmstrip(ctx);
+        #[cfg(feature = "demo")]
+        if self.shot.is_some()
+            || self
+                .filmstrip
+                .lock()
+                .unwrap_or_else(|lock| lock.into_inner())
+                .is_some()
+        {
+            // A hidden window still runs its UI and paints when asked, and
+            // eframe shows it after its first frame, so keep it out of sight
+            // while it captures.
+            ctx.send_viewport_cmd(egui::ViewportCommand::RequestPaintWhileHidden);
+            ctx.send_viewport_cmd(egui::ViewportCommand::Visible(false));
+        }
     }
 
     fn draw(&mut self, ui: &mut egui::Ui) {
@@ -1574,33 +1629,6 @@ impl DemoDrag {
     }
 }
 
-/// Brings a covered or minimised demo window to the front.
-///
-/// A capture reads back what the window paints, and eframe paints nothing
-/// while the window is covered or minimised: it only runs the app's logic.
-/// A capture window that opened behind other windows, or on another space,
-/// would wait for its picture until killed, so it floats itself above the
-/// rest. It closes once the capture is written.
-#[cfg(feature = "demo")]
-fn raise_for_capture(ctx: &egui::Context) {
-    static WARNED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
-    let hidden = ctx.input(|input| {
-        let viewport = input.viewport();
-        viewport.occluded == Some(true) || viewport.minimized == Some(true)
-    });
-    if !hidden {
-        return;
-    }
-    if !WARNED.swap(true, std::sync::atomic::Ordering::Relaxed) {
-        log::warn!("the window is covered; bringing it to the front for the capture");
-    }
-    ctx.send_viewport_cmd(egui::ViewportCommand::Minimized(false));
-    ctx.send_viewport_cmd(egui::ViewportCommand::WindowLevel(
-        egui::WindowLevel::AlwaysOnTop,
-    ));
-    ctx.send_viewport_cmd(egui::ViewportCommand::Focus);
-}
-
 /// A screenshot the window still owes us.
 ///
 /// Cover art arrives over the network, so the capture waits for `due` before
@@ -1631,7 +1659,6 @@ impl Shell {
         // Nothing here is driven by user input, so the frames have to be
         // asked for: art still has to load and the request has to be issued.
         ctx.request_repaint();
-        raise_for_capture(ctx);
 
         if shot.frame.is_none() && std::time::Instant::now() >= shot.due {
             let frame: std::sync::Arc<std::sync::Mutex<Option<std::sync::Arc<egui::ColorImage>>>> =
@@ -1777,7 +1804,6 @@ impl Shell {
             self.app.hold_demo_playhead();
         }
         ctx.request_repaint();
-        raise_for_capture(ctx);
         let now = std::time::Instant::now();
         let start = *film.start.get_or_insert(now);
         if now >= start + film.length {
