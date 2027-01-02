@@ -1,8 +1,9 @@
 //! Whether the desktop asks for less motion: Windows' "Animation effects",
 //! macOS's "Reduce motion" and GNOME's "Animations". When it does, the
 //! interface shows where each animation ends at once: egui's own easing and
-//! scrolling to a place, the reveal of a new theme, the fades that follow
-//! the song, the lyrics, and rows making room for a drag.
+//! scrolling to a place, the bounce at the end of a page, the reveal of a new
+//! theme, the fades that follow the song, the lyrics, and rows making room for
+//! a drag.
 
 use std::time::{Duration, Instant};
 
@@ -68,8 +69,9 @@ impl Motion {
     }
 }
 
-/// Sets egui's easing and scrolling for `reduced`, none when less motion is
-/// asked for, and keeps it for the views' own animations to read.
+/// Sets egui's easing, scrolling and bounce at the end of a page for
+/// `reduced`, none when less motion is asked for, and keeps it for the views'
+/// own animations to read.
 pub fn apply(ctx: &egui::Context, reduced: bool) {
     let time = if reduced { 0.0 } else { ANIMATION_TIME };
     let scroll = if reduced {
@@ -77,9 +79,11 @@ pub fn apply(ctx: &egui::Context, reduced: bool) {
     } else {
         egui::style::ScrollAnimation::default()
     };
+    let bounce = crate::trackpad::bounces(reduced);
     ctx.all_styles_mut(|style| {
         style.animation_time = time;
         style.scroll_animation = scroll;
+        style.spacing.scroll.kinetic.rubber_band = bounce;
     });
     ctx.data_mut(|data| data.insert_temp(reduced_id(), reduced));
 }
@@ -213,6 +217,28 @@ mod tests {
             ctx.global_style().scroll_animation,
             egui::style::ScrollAnimation::default()
         );
+    }
+
+    /// Only macOS bounces under a trackpad, so only there is there a bounce to
+    /// turn off. A palette applied afterwards, to the window or to one view,
+    /// does not bring it back.
+    #[test]
+    fn reduced_motion_turns_the_bounce_off_for_good() {
+        fn bounces(style: &egui::Style) -> bool {
+            style.spacing.scroll.kinetic.rubber_band
+        }
+        let ctx = egui::Context::default();
+        let palette = crate::theme::Palette::dark();
+        for (reduced, expected) in [(true, !cfg!(target_os = "macos")), (false, true)] {
+            apply(&ctx, reduced);
+            crate::theme::apply(&ctx, &palette);
+            assert_eq!(bounces(&ctx.global_style()), expected);
+            let mut output = ctx.run_ui(egui::RawInput::default(), |ui| {
+                crate::theme::apply_local(ui, &palette);
+                assert_eq!(bounces(ui.style()), expected);
+            });
+            output.textures_delta.clear();
+        }
     }
 
     /// The views' own animations read the same preference: none with less

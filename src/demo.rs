@@ -13654,6 +13654,99 @@ mod tests {
         app.backend.shutdown();
     }
 
+    /// Two fingers pulling the page, the sidebar's list, the queue, Now
+    /// Playing or Settings down past the top move what is drawn there, and
+    /// lifting puts all of it back. Only macOS says what is a trackpad.
+    #[cfg(all(feature = "demo", target_os = "macos"))]
+    #[test]
+    fn every_view_gives_and_springs_back_under_a_trackpad() {
+        use egui::TouchPhase::{End, Move, Start};
+        type Drawn = [(String, egui::Rect)];
+
+        /// How far down each text went that both frames draw exactly once at
+        /// the same place across.
+        fn shifts(before: &Drawn, after: &Drawn) -> Vec<f32> {
+            let at = |drawn: &Drawn, text: &str, left: f32| {
+                let mut tops = drawn
+                    .iter()
+                    .filter(|(other, rect)| other == text && (rect.left() - left).abs() < 0.5)
+                    .map(|(_, rect)| rect.top());
+                tops.next().filter(|_| tops.next().is_none())
+            };
+            before
+                .iter()
+                .filter_map(|(text, rect)| {
+                    let left = rect.left();
+                    Some(at(after, text, left)? - at(before, text, left)?)
+                })
+                .collect()
+        }
+
+        let size = egui::vec2(1280.0, 520.0);
+        let draw = |ctx: &egui::Context, app: &mut App, events| {
+            view_frame_sized(ctx, app, events, App::frame_ui, size)
+        };
+        let fingers = |phase, pulled: f32| {
+            vec![egui::Event::MouseWheel {
+                unit: egui::MouseWheelUnit::Point,
+                delta: egui::vec2(0.0, pulled),
+                phase,
+                source: egui::MouseWheelSource::Trackpad,
+                modifiers: egui::Modifiers::NONE,
+            }]
+        };
+        for (view, across) in [
+            ("page", 640.0),
+            ("settings", 640.0),
+            ("sidebar", 120.0),
+            ("queue", 1150.0),
+            ("playing", 1150.0),
+        ] {
+            let (ctx, mut app) = accessible_app(&format!("bounce-{view}"));
+            app.motion.pin(false);
+            if let Some(remote) = &mut app.remote {
+                remote.state.is_playing = false;
+            }
+            match view {
+                "settings" => app.open(Page::Settings),
+                "queue" => app.show_queue_panel = true,
+                "playing" => app.show_now_playing_panel = true,
+                _ => {}
+            }
+            for _ in 0..40 {
+                draw(&ctx, &mut app, Vec::new());
+            }
+            // Wherever in the column its list is, under any heading.
+            let bounced = [200.0, 280.0, 360.0].into_iter().any(|down| {
+                let pointer = egui::Event::PointerMoved(egui::pos2(across, down));
+                draw(&ctx, &mut app, vec![pointer]);
+                for _ in 0..20 {
+                    draw(&ctx, &mut app, Vec::new());
+                }
+                let before = draw(&ctx, &mut app, Vec::new());
+                draw(&ctx, &mut app, fingers(Start, 0.0));
+                for _ in 0..6 {
+                    draw(&ctx, &mut app, fingers(Move, 40.0));
+                }
+                let pulled = shifts(&before, &draw(&ctx, &mut app, Vec::new()));
+                draw(&ctx, &mut app, fingers(End, 0.0));
+                for _ in 0..90 {
+                    draw(&ctx, &mut app, Vec::new());
+                }
+                let after = shifts(&before, &draw(&ctx, &mut app, Vec::new()));
+                assert!(
+                    after.iter().all(|shift| shift.abs() < 1.0),
+                    "{view} is back where it was: {after:?}"
+                );
+                pulled
+                    .iter()
+                    .any(|shift| (4.0..size.y / 3.0).contains(shift))
+            });
+            assert!(bounced, "{view} gives under the fingers");
+            app.backend.shutdown();
+        }
+    }
+
     /// Full screen always fills the screen with lyrics only, even if an older
     /// settings file carried `lyrics_split_view = true`.
     #[cfg(feature = "demo")]
