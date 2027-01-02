@@ -2145,6 +2145,8 @@ pub fn apply_flags(app: &mut App, page: Option<&str>, show: Option<&str>) {
                     refused: vec![
                         ("holiday.json".into(), Refusal::NotJson),
                         ("neon.json".into(), Refusal::BadColor("acent".into())),
+                        // Its button keeps the toast up past the capture.
+                        ("forest.json".into(), Refusal::FolderFull),
                     ],
                 });
             }
@@ -9603,19 +9605,22 @@ mod tests {
             App::frame_ui,
         );
         let painted = view_frame(&ctx, &mut app, vec![], App::frame_ui);
-        let menu_y = |name: &str| {
+        // The open menu is painted last. The pickers for light and dark mode
+        // beneath it also read "Light" and "Dark".
+        let menu_entry = |name: &str| {
             painted
                 .iter()
                 .filter(|(text, rect)| text == name && rect.center().y > picker.y)
-                .map(|(_, rect)| rect.center().y)
-                .next()
+                .map(|(_, rect)| rect.center())
+                .next_back()
                 .expect("theme menu entry")
         };
+        let menu_y = |name: &str| menu_entry(name).y;
         assert!(menu_y("Follow system") < menu_y("Light"));
         assert!(menu_y("Light") < menu_y("Dark"));
         // Listed by name, without `.json`.
         assert!(menu_y("Dark") < menu_y("local"));
-        let custom = sidebar_text(&painted, "local").center();
+        let custom = menu_entry("local");
         view_frame(
             &ctx,
             &mut app,
