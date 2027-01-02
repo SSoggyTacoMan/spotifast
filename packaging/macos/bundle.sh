@@ -43,14 +43,14 @@ compiled="$(mktemp -d)"
 if xcrun actool "$here/RustiSpot.icon" --compile "$compiled" \
     --app-icon RustiSpot --output-partial-info-plist "$compiled/icon.plist" \
     --platform macosx --target-device mac --minimum-deployment-target 26.0 \
-    > "$compiled/actool.log" 2>&1 && [ -s "$compiled/Assets.car" ]; then
+    > "$compiled/actool.log" 2>&1 && [[ -s "$compiled/Assets.car" ]]; then
     cp "$compiled/Assets.car" "$app/Contents/Resources/Assets.car"
     /usr/libexec/PlistBuddy -c "Add :CFBundleIconName string RustiSpot" \
         "$app/Contents/Info.plist"
 else
     cat "$compiled/actool.log" >&2
     echo "bundle.sh: no light and dark icon, it needs Xcode 26 or later" >&2
-    [ -z "${CI:-}" ] || exit 1
+    [[ -z "${CI:-}" ]] || exit 1
 fi
 rm -rf "$compiled"
 

@@ -10,8 +10,8 @@ type Point = (f32, f32);
 /// One weight of the letter. A thin line vanishes in a small icon, so each
 /// range of sizes has its own drawing with a heavier line and less detail.
 struct Weight {
-    /// Cubic curves, end to end: a start, then three points for each curve.
-    strokes: &'static [&'static [Point]],
+    /// The pen strokes as an SVG path of `M` and `C` commands.
+    path: &'static str,
     width: f32,
     scale: f32,
     /// The point of the drawing that lands in the middle of the tile.
@@ -19,63 +19,16 @@ struct Weight {
 }
 
 const FULL: Weight = Weight {
-    strokes: &[
-        &[(70.0, 72.0), (70.0, 114.0), (64.0, 154.0), (54.0, 190.0)],
-        &[
-            (44.0, 92.0),
-            (54.0, 58.0),
-            (138.0, 42.0),
-            (140.0, 82.0),
-            (141.0, 110.0),
-            (104.0, 122.0),
-            (78.0, 125.0),
-            (104.0, 128.0),
-            (108.0, 186.0),
-            (131.0, 186.0),
-            (150.0, 186.0),
-            (149.0, 134.0),
-            (165.0, 134.0),
-            (179.0, 134.0),
-            (178.0, 170.0),
-            (191.0, 170.0),
-            (202.0, 170.0),
-            (203.0, 154.0),
-            (211.0, 154.0),
-            (214.67, 154.0),
-            (218.33, 154.0),
-            (222.0, 154.0),
-        ],
-    ],
+    path: "M70 72C70 114 64 154 54 190\
+        M44 92C54 58 138 42 140 82C141 110 104 122 78 125C104 128 108 186 131 186C150 186 149 134 165 134C179 134 178 170 191 170C202 170 203 154 211 154C214.67 154 218.33 154 222 154",
     width: 18.5,
     scale: 0.8448,
     centre: (133.00, 124.21),
 };
 
 const MEDIUM: Weight = Weight {
-    strokes: &[
-        &[(70.0, 72.0), (70.0, 114.0), (64.0, 154.0), (54.0, 192.0)],
-        &[
-            (43.0, 94.0),
-            (54.0, 56.0),
-            (142.0, 40.0),
-            (144.0, 82.0),
-            (145.0, 112.0),
-            (106.0, 123.0),
-            (76.0, 126.0),
-            (106.0, 130.0),
-            (110.0, 188.0),
-            (135.0, 188.0),
-            (156.0, 188.0),
-            (155.0, 138.0),
-            (172.0, 138.0),
-            (188.0, 138.0),
-            (186.0, 164.0),
-            (200.0, 164.0),
-            (207.33, 164.0),
-            (214.67, 164.0),
-            (222.0, 164.0),
-        ],
-    ],
+    path: "M70 72C70 114 64 154 54 192\
+        M43 94C54 56 142 40 144 82C145 112 106 123 76 126C106 130 110 188 135 188C156 188 155 138 172 138C188 138 186 164 200 164C207.33 164 214.67 164 222 164",
     width: 22.0,
     scale: 0.8657,
     centre: (132.50, 124.55),
@@ -83,30 +36,8 @@ const MEDIUM: Weight = Weight {
 
 /// The "R" stands upright and loses its hook here, so its bowl stays open.
 const SMALL: Weight = Weight {
-    strokes: &[
-        &[(62.0, 62.0), (62.0, 106.0), (62.0, 150.0), (62.0, 194.0)],
-        &[
-            (62.0, 62.0),
-            (76.0, 62.0),
-            (90.0, 62.0),
-            (104.0, 62.0),
-            (150.0, 62.0),
-            (150.0, 124.0),
-            (104.0, 124.0),
-            (91.33, 124.0),
-            (78.67, 124.0),
-            (66.0, 124.0),
-            (100.0, 124.0),
-            (108.0, 190.0),
-            (138.0, 190.0),
-            (166.0, 190.0),
-            (160.0, 148.0),
-            (184.0, 148.0),
-            (194.0, 148.0),
-            (204.0, 148.0),
-            (214.0, 148.0),
-        ],
-    ],
+    path: "M62 62C62 106 62 150 62 194\
+        M62 62C76 62 90 62 104 62C150 62 150 124 104 124C91.33 124 78.67 124 66 124C100 124 108 190 138 190C166 190 160 148 184 148C194 148 204 148 214 148",
     width: 25.0,
     scale: 0.9831,
     centre: (138.00, 128.00),
@@ -123,10 +54,11 @@ impl Weight {
 
     /// The letter's centre lines, in place on the tile.
     fn lines(&self) -> Vec<Vec<Point>> {
-        self.strokes
-            .iter()
+        self.path
+            .split('M')
+            .skip(1)
             .map(|stroke| {
-                flatten(stroke)
+                flatten(&points(stroke))
                     .into_iter()
                     .map(|point| self.place(point))
                     .collect()
@@ -301,6 +233,15 @@ fn tile_depth(outline: &[Point], (x, y): Point) -> f32 {
     if inside { nearest } else { -nearest }
 }
 
+/// The points of one stroke: a start, then three for each curve.
+fn points(stroke: &str) -> Vec<Point> {
+    let numbers: Vec<f32> = stroke
+        .split([' ', 'C'])
+        .map(|number| number.parse().expect("the paths above hold numbers"))
+        .collect();
+    numbers.as_chunks().0.iter().map(|&[x, y]| (x, y)).collect()
+}
+
 /// Turns a run of cubic curves into short straight lines.
 fn flatten(curves: &[Point]) -> Vec<Point> {
     const STEPS: usize = 16;
@@ -334,4 +275,30 @@ fn segment_distance(p: Point, a: Point, b: Point) -> f32 {
 /// Mixes two colours, `t` of the way from `a` to `b`.
 fn mix(a: [f32; 3], b: [f32; 3], t: f32) -> [f32; 3] {
     [0, 1, 2].map(|channel| a[channel] + (b[channel] - a[channel]) * t)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_icon_file_draws_the_medium_letter() {
+        let file = include_str!("../packaging/icons/rustispot.svg");
+        // The file ends with a plain line where this has a straight curve.
+        let (curves, _) = MEDIUM.path.rsplit_once('C').unwrap();
+        assert!(file.contains(&format!("d=\"{curves}H222\"")));
+        assert!(file.contains(&format!("stroke-width=\"{}\"", MEDIUM.width)));
+        let (x, y) = MEDIUM.centre;
+        let place = format!("scale({}) translate(-{x} -{y})", MEDIUM.scale);
+        assert!(file.contains(&place));
+    }
+
+    #[test]
+    fn every_weight_is_two_strokes_of_whole_curves() {
+        for weight in [&FULL, &MEDIUM, &SMALL] {
+            let strokes: Vec<_> = weight.path.split('M').skip(1).map(points).collect();
+            assert_eq!(strokes.len(), 2);
+            assert!(strokes.iter().all(|stroke| stroke.len() % 3 == 1));
+        }
+    }
 }
