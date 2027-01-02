@@ -2681,9 +2681,6 @@ fn contents(app: &mut App, ui: &mut egui::Ui, grid_art: Option<Rect>) {
             {
                 super::widgets::scroll_during_drag(ui);
             }
-            if loading {
-                super::widgets::loading_row(ui, &palette, app.locale);
-            }
             if let Some(error) = &error {
                 super::widgets::error_row(ui, app, error, None);
             }
@@ -2696,6 +2693,7 @@ fn contents(app: &mut App, ui: &mut egui::Ui, grid_art: Option<Rect>) {
                 }
             }
             if app.settings.sidebar_grid {
+                let origin = ui.cursor().min;
                 library_grid(
                     app,
                     ui,
@@ -2705,6 +2703,9 @@ fn contents(app: &mut App, ui: &mut egui::Ui, grid_art: Option<Rect>) {
                     pinned_rows,
                     grid_art,
                 );
+                if loading {
+                    awaited_grid(app, ui, origin, entries.len(), filter == Filter::Artists);
+                }
                 if let Some(page) = more_page {
                     super::widgets::load_more_when_near_end(ui, app, page, true);
                 }
@@ -2987,6 +2988,9 @@ fn contents(app: &mut App, ui: &mut egui::Ui, grid_art: Option<Rect>) {
                     true,
                 );
             });
+            if loading {
+                awaited_rows(app, ui, filter == Filter::Artists);
+            }
             if let Some(slot) = reorder_slot {
                 // A line in the gap the rows opened, so the eye lands
                 // where the row will.
@@ -3012,6 +3016,85 @@ fn contents(app: &mut App, ui: &mut egui::Ui, grid_art: Option<Rect>) {
         },
     );
     remember_view_offset(ui, "sidebar-list", painted);
+}
+
+/// The Library's rows still to come, under the ones it has already: Liked
+/// Songs needs no answer from Spotify.
+fn awaited_rows(app: &App, ui: &mut egui::Ui, round: bool) {
+    let compact = app.settings.sidebar_compact;
+    let row_height = if compact {
+        COMPACT_ROW_HEIGHT
+    } else {
+        DEFAULT_ROW_HEIGHT
+    };
+    let room = ui.clip_rect().bottom() - ui.cursor().top();
+    let count = ((room / row_height) as usize).clamp(3, 20);
+    let response = super::widgets::skeleton_list(
+        ui,
+        &app.palette,
+        count,
+        row_height,
+        0.0,
+        |skeleton, painter, index, rect| {
+            let share = |line| super::widgets::skeleton_share(index, line);
+            let middle = rect.center().y;
+            let right = rect.right() - LIBRARY_ITEM_PADDING;
+            let mut left = rect.left() + LIBRARY_ITEM_PADDING;
+            if compact {
+                let room = (right - left).max(0.0);
+                skeleton.line(painter, left, middle, room * share(0), 9.0);
+                return;
+            }
+            let cover =
+                Rect::from_min_size(pos2(left, middle - ROW_ART / 2.0), Vec2::splat(ROW_ART));
+            skeleton.bar(painter, cover, if round { ROW_ART / 2.0 } else { 6.0 });
+            left = cover.right() + 12.0;
+            let room = (right - left).max(0.0);
+            skeleton.line(painter, left, middle - 9.0, room * share(0), 10.0);
+            skeleton.line(painter, left, middle + 10.0, room * share(1), 8.0);
+        },
+    );
+    super::widgets::loading_label(&response, app.locale);
+}
+
+/// The Library grid's cards still to come, after the `shown` ones it has
+/// already, in the grid that starts at `origin`.
+fn awaited_grid(app: &App, ui: &mut egui::Ui, origin: egui::Pos2, shown: usize, round: bool) {
+    let layout = grid_layout(ui.available_width());
+    // The rest of the last row with a card in it, and the rows after it.
+    let used = shown.div_ceil(layout.columns);
+    let room = ui.clip_rect().bottom() - origin.y;
+    let rows = ((room / layout.row_height) as usize).clamp(used + 2, used + 8);
+    let bottom = origin.y + rows as f32 * layout.row_height;
+    let size = vec2(
+        ui.available_width(),
+        (bottom - ui.cursor().top()).max(layout.row_height),
+    );
+    let (rest, response) = ui.allocate_exact_size(size, Sense::hover());
+    super::widgets::loading_label(&response, app.locale);
+    if !ui.is_rect_visible(rest) {
+        return;
+    }
+    let skeleton = super::widgets::Skeleton::of(ui, &app.palette);
+    let painter = ui.painter();
+    for index in shown..rows * layout.columns {
+        let card = origin
+            + vec2(
+                (index % layout.columns) as f32 * layout.card_width,
+                (index / layout.columns) as f32 * layout.row_height,
+            );
+        let side = (layout.card_width - LIBRARY_ITEM_PADDING * 2.0).max(0.0);
+        let cover =
+            Rect::from_min_size(card + Vec2::splat(LIBRARY_ITEM_PADDING), Vec2::splat(side));
+        skeleton.bar(painter, cover, if round { side / 2.0 } else { 6.0 });
+        let share = |line| super::widgets::skeleton_share(index, line);
+        let (left, top) = (cover.left(), cover.bottom());
+        skeleton.line(painter, left, top + 13.0, side * share(0), 9.0);
+        // An artist's card has a name only.
+        if !round {
+            skeleton.line(painter, left, top + 31.5, side * share(1), 8.0);
+        }
+    }
 }
 
 const EXPANDED_ART_GAP: f32 = 10.0;

@@ -144,7 +144,8 @@ fn missing(app: &mut App, ui: &mut egui::Ui, why: Missing) {
             &gettext(locale, "Nothing playing"),
             &gettext(locale, "Play a song to see its lyrics."),
         ),
-        Missing::Loading => widgets::loading_row(ui, &palette, locale),
+        // The stage draws `loading_skeleton` instead and never asks for this.
+        Missing::Loading => {}
         Missing::Offline => widgets::empty_state(
             ui,
             &palette,
@@ -258,8 +259,9 @@ fn loading_skeleton(app: &App, ui: &mut egui::Ui, rect: Rect, look: &stage::Look
     if rect.width() < 40.0 || rect.height() < 40.0 {
         return;
     }
-    let reduced = app.motion.reduced();
-    let now = ui.input(|input| input.time) as f32;
+    // The app's other skeletons keep this clock too: it is paced, holds
+    // still while the window is inactive, and is `None` with reduced motion.
+    let clock = fastframe_ui::motion::indicator_time(ui, fastframe_ui::motion::SMOOTH_FPS);
     let painter = ui.painter().with_clip_rect(rect.intersect(ui.clip_rect()));
     let left = rect.left() + look.pad_left;
     let column = (rect.width() - look.pad_left - look.pad_right).max(1.0);
@@ -282,9 +284,9 @@ fn loading_skeleton(app: &App, ui: &mut egui::Ui, rect: Rect, look: &stage::Look
             look.font * 0.18,
             Color32::from_white_alpha((23.0 * shown) as u8),
         );
-        if !reduced {
+        if let Some(now) = clock {
             // Lines further down trail, so it reads as one diagonal pass.
-            let pass = ((now - index as f32 * 0.06) / 1.6).rem_euclid(1.0);
+            let pass = ((now - index as f64 * 0.06) / 1.6).rem_euclid(1.0) as f32;
             let shift = 2.0 * motion::Bezier(0.45, 0.0, 0.55, 1.0).ease(pass) - 1.0;
             let light = Color32::from_white_alpha((26.0 * shown) as u8);
             sweep(
@@ -306,13 +308,11 @@ fn loading_skeleton(app: &App, ui: &mut egui::Ui, rect: Rect, look: &stage::Look
         colour,
     );
     for dot in 0..3 {
-        let lit = if reduced {
-            0.6
-        } else {
-            let t = ((now - dot as f32 * 0.16) / 1.2).rem_euclid(1.0);
+        let lit = clock.map_or(0.6, |now| {
+            let t = ((now - f64::from(dot) * 0.16) / 1.2).rem_euclid(1.0) as f32;
             let rise = if t < 0.4 { t / 0.4 } else { (1.0 - t) / 0.6 };
             rise * rise * (3.0 - 2.0 * rise)
-        };
+        });
         painter.circle_filled(
             pos2(
                 text.right() + 7.0 + dot as f32 * 6.5,
@@ -324,9 +324,6 @@ fn loading_skeleton(app: &App, ui: &mut egui::Ui, rect: Rect, look: &stage::Look
     }
     ui.interact(text, ui.scope_id().with("loading-lyrics"), Sense::hover())
         .widget_info(|| egui::WidgetInfo::labeled(egui::Role::Label, true, label.as_ref()));
-    if !reduced {
-        ui.ctx().request_repaint();
-    }
 }
 
 /// A band of `light` across `bar`, moved by `shift` of its width: nothing at

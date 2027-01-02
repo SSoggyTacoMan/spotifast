@@ -670,6 +670,33 @@ pub struct Table<'a> {
     pub plays_shown_rows: bool,
 }
 
+impl Table<'static> {
+    /// The table `page` will show once its songs arrive, for
+    /// [`skeleton_table`]: covers and albums unless the caller says
+    /// otherwise.
+    pub(super) fn awaited(page: Page) -> Self {
+        Self {
+            items: &[],
+            row_offset: 0,
+            pagination: None,
+            context: RowContext::Uris(Arc::from(Vec::<String>::new())),
+            editable_playlist_name: None,
+            show_album: true,
+            show_cover: true,
+            show_added: false,
+            show_added_by: false,
+            show_plays: false,
+            page,
+            loading: true,
+            error: None,
+            can_load_more: false,
+            filter: "",
+            items_revision: 0,
+            plays_shown_rows: false,
+        }
+    }
+}
+
 /// The server's row space, including unloaded and unavailable entries.
 #[derive(Clone, Copy)]
 pub struct TablePagination<'a> {
@@ -1135,6 +1162,8 @@ impl fastframe_ui::DragStyle for NoDropHighlight {
 /// number and title already say it plays.
 struct SongTableStyle {
     palette: Palette,
+    /// Whether the headings show, and the line under them.
+    header: bool,
 }
 
 impl fastframe_ui::TableStyle for SongTableStyle {
@@ -1176,6 +1205,9 @@ impl fastframe_ui::TableStyle for SongTableStyle {
         _theme: &fastframe_ui::Tokens,
         rect: Rect,
     ) {
+        if !self.header {
+            return;
+        }
         // Under the headings, above the gap the rows start after.
         painter.hline(
             rect.x_range().shrink(8.0),
@@ -1359,6 +1391,12 @@ struct SongRows<'t, 'a> {
     missing: Option<u32>,
     retry_shown: bool,
     retry: bool,
+    /// The row being drawn, while its song is still on its way.
+    waiting_row: Option<usize>,
+    /// What those rows draw, taken by the first of them on screen.
+    skeleton: Option<widgets::Skeleton>,
+    /// Where they are on screen.
+    waiting_rect: Rect,
 }
 
 impl SongRows<'_, '_> {
@@ -1395,6 +1433,25 @@ impl SongRows<'_, '_> {
         }
     }
 
+    /// A cell of a row whose song is still on its way. The row's place in
+    /// the list is known, and so is its number unless the album numbers its
+    /// songs itself.
+    fn waiting_cell(&self, ui: &egui::Ui, cell: &fastframe_ui::TableCell<'_>, row: usize) {
+        let Some(skeleton) = &self.skeleton else {
+            return;
+        };
+        let full = Rect::from_x_y_ranges(
+            cell.rect.shrink2(vec2(self.view.padding.x, 0.0)).x_range(),
+            cell.rect.y_range(),
+        );
+        if cell.key == column::NUMBER && !self.view.album_order {
+            let control = full.with_min_x(full.left() + 8.0);
+            widgets::paint_number(ui, control, row + 1, self.app.palette.secondary);
+        } else {
+            skeleton_cell(skeleton, ui.painter(), cell.key, full, row, self.view.thin);
+        }
+    }
+
     /// Starts row `row`, its first cell drawn in `ui`: the placeholder of a
     /// row without a song, or the row's widget and fill.
     fn begin_row(&mut self, ui: &mut egui::Ui, row: usize, y_range: egui::Rangef) {
@@ -1419,6 +1476,20 @@ impl SongRows<'_, '_> {
         let table = view.table;
         let Some(index) = (view.item_index)(row) else {
             let unavailable = view.unavailable(row);
+            // A song on its way: each cell draws the bar its value will
+            // replace (`waiting_cell`), and the table names them all once.
+            if !unavailable
+                && (table.error.is_none() || table.loading)
+                && self.app.network_reachable
+            {
+                self.waiting_row = Some(row);
+                if clip.is_positive() {
+                    self.skeleton
+                        .get_or_insert_with(|| widgets::Skeleton::of(ui, &palette));
+                    self.waiting_rect = self.waiting_rect.union(clip);
+                }
+                return;
+            }
             let retry = !unavailable
                 && !self.retry_shown
                 && table.error.is_some()
@@ -1431,10 +1502,8 @@ impl SongRows<'_, '_> {
                 widgets::sanitize_error_message(table.error.unwrap_or_default(), locale)
             } else if table.error.is_some() && !table.loading {
                 Cow::Borrowed("")
-            } else if !self.app.network_reachable {
-                gettext(locale, "You're offline. Reconnect to load more songs.")
             } else {
-                gettext(locale, "Loading…")
+                gettext(locale, "You're offline. Reconnect to load more songs.")
             };
             self.retry |= placeholder_row(
                 &mut row_child(ui),
@@ -1652,100 +1721,7 @@ impl fastframe_ui::TableDelegate for SongRows<'_, '_> {
     }
 
     fn header(&mut self, ui: &mut egui::Ui, _column: usize, key: &str) -> bool {
-        let palette = self.app.palette;
-        let sort = self.view.sort;
-        // The headings keep the top of the header, the gap under it empty.
-        let rect = ui
-            .max_rect()
-            .with_max_y(ui.max_rect().top() + HEADER_HEIGHT);
-        if let Some(title) = column_title(self.app.locale, key, sort) {
-            let lit = sort.is_some_and(|sort| sort_key(sort.column) == key);
-            let color = if lit {
-                palette.accent
-            } else {
-                palette.secondary
-            };
-            let galley = crate::bidi::layout(
-                ui.painter(),
-                &title,
-                theme::regular(12.0),
-                color,
-                rect.width(),
-                1,
-                Some(crate::bidi::ELLIPSIS),
-            );
-            let text = Rect::from_center_size(rect.center(), vec2(rect.width(), galley.size().y));
-            let pos = crate::bidi::galley_pos(text, &galley);
-            let end = pos.x + galley.size().x;
-            ui.painter().galley(pos, galley, color);
-            if let Some(sort) = sort.filter(|_| lit) {
-                sort_arrow(
-                    ui.painter(),
-                    pos2(end + 8.0, rect.center().y),
-                    sort.ascending,
-                    color,
-                );
-            }
-            return true;
-        }
-        match key {
-            column::NUMBER => {
-                // With no sort chosen the list already plays its own order,
-                // and the # says so: lit, its arrow pointing down the list.
-                let ascending = match sort {
-                    None => Some(true),
-                    Some(sort) if sort.column == SortColumn::Index => Some(sort.ascending),
-                    Some(_) => None,
-                };
-                let color = if ascending.is_some() {
-                    palette.accent
-                } else {
-                    palette.secondary
-                };
-                ui.painter().text(
-                    pos2(rect.left() + 30.0, rect.center().y),
-                    egui::Align2::CENTER_CENTER,
-                    "#",
-                    theme::regular(12.0),
-                    color,
-                );
-                if let Some(ascending) = ascending {
-                    sort_arrow(
-                        ui.painter(),
-                        pos2(rect.left() + 42.0, rect.center().y),
-                        ascending,
-                        color,
-                    );
-                }
-                true
-            }
-            column::DURATION => {
-                let active = sort.filter(|sort| sort.column == SortColumn::Duration);
-                // From the column's left: the table keeps room for its
-                // own sort arrow at the right of a sortable heading, which
-                // the clock never had to leave.
-                let clock = Rect::from_center_size(
-                    pos2(rect.left() + 30.0, rect.center().y),
-                    Vec2::splat(15.0),
-                );
-                let color = if active.is_some() {
-                    palette.accent
-                } else {
-                    palette.secondary
-                };
-                Icon::Clock.image(color, 15.0).paint_at(ui, clock);
-                if let Some(sort) = active {
-                    sort_arrow(
-                        ui.painter(),
-                        pos2(clock.right() + 9.0, rect.center().y),
-                        sort.ascending,
-                        color,
-                    );
-                }
-                true
-            }
-            _ => false,
-        }
+        song_header(ui, &self.app.palette, self.app.locale, self.view.sort, key)
     }
 
     fn cell(&mut self, ui: &mut egui::Ui, cell: &fastframe_ui::TableCell<'_>) {
@@ -1761,7 +1737,10 @@ impl fastframe_ui::TableDelegate for SongRows<'_, '_> {
             self.begin_row(ui, row, cell.rect.y_range());
         }
         let Some(drawn) = self.drawn.last().filter(|drawn| drawn.row == row) else {
-            // A placeholder row, drawn across the row by its first cell.
+            // Any other row without a song is drawn across by its first cell.
+            if self.waiting_row == Some(row) {
+                self.waiting_cell(ui, cell, row);
+            }
             return;
         };
         let palette = self.app.palette;
@@ -1820,6 +1799,245 @@ impl fastframe_ui::TableDelegate for SongRows<'_, '_> {
         }
         ui.set_opacity(opacity);
     }
+}
+
+/// A heading of the song table: its title, or the # and the clock, with the
+/// arrow of the sort. False for a column without one.
+fn song_header(
+    ui: &egui::Ui,
+    palette: &Palette,
+    locale: Locale,
+    sort: Option<TableSort>,
+    key: &str,
+) -> bool {
+    // The headings keep the top of the header, the gap under it empty.
+    let rect = ui
+        .max_rect()
+        .with_max_y(ui.max_rect().top() + HEADER_HEIGHT);
+    if let Some(title) = column_title(locale, key, sort) {
+        let lit = sort.is_some_and(|sort| sort_key(sort.column) == key);
+        let color = if lit {
+            palette.accent
+        } else {
+            palette.secondary
+        };
+        let galley = crate::bidi::layout(
+            ui.painter(),
+            &title,
+            theme::regular(12.0),
+            color,
+            rect.width(),
+            1,
+            Some(crate::bidi::ELLIPSIS),
+        );
+        let text = Rect::from_center_size(rect.center(), vec2(rect.width(), galley.size().y));
+        let pos = crate::bidi::galley_pos(text, &galley);
+        let end = pos.x + galley.size().x;
+        ui.painter().galley(pos, galley, color);
+        if let Some(sort) = sort.filter(|_| lit) {
+            sort_arrow(
+                ui.painter(),
+                pos2(end + 8.0, rect.center().y),
+                sort.ascending,
+                color,
+            );
+        }
+        return true;
+    }
+    match key {
+        column::NUMBER => {
+            // With no sort chosen the list already plays its own order,
+            // and the # says so: lit, its arrow pointing down the list.
+            let ascending = match sort {
+                None => Some(true),
+                Some(sort) if sort.column == SortColumn::Index => Some(sort.ascending),
+                Some(_) => None,
+            };
+            let color = if ascending.is_some() {
+                palette.accent
+            } else {
+                palette.secondary
+            };
+            ui.painter().text(
+                pos2(rect.left() + 30.0, rect.center().y),
+                egui::Align2::CENTER_CENTER,
+                "#",
+                theme::regular(12.0),
+                color,
+            );
+            if let Some(ascending) = ascending {
+                sort_arrow(
+                    ui.painter(),
+                    pos2(rect.left() + 42.0, rect.center().y),
+                    ascending,
+                    color,
+                );
+            }
+            true
+        }
+        column::DURATION => {
+            let active = sort.filter(|sort| sort.column == SortColumn::Duration);
+            // From the column's left: the table keeps room for its
+            // own sort arrow at the right of a sortable heading, which
+            // the clock never had to leave.
+            let clock = Rect::from_center_size(
+                pos2(rect.left() + 30.0, rect.center().y),
+                Vec2::splat(15.0),
+            );
+            let color = if active.is_some() {
+                palette.accent
+            } else {
+                palette.secondary
+            };
+            Icon::Clock.image(color, 15.0).paint_at(ui, clock);
+            if let Some(sort) = active {
+                sort_arrow(
+                    ui.painter(),
+                    pos2(clock.right() + 9.0, rect.center().y),
+                    sort.ascending,
+                    color,
+                );
+            }
+            true
+        }
+        _ => false,
+    }
+}
+
+/// The bar that stands in a song's `cell` until the song arrives: the cells
+/// of `widgets`, without their values. `index` varies the widths.
+fn skeleton_cell(
+    skeleton: &widgets::Skeleton,
+    painter: &egui::Painter,
+    key: &str,
+    cell: Rect,
+    index: usize,
+    thin: bool,
+) {
+    let trimmed = cell.with_max_x((cell.right() - 12.0).max(cell.left()));
+    match key {
+        column::NUMBER => skeleton.number(painter, cell.with_min_x(cell.left() + 8.0)),
+        column::COVER => skeleton.cover(painter, cell, widgets::COVER_SIZE),
+        column::TITLE => skeleton.title(painter, trimmed, index, thin),
+        column::ALBUM => skeleton.value(
+            painter,
+            trimmed,
+            trimmed.width() * widgets::skeleton_share(index, 2),
+        ),
+        column::ADDED_BY => skeleton.value(painter, trimmed, 72.0),
+        column::ADDED => skeleton.value(painter, cell, 72.0),
+        column::PLAYS => skeleton.value(painter, cell, 64.0),
+        column::DURATION => skeleton.duration(painter, cell),
+        _ => {}
+    }
+}
+
+/// The rows of a song table that has no songs yet.
+struct WaitingRows {
+    palette: Palette,
+    locale: Locale,
+    sort: Option<TableSort>,
+    thin: bool,
+    rows: usize,
+    /// Whether the headings show, the table's own being absent.
+    header: bool,
+    /// Taken by the first cell on screen.
+    skeleton: Option<widgets::Skeleton>,
+}
+
+impl fastframe_ui::TableDelegate for WaitingRows {
+    fn row_count(&self) -> usize {
+        self.rows
+    }
+
+    fn row_enabled(&self, _row: usize) -> bool {
+        false
+    }
+
+    fn header(&mut self, ui: &mut egui::Ui, _column: usize, key: &str) -> bool {
+        !self.header || song_header(ui, &self.palette, self.locale, self.sort, key)
+    }
+
+    fn cell(&mut self, ui: &mut egui::Ui, cell: &fastframe_ui::TableCell<'_>) {
+        if !ui.is_rect_visible(cell.rect) {
+            return;
+        }
+        let skeleton = *self
+            .skeleton
+            .get_or_insert_with(|| widgets::Skeleton::of(ui, &self.palette));
+        skeleton_cell(
+            &skeleton,
+            ui.painter(),
+            cell.key,
+            cell.rect,
+            cell.row,
+            self.thin,
+        );
+    }
+}
+
+/// The song table `table` will be, while its songs load: its own columns
+/// and, with `header`, its own headings, over `rows` rows of bars. Nothing
+/// in it takes input.
+pub(super) fn skeleton_table(
+    app: &App,
+    ui: &mut egui::Ui,
+    table: &Table<'_>,
+    rows: usize,
+    header: bool,
+) {
+    let palette = app.palette;
+    let sort = app.table_sorts.get(&table.page).copied();
+    let thin = app.settings.tracklist_compact;
+    let show_cover = !thin && table.show_cover;
+    let (size, row_height) = if thin {
+        (fastframe_ui::Size::XSmall, theme::THIN_ROW_HEIGHT)
+    } else {
+        (fastframe_ui::Size::Large, theme::ROW_HEIGHT)
+    };
+    let header_height = if header {
+        HEADER_HEIGHT + HEADER_GAP
+    } else {
+        0.0
+    };
+    let columns = song_columns(app.locale, ui.available_width(), table, show_cover, sort);
+    // The widths and the order the person gave the columns; a table that
+    // takes no input has nothing to give back.
+    let mut state = ui
+        .data(|data| data.get_temp::<fastframe_ui::TableState>(song_table_state_id()))
+        .unwrap_or_default();
+    let style = SongTableStyle { palette, header };
+    let mut waiting = WaitingRows {
+        palette,
+        locale: app.locale,
+        sort,
+        thin,
+        rows,
+        header,
+        skeleton: None,
+    };
+    let top = ui.cursor().top() + header_height;
+    let x_range = ui.available_rect_before_wrap().x_range();
+    ui.scope(|ui| {
+        // Out of reach, without the faded look the loaded headings lack.
+        ui.visuals_mut().disabled_alpha = 1.0;
+        ui.disable();
+        fastframe_ui::Table::new(&mut state, &columns)
+            .id_salt("song-table-waiting")
+            .size(size)
+            .header_height(header_height)
+            .row_height(row_height)
+            .cell_padding(Vec2::ZERO)
+            .bordered(false)
+            .fixed_cols_border(false)
+            .max_height(f32::INFINITY)
+            .app_selection(true)
+            .style(&style)
+            .show(ui, &mut waiting);
+    });
+    let bars = Rect::from_x_y_ranges(x_range, top..=top + row_height * rows as f32);
+    let id = ui.make_persistent_id(("song-table-waiting-label", &table.page));
+    widgets::loading_label(&ui.interact(bars, id, Sense::hover()), app.locale);
 }
 
 /// Draws the song table: its header, whose headings change the page's
@@ -2058,7 +2276,10 @@ fn table_contents(app: &mut App, ui: &mut egui::Ui, table: Table<'_>) {
             },
         });
         let pending_focus = ui.data(|data| data.get_temp::<usize>(pending_focus_id));
-        let style = SongTableStyle { palette };
+        let style = SongTableStyle {
+            palette,
+            header: true,
+        };
         // The row the arrow keys reach scrolls into view before the table
         // lays its rows out, so it shows whole on the key's own frame.
         let arrowed = app
@@ -2077,6 +2298,9 @@ fn table_contents(app: &mut App, ui: &mut egui::Ui, table: Table<'_>) {
             missing: None,
             retry_shown: false,
             retry: false,
+            waiting_row: None,
+            skeleton: None,
+            waiting_rect: Rect::NOTHING,
         };
         let mut song_table = fastframe_ui::Table::new(&mut state, &columns)
             .id_salt("song-table")
@@ -2112,9 +2336,14 @@ fn table_contents(app: &mut App, ui: &mut egui::Ui, table: Table<'_>) {
             missing: first_missing,
             retry,
             pending_focus,
+            waiting_rect,
             ..
         } = song_rows;
         missing = first_missing;
+        if waiting_rect.is_positive() {
+            let waiting = ui.interact(waiting_rect, rows_id.with("waiting"), Sense::hover());
+            widgets::loading_label(&waiting, locale);
+        }
         if show_cover {
             prefetch_covers(ui, app, rows_id, near, &item_index, table.items);
         }
@@ -2302,12 +2531,12 @@ fn table_contents(app: &mut App, ui: &mut egui::Ui, table: Table<'_>) {
         }
     }
     if finite.is_none() && table.loading {
-        if table.items.is_empty() {
-            widgets::skeleton_rows(ui, &palette, app.locale, 8);
-        } else {
-            ui.add_space(8.0);
-            widgets::loading_row(ui, &palette, app.locale);
+        if rows > 0 {
+            // The next rows follow the last with no gap.
+            ui.add_space(-ui.spacing().item_spacing.y);
         }
+        let count = if table.items.is_empty() { 8 } else { 3 };
+        skeleton_table(app, ui, &table, count, rows == 0);
     }
     if finite.is_none()
         && let Some(error) = table.error
@@ -3181,7 +3410,7 @@ pub fn top_songs(app: &mut App, ui: &mut egui::Ui) {
     let tracks = match &app.home.top_songs {
         Loadable::Loaded(tracks) => tracks,
         Loadable::Loading | Loadable::NotLoaded => {
-            widgets::skeleton_rows(ui, &palette, app.locale, 10);
+            skeleton_table(app, ui, &Table::awaited(Page::TopSongs), 10, true);
             return;
         }
         Loadable::Failed(error) => {
@@ -3469,7 +3698,14 @@ pub fn playlist(app: &mut App, ui: &mut egui::Ui, id: &str) {
                     ),
                 );
             } else if !saved_playlist_rows(app, ui, id, &page, preview.as_deref()) {
-                widgets::skeleton_rows(ui, &app.palette, app.locale, 8);
+                // Spotify's own playlists do not say when a song was added.
+                let table = Table {
+                    show_added: preview
+                        .as_ref()
+                        .is_none_or(|playlist| !spotify_owned(playlist.owner.id.as_deref())),
+                    ..Table::awaited(Page::Playlist(id.to_string()))
+                };
+                skeleton_table(app, ui, &table, 8, true);
             }
         }
         Loadable::Failed(error) => {
@@ -3777,7 +4013,12 @@ pub fn album(app: &mut App, ui: &mut egui::Ui, id: &str) {
                     ),
                 );
             } else {
-                widgets::skeleton_rows(ui, &app.palette, app.locale, 8);
+                let table = Table {
+                    show_album: false,
+                    show_cover: false,
+                    ..Table::awaited(Page::Album(id.to_string()))
+                };
+                skeleton_table(app, ui, &table, 8, true);
             }
         }
         Loadable::Failed(error) => {
@@ -4947,6 +5188,206 @@ mod tests {
         assert!(app.actions.iter().any(|action| matches!(action,
             Action::LoadWindow { page: Page::Playlist(id), position } if id == "finite" && *position > 650 && *position < 750
         )), "a jump must request the distant rows, not the next sequential page");
+    }
+
+    /// What a playlist page drew.
+    struct DrawnPlaylist {
+        texts: Vec<(String, Rect)>,
+        bars: Vec<Rect>,
+        /// Where a screen reader hears Loading….
+        loading: Vec<egui::accesskit::Rect>,
+        height: f32,
+    }
+
+    /// Draws a playlist of twelve songs of which the first `loaded` arrived.
+    fn partly_loaded_playlist(loaded: u32) -> DrawnPlaylist {
+        fn walk(shape: &egui::Shape, fill: egui::Color32, drawn: &mut DrawnPlaylist) {
+            match shape {
+                egui::Shape::Text(text) => drawn.texts.push((
+                    text.galley.text().to_string(),
+                    text.galley.rect.translate(text.pos.to_vec2()),
+                )),
+                egui::Shape::Rect(rect) if rect.fill == fill => drawn.bars.push(rect.rect),
+                egui::Shape::Vec(shapes) => {
+                    for shape in shapes {
+                        walk(shape, fill, drawn);
+                    }
+                }
+                _ => {}
+            }
+        }
+        let mut app = test_app();
+        app.backend.set_offline(true);
+        app.network_reachable = true;
+        app.playlist_pages.insert(
+            "partly".into(),
+            PlaylistPage {
+                playlist: Loadable::Loaded(Playlist {
+                    id: "partly".into(),
+                    name: "Partly".into(),
+                    uri: "spotify:playlist:partly".into(),
+                    tracks: Some(crate::api::models::TrackCount { total: 12 }),
+                    ..Default::default()
+                }),
+                items: PagedList {
+                    items: make_large_tracks(loaded as usize)
+                        .into_iter()
+                        .map(|(item, _, _)| crate::api::models::PlaylistItem {
+                            item: Some(item),
+                            ..Default::default()
+                        })
+                        .collect(),
+                    total: Some(12),
+                    next_offset: (loaded < 12).then_some(loaded),
+                    loaded_once: true,
+                    ..Default::default()
+                },
+                ..Default::default()
+            },
+        );
+        let ctx = egui::Context::default();
+        ctx.enable_accesskit();
+        theme::install(&ctx);
+        theme::apply(&ctx, &app.palette);
+        let fill = widgets::skeleton_fill(&app.palette);
+        let mut height = 0.0;
+        let mut frame = || {
+            let mut output = ctx.run_ui(
+                egui::RawInput {
+                    screen_rect: Some(Rect::from_min_size(egui::Pos2::ZERO, vec2(1100.0, 1600.0))),
+                    ..Default::default()
+                },
+                |ui| {
+                    height = egui::ScrollArea::vertical()
+                        .show(ui, |ui| playlist(&mut app, ui, "partly"))
+                        .content_size
+                        .y;
+                },
+            );
+            output.textures_delta.clear();
+            output
+        };
+        frame();
+        frame();
+        let output = frame();
+        let tree = output.platform_output.accesskit_update.unwrap();
+        let mut drawn = DrawnPlaylist {
+            texts: Vec::new(),
+            bars: Vec::new(),
+            loading: tree
+                .nodes
+                .iter()
+                .filter(|(_, node)| {
+                    node.label() == Some("Loading…") || node.value() == Some("Loading…")
+                })
+                .filter_map(|(_, node)| node.bounds())
+                .collect(),
+            height,
+        };
+        for shape in &output.shapes {
+            walk(&shape.shape, fill, &mut drawn);
+        }
+        drawn
+    }
+
+    /// Rows scrolled to ahead of Spotify hold bars where their cells will
+    /// be, their own numbers, and the height they keep once loaded.
+    #[test]
+    fn rows_on_their_way_hold_bars_in_their_columns() {
+        let waiting = partly_loaded_playlist(2);
+        let loaded = partly_loaded_playlist(12);
+        assert!(!waiting.texts.iter().any(|(text, _)| text == "Loading…"));
+        assert!(
+            (waiting.height - loaded.height).abs() < 1.0,
+            "the rows keep their height: {} and {}",
+            waiting.height,
+            loaded.height
+        );
+        assert!(loaded.bars.is_empty() && loaded.loading.is_empty());
+
+        let place = |drawn: &DrawnPlaylist, text: &str| {
+            drawn
+                .texts
+                .iter()
+                .find(|(found, _)| found.starts_with(text))
+                .unwrap_or_else(|| panic!("{text} is not drawn"))
+                .1
+        };
+        for index in 2..12 {
+            let title = place(&loaded, &format!("Nested metadata song {index} "));
+            let album = place(&loaded, &format!("Nested Album Title {index}"));
+            let row = egui::Rangef::new(title.top() - 10.0, title.top() + 46.0);
+            let bars: Vec<_> = waiting
+                .bars
+                .iter()
+                .filter(|bar| row.contains(bar.center().y))
+                .collect();
+            assert!(
+                bars.iter().any(|bar| {
+                    (bar.left() - title.left()).abs() < 1.5 && bar.right() < album.left()
+                }),
+                "row {index} has no bar for its title: {bars:?}"
+            );
+            assert!(
+                bars.iter()
+                    .any(|bar| (bar.left() - album.left()).abs() < 1.5),
+                "row {index} has no bar for its album: {bars:?}"
+            );
+        }
+
+        // A screen reader hears of the rows once, for all ten of them.
+        assert_eq!(waiting.loading.len(), 1);
+        let height = waiting.loading[0].height() as f32;
+        assert!(
+            (height - theme::ROW_HEIGHT * 10.0).abs() < 1.0,
+            "the label spans {height}"
+        );
+    }
+
+    /// The table a page shows before its first songs is as tall as the one
+    /// that replaces it, and says once that it loads.
+    #[test]
+    fn a_skeleton_table_is_as_tall_as_the_rows_it_stands_for() {
+        let app = test_app();
+        let ctx = egui::Context::default();
+        ctx.enable_accesskit();
+        theme::install(&ctx);
+        theme::apply(&ctx, &app.palette);
+        let mut height = 0.0;
+        let mut frame = || {
+            let mut output = ctx.run_ui(
+                egui::RawInput {
+                    screen_rect: Some(Rect::from_min_size(egui::Pos2::ZERO, vec2(900.0, 800.0))),
+                    ..Default::default()
+                },
+                |ui| {
+                    height = ui
+                        .vertical(|ui| {
+                            let table = Table::awaited(Page::TopSongs);
+                            skeleton_table(&app, ui, &table, 8, true);
+                        })
+                        .response
+                        .rect
+                        .height();
+                },
+            );
+            output.textures_delta.clear();
+            output.platform_output.accesskit_update.unwrap()
+        };
+        frame();
+        let tree = frame();
+        assert!(
+            (height - (HEADER_HEIGHT + HEADER_GAP + theme::ROW_HEIGHT * 8.0)).abs() < 1.0,
+            "{height}"
+        );
+        let said = tree
+            .nodes
+            .iter()
+            .filter(|(_, node)| {
+                node.label() == Some("Loading…") || node.value() == Some("Loading…")
+            })
+            .count();
+        assert_eq!(said, 1);
     }
 
     /// A playlist or album page draws its songs in a table, where a song

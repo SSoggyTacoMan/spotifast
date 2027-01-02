@@ -541,7 +541,7 @@ settings.
 and `--demo-show` adds surfaces on top of it: a comma separated list of
 `queue`, `playing-next`, `smart-shuffle`, `devices`, `home-loading`, `audio-outputs`, `shortcuts`, `premium`, `create`, `duplicate`, `light`, `system-light`, `system-dark`,
 `focus`, `compact`, `update`, `personal-app`, `slow-banner`, `audio-key-banner`,
-`collection-loading`, `collection-quota`, `album-discs`, `shuffle-selected`, `shuffle-started`, `library-list`,
+`collection-loading`, `playlist-loading`, `queue-loading`, `recents-loading`, `search-loading`, `library-loading`, `collection-quota`, `album-discs`, `shuffle-selected`, `shuffle-started`, `library-list`,
 `library-list-narrow`, `library-list-wide`, `library-grid`, `library-grid-narrow`,
 `library-grid-wide`, `eq-user-presets`, `start-in-tray`, `rtl`,
 `player-bar-playing-pending`,

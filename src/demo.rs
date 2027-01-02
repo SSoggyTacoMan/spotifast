@@ -1783,6 +1783,25 @@ pub fn apply_flags(app: &mut App, page: Option<&str>, show: Option<&str>) {
                     _ => {}
                 }
             }
+            // A long playlist whose first songs are there and whose others
+            // are still on their way, as while scrolling ahead of Spotify.
+            "playlist-loading" => {
+                app.open(Page::Playlist("pl1".into()));
+                if let Some(page) = app.playlist_pages.get_mut("pl1") {
+                    page.items.items.truncate(4);
+                    page.items.total = Some(400);
+                    page.items.next_offset = Some(4);
+                    page.items.loading = true;
+                    page.items.revision += 1;
+                }
+            }
+            // A search Spotify has yet to answer; give `search` its page.
+            "search-loading" => {
+                app.open(Page::Search);
+                app.search.results = Loadable::Loading;
+            }
+            // The Library before the account's playlists arrive.
+            "library-loading" => app.library.playlists = Loadable::Loading,
             "collection-loading" => match app.page().clone() {
                 Page::Playlist(id) => {
                     app.playlist_pages.get_mut(&id).unwrap().playlist = Loadable::Loading
@@ -1833,6 +1852,8 @@ pub fn apply_flags(app: &mut App, page: Option<&str>, show: Option<&str>) {
                 app.home.top_artists = Loadable::Loading;
                 app.home.made_for_you = Loadable::Loading;
                 app.home.top_mixes = Loadable::NotLoaded;
+                app.home.new_releases = Loadable::Loading;
+                app.home.top_tracks = Loadable::Loading;
             }
             // The device picker's audio outputs, as fastframe-audio lists
             // them on Windows.
@@ -4318,10 +4339,9 @@ mod tests {
                 }
             }
             for (state, messages) in [
-                (
-                    Loadable::Loading,
-                    vec![gettext(locale, "Loading…").into_owned()],
-                ),
+                // Bars stand where the songs will land, and only a screen
+                // reader is told of the wait.
+                (Loadable::Loading, vec![]),
                 (
                     Loadable::Failed("fixture {count} 42".into()),
                     vec![
@@ -4337,9 +4357,17 @@ mod tests {
                     ],
                 ),
             ] {
+                let loading = matches!(state, Loadable::Loading);
                 app.queue = state;
                 view_frame(&ctx, &mut app, vec![], crate::ui::queue::page);
                 let painted = view_frame(&ctx, &mut app, vec![], crate::ui::queue::page);
+                let waiting = gettext(locale, "Loading…");
+                assert!(!painted.iter().any(|(text, _)| text == &waiting));
+                assert_eq!(
+                    loading_regions(&ctx, &mut app, crate::ui::queue::page),
+                    usize::from(loading),
+                    "{locale:?}: the queue says once that it loads"
+                );
                 for message in messages {
                     assert!(
                         painted.iter().any(|(text, _)| text == &message),
@@ -4358,13 +4386,20 @@ mod tests {
                     None,
                     vec!["No recent plays", "Played songs appear here."],
                 ),
-                (true, None, vec!["Loading…"]),
+                (true, None, vec![]),
                 (false, Some("fixture failure".into()), vec!["Retry"]),
             ] {
                 app.recents.loading = loading;
                 app.recents.error = error;
                 view_frame(&ctx, &mut app, vec![], crate::ui::queue::side_panel);
                 let painted = view_frame(&ctx, &mut app, vec![], crate::ui::queue::side_panel);
+                let waiting = gettext(locale, "Loading…");
+                assert!(!painted.iter().any(|(text, _)| text == &waiting));
+                assert_eq!(
+                    loading_regions(&ctx, &mut app, crate::ui::queue::side_panel),
+                    usize::from(loading),
+                    "{locale:?}: Recents says once that it loads"
+                );
                 for source in sources {
                     assert!(
                         painted
@@ -7864,17 +7899,20 @@ mod tests {
         app.backend.shutdown();
     }
 
-    /// While a new search runs, the page holds skeleton rows, not a lone
-    /// spinner over an empty page, also when an empty half has answered.
+    /// While a new search runs, the page holds its own headings over bars,
+    /// not a lone spinner over an empty page, also when an empty half has
+    /// answered. Each section still to come says once that it loads.
     #[test]
     fn a_running_search_shows_skeleton_rows() {
         let (ctx, mut app) = accessible_app("search-skeleton");
         app.locale = crate::i18n::Locale::English;
         app.search.committed = "new query".into();
-        for (results, catalogue_pending, playlists_pending) in [
-            (Loadable::NotLoaded, true, true),
-            (Loadable::Loading, false, false),
-            (Loadable::Loading, true, false),
+        // The top result, songs, artists, albums and playlists; then without
+        // the playlists; then the playlists and the top result they may give.
+        for (results, catalogue_pending, playlists_pending, sections) in [
+            (Loadable::NotLoaded, true, true, 5),
+            (Loadable::Loading, false, false, 5),
+            (Loadable::Loading, true, false, 5),
             (
                 Loadable::Loaded(SearchResults {
                     playlists: Some(page(vec![])),
@@ -7882,6 +7920,7 @@ mod tests {
                 }),
                 true,
                 false,
+                4,
             ),
             (
                 Loadable::Loaded(SearchResults {
@@ -7890,6 +7929,7 @@ mod tests {
                 }),
                 false,
                 true,
+                2,
             ),
         ] {
             app.search.results = results;
@@ -7903,10 +7943,11 @@ mod tests {
                     .any(|(text, _)| text == "Loading…" || text.starts_with("No results")),
                 "neither a spinner row nor a premature empty state"
             );
+            assert!(painted.iter().any(|(text, _)| text == "Top result"));
             assert_eq!(
-                search_skeleton_count(&ctx, &mut app),
-                1,
-                "one six-row skeleton"
+                loading_regions(&ctx, &mut app, crate::ui::search::show),
+                sections,
+                "only what can still arrive has a place"
             );
         }
 
@@ -7926,38 +7967,42 @@ mod tests {
                 .any(|(text, _)| text.starts_with("No results"))
         );
         assert!(!painted.iter().any(|(text, _)| text == "Loading…"));
-        assert_eq!(search_skeleton_count(&ctx, &mut app), 0);
+        assert_eq!(loading_regions(&ctx, &mut app, crate::ui::search::show), 0);
         app.backend.shutdown();
     }
 
+    /// The half of a split search that answered first does not move when the
+    /// other half does: what is missing waits in its own place.
     #[test]
-    fn search_keeps_visible_results_below_the_spinner_until_the_other_half_finishes() {
+    fn search_results_keep_their_place_when_the_other_half_finishes() {
         let (ctx, mut app) = accessible_app("search-partial-results");
         app.locale = crate::i18n::Locale::English;
         app.search.committed = "new query".into();
-        app.search.filter = SearchFilter::Songs;
         let song = track(0);
         let title = song.name.clone();
         app.search.results = Loadable::Loaded(SearchResults {
             tracks: Some(page(vec![song])),
             ..Default::default()
         });
-        for playlists_pending in [true, false] {
-            app.search.playlists_pending = playlists_pending;
-            search_frame(&ctx, &mut app, vec![]);
-            let painted = search_frame(&ctx, &mut app, vec![]);
-            let (_, result) = painted
-                .iter()
-                .find(|(text, _)| text == &title)
-                .expect("the song remains visible");
-            let spinner = painted.iter().find(|(text, _)| text == "Loading…");
-            if playlists_pending {
-                let (_, spinner) = spinner.expect("a spinner while playlists are pending");
-                assert!(spinner.bottom() <= result.top(), "spinner above the song");
-            } else {
-                assert!(spinner.is_none(), "spinner removed after completion");
-            }
-            assert_eq!(search_skeleton_count(&ctx, &mut app), 0);
+        for (filter, sections) in [(SearchFilter::Songs, 0), (SearchFilter::All, 1)] {
+            app.search.filter = filter;
+            let [waiting, settled] = [true, false].map(|playlists_pending| {
+                app.search.playlists_pending = playlists_pending;
+                search_frame(&ctx, &mut app, vec![]);
+                let painted = search_frame(&ctx, &mut app, vec![]);
+                assert!(!painted.iter().any(|(text, _)| text == "Loading…"));
+                assert_eq!(
+                    loading_regions(&ctx, &mut app, crate::ui::search::show),
+                    if playlists_pending { sections } else { 0 },
+                    "only a playlists shelf waits for playlists"
+                );
+                let (_, place) = painted
+                    .into_iter()
+                    .find(|(text, _)| text == &title)
+                    .expect("the song remains visible");
+                place
+            });
+            assert_eq!(waiting, settled, "{filter:?}: the song moved");
         }
         app.backend.shutdown();
     }
@@ -7980,12 +8025,18 @@ mod tests {
                     .iter()
                     .any(|(text, _)| text == "Loading…" || text.starts_with("No results"))
             );
-            assert_eq!(search_skeleton_count(&ctx, &mut app), 0);
+            assert_eq!(loading_regions(&ctx, &mut app, crate::ui::search::show), 0);
         }
         app.backend.shutdown();
     }
 
-    fn search_skeleton_count(ctx: &egui::Context, app: &mut App) -> usize {
+    /// How many regions of `view` tell a screen reader that they load.
+    fn loading_regions(
+        ctx: &egui::Context,
+        app: &mut App,
+        view: fn(&mut App, &mut egui::Ui),
+    ) -> usize {
+        let loading = crate::i18n::gettext(app.locale, "Loading…");
         let mut output = ctx.run_ui(
             egui::RawInput {
                 screen_rect: Some(egui::Rect::from_min_size(
@@ -7994,18 +8045,15 @@ mod tests {
                 )),
                 ..Default::default()
             },
-            |ui| crate::ui::search::show(app, ui),
+            |ui| view(app, ui),
         );
         output.textures_delta.clear();
         let tree = output.platform_output.accesskit_update.unwrap();
-        // The skeleton paints no text; its accessible label spans six rows.
         tree.nodes
             .iter()
             .filter(|(_, node)| {
-                node.label() == Some("Loading…") || node.value() == Some("Loading…")
+                node.label() == Some(loading.as_ref()) || node.value() == Some(loading.as_ref())
             })
-            .filter_map(|(_, node)| node.bounds())
-            .filter(|bounds| bounds.height() >= f64::from(crate::theme::ROW_HEIGHT * 6.0 - 1.0))
             .count()
     }
 

@@ -8,7 +8,7 @@ use crate::api::models::{Episode, PlayableItem, Show, pick_image};
 use crate::app::App;
 use crate::i18n::{gettext, ngettext};
 use crate::model::{Action, Loadable, Page, RowContext};
-use crate::theme::{self, Icon};
+use crate::theme::{self, Icon, Palette};
 use crate::util;
 
 use super::collection::{Hero, HeroArt, hero, hero_images, refresh_menu_item};
@@ -38,22 +38,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui, id: &str) {
                 page.episodes.items.first(),
                 page.episodes.loading,
             );
-            if !show.description.is_empty() {
-                theme::section_title(ui, &palette, &gettext(locale, "About"));
-                ui.add_space(4.0);
-                let description = util::strip_html(&show.description);
-                let galley = crate::bidi::layout(
-                    ui.painter(),
-                    &description,
-                    theme::regular(13.5),
-                    palette.secondary,
-                    ui.available_width(),
-                    usize::MAX,
-                    None,
-                );
-                ui.add(egui::Label::new(galley));
-                ui.add_space(16.0);
-            }
+            show_about(app, ui, show);
             theme::section_title(ui, &palette, &gettext(locale, "All episodes"));
             ui.add_space(6.0);
             let episodes = &page.episodes.items;
@@ -97,7 +82,9 @@ pub fn show(app: &mut App, ui: &mut egui::Ui, id: &str) {
                     render_episodes(ui, app);
                 }
                 if page.episodes.loading {
-                    widgets::loading_row(ui, &palette, app.locale);
+                    let count = if episodes.is_empty() { 6 } else { 2 };
+                    let response = skeleton_episodes(ui, &palette, count, 0.0);
+                    widgets::loading_label(&response, locale);
                 }
                 if let Some(error) = &page.episodes.error {
                     let error = error.clone();
@@ -133,8 +120,12 @@ pub fn show(app: &mut App, ui: &mut egui::Ui, id: &str) {
                     ui.add_enabled_ui(false, |ui| {
                         show_actions(app, ui, show, None, true);
                     });
+                    show_about(app, ui, show);
                 }
-                widgets::skeleton_rows(ui, &palette, app.locale, 6);
+                theme::section_title(ui, &palette, &gettext(locale, "All episodes"));
+                ui.add_space(6.0);
+                let response = skeleton_episodes(ui, &palette, 6, 0.0);
+                widgets::loading_label(&response, locale);
             }
         }
         Loadable::Failed(error) => {
@@ -211,6 +202,27 @@ fn show_hero(app: &mut App, ui: &mut egui::Ui, show: &Show, preview: Option<&Sho
     );
 }
 
+/// What the podcast says about itself, when it says anything.
+fn show_about(app: &App, ui: &mut egui::Ui, show: &Show) {
+    let palette = app.palette;
+    if !show.description.is_empty() {
+        theme::section_title(ui, &palette, &gettext(app.locale, "About"));
+        ui.add_space(4.0);
+        let description = util::strip_html(&show.description);
+        let galley = crate::bidi::layout(
+            ui.painter(),
+            &description,
+            theme::regular(13.5),
+            palette.secondary,
+            ui.available_width(),
+            usize::MAX,
+            None,
+        );
+        ui.add(egui::Label::new(galley));
+        ui.add_space(16.0);
+    }
+}
+
 fn show_actions(
     app: &mut App,
     ui: &mut egui::Ui,
@@ -282,6 +294,41 @@ fn show_actions(
         });
     });
     ui.add_space(16.0);
+}
+
+/// Placeholder episodes, `gap` apart, with bars where [`episode_row`] puts
+/// the cover, the title, the description, the play button and the date.
+/// The caller names the region with [`widgets::loading_label`].
+pub fn skeleton_episodes(
+    ui: &mut egui::Ui,
+    palette: &Palette,
+    count: usize,
+    gap: f32,
+) -> egui::Response {
+    widgets::skeleton_list(
+        ui,
+        palette,
+        count,
+        EPISODE_ROW_HEIGHT,
+        gap,
+        |skeleton, painter, index, rect| {
+            let inner = rect.shrink2(vec2(12.0, 12.0));
+            let cover = Rect::from_min_size(inner.min, Vec2::splat(EPISODE_ART));
+            skeleton.bar(painter, cover, 6.0);
+            let left = cover.right() + 16.0;
+            let room = (inner.right() - 40.0 - left).max(0.0);
+            let title = room.min(520.0) * widgets::skeleton_share(index, 0);
+            skeleton.line(painter, left, inner.top() + 10.0, title, 11.0);
+            skeleton.line(painter, left, inner.top() + 34.0, room, 8.0);
+            let last = room * widgets::skeleton_share(index + 1, 0);
+            skeleton.line(painter, left, inner.top() + 51.0, last, 8.0);
+            let footer = inner.bottom() - 16.0;
+            let play = Rect::from_center_size(pos2(left + 16.0, footer), Vec2::splat(32.0));
+            skeleton.bar(painter, play, 16.0);
+            let date = (room - 44.0).clamp(0.0, 120.0);
+            skeleton.line(painter, play.right() + 12.0, footer, date, 8.0);
+        },
+    )
 }
 
 /// One episode with its description, date, length, and progress.

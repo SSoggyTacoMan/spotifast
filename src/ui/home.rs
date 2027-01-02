@@ -486,7 +486,7 @@ fn new_releases(app: &mut App, ui: &mut egui::Ui) {
         &gettext(app.locale, "New releases"),
         |ui| {
             if albums.is_empty() && loading {
-                widgets::loading_row(ui, &palette, app.locale);
+                widgets::skeleton_cards(ui, &palette, app.locale, 7, false);
             } else if albums.is_empty()
                 && let Some(message) = &failure
             {
@@ -959,8 +959,9 @@ fn track_list(
             } else {
                 theme::section_title(ui, &palette, title);
             }
-            widgets::skeleton_rows(ui, &palette, app.locale, 4);
-            ui.add_space(12.0);
+            ui.add_space(4.0);
+            awaited_tracks(app, ui, limit.min(5));
+            ui.add_space(16.0);
             return;
         }
         Loadable::Failed(message) => {
@@ -1024,6 +1025,19 @@ fn track_list(
     ui.add_space(16.0);
 }
 
+/// Songs on their way, in the rows Home's song lists have.
+fn awaited_tracks(app: &App, ui: &mut egui::Ui, count: usize) {
+    let parts = widgets::SongParts {
+        cover: !app.settings.tracklist_compact,
+        album: true,
+        thin: app.settings.tracklist_compact,
+        ..Default::default()
+    };
+    let gap = ui.spacing().item_spacing.y;
+    let response = widgets::skeleton_songs(ui, &app.palette, count, parts, gap);
+    widgets::loading_label(&response, app.locale);
+}
+
 fn top_tracks(app: &mut App, ui: &mut egui::Ui) {
     let palette = app.palette;
     let title = gettext(app.locale, "Your top songs");
@@ -1051,8 +1065,8 @@ fn top_tracks(app: &mut App, ui: &mut egui::Ui) {
     let tracks = match tracks {
         Loadable::Loaded(tracks) => tracks,
         Loadable::Loading | Loadable::NotLoaded => {
-            widgets::loading_row(ui, &palette, app.locale);
-            ui.add_space(12.0);
+            awaited_tracks(app, ui, 10);
+            ui.add_space(16.0);
             return;
         }
         Loadable::Failed(message) => {

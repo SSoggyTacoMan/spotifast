@@ -32,18 +32,15 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
     }
     ui.add_space(12.0);
     let pending = app.search.catalogue_pending || app.search.playlists_pending;
-    // Nothing to show yet: skeleton rows hold the page's shape, so it never
-    // sits empty under a lone spinner. That includes an empty answer from
-    // one half of a split search while the other half is still on its way.
+    // Nothing to show yet: bars hold the page's shape, so it never sits
+    // empty. That includes an empty answer from one half of a split search
+    // while the other half is still on its way. Once some results are up,
+    // each section still to come holds its own place.
     let waiting = match &app.search.results {
         Loadable::Loading | Loadable::NotLoaded => true,
         Loadable::Loaded(results) => pending && results.is_empty(),
         Loadable::Failed(_) => false,
     };
-    // Some results are up and more are coming: say so above them.
-    if pending && !waiting {
-        widgets::loading_row(ui, &palette, app.locale);
-    }
     if let Some(error) = app.search.error.clone() {
         // Nothing came at all, or only some of it is missing.
         if waiting
@@ -59,7 +56,11 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
         }
     }
     if waiting {
-        widgets::skeleton_rows(ui, &palette, app.locale, 6);
+        let results = app.search.results.get().cloned().unwrap_or_default();
+        match app.search.filter {
+            SearchFilter::All => all(app, ui, &results),
+            filter => awaited_kind(app, ui, filter),
+        }
         return;
     }
     let results = match &app.search.results {
@@ -90,6 +91,10 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
     }
     match app.search.filter {
         SearchFilter::All => all(app, ui, &results),
+        // The other half answered first; this kind is still on its way.
+        filter if kind_missing(&results, filter) && awaited(app, filter) => {
+            awaited_kind(app, ui, filter);
+        }
         SearchFilter::Songs => songs(app, ui, &results, usize::MAX),
         SearchFilter::Artists => artists_grid(app, ui, &results),
         SearchFilter::Albums => albums_grid(app, ui, &results),
@@ -100,12 +105,113 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
     if app.search.filter != SearchFilter::All {
         // Spotify answers a personal app ten of each kind at a time; a page
         // filtered to one kind continues as it scrolls, as library lists do.
-        if app.search.more.is_some() {
-            widgets::loading_row(ui, &palette, app.locale);
-        }
         let can_load = app.can_load_more_search().is_some();
         widgets::load_more_when_near_end(ui, app, Page::Search, can_load);
     }
+}
+
+/// Whether `filter`'s kind of result can still arrive: a split search reads
+/// playlists and the rest of the catalogue apart.
+fn awaited(app: &App, filter: SearchFilter) -> bool {
+    if app.search.results.get().is_none() {
+        return true;
+    }
+    match filter {
+        SearchFilter::Playlists => app.search.playlists_pending,
+        _ => app.search.catalogue_pending,
+    }
+}
+
+/// Whether nothing has answered yet for `filter`'s kind.
+fn kind_missing(results: &SearchResults, filter: SearchFilter) -> bool {
+    match filter {
+        SearchFilter::All => false,
+        SearchFilter::Songs => results.tracks.is_none(),
+        SearchFilter::Artists => results.artists.is_none(),
+        SearchFilter::Albums => results.albums.is_none(),
+        SearchFilter::Playlists => results.playlists.is_none(),
+        SearchFilter::Podcasts => results.shows.is_none(),
+        SearchFilter::Episodes => results.episodes.is_none(),
+    }
+}
+
+/// A page of one kind of result, before any has arrived.
+fn awaited_kind(app: &App, ui: &mut egui::Ui, filter: SearchFilter) {
+    let palette = app.palette;
+    match filter {
+        SearchFilter::All | SearchFilter::Songs => {
+            theme::section_title(ui, &palette, &gettext(app.locale, "Songs"));
+            ui.add_space(4.0);
+            awaited_songs(app, ui, 8, false);
+        }
+        SearchFilter::Episodes => awaited_episodes(app, ui, 6),
+        SearchFilter::Artists
+        | SearchFilter::Albums
+        | SearchFilter::Playlists
+        | SearchFilter::Podcasts => {
+            let round = filter == SearchFilter::Artists;
+            let count = widgets::awaited_cards(ui, 0);
+            widgets::grid(ui, |ui| {
+                widgets::skeleton_cards(ui, &palette, app.locale, count, round);
+            });
+        }
+    }
+}
+
+/// Songs on their way: the page's full rows, or the `compact` ones beside
+/// the top result.
+fn awaited_songs(app: &App, ui: &mut egui::Ui, count: usize, compact: bool) {
+    let parts = widgets::SongParts {
+        cover: true,
+        album: !compact,
+        compact,
+        ..Default::default()
+    };
+    let gap = ui.spacing().item_spacing.y;
+    let response = widgets::skeleton_songs(ui, &app.palette, count, parts, gap);
+    widgets::loading_label(&response, app.locale);
+}
+
+fn awaited_episodes(app: &App, ui: &mut egui::Ui, count: usize) {
+    let gap = ui.spacing().item_spacing.y;
+    let response = super::show::skeleton_episodes(ui, &app.palette, count, gap);
+    widgets::loading_label(&response, app.locale);
+}
+
+/// The cards that follow a grid's `shown` ones while its next page loads.
+fn awaited_more(app: &App, ui: &egui::Ui, shown: usize) -> usize {
+    if app.search.more.is_some() {
+        widgets::awaited_cards(ui, shown)
+    } else {
+        0
+    }
+}
+
+/// A shelf of cards on their way, under the heading it will have.
+fn awaited_shelf(app: &App, ui: &mut egui::Ui, id: &str, title: &str, round: bool) {
+    widgets::shelf(ui, &app.palette, app.locale, id, title, |ui| {
+        widgets::skeleton_cards(ui, &app.palette, app.locale, 7, round);
+    });
+}
+
+/// The top result's card, before there is a result to put in it.
+fn awaited_top_result(app: &App, ui: &mut egui::Ui) {
+    let palette = app.palette;
+    let size = vec2(ui.available_width(), TOP_RESULT_HEIGHT);
+    let (rect, response) = ui.allocate_exact_size(size, Sense::hover());
+    widgets::loading_label(&response, app.locale);
+    if !ui.is_rect_visible(rect) {
+        return;
+    }
+    let painter = ui.painter_at(rect);
+    painter.rect_filled(rect, CornerRadius::same(theme::RADIUS), palette.surface);
+    let skeleton = widgets::Skeleton::of(ui, &palette);
+    let image = Rect::from_min_size(rect.min + vec2(20.0, 20.0), Vec2::splat(TOP_RESULT_ART));
+    skeleton.bar(&painter, image, 6.0);
+    let room = (rect.width() - 40.0).max(0.0);
+    let top = image.bottom() + 12.0;
+    skeleton.line(&painter, image.left(), top + 16.0, room * 0.6, 18.0);
+    skeleton.line(&painter, image.left(), top + 46.0, room * 0.4, 9.0);
 }
 
 fn recent(app: &mut App, ui: &mut egui::Ui) {
@@ -288,6 +394,8 @@ fn all(app: &mut App, ui: &mut egui::Ui, results: &SearchResults) {
                         widgets::context_menu_items(ui, app, &show.uri, &show.name, None);
                     },
                 );
+            } else if awaited(app, SearchFilter::All) || awaited(app, SearchFilter::Playlists) {
+                awaited_top_result(app, ui);
             }
         });
         if wide {
@@ -324,6 +432,7 @@ enum TopResultSubtitle<'a> {
 
 /// The top result's cover size.
 const TOP_RESULT_ART: f32 = 96.0;
+const TOP_RESULT_HEIGHT: f32 = 232.0;
 
 #[allow(clippy::too_many_arguments)]
 fn top_result(
@@ -339,8 +448,10 @@ fn top_result(
 ) {
     let palette = app.palette;
     let mut subtitle_clicked = false;
-    let (rect, response) =
-        ui.allocate_exact_size(vec2(ui.available_width(), 232.0), Sense::click());
+    let (rect, response) = ui.allocate_exact_size(
+        vec2(ui.available_width(), TOP_RESULT_HEIGHT),
+        Sense::click(),
+    );
     response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, ui.is_enabled(), title));
     if ui.is_rect_visible(rect) {
         // Focus lights the card too, and keeps it lit as Tab moves on to its
@@ -470,6 +581,11 @@ fn top_result(
 fn songs(app: &mut App, ui: &mut egui::Ui, results: &SearchResults, limit: usize) {
     let palette = app.palette;
     let Some(page) = &results.tracks else {
+        if awaited(app, SearchFilter::Songs) {
+            theme::section_title(ui, &palette, &gettext(app.locale, "Songs"));
+            ui.add_space(4.0);
+            awaited_songs(app, ui, limit.min(8), limit != usize::MAX);
+        }
         return;
     };
     if page.items.is_empty() {
@@ -514,6 +630,9 @@ fn songs(app: &mut App, ui: &mut egui::Ui, results: &SearchResults, limit: usize
             },
         );
     }
+    if limit == usize::MAX && app.search.more.is_some() {
+        awaited_songs(app, ui, 3, false);
+    }
 }
 
 fn artist_card(app: &mut App, ui: &mut egui::Ui, artist: &Artist) {
@@ -552,7 +671,13 @@ fn artist_card(app: &mut App, ui: &mut egui::Ui, artist: &Artist) {
 
 fn shelf_artists(app: &mut App, ui: &mut egui::Ui, results: &SearchResults) {
     let palette = app.palette;
-    let Some(page) = &results.artists else { return };
+    let Some(page) = &results.artists else {
+        if awaited(app, SearchFilter::Artists) {
+            let title = gettext(app.locale, "Artists");
+            awaited_shelf(app, ui, "search-artists", &title, true);
+        }
+        return;
+    };
     if page.items.is_empty() {
         return;
     }
@@ -572,10 +697,12 @@ fn shelf_artists(app: &mut App, ui: &mut egui::Ui, results: &SearchResults) {
 
 fn artists_grid(app: &mut App, ui: &mut egui::Ui, results: &SearchResults) {
     let Some(page) = &results.artists else { return };
+    let more = awaited_more(app, ui, page.items.len());
     widgets::grid(ui, |ui| {
         for artist in &page.items {
             artist_card(app, ui, artist);
         }
+        widgets::skeleton_cards(ui, &app.palette, app.locale, more, true);
     });
 }
 
@@ -627,7 +754,13 @@ fn album_card(app: &mut App, ui: &mut egui::Ui, album: &crate::api::models::Albu
 
 fn shelf_albums(app: &mut App, ui: &mut egui::Ui, results: &SearchResults) {
     let palette = app.palette;
-    let Some(page) = &results.albums else { return };
+    let Some(page) = &results.albums else {
+        if awaited(app, SearchFilter::Albums) {
+            let title = gettext(app.locale, "Albums");
+            awaited_shelf(app, ui, "search-albums", &title, false);
+        }
+        return;
+    };
     if page.items.is_empty() {
         return;
     }
@@ -647,10 +780,12 @@ fn shelf_albums(app: &mut App, ui: &mut egui::Ui, results: &SearchResults) {
 
 fn albums_grid(app: &mut App, ui: &mut egui::Ui, results: &SearchResults) {
     let Some(page) = &results.albums else { return };
+    let more = awaited_more(app, ui, page.items.len());
     widgets::grid(ui, |ui| {
         for album in &page.items {
             album_card(app, ui, album);
         }
+        widgets::skeleton_cards(ui, &app.palette, app.locale, more, false);
     });
 }
 
@@ -699,6 +834,10 @@ fn playlist_card(app: &mut App, ui: &mut egui::Ui, playlist: &crate::api::models
 fn shelf_playlists(app: &mut App, ui: &mut egui::Ui, results: &SearchResults) {
     let palette = app.palette;
     let Some(page) = &results.playlists else {
+        if awaited(app, SearchFilter::Playlists) {
+            let title = gettext(app.locale, "Playlists");
+            awaited_shelf(app, ui, "search-playlists", &title, false);
+        }
         return;
     };
     if page.items.is_empty() {
@@ -722,10 +861,12 @@ fn playlists_grid(app: &mut App, ui: &mut egui::Ui, results: &SearchResults) {
     let Some(page) = &results.playlists else {
         return;
     };
+    let more = awaited_more(app, ui, page.items.len());
     widgets::grid(ui, |ui| {
         for playlist in &page.items {
             playlist_card(app, ui, playlist);
         }
+        widgets::skeleton_cards(ui, &app.palette, app.locale, more, false);
     });
 }
 
@@ -771,10 +912,12 @@ fn shelf_shows(app: &mut App, ui: &mut egui::Ui, results: &SearchResults) {
 
 fn shows_grid(app: &mut App, ui: &mut egui::Ui, results: &SearchResults) {
     let Some(page) = &results.shows else { return };
+    let more = awaited_more(app, ui, page.items.len());
     widgets::grid(ui, |ui| {
         for show in &page.items {
             show_card(app, ui, show);
         }
+        widgets::skeleton_cards(ui, &app.palette, app.locale, more, false);
     });
 }
 
@@ -784,5 +927,8 @@ fn episodes(app: &mut App, ui: &mut egui::Ui, results: &SearchResults, limit: us
     };
     for episode in page.items.iter().take(limit) {
         super::show::episode_row(app, ui, episode, None);
+    }
+    if limit == usize::MAX && app.search.more.is_some() {
+        awaited_episodes(app, ui, 2);
     }
 }

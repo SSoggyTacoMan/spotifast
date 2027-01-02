@@ -124,9 +124,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui, id: &str) {
                 Loadable::Loaded(_) => {
                     theme::subtle(ui, &palette, &gettext(locale, "No popular songs to show."));
                 }
-                Loadable::Loading | Loadable::NotLoaded => {
-                    widgets::skeleton_rows(ui, &palette, app.locale, 5)
-                }
+                Loadable::Loading | Loadable::NotLoaded => skeleton_popular(app, ui),
                 Loadable::Failed(error) => {
                     let error = error.clone();
                     widgets::error_row(ui, app, &error, None);
@@ -179,6 +177,12 @@ pub fn show(app: &mut App, ui: &mut egui::Ui, id: &str) {
                             .iter()
                             .filter(|album| seen.insert(album.name.to_lowercase()))
                             .collect();
+                        // The next page's cards take their places already.
+                        let awaited = if list.loading {
+                            widgets::awaited_cards(ui, albums.len())
+                        } else {
+                            0
+                        };
                         widgets::grid(ui, |ui| {
                             for album in &albums {
                                 let subtitle = format!(
@@ -232,9 +236,10 @@ pub fn show(app: &mut App, ui: &mut egui::Ui, id: &str) {
                                         )
                                     });
                             }
+                            widgets::skeleton_cards(ui, &palette, locale, awaited, false);
                         });
                         if list.loading {
-                            widgets::loading_row(ui, &palette, app.locale);
+                            // The cards above say so.
                         } else if let Some(error) = &list.error {
                             let error = error.clone();
                             widgets::error_row(ui, app, &error, None);
@@ -358,7 +363,9 @@ pub fn show(app: &mut App, ui: &mut egui::Ui, id: &str) {
                 if let Some(artist) = &preview {
                     ui.add_enabled_ui(false, |ui| artist_actions(app, ui, artist));
                 }
-                widgets::skeleton_rows(ui, &palette, app.locale, 5);
+                theme::section_title(ui, &palette, &gettext(locale, "Popular"));
+                ui.add_space(4.0);
+                skeleton_popular(app, ui);
             }
         }
         Loadable::Failed(error) => {
@@ -391,6 +398,18 @@ pub fn show(app: &mut App, ui: &mut egui::Ui, id: &str) {
         }
     }
     app.artist_pages.insert(id.to_string(), page);
+}
+
+/// The popular songs on their way, in the rows they will have.
+fn skeleton_popular(app: &App, ui: &mut egui::Ui) {
+    let parts = widgets::SongParts {
+        cover: !app.settings.tracklist_compact,
+        thin: app.settings.tracklist_compact,
+        ..Default::default()
+    };
+    let gap = ui.spacing().item_spacing.y;
+    let response = widgets::skeleton_songs(ui, &app.palette, 5, parts, gap);
+    widgets::loading_label(&response, app.locale);
 }
 
 /// Draws the Liked Songs sub-page for a single artist: their liked tracks in

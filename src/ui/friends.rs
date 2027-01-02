@@ -124,7 +124,10 @@ fn contents(app: &mut App, ui: &mut egui::Ui) {
         return;
     }
     match &app.friends {
-        Loadable::NotLoaded | Loadable::Loading => widgets::loading_row(ui, &palette, locale),
+        Loadable::NotLoaded | Loadable::Loading => {
+            let response = skeleton_rows(ui, &palette);
+            widgets::loading_label(&response, locale);
+        }
         Loadable::Failed(error) => {
             ui.horizontal_wrapped(|ui| {
                 ui.add_space(8.0);
@@ -167,6 +170,47 @@ fn contents(app: &mut App, ui: &mut egui::Ui) {
             app.actions.extend(picked);
         }
     }
+}
+
+/// Bars where [`row`] puts each friend's avatar, name, song, context and
+/// time.
+fn skeleton_rows(ui: &mut egui::Ui, palette: &Palette) -> egui::Response {
+    const LINE_GAP: f32 = 3.0;
+    let (name, line) = ui.fonts_mut(|fonts| {
+        (
+            fonts.row_height(&theme::semibold(13.5)),
+            fonts.row_height(&line_font()),
+        )
+    });
+    let height = (name + 2.0 * (LINE_GAP + line)).max(AVATAR);
+    let spacing = ui.spacing().item_spacing;
+    widgets::skeleton_list(
+        ui,
+        palette,
+        6,
+        height,
+        ROW_GAP + spacing.y,
+        |skeleton, painter, index, rect| {
+            let avatar = egui::Rect::from_min_size(
+                rect.min + egui::vec2(f32::from(TITLE_INSET), 0.0),
+                Vec2::splat(AVATAR),
+            );
+            skeleton.bar(painter, avatar, AVATAR / 2.0);
+            let left = avatar.right() + spacing.x + 4.0;
+            let right = rect.right() - f32::from(CLOSE_GLYPH_INSET);
+            let room = (right - left).max(0.0);
+            let first = rect.top() + name / 2.0;
+            let second = rect.top() + name + LINE_GAP + line / 2.0;
+            let third = second + LINE_GAP + line;
+            let width = |line: usize| room * widgets::skeleton_share(index, line);
+            skeleton.line(painter, left, first, width(0), 9.0);
+            skeleton.line(painter, left, second, width(0).max(room * 0.6), 8.0);
+            skeleton.line(painter, left, third, width(1), 8.0);
+            if room > 120.0 {
+                skeleton.line(painter, right - 24.0, first, 24.0, 8.0);
+            }
+        },
+    )
 }
 
 /// A friend's avatar beside their name, the song, and where it plays from.
