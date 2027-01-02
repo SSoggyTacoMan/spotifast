@@ -2112,16 +2112,17 @@ pub fn apply_flags(app: &mut App, page: Option<&str>, show: Option<&str>) {
                 }
             }
             // The lyrics settings window, open on a category:
-            // `lyrics-settings` (Lyrics), `lyrics-settings-playback` and so on.
+            // `lyrics-settings` (Text), `lyrics-settings-motion` and so on.
             "lyrics-settings"
+            | "lyrics-settings-motion"
+            | "lyrics-settings-languages"
             | "lyrics-settings-background"
-            | "lyrics-settings-playback"
-            | "lyrics-settings-interface"
-            | "lyrics-settings-appearance"
+            | "lyrics-settings-timing"
+            | "lyrics-settings-layout"
             | "lyrics-settings-sources"
-            | "lyrics-settings-advanced" => {
+            | "lyrics-settings-troubleshooting" => {
                 crate::ui::lyrics::demo_open_settings(
-                    surface.strip_prefix("lyrics-settings-").unwrap_or("lyrics"),
+                    surface.strip_prefix("lyrics-settings-").unwrap_or("text"),
                 );
             }
             "light" => {
@@ -6166,34 +6167,35 @@ mod tests {
         app.backend.shutdown();
     }
 
-    /// The lyrics settings' Advanced page, Spicy's: the cache tools and
-    /// Copy debug info, which puts the report on the clipboard.
+    /// Troubleshooting holds what to try when a song's lyrics are wrong and
+    /// copies the details for a bug report.
     #[cfg(feature = "demo")]
     #[test]
-    fn the_lyrics_advanced_page_offers_spicys_cache_tools() {
+    fn lyrics_troubleshooting_offers_a_way_out_of_wrong_lyrics() {
         use egui::accesskit::{Action as AccessibleAction, Role};
-        let (ctx, mut app) = accessible_app("lyrics-settings-advanced");
-        crate::ui::lyrics::open_settings_window_on(&ctx, "advanced");
-        accessible_frame(&ctx, &mut app, vec![]);
-        // Row titles are painted text, not named nodes.
-        let painted = view_frame_sized(
-            &ctx,
-            &mut app,
-            vec![],
-            App::frame_ui,
-            egui::vec2(1280.0, 800.0),
-        );
+        let (ctx, mut app) = accessible_app("lyrics-settings-troubleshooting");
+        crate::ui::lyrics::open_settings_window_on(&ctx, "troubleshooting");
+        // Row titles are painted text, not named nodes, and the last rows are
+        // below the window's first screenful, so each is searched for.
+        let size = egui::vec2(1280.0, 800.0);
+        let mut found = std::collections::HashSet::new();
+        for query in ["ask every source again", "look stuck", "bug report"] {
+            ctx.data_mut(|data| {
+                data.insert_temp(
+                    egui::Id::unique("lyrics-settings-window").with("query"),
+                    query.to_owned(),
+                );
+            });
+            view_frame_sized(&ctx, &mut app, vec![], App::frame_ui, size);
+            let painted = view_frame_sized(&ctx, &mut app, vec![], App::frame_ui, size);
+            found.extend(painted.into_iter().map(|(text, _)| text));
+        }
         for label in [
-            "Keep lyrics for",
-            "Clear this song's cache",
-            "Reset this song's lyrics",
-            "Clear stored lyrics",
-            "Copy debug info",
+            "Look up this song again",
+            "Refresh this song's lyrics",
+            "Copy details for a bug report",
         ] {
-            assert!(
-                painted.iter().any(|(text, _)| text == label),
-                "missing {label}: {painted:?}"
-            );
+            assert!(found.contains(label), "missing {label}: {found:?}");
         }
         let tree = accessible_frame(&ctx, &mut app, vec![]);
         let copy = accessible_node(&tree, "Copy", Role::Button);
@@ -6214,13 +6216,47 @@ mod tests {
         app.backend.shutdown();
     }
 
-    /// Appearance > Performance offers Spicy's Limit Frame Rate, off by
+    /// Every button on the Timing page reaches the playing song, and so does
+    /// the same row found by search. They once did nothing: the page noted
+    /// the choice, and only the Interface page passed it on.
+    #[test]
+    fn a_songs_timing_buttons_move_its_words() {
+        use egui::accesskit::{Action as AccessibleAction, Role};
+        let (ctx, mut app) = accessible_app("lyrics-settings-song-timing");
+        let now = app.now_playing().expect("the demo plays a song");
+        let key = app.lyrics_offset_key(&now);
+        let before = app.lyrics_track_offsets.get(&key);
+        crate::ui::lyrics::open_settings_window_on(&ctx, "timing");
+        for (press, query) in [(1, ""), (2, "this song only")] {
+            ctx.data_mut(|data| {
+                data.insert_temp(
+                    egui::Id::unique("lyrics-settings-window").with("query"),
+                    query.to_owned(),
+                );
+            });
+            accessible_frame(&ctx, &mut app, vec![]);
+            let tree = accessible_frame(&ctx, &mut app, vec![]);
+            let later = accessible_node(&tree, "+", Role::Button);
+            accessible_frame(
+                &ctx,
+                &mut app,
+                vec![accessible_action(later, AccessibleAction::Click, None)],
+            );
+            assert_eq!(
+                app.lyrics_track_offsets.get(&key),
+                before + press * crate::ui::lyrics::TIMING_STEP_MS
+            );
+        }
+        app.backend.shutdown();
+    }
+
+    /// Troubleshooting > Performance offers Spicy's Limit Frame Rate, off by
     /// default, and its switch turns the cap on.
     #[test]
     fn lyrics_settings_offer_the_frame_rate_limit() {
         use egui::accesskit::{Action as AccessibleAction, Role};
         let (ctx, mut app) = accessible_app("lyrics-settings-fps-cap");
-        crate::ui::lyrics::open_settings_window_on(&ctx, "appearance");
+        crate::ui::lyrics::open_settings_window_on(&ctx, "troubleshooting");
         accessible_frame_height(&ctx, &mut app, vec![], 3000.0);
         let tree = accessible_frame_height(&ctx, &mut app, vec![], 3000.0);
         let limit = accessible_node(&tree, "Limit frame rate", Role::Switch);
@@ -6236,13 +6272,13 @@ mod tests {
         app.backend.shutdown();
     }
 
-    /// Appearance > Performance offers Pause with the Music, on by default,
+    /// Troubleshooting > Performance offers Pause with the Music, on by default,
     /// and its switch turns it off.
     #[test]
     fn lyrics_settings_offer_pause_with_the_music() {
         use egui::accesskit::{Action as AccessibleAction, Role};
         let (ctx, mut app) = accessible_app("lyrics-settings-pause-with-music");
-        crate::ui::lyrics::open_settings_window_on(&ctx, "appearance");
+        crate::ui::lyrics::open_settings_window_on(&ctx, "troubleshooting");
         accessible_frame_height(&ctx, &mut app, vec![], 3000.0);
         let tree = accessible_frame_height(&ctx, &mut app, vec![], 3000.0);
         let pause = accessible_node(&tree, "Pause with the music", Role::Switch);
@@ -6257,12 +6293,12 @@ mod tests {
         app.backend.shutdown();
     }
 
-    /// Lyrics > Lines offers Spicy's Romanization, under each line unless
+    /// Languages offers Spicy's Romanization, under each line unless
     /// chosen otherwise, and shows the choice that is saved.
     #[test]
     fn lyrics_settings_offer_the_romanisation_display() {
         let (ctx, mut app) = accessible_app("lyrics-settings-romanisation");
-        crate::ui::lyrics::open_settings_window_on(&ctx, "lyrics");
+        crate::ui::lyrics::open_settings_window_on(&ctx, "languages");
         // Its row is far down a long page, where only drawn rows are painted.
         ctx.data_mut(|data| {
             data.insert_temp(

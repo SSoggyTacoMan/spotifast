@@ -652,7 +652,7 @@ bullet; each artist name remains a separate link.
 With it on, right-clicking a song, cover or library entry blurs the page and
 lifts the thing you clicked out of it, with its menu under or above it. Click
 anywhere else or press Escape to put it back. If the blur is too much for your
-graphics card, **Low performance** in the lyrics settings dims the page
+graphics card, **Fewer effects** in the lyrics settings dims the page
 instead.
 
 ## Starting with your computer
@@ -1015,7 +1015,7 @@ page; set **Album** to **Under the artists** in the lyrics settings to show
 the album's name as a link under them too. The cover has no controls of its
 own, since the player bar has them. Double-click the cover, here or in full
 screen, to play or pause; with **Swipe the cover to skip** on (experimental,
-under Interface in the lyrics settings), drag it sideways to skip to the next or
+under Layout in the lyrics settings), drag it sideways to skip to the next or
 previous song. The card's right-hand button opens the
 Lyrics view, its gear holds the lyrics settings, and the button between them,
 **Expand lyrics**, spreads the card over the whole panel with larger words and
@@ -1083,7 +1083,7 @@ Google's free web translator is not used: Google does not offer it to apps.
 the song's cover, to save or copy.
 
 Where a source gives a translation or a romanisation, it shows as a smaller
-row under its line. Set **Romanisation** to **Replace the line**, under Lyrics
+row under its line. Set **Romanisation** to **Replace the line**, under Languages
 in the lyrics settings, to show a line's romanisation in place of its words
 instead, as Spicy Lyrics can; a translation stays underneath. Word-synced
 lyrics need a romanisation of each word for that, so one written for the whole
@@ -1142,8 +1142,8 @@ of the last 20 cache reads in this session, since one read made while a song
 starts can wait behind it. Click the line for its card: the time, where the
 lyrics came from (this device's cache, the request, or an older saved answer
 while the source could not be reached), this load's own time and **Copy
-stats**, which copies one sentence about it. Turn it off with **Load stats**,
-under Credits in the lyrics settings.
+stats**, which copies one sentence about it. Turn it off with **Loading time**,
+under Text in the lyrics settings.
 
 The Lyrics view can sit over Kawarp, Spicy's moving background that blurs and
 warps the cover in time with the music, or over the artist's image, a still
@@ -1158,26 +1158,37 @@ that much of the way to the glow, and at 0% it is sharp. **Cover ambience** glow
 left of the player bar.
 
 The gear beside the words, in the Now playing card, the Lyrics view or full
-screen, opens the lyrics settings window. **Lyrics**, **Background**, **Playback**, **Interface** and **Appearance**, as in
-Spicy Lyrics, then **Sources** and **Advanced**, sit on the left and
-their settings on the right: Spring or Bloom, size, line spacing, glow,
-distance blur, fade away previous lines, duet padding; how lines move on, smooth scrolling, early
-scroll, syllable merging and its pace, background vocal pop-out, original word
-motion, overlapping lines; the background and its image blur, the Now Playing
-panel's animated background, Spotify Canvas and its blur, Cover ambience, low performance
-mode; translations, where a romanisation shows, the Now Playing panel's album line and credits; the
-lyrics sources in your order of preference, each with its switch, a move up and
-down, and the sync types that count from it (the most finely timed answer
-always wins; between answers timed alike, the higher source does, and a song's
-own file comes first; switch a source off to stop Auto asking it, though one chosen under
-**Source for this song** is still asked, with every sync type it offers); **Source for this song**, timing offset, seek fade compensation, In-window full
-screen, the view controls' position, the progress bar outside the cover and the
-volume slider; and, under
-Advanced, how long saved lyrics are kept, clearing the playing song's saved
-lyrics or only reloading them, clearing all stored lyrics, and **Copy debug
-info**, which copies the version, the song, where its lyrics came from and these
-settings for a bug report, without any account details. The window opens on the category you used last, and
-**All settings…** opens the complete Settings window. The renderer is a native
+screen, opens the lyrics settings window. Its pages are sorted by what you want
+to change, and the search field looks through all of them:
+
+- **Text**: size, line spacing, Spring or Bloom, glow, distance blur, fading
+  sung lines away, duets and background vocals, and the credits.
+- **Motion**: whether words light up whole or syllable by syllable, how strongly
+  they move, and how the lyrics scroll from line to line.
+- **Languages**: translations, where a romanisation shows, and **Translate
+  lyrics** with its service.
+- **Background**: what moves behind the words, image blur, the Now playing
+  panel's animated background, **Spotify Canvas** and its blur, and **Cover
+  ambience**.
+- **Timing**: an offset for every song, one for the playing song, **Start tapped
+  lines early** and the timing keys.
+- **Layout**: what the Lyrics view, the Now playing panel and full screen show,
+  where the view controls sit, and **In-window full screen**.
+- **Sources**: the lyrics sources in your order of preference, and how long saved
+  lyrics are kept. Each source has a switch, a move up and down, and the sync
+  types that count from it. The most finely timed answer always wins; between
+  answers timed alike, the higher source does, and a song's own file comes first.
+  **Source for this song** asks one source alone, even one that is switched off,
+  with every sync type it offers.
+- **Troubleshooting**: **Fewer effects**, **Pause with the music** and the frame
+  rate for slower computers, and what to try when lyrics look wrong. **Look up
+  this song again** forgets what is saved for the song and asks every source.
+  **Refresh this song's lyrics** loads the saved copy again. **Copy details for a
+  bug report** copies the version, the song, where its lyrics came from and these
+  settings, without any account details.
+
+The window opens on the page you used last, and **All settings…**, under Layout,
+opens the complete Settings window. The renderer is a native
 port of Spicy Lyrics Mobile. Required provider credits remain visible at the end
 of the lyrics even when optional credits are off.
 

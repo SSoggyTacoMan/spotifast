@@ -375,8 +375,7 @@ msgid "Queue"
 msgstr "再生待ちリスト"
 
 #: src/ui/player_bar.rs:1403 src/ui/lyrics/mod.rs:829 src/ui/lyrics/mod.rs:3169
-#: src/ui/lyrics/settings_window.rs:43 src/ui/settings.rs:190
-#: src/ui/settings.rs:1793
+#: src/ui/settings.rs:190 src/ui/settings.rs:1793
 msgid "Lyrics"
 msgstr "歌詞"
 
@@ -598,16 +597,17 @@ msgstr "歌詞を折りたたむ"
 msgid "Expand lyrics"
 msgstr "歌詞を展開"
 
-#: src/ui/lyrics/mod.rs:927 src/ui/lyrics/settings_window.rs:861
+#: src/ui/lyrics/mod.rs:927 src/ui/lyrics/settings_window.rs:970
+#: src/ui/lyrics/settings_window.rs:1190
 msgid "Lyrics view"
 msgstr "歌詞ビュー"
 
-#: src/ui/lyrics/mod.rs:975 src/ui/lyrics/settings_window.rs:536
+#: src/ui/lyrics/mod.rs:975 src/ui/lyrics/settings_window.rs:544
 #: src/ui/settings.rs:1803
 msgid "Lyrics size"
 msgstr "歌詞のサイズ"
 
-#: src/ui/lyrics/mod.rs:988 src/ui/lyrics/settings_window.rs:546
+#: src/ui/lyrics/mod.rs:988 src/ui/lyrics/settings_window.rs:554
 #: src/ui/settings.rs:1928
 msgid "Line spacing"
 msgstr "行間"
@@ -616,7 +616,7 @@ msgstr "行間"
 msgid "Show credits"
 msgstr "クレジットを表示"
 
-#: src/ui/lyrics/mod.rs:1018 src/ui/lyrics/settings_window.rs:1352
+#: src/ui/lyrics/mod.rs:1018 src/ui/lyrics/settings_window.rs:1359
 msgid "All settings…"
 msgstr "すべての設定…"
 
@@ -650,7 +650,7 @@ msgid "Show the original words only"
 msgstr "元の歌詞だけを表示"
 
 #: src/ui/lyrics/mod.rs:1555 src/ui/lyrics/mod.rs:2981
-#: src/ui/lyrics/settings_window.rs:717 src/ui/dialogs.rs:407
+#: src/ui/lyrics/settings_window.rs:919 src/ui/dialogs.rs:407
 msgid "Translate lyrics"
 msgstr "歌詞を翻訳"
 
@@ -758,7 +758,7 @@ msgstr "このデバイスのキャッシュから（リクエストなし）"
 msgid "For the lyrics request"
 msgstr "歌詞のリクエスト"
 
-#: src/ui/lyrics/mod.rs:5390 src/ui/lyrics/settings_window.rs:977
+#: src/ui/lyrics/mod.rs:5390 src/ui/lyrics/settings_window.rs:50
 msgid "Timing"
 msgstr "タイミング"
 
@@ -812,29 +812,34 @@ msgstr "作成："
 msgid "Uploaded by"
 msgstr "アップロード："
 
-#: src/ui/lyrics/settings_window.rs:44 src/ui/lyrics/settings_window.rs:865
+#: src/ui/lyrics/settings_window.rs:45
+msgid "Text"
+msgstr "テキスト"
+
+#. Translators: How the words of a song move as they are sung.
+#: src/ui/lyrics/settings_window.rs:47
+msgid "Motion"
+msgstr "動き"
+
+#: src/ui/lyrics/settings_window.rs:48
+msgid "Languages"
+msgstr "言語"
+
+#: src/ui/lyrics/settings_window.rs:49 src/ui/lyrics/settings_window.rs:974
 msgid "Background"
 msgstr "背景"
 
-#: src/ui/lyrics/settings_window.rs:45
-msgid "Playback"
-msgstr "再生"
+#: src/ui/lyrics/settings_window.rs:51
+msgid "Layout"
+msgstr "レイアウト"
 
-#: src/ui/lyrics/settings_window.rs:46
-msgid "Interface"
-msgstr "インターフェース"
-
-#: src/ui/lyrics/settings_window.rs:47 src/ui/settings.rs:1298
-msgid "Appearance"
-msgstr "外観"
-
-#: src/ui/lyrics/settings_window.rs:48 src/ui/lyrics/settings_window.rs:1429
+#: src/ui/lyrics/settings_window.rs:52
 msgid "Sources"
 msgstr "ソース"
 
-#: src/ui/lyrics/settings_window.rs:49
-msgid "Advanced"
-msgstr "詳細"
+#: src/ui/lyrics/settings_window.rs:53
+msgid "Troubleshooting"
+msgstr "トラブルシューティング"
 
 #: src/ui/lyrics/settings_window.rs:243 src/ui/settings.rs:521
 #: src/ui/keys.rs:443 src/ui/palette.rs:205 src/ui/topbar.rs:746
@@ -862,191 +867,77 @@ msgstr "検索結果"
 msgid "No settings match your search."
 msgstr "検索に一致する設定はありません。"
 
-#: src/ui/lyrics/settings_window.rs:532 src/ui/lyrics/settings_window.rs:1363
-msgid "Text"
-msgstr "テキスト"
-
-#: src/ui/lyrics/settings_window.rs:537 src/ui/settings.rs:1804
+#: src/ui/lyrics/settings_window.rs:545 src/ui/settings.rs:1804
 msgid "Relative size of lyrics text."
 msgstr "歌詞テキストの相対的な大きさ。"
 
-#: src/ui/lyrics/settings_window.rs:547 src/ui/settings.rs:1929
+#: src/ui/lyrics/settings_window.rs:555 src/ui/settings.rs:1929
 msgid "Gap between lines as a percentage of the default."
 msgstr "デフォルトに対する行間の割合。"
 
-#: src/ui/lyrics/settings_window.rs:553 src/ui/lyrics/settings_window.rs:557
+#: src/ui/lyrics/settings_window.rs:565
+msgid "Use system font"
+msgstr "システムフォントを使用"
+
+#: src/ui/lyrics/settings_window.rs:568
+msgid ""
+"Set the lyrics in San Francisco. Off uses Inter, like the rest of RustiSpot."
+msgstr ""
+"歌詞を San Francisco で表示します。オフにすると、RustiSpot の他の部分と同じ "
+"Inter を使います。"
+
+#: src/ui/lyrics/settings_window.rs:573 src/ui/lyrics/settings_window.rs:577
 #: src/ui/settings.rs:1796
 msgid "Style"
 msgstr "スタイル"
 
-#: src/ui/lyrics/settings_window.rs:558
+#: src/ui/lyrics/settings_window.rs:578
 msgid "Spring bounces each word; Bloom glows them in."
 msgstr "Spring は単語ごとに弾ませ、Bloom はふわりと光らせます。"
 
-#: src/ui/lyrics/settings_window.rs:584 src/ui/settings.rs:1860
+#: src/ui/lyrics/settings_window.rs:604 src/ui/settings.rs:1860
 msgid "Glow"
 msgstr "グロー"
 
-#: src/ui/lyrics/settings_window.rs:585 src/ui/settings.rs:1861
+#: src/ui/lyrics/settings_window.rs:605 src/ui/settings.rs:1861
 msgid "Soft light around sung words and interlude dots."
 msgstr "歌われた単語と間奏のドットのまわりの柔らかな光。"
 
-#: src/ui/lyrics/settings_window.rs:591 src/ui/settings.rs:1853
+#: src/ui/lyrics/settings_window.rs:611 src/ui/settings.rs:1853
 msgid "Distance blur"
 msgstr "距離によるぼかし"
 
-#: src/ui/lyrics/settings_window.rs:594
+#: src/ui/lyrics/settings_window.rs:614
 msgid "Blur lines more the further they are from the sung one."
 msgstr "歌唱中の行から離れた行ほど強くぼかします。"
 
-#: src/ui/lyrics/settings_window.rs:601 src/ui/settings.rs:1807
+#: src/ui/lyrics/settings_window.rs:621 src/ui/settings.rs:1807
 msgid "Fade away previous lines"
 msgstr "前の行をフェードアウト"
 
-#: src/ui/lyrics/settings_window.rs:602
+#: src/ui/lyrics/settings_window.rs:622
 msgid "Sung lines fade out in full screen."
 msgstr "全画面表示では歌い終えた行がフェードアウトします。"
 
-#: src/ui/lyrics/settings_window.rs:605
-msgid "Words"
-msgstr "単語"
+#: src/ui/lyrics/settings_window.rs:625
+msgid "Singers"
+msgstr "ボーカル"
 
-#: src/ui/lyrics/settings_window.rs:609 src/ui/settings.rs:1814
-msgid "Merge syllables"
-msgstr "音節をまとめる"
+#: src/ui/lyrics/settings_window.rs:629 src/ui/settings.rs:1828
+msgid "Indent duet lines"
+msgstr "デュエットの行をインデント"
 
-#: src/ui/lyrics/settings_window.rs:610
-msgid "Animate whole words instead of each syllable."
-msgstr "音節ごとではなく単語全体をアニメーションします。"
-
-#: src/ui/lyrics/settings_window.rs:632 src/ui/settings.rs:1821
-msgid "Syllable pace"
-msgstr "音節のペース"
-
-#: src/ui/lyrics/settings_window.rs:635
-msgid "Stretch each syllable's motion over its own length."
-msgstr "各音節の動きをその長さに合わせて伸ばします。"
-
-#: src/ui/lyrics/settings_window.rs:642 src/ui/settings.rs:1846
-msgid "Original word motion"
-msgstr "オリジナルの単語モーション"
-
-#: src/ui/lyrics/settings_window.rs:643
-msgid "Spicy's original, gentler word lift."
-msgstr "Spicy 本来の、より穏やかな単語の浮き上がり。"
-
-#: src/ui/lyrics/settings_window.rs:649 src/ui/settings.rs:1839
-msgid "Background vocal pop-out"
-msgstr "バックボーカルの浮き上がり"
-
-#: src/ui/lyrics/settings_window.rs:650
-msgid "Background vocals rise as they are sung."
-msgstr "バックボーカルが歌われると浮き上がります。"
-
-#: src/ui/lyrics/settings_window.rs:653
-msgid "Lines"
-msgstr "行"
-
-#: src/ui/lyrics/settings_window.rs:657 src/ui/settings.rs:1828
-msgid "Duet padding"
-msgstr "デュエットのインデント"
-
-#: src/ui/lyrics/settings_window.rs:658 src/ui/settings.rs:1829
-msgid "Step duet lines in from the singer's side."
-msgstr "デュエットの行を歌い手の側からずらして表示します。"
-
-#: src/ui/lyrics/settings_window.rs:664
-msgid "Highlight on hover"
-msgstr "ホバー時にハイライト"
-
-#: src/ui/lyrics/settings_window.rs:667
-msgid "Light up the line under the pointer. A click still plays from it."
+#: src/ui/lyrics/settings_window.rs:632 src/ui/settings.rs:1831
+msgid "Leave more room beside each singer's lines, so it is clear who sings."
 msgstr ""
-"ポインターの下の行をハイライトします。クリックするとその行から再生されます。"
-
-#: src/ui/lyrics/settings_window.rs:674 src/ui/settings.rs:1832
-msgid "Keep overlapping lines"
-msgstr "重なる行を保持"
-
-#: src/ui/lyrics/settings_window.rs:675
-msgid "Keep a line lit while the next one starts over it."
-msgstr "次の行が重なって始まっても前の行を点灯したままにします。"
-
-#: src/ui/lyrics/settings_window.rs:681 src/ui/settings.rs:1882
-msgid "Translations"
-msgstr "翻訳"
-
-#: src/ui/lyrics/settings_window.rs:684 src/ui/settings.rs:1885
-msgid "Show translations and romanisations under the words."
-msgstr "単語の下に翻訳とローマ字表記を表示します。"
-
-#: src/ui/lyrics/settings_window.rs:692
-msgid "Romanisation"
-msgstr "ローマ字表記"
-
-#: src/ui/lyrics/settings_window.rs:695
-msgid ""
-"Show a line's romanisation in place of its words, or as a smaller row under "
-"them."
-msgstr ""
-"行のローマ字表記を、単語の代わりに表示するか、その下に小さな行として表示しま"
+"それぞれの歌い手の行の横に余白を広く取り、誰が歌っているか分かりやすくしま"
 "す。"
 
-#: src/ui/lyrics/settings_window.rs:720
-msgid ""
-"Translate each song as its lyrics load, with DeepL or Google and your own "
-"key."
-msgstr "歌詞の読み込み時に、DeepLまたはGoogleと自分のキーで各曲を翻訳します。"
-
-#: src/ui/lyrics/settings_window.rs:729
-msgid "Translation service"
-msgstr "翻訳サービス"
-
-#. Translators: {service} is DeepL or Google Cloud Translation and
-#. {language} a language's own name.
-#: src/ui/lyrics/settings_window.rs:732
-#, rust-format
-msgid "{service}, into {language}."
-msgstr "{service}、{language}に翻訳。"
-
-#: src/ui/lyrics/settings_window.rs:737
-msgid "Change…"
-msgstr "変更…"
-
-#: src/ui/lyrics/settings_window.rs:745
-msgid "Translated lines"
-msgstr "翻訳された行"
-
-#: src/ui/lyrics/settings_window.rs:748
-msgid ""
-"In place of the words, a translation is timed by the line, not by the word."
-msgstr "歌詞の代わりに表示する場合、翻訳は単語ではなく行単位で進みます。"
-
-#: src/ui/lyrics/settings_window.rs:769
-msgid "No lyrics notice"
-msgstr "歌詞なしの通知"
-
-#: src/ui/lyrics/settings_window.rs:772
-msgid "Say so when a song has no lyrics. Errors show either way."
-msgstr "曲に歌詞がないときに知らせます。エラーは常に表示されます。"
-
-#: src/ui/lyrics/settings_window.rs:779
-msgid "Background vocals in brackets"
-msgstr "かっこ内のバックボーカル"
-
-#: src/ui/lyrics/settings_window.rs:782
-msgid ""
-"Words in brackets at the start or end of a synced line show as its "
-"background vocals."
-msgstr ""
-"同期された行の先頭または末尾にあるかっこ内の言葉を、その行のバックボーカルと"
-"して表示します。"
-
-#: src/ui/lyrics/settings_window.rs:789
+#: src/ui/lyrics/settings_window.rs:639
 msgid "Switch sides with the singer"
 msgstr "歌い手ごとに左右を切り替え"
 
-#: src/ui/lyrics/settings_window.rs:792
+#: src/ui/lyrics/settings_window.rs:642
 msgid ""
 "Each change of singer moves to the other side. Off moves only lines marked "
 "as the second singer's."
@@ -1054,195 +945,124 @@ msgstr ""
 "歌い手が替わるたびに反対側に表示します。オフの場合は、2人目の歌い手と示された"
 "行だけが移動します。"
 
-#: src/ui/lyrics/settings_window.rs:796 src/ui/lyrics/settings_window.rs:800
+#: src/ui/lyrics/settings_window.rs:649
+msgid "Background vocals in brackets"
+msgstr "かっこ内のバックボーカル"
+
+#: src/ui/lyrics/settings_window.rs:652
+msgid ""
+"Words in brackets at the start or end of a synced line show as its "
+"background vocals."
+msgstr ""
+"同期された行の先頭または末尾にあるかっこ内の言葉を、その行のバックボーカルと"
+"して表示します。"
+
+#: src/ui/lyrics/settings_window.rs:659 src/ui/settings.rs:1842
+msgid "Hide background vocals until sung"
+msgstr "歌われるまでバックボーカルを隠す"
+
+#: src/ui/lyrics/settings_window.rs:660 src/ui/settings.rs:1843
+msgid "They open under their line when it is sung."
+msgstr "その行が歌われると、行の下に現れます。"
+
+#: src/ui/lyrics/settings_window.rs:663 src/ui/lyrics/settings_window.rs:667
 #: src/ui/settings.rs:1889
 msgid "Credits"
 msgstr "クレジット"
 
-#: src/ui/lyrics/settings_window.rs:801 src/ui/settings.rs:1890
+#: src/ui/lyrics/settings_window.rs:668 src/ui/settings.rs:1890
 msgid "Show the lyrics source and credits at the end."
 msgstr "最後に歌詞のソースとクレジットを表示します。"
 
-#: src/ui/lyrics/settings_window.rs:808 src/ui/settings.rs:1893
-msgid "Refined credits"
+#: src/ui/lyrics/settings_window.rs:675 src/ui/settings.rs:1893
+msgid "Quiet credits"
 msgstr "控えめなクレジット"
 
-#: src/ui/lyrics/settings_window.rs:811 src/ui/settings.rs:1896
-msgid ""
-"Show the credits as quiet type close under the last line, dim until the song "
-"is sung."
-msgstr ""
-"クレジットを最後の行のすぐ下に控えめな文字で表示し、曲が歌い終わるまで暗くし"
-"ます。"
+#: src/ui/lyrics/settings_window.rs:678 src/ui/settings.rs:1896
+msgid "Keep the credits small and dim under the last line until it is sung."
+msgstr "最後の行が歌われるまで、その下にクレジットを小さく淡く表示します。"
 
-#: src/ui/lyrics/settings_window.rs:818 src/ui/settings.rs:1900
+#: src/ui/lyrics/settings_window.rs:685 src/ui/settings.rs:1900
 msgid "Credits follow the last singer"
 msgstr "クレジットを最後の歌い手に合わせる"
 
-#: src/ui/lyrics/settings_window.rs:821 src/ui/settings.rs:1903
+#: src/ui/lyrics/settings_window.rs:688 src/ui/settings.rs:1903
 msgid "Place the credits on the side of the last duet line."
 msgstr "クレジットを最後のデュエット行の側に配置します。"
 
-#: src/ui/lyrics/settings_window.rs:828
-msgid "Load stats"
-msgstr "読み込み統計"
+#: src/ui/lyrics/settings_window.rs:695
+msgid "Loading time"
+msgstr "読み込み時間"
 
-#: src/ui/lyrics/settings_window.rs:831
+#: src/ui/lyrics/settings_window.rs:698
 msgid ""
-"Say under the credits how long the lyrics took to load, and when they came "
-"from the cache."
+"Say under the credits how long the lyrics took to load, and whether they "
+"were already saved."
 msgstr ""
-"歌詞の読み込みにかかった時間と、キャッシュから読み込んだかどうかをクレジット"
-"の下に表示します。"
+"歌詞の読み込みにかかった時間と、保存済みだったかどうかをクレジットの下に表示"
+"します。"
 
-#: src/ui/lyrics/settings_window.rs:838
+#: src/ui/lyrics/settings_window.rs:705
 msgid "Pinned credits"
 msgstr "クレジットを固定"
 
-#: src/ui/lyrics/settings_window.rs:841
+#: src/ui/lyrics/settings_window.rs:708
 msgid "Keep the credits at the bottom of the lyrics while they scroll."
 msgstr "歌詞をスクロールしている間も、クレジットを下部に表示し続けます。"
 
-#: src/ui/lyrics/settings_window.rs:868
+#: src/ui/lyrics/settings_window.rs:728
+msgid "Words"
+msgstr "単語"
+
+#: src/ui/lyrics/settings_window.rs:732 src/ui/settings.rs:1814
+msgid "Animate whole words"
+msgstr "単語全体を動かす"
+
+#: src/ui/lyrics/settings_window.rs:735 src/ui/settings.rs:1817
+msgid "Light up a word in one go instead of syllable by syllable."
+msgstr "音節ごとではなく、単語を一度に光らせます。"
+
+#: src/ui/lyrics/settings_window.rs:758 src/ui/settings.rs:1821
+msgid "Follow each syllable's timing"
+msgstr "各音節のタイミングに合わせる"
+
+#: src/ui/lyrics/settings_window.rs:761 src/ui/settings.rs:1824
 msgid ""
-"Dynamic (Kawarp) swirls the cover art in time with the music. Artist image "
-"uses the artist's photo, or the cover when there isn't one. None leaves the "
-"window's own colour."
+"In long held words, letters light up as each syllable is sung, not at one "
+"even pace."
 msgstr ""
-"ダイナミック (Kawarp) は音楽に合わせてジャケット画像を渦巻かせます。アーティ"
-"スト画像はアーティストの写真を、ない場合はジャケットを使います。なしはウイン"
-"ドウ本来の色のままにします。"
+"長く伸ばす単語では、一定の速さではなく、各音節が歌われるのに合わせて文字が光"
+"ります。"
 
-#: src/ui/lyrics/settings_window.rs:895
-msgid "Image blur"
-msgstr "画像のぼかし"
+#: src/ui/lyrics/settings_window.rs:768 src/ui/settings.rs:1846
+msgid "Gentler word motion"
+msgstr "控えめな単語の動き"
 
-#: src/ui/lyrics/settings_window.rs:898
-msgid "Softens the Artist image and Cover art backgrounds."
-msgstr "アーティスト画像とジャケット画像の背景を柔らかくします。"
+#: src/ui/lyrics/settings_window.rs:771 src/ui/settings.rs:1849
+msgid "Words grow and lift a little less, as in Spicy Lyrics on desktop."
+msgstr ""
+"デスクトップ版の Spicy Lyrics のように、単語の拡大と浮き上がりを少し抑えま"
+"す。"
 
-#: src/ui/lyrics/settings_window.rs:911 src/ui/lyrics/settings_window.rs:1231
-msgid "Now Playing panel"
-msgstr "再生中パネル"
+#: src/ui/lyrics/settings_window.rs:778 src/ui/settings.rs:1835
+msgid "Keep overlapping lines"
+msgstr "重なる行を保持"
 
-#: src/ui/lyrics/settings_window.rs:915
-msgid "Animated background"
-msgstr "アニメーション背景"
-
-#: src/ui/lyrics/settings_window.rs:918
-msgid "Show the lyrics background behind the Now Playing panel."
-msgstr "再生中パネルの背後に歌詞の背景を表示します。"
-
-#: src/ui/lyrics/settings_window.rs:922
-msgid "Canvas and cover"
-msgstr "Canvas とジャケット"
-
-#: src/ui/lyrics/settings_window.rs:926 src/ui/settings.rs:1932
-msgid "Spotify Canvas"
-msgstr "Spotify Canvas"
-
-#: src/ui/lyrics/settings_window.rs:929
+#: src/ui/lyrics/settings_window.rs:781 src/ui/settings.rs:1838
 msgid ""
-"Play the song's Canvas behind the lyrics, in Now Playing and in full screen."
-msgstr "曲の Canvas を歌詞の背後、再生中ビューと全画面表示で再生します。"
+"Keep a line that ends while the one above it is still being sung on screen, "
+"dimmed."
+msgstr "上の行がまだ歌われている間に終わる行を、暗くして画面に残します。"
 
-#: src/ui/lyrics/settings_window.rs:939
-msgid "Canvas blur"
-msgstr "Canvas のぼかし"
-
-#: src/ui/lyrics/settings_window.rs:942
-msgid ""
-"How soft the Canvas is. Below 100% the video itself plays behind the lyrics."
-msgstr ""
-"Canvas のやわらかさ。100% 未満では動画そのものが歌詞の後ろで再生されます。"
-
-#: src/ui/lyrics/settings_window.rs:958 src/ui/settings.rs:1939
-msgid "MilkDrop backdrop"
-msgstr "MilkDrop 背景"
-
-#: src/ui/lyrics/settings_window.rs:961 src/ui/settings.rs:1942
-msgid ""
-"Show MilkDrop instead of the Spicy background behind full-screen lyrics."
-msgstr ""
-"全画面表示の歌詞の背後に、Spicy の背景の代わりに MilkDrop を表示します。"
-
-#: src/ui/lyrics/settings_window.rs:968
-msgid "Cover ambience"
-msgstr "ジャケットのアンビエンス"
-
-#: src/ui/lyrics/settings_window.rs:971
-msgid "The cover's colour glowing in from the left of the player bar."
-msgstr "ジャケットの色がプレイヤーバーの左から差し込みます。"
-
-#: src/ui/lyrics/settings_window.rs:982 src/ui/settings.rs:1914
-msgid "Timing offset"
-msgstr "タイミングのオフセット"
-
-#: src/ui/lyrics/settings_window.rs:985 src/ui/settings.rs:1917
-msgid "Shift lyrics timing earlier or later to match audio."
-msgstr "音声に合わせて歌詞のタイミングを早めたり遅らせたりします。"
-
-#: src/ui/lyrics/settings_window.rs:999
-msgid "This song"
-msgstr "この曲"
-
-#: src/ui/lyrics/settings_window.rs:1002
-msgid ""
-"Timing for this song only, added to the offset above. Positive shows the "
-"words earlier."
-msgstr ""
-"この曲だけのタイミングで、上のオフセットに加算されます。正の値にすると単語が"
-"早く表示されます。"
-
-#: src/ui/lyrics/settings_window.rs:1013 src/ui/lyrics/settings_window.rs:1508
-msgid "Reset"
-msgstr "リセット"
-
-#: src/ui/lyrics/settings_window.rs:1064
-msgid "Source for this song"
-msgstr "この曲のソース"
-
-#: src/ui/lyrics/settings_window.rs:1067
-msgid ""
-"Ask only this source for the playing song's lyrics. Auto follows the Sources "
-"page."
-msgstr ""
-"再生中の曲の歌詞をこのソースだけに問い合わせます。「自動」はソースページの設"
-"定に従います。"
-
-#: src/ui/lyrics/settings_window.rs:1070
-msgid "Auto"
-msgstr "自動"
-
-#: src/ui/lyrics/settings_window.rs:1089 src/ui/settings.rs:1875
-msgid "Seek fade compensation"
-msgstr "シーク時のフェード補正"
-
-#: src/ui/lyrics/settings_window.rs:1092
-msgid "Start the line's fade early after a seek, so it lands on time."
-msgstr ""
-"シーク後に行のフェードを早めに始め、時間どおりに表示されるようにします。"
-
-#: src/ui/lyrics/settings_window.rs:1099
-msgid "Timing keys"
-msgstr "タイミング調整キー"
-
-#: src/ui/lyrics/settings_window.rs:1102
-msgid ""
-"Shift+[ shows the playing song's words later and Shift+] earlier, while "
-"lyrics are on screen."
-msgstr ""
-"歌詞の表示中、Shift+[ で再生中の曲の歌詞を遅く、Shift+] で早く表示します。"
-
-#: src/ui/lyrics/settings_window.rs:1106
+#: src/ui/lyrics/settings_window.rs:785
 msgid "Scrolling"
 msgstr "スクロール"
 
-#: src/ui/lyrics/settings_window.rs:1110
+#: src/ui/lyrics/settings_window.rs:789
 msgid "Between lines"
 msgstr "行の移り変わり"
 
-#: src/ui/lyrics/settings_window.rs:1113
+#: src/ui/lyrics/settings_window.rs:792
 msgid ""
 "Spicy moves on as a line starts. Handover moves in the pause before it, so "
 "the line is in place when it is sung."
@@ -1250,36 +1070,35 @@ msgstr ""
 "Spicyは行が始まるときに進みます。早めの切り替えはその前の間に動き、歌われると"
 "きには行が所定の位置にあります。"
 
-#: src/ui/lyrics/settings_window.rs:1139 src/ui/settings.rs:1864
+#: src/ui/lyrics/settings_window.rs:818 src/ui/settings.rs:1864
 msgid "Smooth scrolling"
 msgstr "スムーズスクロール"
 
-#: src/ui/lyrics/settings_window.rs:1140
-msgid "Glide between lines instead of springing to them."
-msgstr "行の間をばねで跳ねずに滑らかに移動します。"
+#: src/ui/lyrics/settings_window.rs:821 src/ui/settings.rs:1867
+msgid "A spring moves the lyrics, carrying its speed into the next line."
+msgstr "ばねが歌詞を動かし、その速度を次の行へ引き継ぎます。"
 
-#: src/ui/lyrics/settings_window.rs:1146
-msgid "Back to the current line button"
-msgstr "現在の行に戻るボタン"
-
-#: src/ui/lyrics/settings_window.rs:1149
-msgid "Show a button back to the sung line after you scroll away from it."
-msgstr ""
-"歌われている行から離れてスクロールしたとき、戻るためのボタンを表示します。"
-
-#: src/ui/lyrics/settings_window.rs:1157 src/ui/settings.rs:1871
+#: src/ui/lyrics/settings_window.rs:829 src/ui/settings.rs:1871
 msgid "Early scroll"
 msgstr "早めのスクロール"
 
-#: src/ui/lyrics/settings_window.rs:1158 src/ui/settings.rs:1872
+#: src/ui/lyrics/settings_window.rs:830 src/ui/settings.rs:1872
 msgid "Move to the next line before it starts sounding."
 msgstr "次の行が鳴り始める前に移動します。"
 
-#: src/ui/lyrics/settings_window.rs:1171
+#: src/ui/lyrics/settings_window.rs:842
+msgid "Current line at the top"
+msgstr "現在の行を上に表示"
+
+#: src/ui/lyrics/settings_window.rs:845
+msgid "Keep the line being sung near the top, so more of what's next fits."
+msgstr "歌っている行を上のほうに保ち、続きの歌詞をより多く表示します。"
+
+#: src/ui/lyrics/settings_window.rs:853
 msgid "Auto-scroll unsynced lyrics"
 msgstr "同期されていない歌詞を自動スクロール"
 
-#: src/ui/lyrics/settings_window.rs:1174
+#: src/ui/lyrics/settings_window.rs:856
 msgid ""
 "Scroll lyrics without timing evenly through the song. They can drift from "
 "the singing."
@@ -1287,67 +1106,254 @@ msgstr ""
 "タイミング情報のない歌詞を曲全体で均等にスクロールします。歌とずれることがあ"
 "ります。"
 
-#: src/ui/lyrics/settings_window.rs:1188
-msgid "Current line at the top"
-msgstr "現在の行を上に表示"
+#: src/ui/lyrics/settings_window.rs:870
+msgid "Back to the current line button"
+msgstr "現在の行に戻るボタン"
 
-#: src/ui/lyrics/settings_window.rs:1191
-msgid "Keep the line being sung near the top, so more of what's next fits."
-msgstr "歌っている行を上のほうに保ち、続きの歌詞をより多く表示します。"
+#: src/ui/lyrics/settings_window.rs:873
+msgid "Show a button back to the sung line after you scroll away from it."
+msgstr ""
+"歌われている行から離れてスクロールしたとき、戻るためのボタンを表示します。"
+
+#: src/ui/lyrics/settings_window.rs:879 src/ui/lyrics/settings_window.rs:883
+#: src/ui/settings.rs:1882
+msgid "Translations"
+msgstr "翻訳"
+
+#: src/ui/lyrics/settings_window.rs:886 src/ui/settings.rs:1885
+msgid "Show translations and romanisations under the words."
+msgstr "単語の下に翻訳とローマ字表記を表示します。"
+
+#: src/ui/lyrics/settings_window.rs:894
+msgid "Romanisation"
+msgstr "ローマ字表記"
+
+#: src/ui/lyrics/settings_window.rs:897
+msgid ""
+"Show a line's romanisation in place of its words, or as a smaller row under "
+"them."
+msgstr ""
+"行のローマ字表記を、単語の代わりに表示するか、その下に小さな行として表示しま"
+"す。"
+
+#: src/ui/lyrics/settings_window.rs:922
+msgid ""
+"Translate each song as its lyrics load, with DeepL or Google and your own "
+"key."
+msgstr "歌詞の読み込み時に、DeepLまたはGoogleと自分のキーで各曲を翻訳します。"
+
+#: src/ui/lyrics/settings_window.rs:931
+msgid "Translation service"
+msgstr "翻訳サービス"
+
+#. Translators: {service} is DeepL or Google Cloud Translation and
+#. {language} a language's own name.
+#: src/ui/lyrics/settings_window.rs:934
+#, rust-format
+msgid "{service}, into {language}."
+msgstr "{service}、{language}に翻訳。"
+
+#: src/ui/lyrics/settings_window.rs:939
+msgid "Change…"
+msgstr "変更…"
+
+#: src/ui/lyrics/settings_window.rs:947
+msgid "Translated lines"
+msgstr "翻訳された行"
+
+#: src/ui/lyrics/settings_window.rs:950
+msgid ""
+"In place of the words, a translation is timed by the line, not by the word."
+msgstr "歌詞の代わりに表示する場合、翻訳は単語ではなく行単位で進みます。"
+
+#: src/ui/lyrics/settings_window.rs:977
+msgid ""
+"Dynamic swirls the cover art in time with the music. Artist image uses the "
+"artist's photo, or the cover when there isn't one. None leaves the window's "
+"own colour."
+msgstr ""
+"ダイナミック は音楽に合わせてジャケット画像を渦巻かせます。アーティスト画像は"
+"アーティストの写真を、ない場合はジャケットを使います。なしはウインドウ本来の"
+"色のままにします。"
+
+#: src/ui/lyrics/settings_window.rs:1004
+msgid "Image blur"
+msgstr "画像のぼかし"
+
+#: src/ui/lyrics/settings_window.rs:1007
+msgid "Softens the Artist image and Cover art backgrounds."
+msgstr "アーティスト画像とジャケット画像の背景を柔らかくします。"
+
+#: src/ui/lyrics/settings_window.rs:1020 src/ui/lyrics/settings_window.rs:1245
+msgid "Now Playing panel"
+msgstr "再生中パネル"
+
+#: src/ui/lyrics/settings_window.rs:1024
+msgid "Animated background"
+msgstr "アニメーション背景"
+
+#: src/ui/lyrics/settings_window.rs:1027
+msgid "Show the lyrics background behind the Now Playing panel."
+msgstr "再生中パネルの背後に歌詞の背景を表示します。"
+
+#: src/ui/lyrics/settings_window.rs:1031
+msgid "Canvas and cover"
+msgstr "Canvas とジャケット"
+
+#: src/ui/lyrics/settings_window.rs:1035 src/ui/settings.rs:1932
+msgid "Spotify Canvas"
+msgstr "Spotify Canvas"
+
+#: src/ui/lyrics/settings_window.rs:1038
+msgid ""
+"Play the song's Canvas behind the lyrics, in Now Playing and in full screen."
+msgstr "曲の Canvas を歌詞の背後、再生中ビューと全画面表示で再生します。"
+
+#: src/ui/lyrics/settings_window.rs:1048
+msgid "Canvas blur"
+msgstr "Canvas のぼかし"
+
+#: src/ui/lyrics/settings_window.rs:1051
+msgid ""
+"How soft the Canvas is. Below 100% the video itself plays behind the lyrics."
+msgstr ""
+"Canvas のやわらかさ。100% 未満では動画そのものが歌詞の後ろで再生されます。"
+
+#: src/ui/lyrics/settings_window.rs:1067 src/ui/settings.rs:1939
+msgid "MilkDrop backdrop"
+msgstr "MilkDrop 背景"
+
+#: src/ui/lyrics/settings_window.rs:1070 src/ui/settings.rs:1942
+msgid ""
+"Show MilkDrop instead of the Spicy background behind full-screen lyrics."
+msgstr ""
+"全画面表示の歌詞の背後に、Spicy の背景の代わりに MilkDrop を表示します。"
+
+#: src/ui/lyrics/settings_window.rs:1077
+msgid "Cover ambience"
+msgstr "ジャケットのアンビエンス"
+
+#: src/ui/lyrics/settings_window.rs:1080
+msgid "The cover's colour glowing in from the left of the player bar."
+msgstr "ジャケットの色がプレイヤーバーの左から差し込みます。"
+
+#: src/ui/lyrics/settings_window.rs:1091 src/ui/settings.rs:1914
+msgid "Timing offset"
+msgstr "タイミングのオフセット"
+
+#: src/ui/lyrics/settings_window.rs:1094 src/ui/settings.rs:1917
+msgid "Shift lyrics timing earlier or later to match audio."
+msgstr "音声に合わせて歌詞のタイミングを早めたり遅らせたりします。"
+
+#: src/ui/lyrics/settings_window.rs:1108
+msgid "This song"
+msgstr "この曲"
+
+#: src/ui/lyrics/settings_window.rs:1111
+msgid ""
+"Timing for this song only, added to the offset above. Positive shows the "
+"words earlier."
+msgstr ""
+"この曲だけのタイミングで、上のオフセットに加算されます。正の値にすると単語が"
+"早く表示されます。"
+
+#: src/ui/lyrics/settings_window.rs:1122
+msgid "Reset"
+msgstr "リセット"
+
+#: src/ui/lyrics/settings_window.rs:1171 src/ui/settings.rs:1875
+msgid "Start tapped lines early"
+msgstr "選んだ行を少し早く始める"
+
+#: src/ui/lyrics/settings_window.rs:1174 src/ui/settings.rs:1878
+msgid ""
+"Playback starts just before the line, so its first word isn't lost as the "
+"sound fades in."
+msgstr ""
+"行の少し前から再生し、音がフェードインする間に最初の単語が聞こえなくなるのを"
+"防ぎます。"
+
+#: src/ui/lyrics/settings_window.rs:1181
+msgid "Timing keys"
+msgstr "タイミング調整キー"
+
+#: src/ui/lyrics/settings_window.rs:1184
+msgid ""
+"Shift+[ shows the playing song's words later and Shift+] earlier, while "
+"lyrics are on screen."
+msgstr ""
+"歌詞の表示中、Shift+[ で再生中の曲の歌詞を遅く、Shift+] で早く表示します。"
+
+#: src/ui/lyrics/settings_window.rs:1194
+msgid "Highlight on hover"
+msgstr "ホバー時にハイライト"
 
 #: src/ui/lyrics/settings_window.rs:1197
+msgid "Light up the line under the pointer. A click still plays from it."
+msgstr ""
+"ポインターの下の行をハイライトします。クリックするとその行から再生されます。"
+
+#: src/ui/lyrics/settings_window.rs:1204
+msgid "No lyrics notice"
+msgstr "歌詞なしの通知"
+
+#: src/ui/lyrics/settings_window.rs:1207
+msgid "Say so when a song has no lyrics. Errors show either way."
+msgstr "曲に歌詞がないときに知らせます。エラーは常に表示されます。"
+
+#: src/ui/lyrics/settings_window.rs:1211
 msgid "Song details"
 msgstr "曲の詳細"
 
-#: src/ui/lyrics/settings_window.rs:1201
+#: src/ui/lyrics/settings_window.rs:1215
 msgid "Release year"
 msgstr "リリース年"
 
-#: src/ui/lyrics/settings_window.rs:1204
+#: src/ui/lyrics/settings_window.rs:1218
 msgid "Show the year the song came out beside its artists."
 msgstr "曲のリリース年をアーティストの横に表示します。"
 
-#: src/ui/lyrics/settings_window.rs:1224
+#: src/ui/lyrics/settings_window.rs:1238
 msgid "Lyric line in the player bar"
 msgstr "再生バーに歌詞の行を表示"
 
-#: src/ui/lyrics/settings_window.rs:1227
+#: src/ui/lyrics/settings_window.rs:1241
 msgid ""
 "Show the line being sung under the song. Looks up lyrics for every song you "
 "play."
 msgstr ""
 "歌っている行を曲名の下に表示します。再生するすべての曲の歌詞を検索します。"
 
-#: src/ui/lyrics/settings_window.rs:1235 src/app.rs:6117 src/api/models.rs:324
+#: src/ui/lyrics/settings_window.rs:1249 src/app.rs:6117 src/api/models.rs:324
 #: src/ui/artist.rs:691 src/ui/prerelease.rs:89 src/ui/search_dropdown.rs:399
 msgid "Album"
 msgstr "アルバム"
 
-#: src/ui/lyrics/settings_window.rs:1238
+#: src/ui/lyrics/settings_window.rs:1252
 msgid "Show the song's album under its artists, as a link to the album."
 msgstr "曲のアルバムをアーティストの下に、アルバムへのリンクとして表示します。"
 
-#: src/ui/lyrics/settings_window.rs:1258
+#: src/ui/lyrics/settings_window.rs:1272
 msgid "Lyrics card"
 msgstr "歌詞カード"
 
-#: src/ui/lyrics/settings_window.rs:1259
+#: src/ui/lyrics/settings_window.rs:1273
 msgid "Show the lyrics card in the Now Playing panel."
 msgstr "再生中パネルに歌詞カードを表示します。"
 
-#: src/ui/lyrics/settings_window.rs:1266
+#: src/ui/lyrics/settings_window.rs:1280
 msgid "Hide when there are no lyrics"
 msgstr "歌詞がないときは隠す"
 
-#: src/ui/lyrics/settings_window.rs:1267
+#: src/ui/lyrics/settings_window.rs:1281
 msgid "Leave the card out for songs without lyrics."
 msgstr "歌詞のない曲ではカードを表示しません。"
 
-#: src/ui/lyrics/settings_window.rs:1274
+#: src/ui/lyrics/settings_window.rs:1288
 msgid "Swipe the cover to skip"
 msgstr "カバーをスワイプしてスキップ"
 
-#: src/ui/lyrics/settings_window.rs:1277
+#: src/ui/lyrics/settings_window.rs:1291
 msgid ""
 "Experimental. Drag the cover sideways to skip to the next or previous song, "
 "in Now Playing and full screen."
@@ -1355,33 +1361,33 @@ msgstr ""
 "試験的な機能です。再生中ビューと全画面で、カバーを横にドラッグすると次または"
 "前の曲にスキップします。"
 
-#: src/ui/lyrics/settings_window.rs:1281
+#: src/ui/lyrics/settings_window.rs:1295
 msgid "Window"
 msgstr "ウインドウ"
 
-#: src/ui/lyrics/settings_window.rs:1285 src/ui/settings.rs:1921
+#: src/ui/lyrics/settings_window.rs:1299 src/ui/settings.rs:1921
 msgid "In-window full screen"
 msgstr "ウインドウ内全画面表示"
 
-#: src/ui/lyrics/settings_window.rs:1288
+#: src/ui/lyrics/settings_window.rs:1302
 msgid ""
 "Fill the application window instead of entering the system's full screen."
 msgstr ""
 "システムの全画面表示に切り替えず、アプリのウインドウいっぱいに表示します。"
 
-#: src/ui/lyrics/settings_window.rs:1295
+#: src/ui/lyrics/settings_window.rs:1309
 msgid "View controls position"
 msgstr "表示コントロールの位置"
 
-#: src/ui/lyrics/settings_window.rs:1298
+#: src/ui/lyrics/settings_window.rs:1312
 msgid "Where the Lyrics view's buttons sit, above or below the words."
 msgstr "歌詞ビューのボタンを歌詞の上と下のどちらに置くかを選びます。"
 
-#: src/ui/lyrics/settings_window.rs:1318
+#: src/ui/lyrics/settings_window.rs:1332
 msgid "Timeline outside the cover"
 msgstr "ジャケット画像の外にシークバー"
 
-#: src/ui/lyrics/settings_window.rs:1321
+#: src/ui/lyrics/settings_window.rs:1335
 msgid ""
 "In full screen, keep the progress bar under the cover, always in view, "
 "instead of with the controls. Compact mode keeps it with the controls."
@@ -1389,11 +1395,11 @@ msgstr ""
 "全画面表示で、シークバーを操作ボタンと一緒にせず、ジャケット画像の下に常に表"
 "示します。コンパクトモードでは操作ボタンと一緒のままです。"
 
-#: src/ui/lyrics/settings_window.rs:1328
+#: src/ui/lyrics/settings_window.rs:1342
 msgid "Show the queue when a song has no lyrics"
 msgstr "歌詞がない曲では再生待ちリストを表示"
 
-#: src/ui/lyrics/settings_window.rs:1331
+#: src/ui/lyrics/settings_window.rs:1345
 msgid ""
 "In full screen, open Up Next in place of the lyrics. It closes again on the "
 "next song with lyrics."
@@ -1401,68 +1407,15 @@ msgstr ""
 "全画面表示で、歌詞の代わりに再生待ちリストを開きます。次に歌詞のある曲になる"
 "と閉じます。"
 
-#: src/ui/lyrics/settings_window.rs:1338
+#: src/ui/lyrics/settings_window.rs:1352
 msgid "Volume slider"
 msgstr "音量スライダー"
 
-#: src/ui/lyrics/settings_window.rs:1339
+#: src/ui/lyrics/settings_window.rs:1353
 msgid "Show a volume control in full screen's player."
 msgstr "全画面表示のプレーヤーに音量調節を表示します。"
 
-#: src/ui/lyrics/settings_window.rs:1367
-msgid "Use system font"
-msgstr "システムフォントを使用"
-
-#: src/ui/lyrics/settings_window.rs:1370
-msgid ""
-"Set the lyrics in San Francisco. Off uses Inter, like the rest of RustiSpot."
-msgstr ""
-"歌詞を San Francisco で表示します。オフにすると、RustiSpot の他の部分と同じ "
-"Inter を使います。"
-
-#: src/ui/lyrics/settings_window.rs:1375
-msgid "Performance"
-msgstr "パフォーマンス"
-
-#: src/ui/lyrics/settings_window.rs:1379 src/ui/settings.rs:1907
-msgid "Low performance"
-msgstr "低パフォーマンス"
-
-#: src/ui/lyrics/settings_window.rs:1382 src/ui/settings.rs:1910
-msgid "No blur, glow or background motion, for slower machines."
-msgstr "低速なマシン向けに、ぼかし・グロー・背景のモーションをオフにします。"
-
-#: src/ui/lyrics/settings_window.rs:1389
-msgid "Pause with the music"
-msgstr "音楽と一緒に一時停止"
-
-#: src/ui/lyrics/settings_window.rs:1392
-msgid ""
-"The background and the Canvas hold their frame while the music is paused."
-msgstr "音楽が一時停止している間、背景と Canvas はそのフレームで止まります。"
-
-#: src/ui/lyrics/settings_window.rs:1399
-msgid "Limit frame rate"
-msgstr "フレームレートを制限"
-
-#: src/ui/lyrics/settings_window.rs:1402
-msgid ""
-"Redraw the lyrics, background and scroll less often to save CPU, especially "
-"on high refresh rate displays."
-msgstr ""
-"歌詞、背景、スクロールの再描画回数を減らして CPU を節約します。特に高リフレッ"
-"シュレートのディスプレイで効果があります。"
-
-#: src/ui/lyrics/settings_window.rs:1414 src/ui/settings.rs:1418
-#: src/ui/settings.rs:2636
-msgid "Frame rate"
-msgstr "フレームレート"
-
-#: src/ui/lyrics/settings_window.rs:1415
-msgid "Frames per second while the limit is on."
-msgstr "制限がオンのときの 1 秒あたりのフレーム数。"
-
-#: src/ui/lyrics/settings_window.rs:1439
+#: src/ui/lyrics/settings_window.rs:1379
 msgid ""
 "Synced local lyrics take priority. Otherwise, the most precise timing wins. "
 "For equal timing, the higher source wins."
@@ -1470,15 +1423,31 @@ msgstr ""
 "同期済みのローカル歌詞を優先します。それ以外は同期の精度が最も高い歌詞を使い"
 "ます。精度が同じ場合は上のソースを優先します。"
 
-#: src/ui/lyrics/settings_window.rs:1451
-msgid "Lyrics cache"
-msgstr "歌詞のキャッシュ"
+#: src/ui/lyrics/settings_window.rs:1394
+msgid "Source for this song"
+msgstr "この曲のソース"
 
-#: src/ui/lyrics/settings_window.rs:1455
+#: src/ui/lyrics/settings_window.rs:1397
+msgid ""
+"Ask only this source for the playing song's lyrics. Auto follows your source "
+"order."
+msgstr ""
+"再生中の曲の歌詞をこのソースだけに問い合わせます。自動はソースの順序に従いま"
+"す。"
+
+#: src/ui/lyrics/settings_window.rs:1400
+msgid "Auto"
+msgstr "自動"
+
+#: src/ui/lyrics/settings_window.rs:1416
+msgid "Saved lyrics"
+msgstr "保存した歌詞"
+
+#: src/ui/lyrics/settings_window.rs:1420
 msgid "Keep lyrics for"
 msgstr "歌詞の保存期間"
 
-#: src/ui/lyrics/settings_window.rs:1458
+#: src/ui/lyrics/settings_window.rs:1423
 msgid ""
 "How long saved lyrics are used before RustiSpot looks them up again. Older "
 "ones still fill in while a source is down."
@@ -1486,42 +1455,17 @@ msgstr ""
 "保存した歌詞を RustiSpot が再検索するまで使い続ける期間です。古い歌詞も、取得"
 "元がダウンしている間は引き続き使われます。"
 
-#: src/ui/lyrics/settings_window.rs:1464
+#: src/ui/lyrics/settings_window.rs:1429
 #, rust-format
 msgid "{count} day"
 msgid_plural "{count} days"
 msgstr[0] "{count} 日"
 
-#: src/ui/lyrics/settings_window.rs:1488
-msgid "Clear this song's cache"
-msgstr "この曲のキャッシュを消去"
-
-#: src/ui/lyrics/settings_window.rs:1491
-msgid ""
-"Remove everything saved for the song that's playing now, and look its lyrics "
-"up again."
-msgstr ""
-"再生中の曲について保存されているものをすべて削除し、歌詞をもう一度検索しま"
-"す。"
-
-#: src/ui/lyrics/settings_window.rs:1494 src/ui/lyrics/settings_window.rs:1522
-#: src/ui/widgets.rs:5166 src/ui/dialogs.rs:289
-msgid "Clear"
-msgstr "クリア"
-
-#: src/ui/lyrics/settings_window.rs:1502
-msgid "Reset this song's lyrics"
-msgstr "この曲の歌詞をリセット"
-
-#: src/ui/lyrics/settings_window.rs:1505
-msgid "Drop the playing song's lyrics from memory only, so they load again."
-msgstr "再生中の曲の歌詞をメモリからだけ取り除き、もう一度読み込みます。"
-
-#: src/ui/lyrics/settings_window.rs:1516
-msgid "Clear stored lyrics"
+#: src/ui/lyrics/settings_window.rs:1446
+msgid "Clear saved lyrics"
 msgstr "保存した歌詞を消去"
 
-#: src/ui/lyrics/settings_window.rs:1519
+#: src/ui/lyrics/settings_window.rs:1449
 msgid ""
 "Delete all saved lyrics. Each song looks its lyrics up again the next time "
 "it plays."
@@ -1529,36 +1473,111 @@ msgstr ""
 "保存したすべての歌詞を削除します。各曲は次に再生したときに歌詞をもう一度検索"
 "します。"
 
-#: src/ui/lyrics/settings_window.rs:1528
-msgid "Developer"
-msgstr "開発者"
+#: src/ui/lyrics/settings_window.rs:1452 src/ui/widgets.rs:5166
+#: src/ui/dialogs.rs:289
+msgid "Clear"
+msgstr "クリア"
 
-#: src/ui/lyrics/settings_window.rs:1532
-msgid "Copy debug info"
-msgstr "デバッグ情報をコピー"
+#: src/ui/lyrics/settings_window.rs:1460
+msgid "Performance"
+msgstr "パフォーマンス"
 
-#: src/ui/lyrics/settings_window.rs:1535
+#: src/ui/lyrics/settings_window.rs:1464 src/ui/settings.rs:1907
+msgid "Fewer effects"
+msgstr "効果を減らす"
+
+#: src/ui/lyrics/settings_window.rs:1467 src/ui/settings.rs:1910
+msgid "No blur, glow or background motion, for slower machines."
+msgstr "低速なマシン向けに、ぼかし・グロー・背景のモーションをオフにします。"
+
+#: src/ui/lyrics/settings_window.rs:1474
+msgid "Pause with the music"
+msgstr "音楽と一緒に一時停止"
+
+#: src/ui/lyrics/settings_window.rs:1477
 msgid ""
-"Copy the version, the song, where its lyrics came from and these settings, "
-"for a bug report. No account details are included."
-msgstr ""
-"バージョン、曲、歌詞の取得元、これらの設定をバグ報告用にコピーします。アカウ"
-"ント情報は含まれません。"
+"The background and the Canvas hold their frame while the music is paused."
+msgstr "音楽が一時停止している間、背景と Canvas はそのフレームで止まります。"
 
-#: src/ui/lyrics/settings_window.rs:1538 src/ui/widgets.rs:4986
+#: src/ui/lyrics/settings_window.rs:1484
+msgid "Limit frame rate"
+msgstr "フレームレートを制限"
+
+#: src/ui/lyrics/settings_window.rs:1487
+msgid ""
+"Draw the lyrics and background less often to save battery. It helps most on "
+"120 Hz screens."
+msgstr ""
+"歌詞と背景の描画回数を減らしてバッテリーを節約します。120 Hz のディスプレイで"
+"特に効果があります。"
+
+#: src/ui/lyrics/settings_window.rs:1499 src/ui/settings.rs:1418
+#: src/ui/settings.rs:2636
+msgid "Frame rate"
+msgstr "フレームレート"
+
+#: src/ui/lyrics/settings_window.rs:1500
+msgid "Frames per second while the limit is on."
+msgstr "制限がオンのときの 1 秒あたりのフレーム数。"
+
+#: src/ui/lyrics/settings_window.rs:1512
+msgid "Something wrong?"
+msgstr "問題がありますか？"
+
+#: src/ui/lyrics/settings_window.rs:1516
+msgid "Look up this song again"
+msgstr "この曲をもう一度検索"
+
+#: src/ui/lyrics/settings_window.rs:1519
+msgid "Forget what is saved for the playing song and ask every source again."
+msgstr ""
+"再生中の曲について保存した内容を消去し、すべてのソースにもう一度問い合わせま"
+"す。"
+
+#: src/ui/lyrics/settings_window.rs:1522
+msgid "Look up"
+msgstr "検索"
+
+#: src/ui/lyrics/settings_window.rs:1530
+msgid "Refresh this song's lyrics"
+msgstr "この曲の歌詞を更新"
+
+#: src/ui/lyrics/settings_window.rs:1533
+msgid "For lyrics that look stuck. They load again from the saved copy."
+msgstr ""
+"歌詞が止まって見えるときに使います。保存したコピーから読み込み直します。"
+
+#: src/ui/lyrics/settings_window.rs:1536 src/ui/collection.rs:640
+#: src/ui/devices.rs:473
+msgid "Refresh"
+msgstr "更新"
+
+#: src/ui/lyrics/settings_window.rs:1544
+msgid "Copy details for a bug report"
+msgstr "バグ報告用の詳細をコピー"
+
+#: src/ui/lyrics/settings_window.rs:1547
+msgid ""
+"The version, the song, where its lyrics came from and these settings. No "
+"account details are included."
+msgstr ""
+"バージョン、曲、歌詞の取得元、これらの設定です。アカウントの情報は含まれませ"
+"ん。"
+
+#: src/ui/lyrics/settings_window.rs:1550 src/ui/widgets.rs:4986
 #: src/ui/widgets.rs:5500
 msgid "Copy"
 msgstr "コピー"
 
-#: src/ui/lyrics/settings_window.rs:1572
+#: src/ui/lyrics/settings_window.rs:1593
 msgid "No sync type on"
 msgstr "有効な同期タイプがありません"
 
-#: src/ui/lyrics/settings_window.rs:1623 src/ui/widgets.rs:2038
+#: src/ui/lyrics/settings_window.rs:1644 src/ui/widgets.rs:2038
 msgid "Move down"
 msgstr "下に移動"
 
-#: src/ui/lyrics/settings_window.rs:1634 src/ui/widgets.rs:2025
+#: src/ui/lyrics/settings_window.rs:1655 src/ui/widgets.rs:2025
 msgid "Move up"
 msgstr "上に移動"
 
@@ -1961,12 +1980,12 @@ msgid "This song's lyrics timing: {time}"
 msgstr "この曲の歌詞のタイミング: {time}"
 
 #: src/app.rs:4474
-msgid "Stored lyrics cleared"
+msgid "Saved lyrics cleared"
 msgstr "保存した歌詞を消去しました"
 
 #: src/app.rs:4476
 #, rust-format
-msgid "Couldn't clear stored lyrics: {error}"
+msgid "Couldn't clear saved lyrics: {error}"
 msgstr "保存した歌詞を消去できませんでした: {error}"
 
 #. Translators: {size} includes its unit, such as 12.5 MB.
@@ -3007,6 +3026,10 @@ msgstr "削除"
 msgid "Playback settings applied."
 msgstr "再生設定を適用しました。"
 
+#: src/ui/settings.rs:1298
+msgid "Appearance"
+msgstr "外観"
+
 #: src/ui/settings.rs:1299
 msgid "Theme"
 msgstr "テーマ"
@@ -3179,49 +3202,9 @@ msgstr ""
 "全画面表示では、歌い終えた行がフェードアウトし、次の行は暗い状態で待機しま"
 "す。"
 
-#: src/ui/settings.rs:1817
-msgid ""
-"Draw a word split into syllables as one word, filling evenly from its first "
-"syllable to its last."
-msgstr ""
-"音節に分かれた単語を 1 つの単語として描き、最初の音節から最後の音節まで均等に"
-"塗りつぶします。"
-
-#: src/ui/settings.rs:1824
-msgid "A merged held word's letters keep each syllable's own pace."
-msgstr "まとめた伸ばし単語の文字は、各音節のペースを保ちます。"
-
-#: src/ui/settings.rs:1835
-msgid ""
-"Keep a line that ends while the one above it is still being sung on screen, "
-"dimmed."
-msgstr "上の行がまだ歌われている間に終わる行を、暗くして画面に残します。"
-
-#: src/ui/settings.rs:1842
-msgid "Keep background vocals tucked under their line until it is sung."
-msgstr "バックボーカルは歌われるまで自分の行の下に収めておきます。"
-
-#: src/ui/settings.rs:1849
-msgid "Words grow and lift as much as on the desktop, not a quarter more."
-msgstr ""
-"単語はデスクトップ版と同じだけ大きくなり浮き上がります。4 分の 1 多くはなりま"
-"せん。"
-
 #: src/ui/settings.rs:1856
 msgid "Blur lines by their distance from the one being sung."
 msgstr "歌唱中の行からの距離に応じて行をぼかします。"
-
-#: src/ui/settings.rs:1867
-msgid "A spring moves the lyrics, carrying its speed into the next line."
-msgstr "ばねが歌詞を動かし、その速度を次の行へ引き継ぎます。"
-
-#: src/ui/settings.rs:1878
-msgid ""
-"Start a little before a line you tap, so the player's fade-in does not "
-"swallow its first word."
-msgstr ""
-"タップした行の少し前から再生し、プレーヤーのフェードインで最初の単語が消えな"
-"いようにします。"
 
 #: src/ui/settings.rs:1924
 msgid ""
@@ -4307,8 +4290,8 @@ msgstr "Bloom"
 
 #: src/settings.rs:247
 msgctxt "lyrics background"
-msgid "Dynamic (Kawarp)"
-msgstr "ダイナミック (Kawarp)"
+msgid "Dynamic"
+msgstr "ダイナミック"
 
 #: src/settings.rs:248
 msgctxt "lyrics background"
@@ -4396,8 +4379,8 @@ msgid "Handover"
 msgstr "早めの切り替え"
 
 #: src/settings.rs:471
-msgid "Full"
-msgstr "すべて"
+msgid "All words"
+msgstr "すべての単語"
 
 #: src/settings.rs:472
 msgid "Steadily sung words"
@@ -4560,10 +4543,6 @@ msgstr "絞り込み"
 #: src/ui/collection.rs:638
 msgid "Refreshing…"
 msgstr "更新中…"
-
-#: src/ui/collection.rs:640 src/ui/devices.rs:473
-msgid "Refresh"
-msgstr "更新"
 
 #: src/ui/collection.rs:934
 msgctxt "column heading"
@@ -4867,7 +4846,7 @@ msgid "OK"
 msgstr "OK"
 
 #: src/ui/dialogs.rs:270
-msgid "Clear stored lyrics?"
+msgid "Clear saved lyrics?"
 msgstr "保存した歌詞を消去しますか？"
 
 #: src/ui/dialogs.rs:277
@@ -6180,6 +6159,158 @@ msgstr "曲"
 #: src/ui/winamp/milkdrop.rs:87 src/ui/winamp/wmp.rs:291
 msgid "Full screen with lyrics"
 msgstr "歌詞付きで全画面表示"
+
+#~ msgid "Playback"
+#~ msgstr "再生"
+
+#~ msgid "Interface"
+#~ msgstr "インターフェース"
+
+#~ msgid "Advanced"
+#~ msgstr "詳細"
+
+#~ msgid "Merge syllables"
+#~ msgstr "音節をまとめる"
+
+#~ msgid "Animate whole words instead of each syllable."
+#~ msgstr "音節ごとではなく単語全体をアニメーションします。"
+
+#~ msgid "Syllable pace"
+#~ msgstr "音節のペース"
+
+#~ msgid "Stretch each syllable's motion over its own length."
+#~ msgstr "各音節の動きをその長さに合わせて伸ばします。"
+
+#~ msgid "Original word motion"
+#~ msgstr "オリジナルの単語モーション"
+
+#~ msgid "Spicy's original, gentler word lift."
+#~ msgstr "Spicy 本来の、より穏やかな単語の浮き上がり。"
+
+#~ msgid "Background vocal pop-out"
+#~ msgstr "バックボーカルの浮き上がり"
+
+#~ msgid "Background vocals rise as they are sung."
+#~ msgstr "バックボーカルが歌われると浮き上がります。"
+
+#~ msgid "Lines"
+#~ msgstr "行"
+
+#~ msgid "Duet padding"
+#~ msgstr "デュエットのインデント"
+
+#~ msgid "Step duet lines in from the singer's side."
+#~ msgstr "デュエットの行を歌い手の側からずらして表示します。"
+
+#~ msgid "Keep a line lit while the next one starts over it."
+#~ msgstr "次の行が重なって始まっても前の行を点灯したままにします。"
+
+#~ msgid "Refined credits"
+#~ msgstr "控えめなクレジット"
+
+#~ msgid ""
+#~ "Show the credits as quiet type close under the last line, dim until the "
+#~ "song is sung."
+#~ msgstr ""
+#~ "クレジットを最後の行のすぐ下に控えめな文字で表示し、曲が歌い終わるまで暗く"
+#~ "します。"
+
+#~ msgid "Load stats"
+#~ msgstr "読み込み統計"
+
+#~ msgid ""
+#~ "Say under the credits how long the lyrics took to load, and when they "
+#~ "came from the cache."
+#~ msgstr ""
+#~ "歌詞の読み込みにかかった時間と、キャッシュから読み込んだかどうかをクレジッ"
+#~ "トの下に表示します。"
+
+#~ msgid ""
+#~ "Ask only this source for the playing song's lyrics. Auto follows the "
+#~ "Sources page."
+#~ msgstr ""
+#~ "再生中の曲の歌詞をこのソースだけに問い合わせます。「自動」はソースページの"
+#~ "設定に従います。"
+
+#~ msgid "Seek fade compensation"
+#~ msgstr "シーク時のフェード補正"
+
+#~ msgid "Start the line's fade early after a seek, so it lands on time."
+#~ msgstr ""
+#~ "シーク後に行のフェードを早めに始め、時間どおりに表示されるようにします。"
+
+#~ msgid "Glide between lines instead of springing to them."
+#~ msgstr "行の間をばねで跳ねずに滑らかに移動します。"
+
+#~ msgid "Low performance"
+#~ msgstr "低パフォーマンス"
+
+#~ msgid ""
+#~ "Redraw the lyrics, background and scroll less often to save CPU, "
+#~ "especially on high refresh rate displays."
+#~ msgstr ""
+#~ "歌詞、背景、スクロールの再描画回数を減らして CPU を節約します。特に高リフ"
+#~ "レッシュレートのディスプレイで効果があります。"
+
+#~ msgid "Lyrics cache"
+#~ msgstr "歌詞のキャッシュ"
+
+#~ msgid "Clear this song's cache"
+#~ msgstr "この曲のキャッシュを消去"
+
+#~ msgid ""
+#~ "Remove everything saved for the song that's playing now, and look its "
+#~ "lyrics up again."
+#~ msgstr ""
+#~ "再生中の曲について保存されているものをすべて削除し、歌詞をもう一度検索しま"
+#~ "す。"
+
+#~ msgid "Reset this song's lyrics"
+#~ msgstr "この曲の歌詞をリセット"
+
+#~ msgid "Drop the playing song's lyrics from memory only, so they load again."
+#~ msgstr "再生中の曲の歌詞をメモリからだけ取り除き、もう一度読み込みます。"
+
+#~ msgid "Developer"
+#~ msgstr "開発者"
+
+#~ msgid "Copy debug info"
+#~ msgstr "デバッグ情報をコピー"
+
+#~ msgid ""
+#~ "Copy the version, the song, where its lyrics came from and these "
+#~ "settings, for a bug report. No account details are included."
+#~ msgstr ""
+#~ "バージョン、曲、歌詞の取得元、これらの設定をバグ報告用にコピーします。アカ"
+#~ "ウント情報は含まれません。"
+
+#~ msgid ""
+#~ "Draw a word split into syllables as one word, filling evenly from its "
+#~ "first syllable to its last."
+#~ msgstr ""
+#~ "音節に分かれた単語を 1 つの単語として描き、最初の音節から最後の音節まで均"
+#~ "等に塗りつぶします。"
+
+#~ msgid "A merged held word's letters keep each syllable's own pace."
+#~ msgstr "まとめた伸ばし単語の文字は、各音節のペースを保ちます。"
+
+#~ msgid "Keep background vocals tucked under their line until it is sung."
+#~ msgstr "バックボーカルは歌われるまで自分の行の下に収めておきます。"
+
+#~ msgid "Words grow and lift as much as on the desktop, not a quarter more."
+#~ msgstr ""
+#~ "単語はデスクトップ版と同じだけ大きくなり浮き上がります。4 分の 1 多くはな"
+#~ "りません。"
+
+#~ msgid ""
+#~ "Start a little before a line you tap, so the player's fade-in does not "
+#~ "swallow its first word."
+#~ msgstr ""
+#~ "タップした行の少し前から再生し、プレーヤーのフェードインで最初の単語が消え"
+#~ "ないようにします。"
+
+#~ msgid "Full"
+#~ msgstr "すべて"
 
 #~ msgid "Couldn't load the album's songs in order. Try again"
 #~ msgstr ""

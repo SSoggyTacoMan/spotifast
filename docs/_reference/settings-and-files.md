@@ -249,7 +249,7 @@ no raw network address, adds no
 background request, and is cleared on sign-out. Older session files without
 it remain readable.
 
-A lyrics source chosen for one song (lyrics settings, Timing and window, Source
+A lyrics source chosen for one song (lyrics settings, Sources, Source
 for this song) is kept in `session.json` as `lyrics_track_sources`, keyed like
 the per-song lyrics offsets by the song's recording (its ISRC) or URI, for at
 most 500 songs. Older session files without it remain readable.
@@ -439,7 +439,7 @@ main fields are:
 | `sidebar_rail` | `false` | Fold the library into the narrow cover rail. The panel button in the library header folds it; the Library button in the rail expands it again |
 | `tracklist_compact` | `false` | One-line track rows without covers |
 | `middle_click_autoscroll` | `false` | Linux only: middle-click a list to autoscroll it. Windows always autoscrolls and macOS never does |
-| `held_menus` | `false` | Experimental: right-clicking a song, cover or row lifts it over a blurred page, with its menu beside it. The **Low performance** lyrics setting dims the page instead of blurring it |
+| `held_menus` | `false` | Experimental: right-clicking a song, cover or row lifts it over a blurred page, with its menu beside it. The **Fewer effects** lyrics setting dims the page instead of blurring it |
 | `winamp_window` | `false` | The window is the Winamp mini player |
 | `winamp_show_taskbar` | `true` | Windows since 0.8.0, and Linux X11 sessions: show the Winamp window's taskbar button; the main window always keeps its button. Wayland and macOS ignore it |
 | `custom_titlebar` | `false` | Windows and Linux: draw RustiSpot's own title bar and window buttons instead of the desktop's |
@@ -485,24 +485,24 @@ main fields are:
 | `lyrics_split_view` | `false` | Ignored; full screen no longer keeps the sidebar and Now Playing column. Kept so older settings files load |
 | `lyrics_now_playing_header` | `true` | Ignored; the Now Playing panel always shows the song above its lyrics card. Kept so older settings files load |
 | `lyrics_minimal_mode` | `false` | Fade away previous lines: keep the sung line and the lines ahead |
-| `lyrics_low_performance` | `false` | No blur, glow or background motion, and fewer frames, for slower machines |
+| `lyrics_low_performance` | `false` | Fewer effects: no blur, glow or background motion, and fewer frames, for slower machines |
 | `lyrics_pause_with_music` | `true` | Kawarp and the Canvas hold their frame while the music is paused, and ask for no frames until it plays again. Off, the paused background drifts at a tenth of its speed and the Canvas keeps looping |
 | `lyrics_fps_cap_enabled` | `false` | Limit frame rate: the lyrics, Kawarp background, scroll and Canvas ask for at most `lyrics_fps_cap` frames a second. Pointer and keyboard input still redraw at once |
 | `lyrics_fps_cap` | `60` | Frame rate while the limit is on, 15 to 240 |
-| `lyrics_syllable_merge` | `off` | Fill a split word as one: `off`, `full`, `steady` (only steadily sung words) or `held` (only words held long enough). Older files' `lyrics_join_words` is read as `full` or `off` |
-| `lyrics_syllable_pace` | `false` | A merged held word's letters keep each syllable's own pace |
-| `lyrics_original_word_motion` | `false` | Use Spicy Lyrics desktop's word motion instead of mobile's stronger motion |
-| `lyrics_seek_fade_compensation` | `true` | Start a little before a line that is tapped, so the player's fade-in does not swallow its first word |
-| `lyrics_refined_credits` | `true` | Show the credits as quiet type under the last line, dim until the song is sung |
+| `lyrics_syllable_merge` | `off` | Animate whole words: fill a split word as one: `off`, `full`, `steady` (only steadily sung words) or `held` (only words held long enough). Older files' `lyrics_join_words` is read as `full` or `off` |
+| `lyrics_syllable_pace` | `false` | Follow each syllable's timing: a held word's letters light up as each syllable is sung, not at one even pace |
+| `lyrics_original_word_motion` | `false` | Gentler word motion: use Spicy Lyrics desktop's word motion instead of mobile's stronger motion |
+| `lyrics_seek_fade_compensation` | `true` | Start tapped lines early: playback starts a little before a line that is tapped, so the player's fade-in does not swallow its first word |
+| `lyrics_refined_credits` | `true` | Quiet credits: show the credits small under the last line, dim until the song is sung |
 | `lyrics_credits_follow_last_line` | `false` | Put the credits on the side of the last duet line |
-| `lyrics_load_stats` | `true` | Say under the credits how long the lyrics took to load, and when they came from the cache |
+| `lyrics_load_stats` | `true` | Loading time: say under the credits how long the lyrics took to load, and whether they were already saved |
 | `lyrics_source_order` | `[]` | Lyrics source ids, most preferred first: `amll`, `unison`, `lrc_red`, `better_lyrics`, `netease`, `lrcmux`, `spotify`, `lrclib`. The most finely timed answer still wins; between answers timed alike, the earlier source's does. Empty, unknown and missing ids fall back to that default order |
 | `lyrics_sources_off` | `[]` | Lyrics source ids that Auto never asks. Choosing one under Source for this song still asks it for that song, with every sync type it offers |
 | `lyrics_sync_types_off` | `{}` | Per source id, the sync types (`word`, `line`, `unsynced`) whose answers do not count |
 | `lyrics_cache_days` | `30` | Days saved lyrics are used before their sources are asked again: 3, 7, 30 or 90. A saved "none found" is used for at most 7 days, and older found lyrics still fill in while a source is down |
 | `lyrics_cover_swipe` | `false` | Experimental: drag the Now Playing or full-screen cover sideways to skip to the next or previous song |
 | `lyrics_keep_overlapping_lines` | `true` | Keep a line that ends while the one above it is still being sung |
-| `lyrics_duet_padding` | `true` | Step duet lines in from the singer's side |
+| `lyrics_duet_padding` | `true` | Indent duet lines: step them in from the singer's side |
 | `lyrics_show_translations` | `true` | Show translations and romanisations under the words |
 | `lyrics_translate` | `false` | Translate each song's lyrics as they load. |
 | `lyrics_translator` | `deepl` | Who translates: `deepl` or `google` (Google Cloud Translation). Your key for it is kept in the system credential store, not here. |
@@ -510,7 +510,7 @@ main fields are:
 | `lyrics_translation_display` | `under_line` | Where a translation shows: `under_line` or `replace`. |
 | `lyrics_romanization_display` | `under_line` | Where a line's romanisation shows while `lyrics_show_translations` is on: `under_line`, a smaller row under the line, or `replace`, in place of its words. Word-synced lyrics need a romanisation of each word to be replaced; one for the whole line stays under it |
 | `lyrics_show_credits` | `true` | Show the lyrics source and credits at the end |
-| `lyrics_background_pop` | `false` | Show background vocals while their lead is sung, then tuck them away |
+| `lyrics_background_pop` | `false` | Hide background vocals until sung: show them while their lead is sung, then tuck them away |
 | `lyrics_line_motion` | `spicy` | How synced lyrics move between lines: `spicy`, as a line starts, or `handover`, in the pause before it. `lyrics_smooth_scroll` is for `spicy` only |
 | `lyrics_smooth_scroll` | `false` | Move between lines with a spring instead of the browser glide |
 | `lyrics_early_scroll_ms` | `0` | Pick the next line this many milliseconds early, 0 to 800 |
