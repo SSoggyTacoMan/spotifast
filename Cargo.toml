@@ -261,12 +261,16 @@ apple-native-keyring-store = { version = "1.0.2", features = ["keychain"] }
 # NSAccessibility answer whether the user asked for less motion
 # (src/motion.rs).
 objc2 = { version = "0.6", features = ["exception"] }
-objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "NSAccessibility", "NSApplication", "NSEvent", "NSMenu", "NSMenuItem", "NSPanel", "NSPopover", "NSStatusBar", "NSStatusItem", "NSStatusBarButton", "NSViewController", "NSResponder", "NSRunningApplication", "NSWindow", "NSView", "NSScreen", "NSColor", "NSImage", "NSImageView", "NSButton", "NSCell", "NSSlider", "NSControl", "NSTrackingArea", "NSVisualEffectView", "NSTextField", "NSBezierPath", "NSFont", "NSAnimation", "NSAnimationContext", "NSWorkspace"] }
+objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "NSAccessibility", "NSApplication", "NSEvent", "NSMenu", "NSMenuItem", "NSPanel", "NSPopover", "NSStatusBar", "NSStatusItem", "NSStatusBarButton", "NSViewController", "NSResponder", "NSRunningApplication", "NSWindow", "NSView", "NSScreen", "NSColor", "NSImage", "NSImageView", "NSButton", "NSCell", "NSSlider", "NSControl", "NSTrackingArea", "NSVisualEffectView", "NSTextField", "NSBezierPath", "NSFont", "NSAnimation", "NSAnimationContext", "NSWorkspace", "NSAlert", "NSSharingService", "block2"] }
 # NSAppleEventManager and NSAppleEventDescriptor carry the Spotify links
 # macOS hands an app registered for the scheme (src/mac_links.rs), and
 # NSRunLoop has the delayed perform that minimizes the window
-# (src/window.rs).
-objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSAppleEventDescriptor", "NSAppleEventManager", "NSDate", "NSObjCRuntime", "NSRunLoop", "NSString", "NSThread", "NSDictionary", "NSAttributedString", "NSData"] }
+# (src/window.rs). NSArray, NSTimer and NSURL open the question and share
+# sheets (src/system_sheet/macos.rs).
+objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSAppleEventDescriptor", "NSAppleEventManager", "NSDate", "NSObjCRuntime", "NSRunLoop", "NSString", "NSThread", "NSDictionary", "NSAttributedString", "NSData", "NSArray", "NSEnumerator", "NSGeometry", "NSTimer", "NSURL", "block2"] }
+# AppKit hands a sheet's answer to an Objective-C block, and nothing else in
+# objc2 makes one. The crates above already bring it in.
+block2 = "0.6"
 
 [target.'cfg(windows)'.dependencies]
 windows-native-keyring-store = { version = "1.1", default-features = false }

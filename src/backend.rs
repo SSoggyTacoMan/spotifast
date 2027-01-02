@@ -278,6 +278,40 @@ fn write_png(path: &std::path::Path, image: &egui::ColorImage) -> Result<(), Str
         .map_err(|error| error.to_string())
 }
 
+/// How long a shared card stays on disk. What it was sent with can still be
+/// reading it when the next one is shared: AirDrop waits for a yes.
+const SHARED_CARD_KEPT: Duration = Duration::from_secs(60 * 60);
+
+/// Writes a share card as `name`, in a folder of its own inside `folder`, and
+/// returns where. Cards shared at least `keep` ago are deleted first; the
+/// system clears temporary files of its own accord.
+fn write_shared_card(
+    folder: &std::path::Path,
+    name: &str,
+    image: &egui::ColorImage,
+    keep: Duration,
+) -> Result<std::path::PathBuf, String> {
+    static NEXT: AtomicU64 = AtomicU64::new(0);
+    for entry in std::fs::read_dir(folder).into_iter().flatten().flatten() {
+        let age = entry
+            .metadata()
+            .and_then(|metadata| metadata.modified())
+            .ok()
+            .and_then(|written| written.elapsed().ok());
+        if age.is_some_and(|age| age >= keep) {
+            let _ = std::fs::remove_dir_all(entry.path());
+        }
+    }
+    let count = NEXT.fetch_add(1, Ordering::Relaxed);
+    let own = folder.join(format!("{}-{count}", std::process::id()));
+    std::fs::create_dir_all(&own).map_err(|error| error.to_string())?;
+    // A file name holds 255 bytes, and a song with many artists has more.
+    let stem = name.strip_suffix(".png").unwrap_or(name);
+    let file = own.join(format!("{}.png", &stem[..stem.floor_char_boundary(250)]));
+    write_png(&file, image)?;
+    Ok(file)
+}
+
 /// The songs in `folder` and its subfolders by the `spotify:local:` URIs
 /// they play for, found exactly as the player finds them, so the songs a
 /// playlist lists that will play are the ones shown as playable, and each
@@ -1111,6 +1145,13 @@ pub enum Command {
         selected:
             std::pin::Pin<Box<dyn std::future::Future<Output = Option<rfd::FileHandle>> + Send>>,
     },
+    /// Write a share card's picture where the system's share sheet can read
+    /// it, then open the sheet beside `anchor`.
+    SendShareCard {
+        name: String,
+        image: Arc<egui::ColorImage>,
+        anchor: egui::Rect,
+    },
     /// The disk worker finished clearing cached audio.
     AudioCacheClearFinished(Result<crate::storage::AudioCleared, crate::storage::ClearAudioError>),
     /// Rebuild the HTTP client. Restart local playback only when its HTTP
@@ -1391,6 +1432,11 @@ pub enum Event {
         colours: Vec<[u8; 3]>,
     },
     ShareCardSaved(Result<(), String>),
+    /// A share card's picture is in `file`, for the system's share sheet.
+    ShareCardReady {
+        file: std::path::PathBuf,
+        anchor: egui::Rect,
+    },
     /// The folder picked in the local files dialog; `None` when cancelled.
     LocalFilesFolderChosen(Option<std::path::PathBuf>),
     /// The songs in `folder`, by the `spotify:local:` URIs they play for.
@@ -3221,6 +3267,24 @@ impl Worker {
                         let saved = tokio::task::spawn_blocking(move || write_png(&path, &image));
                         let result = saved.await.unwrap_or_else(|error| Err(error.to_string()));
                         let _ = events.send(Event::ShareCardSaved(result));
+                        waker.wake();
+                    });
+                }
+                Command::SendShareCard {
+                    name,
+                    image,
+                    anchor,
+                } => {
+                    let events = self.events.clone();
+                    let waker = self.waker.clone();
+                    tokio::task::spawn_blocking(move || {
+                        let folder = std::env::temp_dir().join("rustispot-share");
+                        let event =
+                            match write_shared_card(&folder, &name, &image, SHARED_CARD_KEPT) {
+                                Ok(file) => Event::ShareCardReady { file, anchor },
+                                Err(error) => Event::ShareCardSaved(Err(error)),
+                            };
+                        let _ = events.send(event);
                         waker.wake();
                     });
                 }
@@ -11969,6 +12033,40 @@ mod cover_routing_tests {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The app the first card went to may still be reading it.
+    #[test]
+    fn a_shared_card_stays_while_the_next_one_is_shared() {
+        let folder =
+            std::env::temp_dir().join(format!("rustispot-shared-card-{}", std::process::id()));
+        let card = egui::ColorImage::filled([2, 3], egui::Color32::RED);
+        let share = |keep| write_shared_card(&folder, "One - Song.png", &card, keep).unwrap();
+        let first = share(SHARED_CARD_KEPT);
+        let second = share(SHARED_CARD_KEPT);
+        assert_ne!(first, second);
+        for file in [&first, &second] {
+            assert_eq!(file.file_name().unwrap(), "One - Song.png");
+            assert_eq!(image::open(file).unwrap().into_rgb8().dimensions(), (2, 3));
+        }
+
+        let third = share(Duration::ZERO);
+        assert!(!first.exists() && !second.exists(), "old cards go");
+        assert!(third.exists());
+        assert_eq!(std::fs::read_dir(&folder).unwrap().count(), 1);
+        let _ = std::fs::remove_dir_all(&folder);
+    }
+
+    #[test]
+    fn a_shared_card_with_a_very_long_name_is_still_written() {
+        let folder =
+            std::env::temp_dir().join(format!("rustispot-long-card-{}", std::process::id()));
+        let card = egui::ColorImage::filled([2, 3], egui::Color32::RED);
+        let name = format!("{} - Song.png", "恋におちて, ".repeat(30));
+        let file = write_shared_card(&folder, &name, &card, SHARED_CARD_KEPT).unwrap();
+        assert!(file.exists());
+        assert_eq!(file.extension().unwrap(), "png");
+        let _ = std::fs::remove_dir_all(&folder);
+    }
 
     /// An album's songs read over the session page like the Web API's.
     #[test]

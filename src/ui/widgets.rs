@@ -1909,6 +1909,24 @@ fn sleep_timer_menu(ui: &mut MenuUi<'_>, app: &mut App, palette: &Palette) {
     });
 }
 
+/// "Share…" after "Copy link", where the system has a share sheet. A file on
+/// this computer has no link to share.
+fn share_link_item(ui: &mut MenuUi<'_>, app: &mut App, uri: &str) {
+    if !app.system_sheets() || util::uri_kind(uri) == Some("local") {
+        return;
+    }
+    let share = ui.add(
+        MenuItem::new(gettext(app.locale, "Share…"))
+            .icon(Icon::ExternalLink.image(app.palette.secondary, 16.0)),
+    );
+    if share.clicked() {
+        app.actions.push(Action::ShareLink {
+            uri: uri.to_string(),
+            anchor: share.rect,
+        });
+    }
+}
+
 pub fn item_menu(
     ui: &mut MenuUi<'_>,
     app: &mut App,
@@ -2159,6 +2177,7 @@ fn item_menu_at(
     ) {
         app.actions.push(Action::CopyLink(uri.clone()));
     }
+    share_link_item(ui, app, &uri);
     if let PlayableItem::Track(track) = item {
         let artists = track.artist_names();
         let has_title = !track.name.is_empty();
@@ -2306,6 +2325,7 @@ pub fn context_menu_items(
     ) {
         app.actions.push(Action::CopyLink(uri.to_string()));
     }
+    share_link_item(ui, app, uri);
     if menu_item(
         ui,
         &palette,

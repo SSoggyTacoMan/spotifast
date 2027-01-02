@@ -151,6 +151,10 @@ another playlist moves them there.
 These keys edit the text instead while a search, filter or other text field
 has focus.
 
+On macOS, **Share…** under **Copy link** in the right-click menu opens the
+system's share sheet with the link, for AirDrop, Messages, Mail and the other
+places your Mac can share to. Nothing is sent until you pick one.
+
 To copy a song's title or artists instead of its link, right-click it and open
 **Copy details**. It offers the song title, the artists, or both as
 "Artist - Title".
@@ -738,6 +742,13 @@ while music plays), **Next**, and **Previous**, above the standard Dock items.
 They control the same playing device as the player bar and keep working while
 the window is closed to the menu bar.
 
+### Questions in the window
+
+On macOS, RustiSpot asks before it deletes a playlist or the saved lyrics, adds
+a song twice or hides Soloist in a sheet on its window. `Esc` always cancels.
+Where a yes deletes something, `Return` cancels too, so you have to click the
+button that deletes.
+
 ### Menu bar only
 
 Turn off **Show in Dock** under **Settings > Playback on this computer** to
@@ -1080,7 +1091,8 @@ translation shows under its line or in its place, where it is timed by the line.
 Google's free web translator is not used: Google does not offer it to apps.
 
 **Share lyrics**, in the same More menu, makes a picture of up to six lines with
-the song's cover, to save or copy.
+the song's cover, to save or copy. On macOS, **Share…** hands the picture to
+the system's share sheet.
 
 Where a source gives a translation or a romanisation, it shows as a smaller
 row under its line. Set **Romanisation** to **Replace the line**, under Languages

@@ -21,6 +21,12 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
     if matches!(dialog, Dialog::Palette) {
         return;
     }
+    let question = super::confirm::question(&dialog, app.locale);
+    if let Some(question) = &question
+        && super::confirm::in_sheet(app, question)
+    {
+        return;
+    }
     let palette = app.palette;
     let locale = app.locale;
     // fastframe-ui's dialog: the look's surface, scrim, Escape and
@@ -47,7 +53,7 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
     }
     let response = builder.show(ctx, &mut open, |ui| {
             ui.set_width(420.0);
-            match dialog {
+            match &dialog {
                 // Drawn by cover_art above.
                 Dialog::CoverArt { .. } => {}
                 // Unreachable: returned early above. `super::palette` draws it.
@@ -67,119 +73,18 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
                         }
                     });
                 }
-                Dialog::HideSoloist => hide_soloist(app, ui),
-                Dialog::ConfirmClearLyrics => clear_lyrics(app, ui),
+                Dialog::HideSoloist
+                | Dialog::ConfirmClearLyrics
+                | Dialog::ConfirmDeletePlaylist { .. }
+                | Dialog::ConfirmPlaylistDuplicates { .. } => {
+                    if let Some(question) = &question {
+                        super::confirm::draw(app, ui, &dialog, question);
+                    }
+                }
                 Dialog::TranslateLyrics(_) => translate_lyrics(app, ui),
                 Dialog::ShareLyrics(_) => super::share::dialog(app, ui),
                 Dialog::CreatePlaylist { .. } => create_playlist(app, ui),
                 Dialog::EditPlaylist { .. } => edit_playlist(app, ui),
-                Dialog::ConfirmDeletePlaylist { id, name, owned } => {
-                    theme::text(
-                        ui,
-                        if owned {
-                            gettext(locale, "Delete playlist?")
-                        } else {
-                            gettext(locale, "Remove from Your Library?")
-                        },
-                        theme::bold(20.0),
-                        palette.text,
-                    );
-                    ui.add_space(8.0);
-                    let body = if owned {
-                        // Translators: {name} is a playlist name.
-                        gettext(locale, "Delete “{name}”? You can recover it from Spotify for 90 days.")
-                    } else {
-                        // Translators: {name} is a playlist name.
-                        gettext(locale, "“{name}” will no longer appear in Your Library.")
-                    }
-                    .replace("{name}", &name);
-                    ui.add(
-                        egui::Label::new(
-                            egui::RichText::new(body)
-                                .font(theme::regular(14.0))
-                                .color(palette.secondary),
-                        )
-                        .wrap(),
-                    );
-                    ui.add_space(20.0);
-                    buttons(ui, |ui| {
-                        if theme::pill_button(
-                            ui,
-                            &palette,
-                            &if owned {
-                                gettext(locale, "Delete")
-                            } else {
-                                gettext(locale, "Remove")
-                            },
-                            true,
-                        )
-                        .clicked()
-                        {
-                            app.actions.push(Action::DeletePlaylist(id.clone()));
-                        }
-                        if theme::pill_button(ui, &palette, &gettext(locale, "Cancel"), false).clicked() {
-                            app.actions.push(Action::CloseDialog);
-                        }
-                    });
-                }
-                Dialog::ConfirmPlaylistDuplicates {
-                    playlist_id,
-                    playlist_name,
-                    items,
-                    position,
-                    duplicate_uris,
-                    duplicate_check_complete,
-                } => {
-                    let multiple = items.len() > 1;
-                    theme::text(
-                        ui,
-                        if multiple {
-                            gettext(locale, "Songs already in this playlist")
-                        } else {
-                            gettext(locale, "Song already in this playlist")
-                        },
-                        theme::bold(20.0),
-                        palette.text,
-                    );
-                    ui.add_space(8.0);
-                    let body = duplicate_message(locale, &playlist_name, &items, &duplicate_uris);
-                    ui.add(
-                        egui::Label::new(
-                            egui::RichText::new(body)
-                                .font(theme::regular(14.0))
-                                .color(palette.secondary),
-                        )
-                        .wrap(),
-                    );
-                    ui.add_space(20.0);
-                    ui.allocate_ui_with_layout(
-                        egui::vec2(ui.available_width(), ui.spacing().interact_size.y),
-                        Layout::right_to_left(Align::Center).with_main_wrap(true),
-                        |ui| {
-                        if theme::pill_button(ui, &palette, &gettext(locale, "Add anyway"), true).clicked() {
-                            app.actions.push(Action::ConfirmAddToPlaylist {
-                                playlist_id: playlist_id.clone(),
-                                playlist_name: playlist_name.clone(),
-                                items: items.clone(),
-                                position,
-                            });
-                        }
-                        if ui.add_enabled_ui(duplicate_check_complete, |ui| {
-                            theme::pill_button(ui, &palette, &gettext(locale, "Skip duplicates"), false)
-                        }).inner.clicked() {
-                            app.actions.push(Action::SkipPlaylistDuplicates {
-                                playlist_id: playlist_id.clone(),
-                                playlist_name: playlist_name.clone(),
-                                items: items.clone(),
-                                position,
-                                duplicate_uris: duplicate_uris.clone(),
-                            });
-                        }
-                        if theme::pill_button(ui, &palette, &gettext(locale, "Cancel"), false).clicked() {
-                            app.actions.push(Action::CloseDialog);
-                        }
-                    });
-                }
                 Dialog::Shortcuts => {
                     theme::text(ui, gettext(locale, "Keyboard shortcuts"), theme::bold(20.0), palette.text);
                     ui.add_space(12.0);
@@ -258,94 +163,6 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
     if response.closed || !open || done.get() {
         app.actions.push(Action::CloseDialog);
     }
-}
-
-// Keep button rows content-sized when the shared modal area last held a taller dialog.
-/// What hiding Soloist does and takes, before the system's own question.
-fn clear_lyrics(app: &mut App, ui: &mut egui::Ui) {
-    let palette = app.palette;
-    let locale = app.locale;
-    theme::text(
-        ui,
-        gettext(locale, "Clear saved lyrics?"),
-        theme::bold(20.0),
-        palette.text,
-    );
-    ui.add_space(8.0);
-    let body = gettext(
-        locale,
-        "Every saved lyric and translation is deleted. Translating a song again uses your allowance again.",
-    );
-    ui.add(
-        egui::Label::new(
-            egui::RichText::new(body)
-                .font(theme::regular(14.0))
-                .color(palette.secondary),
-        )
-        .wrap(),
-    );
-    ui.add_space(20.0);
-    buttons(ui, |ui| {
-        if theme::pill_button(ui, &palette, &gettext(locale, "Clear"), true).clicked() {
-            app.actions.push(Action::ClearLyricsCache);
-            app.actions.push(Action::CloseDialog);
-        }
-        if theme::pill_button(ui, &palette, &gettext(locale, "Cancel"), false).clicked() {
-            app.actions.push(Action::CloseDialog);
-        }
-    });
-}
-
-fn hide_soloist(app: &mut App, ui: &mut egui::Ui) {
-    let palette = app.palette;
-    let locale = app.locale;
-    theme::text(
-        ui,
-        gettext(locale, "Hide this computer from others?"),
-        theme::bold(20.0),
-        palette.text,
-    );
-    let says = if cfg!(windows) {
-        gettext(
-            locale,
-            "Windows will ask for permission, because this adds a firewall rule for Soloist only.",
-        )
-    } else {
-        gettext(
-            locale,
-            "Your system will ask for an administrator's password, because this adds a firewall rule for Soloist only.",
-        )
-    };
-    for text in [
-        gettext(
-            locale,
-            "Everyone on your network can see Soloist as a speaker and play to it. Hidden, only your own Spotify devices list it. Your music plays as before.",
-        ),
-        says,
-        gettext(
-            locale,
-            "You can undo it in Settings, under Spotify Soloist.",
-        ),
-    ] {
-        ui.add_space(10.0);
-        ui.add(
-            egui::Label::new(
-                egui::RichText::new(text)
-                    .font(theme::regular(14.0))
-                    .color(palette.secondary),
-            )
-            .wrap(),
-        );
-    }
-    ui.add_space(20.0);
-    buttons(ui, |ui| {
-        if theme::pill_button(ui, &palette, &gettext(locale, "Hide"), true).clicked() {
-            app.actions.push(Action::HideSoloist(true));
-        }
-        if theme::pill_button(ui, &palette, &gettext(locale, "Not now"), false).clicked() {
-            app.actions.push(Action::CloseDialog);
-        }
-    });
 }
 
 /// What is wrong with the key or the language, in the dialog's words.
@@ -525,6 +342,8 @@ fn translate_lyrics(app: &mut App, ui: &mut egui::Ui) {
     });
 }
 
+/// Keeps a button row content-sized when the shared modal area last held a
+/// taller dialog.
 pub(super) fn buttons(ui: &mut egui::Ui, add_buttons: impl FnOnce(&mut egui::Ui)) {
     ui.allocate_ui_with_layout(
         egui::vec2(ui.available_width(), ui.spacing().interact_size.y),
@@ -533,7 +352,7 @@ pub(super) fn buttons(ui: &mut egui::Ui, add_buttons: impl FnOnce(&mut egui::Ui)
     );
 }
 
-fn duplicate_message(
+pub(super) fn duplicate_message(
     locale: Locale,
     playlist_name: &str,
     items: &[crate::api::models::PlayableItem],

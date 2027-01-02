@@ -865,6 +865,8 @@ pub struct App {
     control_devices_stale: bool,
     /// Sample data is loaded; Spotify requests are disabled.
     pub offline: bool,
+    /// The system's own sheet for the questions in [`crate::ui::confirm`].
+    pub(crate) sheets: crate::system_sheet::Sheets,
     /// OS reports network path is available.
     pub network_reachable: bool,
     pub palette: Palette,
@@ -2089,6 +2091,7 @@ impl App {
             control_devices: None,
             control_devices_stale: true,
             offline: false,
+            sheets: crate::system_sheet::Sheets::default(),
             network_reachable: true,
             palette,
             locale,
@@ -4583,6 +4586,16 @@ impl App {
                 Event::ShareCardSaved(Ok(())) => {
                     self.toast(gettext(self.locale, "The image was saved."));
                 }
+                Event::ShareCardReady { file, anchor } => {
+                    // Closed while the picture was being written: no longer
+                    // wanted.
+                    if matches!(self.dialog, Some(Dialog::ShareLyrics(_))) {
+                        crate::system_sheet::share(
+                            &crate::system_sheet::Shared::File(file),
+                            anchor,
+                        );
+                    }
+                }
                 Event::ShareCardSaved(Err(error)) => {
                     log::warn!("saving a share card failed: {error}");
                     self.toast_error(gettext(self.locale, "The image could not be saved."));
@@ -6846,6 +6859,15 @@ impl App {
         self.dialog = Some(Dialog::ShareLyrics(card));
     }
 
+    /// The file name of the open share card's picture.
+    fn share_card_name(&self) -> String {
+        match &self.dialog {
+            Some(Dialog::ShareLyrics(card)) => format!("{} - {}.png", card.artist, card.title),
+            _ => "lyrics.png".to_owned(),
+        }
+        .replace(['/', '\\', ':', '*', '?', '"', '<', '>', '|'], "_")
+    }
+
     fn cancel_lyrics_lookup(&mut self) {
         if let Some(handle) = self.lyrics_lookup.take() {
             handle.abort();
@@ -8386,6 +8408,48 @@ impl App {
             tray.set_tooltip(tooltip.clone());
             self.tray_tooltip = tooltip;
         }
+    }
+
+    /// Whether questions and sharing go through the system's own sheets. The
+    /// demo draws its dialogs, so its captures are the same everywhere.
+    pub(crate) fn system_sheets(&self) -> bool {
+        self.sheets.available && !self.offline
+    }
+
+    /// Has the system ask the open dialog's question, on the window.
+    fn ask_in_sheet(&mut self, ctx: &egui::Context) {
+        let Some(dialog) = &self.dialog else {
+            return;
+        };
+        if let Some(question) = crate::ui::confirm::question(dialog, self.locale) {
+            let wake = ctx.clone();
+            self.sheets
+                .ask(question, dialog.clone(), move || wake.request_repaint());
+            // One the system could not show is drawn on the next pass.
+            ctx.request_repaint();
+        }
+    }
+
+    /// Turns the answer given on a question's sheet into its actions, and
+    /// takes down the sheet of a question that is no longer open.
+    fn handle_sheet(&mut self) {
+        if !self.sheets.asking() {
+            return;
+        }
+        let question = self
+            .dialog
+            .as_ref()
+            .and_then(|dialog| crate::ui::confirm::question(dialog, self.locale));
+        if let Some((dialog, answer)) = self.sheets.take_answer(question.as_ref()) {
+            self.actions
+                .extend(crate::ui::confirm::actions(&dialog, answer));
+        }
+    }
+
+    /// The window is closing: a sheet cannot outlive it. Its question is
+    /// asked again in the next window.
+    pub fn close_sheet(&mut self) {
+        self.sheets.dismiss();
     }
 
     /// The Dock menu's playback items, read with or without a window.
@@ -18969,6 +19033,14 @@ impl App {
                     self.toast(gettext(self.locale, "Link copied"));
                 }
             }
+            Action::ShareLink { uri, anchor } => {
+                if let Some(url) = util::open_spotify_url(&uri) {
+                    crate::system_sheet::share(
+                        &crate::system_sheet::Shared::Link(url),
+                        anchor * ctx.zoom_factor(),
+                    );
+                }
+            }
             Action::CopyText(text) => {
                 if !text.is_empty() {
                     ctx.copy_text(text);
@@ -19576,15 +19648,17 @@ impl App {
             }
             Action::ShareLyrics => self.open_share_card(ctx),
             Action::SaveShareCard(image) => {
-                let name = match &self.dialog {
-                    Some(Dialog::ShareLyrics(card)) => {
-                        format!("{} - {}.png", card.artist, card.title)
-                    }
-                    _ => "lyrics.png".to_owned(),
-                };
-                let name = name.replace(['/', '\\', ':', '*', '?', '"', '<', '>', '|'], "_");
+                let name = self.share_card_name();
                 self.backend.save_share_card(&name, image);
             }
+            Action::SendShareCard { image, anchor } => {
+                self.backend.send(Command::SendShareCard {
+                    name: self.share_card_name(),
+                    image,
+                    anchor: anchor * ctx.zoom_factor(),
+                });
+            }
+            Action::AskInSheet => self.ask_in_sheet(ctx),
             Action::CopyShareCard(image) => {
                 ctx.copy_image(std::sync::Arc::unwrap_or_clone(image));
                 self.toast(gettext(self.locale, "Image copied."));
@@ -20546,6 +20620,7 @@ impl App {
         self.sync_motion(ctx);
         self.handle_tray();
         self.handle_app_menu(ctx);
+        self.handle_sheet();
         #[cfg(target_os = "macos")]
         self.handle_dock_menu();
         #[cfg(target_os = "macos")]
@@ -36467,6 +36542,202 @@ mod tests {
         );
         app.reveal_theme_changes = false;
         app
+    }
+
+    /// An app on a system with its own sheets, and a pass over its dialogs.
+    fn sheets_app(name: &str) -> (egui::Context, App) {
+        let ctx = egui::Context::default();
+        ctx.enable_accesskit();
+        theme::install(&ctx);
+        let mut app = test_app(name);
+        app.sheets.available = true;
+        (ctx, app)
+    }
+
+    fn draw_modals(app: &mut App, ctx: &egui::Context) {
+        let input = egui::RawInput {
+            screen_rect: Some(egui::Rect::from_min_size(
+                egui::Pos2::ZERO,
+                egui::vec2(900.0, 700.0),
+            )),
+            ..Default::default()
+        };
+        let mut output = ctx.run_ui(input, |ui| crate::ui::modals(app, ui.ctx()));
+        output.textures_delta.clear();
+    }
+
+    fn doomed_playlist() -> Dialog {
+        Dialog::ConfirmDeletePlaylist {
+            id: "pl1".into(),
+            name: "Long Way Home".into(),
+            owned: true,
+        }
+    }
+
+    #[test]
+    fn a_question_goes_to_the_systems_sheet_and_its_answer_becomes_an_action() {
+        use crate::system_sheet::platform;
+        for (button, deletes) in [(Some(0), true), (Some(1), false), (None, false)] {
+            let (ctx, mut app) = sheets_app("question-sheet");
+            app.dialog = Some(doomed_playlist());
+            draw_modals(&mut app, &ctx);
+            assert!(app.dialog_rect.is_none(), "no dialog is drawn under it");
+            assert!(matches!(app.actions.as_slice(), [Action::AskInSheet]));
+            app.actions.clear();
+            app.apply(Action::AskInSheet, &ctx);
+            assert_eq!(platform::up().expect("a sheet").title, "Delete playlist?");
+
+            // It is asked once, however long the person takes.
+            draw_modals(&mut app, &ctx);
+            app.handle_sheet();
+            assert!(app.actions.is_empty());
+
+            platform::press(button);
+            app.handle_sheet();
+            if deletes {
+                assert!(matches!(
+                    app.actions.as_slice(),
+                    [Action::DeletePlaylist(id)] if id == "pl1"
+                ));
+            } else {
+                assert!(matches!(app.actions.as_slice(), [Action::CloseDialog]));
+            }
+            app.backend.shutdown();
+        }
+    }
+
+    #[test]
+    fn a_question_is_drawn_without_a_system_sheet() {
+        use crate::system_sheet::platform;
+        // The demo, another system, and a window the sheet could not go on.
+        for case in ["demo", "elsewhere", "refused"] {
+            let (ctx, mut app) = sheets_app(&format!("drawn-question-{case}"));
+            match case {
+                "demo" => app.offline = true,
+                "elsewhere" => app.sheets.available = false,
+                _ => platform::refuse(),
+            }
+            app.dialog = Some(doomed_playlist());
+            draw_modals(&mut app, &ctx);
+            if case == "refused" {
+                app.actions.clear();
+                app.apply(Action::AskInSheet, &ctx);
+                draw_modals(&mut app, &ctx);
+            }
+            assert!(app.dialog_rect.is_some(), "{case}");
+            assert!(app.actions.is_empty(), "{case}");
+            assert!(platform::up().is_none(), "{case}");
+            app.backend.shutdown();
+        }
+    }
+
+    #[test]
+    fn a_closed_dialog_or_window_takes_the_sheet_with_it() {
+        use crate::system_sheet::platform;
+        let (ctx, mut app) = sheets_app("sheet-goes-away");
+        app.dialog = Some(doomed_playlist());
+        app.apply(Action::AskInSheet, &ctx);
+        app.dialog = None;
+        app.handle_sheet();
+        assert!(platform::up().is_none());
+        assert!(app.actions.is_empty());
+
+        app.dialog = Some(doomed_playlist());
+        app.apply(Action::AskInSheet, &ctx);
+        app.close_sheet();
+        assert!(platform::up().is_none());
+        draw_modals(&mut app, &ctx);
+        assert!(
+            matches!(app.actions.as_slice(), [Action::AskInSheet]),
+            "the next window asks again"
+        );
+        app.backend.shutdown();
+    }
+
+    #[test]
+    fn sharing_a_link_opens_the_share_sheet_with_it() {
+        use crate::system_sheet::{Shared, platform};
+        let (ctx, mut app) = sheets_app("share-link");
+        app.apply(
+            Action::ShareLink {
+                uri: "spotify:track:abc".into(),
+                anchor: egui::Rect::ZERO,
+            },
+            &ctx,
+        );
+        assert_eq!(
+            platform::shared(),
+            [Shared::Link("https://open.spotify.com/track/abc".into())]
+        );
+        app.backend.shutdown();
+    }
+
+    #[test]
+    fn a_share_card_is_offered_only_while_its_dialog_is_open() {
+        use crate::system_sheet::{Shared, platform};
+        let (_, mut app) = sheets_app("share-card-ready");
+        let ready = || Event::ShareCardReady {
+            file: "/tmp/card.png".into(),
+            anchor: egui::Rect::ZERO,
+        };
+        app.handle_backend_events(vec![ready()]);
+        assert!(platform::shared().is_empty(), "its dialog was closed");
+        app.dialog = Some(Dialog::ShareLyrics(crate::ui::share::Card::new(
+            "Song".into(),
+            "AC/DC".into(),
+            Arc::default(),
+            None,
+        )));
+        assert_eq!(app.share_card_name(), "AC_DC - Song.png");
+        app.handle_backend_events(vec![ready()]);
+        assert_eq!(platform::shared(), [Shared::File("/tmp/card.png".into())]);
+        app.backend.shutdown();
+    }
+
+    #[test]
+    fn menus_offer_sharing_only_where_there_is_a_share_sheet_and_a_link() {
+        for (available, offline, uri, offered) in [
+            (true, false, "spotify:track:abc", true),
+            (false, false, "spotify:track:abc", false),
+            (true, true, "spotify:track:abc", false),
+            (true, false, "spotify:local:a:b:c:10", false),
+        ] {
+            let (ctx, mut app) = sheets_app("share-menu");
+            app.sheets.available = available;
+            app.offline = offline;
+            let song = PlayableItem::Track(Track {
+                uri: uri.into(),
+                name: "Song".into(),
+                ..Default::default()
+            });
+            let mut tree = None;
+            for _ in 0..3 {
+                let input = egui::RawInput {
+                    screen_rect: Some(egui::Rect::from_min_size(
+                        egui::Pos2::ZERO,
+                        egui::vec2(900.0, 900.0),
+                    )),
+                    ..Default::default()
+                };
+                let mut output = ctx.run_ui(input, |ui| {
+                    crate::ui::widgets::open_menu(ui, |ui| {
+                        crate::ui::widgets::item_menu(ui, &mut app, &song, None, None);
+                    });
+                });
+                output.textures_delta.clear();
+                tree = output.platform_output.accesskit_update;
+            }
+            let has = |label: &str| {
+                tree.as_ref().is_some_and(|tree| {
+                    tree.nodes
+                        .iter()
+                        .any(|(_, node)| node.label() == Some(label))
+                })
+            };
+            assert!(has("Copy link"), "the menu is drawn");
+            assert_eq!(has("Share…"), offered, "{available} {offline} {uri}");
+            app.backend.shutdown();
+        }
     }
 
     /// #1552: the backend opens folders, so the UI thread never waits for a

@@ -1,6 +1,6 @@
 //! The lyrics share card: a few lines of a song with its cover, as a picture
-//! to save or copy. Tucked away in the More menu; what the dialog previews is
-//! the picture itself.
+//! to save, copy or hand to the system's share sheet. Tucked away in the More
+//! menu; what the dialog previews is the picture itself.
 //!
 //! The card is drawn on the CPU from egui's own laid-out text, so it needs no
 //! window of its size and reads right to left, joins letters and falls back
@@ -419,6 +419,15 @@ pub fn dialog(app: &mut App, ui: &mut egui::Ui) {
             if theme::pill_button(ui, &palette, &gettext(locale, "Copy image"), false).clicked() {
                 app.actions
                     .push(Action::CopyShareCard(Arc::clone(&preview.image)));
+            }
+            if app.sheets.available && !app.offline {
+                let share = theme::pill_button(ui, &palette, &gettext(locale, "Share…"), false);
+                if share.clicked() {
+                    app.actions.push(Action::SendShareCard {
+                        image: Arc::clone(&preview.image),
+                        anchor: share.rect,
+                    });
+                }
             }
         });
         if theme::pill_button(ui, &palette, &gettext(locale, "Close"), false).clicked() {
