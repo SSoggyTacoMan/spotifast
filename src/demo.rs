@@ -13670,6 +13670,10 @@ mod tests {
             900.0,
         );
         assert!(app.show_now_playing_panel && !app.show_lyrics_panel);
+        // The panel slides in over a few frames.
+        for _ in 0..30 {
+            view_frame_sized(&ctx, &mut app, Vec::new(), App::frame_ui, size);
+        }
         let painted = view_frame_sized(&ctx, &mut app, Vec::new(), App::frame_ui, size);
         for text in [
             "Rosewood",
@@ -18734,7 +18738,7 @@ mod tests {
         let (ctx, mut app) = accessible_app("topbar-badges");
         // The panels open at once, so each width measures the bar beside a
         // settled panel rather than one sliding in.
-        app.motion.pin(true);
+        app.motion.set(true);
         app.open(Page::Playlist("pl1".into()));
         for panel in [None, Some("queue"), Some("now-playing")] {
             app.show_queue_panel = panel == Some("queue");
@@ -19111,12 +19115,22 @@ mod tests {
         app.backend.set_offline(true);
         app.show_now_playing_panel = false;
         app.now_playing_collapsed = true;
-        app.motion.pin(false);
+        // `frame_ui` alone never asks the system, so the preference is set
+        // both where the app keeps it and where the springs read it.
+        let prefer = |app: &mut App, reduced: bool| {
+            app.motion.pin(reduced);
+            app.motion.set(reduced);
+            crate::motion::apply(&ctx, reduced);
+        };
+        prefer(&mut app, false);
+        let mut time = 0.0;
         // The queue's "Recent" tab, with how far its text may be seen, and
         // whether another frame is wanted at once.
-        let frame = |app: &mut App| {
+        let mut frame = |app: &mut App| {
+            time += 1.0 / 60.0;
             let mut output = ctx.run_ui(
                 egui::RawInput {
+                    time: Some(time),
                     screen_rect: Some(egui::Rect::from_min_size(
                         egui::Pos2::ZERO,
                         egui::vec2(WINDOW, 800.0),
@@ -19177,7 +19191,7 @@ mod tests {
         assert!(!busy || busy_before, "a settled window rests as it did");
 
         // With less motion the first frame is the last.
-        app.motion.pin(true);
+        prefer(&mut app, true);
         frame(&mut app);
         app.apply(Action::ToggleQueuePanel, &ctx);
         let (first, _) = frame(&mut app);
