@@ -6,7 +6,7 @@ msgstr ""
 "Project-Id-Version: RustiSpot\n"
 "Report-Msgid-Bugs-To: https://github.com/SSoggyTacoMan/rustispot/issues/new?"
 "template=translation.yml\n"
-"POT-Creation-Date: 2027-01-02 04:08+0100\n"
+"POT-Creation-Date: 2027-01-02 09:26+0100\n"
 "PO-Revision-Date: 2026-09-23 20:00+0000\n"
 "Last-Translator: RustiSpot contributors\n"
 "Language-Team: European Portuguese\n"
@@ -113,56 +113,56 @@ msgstr "Restaurar largura da biblioteca"
 msgid "Expand library"
 msgstr "Expandir biblioteca"
 
-#: src/ui/sidebar.rs:2246 src/app.rs:13215 src/model.rs:922
+#: src/ui/sidebar.rs:2254 src/app.rs:13215 src/model.rs:922
 #: src/ui/search.rs:712
 msgid "Playlists"
 msgstr "Playlists"
 
-#: src/ui/sidebar.rs:2247 src/model.rs:923 src/ui/library.rs:27
+#: src/ui/sidebar.rs:2255 src/model.rs:923 src/ui/library.rs:27
 #: src/ui/palette.rs:209 src/ui/search.rs:763
 msgid "Podcasts"
 msgstr "Podcasts"
 
-#: src/ui/sidebar.rs:2248 src/model.rs:921 src/model.rs:1092
+#: src/ui/sidebar.rs:2256 src/model.rs:921 src/model.rs:1092
 #: src/ui/library.rs:17 src/ui/palette.rs:207 src/ui/search.rs:639
 msgid "Albums"
 msgstr "Álbuns"
 
-#: src/ui/sidebar.rs:2249 src/model.rs:920 src/ui/library.rs:22
+#: src/ui/sidebar.rs:2257 src/model.rs:920 src/ui/library.rs:22
 #: src/ui/palette.rs:208 src/ui/search.rs:564
 msgid "Artists"
 msgstr "Artistas"
 
 #. Translators: Library filter for playlists created by the signed-in user.
-#: src/ui/sidebar.rs:2261
+#: src/ui/sidebar.rs:2269
 msgid "By You"
 msgstr "Por ti"
 
-#: src/ui/sidebar.rs:2282
+#: src/ui/sidebar.rs:2290
 msgid "Previous filters"
 msgstr "Filtros anteriores"
 
-#: src/ui/sidebar.rs:2289
+#: src/ui/sidebar.rs:2297
 msgid "More filters"
 msgstr "Mais filtros"
 
-#: src/ui/sidebar.rs:2354
+#: src/ui/sidebar.rs:2361
 msgid "Search Your Library"
 msgstr "Pesquisar na biblioteca"
 
-#: src/ui/sidebar.rs:2368
+#: src/ui/sidebar.rs:2375
 msgid "Show as list"
 msgstr "Mostrar como lista"
 
-#: src/ui/sidebar.rs:2370
+#: src/ui/sidebar.rs:2377
 msgid "Show as grid"
 msgstr "Mostrar como grelha"
 
-#: src/ui/sidebar.rs:2391
+#: src/ui/sidebar.rs:2398
 msgid "Search in Your Library"
 msgstr "Pesquisar na tua biblioteca"
 
-#: src/ui/sidebar.rs:2501 src/ui/widgets.rs:2178 src/app.rs:6136
+#: src/ui/sidebar.rs:2508 src/ui/widgets.rs:2178 src/app.rs:6136
 #: src/ui/artist.rs:294 src/ui/artist.rs:782 src/ui/home.rs:879
 #: src/ui/library.rs:113 src/ui/search.rs:187 src/ui/search.rs:528
 #: src/ui/winamp/playlist.rs:751 src/ui/search_dropdown.rs:393
@@ -170,24 +170,24 @@ msgid "Artist"
 msgstr "Artista"
 
 #. Translators: {publisher} is the podcast's publisher.
-#: src/ui/sidebar.rs:2536 src/ui/search.rs:281
+#: src/ui/sidebar.rs:2543 src/ui/search.rs:281
 #, rust-format
 msgid "Podcast • {publisher}"
 msgstr "Podcast • {publisher}"
 
-#: src/ui/sidebar.rs:2643 src/app.rs:14754
+#: src/ui/sidebar.rs:2650 src/app.rs:14754
 msgid "Nothing here yet."
 msgstr "Ainda não há nada aqui."
 
-#: src/ui/sidebar.rs:2645
+#: src/ui/sidebar.rs:2652
 msgid "No matches."
 msgstr "Sem resultados."
 
-#: src/ui/sidebar.rs:3291
+#: src/ui/sidebar.rs:3298
 msgid "Sort by recently played"
 msgstr "Ordenar por reproduzidos recentemente"
 
-#: src/ui/sidebar.rs:3310 src/ui/player_bar.rs:1025 src/ui/lyrics/mod.rs:1991
+#: src/ui/sidebar.rs:3317 src/ui/player_bar.rs:1025 src/ui/lyrics/mod.rs:1991
 #: src/ui/lyrics/mod.rs:3438 src/ui/lyrics/mod.rs:4029
 #: src/ui/lyrics/mod.rs:4235 src/ui/widgets.rs:2220 src/ui/artist.rs:864
 #: src/ui/collection.rs:457 src/ui/new_releases.rs:117 src/ui/prerelease.rs:382
@@ -195,11 +195,11 @@ msgstr "Ordenar por reproduzidos recentemente"
 msgid "Play"
 msgstr "Reproduzir"
 
-#: src/ui/sidebar.rs:3328
+#: src/ui/sidebar.rs:3335
 msgid "Unpin"
 msgstr "Desafixar"
 
-#: src/ui/sidebar.rs:3330
+#: src/ui/sidebar.rs:3337
 msgid "Pin to top"
 msgstr "Fixar no topo"
 
@@ -789,7 +789,7 @@ msgid "Source"
 msgstr "Fonte"
 
 #. Translators: shown on the Copy button for a moment after it copied.
-#: src/ui/lyrics/mod.rs:5418 src/ui/widgets.rs:5480 src/app.rs:18975
+#: src/ui/lyrics/mod.rs:5418 src/ui/widgets.rs:5502 src/app.rs:18975
 msgid "Copied"
 msgstr "Copiado"
 
@@ -1536,7 +1536,7 @@ msgstr ""
 "de novo."
 
 #: src/ui/lyrics/settings_window.rs:1494 src/ui/lyrics/settings_window.rs:1522
-#: src/ui/widgets.rs:5144 src/ui/dialogs.rs:289
+#: src/ui/widgets.rs:5166 src/ui/dialogs.rs:289
 msgid "Clear"
 msgstr "Limpar"
 
@@ -1578,8 +1578,8 @@ msgstr ""
 "Copia a versão, a música, a origem da letra e estas definições, para um "
 "relatório de erro. Não inclui dados da conta."
 
-#: src/ui/lyrics/settings_window.rs:1538 src/ui/widgets.rs:4964
-#: src/ui/widgets.rs:5478
+#: src/ui/lyrics/settings_window.rs:1538 src/ui/widgets.rs:4986
+#: src/ui/widgets.rs:5500
 msgid "Copy"
 msgstr "Copiar"
 
@@ -1884,46 +1884,46 @@ msgstr "Porquê?"
 msgid "This didn't load"
 msgstr "Não foi possível carregar"
 
-#: src/ui/widgets.rs:4959
+#: src/ui/widgets.rs:4981
 msgid "Cut"
 msgstr "Cortar"
 
-#: src/ui/widgets.rs:4969
+#: src/ui/widgets.rs:4991
 msgid "Paste"
 msgstr "Colar"
 
-#: src/ui/widgets.rs:4986
+#: src/ui/widgets.rs:5008
 msgid "Select all"
 msgstr "Selecionar tudo"
 
-#: src/ui/widgets.rs:5074 src/app.rs:13250 src/app.rs:13307 src/ui/keys.rs:386
+#: src/ui/widgets.rs:5096 src/app.rs:13250 src/app.rs:13307 src/ui/keys.rs:386
 #: src/ui/palette.rs:199
 msgid "Search"
 msgstr "Pesquisar"
 
 #. Translators: {app} is the app this one is built on, and {author} is who made it. Both are shown as links.
-#: src/ui/widgets.rs:5176
+#: src/ui/widgets.rs:5198
 #, rust-format
 msgid "Built on {app} by {author}"
 msgstr "Baseado no {app}, de {author}"
 
-#: src/ui/widgets.rs:5329
+#: src/ui/widgets.rs:5351
 msgid "Host"
 msgstr "Host"
 
-#: src/ui/widgets.rs:5346
+#: src/ui/widgets.rs:5368
 msgid "Port"
 msgstr "Porta"
 
-#: src/ui/widgets.rs:5364
+#: src/ui/widgets.rs:5386
 msgid "Username"
 msgstr "Nome de utilizador"
 
-#: src/ui/widgets.rs:5375
+#: src/ui/widgets.rs:5397
 msgid "Password"
 msgstr "Palavra-passe"
 
-#: src/ui/widgets.rs:5393
+#: src/ui/widgets.rs:5415
 msgid ""
 "Proxy login applies to Web requests. Local playback uses this proxy only "
 "without a login."
@@ -1931,7 +1931,7 @@ msgstr ""
 "As credenciais do proxy aplicam-se aos pedidos Web. A reprodução local só "
 "usa este proxy sem credenciais."
 
-#: src/ui/widgets.rs:5397
+#: src/ui/widgets.rs:5419
 msgid ""
 "Spotify hostnames are resolved by the proxy. Local playback connects "
 "directly."

@@ -6,7 +6,7 @@ msgstr ""
 "Project-Id-Version: RustiSpot\n"
 "Report-Msgid-Bugs-To: https://github.com/SSoggyTacoMan/rustispot/issues/new?"
 "template=translation.yml\n"
-"POT-Creation-Date: 2027-01-02 04:08+0100\n"
+"POT-Creation-Date: 2027-01-02 09:26+0100\n"
 "PO-Revision-Date: 2026-10-15 12:00+0900\n"
 "Last-Translator: RustiSpot contributors\n"
 "Language-Team: Korean\n"
@@ -113,56 +113,56 @@ msgstr "라이브러리 너비 복원"
 msgid "Expand library"
 msgstr "라이브러리 펼치기"
 
-#: src/ui/sidebar.rs:2246 src/app.rs:13215 src/model.rs:922
+#: src/ui/sidebar.rs:2254 src/app.rs:13215 src/model.rs:922
 #: src/ui/search.rs:712
 msgid "Playlists"
 msgstr "플레이리스트"
 
-#: src/ui/sidebar.rs:2247 src/model.rs:923 src/ui/library.rs:27
+#: src/ui/sidebar.rs:2255 src/model.rs:923 src/ui/library.rs:27
 #: src/ui/palette.rs:209 src/ui/search.rs:763
 msgid "Podcasts"
 msgstr "팟캐스트"
 
-#: src/ui/sidebar.rs:2248 src/model.rs:921 src/model.rs:1092
+#: src/ui/sidebar.rs:2256 src/model.rs:921 src/model.rs:1092
 #: src/ui/library.rs:17 src/ui/palette.rs:207 src/ui/search.rs:639
 msgid "Albums"
 msgstr "앨범"
 
-#: src/ui/sidebar.rs:2249 src/model.rs:920 src/ui/library.rs:22
+#: src/ui/sidebar.rs:2257 src/model.rs:920 src/ui/library.rs:22
 #: src/ui/palette.rs:208 src/ui/search.rs:564
 msgid "Artists"
 msgstr "아티스트"
 
 #. Translators: Library filter for playlists created by the signed-in user.
-#: src/ui/sidebar.rs:2261
+#: src/ui/sidebar.rs:2269
 msgid "By You"
 msgstr "내가 만든 항목"
 
-#: src/ui/sidebar.rs:2282
+#: src/ui/sidebar.rs:2290
 msgid "Previous filters"
 msgstr "이전 필터"
 
-#: src/ui/sidebar.rs:2289
+#: src/ui/sidebar.rs:2297
 msgid "More filters"
 msgstr "필터 더 보기"
 
-#: src/ui/sidebar.rs:2354
+#: src/ui/sidebar.rs:2361
 msgid "Search Your Library"
 msgstr "내 라이브러리 검색"
 
-#: src/ui/sidebar.rs:2368
+#: src/ui/sidebar.rs:2375
 msgid "Show as list"
 msgstr "목록으로 보기"
 
-#: src/ui/sidebar.rs:2370
+#: src/ui/sidebar.rs:2377
 msgid "Show as grid"
 msgstr "그리드로 보기"
 
-#: src/ui/sidebar.rs:2391
+#: src/ui/sidebar.rs:2398
 msgid "Search in Your Library"
 msgstr "내 라이브러리에서 검색"
 
-#: src/ui/sidebar.rs:2501 src/ui/widgets.rs:2178 src/app.rs:6136
+#: src/ui/sidebar.rs:2508 src/ui/widgets.rs:2178 src/app.rs:6136
 #: src/ui/artist.rs:294 src/ui/artist.rs:782 src/ui/home.rs:879
 #: src/ui/library.rs:113 src/ui/search.rs:187 src/ui/search.rs:528
 #: src/ui/winamp/playlist.rs:751 src/ui/search_dropdown.rs:393
@@ -170,24 +170,24 @@ msgid "Artist"
 msgstr "아티스트"
 
 #. Translators: {publisher} is the podcast's publisher.
-#: src/ui/sidebar.rs:2536 src/ui/search.rs:281
+#: src/ui/sidebar.rs:2543 src/ui/search.rs:281
 #, rust-format
 msgid "Podcast • {publisher}"
 msgstr "팟캐스트 • {publisher}"
 
-#: src/ui/sidebar.rs:2643 src/app.rs:14754
+#: src/ui/sidebar.rs:2650 src/app.rs:14754
 msgid "Nothing here yet."
 msgstr "아직 아무것도 없습니다."
 
-#: src/ui/sidebar.rs:2645
+#: src/ui/sidebar.rs:2652
 msgid "No matches."
 msgstr "일치하는 항목이 없습니다."
 
-#: src/ui/sidebar.rs:3291
+#: src/ui/sidebar.rs:3298
 msgid "Sort by recently played"
 msgstr "최근 재생순으로 정렬"
 
-#: src/ui/sidebar.rs:3310 src/ui/player_bar.rs:1025 src/ui/lyrics/mod.rs:1991
+#: src/ui/sidebar.rs:3317 src/ui/player_bar.rs:1025 src/ui/lyrics/mod.rs:1991
 #: src/ui/lyrics/mod.rs:3438 src/ui/lyrics/mod.rs:4029
 #: src/ui/lyrics/mod.rs:4235 src/ui/widgets.rs:2220 src/ui/artist.rs:864
 #: src/ui/collection.rs:457 src/ui/new_releases.rs:117 src/ui/prerelease.rs:382
@@ -195,11 +195,11 @@ msgstr "최근 재생순으로 정렬"
 msgid "Play"
 msgstr "재생"
 
-#: src/ui/sidebar.rs:3328
+#: src/ui/sidebar.rs:3335
 msgid "Unpin"
 msgstr "고정 해제"
 
-#: src/ui/sidebar.rs:3330
+#: src/ui/sidebar.rs:3337
 msgid "Pin to top"
 msgstr "맨 위에 고정"
 
@@ -779,7 +779,7 @@ msgid "Source"
 msgstr "출처"
 
 #. Translators: shown on the Copy button for a moment after it copied.
-#: src/ui/lyrics/mod.rs:5418 src/ui/widgets.rs:5480 src/app.rs:18975
+#: src/ui/lyrics/mod.rs:5418 src/ui/widgets.rs:5502 src/app.rs:18975
 msgid "Copied"
 msgstr "복사됨"
 
@@ -1497,7 +1497,7 @@ msgid ""
 msgstr "지금 재생 중인 곡에 저장된 모든 것을 지우고 가사를 다시 찾습니다."
 
 #: src/ui/lyrics/settings_window.rs:1494 src/ui/lyrics/settings_window.rs:1522
-#: src/ui/widgets.rs:5144 src/ui/dialogs.rs:289
+#: src/ui/widgets.rs:5166 src/ui/dialogs.rs:289
 msgid "Clear"
 msgstr "지우기"
 
@@ -1536,8 +1536,8 @@ msgstr ""
 "버그 신고용으로 버전, 곡, 가사 출처와 이 설정들을 복사합니다. 계정 정보는 포"
 "함되지 않습니다."
 
-#: src/ui/lyrics/settings_window.rs:1538 src/ui/widgets.rs:4964
-#: src/ui/widgets.rs:5478
+#: src/ui/lyrics/settings_window.rs:1538 src/ui/widgets.rs:4986
+#: src/ui/widgets.rs:5500
 msgid "Copy"
 msgstr "복사"
 
@@ -1836,46 +1836,46 @@ msgstr "이유는?"
 msgid "This didn't load"
 msgstr "불러오지 못했습니다"
 
-#: src/ui/widgets.rs:4959
+#: src/ui/widgets.rs:4981
 msgid "Cut"
 msgstr "잘라내기"
 
-#: src/ui/widgets.rs:4969
+#: src/ui/widgets.rs:4991
 msgid "Paste"
 msgstr "붙여넣기"
 
-#: src/ui/widgets.rs:4986
+#: src/ui/widgets.rs:5008
 msgid "Select all"
 msgstr "모두 선택"
 
-#: src/ui/widgets.rs:5074 src/app.rs:13250 src/app.rs:13307 src/ui/keys.rs:386
+#: src/ui/widgets.rs:5096 src/app.rs:13250 src/app.rs:13307 src/ui/keys.rs:386
 #: src/ui/palette.rs:199
 msgid "Search"
 msgstr "검색"
 
 #. Translators: {app} is the app this one is built on, and {author} is who made it. Both are shown as links.
-#: src/ui/widgets.rs:5176
+#: src/ui/widgets.rs:5198
 #, rust-format
 msgid "Built on {app} by {author}"
 msgstr "{author}의 {app}을(를) 기반으로 제작"
 
-#: src/ui/widgets.rs:5329
+#: src/ui/widgets.rs:5351
 msgid "Host"
 msgstr "호스트"
 
-#: src/ui/widgets.rs:5346
+#: src/ui/widgets.rs:5368
 msgid "Port"
 msgstr "포트"
 
-#: src/ui/widgets.rs:5364
+#: src/ui/widgets.rs:5386
 msgid "Username"
 msgstr "사용자 이름"
 
-#: src/ui/widgets.rs:5375
+#: src/ui/widgets.rs:5397
 msgid "Password"
 msgstr "비밀번호"
 
-#: src/ui/widgets.rs:5393
+#: src/ui/widgets.rs:5415
 msgid ""
 "Proxy login applies to Web requests. Local playback uses this proxy only "
 "without a login."
@@ -1883,7 +1883,7 @@ msgstr ""
 "프록시 로그인은 웹 요청에 적용됩니다. 로컬 재생은 로그인이 없을 때만 이 프록"
 "시를 사용합니다."
 
-#: src/ui/widgets.rs:5397
+#: src/ui/widgets.rs:5419
 msgid ""
 "Spotify hostnames are resolved by the proxy. Local playback connects "
 "directly."
