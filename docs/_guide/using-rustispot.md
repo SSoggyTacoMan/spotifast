@@ -93,6 +93,10 @@ does nothing in full screen, the Lyrics view or a dialog.
 A Force Touch trackpad also gives one light tap when a drag of the progress
 bar reaches either end, and when the volume reaches silence or full.
 
+Pull a page or list past its top or bottom and it gives a little, then springs
+back when you lift your fingers. A mouse wheel stops at the end. This is off
+while macOS's **Reduce motion** is on.
+
 ## Podcasts on Home
 
 Since 0.10.0, Home has a **Your podcasts** shelf below Recently
@@ -669,10 +673,10 @@ effects** turned off in Windows, **Reduce motion** on macOS, or GNOME's
 **Animations** turned off. Its animations then show where they end at once:
 panels, the sidebar, pages, songs and the full screen cover appear in place,
 buttons keep their size and change at once when pressed, the player bar's
-colour changes without fading, lyrics jump to the sung line, and a new theme
-replaces the old one without the reveal. The next song's cover in the Now
-Playing panel and in full screen crossfades briefly instead of
-sliding in. Spinners still turn.
+colour changes without fading, lyrics jump to the sung line, a new theme
+replaces the old one without the reveal, and pages on a Mac stop at their ends
+without a bounce. The next song's cover in the Now Playing panel and in full
+screen crossfades briefly instead of sliding in. Spinners still turn.
 
 In **Settings > Appearance**, **Compact track list** puts each song on one
 line. In narrow lists, the added date follows the artist credits with a spaced
