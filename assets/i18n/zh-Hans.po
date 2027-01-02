@@ -6,7 +6,7 @@ msgstr ""
 "Project-Id-Version: RustiSpot\n"
 "Report-Msgid-Bugs-To: https://github.com/SSoggyTacoMan/rustispot/issues/new?"
 "template=translation.yml\n"
-"POT-Creation-Date: 2027-01-02 04:19+0100\n"
+"POT-Creation-Date: 2027-01-02 09:30+0100\n"
 "PO-Revision-Date: 2026-09-09 13:30+0000\n"
 "Last-Translator: RustiSpot contributors\n"
 "Language-Team: Simplified Chinese\n"
@@ -28,14 +28,14 @@ msgstr "暂停 {name}"
 msgid "Play {name}"
 msgstr "播放 {name}"
 
-#: src/ui/sidebar.rs:353 src/app.rs:6101 src/app.rs:39079
+#: src/ui/sidebar.rs:353 src/app.rs:6109 src/app.rs:39096
 #: src/ui/collection.rs:3835 src/ui/collection.rs:4130
 #: src/ui/search_dropdown.rs:406 src/ui/search_dropdown.rs:407
 msgid "Playlist"
 msgstr "歌单"
 
 #: src/ui/sidebar.rs:359 src/ui/sidebar.rs:881 src/ui/friends.rs:324
-#: src/ui/widgets.rs:1683 src/app.rs:6075 src/app.rs:39084 src/ui/artist.rs:444
+#: src/ui/widgets.rs:1683 src/app.rs:6083 src/app.rs:39101 src/ui/artist.rs:444
 #: src/ui/artist.rs:471 src/ui/artist.rs:599 src/ui/collection.rs:4122
 #: src/ui/home.rs:93 src/ui/keys.rs:411 src/ui/palette.rs:201
 #: src/ui/winamp/playlist.rs:658
@@ -113,56 +113,56 @@ msgstr "恢复音乐库宽度"
 msgid "Expand library"
 msgstr "展开音乐库"
 
-#: src/ui/sidebar.rs:2246 src/app.rs:13215 src/model.rs:922
+#: src/ui/sidebar.rs:2254 src/app.rs:13223 src/model.rs:922
 #: src/ui/search.rs:712
 msgid "Playlists"
 msgstr "歌单"
 
-#: src/ui/sidebar.rs:2247 src/model.rs:923 src/ui/library.rs:27
+#: src/ui/sidebar.rs:2255 src/model.rs:923 src/ui/library.rs:27
 #: src/ui/palette.rs:209 src/ui/search.rs:763
 msgid "Podcasts"
 msgstr "播客"
 
-#: src/ui/sidebar.rs:2248 src/model.rs:921 src/model.rs:1092
+#: src/ui/sidebar.rs:2256 src/model.rs:921 src/model.rs:1092
 #: src/ui/library.rs:17 src/ui/palette.rs:207 src/ui/search.rs:639
 msgid "Albums"
 msgstr "专辑"
 
-#: src/ui/sidebar.rs:2249 src/model.rs:920 src/ui/library.rs:22
+#: src/ui/sidebar.rs:2257 src/model.rs:920 src/ui/library.rs:22
 #: src/ui/palette.rs:208 src/ui/search.rs:564
 msgid "Artists"
 msgstr "艺人"
 
 #. Translators: Library filter for playlists created by the signed-in user.
-#: src/ui/sidebar.rs:2261
+#: src/ui/sidebar.rs:2269
 msgid "By You"
 msgstr "由你创建"
 
-#: src/ui/sidebar.rs:2282
+#: src/ui/sidebar.rs:2290
 msgid "Previous filters"
 msgstr "上一个筛选条件"
 
-#: src/ui/sidebar.rs:2289
+#: src/ui/sidebar.rs:2297
 msgid "More filters"
 msgstr "更多筛选条件"
 
-#: src/ui/sidebar.rs:2354
+#: src/ui/sidebar.rs:2361
 msgid "Search Your Library"
 msgstr "搜索音乐库"
 
-#: src/ui/sidebar.rs:2368
+#: src/ui/sidebar.rs:2375
 msgid "Show as list"
 msgstr "显示为列表"
 
-#: src/ui/sidebar.rs:2370
+#: src/ui/sidebar.rs:2377
 msgid "Show as grid"
 msgstr "显示为网格"
 
-#: src/ui/sidebar.rs:2391
+#: src/ui/sidebar.rs:2398
 msgid "Search in Your Library"
 msgstr "在音乐库中搜索"
 
-#: src/ui/sidebar.rs:2501 src/ui/widgets.rs:2178 src/app.rs:6136
+#: src/ui/sidebar.rs:2508 src/ui/widgets.rs:2178 src/app.rs:6144
 #: src/ui/artist.rs:294 src/ui/artist.rs:782 src/ui/home.rs:879
 #: src/ui/library.rs:113 src/ui/search.rs:187 src/ui/search.rs:528
 #: src/ui/winamp/playlist.rs:751 src/ui/search_dropdown.rs:393
@@ -170,36 +170,36 @@ msgid "Artist"
 msgstr "艺人"
 
 #. Translators: {publisher} is the podcast's publisher.
-#: src/ui/sidebar.rs:2536 src/ui/search.rs:281
+#: src/ui/sidebar.rs:2543 src/ui/search.rs:281
 #, rust-format
 msgid "Podcast • {publisher}"
 msgstr "播客 • {publisher}"
 
-#: src/ui/sidebar.rs:2643 src/app.rs:14754
+#: src/ui/sidebar.rs:2650 src/app.rs:14762
 msgid "Nothing here yet."
 msgstr "这里还没有内容。"
 
-#: src/ui/sidebar.rs:2645
+#: src/ui/sidebar.rs:2652
 msgid "No matches."
 msgstr "没有匹配项。"
 
-#: src/ui/sidebar.rs:3291
+#: src/ui/sidebar.rs:3298
 msgid "Sort by recently played"
 msgstr "按最近播放排序"
 
-#: src/ui/sidebar.rs:3310 src/ui/player_bar.rs:1025 src/ui/lyrics/mod.rs:1991
-#: src/ui/lyrics/mod.rs:3438 src/ui/lyrics/mod.rs:4029
-#: src/ui/lyrics/mod.rs:4235 src/ui/widgets.rs:2220 src/ui/artist.rs:864
+#: src/ui/sidebar.rs:3317 src/ui/player_bar.rs:1025 src/ui/lyrics/mod.rs:1991
+#: src/ui/lyrics/mod.rs:3438 src/ui/lyrics/mod.rs:4043
+#: src/ui/lyrics/mod.rs:4251 src/ui/widgets.rs:2220 src/ui/artist.rs:864
 #: src/ui/collection.rs:457 src/ui/new_releases.rs:117 src/ui/prerelease.rs:382
 #: src/ui/search.rs:445 src/ui/show.rs:396 src/ui/search_dropdown.rs:544
 msgid "Play"
 msgstr "播放"
 
-#: src/ui/sidebar.rs:3328
+#: src/ui/sidebar.rs:3335
 msgid "Unpin"
 msgstr "取消置顶"
 
-#: src/ui/sidebar.rs:3330
+#: src/ui/sidebar.rs:3337
 msgid "Pin to top"
 msgstr "置顶"
 
@@ -252,7 +252,7 @@ msgstr "首页"
 msgid "Nothing playing"
 msgstr "暂无播放曲目"
 
-#: src/ui/player_bar.rs:259 src/ui/lyrics/mod.rs:1115 src/app.rs:15507
+#: src/ui/player_bar.rs:259 src/ui/lyrics/mod.rs:1115 src/app.rs:15515
 msgid "Pick a song, album, or playlist"
 msgstr "选择歌曲、专辑或歌单"
 
@@ -265,7 +265,7 @@ msgstr "正在播放"
 msgid "Enlarge cover"
 msgstr "放大封面"
 
-#: src/ui/player_bar.rs:604 src/ui/player_bar.rs:617 src/app.rs:6069
+#: src/ui/player_bar.rs:604 src/ui/player_bar.rs:617 src/app.rs:6077
 msgid "DJ"
 msgstr "DJ"
 
@@ -273,7 +273,7 @@ msgstr "DJ"
 msgid "Add to playlist"
 msgstr "添加到歌单"
 
-#: src/ui/player_bar.rs:715 src/ui/lyrics/mod.rs:3964 src/ui/lyrics/mod.rs:4212
+#: src/ui/player_bar.rs:715 src/ui/lyrics/mod.rs:3978 src/ui/lyrics/mod.rs:4228
 #: src/ui/widgets.rs:1383 src/ui/widgets.rs:1990 src/ui/widgets.rs:3853
 #: src/ui/search_dropdown.rs:662
 msgid "Save to Liked Songs"
@@ -291,136 +291,136 @@ msgstr "智能随机播放"
 msgid "Shuffle"
 msgstr "随机播放"
 
-#: src/ui/player_bar.rs:980 src/ui/lyrics/mod.rs:4018 src/ui/lyrics/mod.rs:4261
+#: src/ui/player_bar.rs:980 src/ui/lyrics/mod.rs:4032 src/ui/lyrics/mod.rs:4277
 msgid "Previous"
 msgstr "上一首"
 
-#: src/ui/player_bar.rs:997 src/ui/widgets.rs:4297 src/ui/widgets.rs:4368
-#: src/ui/widgets.rs:4395 src/app.rs:16447 src/app.rs:16505 src/app.rs:21620
+#: src/ui/player_bar.rs:997 src/ui/widgets.rs:4300 src/ui/widgets.rs:4371
+#: src/ui/widgets.rs:4398 src/app.rs:16455 src/app.rs:16513 src/app.rs:21637
 #: src/ui/collection.rs:1437
 msgid "Loading…"
 msgstr "加载中…"
 
-#: src/ui/player_bar.rs:1023 src/ui/lyrics/mod.rs:4027
-#: src/ui/lyrics/mod.rs:4233 src/ui/friends.rs:228 src/ui/collection.rs:455
+#: src/ui/player_bar.rs:1023 src/ui/lyrics/mod.rs:4041
+#: src/ui/lyrics/mod.rs:4249 src/ui/friends.rs:228 src/ui/collection.rs:455
 msgid "Pause"
 msgstr "暂停"
 
-#: src/ui/player_bar.rs:1053 src/ui/lyrics/mod.rs:4057
-#: src/ui/lyrics/mod.rs:4269
+#: src/ui/player_bar.rs:1053 src/ui/lyrics/mod.rs:4071
+#: src/ui/lyrics/mod.rs:4285
 msgid "Next"
 msgstr "下一首"
 
-#: src/ui/player_bar.rs:1063 src/ui/lyrics/mod.rs:4066
-#: src/ui/lyrics/mod.rs:4245
+#: src/ui/player_bar.rs:1063 src/ui/lyrics/mod.rs:4080
+#: src/ui/lyrics/mod.rs:4261
 msgid "Repeat"
 msgstr "列表循环"
 
-#: src/ui/player_bar.rs:1067 src/ui/lyrics/mod.rs:4067
-#: src/ui/lyrics/mod.rs:4246
+#: src/ui/player_bar.rs:1067 src/ui/lyrics/mod.rs:4081
+#: src/ui/lyrics/mod.rs:4262
 msgid "Repeat one"
 msgstr "单曲循环"
 
-#: src/ui/player_bar.rs:1072 src/ui/lyrics/mod.rs:4068
-#: src/ui/lyrics/mod.rs:4247
+#: src/ui/player_bar.rs:1072 src/ui/lyrics/mod.rs:4082
+#: src/ui/lyrics/mod.rs:4263
 msgid "Repeat off"
 msgstr "关闭循环"
 
-#: src/ui/player_bar.rs:1146 src/ui/lyrics/mod.rs:3798
-#: src/ui/lyrics/mod.rs:4356
+#: src/ui/player_bar.rs:1146 src/ui/lyrics/mod.rs:3807
+#: src/ui/lyrics/mod.rs:4372
 msgid "Playback position (%)"
 msgstr "播放进度 (%)"
 
-#: src/ui/player_bar.rs:1249 src/ui/lyrics/mod.rs:3044
+#: src/ui/player_bar.rs:1254 src/ui/lyrics/mod.rs:3044
 msgid "Leave full screen (Esc)"
 msgstr "退出全屏 (Esc)"
 
-#: src/ui/player_bar.rs:1251 src/ui/lyrics/mod.rs:1499
+#: src/ui/player_bar.rs:1256 src/ui/lyrics/mod.rs:1499
 #: src/ui/lyrics/mod.rs:3055 src/ui/keys.rs:342
 msgid "Full screen lyrics"
 msgstr "全屏歌词"
 
-#: src/ui/player_bar.rs:1265
+#: src/ui/player_bar.rs:1270
 msgid "Mini player (Ctrl+M)"
 msgstr "迷你播放器 (Ctrl+M)"
 
-#: src/ui/player_bar.rs:1266
+#: src/ui/player_bar.rs:1271
 msgid "Mini player (Cmd+Shift+M)"
 msgstr "迷你播放器 (Cmd+Shift+M)"
 
-#: src/ui/player_bar.rs:1280 src/ui/lyrics/mod.rs:4125
-#: src/ui/lyrics/mod.rs:4393
+#: src/ui/player_bar.rs:1285 src/ui/lyrics/mod.rs:4139
+#: src/ui/lyrics/mod.rs:4414
 msgid "Volume (%)"
 msgstr "音量 (%)"
 
-#: src/ui/player_bar.rs:1317
+#: src/ui/player_bar.rs:1327
 msgid "Unmute"
 msgstr "取消静音"
 
-#: src/ui/player_bar.rs:1319 src/ui/lyrics/mod.rs:4112
+#: src/ui/player_bar.rs:1329 src/ui/lyrics/mod.rs:4126
 msgid "Mute"
 msgstr "静音"
 
-#: src/ui/player_bar.rs:1335
+#: src/ui/player_bar.rs:1345
 msgid "This device's volume can't be changed from RustiSpot"
 msgstr "无法从 RustiSpot 更改此设备的音量"
 
-#: src/ui/player_bar.rs:1355 src/ui/devices.rs:460
+#: src/ui/player_bar.rs:1365 src/ui/devices.rs:460
 msgid "Connect to a device"
 msgstr "连接到设备"
 
-#: src/ui/player_bar.rs:1377 src/ui/queue.rs:25 src/ui/queue.rs:88
+#: src/ui/player_bar.rs:1387 src/ui/queue.rs:25 src/ui/queue.rs:88
 #: src/ui/queue.rs:238 src/ui/palette.rs:206
 msgid "Queue"
 msgstr "播放队列"
 
-#: src/ui/player_bar.rs:1403 src/ui/lyrics/mod.rs:829 src/ui/lyrics/mod.rs:3169
-#: src/ui/settings.rs:190 src/ui/settings.rs:1793
+#: src/ui/player_bar.rs:1413 src/ui/lyrics/mod.rs:829 src/ui/lyrics/mod.rs:3169
+#: src/ui/settings.rs:190 src/ui/settings.rs:1794
 msgid "Lyrics"
 msgstr "歌词"
 
-#: src/ui/player_bar.rs:1463
+#: src/ui/player_bar.rs:1473
 msgid "Format"
 msgstr "格式"
 
-#: src/ui/player_bar.rs:1465
+#: src/ui/player_bar.rs:1475
 msgid "lossless"
 msgstr "无损"
 
-#: src/ui/player_bar.rs:1471
+#: src/ui/player_bar.rs:1481
 msgid "Bit depth"
 msgstr "位深度"
 
-#: src/ui/player_bar.rs:1475
+#: src/ui/player_bar.rs:1485
 msgid "Sample rate"
 msgstr "采样率"
 
-#: src/ui/player_bar.rs:1481
+#: src/ui/player_bar.rs:1491
 msgid "Bitrate"
 msgstr "比特率"
 
-#: src/ui/player_bar.rs:1488
+#: src/ui/player_bar.rs:1498
 msgid "Quality tier"
 msgstr "音质等级"
 
-#: src/ui/player_bar.rs:1495
+#: src/ui/player_bar.rs:1505
 msgid "Decoded as"
 msgstr "解码为"
 
-#: src/ui/player_bar.rs:1500
+#: src/ui/player_bar.rs:1510
 msgid "Output"
 msgstr "输出"
 
-#: src/ui/player_bar.rs:1503 src/ui/settings.rs:1582 src/settings.rs:401
+#: src/ui/player_bar.rs:1513 src/ui/settings.rs:1583 src/settings.rs:401
 #: src/settings.rs:470
 msgid "Off"
 msgstr "关闭"
 
-#: src/ui/player_bar.rs:1505
+#: src/ui/player_bar.rs:1515
 msgid "On"
 msgstr "开启"
 
-#: src/ui/player_bar.rs:1510
+#: src/ui/player_bar.rs:1520
 msgid "Normalization"
 msgstr "音量均衡"
 
@@ -429,7 +429,7 @@ msgid "Recent"
 msgstr "最近播放"
 
 #: src/ui/queue.rs:101 src/ui/queue.rs:251 src/ui/lyrics/mod.rs:3061
-#: src/ui/lyrics/settings_window.rs:306 src/ui/friends.rs:76 src/ui/mod.rs:1067
+#: src/ui/lyrics/settings_window.rs:301 src/ui/friends.rs:76 src/ui/mod.rs:1071
 #: src/ui/share.rs:424 src/window.rs:35
 msgid "Close"
 msgstr "关闭"
@@ -482,8 +482,8 @@ msgstr "后续曲目"
 msgid "The next set starts with {song}"
 msgstr "下一组曲集从 {song} 开始"
 
-#: src/ui/queue.rs:776 src/ui/queue.rs:809 src/ui/widgets.rs:4572
-#: src/ui/widgets.rs:4648 src/ui/collection.rs:2691 src/ui/prerelease.rs:300
+#: src/ui/queue.rs:776 src/ui/queue.rs:809 src/ui/widgets.rs:4575
+#: src/ui/widgets.rs:4651 src/ui/collection.rs:2691 src/ui/prerelease.rs:300
 msgid "Retry"
 msgstr "重试"
 
@@ -529,8 +529,8 @@ msgstr "连接恢复后，RustiSpot 将自动重新连接。"
 msgid "Couldn't get the lyrics: {error}"
 msgstr "无法获取歌词：{error}"
 
-#: src/ui/lyrics/mod.rs:171 src/app.rs:20225 src/ui/settings.rs:486
-#: src/ui/settings.rs:789 src/ui/soloist.rs:481 src/ui/soloist.rs:712
+#: src/ui/lyrics/mod.rs:171 src/app.rs:20242 src/ui/settings.rs:487
+#: src/ui/settings.rs:790 src/ui/soloist.rs:481 src/ui/soloist.rs:712
 #: src/ui/soloist.rs:722 src/ui/soloist.rs:766 src/ui/soloist.rs:774
 #: src/ui/soloist.rs:1116
 msgid "Try again"
@@ -563,7 +563,7 @@ msgstr "纯音乐"
 msgid "No timed lyrics for this track."
 msgstr "这首歌没有同步歌词。"
 
-#: src/ui/lyrics/mod.rs:226 src/app.rs:3489 src/app.rs:3593
+#: src/ui/lyrics/mod.rs:226 src/app.rs:3497 src/app.rs:3601
 msgid "DJ speaking"
 msgstr "DJ 正在说话"
 
@@ -595,18 +595,18 @@ msgstr "收起歌词"
 msgid "Expand lyrics"
 msgstr "展开歌词"
 
-#: src/ui/lyrics/mod.rs:927 src/ui/lyrics/settings_window.rs:974
-#: src/ui/lyrics/settings_window.rs:1194
+#: src/ui/lyrics/mod.rs:927 src/ui/lyrics/settings_window.rs:970
+#: src/ui/lyrics/settings_window.rs:1190
 msgid "Lyrics view"
 msgstr "歌词视图"
 
-#: src/ui/lyrics/mod.rs:975 src/ui/lyrics/settings_window.rs:548
-#: src/ui/settings.rs:1803
+#: src/ui/lyrics/mod.rs:975 src/ui/lyrics/settings_window.rs:544
+#: src/ui/settings.rs:1804
 msgid "Lyrics size"
 msgstr "歌词大小"
 
-#: src/ui/lyrics/mod.rs:988 src/ui/lyrics/settings_window.rs:558
-#: src/ui/settings.rs:1928
+#: src/ui/lyrics/mod.rs:988 src/ui/lyrics/settings_window.rs:554
+#: src/ui/settings.rs:1929
 msgid "Line spacing"
 msgstr "行距"
 
@@ -614,7 +614,7 @@ msgstr "行距"
 msgid "Show credits"
 msgstr "显示制作人员"
 
-#: src/ui/lyrics/mod.rs:1018 src/ui/lyrics/settings_window.rs:1363
+#: src/ui/lyrics/mod.rs:1018 src/ui/lyrics/settings_window.rs:1359
 msgid "All settings…"
 msgstr "所有设置…"
 
@@ -622,7 +622,7 @@ msgstr "所有设置…"
 msgid "Show Now Playing view"
 msgstr "显示“正在播放”视图"
 
-#: src/ui/lyrics/mod.rs:1348 src/ui/lyrics/mod.rs:4630
+#: src/ui/lyrics/mod.rs:1348 src/ui/lyrics/mod.rs:4652
 msgid "Double-click to play or pause"
 msgstr "双击播放或暂停"
 
@@ -648,7 +648,7 @@ msgid "Show the original words only"
 msgstr "仅显示原歌词"
 
 #: src/ui/lyrics/mod.rs:1555 src/ui/lyrics/mod.rs:2981
-#: src/ui/lyrics/settings_window.rs:923 src/ui/dialogs.rs:407
+#: src/ui/lyrics/settings_window.rs:919 src/ui/dialogs.rs:407
 msgid "Translate lyrics"
 msgstr "翻译歌词"
 
@@ -710,107 +710,106 @@ msgstr "退出系统全屏"
 msgid "System full screen"
 msgstr "系统全屏"
 
-#: src/ui/lyrics/mod.rs:3961 src/ui/lyrics/mod.rs:4209 src/ui/widgets.rs:1380
+#: src/ui/lyrics/mod.rs:3975 src/ui/lyrics/mod.rs:4225 src/ui/widgets.rs:1380
 #: src/ui/widgets.rs:1987 src/ui/search_dropdown.rs:663
 msgid "Remove from Liked Songs"
 msgstr "从已点赞的歌曲中移除"
 
-#: src/ui/lyrics/mod.rs:4533
+#: src/ui/lyrics/mod.rs:4555
 msgid "Album cover: drag sideways to skip, double-click to play or pause"
 msgstr "专辑封面：左右滑动切歌，双击播放或暂停"
 
-#: src/ui/lyrics/mod.rs:4536
+#: src/ui/lyrics/mod.rs:4558
 msgid "Album cover: double-click to play or pause"
 msgstr "专辑封面：双击播放或暂停"
 
-#: src/ui/lyrics/mod.rs:4627
+#: src/ui/lyrics/mod.rs:4649
 msgid "Drag sideways to skip, double-click to play or pause"
 msgstr "左右滑动切歌，双击播放或暂停"
 
 #. Translators: {ms} is a number of milliseconds, or "<1" under one.
-#: src/ui/lyrics/mod.rs:5271
+#: src/ui/lyrics/mod.rs:5293
 #, rust-format
 msgid "Loaded in {ms}ms · from cache"
 msgstr "加载用时 {ms} 毫秒 · 来自缓存"
 
 #. Translators: {ms} is a number of milliseconds, or "<1" under one.
-#: src/ui/lyrics/mod.rs:5274
+#: src/ui/lyrics/mod.rs:5296
 #, rust-format
 msgid "Loaded in {ms}ms"
 msgstr "加载用时 {ms} 毫秒"
 
-#: src/ui/lyrics/mod.rs:5328 src/ui/lyrics/mod.rs:5512 src/lyrics/spicy.rs:44
+#: src/ui/lyrics/mod.rs:5350 src/ui/lyrics/mod.rs:5534 src/lyrics/spicy.rs:44
 msgid "Source unknown"
 msgstr "来源未知"
 
-#: src/ui/lyrics/mod.rs:5365
+#: src/ui/lyrics/mod.rs:5387
 msgid "From this device's cache, while the source could not be reached"
 msgstr "来源无法访问时，从本设备的缓存读取"
 
-#: src/ui/lyrics/mod.rs:5368
+#: src/ui/lyrics/mod.rs:5390
 msgid "From this device's cache, no request needed"
 msgstr "从本设备的缓存读取，无需请求"
 
-#: src/ui/lyrics/mod.rs:5370
+#: src/ui/lyrics/mod.rs:5392
 msgid "For the lyrics request"
 msgstr "歌词请求"
 
-#: src/ui/lyrics/mod.rs:5390 src/ui/lyrics/settings_window.rs:50
-#: src/ui/lyrics/settings_window.rs:1090
+#: src/ui/lyrics/mod.rs:5412 src/ui/lyrics/settings_window.rs:50
 msgid "Timing"
 msgstr "时间"
 
-#: src/ui/lyrics/mod.rs:5395
+#: src/ui/lyrics/mod.rs:5417
 msgid "This read"
 msgstr "本次读取"
 
-#: src/ui/lyrics/mod.rs:5397
+#: src/ui/lyrics/mod.rs:5419
 msgid "Request"
 msgstr "请求"
 
-#: src/ui/lyrics/mod.rs:5404
+#: src/ui/lyrics/mod.rs:5426
 msgid "Details"
 msgstr "详细信息"
 
-#: src/ui/lyrics/mod.rs:5408
+#: src/ui/lyrics/mod.rs:5430
 msgid "Source"
 msgstr "来源"
 
 #. Translators: shown on the Copy button for a moment after it copied.
-#: src/ui/lyrics/mod.rs:5418 src/ui/widgets.rs:5480 src/app.rs:18975
+#: src/ui/lyrics/mod.rs:5440 src/ui/widgets.rs:5509 src/app.rs:18992
 msgid "Copied"
 msgstr "已复制"
 
-#: src/ui/lyrics/mod.rs:5420
+#: src/ui/lyrics/mod.rs:5442
 msgid "Copy stats"
 msgstr "复制统计"
 
-#: src/ui/lyrics/mod.rs:5452
+#: src/ui/lyrics/mod.rs:5474
 #, rust-format
 msgid "RustiSpot loaded these lyrics in {ms}ms from the cache."
 msgstr "RustiSpot 从缓存中用 {ms} 毫秒加载了这段歌词。"
 
 #. Translators: {ms} is a number of milliseconds; {source} is where
 #. the lyrics came from, such as "Provided by LRCLIB".
-#: src/ui/lyrics/mod.rs:5457
+#: src/ui/lyrics/mod.rs:5479
 #, rust-format
 msgid "RustiSpot loaded these lyrics in {ms}ms. {source}."
 msgstr "RustiSpot 用 {ms} 毫秒加载了这段歌词。{source}。"
 
-#: src/ui/lyrics/mod.rs:5501
+#: src/ui/lyrics/mod.rs:5523
 #, rust-format
 msgid "Written by {names}"
 msgstr "作词：{names}"
 
-#: src/ui/lyrics/mod.rs:5524
+#: src/ui/lyrics/mod.rs:5546
 msgid "Made by"
 msgstr "制作者"
 
-#: src/ui/lyrics/mod.rs:5525
+#: src/ui/lyrics/mod.rs:5547
 msgid "Uploaded by"
 msgstr "上传者"
 
-#: src/ui/lyrics/settings_window.rs:45 src/ui/lyrics/settings_window.rs:544
+#: src/ui/lyrics/settings_window.rs:45
 msgid "Text"
 msgstr "文字"
 
@@ -823,7 +822,7 @@ msgstr "动态效果"
 msgid "Languages"
 msgstr "语言"
 
-#: src/ui/lyrics/settings_window.rs:49 src/ui/lyrics/settings_window.rs:978
+#: src/ui/lyrics/settings_window.rs:49 src/ui/lyrics/settings_window.rs:974
 msgid "Background"
 msgstr "背景"
 
@@ -831,7 +830,7 @@ msgstr "背景"
 msgid "Layout"
 msgstr "布局"
 
-#: src/ui/lyrics/settings_window.rs:52 src/ui/lyrics/settings_window.rs:1373
+#: src/ui/lyrics/settings_window.rs:52
 msgid "Sources"
 msgstr "来源"
 
@@ -839,312 +838,312 @@ msgstr "来源"
 msgid "Troubleshooting"
 msgstr "疑难解答"
 
-#: src/ui/lyrics/settings_window.rs:248 src/ui/settings.rs:521
+#: src/ui/lyrics/settings_window.rs:243 src/ui/settings.rs:522
 #: src/ui/keys.rs:443 src/ui/palette.rs:205 src/ui/topbar.rs:746
 #: src/ui/topbar.rs:811
 msgid "Settings"
 msgstr "设置"
 
-#: src/ui/lyrics/settings_window.rs:257 src/ui/settings.rs:539
+#: src/ui/lyrics/settings_window.rs:252 src/ui/settings.rs:540
 msgid "Search settings"
 msgstr "搜索设置"
 
-#: src/ui/lyrics/settings_window.rs:292
+#: src/ui/lyrics/settings_window.rs:287
 msgid "Reset to defaults"
 msgstr "重置为默认值"
 
-#: src/ui/lyrics/settings_window.rs:318
+#: src/ui/lyrics/settings_window.rs:313
 msgid "Hold to see the lyrics"
 msgstr "按住查看歌词"
 
-#: src/ui/lyrics/settings_window.rs:339
+#: src/ui/lyrics/settings_window.rs:334
 msgid "Results"
 msgstr "结果"
 
-#: src/ui/lyrics/settings_window.rs:363
+#: src/ui/lyrics/settings_window.rs:358
 msgid "No settings match your search."
 msgstr "没有与搜索匹配的设置。"
 
-#: src/ui/lyrics/settings_window.rs:549 src/ui/settings.rs:1804
+#: src/ui/lyrics/settings_window.rs:545 src/ui/settings.rs:1805
 msgid "Relative size of lyrics text."
 msgstr "歌词文字的相对大小。"
 
-#: src/ui/lyrics/settings_window.rs:559 src/ui/settings.rs:1929
+#: src/ui/lyrics/settings_window.rs:555 src/ui/settings.rs:1930
 msgid "Gap between lines as a percentage of the default."
 msgstr "行间距相对默认值的百分比。"
 
-#: src/ui/lyrics/settings_window.rs:569
+#: src/ui/lyrics/settings_window.rs:565
 msgid "Use system font"
 msgstr "使用系统字体"
 
-#: src/ui/lyrics/settings_window.rs:572
+#: src/ui/lyrics/settings_window.rs:568
 msgid ""
 "Set the lyrics in San Francisco. Off uses Inter, like the rest of RustiSpot."
 msgstr "用 San Francisco 显示歌词。关闭后与 RustiSpot 其他部分一样使用 Inter。"
 
-#: src/ui/lyrics/settings_window.rs:577 src/ui/lyrics/settings_window.rs:581
-#: src/ui/settings.rs:1796
+#: src/ui/lyrics/settings_window.rs:573 src/ui/lyrics/settings_window.rs:577
+#: src/ui/settings.rs:1797
 msgid "Style"
 msgstr "样式"
 
-#: src/ui/lyrics/settings_window.rs:582
+#: src/ui/lyrics/settings_window.rs:578
 msgid "Spring bounces each word; Bloom glows them in."
 msgstr "Spring 让每个词弹跳；Bloom 让它们柔和亮起。"
 
-#: src/ui/lyrics/settings_window.rs:608 src/ui/settings.rs:1860
+#: src/ui/lyrics/settings_window.rs:604 src/ui/settings.rs:1861
 msgid "Glow"
 msgstr "光晕"
 
-#: src/ui/lyrics/settings_window.rs:609 src/ui/settings.rs:1861
+#: src/ui/lyrics/settings_window.rs:605 src/ui/settings.rs:1862
 msgid "Soft light around sung words and interlude dots."
 msgstr "围绕已唱词语和间奏圆点的柔光。"
 
-#: src/ui/lyrics/settings_window.rs:615 src/ui/settings.rs:1853
+#: src/ui/lyrics/settings_window.rs:611 src/ui/settings.rs:1854
 msgid "Distance blur"
 msgstr "距离模糊"
 
-#: src/ui/lyrics/settings_window.rs:618
+#: src/ui/lyrics/settings_window.rs:614
 msgid "Blur lines more the further they are from the sung one."
 msgstr "离正在演唱的行越远，模糊越强。"
 
-#: src/ui/lyrics/settings_window.rs:625 src/ui/settings.rs:1807
+#: src/ui/lyrics/settings_window.rs:621 src/ui/settings.rs:1808
 msgid "Fade away previous lines"
 msgstr "淡出前面的行"
 
-#: src/ui/lyrics/settings_window.rs:626
+#: src/ui/lyrics/settings_window.rs:622
 msgid "Sung lines fade out in full screen."
 msgstr "全屏时已唱的行会淡出。"
 
-#: src/ui/lyrics/settings_window.rs:629
+#: src/ui/lyrics/settings_window.rs:625
 msgid "Singers"
 msgstr "人声"
 
-#: src/ui/lyrics/settings_window.rs:633 src/ui/settings.rs:1828
+#: src/ui/lyrics/settings_window.rs:629 src/ui/settings.rs:1829
 msgid "Indent duet lines"
 msgstr "对唱行缩进"
 
-#: src/ui/lyrics/settings_window.rs:636 src/ui/settings.rs:1831
+#: src/ui/lyrics/settings_window.rs:632 src/ui/settings.rs:1832
 msgid "Leave more room beside each singer's lines, so it is clear who sings."
 msgstr "在每位歌手的歌词旁留出更多空间，方便分辨谁在唱。"
 
-#: src/ui/lyrics/settings_window.rs:643
+#: src/ui/lyrics/settings_window.rs:639
 msgid "Switch sides with the singer"
 msgstr "随歌手切换左右"
 
-#: src/ui/lyrics/settings_window.rs:646
+#: src/ui/lyrics/settings_window.rs:642
 msgid ""
 "Each change of singer moves to the other side. Off moves only lines marked "
 "as the second singer's."
 msgstr ""
 "每次更换歌手时切换到另一侧。关闭时，只有标记为第二位歌手的歌词才会移动。"
 
-#: src/ui/lyrics/settings_window.rs:653
+#: src/ui/lyrics/settings_window.rs:649
 msgid "Background vocals in brackets"
 msgstr "括号中的和声"
 
-#: src/ui/lyrics/settings_window.rs:656
+#: src/ui/lyrics/settings_window.rs:652
 msgid ""
 "Words in brackets at the start or end of a synced line show as its "
 "background vocals."
 msgstr "将同步歌词行首或行尾括号中的词显示为和声。"
 
-#: src/ui/lyrics/settings_window.rs:663 src/ui/settings.rs:1842
+#: src/ui/lyrics/settings_window.rs:659 src/ui/settings.rs:1843
 msgid "Hide background vocals until sung"
 msgstr "唱到之前隐藏和声"
 
-#: src/ui/lyrics/settings_window.rs:664 src/ui/settings.rs:1843
+#: src/ui/lyrics/settings_window.rs:660 src/ui/settings.rs:1844
 msgid "They open under their line when it is sung."
 msgstr "唱到所属的那一行时，和声会在其下方出现。"
 
-#: src/ui/lyrics/settings_window.rs:667 src/ui/lyrics/settings_window.rs:671
-#: src/ui/settings.rs:1889
+#: src/ui/lyrics/settings_window.rs:663 src/ui/lyrics/settings_window.rs:667
+#: src/ui/settings.rs:1890
 msgid "Credits"
 msgstr "制作人员"
 
-#: src/ui/lyrics/settings_window.rs:672 src/ui/settings.rs:1890
+#: src/ui/lyrics/settings_window.rs:668 src/ui/settings.rs:1891
 msgid "Show the lyrics source and credits at the end."
 msgstr "在结尾显示歌词来源和制作人员。"
 
-#: src/ui/lyrics/settings_window.rs:679 src/ui/settings.rs:1893
+#: src/ui/lyrics/settings_window.rs:675 src/ui/settings.rs:1894
 msgid "Quiet credits"
 msgstr "精简制作人员"
 
-#: src/ui/lyrics/settings_window.rs:682 src/ui/settings.rs:1896
+#: src/ui/lyrics/settings_window.rs:678 src/ui/settings.rs:1897
 msgid "Keep the credits small and dim under the last line until it is sung."
 msgstr "在最后一行唱完之前，以较小较淡的文字在其下方显示制作人员。"
 
-#: src/ui/lyrics/settings_window.rs:689 src/ui/settings.rs:1900
+#: src/ui/lyrics/settings_window.rs:685 src/ui/settings.rs:1901
 msgid "Credits follow the last singer"
 msgstr "制作人员跟随最后一位演唱者"
 
-#: src/ui/lyrics/settings_window.rs:692 src/ui/settings.rs:1903
+#: src/ui/lyrics/settings_window.rs:688 src/ui/settings.rs:1904
 msgid "Place the credits on the side of the last duet line."
 msgstr "将制作人员放在最后一行对唱所在的一侧。"
 
-#: src/ui/lyrics/settings_window.rs:699
+#: src/ui/lyrics/settings_window.rs:695
 msgid "Loading time"
 msgstr "加载时间"
 
-#: src/ui/lyrics/settings_window.rs:702
+#: src/ui/lyrics/settings_window.rs:698
 msgid ""
 "Say under the credits how long the lyrics took to load, and whether they "
 "were already saved."
 msgstr "在制作人员下方显示歌词加载用时，以及是否已保存过。"
 
-#: src/ui/lyrics/settings_window.rs:709
+#: src/ui/lyrics/settings_window.rs:705
 msgid "Pinned credits"
 msgstr "固定制作信息"
 
-#: src/ui/lyrics/settings_window.rs:712
+#: src/ui/lyrics/settings_window.rs:708
 msgid "Keep the credits at the bottom of the lyrics while they scroll."
 msgstr "歌词滚动时，让制作信息始终显示在底部。"
 
-#: src/ui/lyrics/settings_window.rs:732
+#: src/ui/lyrics/settings_window.rs:728
 msgid "Words"
 msgstr "词语"
 
-#: src/ui/lyrics/settings_window.rs:736 src/ui/settings.rs:1814
+#: src/ui/lyrics/settings_window.rs:732 src/ui/settings.rs:1815
 msgid "Animate whole words"
 msgstr "整词动画"
 
-#: src/ui/lyrics/settings_window.rs:739 src/ui/settings.rs:1817
+#: src/ui/lyrics/settings_window.rs:735 src/ui/settings.rs:1818
 msgid "Light up a word in one go instead of syllable by syllable."
 msgstr "一次点亮整个词，而不是逐个音节点亮。"
 
-#: src/ui/lyrics/settings_window.rs:762 src/ui/settings.rs:1821
+#: src/ui/lyrics/settings_window.rs:758 src/ui/settings.rs:1822
 msgid "Follow each syllable's timing"
 msgstr "跟随每个音节的节奏"
 
-#: src/ui/lyrics/settings_window.rs:765 src/ui/settings.rs:1824
+#: src/ui/lyrics/settings_window.rs:761 src/ui/settings.rs:1825
 msgid ""
 "In long held words, letters light up as each syllable is sung, not at one "
 "even pace."
 msgstr "在拖长的词中，字母随每个音节唱出而点亮，而不是匀速点亮。"
 
-#: src/ui/lyrics/settings_window.rs:772 src/ui/settings.rs:1846
+#: src/ui/lyrics/settings_window.rs:768 src/ui/settings.rs:1847
 msgid "Gentler word motion"
 msgstr "更柔和的单词动效"
 
-#: src/ui/lyrics/settings_window.rs:775 src/ui/settings.rs:1849
+#: src/ui/lyrics/settings_window.rs:771 src/ui/settings.rs:1850
 msgid "Words grow and lift a little less, as in Spicy Lyrics on desktop."
 msgstr "单词的放大和上浮幅度略小，与桌面版 Spicy Lyrics 一致。"
 
-#: src/ui/lyrics/settings_window.rs:782 src/ui/settings.rs:1835
+#: src/ui/lyrics/settings_window.rs:778 src/ui/settings.rs:1836
 msgid "Keep overlapping lines"
 msgstr "保留重叠的行"
 
-#: src/ui/lyrics/settings_window.rs:785 src/ui/settings.rs:1838
+#: src/ui/lyrics/settings_window.rs:781 src/ui/settings.rs:1839
 msgid ""
 "Keep a line that ends while the one above it is still being sung on screen, "
 "dimmed."
 msgstr "当上一行仍在演唱时结束的行，会以暗淡状态留在屏幕上。"
 
-#: src/ui/lyrics/settings_window.rs:789
+#: src/ui/lyrics/settings_window.rs:785
 msgid "Scrolling"
 msgstr "滚动"
 
-#: src/ui/lyrics/settings_window.rs:793
+#: src/ui/lyrics/settings_window.rs:789
 msgid "Between lines"
 msgstr "行与行之间"
 
-#: src/ui/lyrics/settings_window.rs:796
+#: src/ui/lyrics/settings_window.rs:792
 msgid ""
 "Spicy moves on as a line starts. Handover moves in the pause before it, so "
 "the line is in place when it is sung."
 msgstr "Spicy 在一行开始时移动。交接会在其前的停顿中移动，唱到时该行已就位。"
 
-#: src/ui/lyrics/settings_window.rs:822 src/ui/settings.rs:1864
+#: src/ui/lyrics/settings_window.rs:818 src/ui/settings.rs:1865
 msgid "Smooth scrolling"
 msgstr "平滑滚动"
 
-#: src/ui/lyrics/settings_window.rs:825 src/ui/settings.rs:1867
+#: src/ui/lyrics/settings_window.rs:821 src/ui/settings.rs:1868
 msgid "A spring moves the lyrics, carrying its speed into the next line."
 msgstr "弹簧推动歌词移动，并把速度带入下一行。"
 
-#: src/ui/lyrics/settings_window.rs:833 src/ui/settings.rs:1871
+#: src/ui/lyrics/settings_window.rs:829 src/ui/settings.rs:1872
 msgid "Early scroll"
 msgstr "提前滚动"
 
-#: src/ui/lyrics/settings_window.rs:834 src/ui/settings.rs:1872
+#: src/ui/lyrics/settings_window.rs:830 src/ui/settings.rs:1873
 msgid "Move to the next line before it starts sounding."
 msgstr "在下一行开始发声前就移动过去。"
 
-#: src/ui/lyrics/settings_window.rs:846
+#: src/ui/lyrics/settings_window.rs:842
 msgid "Current line at the top"
 msgstr "当前行置顶"
 
-#: src/ui/lyrics/settings_window.rs:849
+#: src/ui/lyrics/settings_window.rs:845
 msgid "Keep the line being sung near the top, so more of what's next fits."
 msgstr "让正在演唱的行靠近顶部，以便显示更多后续歌词。"
 
-#: src/ui/lyrics/settings_window.rs:857
+#: src/ui/lyrics/settings_window.rs:853
 msgid "Auto-scroll unsynced lyrics"
 msgstr "自动滚动未同步的歌词"
 
-#: src/ui/lyrics/settings_window.rs:860
+#: src/ui/lyrics/settings_window.rs:856
 msgid ""
 "Scroll lyrics without timing evenly through the song. They can drift from "
 "the singing."
 msgstr "让没有时间信息的歌词随歌曲匀速滚动，可能会与演唱不同步。"
 
-#: src/ui/lyrics/settings_window.rs:874
+#: src/ui/lyrics/settings_window.rs:870
 msgid "Back to the current line button"
 msgstr "“回到当前行”按钮"
 
-#: src/ui/lyrics/settings_window.rs:877
+#: src/ui/lyrics/settings_window.rs:873
 msgid "Show a button back to the sung line after you scroll away from it."
 msgstr "滚动离开正在演唱的行时，显示一个返回该行的按钮。"
 
-#: src/ui/lyrics/settings_window.rs:883 src/ui/lyrics/settings_window.rs:887
-#: src/ui/settings.rs:1882
+#: src/ui/lyrics/settings_window.rs:879 src/ui/lyrics/settings_window.rs:883
+#: src/ui/settings.rs:1883
 msgid "Translations"
 msgstr "翻译"
 
-#: src/ui/lyrics/settings_window.rs:890 src/ui/settings.rs:1885
+#: src/ui/lyrics/settings_window.rs:886 src/ui/settings.rs:1886
 msgid "Show translations and romanisations under the words."
 msgstr "在词语下方显示翻译和罗马音。"
 
-#: src/ui/lyrics/settings_window.rs:898
+#: src/ui/lyrics/settings_window.rs:894
 msgid "Romanisation"
 msgstr "罗马音"
 
-#: src/ui/lyrics/settings_window.rs:901
+#: src/ui/lyrics/settings_window.rs:897
 msgid ""
 "Show a line's romanisation in place of its words, or as a smaller row under "
 "them."
 msgstr "将一行的罗马音显示在原词语的位置，或以较小的一行显示在其下方。"
 
-#: src/ui/lyrics/settings_window.rs:926
+#: src/ui/lyrics/settings_window.rs:922
 msgid ""
 "Translate each song as its lyrics load, with DeepL or Google and your own "
 "key."
 msgstr "歌词加载时，使用 DeepL 或 Google 和你自己的密钥翻译每首歌。"
 
-#: src/ui/lyrics/settings_window.rs:935
+#: src/ui/lyrics/settings_window.rs:931
 msgid "Translation service"
 msgstr "翻译服务"
 
 #. Translators: {service} is DeepL or Google Cloud Translation and
 #. {language} a language's own name.
-#: src/ui/lyrics/settings_window.rs:938
+#: src/ui/lyrics/settings_window.rs:934
 #, rust-format
 msgid "{service}, into {language}."
 msgstr "{service}，译为{language}。"
 
-#: src/ui/lyrics/settings_window.rs:943
+#: src/ui/lyrics/settings_window.rs:939
 msgid "Change…"
 msgstr "更改…"
 
-#: src/ui/lyrics/settings_window.rs:951
+#: src/ui/lyrics/settings_window.rs:947
 msgid "Translated lines"
 msgstr "翻译的歌词行"
 
-#: src/ui/lyrics/settings_window.rs:954
+#: src/ui/lyrics/settings_window.rs:950
 msgid ""
 "In place of the words, a translation is timed by the line, not by the word."
 msgstr "替换原歌词时，译文按行而不是按字同步。"
 
-#: src/ui/lyrics/settings_window.rs:981
+#: src/ui/lyrics/settings_window.rs:977
 msgid ""
 "Dynamic swirls the cover art in time with the music. Artist image uses the "
 "artist's photo, or the cover when there isn't one. None leaves the window's "
@@ -1153,209 +1152,209 @@ msgstr ""
 "动态让封面随音乐旋动。艺人图片使用艺人照片，没有时使用封面。无则保留窗口自身"
 "的颜色。"
 
-#: src/ui/lyrics/settings_window.rs:1008
+#: src/ui/lyrics/settings_window.rs:1004
 msgid "Image blur"
 msgstr "图片模糊"
 
-#: src/ui/lyrics/settings_window.rs:1011
+#: src/ui/lyrics/settings_window.rs:1007
 msgid "Softens the Artist image and Cover art backgrounds."
 msgstr "柔化艺人图片和封面背景。"
 
-#: src/ui/lyrics/settings_window.rs:1024 src/ui/lyrics/settings_window.rs:1249
+#: src/ui/lyrics/settings_window.rs:1020 src/ui/lyrics/settings_window.rs:1245
 msgid "Now Playing panel"
 msgstr "“正在播放”面板"
 
-#: src/ui/lyrics/settings_window.rs:1028
+#: src/ui/lyrics/settings_window.rs:1024
 msgid "Animated background"
 msgstr "动态背景"
 
-#: src/ui/lyrics/settings_window.rs:1031
+#: src/ui/lyrics/settings_window.rs:1027
 msgid "Show the lyrics background behind the Now Playing panel."
 msgstr "在“正在播放”面板后显示歌词背景。"
 
-#: src/ui/lyrics/settings_window.rs:1035
+#: src/ui/lyrics/settings_window.rs:1031
 msgid "Canvas and cover"
 msgstr "Canvas 和封面"
 
-#: src/ui/lyrics/settings_window.rs:1039 src/ui/settings.rs:1932
+#: src/ui/lyrics/settings_window.rs:1035 src/ui/settings.rs:1933
 msgid "Spotify Canvas"
 msgstr "Spotify Canvas"
 
-#: src/ui/lyrics/settings_window.rs:1042
+#: src/ui/lyrics/settings_window.rs:1038
 msgid ""
 "Play the song's Canvas behind the lyrics, in Now Playing and in full screen."
 msgstr "在歌词后方、“正在播放”和全屏中播放歌曲的 Canvas。"
 
-#: src/ui/lyrics/settings_window.rs:1052
+#: src/ui/lyrics/settings_window.rs:1048
 msgid "Canvas blur"
 msgstr "Canvas 模糊"
 
-#: src/ui/lyrics/settings_window.rs:1055
+#: src/ui/lyrics/settings_window.rs:1051
 msgid ""
 "How soft the Canvas is. Below 100% the video itself plays behind the lyrics."
 msgstr "Canvas 的柔和程度。低于 100% 时，歌词后面播放的是视频本身。"
 
-#: src/ui/lyrics/settings_window.rs:1071 src/ui/settings.rs:1939
+#: src/ui/lyrics/settings_window.rs:1067 src/ui/settings.rs:1940
 msgid "MilkDrop backdrop"
 msgstr "MilkDrop 背景"
 
-#: src/ui/lyrics/settings_window.rs:1074 src/ui/settings.rs:1942
+#: src/ui/lyrics/settings_window.rs:1070 src/ui/settings.rs:1943
 msgid ""
 "Show MilkDrop instead of the Spicy background behind full-screen lyrics."
 msgstr "在全屏歌词后方显示 MilkDrop，而不是 Spicy 背景。"
 
-#: src/ui/lyrics/settings_window.rs:1081
+#: src/ui/lyrics/settings_window.rs:1077
 msgid "Cover ambience"
 msgstr "封面氛围"
 
-#: src/ui/lyrics/settings_window.rs:1084
+#: src/ui/lyrics/settings_window.rs:1080
 msgid "The cover's colour glowing in from the left of the player bar."
 msgstr "封面的颜色从播放栏左侧透出。"
 
-#: src/ui/lyrics/settings_window.rs:1095 src/ui/settings.rs:1914
+#: src/ui/lyrics/settings_window.rs:1091 src/ui/settings.rs:1915
 msgid "Timing offset"
 msgstr "时间偏移"
 
-#: src/ui/lyrics/settings_window.rs:1098 src/ui/settings.rs:1917
+#: src/ui/lyrics/settings_window.rs:1094 src/ui/settings.rs:1918
 msgid "Shift lyrics timing earlier or later to match audio."
 msgstr "将歌词提前或延后以匹配音频。"
 
-#: src/ui/lyrics/settings_window.rs:1112
+#: src/ui/lyrics/settings_window.rs:1108
 msgid "This song"
 msgstr "这首歌"
 
-#: src/ui/lyrics/settings_window.rs:1115
+#: src/ui/lyrics/settings_window.rs:1111
 msgid ""
 "Timing for this song only, added to the offset above. Positive shows the "
 "words earlier."
 msgstr ""
 "仅对这首歌生效的时间调整，会叠加到上方的偏移中。正值会让词语显示得更早。"
 
-#: src/ui/lyrics/settings_window.rs:1126
+#: src/ui/lyrics/settings_window.rs:1122
 msgid "Reset"
 msgstr "重置"
 
-#: src/ui/lyrics/settings_window.rs:1175 src/ui/settings.rs:1875
+#: src/ui/lyrics/settings_window.rs:1171 src/ui/settings.rs:1876
 msgid "Start tapped lines early"
 msgstr "提前开始所选的行"
 
-#: src/ui/lyrics/settings_window.rs:1178 src/ui/settings.rs:1878
+#: src/ui/lyrics/settings_window.rs:1174 src/ui/settings.rs:1879
 msgid ""
 "Playback starts just before the line, so its first word isn't lost as the "
 "sound fades in."
 msgstr "从该行稍前的位置开始播放，避免声音淡入时听不到第一个词。"
 
-#: src/ui/lyrics/settings_window.rs:1185
+#: src/ui/lyrics/settings_window.rs:1181
 msgid "Timing keys"
 msgstr "时间调整快捷键"
 
-#: src/ui/lyrics/settings_window.rs:1188
+#: src/ui/lyrics/settings_window.rs:1184
 msgid ""
 "Shift+[ shows the playing song's words later and Shift+] earlier, while "
 "lyrics are on screen."
 msgstr ""
 "歌词显示在屏幕上时，Shift+[ 让当前歌曲的歌词延后显示，Shift+] 让其提前显示。"
 
-#: src/ui/lyrics/settings_window.rs:1198
+#: src/ui/lyrics/settings_window.rs:1194
 msgid "Highlight on hover"
 msgstr "悬停时高亮"
 
-#: src/ui/lyrics/settings_window.rs:1201
+#: src/ui/lyrics/settings_window.rs:1197
 msgid "Light up the line under the pointer. A click still plays from it."
 msgstr "高亮指针下方的那一行。点击仍会从该行开始播放。"
 
-#: src/ui/lyrics/settings_window.rs:1208
+#: src/ui/lyrics/settings_window.rs:1204
 msgid "No lyrics notice"
 msgstr "无歌词提示"
 
-#: src/ui/lyrics/settings_window.rs:1211
+#: src/ui/lyrics/settings_window.rs:1207
 msgid "Say so when a song has no lyrics. Errors show either way."
 msgstr "歌曲没有歌词时给出提示。错误始终会显示。"
 
-#: src/ui/lyrics/settings_window.rs:1215
+#: src/ui/lyrics/settings_window.rs:1211
 msgid "Song details"
 msgstr "歌曲详情"
 
-#: src/ui/lyrics/settings_window.rs:1219
+#: src/ui/lyrics/settings_window.rs:1215
 msgid "Release year"
 msgstr "发行年份"
 
-#: src/ui/lyrics/settings_window.rs:1222
+#: src/ui/lyrics/settings_window.rs:1218
 msgid "Show the year the song came out beside its artists."
 msgstr "在艺人旁显示歌曲的发行年份。"
 
-#: src/ui/lyrics/settings_window.rs:1242
+#: src/ui/lyrics/settings_window.rs:1238
 msgid "Lyric line in the player bar"
 msgstr "播放栏中的歌词行"
 
-#: src/ui/lyrics/settings_window.rs:1245
+#: src/ui/lyrics/settings_window.rs:1241
 msgid ""
 "Show the line being sung under the song. Looks up lyrics for every song you "
 "play."
 msgstr "在歌曲下方显示正在演唱的歌词。会为你播放的每首歌查找歌词。"
 
-#: src/ui/lyrics/settings_window.rs:1253 src/app.rs:6117 src/api/models.rs:324
+#: src/ui/lyrics/settings_window.rs:1249 src/app.rs:6125 src/api/models.rs:324
 #: src/ui/artist.rs:691 src/ui/prerelease.rs:89 src/ui/search_dropdown.rs:399
 msgid "Album"
 msgstr "专辑"
 
-#: src/ui/lyrics/settings_window.rs:1256
+#: src/ui/lyrics/settings_window.rs:1252
 msgid "Show the song's album under its artists, as a link to the album."
 msgstr "在艺人下方显示歌曲所属专辑，并链接到该专辑。"
 
-#: src/ui/lyrics/settings_window.rs:1276
+#: src/ui/lyrics/settings_window.rs:1272
 msgid "Lyrics card"
 msgstr "歌词卡片"
 
-#: src/ui/lyrics/settings_window.rs:1277
+#: src/ui/lyrics/settings_window.rs:1273
 msgid "Show the lyrics card in the Now Playing panel."
 msgstr "在“正在播放”面板中显示歌词卡片。"
 
-#: src/ui/lyrics/settings_window.rs:1284
+#: src/ui/lyrics/settings_window.rs:1280
 msgid "Hide when there are no lyrics"
 msgstr "无歌词时隐藏"
 
-#: src/ui/lyrics/settings_window.rs:1285
+#: src/ui/lyrics/settings_window.rs:1281
 msgid "Leave the card out for songs without lyrics."
 msgstr "没有歌词的歌曲不显示卡片。"
 
-#: src/ui/lyrics/settings_window.rs:1292
+#: src/ui/lyrics/settings_window.rs:1288
 msgid "Swipe the cover to skip"
 msgstr "滑动封面切歌"
 
-#: src/ui/lyrics/settings_window.rs:1295
+#: src/ui/lyrics/settings_window.rs:1291
 msgid ""
 "Experimental. Drag the cover sideways to skip to the next or previous song, "
 "in Now Playing and full screen."
 msgstr ""
 "实验性功能。在“正在播放”和全屏中，左右拖动封面即可切换到下一首或上一首。"
 
-#: src/ui/lyrics/settings_window.rs:1299
+#: src/ui/lyrics/settings_window.rs:1295
 msgid "Window"
 msgstr "窗口"
 
-#: src/ui/lyrics/settings_window.rs:1303 src/ui/settings.rs:1921
+#: src/ui/lyrics/settings_window.rs:1299 src/ui/settings.rs:1922
 msgid "In-window full screen"
 msgstr "窗口内全屏"
 
-#: src/ui/lyrics/settings_window.rs:1306
+#: src/ui/lyrics/settings_window.rs:1302
 msgid ""
 "Fill the application window instead of entering the system's full screen."
 msgstr "填满应用窗口，而不是进入系统全屏。"
 
-#: src/ui/lyrics/settings_window.rs:1313
+#: src/ui/lyrics/settings_window.rs:1309
 msgid "View controls position"
 msgstr "视图控件位置"
 
-#: src/ui/lyrics/settings_window.rs:1316
+#: src/ui/lyrics/settings_window.rs:1312
 msgid "Where the Lyrics view's buttons sit, above or below the words."
 msgstr "歌词视图按钮的位置：在歌词上方或下方。"
 
-#: src/ui/lyrics/settings_window.rs:1336
+#: src/ui/lyrics/settings_window.rs:1332
 msgid "Timeline outside the cover"
 msgstr "进度条位于封面外"
 
-#: src/ui/lyrics/settings_window.rs:1339
+#: src/ui/lyrics/settings_window.rs:1335
 msgid ""
 "In full screen, keep the progress bar under the cover, always in view, "
 "instead of with the controls. Compact mode keeps it with the controls."
@@ -1363,25 +1362,25 @@ msgstr ""
 "全屏时，进度条始终显示在封面下方，而不是随控件一起出现。紧凑模式下仍随控件显"
 "示。"
 
-#: src/ui/lyrics/settings_window.rs:1346
+#: src/ui/lyrics/settings_window.rs:1342
 msgid "Show the queue when a song has no lyrics"
 msgstr "歌曲没有歌词时显示播放队列"
 
-#: src/ui/lyrics/settings_window.rs:1349
+#: src/ui/lyrics/settings_window.rs:1345
 msgid ""
 "In full screen, open Up Next in place of the lyrics. It closes again on the "
 "next song with lyrics."
 msgstr "全屏时，以播放队列代替歌词。遇到下一首有歌词的歌曲时会再次关闭。"
 
-#: src/ui/lyrics/settings_window.rs:1356
+#: src/ui/lyrics/settings_window.rs:1352
 msgid "Volume slider"
 msgstr "音量滑块"
 
-#: src/ui/lyrics/settings_window.rs:1357
+#: src/ui/lyrics/settings_window.rs:1353
 msgid "Show a volume control in full screen's player."
 msgstr "在全屏播放器中显示音量控件。"
 
-#: src/ui/lyrics/settings_window.rs:1383
+#: src/ui/lyrics/settings_window.rs:1379
 msgid ""
 "Synced local lyrics take priority. Otherwise, the most precise timing wins. "
 "For equal timing, the higher source wins."
@@ -1389,29 +1388,29 @@ msgstr ""
 "优先使用已同步的本地歌词。否则，选择时间轴最精细的歌词。精细程度相同时，优先"
 "使用排在上面的来源。"
 
-#: src/ui/lyrics/settings_window.rs:1398
+#: src/ui/lyrics/settings_window.rs:1394
 msgid "Source for this song"
 msgstr "这首歌的来源"
 
-#: src/ui/lyrics/settings_window.rs:1401
+#: src/ui/lyrics/settings_window.rs:1397
 msgid ""
 "Ask only this source for the playing song's lyrics. Auto follows your source "
 "order."
 msgstr "只向此来源查询正在播放歌曲的歌词。“自动”遵循来源顺序。"
 
-#: src/ui/lyrics/settings_window.rs:1404
+#: src/ui/lyrics/settings_window.rs:1400
 msgid "Auto"
 msgstr "自动"
 
-#: src/ui/lyrics/settings_window.rs:1420
+#: src/ui/lyrics/settings_window.rs:1416
 msgid "Saved lyrics"
 msgstr "已保存的歌词"
 
-#: src/ui/lyrics/settings_window.rs:1424
+#: src/ui/lyrics/settings_window.rs:1420
 msgid "Keep lyrics for"
 msgstr "歌词保留时长"
 
-#: src/ui/lyrics/settings_window.rs:1427
+#: src/ui/lyrics/settings_window.rs:1423
 msgid ""
 "How long saved lyrics are used before RustiSpot looks them up again. Older "
 "ones still fill in while a source is down."
@@ -1419,120 +1418,120 @@ msgstr ""
 "已保存的歌词在 RustiSpot 重新查找前可使用的时长。来源不可用时，更早的歌词仍会"
 "顶上。"
 
-#: src/ui/lyrics/settings_window.rs:1433
+#: src/ui/lyrics/settings_window.rs:1429
 #, rust-format
 msgid "{count} day"
 msgid_plural "{count} days"
 msgstr[0] "{count} 天"
 
-#: src/ui/lyrics/settings_window.rs:1450
+#: src/ui/lyrics/settings_window.rs:1446
 msgid "Clear saved lyrics"
 msgstr "清除已保存的歌词"
 
-#: src/ui/lyrics/settings_window.rs:1453
+#: src/ui/lyrics/settings_window.rs:1449
 msgid ""
 "Delete all saved lyrics. Each song looks its lyrics up again the next time "
 "it plays."
 msgstr "删除所有已保存的歌词。每首歌下次播放时会重新查找歌词。"
 
-#: src/ui/lyrics/settings_window.rs:1456 src/ui/widgets.rs:5144
+#: src/ui/lyrics/settings_window.rs:1452 src/ui/widgets.rs:5173
 #: src/ui/dialogs.rs:289
 msgid "Clear"
 msgstr "清除"
 
-#: src/ui/lyrics/settings_window.rs:1464
+#: src/ui/lyrics/settings_window.rs:1460
 msgid "Performance"
 msgstr "性能"
 
-#: src/ui/lyrics/settings_window.rs:1468 src/ui/settings.rs:1907
+#: src/ui/lyrics/settings_window.rs:1464 src/ui/settings.rs:1908
 msgid "Fewer effects"
 msgstr "减少效果"
 
-#: src/ui/lyrics/settings_window.rs:1471 src/ui/settings.rs:1910
+#: src/ui/lyrics/settings_window.rs:1467 src/ui/settings.rs:1911
 msgid "No blur, glow or background motion, for slower machines."
 msgstr "不使用模糊、光晕或背景动效，适合较慢的电脑。"
 
-#: src/ui/lyrics/settings_window.rs:1478
+#: src/ui/lyrics/settings_window.rs:1474
 msgid "Pause with the music"
 msgstr "随音乐暂停"
 
-#: src/ui/lyrics/settings_window.rs:1481
+#: src/ui/lyrics/settings_window.rs:1477
 msgid ""
 "The background and the Canvas hold their frame while the music is paused."
 msgstr "音乐暂停时，背景和 Canvas 停在当前画面。"
 
-#: src/ui/lyrics/settings_window.rs:1488
+#: src/ui/lyrics/settings_window.rs:1484
 msgid "Limit frame rate"
 msgstr "限制帧率"
 
-#: src/ui/lyrics/settings_window.rs:1491
+#: src/ui/lyrics/settings_window.rs:1487
 msgid ""
 "Draw the lyrics and background less often to save battery. It helps most on "
 "120 Hz screens."
 msgstr "降低歌词和背景的绘制频率以节省电量。在 120 Hz 屏幕上效果最明显。"
 
-#: src/ui/lyrics/settings_window.rs:1503 src/ui/settings.rs:1418
-#: src/ui/settings.rs:2636
+#: src/ui/lyrics/settings_window.rs:1499 src/ui/settings.rs:1419
+#: src/ui/settings.rs:2637
 msgid "Frame rate"
 msgstr "帧率"
 
-#: src/ui/lyrics/settings_window.rs:1504
+#: src/ui/lyrics/settings_window.rs:1500
 msgid "Frames per second while the limit is on."
 msgstr "开启限制时每秒的帧数。"
 
-#: src/ui/lyrics/settings_window.rs:1516
+#: src/ui/lyrics/settings_window.rs:1512
 msgid "Something wrong?"
 msgstr "遇到问题？"
 
-#: src/ui/lyrics/settings_window.rs:1520
+#: src/ui/lyrics/settings_window.rs:1516
 msgid "Look up this song again"
 msgstr "重新查找这首歌"
 
-#: src/ui/lyrics/settings_window.rs:1523
+#: src/ui/lyrics/settings_window.rs:1519
 msgid "Forget what is saved for the playing song and ask every source again."
 msgstr "清除正在播放歌曲的已保存内容，并重新查询所有来源。"
 
-#: src/ui/lyrics/settings_window.rs:1526
+#: src/ui/lyrics/settings_window.rs:1522
 msgid "Look up"
 msgstr "查找"
 
-#: src/ui/lyrics/settings_window.rs:1534
+#: src/ui/lyrics/settings_window.rs:1530
 msgid "Refresh this song's lyrics"
 msgstr "刷新这首歌的歌词"
 
-#: src/ui/lyrics/settings_window.rs:1537
+#: src/ui/lyrics/settings_window.rs:1533
 msgid "For lyrics that look stuck. They load again from the saved copy."
 msgstr "适用于歌词卡住的情况。将从已保存的副本重新加载。"
 
-#: src/ui/lyrics/settings_window.rs:1540 src/ui/collection.rs:640
+#: src/ui/lyrics/settings_window.rs:1536 src/ui/collection.rs:640
 #: src/ui/devices.rs:473
 msgid "Refresh"
 msgstr "刷新"
 
-#: src/ui/lyrics/settings_window.rs:1548
+#: src/ui/lyrics/settings_window.rs:1544
 msgid "Copy details for a bug report"
 msgstr "复制用于错误报告的详细信息"
 
-#: src/ui/lyrics/settings_window.rs:1551
+#: src/ui/lyrics/settings_window.rs:1547
 msgid ""
 "The version, the song, where its lyrics came from and these settings. No "
 "account details are included."
 msgstr "包括版本、歌曲、歌词来源和这些设置，不包含任何账户信息。"
 
-#: src/ui/lyrics/settings_window.rs:1554 src/ui/widgets.rs:4964
-#: src/ui/widgets.rs:5478
+#: src/ui/lyrics/settings_window.rs:1550 src/ui/widgets.rs:4993
+#: src/ui/widgets.rs:5507
 msgid "Copy"
 msgstr "复制"
 
-#: src/ui/lyrics/settings_window.rs:1597
+#: src/ui/lyrics/settings_window.rs:1593
 msgid "No sync type on"
 msgstr "未开启任何同步类型"
 
-#: src/ui/lyrics/settings_window.rs:1648 src/ui/widgets.rs:2038
+#: src/ui/lyrics/settings_window.rs:1644 src/ui/widgets.rs:2038
 msgid "Move down"
 msgstr "下移"
 
-#: src/ui/lyrics/settings_window.rs:1659 src/ui/widgets.rs:2025
+#: src/ui/lyrics/settings_window.rs:1655 src/ui/widgets.rs:2025
 msgid "Move up"
 msgstr "上移"
 
@@ -1751,52 +1750,52 @@ msgstr "移除此推荐"
 msgid "Add to {playlist}"
 msgstr "添加到“{playlist}”"
 
-#: src/ui/widgets.rs:4220
+#: src/ui/widgets.rs:4223
 msgid "Scroll left"
 msgstr "向左滚动"
 
-#: src/ui/widgets.rs:4227
+#: src/ui/widgets.rs:4230
 msgid "Scroll right"
 msgstr "向右滚动"
 
-#: src/ui/widgets.rs:4473 src/app.rs:22024 src/app.rs:22045
+#: src/ui/widgets.rs:4476 src/app.rs:22041 src/app.rs:22062
 msgid "Can't connect right now. Check your internet connection and try again."
 msgstr "现在无法连接。请检查网络连接，然后重试。"
 
-#: src/ui/widgets.rs:4477
+#: src/ui/widgets.rs:4480
 msgid "Spotify is busy right now. Wait a moment, then try again."
 msgstr "Spotify 现在很忙。请稍等片刻再试。"
 
-#: src/ui/widgets.rs:4481 src/app.rs:11585 src/ui/login.rs:185
+#: src/ui/widgets.rs:4484 src/app.rs:11593 src/ui/login.rs:185
 msgid "Your Spotify sign-in expired. Please sign in again."
 msgstr "你的 Spotify 登录已过期，请重新登录。"
 
-#: src/ui/widgets.rs:4484 src/app.rs:21959
+#: src/ui/widgets.rs:4487 src/app.rs:21976
 msgid "Spotify is having trouble. Try again in a moment."
 msgstr "Spotify 出了点问题。请稍后重试。"
 
-#: src/ui/widgets.rs:4488
+#: src/ui/widgets.rs:4491
 msgid ""
 "That device isn't available any more. Pick another one from the device menu."
 msgstr "该设备已不可用。请从设备菜单中选择其他设备。"
 
-#: src/ui/widgets.rs:4490
+#: src/ui/widgets.rs:4493
 msgid "Spotify doesn't allow that here."
 msgstr "Spotify 不允许在这里这样做。"
 
-#: src/ui/widgets.rs:4492
+#: src/ui/widgets.rs:4495
 msgid "Spotify doesn't allow this for your account."
 msgstr "Spotify 不允许你的账号这样做。"
 
-#: src/ui/widgets.rs:4496
+#: src/ui/widgets.rs:4499
 msgid "Spotify can't find this any more. It may have been removed."
 msgstr "Spotify 找不到此内容了。它可能已被移除。"
 
-#: src/ui/widgets.rs:4537
+#: src/ui/widgets.rs:4540
 msgid "Spotify has paused RustiSpot's requests for now."
 msgstr "Spotify 暂时停止了 RustiSpot 的请求。"
 
-#: src/ui/widgets.rs:4545
+#: src/ui/widgets.rs:4548
 msgid ""
 "Spotify limits how many requests an app can make, and that allowance is used "
 "up. Your sign-in and your music are fine: playback, lyrics and the queue "
@@ -1809,226 +1808,226 @@ msgstr ""
 
 #. Translators: a button that opens a page explaining why
 #. the banner it sits in appeared.
-#: src/ui/widgets.rs:4609 src/ui/widgets.rs:4644 src/ui/mod.rs:701
-#: src/ui/mod.rs:733 src/ui/mod.rs:753
+#: src/ui/widgets.rs:4612 src/ui/widgets.rs:4647 src/ui/mod.rs:705
+#: src/ui/mod.rs:737 src/ui/mod.rs:757
 msgid "Why?"
 msgstr "为什么？"
 
-#: src/ui/widgets.rs:4628
+#: src/ui/widgets.rs:4631
 msgid "This didn't load"
 msgstr "加载失败"
 
-#: src/ui/widgets.rs:4959
+#: src/ui/widgets.rs:4988
 msgid "Cut"
 msgstr "剪切"
 
-#: src/ui/widgets.rs:4969
+#: src/ui/widgets.rs:4998
 msgid "Paste"
 msgstr "粘贴"
 
-#: src/ui/widgets.rs:4986
+#: src/ui/widgets.rs:5015
 msgid "Select all"
 msgstr "全选"
 
-#: src/ui/widgets.rs:5074 src/app.rs:13250 src/app.rs:13307 src/ui/keys.rs:386
+#: src/ui/widgets.rs:5103 src/app.rs:13258 src/app.rs:13315 src/ui/keys.rs:386
 #: src/ui/palette.rs:199
 msgid "Search"
 msgstr "搜索"
 
 #. Translators: {app} is the app this one is built on, and {author} is who made it. Both are shown as links.
-#: src/ui/widgets.rs:5176
+#: src/ui/widgets.rs:5205
 #, rust-format
 msgid "Built on {app} by {author}"
 msgstr "基于 {author} 的 {app} 构建"
 
-#: src/ui/widgets.rs:5329
+#: src/ui/widgets.rs:5358
 msgid "Host"
 msgstr "主机"
 
-#: src/ui/widgets.rs:5346
+#: src/ui/widgets.rs:5375
 msgid "Port"
 msgstr "端口"
 
-#: src/ui/widgets.rs:5364
+#: src/ui/widgets.rs:5393
 msgid "Username"
 msgstr "用户名"
 
-#: src/ui/widgets.rs:5375
+#: src/ui/widgets.rs:5404
 msgid "Password"
 msgstr "密码"
 
-#: src/ui/widgets.rs:5393
+#: src/ui/widgets.rs:5422
 msgid ""
 "Proxy login applies to Web requests. Local playback uses this proxy only "
 "without a login."
 msgstr "代理登录信息仅用于 Web 请求。本地播放仅在不需要登录时使用此代理。"
 
-#: src/ui/widgets.rs:5397
+#: src/ui/widgets.rs:5426
 msgid ""
 "Spotify hostnames are resolved by the proxy. Local playback connects "
 "directly."
 msgstr "Spotify 主机名由代理解析。本地播放直接连接。"
 
-#: src/app.rs:1982
+#: src/app.rs:1987
 msgid "Restoring proxy settings"
 msgstr "正在恢复代理设置"
 
-#: src/app.rs:2686
+#: src/app.rs:2694
 msgid "Couldn't change how RustiSpot starts with your computer."
 msgstr "无法更改 RustiSpot 随电脑启动的方式。"
 
-#: src/app.rs:3053 src/ui/soloist.rs:939
+#: src/app.rs:3061 src/ui/soloist.rs:939
 msgid "Starting Soloist…"
 msgstr "正在启动 Soloist…"
 
-#: src/app.rs:3054
+#: src/app.rs:3062
 msgid "Downloading Soloist from Spotify…"
 msgstr "正在从 Spotify 下载 Soloist…"
 
-#: src/app.rs:3055 src/ui/soloist.rs:660 src/ui/soloist.rs:938
+#: src/app.rs:3063 src/ui/soloist.rs:660 src/ui/soloist.rs:938
 msgid "Verifying Soloist…"
 msgstr "正在验证 Soloist…"
 
-#: src/app.rs:3057 src/ui/settings.rs:483 src/ui/settings.rs:775
+#: src/app.rs:3065 src/ui/settings.rs:484 src/ui/settings.rs:776
 #: src/ui/login.rs:273
 msgid "Connecting to Spotify…"
 msgstr "正在连接 Spotify…"
 
-#: src/app.rs:3487 src/app.rs:3534
+#: src/app.rs:3495 src/app.rs:3542
 msgid "Changing DJ set…"
 msgstr "正在切换 DJ 曲集…"
 
-#: src/app.rs:3491 src/ui/collection.rs:3249
+#: src/app.rs:3499 src/ui/collection.rs:3249
 msgid "DJ paused"
 msgstr "DJ 已暂停"
 
-#: src/app.rs:3530
+#: src/app.rs:3538
 msgid "Change sets in Spotify"
 msgstr "请在 Spotify 中切换曲集"
 
-#: src/app.rs:3539
+#: src/app.rs:3547
 msgid "Turn off repeat to change DJ sets"
 msgstr "关闭循环播放后才能切换 DJ 曲集"
 
-#: src/app.rs:3545
+#: src/app.rs:3553
 msgid "The DJ's next set isn't ready yet"
 msgstr "DJ 的下一组曲集尚未就绪"
 
-#: src/app.rs:3550
+#: src/app.rs:3558
 msgid "Switch to the DJ's next set"
 msgstr "切换到 DJ 的下一组曲集"
 
 #. Translators: {time} is how much earlier (+) or later (−) the
 #. words show, such as "+0.3 s".
-#: src/app.rs:4142
+#: src/app.rs:4150
 #, rust-format
 msgid "This song's lyrics timing: {time}"
 msgstr "这首歌的歌词时间：{time}"
 
-#: src/app.rs:4474
+#: src/app.rs:4482
 msgid "Saved lyrics cleared"
 msgstr "已清除保存的歌词"
 
-#: src/app.rs:4476
+#: src/app.rs:4484
 #, rust-format
 msgid "Couldn't clear saved lyrics: {error}"
 msgstr "无法清除已保存的歌词：{error}"
 
 #. Translators: {size} includes its unit, such as 12.5 MB.
-#: src/app.rs:4491
+#: src/app.rs:4499
 #, rust-format
 msgid "Cleared {size} of audio"
 msgstr "已清除 {size} 的音频缓存"
 
 #. Translators: Files in the audio cache that RustiSpot did not put there, such as .DS_Store. They were not deleted.
-#: src/app.rs:4501
+#: src/app.rs:4509
 #, rust-format
 msgid "{count} unrecognized file was left in place."
 msgid_plural "{count} unrecognized files were left in place."
 msgstr[0] "有 {count} 个无法识别的文件保留在原处。"
 
-#: src/app.rs:4514
+#: src/app.rs:4522
 msgid "Playback is reconnecting. Try again once it is ready."
 msgstr "播放正在重新连接。请在就绪后重试。"
 
-#: src/app.rs:4519
+#: src/app.rs:4527
 msgid "The audio cache folder is a symbolic link."
 msgstr "音频缓存文件夹是符号链接。"
 
 #. Translators: {error} describes a filesystem or playback error.
-#: src/app.rs:4526
+#: src/app.rs:4534
 #, rust-format
 msgid "Couldn't clear audio cache: {error}"
 msgstr "无法清除音频缓存：{error}"
 
-#: src/app.rs:4566
+#: src/app.rs:4574
 msgid ""
 "The key works, but could not be saved. You will need it again after a "
 "restart."
 msgstr "密钥可用，但无法保存。重启后需要重新输入。"
 
-#: src/app.rs:4584
+#: src/app.rs:4592
 msgid "The image was saved."
 msgstr "图片已保存。"
 
-#: src/app.rs:4588
+#: src/app.rs:4596
 msgid "The image could not be saved."
 msgstr "无法保存图片。"
 
 #. Translators: {name} is the name of a speaker or other playback device.
-#: src/app.rs:4629
+#: src/app.rs:4637
 #, rust-format
 msgid "{name} is ready"
 msgstr "{name} 已就绪"
 
 #. Translators: {error} is a sentence saying why the proxy password could not be stored.
-#: src/app.rs:4690
+#: src/app.rs:4698
 #, rust-format
 msgid ""
 "{error} The original settings file is kept intact; changed preferences are "
 "not saved yet."
 msgstr "{error}原始设置文件保持不变，更改的偏好设置尚未保存。"
 
-#: src/app.rs:4710
+#: src/app.rs:4718
 #, rust-format
 msgid "Couldn't set up the connection: {error}"
 msgstr "无法设置连接：{error}"
 
 #. Translators: {error} is a sentence saying why.
-#: src/app.rs:4713
+#: src/app.rs:4721
 #, rust-format
 msgid "Couldn't play that: {error}"
 msgstr "无法播放：{error}"
 
 #. Translators: {error} is a sentence saying why.
-#: src/app.rs:4715
+#: src/app.rs:4723
 #, rust-format
 msgid "Couldn't sign you in: {error}"
 msgstr "无法登录：{error}"
 
 #. Translators: {version} is a version number such as 1.4.0.
-#: src/app.rs:4913
+#: src/app.rs:4921
 #, rust-format
 msgid "RustiSpot {version} is available"
 msgstr "RustiSpot {version} 已推出"
 
-#: src/app.rs:4924
+#: src/app.rs:4932
 msgid "RustiSpot is up to date"
 msgstr "RustiSpot 已是最新版本"
 
 #. Translators: {error} is an error message.
-#: src/app.rs:4932
+#: src/app.rs:4940
 #, rust-format
 msgid "Couldn't check for updates: {error}"
 msgstr "无法检查更新：{error}"
 
-#: src/app.rs:5023
+#: src/app.rs:5031
 msgid ""
 "Soloist could not download its renewal. It will retry tomorrow; the current "
 "build is still installed."
 msgstr "Soloist 无法下载新版本。明天会重试，当前版本仍保留安装。"
 
-#: src/app.rs:5024
+#: src/app.rs:5032
 msgid ""
 "Spotify's new Soloist build kept crashing on this computer, so RustiSpot "
 "went back to the previous one."
@@ -2036,7 +2035,7 @@ msgstr ""
 "Spotify 新的 Soloist 版本在这台电脑上反复崩溃，因此 RustiSpot 已恢复为之前的"
 "版本。"
 
-#: src/app.rs:5035
+#: src/app.rs:5043
 msgid ""
 "Soloist will use this key until RustiSpot quits, but can't save it: no "
 "Secret portal backend answered. Enable one, such as GNOME Keyring or "
@@ -2045,7 +2044,7 @@ msgstr ""
 "在退出 RustiSpot 之前，Soloist 会使用此密钥，但无法保存它：没有 Secret 门户后"
 "端响应。请启用一个后端（例如 GNOME Keyring 或 KWallet）以保留密钥。"
 
-#: src/app.rs:5037
+#: src/app.rs:5045
 msgid ""
 "Soloist will use this key until RustiSpot quits, but can't save it: the "
 "system credential store is unavailable. Unlock or enable it to keep the key."
@@ -2053,484 +2052,484 @@ msgstr ""
 "在退出 RustiSpot 之前，Soloist 会使用此密钥，但无法保存它：系统凭据存储不可"
 "用。请解锁或启用它以保留密钥。"
 
-#: src/app.rs:5117
+#: src/app.rs:5125
 msgid ""
 "Soloist will be hidden from your network once it has been idle for a minute."
 msgstr "Soloist 闲置一分钟后将在你的网络中隐藏。"
 
-#: src/app.rs:5122
+#: src/app.rs:5130
 msgid "Soloist will show on your network once it has been idle for a minute."
 msgstr "Soloist 闲置一分钟后将在你的网络中显示。"
 
-#: src/app.rs:5129
+#: src/app.rs:5137
 msgid "The network rule for Soloist could not be changed."
 msgstr "无法更改 Soloist 的网络规则。"
 
-#: src/app.rs:5415
+#: src/app.rs:5423
 #, rust-format
 msgid "Spotify connection: {error}"
 msgstr "Spotify 连接：{error}"
 
-#: src/app.rs:5417
+#: src/app.rs:5425
 #, rust-format
 msgid "Local playback: {error}"
 msgstr "本地播放：{error}"
 
-#: src/app.rs:5429
+#: src/app.rs:5437
 msgid "Opening your browser to connect Spotify"
 msgstr "正在打开浏览器以连接 Spotify"
 
-#: src/app.rs:5431
+#: src/app.rs:5439
 msgid "Opening your browser to set up local playback"
 msgstr "正在打开浏览器以设置本地播放"
 
-#: src/app.rs:5922
+#: src/app.rs:5930
 msgid "The DJ moved on before the set changed. Try again."
 msgstr "曲集切换前 DJ 已经继续播放。请重试。"
 
-#: src/app.rs:5955
+#: src/app.rs:5963
 msgid "Spotify audio disconnected. Reconnecting local playback"
 msgstr "Spotify 音频已断开，正在重新连接本地播放"
 
-#: src/app.rs:6083 src/app/radio.rs:191 src/ui/radio.rs:35 src/ui/radio.rs:78
+#: src/app.rs:6091 src/app/radio.rs:191 src/ui/radio.rs:35 src/ui/radio.rs:78
 msgid "Radio"
 msgstr "电台"
 
-#: src/app.rs:6155 src/ui/show.rs:190
+#: src/app.rs:6163 src/ui/show.rs:190
 msgid "Podcast"
 msgstr "播客"
 
 #. Translators: {language} is a language's own name.
-#: src/app.rs:6787
+#: src/app.rs:6795
 #, rust-format
 msgid "These lyrics are already in {language}."
 msgstr "这些歌词已经是{language}。"
 
-#: src/app.rs:6809
+#: src/app.rs:6817
 msgid "Your translation allowance is used up for now."
 msgstr "你的翻译额度暂时用完了。"
 
-#: src/app.rs:6814
+#: src/app.rs:6822
 msgid ""
 "These lyrics could not be translated. The next song will be tried again."
 msgstr "无法翻译这些歌词。下一首歌会再试一次。"
 
 #. Translators: {count} is the number of visualizer presets added.
-#: src/app.rs:7398
+#: src/app.rs:7406
 #, rust-format
 msgid "Added {count} MilkDrop preset"
 msgid_plural "Added {count} MilkDrop presets"
 msgstr[0] "已添加 {count} 个 MilkDrop 预设"
 
 #. Translators: {error} is an error message.
-#: src/app.rs:7419
+#: src/app.rs:7427
 #, rust-format
 msgid "Couldn't fetch presets: {error}"
 msgstr "无法获取预设：{error}"
 
-#: src/app.rs:7513
+#: src/app.rs:7521
 msgid "Downloading MilkDrop preset packs"
 msgstr "正在下载 MilkDrop 预设包"
 
 #. Translators: {folder} is a folder path and {error} is an error message.
-#: src/app.rs:7721
+#: src/app.rs:7729
 #, rust-format
 msgid "Couldn't open {folder}: {error}"
 msgstr "无法打开 {folder}：{error}"
 
 #. Translators: {skin} is the name of a Winamp skin.
-#: src/app.rs:8012
+#: src/app.rs:8020
 #, rust-format
 msgid "Added {skin} skin"
 msgstr "已添加皮肤“{skin}”"
 
-#: src/app.rs:8119
+#: src/app.rs:8127
 msgid "Proxy applied. Restarting local playback."
 msgstr "代理已应用，正在重启本地播放。"
 
-#: src/app.rs:8121
+#: src/app.rs:8129
 msgid "Proxy settings applied"
 msgstr "代理设置已应用"
 
 #. Translators: {error} is an error message.
-#: src/app.rs:8128
+#: src/app.rs:8136
 #, rust-format
 msgid ""
 "Proxy could not be applied: {error}. Previous connection settings are still "
 "in use."
 msgstr "无法应用代理：{error}。仍在使用之前的连接设置。"
 
-#: src/app.rs:9975
+#: src/app.rs:9983
 msgid ""
 "Spotify hasn't confirmed your playlist changes yet. Try refreshing again."
 msgstr "Spotify 尚未确认你的歌单更改，请再次刷新。"
 
 #. Translators: {count} is a number of songs.
-#: src/app.rs:10581
+#: src/app.rs:10589
 #, rust-format
 msgid "{count} song removed from queue"
 msgid_plural "{count} songs removed from queue"
 msgstr[0] "已从播放队列移除 {count} 首歌曲"
 
-#: src/app.rs:10596
+#: src/app.rs:10604
 msgid "The queue can only be restored while it plays on this computer."
 msgstr "只有在此电脑上播放时才能恢复播放队列。"
 
-#: src/app.rs:10702
+#: src/app.rs:10710
 msgid "Queue cleared"
 msgstr "播放队列已清空"
 
 #. Translators: The name of a playlist saved from Spotify's DJ.
 #. Keep {date} unchanged. It is a date in YYYY-MM-DD form.
-#: src/app.rs:10740
+#: src/app.rs:10748
 #, rust-format
 msgid "DJ {date}"
 msgstr "DJ {date}"
 
 #. Translators: Keep {date} unchanged. It is a date in YYYY-MM-DD form.
-#: src/app.rs:10743 src/app.rs:39069
+#: src/app.rs:10751 src/app.rs:39086
 #, rust-format
 msgid "Queue {date}"
 msgstr "播放队列 {date}"
 
 #. Translators: {error} is an error message.
-#: src/app.rs:11592
+#: src/app.rs:11600
 #, rust-format
 msgid "Couldn't load your profile: {error}"
 msgstr "无法加载你的个人资料：{error}"
 
 #. Translators: {error} is an error message.
-#: src/app.rs:11663
+#: src/app.rs:11671
 #, rust-format
 msgid "Couldn't list devices: {error}"
 msgstr "无法列出设备：{error}"
 
 #. Translators: {error} is an error message.
-#: src/app.rs:12181
+#: src/app.rs:12189
 #, rust-format
 msgid "Couldn't load more playlists: {error}"
 msgstr "无法加载更多歌单：{error}"
 
 #. Translators: {name} is a playlist name.
-#: src/app.rs:12474
+#: src/app.rs:12482
 #, rust-format
 msgid "Created {name}"
 msgstr "已创建 {name}"
 
 #. Translators: {error} is an error message.
-#: src/app.rs:12509
+#: src/app.rs:12517
 #, rust-format
 msgid "Couldn't create the playlist: {error}"
 msgstr "无法创建歌单：{error}"
 
-#: src/app.rs:12564
+#: src/app.rs:12572
 msgid "Playlist cover updated"
 msgstr "歌单封面已更新"
 
-#: src/app.rs:12574
+#: src/app.rs:12582
 msgid "Playlist updated"
 msgstr "歌单已更新"
 
 #. Translators: {error} is an error message.
-#: src/app.rs:12583 src/app.rs:12766 src/app.rs:12846
+#: src/app.rs:12591 src/app.rs:12774 src/app.rs:12854
 #, rust-format
 msgid "Couldn't update the playlist: {error}"
 msgstr "无法更新歌单：{error}"
 
-#: src/app.rs:12724
+#: src/app.rs:12732
 msgid "Removed from playlist"
 msgstr "已从歌单中移除"
 
-#: src/app.rs:12815
+#: src/app.rs:12823
 msgid "Added to Your Library"
 msgstr "已添加到音乐库"
 
-#: src/app.rs:12817 src/app.rs:13113
+#: src/app.rs:12825 src/app.rs:13121
 msgid "Removed from Your Library"
 msgstr "已从音乐库中移除"
 
-#: src/app.rs:13106
+#: src/app.rs:13114
 msgid "Added to Liked Songs"
 msgstr "已添加到已点赞的歌曲"
 
-#: src/app.rs:13108
+#: src/app.rs:13116
 msgid "Removed from Liked Songs"
 msgstr "已从已点赞的歌曲中移除"
 
-#: src/app.rs:13110
+#: src/app.rs:13118
 msgid "Following artist"
 msgstr "已关注艺人"
 
-#: src/app.rs:13111
+#: src/app.rs:13119
 msgid "Unfollowed artist"
 msgstr "已取消关注艺人"
 
-#: src/app.rs:13112
+#: src/app.rs:13120
 msgid "Saved to Your Library"
 msgstr "已保存到音乐库"
 
 #. Translators: {error} is an error message.
-#: src/app.rs:13127
+#: src/app.rs:13135
 #, rust-format
 msgid "Couldn't update your library: {error}"
 msgstr "无法更新你的音乐库：{error}"
 
 #. Translators: {query} is the words someone searched for.
-#: src/app.rs:13184
+#: src/app.rs:13192
 #, rust-format
 msgid "Nothing on Spotify matches “{query}”"
 msgstr "Spotify 上没有与“{query}”匹配的内容"
 
 #. Translators: {query} is the words someone searched for; {error} is an error message.
-#: src/app.rs:13192
+#: src/app.rs:13200
 #, rust-format
 msgid "Couldn't search for “{query}”: {error}"
 msgstr "无法搜索“{query}”：{error}"
 
 #. Translators: {error} is an error message.
-#: src/app.rs:13580
+#: src/app.rs:13588
 #, rust-format
 msgid "Couldn't open this song: {error}"
 msgstr "无法打开这首歌曲：{error}"
 
-#: src/app.rs:13595
+#: src/app.rs:13603
 msgid "This episode's podcast is not on Spotify"
 msgstr "这个单集所属的播客不在 Spotify 上"
 
 #. Translators: {error} is an error message.
-#: src/app.rs:13600
+#: src/app.rs:13608
 #, rust-format
 msgid "Couldn't open this episode: {error}"
 msgstr "无法打开这个单集：{error}"
 
 #. Translators: {error} is an error message.
-#: src/app.rs:13736 src/app.rs:13761
+#: src/app.rs:13744 src/app.rs:13769
 #, rust-format
 msgid "Couldn't add to queue: {error}"
 msgstr "无法添加到播放队列：{error}"
 
-#: src/app.rs:13949
+#: src/app.rs:13957
 msgid "This song's album is not on Spotify"
 msgstr "这首歌曲所属的专辑不在 Spotify 上"
 
-#: src/app.rs:13966
+#: src/app.rs:13974
 msgid "RustiSpot can't open this kind of Spotify link"
 msgstr "RustiSpot 无法打开这类 Spotify 链接"
 
-#: src/app.rs:13992 src/app.rs:16383 src/app.rs:16402 src/app.rs:16411
-#: src/app.rs:16468 src/app.rs:16528 src/app.rs:16534 src/app.rs:16543
-#: src/app.rs:16552 src/app.rs:16574
+#: src/app.rs:14000 src/app.rs:16391 src/app.rs:16410 src/app.rs:16419
+#: src/app.rs:16476 src/app.rs:16536 src/app.rs:16542 src/app.rs:16551
+#: src/app.rs:16560 src/app.rs:16582
 msgid "Couldn't load the album's songs in order"
 msgstr "无法按顺序加载专辑中的歌曲"
 
-#: src/app.rs:14376
+#: src/app.rs:14384
 msgid "Nothing is playing. Pick something first"
 msgstr "当前没有播放内容，请先选择要播放的内容"
 
-#: src/app.rs:14741 src/ui/collection.rs:1435
+#: src/app.rs:14749 src/ui/collection.rs:1435
 msgid "You're offline. Reconnect to load more songs."
 msgstr "当前处于离线状态。请重新连接以加载更多歌曲。"
 
-#: src/app.rs:14979
+#: src/app.rs:14987
 msgid "Choose a device, or enable playback on this computer"
 msgstr "请选择一个设备，或在这台电脑上启用播放"
 
-#: src/app.rs:15479
+#: src/app.rs:15487
 msgid "Pick something to play"
 msgstr "选择要播放的内容"
 
 #. Translators: {error} is an error message.
-#: src/app.rs:16231
+#: src/app.rs:16239
 #, rust-format
 msgid "Couldn't switch device: {error}"
 msgstr "无法切换设备：{error}"
 
 #. Translators: {name} is an album name.
-#: src/app.rs:16351
+#: src/app.rs:16359
 #, rust-format
 msgid "Loading {name} to queue…"
 msgstr "正在将 {name} 添加到播放队列…"
 
-#: src/app.rs:16373
+#: src/app.rs:16381
 msgid "Playback device changed. Add the album to queue again"
 msgstr "播放设备已更改，请重新将专辑添加到播放队列"
 
 #. Translators: {name} is an album name and {error} is an error message.
-#: src/app.rs:16391
+#: src/app.rs:16399
 #, rust-format
 msgid "Couldn't add {name} to queue: {error}"
 msgstr "无法将 {name} 添加到播放队列：{error}"
 
-#: src/app.rs:16625
+#: src/app.rs:16633
 msgid "This album has no playable songs to queue"
 msgstr "这张专辑没有可添加到播放队列的歌曲"
 
 #. Translators: {count} is a number of songs and {name} is an album name.
-#: src/app.rs:16634
+#: src/app.rs:16642
 #, rust-format
 msgid "{count} song from {name} added to queue"
 msgid_plural "{count} songs from {name} added to queue"
 msgstr[0] "已将 {name} 中的 {count} 首歌曲添加到播放队列"
 
 #. Translators: {count} is a number of songs.
-#: src/app.rs:16682
+#: src/app.rs:16690
 #, rust-format
 msgid "{count} song added to queue"
 msgid_plural "{count} songs added to queue"
 msgstr[0] "已将 {count} 首歌曲添加到播放队列"
 
 #. Translators: {name} is a song, episode, album, or playlist name.
-#: src/app.rs:16722
+#: src/app.rs:16730
 #, rust-format
 msgid "{name} added to queue"
 msgstr "已将 {name} 添加到播放队列"
 
-#: src/app.rs:17235
+#: src/app.rs:17243
 msgid "This episode is only for the podcast's subscribers."
 msgstr "此单集仅限该播客的订阅者收听。"
 
-#: src/app.rs:17723
+#: src/app.rs:17731
 msgid "The clipboard has no Spotify song links"
 msgstr "剪贴板中没有 Spotify 歌曲链接"
 
 #. Translators: {count} is the number of pasted links that failed.
-#: src/app.rs:17804
+#: src/app.rs:17812
 #, rust-format
 msgid "{count} pasted link could not be added"
 msgid_plural "{count} pasted links could not be added"
 msgstr[0] "有 {count} 个粘贴的链接无法添加"
 
-#: src/app.rs:18887
+#: src/app.rs:18904
 msgid "Spotify doesn't let apps remove a playlist description, so it was kept"
 msgstr "Spotify 不允许应用删除歌单简介，因此简介已保留"
 
-#: src/app.rs:18969 src/app.rs:18988
+#: src/app.rs:18986 src/app.rs:19005
 msgid "Link copied"
 msgstr "链接已复制"
 
 #. Translators: {count} is a number of song links, always more than one.
-#: src/app.rs:18992
+#: src/app.rs:19009
 #, rust-format
 msgid "{count} link copied"
 msgid_plural "{count} links copied"
 msgstr[0] "已复制 {count} 个链接"
 
-#: src/app.rs:19387
+#: src/app.rs:19404
 msgid ""
 "Spotify doesn't let apps reorder your playlists, so this order is saved on "
 "this computer"
 msgstr "Spotify 不允许应用调整歌单顺序，因此此顺序保存在这台电脑上"
 
-#: src/app.rs:19590
+#: src/app.rs:19607
 msgid "Image copied."
 msgstr "已复制图片。"
 
-#: src/app.rs:19623
+#: src/app.rs:19640
 msgid "Restarting local playback"
 msgstr "正在重启本地播放"
 
-#: src/app.rs:19655
+#: src/app.rs:19672
 msgid "Local playback needs Spotify Premium"
 msgstr "本地播放需要 Spotify Premium"
 
-#: src/app.rs:19714
+#: src/app.rs:19731
 msgid "Play history cleared"
 msgstr "播放记录已清除"
 
 #. Translators: {size} is a size in megabytes, such as 12.5.
-#: src/app.rs:19733
+#: src/app.rs:19750
 #, rust-format
 msgid "Cleared {size} MB of artwork"
 msgstr "已清除 {size} MB 封面图片"
 
 #. Translators: {error} is an error message.
-#: src/app.rs:19739
+#: src/app.rs:19756
 #, rust-format
 msgid "Couldn't clear artwork: {error}"
 msgstr "无法清除封面图片：{error}"
 
 #. Translators: {name} is the name of a visualizer preset pack.
-#: src/app.rs:20041
+#: src/app.rs:20058
 #, rust-format
 msgid "Downloading {name} presets"
 msgstr "正在下载 {name} 预设"
 
-#: src/app.rs:20099
+#: src/app.rs:20116
 msgid "Undo"
 msgstr "撤销"
 
-#: src/app.rs:20204
+#: src/app.rs:20221
 msgid "Open Settings"
 msgstr "打开设置"
 
-#: src/app.rs:20233 src/ui/collection.rs:3268
+#: src/app.rs:20250 src/ui/collection.rs:3268
 msgid "Choose a device"
 msgstr "选择设备"
 
-#: src/app.rs:20246
+#: src/app.rs:20263
 msgid "Sign in"
 msgstr "登录"
 
-#: src/app.rs:20292
+#: src/app.rs:20309
 msgid "The update is installed. Restart your computer to finish it."
 msgstr "更新已安装。请重新启动电脑以完成更新。"
 
-#: src/app.rs:21889
+#: src/app.rs:21906
 msgid "Couldn't start playback"
 msgstr "无法开始播放"
 
-#: src/app.rs:21890
+#: src/app.rs:21907
 msgid "Couldn't pause"
 msgstr "无法暂停"
 
-#: src/app.rs:21891
+#: src/app.rs:21908
 msgid "Couldn't skip"
 msgstr "无法跳过"
 
-#: src/app.rs:21892
+#: src/app.rs:21909
 msgid "Couldn't go back"
 msgstr "无法返回上一首"
 
-#: src/app.rs:21893
+#: src/app.rs:21910
 msgid "Couldn't seek"
 msgstr "无法调整播放进度"
 
-#: src/app.rs:21894
+#: src/app.rs:21911
 msgid "Couldn't change the volume"
 msgstr "无法调整音量"
 
-#: src/app.rs:21895
+#: src/app.rs:21912
 msgid "Couldn't change shuffle"
 msgstr "无法切换随机播放"
 
-#: src/app.rs:21896
+#: src/app.rs:21913
 msgid "Couldn't change repeat"
 msgstr "无法切换循环模式"
 
-#: src/app.rs:21962
+#: src/app.rs:21979
 msgid "Choose a device from the devices menu first."
 msgstr "请先在设备菜单中选择一个设备。"
 
-#: src/app.rs:22006 src/ui/mod.rs:720
+#: src/app.rs:22023 src/ui/mod.rs:724
 msgid "Spotify won't let this computer play this song right now."
 msgstr "Spotify 现在不让这台电脑播放这首歌。"
 
-#: src/app.rs:22013
+#: src/app.rs:22030
 msgid ""
 "No audio output device was found. Connect or enable one, then press play "
 "again."
 msgstr "未找到音频输出设备。请连接或启用一个设备，然后再次点击播放。"
 
-#: src/app.rs:22034
+#: src/app.rs:22051
 msgid ""
 "Spotify doesn't make this playlist's songs available to third-party apps."
 msgstr "Spotify 不向第三方应用提供此歌单中的歌曲。"
 
-#: src/app.rs:22292
+#: src/app.rs:22309
 msgid "Spotify sign-in expired. Sign in again, then retry the cover upload."
 msgstr "Spotify 登录已过期。请重新登录，然后重试上传封面。"
 
-#: src/app.rs:22297
+#: src/app.rs:22314
 msgid ""
 "Spotify refused this cover. Check that you own the playlist, then sign in "
 "again to grant image upload permission. If you use your own Client ID, "
@@ -2539,19 +2538,19 @@ msgstr ""
 "Spotify 拒绝了此封面。请确认你是歌单的所有者，然后重新登录以授予上传图片的权"
 "限。如果使用你自己的 Client ID，也请在设置中重新授权。"
 
-#: src/app.rs:22301
+#: src/app.rs:22318
 msgid "Spotify rejected the image size. Choose a smaller image."
 msgstr "Spotify 拒绝了此图片尺寸，请选择更小的图片。"
 
 #. Translators: {error} is an error message.
-#: src/app.rs:22304
+#: src/app.rs:22321
 #, rust-format
 msgid "Couldn't upload the cover: {error}. Try again."
 msgstr "无法上传封面：{error}。请重试。"
 
 #. Translators: Keep {track} unchanged. It is the name of the song,
 #. playlist, album, or artist the radio is based on, not translated.
-#: src/app.rs:39089 src/app/radio.rs:38
+#: src/app.rs:39106 src/app/radio.rs:38
 #, rust-format
 msgid "{track} Radio"
 msgstr "{track} 电台"
@@ -2561,7 +2560,7 @@ msgid "Preset name"
 msgstr "预设名称"
 
 #. Translators: a search keyword for saving equalizer presets.
-#: src/ui/settings.rs:101 src/ui/settings.rs:2799
+#: src/ui/settings.rs:101 src/ui/settings.rs:2800
 msgid "Save preset"
 msgstr "保存预设"
 
@@ -2571,65 +2570,65 @@ msgstr "保存预设"
 msgid "Delete “{name}”"
 msgstr "删除“{name}”"
 
-#: src/ui/settings.rs:450
+#: src/ui/settings.rs:451
 msgid ""
 "Play the local files your playlists list from a folder on this computer."
 msgstr "从这台电脑上的文件夹播放歌单中的本地文件。"
 
 #. Translators: {count} is a number of songs, {folder} a folder on this computer.
-#: src/ui/settings.rs:459
+#: src/ui/settings.rs:460
 #, rust-format
 msgid "{count} song in {folder}"
 msgid_plural "{count} songs in {folder}"
 msgstr[0] "{folder} 中有 {count} 首歌曲"
 
 #. Translators: {folder} is a folder on this computer.
-#: src/ui/settings.rs:466
+#: src/ui/settings.rs:467
 #, rust-format
 msgid "Looking for songs in {folder}…"
 msgstr "正在 {folder} 中查找歌曲…"
 
-#: src/ui/settings.rs:477
+#: src/ui/settings.rs:478
 msgid "Connected"
 msgstr "已连接"
 
-#: src/ui/settings.rs:479 src/ui/settings.rs:770
+#: src/ui/settings.rs:480 src/ui/settings.rs:771
 msgid "Finish authorizing in your browser."
 msgstr "请在浏览器中完成授权。"
 
-#: src/ui/settings.rs:484
+#: src/ui/settings.rs:485
 msgid "Waiting for network…"
 msgstr "正在等待网络…"
 
-#: src/ui/settings.rs:485 src/ui/settings.rs:752
+#: src/ui/settings.rs:486 src/ui/settings.rs:753
 msgid "Authorize"
 msgstr "授权"
 
-#: src/ui/settings.rs:557
+#: src/ui/settings.rs:558
 msgid "Spotify Soloist"
 msgstr "Spotify Soloist"
 
-#: src/ui/settings.rs:562
+#: src/ui/settings.rs:563
 msgid "Playback lossless setup key download updates"
 msgstr "播放 无损 设置 密钥 下载 更新"
 
-#: src/ui/settings.rs:577
+#: src/ui/settings.rs:578
 msgid "Open folder"
 msgstr "打开文件夹"
 
-#: src/ui/settings.rs:589 src/ui/topbar.rs:668
+#: src/ui/settings.rs:590 src/ui/topbar.rs:668
 msgid "Account"
 msgstr "账户"
 
-#: src/ui/settings.rs:590 src/ui/topbar.rs:764
+#: src/ui/settings.rs:591 src/ui/topbar.rs:764
 msgid "Sign out"
 msgstr "退出登录"
 
-#: src/ui/settings.rs:593
+#: src/ui/settings.rs:594
 msgid "Spotify registration"
 msgstr "Spotify 注册"
 
-#: src/ui/settings.rs:597
+#: src/ui/settings.rs:598
 msgid ""
 "You're still on the shared sign-in RustiSpot used before, which Spotify can "
 "stop accepting at any time. Register RustiSpot to keep listening."
@@ -2637,231 +2636,231 @@ msgstr ""
 "你仍在使用 RustiSpot 以前使用的共享登录，Spotify 随时可能停止接受它。请注册 "
 "RustiSpot 以继续收听。"
 
-#: src/ui/settings.rs:602
+#: src/ui/settings.rs:603
 msgid "RustiSpot connects with the Client ID you registered with Spotify."
 msgstr "RustiSpot 使用你在 Spotify 注册的 Client ID 进行连接。"
 
-#: src/ui/settings.rs:607 src/ui/dialogs.rs:62 src/ui/login.rs:469
-#: src/ui/mod.rs:695
+#: src/ui/settings.rs:608 src/ui/dialogs.rs:62 src/ui/login.rs:469
+#: src/ui/mod.rs:699
 msgid "Register RustiSpot"
 msgstr "注册 RustiSpot"
 
-#: src/ui/settings.rs:610
+#: src/ui/settings.rs:611
 msgid "It takes about two minutes in Spotify's developer dashboard."
 msgstr "在 Spotify 开发者控制台中大约需要两分钟。"
 
-#: src/ui/settings.rs:615
+#: src/ui/settings.rs:616
 msgid "RustiSpot registered"
 msgstr "RustiSpot 已注册"
 
-#: src/ui/settings.rs:619
+#: src/ui/settings.rs:620
 msgid ""
 "Supported requests use your Client ID. Other requests use the shared sign-in."
 msgstr "受支持的请求使用你的 Client ID。其他请求使用共享登录。"
 
-#: src/ui/settings.rs:624
+#: src/ui/settings.rs:625
 msgid "RustiSpot uses your Client ID for Spotify's Web API."
 msgstr "RustiSpot 将你的 Client ID 用于 Spotify 的 Web API。"
 
-#: src/ui/settings.rs:630
+#: src/ui/settings.rs:631
 msgid "Authorize your Client ID"
 msgstr "授权你的 Client ID"
 
-#: src/ui/settings.rs:633
+#: src/ui/settings.rs:634
 msgid "Spotify opens in your browser to verify the account."
 msgstr "Spotify 会在浏览器中打开以验证账户。"
 
-#: src/ui/settings.rs:663
+#: src/ui/settings.rs:664
 msgid "Spotify Free, local playback needs Premium"
 msgstr "Spotify Free，本地播放需要 Premium"
 
 #. Translators: {username} is the Spotify account's user name.
-#: src/ui/settings.rs:677
+#: src/ui/settings.rs:678
 #, rust-format
 msgid "Connected as {username}"
 msgstr "已连接为 {username}"
 
-#: src/ui/settings.rs:710 src/ui/login.rs:399
+#: src/ui/settings.rs:711 src/ui/login.rs:399
 msgid "Client ID"
 msgstr "Client ID"
 
-#: src/ui/settings.rs:740
+#: src/ui/settings.rs:741
 msgid "Setup guide"
 msgstr "设置指南"
 
-#: src/ui/settings.rs:764
+#: src/ui/settings.rs:765
 msgctxt "playback status"
 msgid "Ready"
 msgstr "就绪"
 
-#: src/ui/settings.rs:765
+#: src/ui/settings.rs:766
 msgid "This computer is a Spotify Connect device."
 msgstr "这台电脑是一个 Spotify Connect 设备。"
 
-#: src/ui/settings.rs:769
+#: src/ui/settings.rs:770
 msgctxt "playback status"
 msgid "Setting up"
 msgstr "正在设置"
 
-#: src/ui/settings.rs:774
+#: src/ui/settings.rs:775
 msgctxt "playback status"
 msgid "Connecting"
 msgstr "正在连接"
 
-#: src/ui/settings.rs:779
+#: src/ui/settings.rs:780
 msgctxt "playback status"
 msgid "Waiting for network"
 msgstr "等待网络"
 
-#: src/ui/settings.rs:782
+#: src/ui/settings.rs:783
 msgid "Waiting for network connectivity to resume playback."
 msgstr "正在等待网络连接以继续播放。"
 
-#: src/ui/settings.rs:787
+#: src/ui/settings.rs:788
 msgctxt "playback status"
 msgid "Unavailable"
 msgstr "不可用"
 
-#: src/ui/settings.rs:792
+#: src/ui/settings.rs:793
 msgctxt "playback status"
 msgid "Not set up"
 msgstr "未设置"
 
-#: src/ui/settings.rs:795
+#: src/ui/settings.rs:796
 msgid "Requires Spotify Premium and a one-time browser sign-in."
 msgstr "需要 Spotify Premium，并在浏览器中登录一次。"
 
-#: src/ui/settings.rs:797
+#: src/ui/settings.rs:798
 msgid "Enable playback here"
 msgstr "在此启用播放"
 
-#: src/ui/settings.rs:804
+#: src/ui/settings.rs:805
 msgid "Playback on this computer"
 msgstr "在这台电脑上播放"
 
-#: src/ui/settings.rs:806
+#: src/ui/settings.rs:807
 msgid "Application"
 msgstr "应用程序"
 
-#: src/ui/settings.rs:808 src/ui/soloist.rs:862 src/ui/soloist.rs:1019
+#: src/ui/settings.rs:809 src/ui/soloist.rs:862 src/ui/soloist.rs:1019
 msgid "Normalize volume"
 msgstr "音量均衡"
 
-#: src/ui/settings.rs:809
+#: src/ui/settings.rs:810
 msgid "Autoplay"
 msgstr "自动播放"
 
-#: src/ui/settings.rs:810
+#: src/ui/settings.rs:811
 msgid "Gapless playback"
 msgstr "无缝播放"
 
-#: src/ui/settings.rs:811
+#: src/ui/settings.rs:812
 msgid "Restore shuffle after DJ"
 msgstr "DJ 结束后恢复随机播放"
 
-#: src/ui/settings.rs:812
+#: src/ui/settings.rs:813
 msgid "Play DJ without narration"
 msgstr "播放 DJ 时不含旁白"
 
-#: src/ui/settings.rs:813
+#: src/ui/settings.rs:814
 msgid "Keep music playing when the window closes"
 msgstr "关闭窗口后继续播放音乐"
 
-#: src/ui/settings.rs:814
+#: src/ui/settings.rs:815
 msgid "Audio cache"
 msgstr "音频缓存"
 
-#: src/ui/settings.rs:815
+#: src/ui/settings.rs:816
 msgid "Apply and restart playback"
 msgstr "应用并重启播放"
 
-#: src/ui/settings.rs:816
+#: src/ui/settings.rs:817
 msgid "Restart local playback to apply these settings."
 msgstr "重启本地播放以应用这些设置。"
 
-#: src/ui/settings.rs:817
+#: src/ui/settings.rs:818
 msgid "Show in Dock"
 msgstr "在程序坞中显示"
 
-#: src/ui/settings.rs:818
+#: src/ui/settings.rs:819
 msgid "Start with your computer"
 msgstr "随电脑启动"
 
 #. Translators: {status} is a playback state such as Ready or Not set up.
-#: src/ui/settings.rs:832
+#: src/ui/settings.rs:833
 #, rust-format
 msgid "Status: {status}"
 msgstr "状态：{status}"
 
-#: src/ui/settings.rs:836
+#: src/ui/settings.rs:837
 msgid "Device name"
 msgstr "设备名称"
 
-#: src/ui/settings.rs:837
+#: src/ui/settings.rs:838
 msgid "How this computer appears in Spotify Connect."
 msgstr "这台电脑在 Spotify Connect 中显示的名称。"
 
-#: src/ui/settings.rs:840 src/ui/soloist.rs:857 src/ui/soloist.rs:1101
+#: src/ui/settings.rs:841 src/ui/soloist.rs:857 src/ui/soloist.rs:1101
 msgid "Audio quality"
 msgstr "音质"
 
-#: src/ui/settings.rs:841
+#: src/ui/settings.rs:842
 msgid "Higher bitrates use more data and cache space."
 msgstr "比特率越高，占用的流量和缓存空间越多。"
 
-#: src/ui/settings.rs:845
+#: src/ui/settings.rs:846
 msgid "Keep loud and quiet tracks at a similar level."
 msgstr "让响亮和安静的歌曲保持相近的音量。"
 
-#: src/ui/settings.rs:849
+#: src/ui/settings.rs:850
 msgid "Keep playing similar songs when your music ends."
 msgstr "你的音乐播放完后，继续播放相似的歌曲。"
 
-#: src/ui/settings.rs:853
+#: src/ui/settings.rs:854
 msgid "Play tracks without silence between them."
 msgstr "歌曲之间不插入静音。"
 
-#: src/ui/settings.rs:860
+#: src/ui/settings.rs:861
 msgid ""
 "RustiSpot hides to the system tray. Quit from the tray menu or with Ctrl+Q."
 msgstr "RustiSpot 会隐藏到系统托盘。可通过托盘菜单或 Ctrl+Q 退出。"
 
-#: src/ui/settings.rs:865
+#: src/ui/settings.rs:866
 msgid ""
 "RustiSpot hides to the menu bar. Quit from its menu-bar icon or with Cmd+Q."
 msgstr "RustiSpot 会隐藏到菜单栏。可通过菜单栏图标或 Cmd+Q 退出。"
 
-#: src/ui/settings.rs:871
+#: src/ui/settings.rs:872
 msgid "Output buffer"
 msgstr "输出缓冲"
 
-#: src/ui/settings.rs:874
+#: src/ui/settings.rs:875
 msgid ""
 "More buffering can prevent clicks on busy computers. Less buffering makes "
 "controls respond sooner."
 msgstr "增加缓冲可以避免繁忙的电脑出现爆音，减少缓冲可以让控制响应更快。"
 
-#: src/ui/settings.rs:880
+#: src/ui/settings.rs:881
 msgid "Save downloaded audio for later playback."
 msgstr "保存已下载的音频，以便之后播放。"
 
-#: src/ui/settings.rs:883
+#: src/ui/settings.rs:884
 msgid "Playback settings applied"
 msgstr "播放设置已应用"
 
-#: src/ui/settings.rs:885 src/ui/settings.rs:1173
+#: src/ui/settings.rs:886 src/ui/settings.rs:1174
 msgid "MacBook notch widget"
 msgstr "MacBook 刘海小组件"
 
-#: src/ui/settings.rs:888
+#: src/ui/settings.rs:889
 msgid "Show interactive Now Playing widget when hovering over the notch."
 msgstr "悬停在刘海区域时显示交互式“正在播放”小组件。"
 
-#: src/ui/settings.rs:892
+#: src/ui/settings.rs:893
 msgid "Local files"
 msgstr "本地文件"
 
-#: src/ui/settings.rs:897
+#: src/ui/settings.rs:898
 msgid ""
 "When off, RustiSpot lives in the menu bar and leaves Cmd+Tab. Open it from "
 "its menu-bar icon."
@@ -2869,15 +2868,15 @@ msgstr ""
 "关闭后，RustiSpot 只留在菜单栏，也不会出现在 Cmd+Tab 中。请从菜单栏图标打开"
 "它。"
 
-#: src/ui/settings.rs:903
+#: src/ui/settings.rs:904
 msgid "Tray icon"
 msgstr "托盘图标"
 
-#: src/ui/settings.rs:904
+#: src/ui/settings.rs:905
 msgid "White or black can match your panel or taskbar."
 msgstr "白色或黑色可与面板或任务栏相配。"
 
-#: src/ui/settings.rs:912
+#: src/ui/settings.rs:913
 msgid ""
 "Experimental. Spotify DJ always plays in order; afterwards, shuffle comes "
 "back on if it was on before."
@@ -2885,7 +2884,7 @@ msgstr ""
 "实验性功能。Spotify DJ 总是按顺序播放；结束后，如果之前开启了随机播放，会重新"
 "开启。"
 
-#: src/ui/settings.rs:919
+#: src/ui/settings.rs:920
 msgid ""
 "Experimental. Play the DJ's music and set changes on this computer without "
 "its spoken lines. Applies from the next song."
@@ -2893,156 +2892,156 @@ msgstr ""
 "实验性功能。在这台电脑上播放 DJ 的音乐和曲集切换，但不播放 DJ 的旁白。从下一"
 "首歌开始生效。"
 
-#: src/ui/settings.rs:939
+#: src/ui/settings.rs:940
 msgid "Reconnect"
 msgstr "重新连接"
 
-#: src/ui/settings.rs:971
+#: src/ui/settings.rs:972
 msgid "Normal · 96 kbps"
 msgstr "普通 · 96 kbps"
 
-#: src/ui/settings.rs:972
+#: src/ui/settings.rs:973
 msgid "High · 160 kbps"
 msgstr "高 · 160 kbps"
 
-#: src/ui/settings.rs:973
+#: src/ui/settings.rs:974
 msgid "Very high · 320 kbps"
 msgstr "极高 · 320 kbps"
 
-#: src/ui/settings.rs:1105
+#: src/ui/settings.rs:1106
 msgctxt "tray icon"
 msgid "Colour"
 msgstr "彩色"
 
-#: src/ui/settings.rs:1106
+#: src/ui/settings.rs:1107
 msgctxt "tray icon"
 msgid "White"
 msgstr "白色"
 
-#: src/ui/settings.rs:1107
+#: src/ui/settings.rs:1108
 msgctxt "tray icon"
 msgid "Black"
 msgstr "黑色"
 
-#: src/ui/settings.rs:1200
+#: src/ui/settings.rs:1201
 msgid "Choose folder"
 msgstr "选择文件夹"
 
-#: src/ui/settings.rs:1201 src/ui/dialogs.rs:112
+#: src/ui/settings.rs:1202 src/ui/dialogs.rs:112
 msgid "Remove"
 msgstr "移除"
 
-#: src/ui/settings.rs:1291
+#: src/ui/settings.rs:1292
 msgid "Playback settings applied."
 msgstr "播放设置已应用。"
 
-#: src/ui/settings.rs:1298
+#: src/ui/settings.rs:1299
 msgid "Appearance"
 msgstr "外观"
 
-#: src/ui/settings.rs:1299
+#: src/ui/settings.rs:1300
 msgid "Theme"
 msgstr "主题"
 
-#: src/ui/settings.rs:1300
+#: src/ui/settings.rs:1301
 msgid "How to make a theme"
 msgstr "如何制作主题"
 
-#: src/ui/settings.rs:1301
+#: src/ui/settings.rs:1302
 msgid "Open themes folder"
 msgstr "打开主题文件夹"
 
-#: src/ui/settings.rs:1302
+#: src/ui/settings.rs:1303
 msgid "Colour from album art"
 msgstr "使用专辑封面颜色"
 
-#: src/ui/settings.rs:1303
+#: src/ui/settings.rs:1304
 msgid "Compact library sidebar"
 msgstr "紧凑的音乐库侧边栏"
 
-#: src/ui/settings.rs:1304
+#: src/ui/settings.rs:1305
 msgid "Compact track list"
 msgstr "紧凑的歌曲列表"
 
-#: src/ui/settings.rs:1305
+#: src/ui/settings.rs:1306
 msgid "Middle-click autoscroll"
 msgstr "中键自动滚动"
 
-#: src/ui/settings.rs:1306
+#: src/ui/settings.rs:1307
 msgid "Lift what you right-click"
 msgstr "浮起右键点击的项目"
 
-#: src/ui/settings.rs:1307
+#: src/ui/settings.rs:1308
 msgid "Custom title bar"
 msgstr "自定义标题栏"
 
-#: src/ui/settings.rs:1309
+#: src/ui/settings.rs:1310
 msgid "Player bar visualizer"
 msgstr "播放栏可视化效果"
 
-#: src/ui/settings.rs:1310
+#: src/ui/settings.rs:1311
 msgid "Click player bar to change visualizer"
 msgstr "点击播放栏切换可视化效果"
 
-#: src/ui/settings.rs:1319
+#: src/ui/settings.rs:1320
 msgid "Light mode theme"
 msgstr "浅色模式主题"
 
-#: src/ui/settings.rs:1322
+#: src/ui/settings.rs:1323
 msgid ""
 "Used while your computer is in light mode. Only light themes are listed."
 msgstr "电脑处于浅色模式时使用。仅列出浅色主题。"
 
-#: src/ui/settings.rs:1326
+#: src/ui/settings.rs:1327
 msgid "Dark mode theme"
 msgstr "深色模式主题"
 
-#: src/ui/settings.rs:1329
+#: src/ui/settings.rs:1330
 msgid "Used while your computer is in dark mode. Only dark themes are listed."
 msgstr "电脑处于深色模式时使用。仅列出深色主题。"
 
-#: src/ui/settings.rs:1346
+#: src/ui/settings.rs:1347
 msgid "Follow system uses your Omarchy colours."
 msgstr "“跟随系统”会使用你的 Omarchy 配色。"
 
-#: src/ui/settings.rs:1350
+#: src/ui/settings.rs:1351
 msgid "Follow system uses your desktop's light or dark appearance."
 msgstr "“跟随系统”会使用桌面的浅色或深色外观。"
 
-#: src/ui/settings.rs:1355 src/ui/settings.rs:3351
+#: src/ui/settings.rs:1356 src/ui/settings.rs:3352
 msgid "Language"
 msgstr "语言"
 
-#: src/ui/settings.rs:1358
+#: src/ui/settings.rs:1359
 msgid ""
 "System follows your computer's language. Untranslated text stays in English."
 msgstr "“系统”会跟随电脑的语言。未翻译的文字将以英语显示。"
 
-#: src/ui/settings.rs:1365
+#: src/ui/settings.rs:1366
 msgid "Use the current cover's colour on pages and the player bar."
 msgstr "在页面和播放栏中使用当前封面的颜色。"
 
-#: src/ui/settings.rs:1370
+#: src/ui/settings.rs:1371
 msgid "Show names without covers in the sidebar."
 msgstr "在侧边栏中只显示名称，不显示封面。"
 
-#: src/ui/settings.rs:1374
+#: src/ui/settings.rs:1375
 msgid "Show each track on one line without a cover."
 msgstr "每首歌曲显示为一行，不显示封面。"
 
-#: src/ui/settings.rs:1377
+#: src/ui/settings.rs:1378
 msgid "Interface zoom"
 msgstr "界面缩放"
 
-#: src/ui/settings.rs:1381
+#: src/ui/settings.rs:1382
 msgid "Ctrl+Plus and Ctrl+Minus work anywhere; Ctrl+0 resets."
 msgstr "Ctrl+加号和 Ctrl+减号随处可用，Ctrl+0 可重置。"
 
-#: src/ui/settings.rs:1385
+#: src/ui/settings.rs:1386
 msgid "Cmd+Plus and Cmd+Minus work anywhere; Cmd+0 resets."
 msgstr "Cmd+加号和 Cmd+减号随处可用，Cmd+0 可重置。"
 
-#: src/ui/settings.rs:1394
+#: src/ui/settings.rs:1395
 msgid ""
 "Middle-click a list, then move the pointer to scroll it. Off by default, "
 "because a middle click usually pastes on Linux."
@@ -3050,21 +3049,21 @@ msgstr ""
 "在列表上点击鼠标中键，然后移动指针即可滚动。默认关闭，因为在 Linux 上中键点击"
 "通常用于粘贴。"
 
-#: src/ui/settings.rs:1402
+#: src/ui/settings.rs:1403
 msgid ""
 "Draw RustiSpot's own title bar and window buttons instead of the desktop's."
 msgstr "使用 RustiSpot 自己的标题栏和窗口按钮，而不是桌面环境提供的。"
 
-#: src/ui/settings.rs:1410
+#: src/ui/settings.rs:1411
 msgid ""
 "Show the song moving behind the player bar's controls while it plays here."
 msgstr "歌曲在本机播放时，在播放栏控件后方显示它的律动。"
 
-#: src/ui/settings.rs:1415
+#: src/ui/settings.rs:1416
 msgid "Allow clicks on empty player bar space to cycle the visualizer."
 msgstr "允许点击播放栏的空白区域来切换可视化效果。"
 
-#: src/ui/settings.rs:1421
+#: src/ui/settings.rs:1422
 msgid ""
 "How often the player bar and mini player visualizers draw. Lower rates use "
 "fewer resources. MilkDrop has its own."
@@ -3072,7 +3071,7 @@ msgstr ""
 "播放栏和迷你播放器可视化效果的绘制频率。帧率越低占用资源越少。MilkDrop 有单独"
 "的设置。"
 
-#: src/ui/settings.rs:1430
+#: src/ui/settings.rs:1431
 msgid ""
 "Experimental. Right-clicking a song or cover blurs the page and lifts it "
 "out, with its menu beside it."
@@ -3080,32 +3079,32 @@ msgstr ""
 "实验性功能。右键点击歌曲或封面时，页面会变模糊，该项目会浮起，菜单显示在旁"
 "边。"
 
-#: src/ui/settings.rs:1583
+#: src/ui/settings.rs:1584
 msgid "Spectrum"
 msgstr "频谱"
 
-#: src/ui/settings.rs:1584
+#: src/ui/settings.rs:1585
 msgid "Waveform"
 msgstr "波形"
 
-#: src/ui/settings.rs:1799
+#: src/ui/settings.rs:1800
 msgid "Spring is Spicy Lyrics' own look. Bloom is softer, like Apple Music."
 msgstr "Spring 是 Spicy Lyrics 自己的风格。Bloom 更柔和，类似 Apple Music。"
 
-#: src/ui/settings.rs:1810
+#: src/ui/settings.rs:1811
 msgid "In full screen, sung lines fade out and the next ones wait dimmed."
 msgstr "全屏时，已唱的行会淡出，后续的行暗淡等待。"
 
-#: src/ui/settings.rs:1856
+#: src/ui/settings.rs:1857
 msgid "Blur lines by their distance from the one being sung."
 msgstr "按照与正在演唱行的距离模糊各行。"
 
-#: src/ui/settings.rs:1924
+#: src/ui/settings.rs:1925
 msgid ""
 "Fill the application window instead of entering macOS system full screen."
 msgstr "填满应用窗口，而不是进入 macOS 系统全屏。"
 
-#: src/ui/settings.rs:1935
+#: src/ui/settings.rs:1936
 msgid ""
 "Play the song's Canvas behind the lyrics, in the Now Playing column, and in "
 "fullscreen. The track ID is sent to Spicy Lyrics' Canvas service."
@@ -3113,24 +3112,24 @@ msgstr ""
 "在歌词后方、“正在播放”栏和全屏中播放歌曲的 Canvas。曲目 ID 会发送到 Spicy "
 "Lyrics 的 Canvas 服务。"
 
-#: src/ui/settings.rs:2162
+#: src/ui/settings.rs:2163
 msgid "Proxy"
 msgstr "代理"
 
-#: src/ui/settings.rs:2164
+#: src/ui/settings.rs:2165
 msgid "Mode, host, port, username and password"
 msgstr "模式、主机、端口、用户名和密码"
 
-#: src/ui/settings.rs:2167
+#: src/ui/settings.rs:2168
 msgid "Off, System, HTTP or SOCKS5 proxy for network requests."
 msgstr "网络请求的代理：关闭、系统、HTTP 或 SOCKS5。"
 
-#: src/ui/settings.rs:2177
+#: src/ui/settings.rs:2178
 msgctxt "proxy"
 msgid "Mode"
 msgstr "模式"
 
-#: src/ui/settings.rs:2180
+#: src/ui/settings.rs:2181
 msgid ""
 "Off ignores environment variables. System uses them, and the OS proxy on "
 "macOS and Windows."
@@ -3138,47 +3137,47 @@ msgstr ""
 "“关闭”会忽略环境变量。“系统”会使用环境变量，在 macOS 和 Windows 上还会使用操"
 "作系统代理。"
 
-#: src/ui/settings.rs:2232 src/ui/login.rs:622
+#: src/ui/settings.rs:2233 src/ui/login.rs:622
 msgid "Apply settings"
 msgstr "应用设置"
 
-#: src/ui/settings.rs:2244
+#: src/ui/settings.rs:2245
 msgid "Not using a proxy."
 msgstr "未使用代理。"
 
-#: src/ui/settings.rs:2245
+#: src/ui/settings.rs:2246
 msgid "Using the system proxy."
 msgstr "正在使用系统代理。"
 
-#: src/ui/settings.rs:2257 src/ui/keys.rs:421
+#: src/ui/settings.rs:2258 src/ui/keys.rs:421
 msgid "Mini player"
 msgstr "迷你播放器"
 
-#: src/ui/settings.rs:2258 src/ui/winamp/mod.rs:874 src/ui/winamp/mod.rs:1022
+#: src/ui/settings.rs:2259 src/ui/winamp/mod.rs:874 src/ui/winamp/mod.rs:1022
 msgid "Always on top"
 msgstr "窗口置顶"
 
-#: src/ui/settings.rs:2259
+#: src/ui/settings.rs:2260
 msgid "Show the mini player in taskbar"
 msgstr "在任务栏中显示迷你播放器"
 
-#: src/ui/settings.rs:2260
+#: src/ui/settings.rs:2261
 msgid "Random skin"
 msgstr "随机皮肤"
 
-#: src/ui/settings.rs:2261
+#: src/ui/settings.rs:2262
 msgid "Winamp"
 msgstr "Winamp"
 
-#: src/ui/settings.rs:2262
+#: src/ui/settings.rs:2263
 msgid "Windows Media Player"
 msgstr "Windows Media Player"
 
-#: src/ui/settings.rs:2274
+#: src/ui/settings.rs:2275
 msgid "Show the mini player"
 msgstr "显示迷你播放器"
 
-#: src/ui/settings.rs:2278
+#: src/ui/settings.rs:2279
 msgid ""
 "Use a Winamp or Windows Media Player skin. Press Ctrl+M to return. Drop a "
 "skin on either window to add it."
@@ -3186,7 +3185,7 @@ msgstr ""
 "使用 Winamp 或 Windows Media Player 皮肤。按 Ctrl+M 返回。将皮肤拖到任一窗口"
 "上即可添加。"
 
-#: src/ui/settings.rs:2282
+#: src/ui/settings.rs:2283
 msgid ""
 "Use a Winamp or Windows Media Player skin. Press Cmd+Shift+M to return. Drop "
 "a skin on either window to add it."
@@ -3194,97 +3193,97 @@ msgstr ""
 "使用 Winamp 或 Windows Media Player 皮肤。按 Cmd+Shift+M 返回。将皮肤拖到任一"
 "窗口上即可添加。"
 
-#: src/ui/settings.rs:2293 src/ui/settings.rs:2412
+#: src/ui/settings.rs:2294 src/ui/settings.rs:2413
 msgid "Classic .wsz skins. Find more at the Winamp Skin Museum."
 msgstr "经典 .wsz 皮肤。更多皮肤请到 Winamp Skin Museum 查找。"
 
-#: src/ui/settings.rs:2304 src/ui/settings.rs:2465
+#: src/ui/settings.rs:2305 src/ui/settings.rs:2466
 msgid ""
 "Windows Media Player .wmz skins. Find more in the Internet Archive's "
 "collection."
 msgstr ""
 "Windows Media Player .wmz 皮肤。可在 Internet Archive 的收藏中找到更多。"
 
-#: src/ui/settings.rs:2311
+#: src/ui/settings.rs:2312
 msgid "Pick another skin each time the mini player opens."
 msgstr "每次打开迷你播放器时换一个皮肤。"
 
-#: src/ui/settings.rs:2314 src/ui/winamp/mod.rs:861
+#: src/ui/settings.rs:2315 src/ui/winamp/mod.rs:861
 msgid "Size"
 msgstr "大小"
 
-#: src/ui/settings.rs:2315
+#: src/ui/settings.rs:2316
 msgid "Whole-number scaling keeps skin pixels sharp."
 msgstr "按整数倍缩放可使皮肤像素保持清晰。"
 
-#: src/ui/settings.rs:2320
+#: src/ui/settings.rs:2321
 msgid "Keep the mini player above everything else."
 msgstr "让迷你播放器显示在其他所有窗口之上。"
 
-#: src/ui/settings.rs:2326 src/ui/winamp/mod.rs:884
+#: src/ui/settings.rs:2327 src/ui/winamp/mod.rs:884
 msgid "Show in taskbar"
 msgstr "在任务栏中显示"
 
-#: src/ui/settings.rs:2329
+#: src/ui/settings.rs:2330
 msgid ""
 "Keep a taskbar button for the mini player. The tray icon stays available "
 "when hidden."
 msgstr "在任务栏中保留迷你播放器的按钮。隐藏后，托盘图标仍然可用。"
 
-#: src/ui/settings.rs:2334
+#: src/ui/settings.rs:2335
 msgid "Skins folder"
 msgstr "皮肤文件夹"
 
-#: src/ui/settings.rs:2337
+#: src/ui/settings.rs:2338
 msgid "Winamp and Windows Media Player skins are both kept here."
 msgstr "Winamp 和 Windows Media Player 皮肤都保存在这里。"
 
-#: src/ui/settings.rs:2341 src/ui/winamp/mod.rs:1080
+#: src/ui/settings.rs:2342 src/ui/winamp/mod.rs:1080
 msgid "Visualisation"
 msgstr "可视化"
 
-#: src/ui/settings.rs:2344
+#: src/ui/settings.rs:2345
 msgid ""
 "The spectrum analyser, oscilloscope, or nothing, in the mini player's "
 "display."
 msgstr "迷你播放器显示屏中的频谱分析仪、示波器或不显示。"
 
-#: src/ui/settings.rs:2352
+#: src/ui/settings.rs:2353
 msgid "Switch to it"
 msgstr "切换到此皮肤"
 
-#: src/ui/settings.rs:2368 src/ui/winamp/mod.rs:1084
+#: src/ui/settings.rs:2369 src/ui/winamp/mod.rs:1084
 msgid "Spectrum analyser"
 msgstr "频谱分析仪"
 
-#: src/ui/settings.rs:2369 src/ui/winamp/mod.rs:1085
+#: src/ui/settings.rs:2370 src/ui/winamp/mod.rs:1085
 msgid "Oscilloscope"
 msgstr "示波器"
 
 #. Translators: The visualiser choice that shows no visualisation.
-#: src/ui/settings.rs:2370 src/ui/winamp/mod.rs:1087
+#: src/ui/settings.rs:2371 src/ui/winamp/mod.rs:1087
 msgctxt "visualiser"
 msgid "Nothing"
 msgstr "无"
 
-#: src/ui/settings.rs:2421
+#: src/ui/settings.rs:2422
 msgid "Skin Museum"
 msgstr "Skin Museum"
 
-#: src/ui/settings.rs:2473
+#: src/ui/settings.rs:2474
 msgid "Windows Media Player Skins Collection"
 msgstr "Windows Media Player 皮肤合集"
 
-#: src/ui/settings.rs:2496
+#: src/ui/settings.rs:2497
 #, rust-format
 msgid "Installed skins are in {folder}. None of this kind yet."
 msgstr "已安装的皮肤位于 {folder}。目前还没有这一类皮肤。"
 
-#: src/ui/settings.rs:2585
+#: src/ui/settings.rs:2586
 msgid "MilkDrop window"
 msgstr "MilkDrop 窗口"
 
-#: src/ui/settings.rs:2593
+#: src/ui/settings.rs:2594
 msgid ""
 "A projectM visualiser for local playback. Open it here, from the top bar, "
 "with Ctrl+Shift+K, or from the mini player's V menu. Press ? or F1 for its "
@@ -3293,7 +3292,7 @@ msgstr ""
 "用于本地播放的 projectM 可视化效果。可在此处、顶部栏、按 Ctrl+Shift+K 或通过"
 "迷你播放器的 V 菜单打开。按 ? 或 F1 查看快捷键。"
 
-#: src/ui/settings.rs:2597
+#: src/ui/settings.rs:2598
 msgid ""
 "A projectM visualiser for local playback. Open it here, from the top bar, "
 "with Cmd+Shift+K, or from the mini player's V menu. Press ? or F1 for its "
@@ -3302,12 +3301,12 @@ msgstr ""
 "用于本地播放的 projectM 可视化效果。可在此处、顶部栏、按 Cmd+Shift+K 或通过迷"
 "你播放器的 V 菜单打开。按 ? 或 F1 查看快捷键。"
 
-#: src/ui/settings.rs:2603 src/ui/settings.rs:2782
+#: src/ui/settings.rs:2604 src/ui/settings.rs:2783
 msgid "Presets"
 msgstr "预设"
 
 #. Translators: {folder} is the path of the MilkDrop presets folder.
-#: src/ui/settings.rs:2608
+#: src/ui/settings.rs:2609
 #, rust-format
 msgid ""
 "None yet in {folder}. Add .milk files here. RustiSpot downloads presets when "
@@ -3317,7 +3316,7 @@ msgstr ""
 "件夹为空，RustiSpot 会下载预设。"
 
 #. Translators: {folder} is the path of the MilkDrop presets folder.
-#: src/ui/settings.rs:2614
+#: src/ui/settings.rs:2615
 #, rust-format
 msgid ""
 "One preset in {folder}. Add .milk files here. RustiSpot downloads presets "
@@ -3327,7 +3326,7 @@ msgstr ""
 "件夹为空，RustiSpot 会下载预设。"
 
 #. Translators: {count} is the number of presets, {folder} the path of the MilkDrop presets folder.
-#: src/ui/settings.rs:2620
+#: src/ui/settings.rs:2621
 #, rust-format
 msgid ""
 "{count} preset in {folder}. Add .milk files here. RustiSpot downloads "
@@ -3339,20 +3338,20 @@ msgstr[0] ""
 "{folder} 中有 {count} 个预设。请将 .milk 文件添加到此处。首次打开 MilkDrop 时"
 "如果文件夹为空，RustiSpot 会下载预设。"
 
-#: src/ui/settings.rs:2629
+#: src/ui/settings.rs:2630
 msgid "Time per preset"
 msgstr "每个预设的时长"
 
-#: src/ui/settings.rs:2632
+#: src/ui/settings.rs:2633
 msgid "How long each preset plays before the next fades in."
 msgstr "每个预设播放多长时间后淡入下一个。"
 
-#: src/ui/settings.rs:2640
+#: src/ui/settings.rs:2641
 msgid "Lower rates use fewer resources. Uncapped draws as fast as possible."
 msgstr "帧率越低占用资源越少。“不限制”会尽可能快地绘制。"
 
 #. Translators: {hz} is the screen's refresh rate in hertz.
-#: src/ui/settings.rs:2645
+#: src/ui/settings.rs:2646
 #, rust-format
 msgid ""
 "Your screen refreshes at {hz} Hz. Higher rates do not add visible frames. "
@@ -3361,179 +3360,179 @@ msgstr ""
 "你的屏幕刷新率为 {hz} Hz，更高的帧率不会增加可见帧数。“不限制”会尽可能快地绘"
 "制。"
 
-#: src/ui/settings.rs:2652
+#: src/ui/settings.rs:2653
 msgid "Resolution"
 msgstr "分辨率"
 
-#: src/ui/settings.rs:2655
+#: src/ui/settings.rs:2656
 msgid "Half and Quarter use fewer resources and scale the image back up."
 msgstr "“一半”和“四分之一”占用资源更少，并会将图像放大显示。"
 
 #. Translators: search keywords for the MilkDrop preset download buttons.
-#: src/ui/settings.rs:2662
+#: src/ui/settings.rs:2663
 msgid "Get presets"
 msgstr "获取预设"
 
-#: src/ui/settings.rs:2700
+#: src/ui/settings.rs:2701
 msgid "Fetching..."
 msgstr "正在获取..."
 
 #. Translators: {pack} is the name of a MilkDrop preset pack.
-#: src/ui/settings.rs:2703
+#: src/ui/settings.rs:2704
 #, rust-format
 msgid "Get {pack}"
 msgstr "获取 {pack}"
 
-#: src/ui/settings.rs:2754
+#: src/ui/settings.rs:2755
 msgctxt "resolution"
 msgid "Full"
 msgstr "完整"
 
-#: src/ui/settings.rs:2755
+#: src/ui/settings.rs:2756
 msgctxt "resolution"
 msgid "Half"
 msgstr "一半"
 
-#: src/ui/settings.rs:2756
+#: src/ui/settings.rs:2757
 msgctxt "resolution"
 msgid "Quarter"
 msgstr "四分之一"
 
-#: src/ui/settings.rs:2770
+#: src/ui/settings.rs:2771
 msgid "Equalizer"
 msgstr "均衡器"
 
-#: src/ui/settings.rs:2776
+#: src/ui/settings.rs:2777
 msgid ""
 "A ten-band equalizer for playback on this computer. It does not affect other "
 "devices."
 msgstr "用于这台电脑上播放的十段均衡器，不影响其他设备。"
 
 #. Translators: a search keyword for the equalizer's preamplifier slider.
-#: src/ui/settings.rs:2784
+#: src/ui/settings.rs:2785
 msgid "Preamp"
 msgstr "前置放大"
 
 #. Translators: a search keyword for the equalizer's frequency band sliders.
-#: src/ui/settings.rs:2786
+#: src/ui/settings.rs:2787
 msgid "Bands"
 msgstr "频段"
 
 #. Translators: short label under the equalizer's preamplifier slider.
-#: src/ui/settings.rs:2868
+#: src/ui/settings.rs:2869
 msgctxt "equalizer"
 msgid "Pre"
 msgstr "前置"
 
-#: src/ui/settings.rs:2885
+#: src/ui/settings.rs:2886
 msgid "Storage"
 msgstr "存储"
 
-#: src/ui/settings.rs:2888
+#: src/ui/settings.rs:2889
 msgid "Artwork cache"
 msgstr "封面图片缓存"
 
 #. Translators: {folder} is the path of a cache folder.
-#: src/ui/settings.rs:2890 src/ui/settings.rs:2896
+#: src/ui/settings.rs:2891 src/ui/settings.rs:2897
 #, rust-format
 msgid "Stored in {folder}"
 msgstr "存储于 {folder}"
 
-#: src/ui/settings.rs:2903
+#: src/ui/settings.rs:2904
 msgid "Play history"
 msgstr "播放记录"
 
 #. Translators: {file} is the path of the play history file.
-#: src/ui/settings.rs:2907
+#: src/ui/settings.rs:2908
 #, rust-format
 msgid "Tracks played here are stored in {file}. This file is never uploaded."
 msgstr "在此播放的歌曲会保存在 {file} 中。此文件永远不会上传。"
 
-#: src/ui/settings.rs:2912
+#: src/ui/settings.rs:2913
 msgid "Sign-in"
 msgstr "登录"
 
-#: src/ui/settings.rs:2915
+#: src/ui/settings.rs:2916
 msgid "Sign-ins are saved in the system credential store when available."
 msgstr "登录信息会在可用时保存在系统凭据存储中。"
 
-#: src/ui/settings.rs:2924 src/ui/settings.rs:3032
+#: src/ui/settings.rs:2925 src/ui/settings.rs:3033
 msgid "Checking…"
 msgstr "正在检查…"
 
-#: src/ui/settings.rs:2926 src/ui/collection.rs:1429 src/ui/collection.rs:1461
+#: src/ui/settings.rs:2927 src/ui/collection.rs:1429 src/ui/collection.rs:1461
 msgid "Unavailable"
 msgstr "不可用"
 
-#: src/ui/settings.rs:2936
+#: src/ui/settings.rs:2937
 msgid "Clear artwork"
 msgstr "清除封面图片"
 
-#: src/ui/settings.rs:2946
+#: src/ui/settings.rs:2947
 msgid "Clearing…"
 msgstr "正在清除…"
 
-#: src/ui/settings.rs:2948
+#: src/ui/settings.rs:2949
 msgid "Clear audio"
 msgstr "清除音频"
 
-#: src/ui/settings.rs:2965
+#: src/ui/settings.rs:2966
 msgid "Clear history"
 msgstr "清除记录"
 
-#: src/ui/settings.rs:2977
+#: src/ui/settings.rs:2978
 msgid "Updates"
 msgstr "更新"
 
-#: src/ui/settings.rs:2978
+#: src/ui/settings.rs:2979
 msgid "Automatic update checks"
 msgstr "自动检查更新"
 
-#: src/ui/settings.rs:2979
+#: src/ui/settings.rs:2980
 msgid "Update automatically"
 msgstr "自动更新"
 
-#: src/ui/settings.rs:2985
+#: src/ui/settings.rs:2986
 msgid "Checks GitHub once a day. No personal data is sent."
 msgstr "每天检查一次 GitHub，不会发送任何个人数据。"
 
-#: src/ui/settings.rs:2992
+#: src/ui/settings.rs:2993
 msgid ""
 "Downloads new releases in the background and installs them the next time "
 "RustiSpot starts."
 msgstr "在后台下载新版本，并在下次启动 RustiSpot 时安装。"
 
-#: src/ui/settings.rs:3026 src/ui/show.rs:42
+#: src/ui/settings.rs:3027 src/ui/show.rs:42
 msgid "About"
 msgstr "关于"
 
-#: src/ui/settings.rs:3029
+#: src/ui/settings.rs:3030
 msgid ""
 "Built with Rust, egui, fastframe, and librespot. Not affiliated with Spotify."
 msgstr "使用 Rust、egui、fastframe 和 librespot 构建。与 Spotify 无关。"
 
-#: src/ui/settings.rs:3031
+#: src/ui/settings.rs:3032
 msgid "Check for updates"
 msgstr "检查更新"
 
-#: src/ui/settings.rs:3033 src/ui/dialogs.rs:184 src/ui/keys.rs:453
+#: src/ui/settings.rs:3034 src/ui/dialogs.rs:184 src/ui/keys.rs:453
 #: src/ui/topbar.rs:754
 msgid "Keyboard shortcuts"
 msgstr "键盘快捷键"
 
-#: src/ui/settings.rs:3034 src/ui/update.rs:76
+#: src/ui/settings.rs:3035 src/ui/update.rs:76
 msgid "Release notes"
 msgstr "发行说明"
 
-#: src/ui/settings.rs:3035
+#: src/ui/settings.rs:3036
 msgid "Source code"
 msgstr "源代码"
 
-#: src/ui/settings.rs:3036
+#: src/ui/settings.rs:3037
 msgid "Licenses"
 msgstr "许可证"
 
-#: src/ui/settings.rs:3039
+#: src/ui/settings.rs:3040
 msgid ""
 "Free software under the GNU AGPL v3.0. Code from Spotifast keeps its MIT "
 "license, and the lyrics view is adapted from Spicy Lyrics Mobile."
@@ -3542,58 +3541,58 @@ msgstr ""
 "图改编自 Spicy Lyrics Mobile。"
 
 #. Translators: {query} is the text typed into the settings search field.
-#: src/ui/settings.rs:3148
+#: src/ui/settings.rs:3149
 #, rust-format
 msgid "No settings for “{query}”"
 msgstr "没有与“{query}”相关的设置"
 
-#: src/ui/settings.rs:3149
+#: src/ui/settings.rs:3150
 msgid "Try fewer words, or check the spelling."
 msgstr "请减少字词，或检查拼写。"
 
-#: src/ui/settings.rs:3170
+#: src/ui/settings.rs:3171
 msgctxt "start with your computer"
 msgid "Off"
 msgstr "关闭"
 
-#: src/ui/settings.rs:3171
+#: src/ui/settings.rs:3172
 msgid "With the window"
 msgstr "打开窗口"
 
-#: src/ui/settings.rs:3175
+#: src/ui/settings.rs:3176
 msgid "In the menu bar"
 msgstr "在菜单栏中"
 
-#: src/ui/settings.rs:3177
+#: src/ui/settings.rs:3178
 msgid "In the tray"
 msgstr "在托盘中"
 
-#: src/ui/settings.rs:3196
+#: src/ui/settings.rs:3197
 msgid "Allow RustiSpot in System Settings, General, Login Items."
 msgstr "请在“系统设置”>“通用”>“登录项”中允许 RustiSpot。"
 
-#: src/ui/settings.rs:3202
+#: src/ui/settings.rs:3203
 msgid ""
 "Starting in the menu bar needs Keep music playing when the window closes. "
 "Until then, the window opens."
 msgstr ""
 "要在菜单栏中启动，需要开启“关闭窗口后继续播放音乐”。在此之前会打开窗口。"
 
-#: src/ui/settings.rs:3207
+#: src/ui/settings.rs:3208
 msgid ""
 "Starting in the tray needs Keep music playing when the window closes. Until "
 "then, the window opens."
 msgstr "要在托盘中启动，需要开启“关闭窗口后继续播放音乐”。在此之前会打开窗口。"
 
-#: src/ui/settings.rs:3213
+#: src/ui/settings.rs:3214
 msgid "Open RustiSpot when you log in, with its window or in the menu bar."
 msgstr "登录时打开 RustiSpot，显示窗口或留在菜单栏中。"
 
-#: src/ui/settings.rs:3218
+#: src/ui/settings.rs:3219
 msgid "Open RustiSpot when you log in, with its window or in the tray."
 msgstr "登录时打开 RustiSpot，显示窗口或留在托盘中。"
 
-#: src/ui/settings.rs:3324
+#: src/ui/settings.rs:3325
 msgctxt "language"
 msgid "System"
 msgstr "系统"
@@ -5257,11 +5256,11 @@ msgid ""
 "again."
 msgstr "无法访问。如果你选择了“拒绝”，请退出并重新打开 RustiSpot 后再试。"
 
-#: src/ui/mod.rs:687
+#: src/ui/mod.rs:691
 msgid "Spotify is being slow on the shared sign-in."
 msgstr "Spotify 在共享登录上响应缓慢。"
 
-#: src/ui/mod.rs:690
+#: src/ui/mod.rs:694
 msgid ""
 "RustiSpot no longer offers the shared sign-in, and Spotify can stop "
 "accepting it at any time. Register RustiSpot and you won't have to wait."
@@ -5269,7 +5268,7 @@ msgstr ""
 "RustiSpot 已不再提供共享登录，Spotify 也随时可能停止接受它。注册 RustiSpot，"
 "就不用再等待了。"
 
-#: src/ui/mod.rs:724
+#: src/ui/mod.rs:728
 msgid ""
 "Spotify refused the key that unlocks the audio. RustiSpot can't fix that, "
 "but it sometimes clears up on its own. You can still play on your phone or "
@@ -5278,23 +5277,23 @@ msgstr ""
 "Spotify 拒绝提供解锁音频的密钥。RustiSpot 没法解决，但有时过一会儿会自己恢"
 "复。你仍然可以在手机或其他 Spotify 设备上播放。"
 
-#: src/ui/mod.rs:729
+#: src/ui/mod.rs:733
 msgid "Play on another device"
 msgstr "在其他设备上播放"
 
-#: src/ui/mod.rs:801
+#: src/ui/mod.rs:805
 msgid "Close banner"
 msgstr "关闭横幅"
 
-#: src/ui/mod.rs:1064
+#: src/ui/mod.rs:1068
 msgid "Minimize"
 msgstr "最小化"
 
-#: src/ui/mod.rs:1065
+#: src/ui/mod.rs:1069
 msgid "Maximize"
 msgstr "最大化"
 
-#: src/ui/mod.rs:1066
+#: src/ui/mod.rs:1070
 msgid "Restore"
 msgstr "还原"
 
