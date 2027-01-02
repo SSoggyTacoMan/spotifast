@@ -263,6 +263,22 @@ it was in. There is no Undo for local files removed from a playlist, since
 Spotify does not let other apps add them, or for a queue that has moved to
 another device.
 
+## When something fails
+
+The message in the corner says what failed and why. Where there is a way past
+it, the message has a button for it:
+
+- **Try again** repeats what you asked for, such as the songs the queue
+  refused or the playlist details you typed.
+- **Choose a device** opens the device menu when the one you were using is
+  gone.
+- **Sign in** starts a new Spotify sign-in when the old one expired.
+- **Open Settings** leads to the connection settings when a proxy does not
+  work.
+
+There is no button when trying again would only fail again, for example when
+Spotify does not allow something for your account.
+
 ## Viewing cover artwork
 
 Click the cover at the top of a playlist, album, artist, or podcast page to

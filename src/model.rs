@@ -1333,6 +1333,27 @@ pub struct ToastAction {
     pub run: Action,
 }
 
+impl ToastAction {
+    /// Makes the button of a toast that stands for two failures do `later`
+    /// as well: songs are asked for together, and of anything else the
+    /// latest is what the listener is after.
+    pub fn join(&mut self, later: Self) {
+        match (&mut self.run, &later.run) {
+            (Action::QueueMany { songs }, Action::QueueMany { songs: more }) => {
+                songs.extend_from_slice(more);
+            }
+            (
+                Action::SetSavedMany { uris, saved },
+                Action::SetSavedMany {
+                    uris: more,
+                    saved: also,
+                },
+            ) if *saved == *also => uris.extend_from_slice(more),
+            _ => *self = later,
+        }
+    }
+}
+
 #[derive(Clone, Debug)]
 pub struct Toast {
     /// Names it for its button, since toasts come and go by position.
