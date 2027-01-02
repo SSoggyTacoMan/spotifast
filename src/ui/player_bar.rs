@@ -1,6 +1,7 @@
 //! The now-playing bar along the bottom of the window.
 
-use super::lyrics::transport::{Glyph, animated};
+use super::lyrics::cover_flight;
+use super::lyrics::transport::{Glyph, Turn, animated};
 use egui::emath::GuiRounding as _;
 use egui::{Align, Color32, Frame, Layout, Margin, Rect, Sense, UiBuilder, Vec2, pos2, vec2};
 
@@ -264,6 +265,7 @@ fn now_playing_block(
         return text_ui.min_rect().right();
     };
 
+    let start = cover_flight::next_shape(ui.ctx(), ui.layer_id());
     super::widgets::playing_cover(
         ui,
         &palette,
@@ -273,6 +275,7 @@ fn now_playing_block(
         cover_rect,
         6.0,
     );
+    cover_flight::painted(ui, cover_flight::Place::Bar, cover_rect, 6.0, start);
     let song = app.now_playing_item();
     let drag_sense = if song.is_some() {
         Sense::click_and_drag()
@@ -848,12 +851,30 @@ pub(super) fn shuffle_label(app: &App, smart: bool) -> std::borrow::Cow<'static,
 /// Shuffle's glyph at `size`, and the size to draw it at. Smart Shuffle's is
 /// one drawing with a star for the first strand, larger so its arrows keep
 /// their weight.
-pub(super) fn shuffle_glyph(smart: bool, size: f32) -> (Icon, f32) {
+fn shuffle_glyph(smart: bool, size: f32) -> (Icon, f32) {
     if smart {
         (Icon::ShuffleSmart, (size * 1.2).round())
     } else {
         (Icon::Shuffle, size)
     }
+}
+
+/// Shuffle's glyph at `size` on its way to Smart Shuffle's, or back.
+pub(super) fn shuffle_turn(ui: &egui::Ui, id: egui::Id, smart: bool, size: f32) -> Turn {
+    Turn::new(
+        ui,
+        id,
+        smart,
+        shuffle_glyph(false, size),
+        shuffle_glyph(true, size),
+    )
+}
+
+/// Repeat's glyph at `size` on its way to the one that repeats one song, or
+/// back.
+pub(super) fn repeat_turn(ui: &egui::Ui, id: egui::Id, repeat: RepeatMode, size: f32) -> Turn {
+    let one = repeat == RepeatMode::Track;
+    Turn::new(ui, id, one, (Icon::Repeat, size), (Icon::Repeat1, size))
 }
 
 /// The dot under a shuffle or repeat that is on, as Spotify's bar has it.
@@ -939,7 +960,7 @@ fn transport(app: &mut App, ui: &mut egui::Ui, now: Option<&NowPlaying>, region:
         let (shuffled, shuffle_color, shuffle_hover) = toggle_look(ui, id, shuffle, &palette, dim);
         let smart = shuffle && app.smart_shuffle();
         let shuffle_label = shuffle_label(app, smart);
-        let (icon, size) = shuffle_glyph(smart, 17.0);
+        let glyph = shuffle_turn(ui, id, smart, 17.0);
         let shuffle_button = animated(
             ui,
             egui::Id::unique("bar-shuffle"),
@@ -950,13 +971,16 @@ fn transport(app: &mut App, ui: &mut egui::Ui, now: Option<&NowPlaying>, region:
                     ui,
                     id,
                     shuffle_cell,
-                    icon,
-                    size,
-                    shuffle_color,
-                    shuffle_hover,
+                    glyph.icon(),
+                    glyph.size(),
+                    glyph.leaving(shuffle_color),
+                    glyph.leaving(shuffle_hover),
                     hidden,
                     &shuffle_label,
                 );
+                if !hidden {
+                    glyph.paint(ui, &button, [shuffle_color, shuffle_hover]);
+                }
                 if shuffled > 0.0 && !hidden {
                     on_dot(ui, shuffle_cell, palette.accent.gamma_multiply(shuffled));
                 }
@@ -1076,12 +1100,13 @@ fn transport(app: &mut App, ui: &mut egui::Ui, now: Option<&NowPlaying>, region:
         app.actions.push(Action::Next);
     }
 
-    let (repeat_icon, tooltip) = match repeat {
-        RepeatMode::Off => (Icon::Repeat, gettext(app.locale, "Repeat")),
-        RepeatMode::Context => (Icon::Repeat, gettext(app.locale, "Repeat one")),
-        RepeatMode::Track => (Icon::Repeat1, gettext(app.locale, "Repeat off")),
+    let tooltip = match repeat {
+        RepeatMode::Off => gettext(app.locale, "Repeat"),
+        RepeatMode::Context => gettext(app.locale, "Repeat one"),
+        RepeatMode::Track => gettext(app.locale, "Repeat off"),
     };
     let id = transport_id(ui, "repeat");
+    let glyph = repeat_turn(ui, id, repeat, 17.0);
     let (repeating, repeat_color, repeat_hover) =
         toggle_look(ui, id, repeat != RepeatMode::Off, &palette, dim);
     let cell = slot(widths[4]);
@@ -1094,17 +1119,21 @@ fn transport(app: &mut App, ui: &mut egui::Ui, now: Option<&NowPlaying>, region:
             if repeating > 0.0 && !hidden {
                 on_dot(ui, cell, palette.accent.gamma_multiply(repeating));
             }
-            theme::icon_button_in_cell(
+            let button = theme::icon_button_in_cell(
                 ui,
                 id,
                 cell,
-                repeat_icon,
-                17.0,
-                repeat_color,
-                repeat_hover,
+                glyph.icon(),
+                glyph.size(),
+                glyph.leaving(repeat_color),
+                glyph.leaving(repeat_hover),
                 hidden,
                 &tooltip,
-            )
+            );
+            if !hidden {
+                glyph.paint(ui, &button, [repeat_color, repeat_hover]);
+            }
+            button
         },
     )
     .clicked()

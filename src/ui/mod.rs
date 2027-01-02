@@ -22,6 +22,7 @@ pub mod player_bar;
 mod prerelease;
 pub mod queue;
 pub mod radio;
+mod rows_arrival;
 pub mod search;
 pub mod search_dropdown;
 pub mod settings;
@@ -103,6 +104,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
             ),
         );
     }
+    lyrics::cover_flight::begin(ctx, app.lyrics_fullscreen.is_some());
     // Full screen carries its own player dock; the bar would only repeat it.
     if app.lyrics_fullscreen.is_none() {
         player_bar::show(app, ui);
@@ -130,6 +132,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
             central(app, ui);
         }
     }
+    lyrics::fly_cover(app, ui);
     keep_room_for_panels(app, ctx);
     // The same overlays the immersive branch draws. Both call this one
     // function, so neither can be missing an overlay the other has.
@@ -668,6 +671,7 @@ fn central(app: &mut App, ui: &mut egui::Ui) {
                 }
             }
             let page_key = page.encode();
+            let drawn = page.clone();
             // The next page rises into the card as its contents fade in.
             let arrival = lyrics::Arrival::at(ui, page_arrival(ui.ctx(), &page_key));
             let opacity = ui.opacity();
@@ -718,6 +722,7 @@ fn central(app: &mut App, ui: &mut egui::Ui) {
             );
             arrival.end(ui);
             ui.set_opacity(opacity);
+            rows_arrival::page_drawn(ui.ctx(), &drawn);
             app.page_scroll = Some((page_key, scroll.state.clamped_offset().y));
             ui.ctx()
                 .data_mut(|data| data.insert_temp(scrolled_id, scroll.state.clamped_offset().y));

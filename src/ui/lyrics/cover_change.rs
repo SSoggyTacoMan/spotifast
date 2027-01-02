@@ -258,6 +258,8 @@ pub(super) struct Cover<'a> {
     /// The song it is shown for.
     pub track: &'a str,
     pub url: Option<&'a str>,
+    /// The song's smaller artwork, shown while nothing else can be.
+    pub small: Option<&'a str>,
     pub direction: CoverDirection,
 }
 
@@ -300,7 +302,13 @@ pub(super) fn paint(
     let resting = change
         .resting
         .as_ref()
-        .and_then(|resting| copy(&resting.url));
+        .and_then(|resting| copy(&resting.url))
+        // A cover first asked for here, full screen's, is often on screen
+        // already at another size.
+        .or_else(|| {
+            let small = cover.small.filter(|_| change.resting.is_none())?;
+            widgets::nearest_copy(ui, small, rect, Some(art))
+        });
     match resting {
         Some(texture) => paint_whole(painter, texture, rect, radius, Color32::WHITE),
         None => widgets::paint_cover_placeholder(ui, palette, rect, radius, Icon::Music),

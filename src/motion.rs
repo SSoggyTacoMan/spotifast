@@ -143,6 +143,16 @@ impl Spring {
         }
     }
 
+    /// At 0 on its way to 1, as [`restart`] has it.
+    fn setting_off(feel: Feel, now: f64) -> Self {
+        Self {
+            value: 0.0,
+            velocity: feel.rate(),
+            target: 1.0,
+            at: now,
+        }
+    }
+
     fn moving(&self) -> bool {
         self.value != self.target || self.velocity != 0.0
     }
@@ -240,13 +250,16 @@ pub fn snap(ctx: &egui::Context, id: egui::Id, on: bool) {
 /// so what arrives answers at once and only its end is slow.
 pub fn restart(ctx: &egui::Context, id: egui::Id, feel: Feel) {
     with_spring(ctx, id, 1.0, false, |spring, now| {
-        *spring = Spring {
-            value: 0.0,
-            velocity: feel.rate(),
-            target: 1.0,
-            at: now,
-        };
+        *spring = Spring::setting_off(feel, now);
     });
+}
+
+/// Where a [`restart`]ed spring is `elapsed` seconds on, for a movement whose
+/// caller keeps the time: still at 0 before it sets off.
+pub fn arrived(elapsed: f32, feel: Feel) -> f32 {
+    let mut spring = Spring::setting_off(feel, 0.0);
+    spring.advance(feel, elapsed);
+    spring.value
 }
 
 /// How far `on` has faded in for the control `id`, 0 to 1: under a pointer, a
