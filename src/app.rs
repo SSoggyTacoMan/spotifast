@@ -111,6 +111,40 @@ const OPTIMISTIC_HOLD: Duration = Duration::from_millis(2500);
 const ACCENT_RETRY: Duration = Duration::from_secs(5);
 const ACCENT_READS: u32 = 3;
 
+/// Paces a read the app repeats by itself on every tick until it has the
+/// answer. The answer also wakes the next tick, so one that always fails would
+/// otherwise go out again the moment its error arrives.
+#[derive(Default)]
+struct AskPace {
+    /// What is asked for. Asking for something else starts over.
+    uri: String,
+    asks: u32,
+    next: Option<Instant>,
+}
+
+impl AskPace {
+    const FIRST: Duration = Duration::from_secs(2);
+    const LONGEST: Duration = Duration::from_secs(10 * 60);
+
+    /// Whether to ask for `uri` now. Each time it says so, the wait for the
+    /// next doubles.
+    fn due(&mut self, uri: &str, now: Instant) -> bool {
+        if self.uri != uri {
+            *self = Self {
+                uri: uri.to_owned(),
+                ..Self::default()
+            };
+        }
+        if self.next.is_some_and(|next| now < next) {
+            return false;
+        }
+        let wait = Self::FIRST * 2_u32.pow(self.asks.min(9));
+        self.next = Some(now + wait.min(Self::LONGEST));
+        self.asks = self.asks.saturating_add(1);
+        true
+    }
+}
+
 /// A cover whose colour could not be read: how often it failed, and when to
 /// ask for it again.
 struct AccentFailure {
@@ -1059,6 +1093,9 @@ pub struct App {
     hidden_songs_requested: bool,
     pub track_cache: HashMap<String, Track>,
     track_requests: HashSet<String>,
+    /// How often the remembered song and its context are asked for.
+    resume_track_pace: AskPace,
+    resume_context_pace: AskPace,
     /// Album URIs already resolved or attempted through librespot this session.
     album_types_requested: HashSet<String>,
     /// Saved shows Spotify marks as audiobooks, which librespot cannot play;
@@ -2182,6 +2219,8 @@ impl App {
             hidden_songs_requested: false,
             track_cache: HashMap::new(),
             track_requests: HashSet::new(),
+            resume_track_pace: AskPace::default(),
+            resume_context_pace: AskPace::default(),
             album_types_requested: HashSet::new(),
             audiobook_shows: HashSet::new(),
             audiobooks_requested: HashSet::new(),
@@ -5407,6 +5446,8 @@ impl App {
     }
 
     fn on_network_restored(&mut self) {
+        self.resume_track_pace = AskPace::default();
+        self.resume_context_pace = AskPace::default();
         // Covers that could not be read while offline can be read now.
         self.accent_failed.clear();
         if !self.is_connected() {
@@ -5704,6 +5745,11 @@ impl App {
         self.track_used.clear();
         self.copied_songs.clear();
         self.pending_pastes.clear();
+        // The next account asks for the remembered song at once. An answer
+        // still on its way is dropped at sign-out, so nothing waits for it.
+        self.track_requests.clear();
+        self.resume_track_pace = AskPace::default();
+        self.resume_context_pace = AskPace::default();
     }
 
     /// Drop table-row caches whose pages are gone, and cap what remains.
@@ -5925,9 +5971,13 @@ impl App {
             self.track_used.insert(id, Instant::now());
             return;
         }
-        if !self.track_requests.insert(id.clone()) {
+        if !self.network_reachable
+            || self.track_requests.contains(&id)
+            || !self.resume_track_pace.due(&uri, Instant::now())
+        {
             return;
         }
+        self.track_requests.insert(id.clone());
         self.backend.api(ApiRequest::Track { id });
     }
 
@@ -5944,11 +5994,30 @@ impl App {
         let Some(context) = self.resume_context.clone() else {
             return;
         };
-        if self.context_track_uris(&context).is_some() {
+        if self.context_track_uris(&context).is_some() || self.context_loading(&context) {
+            return;
+        }
+        // Without a network this only reads a saved copy from the disk.
+        if self.network_reachable && !self.resume_context_pace.due(&context, Instant::now()) {
             return;
         }
         if let Some(page) = Page::decode(&Self::context_page(&context)) {
             self.ensure_loaded(page);
+        }
+    }
+
+    /// Whether the songs of a context were asked for and have not come yet.
+    fn context_loading(&self, context_uri: &str) -> bool {
+        if let Some(id) = context_uri.strip_prefix("spotify:playlist:") {
+            self.playlist_pages
+                .get(id)
+                .is_some_and(|page| page.playlist.is_loading() || page.items.loading)
+        } else if let Some(id) = context_uri.strip_prefix("spotify:album:") {
+            self.album_pages
+                .get(id)
+                .is_some_and(|page| page.album.is_loading() || page.tracks.loading)
+        } else {
+            context_uri.ends_with(":collection") && self.library.liked.loading
         }
     }
 
@@ -41865,6 +41934,87 @@ mod tests {
             !app.track_cache.contains_key("one"),
             "the song left behind can go"
         );
+    }
+
+    /// A remembered song or album Spotify cannot give is asked for less and
+    /// less often, not again as soon as its error arrives.
+    #[test]
+    fn a_remembered_song_that_fails_is_not_asked_for_on_every_tick() {
+        fn asked(app: &mut App) -> (bool, bool) {
+            app.request_resume_track();
+            app.ensure_resume_context_loaded();
+            (
+                app.track_requests.contains("gone"),
+                app.album_pages["missing"].album.is_loading(),
+            )
+        }
+        fn fail(app: &mut App) {
+            let error = || crate::api::ApiError::Status {
+                status: 404,
+                message: "not found".into(),
+            };
+            app.handle_api(ApiResponse::Track {
+                id: "gone".into(),
+                result: Err(error()),
+            });
+            app.handle_api(ApiResponse::Album {
+                id: "missing".into(),
+                result: Err(error()),
+            });
+        }
+
+        let mut app = headless_app();
+        // Pages load only for a signed-in account.
+        app.auth = AuthStatus::Connected {
+            username: "listener".into(),
+        };
+        app.resume_track = Some("spotify:track:gone".into());
+        app.resume_context = Some("spotify:album:missing".into());
+        assert_eq!(asked(&mut app), (true, true), "asked for at once");
+        // A slow answer is still one ask, however many ticks pass.
+        app.resume_context_pace.next = Some(Instant::now());
+        app.ensure_resume_context_loaded();
+        assert_eq!(app.resume_context_pace.asks, 1);
+        fail(&mut app);
+        app.resume_context_pace.next = Some(Instant::now() + AskPace::LONGEST);
+        assert_eq!(asked(&mut app), (false, false), "the error asks nothing");
+
+        // Later each is tried again, and then waits longer.
+        app.resume_track_pace.next = Some(Instant::now());
+        app.resume_context_pace.next = Some(Instant::now());
+        assert_eq!(asked(&mut app), (true, true));
+        fail(&mut app);
+        assert_eq!(asked(&mut app), (false, false));
+
+        // A new connection is a reason to try at once.
+        app.on_network_restored();
+        assert_eq!(asked(&mut app), (true, true));
+
+        // So is another account, even when it signs in before the answers to
+        // the last one came.
+        app.reset_data();
+        app.resume_track = Some("spotify:track:gone".into());
+        app.resume_context = Some("spotify:album:missing".into());
+        assert!(!app.track_requests.contains("gone"));
+        assert_eq!(asked(&mut app), (true, true));
+        app.backend.shutdown();
+    }
+
+    #[test]
+    fn a_repeated_ask_waits_twice_as_long_each_time() {
+        let start = Instant::now();
+        let mut pace = AskPace::default();
+        let asks = (0..600)
+            .filter(|second| pace.due("one", start + Duration::from_secs(*second)))
+            .collect::<Vec<u64>>();
+        assert_eq!(asks, [0, 2, 6, 14, 30, 62, 126, 254, 510]);
+        // Something else starts over, and the wait has a limit.
+        assert!(pace.due("two", start));
+        pace.asks = u32::MAX;
+        let later = start + Duration::from_secs(3600);
+        assert!(pace.due("two", later));
+        assert!(!pace.due("two", later + AskPace::LONGEST - Duration::from_secs(1)));
+        assert!(pace.due("two", later + AskPace::LONGEST));
     }
 
     #[test]
