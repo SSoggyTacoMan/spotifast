@@ -6,7 +6,7 @@ msgstr ""
 "Project-Id-Version: RustiSpot\n"
 "Report-Msgid-Bugs-To: https://github.com/SSoggyTacoMan/rustispot/issues/new?"
 "template=translation.yml\n"
-"POT-Creation-Date: 2027-01-02 03:54+0100\n"
+"POT-Creation-Date: 2027-01-02 05:32+0100\n"
 "PO-Revision-Date: 2026-12-18 15:14+0800\n"
 "Last-Translator: RustiSpot contributors\n"
 "Language-Team: Indonesian\n"
@@ -113,56 +113,56 @@ msgstr ""
 msgid "Expand library"
 msgstr ""
 
-#: src/ui/sidebar.rs:2246 src/app.rs:13126 src/model.rs:922
+#: src/ui/sidebar.rs:2254 src/app.rs:13126 src/model.rs:922
 #: src/ui/search.rs:712
 msgid "Playlists"
 msgstr "Playlist"
 
-#: src/ui/sidebar.rs:2247 src/model.rs:923 src/ui/library.rs:27
+#: src/ui/sidebar.rs:2255 src/model.rs:923 src/ui/library.rs:27
 #: src/ui/palette.rs:209 src/ui/search.rs:763
 msgid "Podcasts"
 msgstr "Podcast"
 
-#: src/ui/sidebar.rs:2248 src/model.rs:921 src/model.rs:1092
+#: src/ui/sidebar.rs:2256 src/model.rs:921 src/model.rs:1092
 #: src/ui/library.rs:17 src/ui/palette.rs:207 src/ui/search.rs:639
 msgid "Albums"
 msgstr "Album"
 
-#: src/ui/sidebar.rs:2249 src/model.rs:920 src/ui/library.rs:22
+#: src/ui/sidebar.rs:2257 src/model.rs:920 src/ui/library.rs:22
 #: src/ui/palette.rs:208 src/ui/search.rs:564
 msgid "Artists"
 msgstr "Artis"
 
 #. Translators: Library filter for playlists created by the signed-in user.
-#: src/ui/sidebar.rs:2261
+#: src/ui/sidebar.rs:2269
 msgid "By You"
 msgstr "Oleh Anda"
 
-#: src/ui/sidebar.rs:2282
+#: src/ui/sidebar.rs:2290
 msgid "Previous filters"
 msgstr ""
 
-#: src/ui/sidebar.rs:2289
+#: src/ui/sidebar.rs:2297
 msgid "More filters"
 msgstr ""
 
-#: src/ui/sidebar.rs:2354
+#: src/ui/sidebar.rs:2361
 msgid "Search Your Library"
 msgstr "Cari di Koleksi Anda"
 
-#: src/ui/sidebar.rs:2368
+#: src/ui/sidebar.rs:2375
 msgid "Show as list"
 msgstr "Tampilkan sebagai daftar"
 
-#: src/ui/sidebar.rs:2370
+#: src/ui/sidebar.rs:2377
 msgid "Show as grid"
 msgstr "Tampilkan sebagai grid"
 
-#: src/ui/sidebar.rs:2391
+#: src/ui/sidebar.rs:2398
 msgid "Search in Your Library"
 msgstr "Cari di Koleksi Anda"
 
-#: src/ui/sidebar.rs:2501 src/ui/widgets.rs:2178 src/app.rs:6065
+#: src/ui/sidebar.rs:2508 src/ui/widgets.rs:2178 src/app.rs:6065
 #: src/ui/artist.rs:294 src/ui/artist.rs:782 src/ui/home.rs:879
 #: src/ui/library.rs:113 src/ui/search.rs:187 src/ui/search.rs:528
 #: src/ui/winamp/playlist.rs:751 src/ui/search_dropdown.rs:393
@@ -170,24 +170,24 @@ msgid "Artist"
 msgstr "Artis"
 
 #. Translators: {publisher} is the podcast's publisher.
-#: src/ui/sidebar.rs:2536 src/ui/search.rs:281
+#: src/ui/sidebar.rs:2543 src/ui/search.rs:281
 #, rust-format
 msgid "Podcast • {publisher}"
 msgstr "Podcast • {publisher}"
 
-#: src/ui/sidebar.rs:2643 src/app.rs:14654
+#: src/ui/sidebar.rs:2650 src/app.rs:14654
 msgid "Nothing here yet."
 msgstr "Belum ada apa pun di sini."
 
-#: src/ui/sidebar.rs:2645
+#: src/ui/sidebar.rs:2652
 msgid "No matches."
 msgstr "Tidak ada hasil yang cocok."
 
-#: src/ui/sidebar.rs:3291
+#: src/ui/sidebar.rs:3298
 msgid "Sort by recently played"
 msgstr "Urutkan berdasarkan terakhir diputar"
 
-#: src/ui/sidebar.rs:3310 src/ui/player_bar.rs:1025 src/ui/lyrics/mod.rs:1991
+#: src/ui/sidebar.rs:3317 src/ui/player_bar.rs:1025 src/ui/lyrics/mod.rs:1991
 #: src/ui/lyrics/mod.rs:3438 src/ui/lyrics/mod.rs:4029
 #: src/ui/lyrics/mod.rs:4235 src/ui/widgets.rs:2220 src/ui/artist.rs:864
 #: src/ui/collection.rs:457 src/ui/new_releases.rs:117 src/ui/prerelease.rs:382
@@ -195,11 +195,11 @@ msgstr "Urutkan berdasarkan terakhir diputar"
 msgid "Play"
 msgstr "Putar"
 
-#: src/ui/sidebar.rs:3328
+#: src/ui/sidebar.rs:3335
 msgid "Unpin"
 msgstr "Lepas sematan"
 
-#: src/ui/sidebar.rs:3330
+#: src/ui/sidebar.rs:3337
 msgid "Pin to top"
 msgstr "Sematkan di atas"
 
@@ -776,7 +776,7 @@ msgid "Source"
 msgstr ""
 
 #. Translators: shown on the Copy button for a moment after it copied.
-#: src/ui/lyrics/mod.rs:5418 src/ui/widgets.rs:5441 src/app.rs:18835
+#: src/ui/lyrics/mod.rs:5418 src/ui/widgets.rs:5463 src/app.rs:18835
 msgid "Copied"
 msgstr "Tersalin"
 
@@ -1457,7 +1457,7 @@ msgid ""
 msgstr ""
 
 #: src/ui/lyrics/settings_window.rs:1494 src/ui/lyrics/settings_window.rs:1522
-#: src/ui/widgets.rs:5105 src/ui/dialogs.rs:289
+#: src/ui/widgets.rs:5127 src/ui/dialogs.rs:289
 msgid "Clear"
 msgstr "Bersihkan"
 
@@ -1493,8 +1493,8 @@ msgid ""
 "for a bug report. No account details are included."
 msgstr ""
 
-#: src/ui/lyrics/settings_window.rs:1538 src/ui/widgets.rs:4925
-#: src/ui/widgets.rs:5439
+#: src/ui/lyrics/settings_window.rs:1538 src/ui/widgets.rs:4947
+#: src/ui/widgets.rs:5461
 msgid "Copy"
 msgstr "Salin"
 
@@ -1789,46 +1789,46 @@ msgstr "Kenapa?"
 msgid "This didn't load"
 msgstr ""
 
-#: src/ui/widgets.rs:4920
+#: src/ui/widgets.rs:4942
 msgid "Cut"
 msgstr "Potong"
 
-#: src/ui/widgets.rs:4930
+#: src/ui/widgets.rs:4952
 msgid "Paste"
 msgstr "Tempel"
 
-#: src/ui/widgets.rs:4947
+#: src/ui/widgets.rs:4969
 msgid "Select all"
 msgstr "Pilih semua"
 
-#: src/ui/widgets.rs:5035 src/app.rs:13161 src/app.rs:13218 src/ui/keys.rs:386
+#: src/ui/widgets.rs:5057 src/app.rs:13161 src/app.rs:13218 src/ui/keys.rs:386
 #: src/ui/palette.rs:199
 msgid "Search"
 msgstr "Cari"
 
 #. Translators: {app} is the app this one is built on, and {author} is who made it. Both are shown as links.
-#: src/ui/widgets.rs:5137
+#: src/ui/widgets.rs:5159
 #, rust-format
 msgid "Built on {app} by {author}"
 msgstr ""
 
-#: src/ui/widgets.rs:5290
+#: src/ui/widgets.rs:5312
 msgid "Host"
 msgstr "Host"
 
-#: src/ui/widgets.rs:5307
+#: src/ui/widgets.rs:5329
 msgid "Port"
 msgstr "Port"
 
-#: src/ui/widgets.rs:5325
+#: src/ui/widgets.rs:5347
 msgid "Username"
 msgstr "Nama pengguna"
 
-#: src/ui/widgets.rs:5336
+#: src/ui/widgets.rs:5358
 msgid "Password"
 msgstr "Kata sandi"
 
-#: src/ui/widgets.rs:5354
+#: src/ui/widgets.rs:5376
 msgid ""
 "Proxy login applies to Web requests. Local playback uses this proxy only "
 "without a login."
@@ -1836,7 +1836,7 @@ msgstr ""
 "Login proxy berlaku untuk permintaan Web. Pemutaran lokal hanya memakai "
 "proxy ini tanpa login."
 
-#: src/ui/widgets.rs:5358
+#: src/ui/widgets.rs:5380
 msgid ""
 "Spotify hostnames are resolved by the proxy. Local playback connects "
 "directly."
