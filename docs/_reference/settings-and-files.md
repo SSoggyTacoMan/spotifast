@@ -784,6 +784,23 @@ dark styling of standard controls. Album-art tinting remains an independent
 setting; turn it off for fixed colors throughout. Palettes apply to the main
 window; Winamp skins remain separate. This first format controls colors only.
 
+### Share a theme
+
+To pass a theme on, choose it in the picker, press **Export theme…** and pick
+where to save it. The file is the theme's own JSON as it is in the `themes`
+folder, or, for **Dark**, **Light** and a theme with no file there, one that
+names every colour. **Export theme…** is greyed out while **Follow system**
+shows two looks: choose one theme first.
+
+To use a file somebody sent you, press **Import theme…** and pick one or more
+JSON files. Each is checked as the `themes` folder checks them, must set at
+least one colour, and is copied there. A theme that is already there is never
+replaced: the new one is called `Name 2`, then `Name 3`. Characters a file
+name cannot hold are changed. When you import exactly one, it is selected. A
+file that cannot be used is left out and the message says why: it is not JSON,
+not a theme, sets no colours, names a colour that does not exist or cannot be
+read, is over 64 KiB, or the folder already holds 128 themes.
+
 ### Follow an Omarchy theme
 
 Since 0.8.0, native Linux packages include the Omarchy integration.

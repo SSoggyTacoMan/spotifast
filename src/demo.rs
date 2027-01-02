@@ -2133,6 +2133,21 @@ pub fn apply_flags(app: &mut App, page: Option<&str>, show: Option<&str>) {
                 app.settings.theme = crate::settings::ThemeChoice::Dark;
                 app.actions.push(Action::SettingsChanged);
             }
+            // Settings filtered down to the theme picker and its buttons.
+            "settings-theme" => {
+                app.winamp.demo_settings_filter = Some("Theme".into());
+            }
+            // The picker with the toast for files an import left out.
+            "theme-import-refused" => {
+                use crate::theme_share::{Import, Refusal};
+                app.on_themes_imported(Import {
+                    added: Vec::new(),
+                    refused: vec![
+                        ("holiday.json".into(), Refusal::NotJson),
+                        ("neon.json".into(), Refusal::BadColor("acent".into())),
+                    ],
+                });
+            }
             // Settings filtered down to the equalizer, with Rock applied.
             "settings-equalizer" => {
                 app.winamp.demo_settings_filter = Some("Equalizer".into());
@@ -9624,6 +9639,43 @@ mod tests {
             .1;
         assert_eq!(node.value(), Some("local"), "read out as shown");
         app.backend.shutdown();
+    }
+
+    /// Import sits beside the picker; export waits for one theme to be chosen.
+    #[test]
+    fn theme_picker_offers_import_and_exports_only_one_chosen_theme() {
+        let (ctx, mut app) = accessible_app("theme-share-buttons");
+        app.backend.shutdown();
+        app.open(Page::Settings);
+        ctx.data_mut(|data| {
+            data.insert_temp(
+                egui::Id::unique("settings-filter"),
+                "Appearance".to_string(),
+            )
+        });
+        let click = |app: &mut App, label: &str| {
+            for _ in 0..3 {
+                view_frame(&ctx, app, vec![], crate::ui::settings::show);
+            }
+            let painted = view_frame(&ctx, app, vec![], crate::ui::settings::show);
+            let at = sidebar_text(&painted, label).center();
+            app.actions.clear();
+            view_frame(
+                &ctx,
+                app,
+                pointer_click(at, egui::PointerButton::Primary),
+                crate::ui::settings::show,
+            );
+            std::mem::take(&mut app.actions)
+        };
+
+        let actions = click(&mut app, "Import theme…");
+        assert!(matches!(actions.as_slice(), [Action::ImportThemes]));
+        // Follow system is two looks, so there is nothing to export.
+        assert!(click(&mut app, "Export theme…").is_empty());
+        app.settings.theme = crate::settings::ThemeChoice::Dark;
+        let actions = click(&mut app, "Export theme…");
+        assert!(matches!(actions.as_slice(), [Action::ExportTheme]));
     }
 
     /// Settings offers Off, the window and the tray for a start at login,

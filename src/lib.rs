@@ -71,6 +71,7 @@ mod storage;
 pub mod system_fonts;
 pub mod terminate;
 pub mod theme;
+pub mod theme_share;
 pub mod thumbbar;
 mod tray;
 pub mod ui;

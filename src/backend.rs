@@ -1017,6 +1017,12 @@ pub fn autostart() -> fastframe_autostart::Autostart {
     fastframe_autostart::Autostart::new(crate::DESKTOP_ID, crate::APP_NAME)
 }
 
+/// A file dialog already open, for the runtime to wait on.
+type PickedFiles =
+    std::pin::Pin<Box<dyn std::future::Future<Output = Option<Vec<rfd::FileHandle>>> + Send>>;
+type SavePlace =
+    std::pin::Pin<Box<dyn std::future::Future<Output = Option<rfd::FileHandle>> + Send>>;
+
 pub enum Command {
     Soloist {
         enabled: bool,
@@ -1110,6 +1116,16 @@ pub enum Command {
         image: Arc<egui::ColorImage>,
         selected:
             std::pin::Pin<Box<dyn std::future::Future<Output = Option<rfd::FileHandle>> + Send>>,
+    },
+    /// Copy the chosen files into the themes folder.
+    ImportThemes {
+        selected: PickedFiles,
+        reserved: Vec<String>,
+    },
+    ExportTheme {
+        selected: SavePlace,
+        filename: Option<String>,
+        palette: Box<crate::theme::Palette>,
     },
     /// The disk worker finished clearing cached audio.
     AudioCacheClearFinished(Result<crate::storage::AudioCleared, crate::storage::ClearAudioError>),
@@ -1391,6 +1407,9 @@ pub enum Event {
         colours: Vec<[u8; 3]>,
     },
     ShareCardSaved(Result<(), String>),
+    ThemesImported(crate::theme_share::Import),
+    /// Where the theme was saved, or why it was not.
+    ThemeExported(Result<std::path::PathBuf, String>),
     /// The folder picked in the local files dialog; `None` when cancelled.
     LocalFilesFolderChosen(Option<std::path::PathBuf>),
     /// The songs in `folder`, by the `spotify:local:` URIs they play for.
@@ -1905,6 +1924,38 @@ impl Backend {
         self.send(Command::SaveShareCard {
             image,
             selected: Box::pin(selected),
+        });
+    }
+
+    /// Asks for theme files, on the UI thread like the cover's.
+    pub fn import_themes(&self, title: &str, reserved: Vec<String>) {
+        if self.offline {
+            return;
+        }
+        let selected = rfd::AsyncFileDialog::new()
+            .set_title(title)
+            .add_filter("JSON", &["json"])
+            .pick_files();
+        self.send(Command::ImportThemes {
+            selected: Box::pin(selected),
+            reserved,
+        });
+    }
+
+    /// Asks where to save a theme, on the UI thread like the cover's.
+    pub fn export_theme(&self, title: &str, theme: crate::theme_share::Export) {
+        if self.offline {
+            return;
+        }
+        let selected = rfd::AsyncFileDialog::new()
+            .set_title(title)
+            .set_file_name(theme.suggested)
+            .add_filter("JSON", &["json"])
+            .save_file();
+        self.send(Command::ExportTheme {
+            selected: Box::pin(selected),
+            filename: theme.filename,
+            palette: Box::new(theme.palette),
         });
     }
 
@@ -3221,6 +3272,55 @@ impl Worker {
                         let saved = tokio::task::spawn_blocking(move || write_png(&path, &image));
                         let result = saved.await.unwrap_or_else(|error| Err(error.to_string()));
                         let _ = events.send(Event::ShareCardSaved(result));
+                        waker.wake();
+                    });
+                }
+                Command::ImportThemes { selected, reserved } => {
+                    let folder = self.dirs.config.join("themes");
+                    let events = self.events.clone();
+                    let waker = self.waker.clone();
+                    tokio::spawn(async move {
+                        let Some(files) = selected.await else {
+                            return;
+                        };
+                        let files: Vec<_> =
+                            files.iter().map(|file| file.path().to_path_buf()).collect();
+                        let imported = tokio::task::spawn_blocking(move || {
+                            crate::theme_share::import(&folder, &files, &reserved)
+                        });
+                        match imported.await {
+                            Ok(import) => {
+                                let _ = events.send(Event::ThemesImported(import));
+                                waker.wake();
+                            }
+                            Err(error) => log::warn!("importing themes failed: {error}"),
+                        }
+                    });
+                }
+                Command::ExportTheme {
+                    selected,
+                    filename,
+                    palette,
+                } => {
+                    let folder = self.dirs.config.join("themes");
+                    let events = self.events.clone();
+                    let waker = self.waker.clone();
+                    tokio::spawn(async move {
+                        let Some(file) = selected.await else {
+                            return;
+                        };
+                        let path = file.path().to_path_buf();
+                        let saved = tokio::task::spawn_blocking(move || {
+                            crate::theme_share::export(
+                                &folder,
+                                filename.as_deref(),
+                                &palette,
+                                &path,
+                            )
+                            .map(|()| path)
+                        });
+                        let result = saved.await.unwrap_or_else(|error| Err(error.to_string()));
+                        let _ = events.send(Event::ThemeExported(result));
                         waker.wake();
                     });
                 }
