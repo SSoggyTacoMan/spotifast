@@ -1728,11 +1728,23 @@ pub fn apply_flags(app: &mut App, page: Option<&str>, show: Option<&str>) {
                 app.user = None;
                 app.settings.web_client_id = Some("developer.spotify.com/dashboard".into());
             }
-            "sign-in-shared-retired" | "sign-in-unknown-client" | "sign-in-not-allowed" => {
+            "sign-in-shared-retired"
+            | "sign-in-unknown-client"
+            | "sign-in-not-allowed"
+            | "sign-in-not-listed"
+            | "sign-in-needs-premium"
+            | "sign-in-declined"
+            | "sign-in-no-connection"
+            | "sign-in-no-answer" => {
                 use crate::backend::SignInProblem;
                 app.auth = AuthStatus::Refused(match surface {
                     "sign-in-shared-retired" => SignInProblem::SharedRetired,
                     "sign-in-unknown-client" => SignInProblem::UnknownClient,
+                    "sign-in-not-listed" => SignInProblem::NotOnUserList,
+                    "sign-in-needs-premium" => SignInProblem::OwnerNeedsPremium,
+                    "sign-in-declined" => SignInProblem::Declined,
+                    "sign-in-no-connection" => SignInProblem::NoConnection,
+                    "sign-in-no-answer" => SignInProblem::NoAnswer,
                     _ => SignInProblem::AccountNotAllowed,
                 });
                 app.user = None;
@@ -1747,11 +1759,18 @@ pub fn apply_flags(app: &mut App, page: Option<&str>, show: Option<&str>) {
                 app.settings.web_client_id = Some(DEMO_CLIENT_ID.into());
                 app.web_app = Some(DEMO_CLIENT_ID.into());
             }
-            "waiting-for-browser" => {
+            // The browser is open, and the same once the listener came back
+            // without a sign-in.
+            "waiting-for-browser" | "waiting-for-browser-back" => {
                 app.auth = AuthStatus::WaitingForBrowser {
                     url: "https://accounts.spotify.com/authorize".into(),
                 };
                 app.user = None;
+                app.sign_in_wait = Default::default();
+                if surface == "waiting-for-browser-back" {
+                    app.sign_in_wait.focus(false);
+                    app.sign_in_wait.focus(true);
+                }
             }
             "recents" => {
                 app.show_queue_panel = true;
@@ -6328,6 +6347,53 @@ mod tests {
     }
 
     #[test]
+    fn main_settings_keep_bloom_syllable_pace_available_without_merging() {
+        use crate::settings::{LyricsStyle, SyllableMerge};
+        use egui::accesskit::{Action as AccessibleAction, Role};
+        let (ctx, mut app) = accessible_app("settings-syllable-pace");
+        app.open(Page::Settings);
+        app.settings.lyrics_style = LyricsStyle::Bloom;
+        app.settings.lyrics_syllable_pace = true;
+        ctx.data_mut(|data| {
+            data.insert_temp(
+                egui::Id::unique("settings-filter"),
+                "each syllable's timing".to_owned(),
+            );
+        });
+        for mode in [
+            SyllableMerge::Off,
+            SyllableMerge::Full,
+            SyllableMerge::Steady,
+            SyllableMerge::Held,
+            SyllableMerge::Off,
+            SyllableMerge::Full,
+        ] {
+            app.settings.lyrics_syllable_merge = mode;
+            accessible_frame(&ctx, &mut app, vec![]);
+            let tree = accessible_frame(&ctx, &mut app, vec![]);
+            let pace = accessible_node(&tree, "Follow each syllable's timing", Role::CheckBox);
+            let node = &tree.nodes.iter().find(|(id, _)| *id == pace).unwrap().1;
+            assert!(!node.is_disabled());
+            if mode == SyllableMerge::Off {
+                accessible_frame(
+                    &ctx,
+                    &mut app,
+                    vec![accessible_action(pace, AccessibleAction::Click, None)],
+                );
+                assert!(!app.settings.lyrics_syllable_pace);
+                accessible_frame(
+                    &ctx,
+                    &mut app,
+                    vec![accessible_action(pace, AccessibleAction::Click, None)],
+                );
+            }
+            assert!(app.settings.lyrics_syllable_pace);
+            assert_eq!(settings_filter(&ctx), "each syllable's timing");
+        }
+        app.backend.shutdown();
+    }
+
+    #[test]
     fn settings_search_filters_rows_clearing_and_empty_state() {
         use egui::accesskit::{Action as AccessibleAction, Role};
         let (ctx, mut app) = accessible_app("settings-search");
@@ -10859,8 +10925,28 @@ mod tests {
     /// in each state at the smallest main window and a usual one (#782).
     #[test]
     fn the_sign_in_card_fits_what_it_shows_without_scrolling() {
-        let (ctx, mut app) = accessible_app("sign-in-card");
+        sign_in_card_fits("sign-in-card", None);
+    }
+
+    /// The same for someone signing in again, whose card has no steps, and
+    /// for a Client ID that was mistyped.
+    #[test]
+    fn the_sign_in_card_fits_for_a_returning_listener() {
+        sign_in_card_fits(
+            "sign-in-card-returning",
+            Some("0123456789abcdef0123456789abcdef"),
+        );
+        sign_in_card_fits("sign-in-card-mistyped", Some("0123456789abcdef"));
+    }
+
+    fn sign_in_card_fits(name: &str, client_id: Option<&str>) {
+        use crate::backend::SignInProblem;
+        let (ctx, mut app) = accessible_app(name);
         app.backend.set_offline(true);
+        app.settings.web_client_id = client_id.map(str::to_owned);
+        // What to check while waiting, which is the taller of the two.
+        app.sign_in_wait.focus(false);
+        app.sign_in_wait.focus(true);
         let states = [
             AuthStatus::SignedOut,
             AuthStatus::WaitingForBrowser {
@@ -10868,14 +10954,25 @@ mod tests {
             },
             AuthStatus::Connecting,
             // The longest explanations, beside the setup steps.
-            AuthStatus::Refused(crate::backend::SignInProblem::SharedRetired),
-            AuthStatus::Refused(crate::backend::SignInProblem::AccountNotAllowed),
-            AuthStatus::Refused(crate::backend::SignInProblem::MalformedClientId),
+            AuthStatus::Refused(SignInProblem::SharedRetired),
+            AuthStatus::Refused(SignInProblem::AccountNotAllowed),
+            AuthStatus::Refused(SignInProblem::MalformedClientId),
+            AuthStatus::Refused(SignInProblem::UnknownClient),
+            AuthStatus::Refused(SignInProblem::NotOnUserList),
+            AuthStatus::Refused(SignInProblem::OwnerNeedsPremium),
+            AuthStatus::Refused(SignInProblem::Declined),
+            AuthStatus::Refused(SignInProblem::NoConnection),
+            AuthStatus::Refused(SignInProblem::NoAnswer),
         ];
         for size in [
             egui::vec2(
                 crate::window::MAIN_MIN_SIZE[0],
                 crate::window::MAIN_MIN_SIZE[1],
+            ),
+            // The shortest window with the picture of Spotify's form.
+            egui::vec2(
+                crate::window::MAIN_MIN_SIZE[0],
+                crate::ui::login::SKETCH_MIN_WINDOW,
             ),
             egui::vec2(1280.0, 800.0),
         ] {
@@ -10945,6 +11042,82 @@ mod tests {
                 draw(&mut app, Vec::new());
             }
         }
+        app.backend.shutdown();
+    }
+
+    /// The setup shows a picture of Spotify's form where there is room and
+    /// only the steps in the smallest window. A failed sign-in names the
+    /// step to check, and the wait for the browser says what to check only
+    /// once the listener is back.
+    #[test]
+    fn the_sign_in_screen_points_at_the_step_to_check() {
+        use crate::backend::SignInProblem;
+        let (ctx, mut app) = accessible_app("sign-in-steps");
+        app.backend.set_offline(true);
+        app.user = None;
+        let tree = |app: &mut App, size: egui::Vec2| {
+            let mut tree = None;
+            for _ in 0..3 {
+                let mut frame = ctx.run_ui(
+                    egui::RawInput {
+                        screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, size)),
+                        ..Default::default()
+                    },
+                    |ui| app.frame_ui(ui),
+                );
+                frame.textures_delta.clear();
+                tree = frame.platform_output.accesskit_update;
+            }
+            tree.expect("an accessibility tree")
+        };
+        let says = |tree: &egui::accesskit::TreeUpdate, text: &str| {
+            tree.nodes.iter().any(|(_, node)| {
+                [node.label(), node.value()]
+                    .into_iter()
+                    .flatten()
+                    .any(|said| said.contains(text))
+            })
+        };
+        let small = egui::vec2(
+            crate::window::MAIN_MIN_SIZE[0],
+            crate::window::MAIN_MIN_SIZE[1],
+        );
+        let usual = egui::vec2(900.0, 700.0);
+        let sketch = "Sketch of Spotify's page";
+
+        app.auth = AuthStatus::SignedOut;
+        let roomy = tree(&mut app, usual);
+        assert!(says(&roomy, sketch));
+        assert!(says(&roomy, "Open dashboard"));
+        assert!(says(&roomy, &crate::auth::personal_redirect_uri()));
+        assert!(!says(&roomy, "Check step"));
+        let short = tree(&mut app, small);
+        assert!(!says(&short, sketch), "the picture gives way");
+        assert!(says(&short, "Open dashboard"));
+
+        for (problem, step) in [
+            (SignInProblem::OwnerNeedsPremium, Some("Check step 1")),
+            (SignInProblem::NoAnswer, Some("Check step 2")),
+            (SignInProblem::UnknownClient, Some("Check step 4")),
+            (SignInProblem::NotOnUserList, None),
+            (SignInProblem::NoConnection, None),
+        ] {
+            app.auth = AuthStatus::Refused(problem);
+            let shown = tree(&mut app, small);
+            match step {
+                Some(step) => assert!(says(&shown, step), "{problem:?}"),
+                None => assert!(!says(&shown, "Check step"), "{problem:?}"),
+            }
+        }
+
+        app.auth = AuthStatus::WaitingForBrowser {
+            url: "https://accounts.spotify.com/authorize".into(),
+        };
+        app.sign_in_wait = Default::default();
+        assert!(!says(&tree(&mut app, small), "Invalid redirect URI"));
+        app.sign_in_wait.focus(false);
+        app.sign_in_wait.focus(true);
+        assert!(says(&tree(&mut app, small), "Invalid redirect URI"));
         app.backend.shutdown();
     }
 

@@ -23,8 +23,16 @@ RustiSpot uses separate credentials for Web API access and local playback:
    opening the browser, RustiSpot asks Spotify's token endpoint whether it
    knows the Client ID, with a code that cannot be valid: an unknown client
    is refused as such, a real one for the code, and the sign-in screen says
-   which. Spotify's own page shows a redirect URI that does not match and
-   never tells the app, so the screen waiting for the browser explains it.
+   which. With no answer at all, the browser stays closed and the screen says
+   Spotify couldn't be reached. That request says nothing about the redirect
+   URI: Spotify shows one that does not match on its own page and never tells
+   the app. The screen waiting for the browser therefore asks about it, once
+   the listener comes back to the window or after 20 seconds, and again when
+   ten minutes pass without an answer. An error Spotify sends back with this
+   sign-in's `state`, such as declined access, ends the wait at once. Whether
+   the account is on the app's user list, and whether its owner has Premium,
+   Spotify checks only at the first Web API request, which it refuses with
+   status 403.
    Home's **Made for you** shelf first reads the account's actual
    personalized section over the playback session. Only if that read fails
    does it try four playlist searches as an approximate fallback.

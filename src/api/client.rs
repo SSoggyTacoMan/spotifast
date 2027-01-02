@@ -82,6 +82,23 @@ impl From<reqwest::Error> for ApiError {
 
 pub type Result<T> = std::result::Result<T, ApiError>;
 
+/// Spotify turns accounts away in plain text rather than its usual JSON
+/// (User Management, in its Web API documentation). Returns our own wording
+/// of the two refusals it has, never the body.
+fn account_refusal(status: StatusCode, text: &str) -> Option<&'static str> {
+    if status != StatusCode::FORBIDDEN {
+        return None;
+    }
+    let lower = text.to_ascii_lowercase();
+    if lower.contains("user may not be registered") {
+        Some("The user may not be registered on Spotify's developer dashboard")
+    } else if lower.contains("premium subscription required for the owner") {
+        Some("Active premium subscription required for the owner of the app")
+    } else {
+        None
+    }
+}
+
 /// How long requests wait before probing a used-up allowance again, when
 /// Spotify does not say: Spotify publishes no reset time, so each refusal in
 /// a row waits longer, and nothing loops.
@@ -272,7 +289,10 @@ impl WebTokens {
                         api_source: self.source,
                     });
                 }
-                Err(crate::auth::TokenEndpointError::Unreachable(detail)) => {
+                Err(
+                    crate::auth::TokenEndpointError::Unreachable(detail)
+                    | crate::auth::TokenEndpointError::NoConnection(detail),
+                ) => {
                     if force || guard.expired() {
                         return Err(ApiError::Network(detail));
                     }
@@ -833,6 +853,7 @@ impl ApiClient {
                 .ok()
                 .map(|body| body.error.message)
                 .filter(|message| !message.is_empty())
+                .or_else(|| account_refusal(status, &text).map(str::to_string))
                 .unwrap_or_else(|| {
                     status
                         .canonical_reason()
@@ -1561,6 +1582,30 @@ impl ApiClient {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Spotify's plain-text refusals are recognized, and their bodies never
+    /// reach an error.
+    #[test]
+    fn plain_text_account_refusals_are_told_apart() {
+        let refusal = |status, text| account_refusal(status, text);
+        let list = refusal(
+            StatusCode::FORBIDDEN,
+            "Check settings on https://developer.spotify.com/dashboard, the user may not be registered. dummy-secret",
+        )
+        .unwrap();
+        assert!(list.contains("may not be registered") && !list.contains("dummy-secret"));
+        let premium = refusal(
+            StatusCode::FORBIDDEN,
+            "Active premium subscription required for the owner of the app.",
+        )
+        .unwrap();
+        assert!(premium.contains("premium"));
+        assert_eq!(refusal(StatusCode::FORBIDDEN, "dummy-secret"), None);
+        assert_eq!(
+            refusal(StatusCode::NOT_FOUND, "the user may not be registered"),
+            None
+        );
+    }
 
     /// The interface recognises the quota error by this text, so it must
     /// stay what the error prints.

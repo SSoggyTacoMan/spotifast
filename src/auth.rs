@@ -113,19 +113,53 @@ pub fn personal_redirect_uri() -> String {
     format!("http://127.0.0.1:{WEB_REDIRECT_PORT}{REDIRECT_PATH}")
 }
 
-/// Whether `id` has the shape of a Spotify Client ID: 32 hexadecimal
-/// digits. Anything else cannot be one, so it is caught before the browser.
-pub fn looks_like_client_id(id: &str) -> bool {
+/// Why something cannot be a Client ID.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ClientIdFlaw {
+    /// It has this many characters instead of 32.
+    Length(usize),
+    /// It has the right length, but not only hexadecimal digits.
+    Characters,
+}
+
+/// What keeps `id` from being a Spotify Client ID, which is 32 hexadecimal
+/// digits. Anything else is caught before the browser, and before anything
+/// is sent.
+pub fn client_id_flaw(id: &str) -> Option<ClientIdFlaw> {
     let id = id.trim();
-    id.len() == 32 && id.bytes().all(|byte| byte.is_ascii_hexdigit())
+    let length = id.chars().count();
+    if length != 32 {
+        Some(ClientIdFlaw::Length(length))
+    } else if !id.bytes().all(|byte| byte.is_ascii_hexdigit()) {
+        Some(ClientIdFlaw::Characters)
+    } else {
+        None
+    }
+}
+
+pub fn looks_like_client_id(id: &str) -> bool {
+    client_id_flaw(id).is_none()
+}
+
+/// What Spotify's token endpoint says about a Client ID before the browser
+/// opens.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ClientCheck {
+    Known,
+    /// Spotify has never issued it.
+    Unknown,
+    /// The answer said neither; the browser finds out.
+    Unclear,
+    /// No answer came, so the sign-in could not finish either.
+    NoConnection,
 }
 
 /// Asks Spotify whether it knows a Client ID, without a sign-in: a token
 /// request with a code that cannot be valid is refused as an unknown
 /// client for an ID Spotify has never issued, and as a bad code for one it
-/// has. `None` when the answer says neither, or Spotify cannot be reached:
-/// the browser then finds out.
-pub async fn client_known(http: &reqwest::Client, client_id: &str) -> Option<bool> {
+/// has. It says nothing about the redirect URI: Spotify checks that only
+/// after the listener has signed in on its page.
+pub async fn check_client(http: &reqwest::Client, client_id: &str) -> ClientCheck {
     let response = http
         .post(TOKEN_URL)
         .form(&[
@@ -136,23 +170,40 @@ pub async fn client_known(http: &reqwest::Client, client_id: &str) -> Option<boo
             ("code_verifier", random_token(48).as_str()),
         ])
         .send()
-        .await
-        .ok()?;
+        .await;
+    let Ok(response) = response else {
+        return ClientCheck::NoConnection;
+    };
     let status = response.status();
     let text = response.text().await.unwrap_or_default();
-    client_known_from(status, &text)
+    client_check_from(status, &text)
 }
 
-fn client_known_from(status: reqwest::StatusCode, text: &str) -> Option<bool> {
+fn client_check_from(status: reqwest::StatusCode, text: &str) -> ClientCheck {
     if !status.is_client_error() {
-        return None;
+        return ClientCheck::Unclear;
     }
-    let value = serde_json::from_str::<serde_json::Value>(text).ok()?;
-    match value["error"].as_str()? {
-        "invalid_client" => Some(false),
-        "invalid_grant" => Some(true),
-        _ => None,
+    let value = serde_json::from_str::<serde_json::Value>(text).unwrap_or_default();
+    match value["error"].as_str() {
+        Some("invalid_client") => ClientCheck::Unknown,
+        Some("invalid_grant") => ClientCheck::Known,
+        _ => ClientCheck::Unclear,
     }
+}
+
+/// How a browser sign-in ended without a code. Spotify only sends the
+/// browser back once it accepted the Client ID and the redirect URI, so a
+/// problem with either ends here as silence. Carries none of what Spotify
+/// sent.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, thiserror::Error)]
+pub enum RedirectFailure {
+    /// The listener declined on Spotify's page.
+    #[error("Access was declined on Spotify's page")]
+    Declined,
+    #[error("Spotify refused the sign-in")]
+    Refused,
+    #[error("Spotify's sign-in page never came back to RustiSpot")]
+    NoAnswer,
 }
 
 /// A started sign-in: the URL to open and the secrets needed to finish it.
@@ -215,8 +266,9 @@ pub fn listen_for_redirect(port: u16) -> Result<TcpListener> {
 /// Listens on a reserved port for Spotify's redirect and returns the
 /// authorization code.
 ///
-/// Ends early when `cancel` flips to true (the user gave up) or after ten
-/// minutes.
+/// Ends early when `cancel` flips to true (the user gave up), when Spotify
+/// answers this sign-in with an error, or after ten minutes; the last two
+/// are a [`RedirectFailure`].
 pub async fn wait_for_code_on_listener(
     listener: TcpListener,
     expected_state: &str,
@@ -232,7 +284,7 @@ pub async fn wait_for_code_on_listener(
                 if *cancel.borrow() { bail!("sign-in cancelled"); }
                 continue;
             }
-            _ = &mut deadline => bail!("sign-in timed out; try again"),
+            _ = &mut deadline => return Err(RedirectFailure::NoAnswer.into()),
         };
 
         let mut reader = BufReader::new(&mut stream).take(REQUEST_LINE_LIMIT);
@@ -254,6 +306,7 @@ pub async fn wait_for_code_on_listener(
         let _ = stream.shutdown().await;
         match outcome {
             Ok(code) => return Ok(code),
+            Err(error) if error.is::<RedirectFailure>() => return Err(error),
             Err(error) => {
                 // A favicon request or a stale tab is not the redirect; keep waiting.
                 log::debug!("ignored request on the redirect listener: {error}");
@@ -287,11 +340,14 @@ fn parse_request_line(line: &str, expected_state: &str) -> Result<String> {
             _ => {}
         }
     }
-    if error.is_some() {
-        bail!("Spotify refused the sign-in. Try again.");
-    }
+    // Only an answer to this sign-in counts, an error as much as a code.
     if state.as_deref() != Some(expected_state) {
         bail!("state mismatch");
+    }
+    match error.as_deref() {
+        Some("access_denied") => return Err(RedirectFailure::Declined.into()),
+        Some(_) => return Err(RedirectFailure::Refused.into()),
+        None => {}
     }
     code.ok_or_else(|| anyhow!("Spotify did not return an authorization code"))
 }
@@ -313,7 +369,7 @@ pub async fn exchange_code(
         ],
     )
     .await
-    .map_err(|error| anyhow!("{error}"))
+    .map_err(anyhow::Error::from)
 }
 
 pub async fn refresh(
@@ -340,6 +396,9 @@ pub enum TokenEndpointError {
     /// The endpoint could not answer; the grant may still be valid.
     #[error("token request failed: {0}")]
     Unreachable(String),
+    /// No answer came at all.
+    #[error("token request failed: {0}")]
+    NoConnection(String),
 }
 
 async fn token_request(
@@ -351,7 +410,7 @@ async fn token_request(
         .form(form)
         .send()
         .await
-        .map_err(|error| TokenEndpointError::Unreachable(error.to_string()))?;
+        .map_err(|error| TokenEndpointError::NoConnection(error.to_string()))?;
     let status = response.status();
     let text = response.text().await.unwrap_or_default();
     decode_token_response(status, &text)
@@ -672,8 +731,75 @@ mod tests {
         assert_eq!(code, "abc d");
         assert!(parse_request_line("GET /login?code=abc&state=other HTTP/1.1", "s1").is_err());
         assert!(parse_request_line("GET /favicon.ico HTTP/1.1", "s1").is_err());
-        assert!(
-            parse_request_line("GET /login?error=access_denied&state=s1 HTTP/1.1", "s1").is_err()
+    }
+
+    /// Spotify's documented authorization errors end the sign-in they
+    /// answer. One for another sign-in, or from any page that can reach the
+    /// loopback port, does not.
+    #[test]
+    fn an_error_from_spotify_ends_only_the_sign_in_it_answers() {
+        let failure = |line: &str| {
+            parse_request_line(line, "s1")
+                .unwrap_err()
+                .downcast_ref::<RedirectFailure>()
+                .copied()
+        };
+        assert_eq!(
+            failure("GET /login?error=access_denied&state=s1 HTTP/1.1"),
+            Some(RedirectFailure::Declined)
+        );
+        for other in ["server_error", "invalid_scope"] {
+            assert_eq!(
+                failure(&format!("GET /login?error={other}&state=s1 HTTP/1.1")),
+                Some(RedirectFailure::Refused)
+            );
+        }
+        for ignored in [
+            "GET /login?error=access_denied&state=other HTTP/1.1",
+            "GET /login?error=access_denied HTTP/1.1",
+            "GET /favicon.ico HTTP/1.1",
+        ] {
+            assert_eq!(failure(ignored), None, "{ignored}");
+        }
+    }
+
+    #[tokio::test]
+    async fn declining_in_the_browser_ends_the_wait() {
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let port = listener.local_addr().unwrap().port();
+        for line in [
+            "GET /login?error=access_denied&state=other HTTP/1.1\r\n\r\n",
+            "GET /login?error=access_denied&state=state HTTP/1.1\r\n\r\n",
+        ] {
+            let mut browser = tokio::net::TcpStream::connect(("127.0.0.1", port))
+                .await
+                .unwrap();
+            browser.write_all(line.as_bytes()).await.unwrap();
+        }
+        let (_cancel, receiver) = watch::channel(false);
+        let error = tokio::time::timeout(
+            Duration::from_secs(5),
+            wait_for_code_on_listener(listener, "state", receiver),
+        )
+        .await
+        .expect("the wait ends")
+        .unwrap_err();
+        assert_eq!(
+            error.downcast_ref::<RedirectFailure>(),
+            Some(&RedirectFailure::Declined)
+        );
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_browser_that_never_comes_back_ends_as_no_answer() {
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let (_cancel, receiver) = watch::channel(false);
+        let error = wait_for_code_on_listener(listener, "state", receiver)
+            .await
+            .unwrap_err();
+        assert_eq!(
+            error.downcast_ref::<RedirectFailure>(),
+            Some(&RedirectFailure::NoAnswer)
         );
     }
 
@@ -725,29 +851,51 @@ mod tests {
         ));
     }
 
+    #[test]
+    fn a_mistyped_client_id_says_what_is_wrong_with_it() {
+        assert_eq!(client_id_flaw(" 0123456789abcdef0123456789abcdef "), None);
+        assert_eq!(client_id_flaw(""), Some(ClientIdFlaw::Length(0)));
+        assert_eq!(
+            client_id_flaw("0123456789abcdef0123456789abcde"),
+            Some(ClientIdFlaw::Length(31))
+        );
+        // Characters are counted, not bytes.
+        assert_eq!(
+            client_id_flaw("0123456789abcdef0123456789abcdé"),
+            Some(ClientIdFlaw::Length(31))
+        );
+        for wrong in [
+            "0123456789abcdef0123456789abcdeO",
+            "0123456789abcdef0123456789abcdeé",
+            "0123456789abcdef 123456789abcdef",
+        ] {
+            assert_eq!(client_id_flaw(wrong), Some(ClientIdFlaw::Characters));
+        }
+    }
+
     /// What Spotify's token endpoint answered for a made-up code, with an
-    /// unknown client ID and with a real one (2026-10-25).
+    /// unknown client ID and with a real one (2026-10-25, and 2027-01-02).
     #[test]
     fn an_unknown_client_is_told_apart_from_a_bad_code() {
         let bad = reqwest::StatusCode::BAD_REQUEST;
         assert_eq!(
-            client_known_from(
+            client_check_from(
                 bad,
                 r#"{"error":"invalid_client","error_description":"Failed to get client"}"#
             ),
-            Some(false)
+            ClientCheck::Unknown
         );
         assert_eq!(
-            client_known_from(
+            client_check_from(
                 bad,
                 r#"{"error":"invalid_grant","error_description":"Invalid authorization code"}"#
             ),
-            Some(true)
+            ClientCheck::Known
         );
-        assert_eq!(client_known_from(bad, "not json"), None);
+        assert_eq!(client_check_from(bad, "not json"), ClientCheck::Unclear);
         assert_eq!(
-            client_known_from(reqwest::StatusCode::SERVICE_UNAVAILABLE, "{}"),
-            None
+            client_check_from(reqwest::StatusCode::SERVICE_UNAVAILABLE, "{}"),
+            ClientCheck::Unclear
         );
     }
 }
