@@ -49,7 +49,8 @@ the built-in [librespot](https://github.com/librespot-org/librespot) one.
   choose, with the built-in player.
 - **Equalizer:** ten bands, with presets. With Soloist it works only on
   [some systems](https://rustispot.ssoggy.com/soloist/).
-- **Themes:** light, dark, your own colours, or your Omarchy desktop theme.
+- **Themes:** light, dark, your own colours, or your Omarchy desktop theme. You can
+  import and export themes from the picker.
 - **Desktop:** media keys, keyboard shortcuts, a tray icon, a command line, and a
   small player in the macOS menu bar.
 

@@ -65,6 +65,7 @@ pub mod sonos;
 mod storage;
 pub mod terminate;
 pub mod theme;
+pub mod theme_share;
 pub mod thumbbar;
 pub mod trackpad;
 mod tray;

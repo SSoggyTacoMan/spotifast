@@ -1206,6 +1206,21 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
     let theme_title = gettext(locale, "Theme");
     let theme_guide = gettext(locale, "How to make a theme");
     let themes_folder = gettext(locale, "Open themes folder");
+    let import_theme = gettext(locale, "Import theme…");
+    let export_theme = gettext(locale, "Export theme…");
+    // Why there is no theme to export, said on the disabled button.
+    let export_blocked = crate::theme_share::exportable(&app.settings, &app.custom_themes)
+        .err()
+        .map(|why| match why {
+            crate::theme_share::Unexportable::FollowsSystem => gettext(
+                locale,
+                "Follow system switches between two looks. Choose one theme to export it.",
+            ),
+            crate::theme_share::Unexportable::Unavailable => gettext(
+                locale,
+                "The selected theme is unavailable. Keeping the last usable appearance. See the log for details.",
+            ),
+        });
     let accent_from_art = gettext(locale, "Colour from album art");
     let sidebar_compact = gettext(locale, "Compact library sidebar");
     let tracklist_compact = gettext(locale, "Compact track list");
@@ -1321,10 +1336,13 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
     if section_matches(&needle, &appearance, &appearance_rows) {
         any_visible = true;
         section(ui, &palette, &appearance, |ui| {
-            // Wide enough for the theme's two buttons side by side.
-            let theme_buttons_width = theme::soft_button_width(ui, &theme_guide)
-                + theme::soft_button_width(ui, &themes_folder)
-                + 6.0;
+            // Wide enough for either pair of the theme's buttons side by side.
+            let theme_buttons_width = (theme::soft_button_width(ui, &theme_guide)
+                + theme::soft_button_width(ui, &themes_folder))
+            .max(
+                theme::soft_button_width(ui, &import_theme)
+                    + theme::soft_button_width(ui, &export_theme),
+            ) + 6.0;
             filtered_row_sized(
                 ui,
                 &palette,
@@ -1419,6 +1437,54 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
                             });
                         } else {
                             buttons(ui);
+                        }
+                        let mut share = |ui: &mut egui::Ui, export: bool| {
+                            if !export {
+                                if theme::soft_button(
+                                    ui,
+                                    &palette,
+                                    Some(Icon::Plus),
+                                    &import_theme,
+                                    false,
+                                )
+                                .clicked()
+                                {
+                                    app.actions.push(Action::ImportThemes);
+                                }
+                                return;
+                            }
+                            let button = ui
+                                .add_enabled_ui(export_blocked.is_none(), |ui| {
+                                    theme::soft_button(
+                                        ui,
+                                        &palette,
+                                        Some(Icon::ArrowRight),
+                                        &export_theme,
+                                        false,
+                                    )
+                                })
+                                .inner;
+                            let button = match &export_blocked {
+                                Some(why) => button.on_disabled_hover_text(why.as_ref()),
+                                None => button,
+                            };
+                            if button.clicked() {
+                                app.actions.push(Action::ExportTheme);
+                            }
+                        };
+                        let both = theme::soft_button_width(ui, &import_theme)
+                            + theme::soft_button_width(ui, &export_theme)
+                            + gap;
+                        if ui.available_width() >= both {
+                            ui.horizontal(|ui| {
+                                ui.spacing_mut().item_spacing.x = gap;
+                                // Laid right to left, so Export goes first.
+                                share(ui, true);
+                                share(ui, false);
+                            });
+                        } else {
+                            share(ui, false);
+                            share(ui, true);
                         }
                     });
                 },

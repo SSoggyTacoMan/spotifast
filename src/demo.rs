@@ -2101,6 +2101,23 @@ pub fn apply_flags(app: &mut App, page: Option<&str>, show: Option<&str>) {
                 app.settings.theme = crate::settings::ThemeChoice::Dark;
                 app.actions.push(Action::SettingsChanged);
             }
+            // Settings filtered down to the theme picker and its buttons.
+            "settings-theme" => {
+                app.demo_settings_filter = Some("Theme".into());
+            }
+            // The picker with the toast for files an import left out.
+            "theme-import-refused" => {
+                use crate::theme_share::{Import, Refusal};
+                app.on_themes_imported(Import {
+                    added: Vec::new(),
+                    refused: vec![
+                        ("holiday.json".into(), Refusal::NotJson),
+                        ("neon.json".into(), Refusal::BadColor("acent".into())),
+                        // Its button keeps the toast up past the capture.
+                        ("forest.json".into(), Refusal::FolderFull),
+                    ],
+                });
+            }
             // Settings filtered down to the equalizer, with Rock applied.
             "settings-equalizer" => {
                 app.demo_settings_filter = Some("Equalizer".into());
@@ -9453,19 +9470,22 @@ mod tests {
             App::frame_ui,
         );
         let painted = view_frame(&ctx, &mut app, vec![], App::frame_ui);
-        let menu_y = |name: &str| {
+        // The open menu is painted last. The pickers for light and dark mode
+        // beneath it also read "Light" and "Dark".
+        let menu_entry = |name: &str| {
             painted
                 .iter()
                 .filter(|(text, rect)| text == name && rect.center().y > picker.y)
-                .map(|(_, rect)| rect.center().y)
-                .next()
+                .map(|(_, rect)| rect.center())
+                .next_back()
                 .expect("theme menu entry")
         };
+        let menu_y = |name: &str| menu_entry(name).y;
         assert!(menu_y("Follow system") < menu_y("Light"));
         assert!(menu_y("Light") < menu_y("Dark"));
         // Listed by name, without `.json`.
         assert!(menu_y("Dark") < menu_y("local"));
-        let custom = sidebar_text(&painted, "local").center();
+        let custom = menu_entry("local");
         view_frame(
             &ctx,
             &mut app,
@@ -9489,6 +9509,43 @@ mod tests {
             .1;
         assert_eq!(node.value(), Some("local"), "read out as shown");
         app.backend.shutdown();
+    }
+
+    /// Import sits beside the picker; export waits for one theme to be chosen.
+    #[test]
+    fn theme_picker_offers_import_and_exports_only_one_chosen_theme() {
+        let (ctx, mut app) = accessible_app("theme-share-buttons");
+        app.backend.shutdown();
+        app.open(Page::Settings);
+        ctx.data_mut(|data| {
+            data.insert_temp(
+                egui::Id::unique("settings-filter"),
+                "Appearance".to_string(),
+            )
+        });
+        let click = |app: &mut App, label: &str| {
+            for _ in 0..3 {
+                view_frame(&ctx, app, vec![], crate::ui::settings::show);
+            }
+            let painted = view_frame(&ctx, app, vec![], crate::ui::settings::show);
+            let at = sidebar_text(&painted, label).center();
+            app.actions.clear();
+            view_frame(
+                &ctx,
+                app,
+                pointer_click(at, egui::PointerButton::Primary),
+                crate::ui::settings::show,
+            );
+            std::mem::take(&mut app.actions)
+        };
+
+        let actions = click(&mut app, "Import theme…");
+        assert!(matches!(actions.as_slice(), [Action::ImportThemes]));
+        // Follow system is two looks, so there is nothing to export.
+        assert!(click(&mut app, "Export theme…").is_empty());
+        app.settings.theme = crate::settings::ThemeChoice::Dark;
+        let actions = click(&mut app, "Export theme…");
+        assert!(matches!(actions.as_slice(), [Action::ExportTheme]));
     }
 
     /// Settings offers Off, the window and the tray for a start at login,

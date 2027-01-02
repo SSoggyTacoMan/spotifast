@@ -4426,6 +4426,8 @@ impl App {
                         | Event::AudioCacheCleared(_)
                         | Event::LyricsCacheCleared(_)
                         | Event::ShareCover { .. }
+                        | Event::ThemesImported(_)
+                        | Event::ThemeExported(_)
                 )
                 && (self.update_source.is_github()
                     || !matches!(
@@ -4557,6 +4559,22 @@ impl App {
                 Event::ShareCardSaved(Err(error)) => {
                     log::warn!("saving a share card failed: {error}");
                     self.toast_error(gettext(self.locale, "The image could not be saved."));
+                }
+                Event::ThemesImported(import) => self.on_themes_imported(import),
+                Event::ThemeExported(Ok(path)) => {
+                    let folder = path
+                        .parent()
+                        .filter(|folder| !folder.as_os_str().is_empty());
+                    let action = folder.map(|folder| ToastAction {
+                        label: gettext(self.locale, "Open folder").into_owned(),
+                        run: Action::ShowFolder(folder.to_path_buf()),
+                    });
+                    let message = gettext(self.locale, "The theme was saved.").into_owned();
+                    self.push_toast(message, None, ToastKind::Info, action);
+                }
+                Event::ThemeExported(Err(error)) => {
+                    log::warn!("saving a theme failed: {error}");
+                    self.toast_error(gettext(self.locale, "The theme could not be saved."));
                 }
                 Event::SoloistHide {
                     hide,
@@ -7525,6 +7543,86 @@ impl App {
             self.mark_settings_dirty();
             ctx.set_theme(self.theme_preference());
         }
+    }
+
+    /// Selects the one theme imported, names what was left out and has the
+    /// themes folder read again.
+    pub(crate) fn on_themes_imported(&mut self, import: crate::theme_share::Import) {
+        use crate::theme_share::Refusal;
+        let locale = self.locale;
+        match import.added.as_slice() {
+            [] => {}
+            [theme] => {
+                self.actions
+                    .push(Action::SelectImportedTheme(Box::new(theme.clone())));
+                let name = fastframe_theme::display_name(&theme.filename);
+                self.toast(gettext(locale, "Imported {name}.").replace("{name}", name));
+            }
+            themes => {
+                let count = themes.len().to_string();
+                self.toast(gettext(locale, "Themes imported: {count}").replace("{count}", &count));
+            }
+        }
+        if !import.added.is_empty() {
+            self.actions.push(Action::ReloadThemes);
+        }
+        let reason = |refusal: &Refusal| match refusal {
+            Refusal::Unreadable => gettext(locale, "It could not be read."),
+            Refusal::TooLarge => {
+                gettext(locale, "It is larger than 64 KiB, the most a theme can be.")
+            }
+            Refusal::NotJson => gettext(locale, "It is not a JSON file."),
+            Refusal::NotATheme => gettext(locale, "It is not a theme file."),
+            Refusal::BadColor(name) => gettext(locale, "RustiSpot cannot use its colour {name}.")
+                .replace("{name}", name)
+                .into(),
+            Refusal::NoColors => gettext(locale, "It sets no colours."),
+            Refusal::FolderFull => gettext(
+                locale,
+                "The themes folder is full. Remove some themes first.",
+            ),
+            Refusal::NotSaved => gettext(locale, "It could not be saved to the themes folder."),
+        };
+        let (message, detail) = match import.refused.as_slice() {
+            [] => return,
+            [(name, refusal)] => (
+                gettext(locale, "Couldn't import {name}").replace("{name}", name),
+                reason(refusal).into_owned(),
+            ),
+            refused => {
+                let count = refused.len().to_string();
+                let mut lines: Vec<String> = refused
+                    .iter()
+                    .take(3)
+                    .map(|(name, refusal)| format!("{name}: {}", reason(refusal)))
+                    .collect();
+                if refused.len() > lines.len() {
+                    lines.push("\u{2026}".to_owned());
+                }
+                (
+                    gettext(locale, "Themes not imported: {count}").replace("{count}", &count),
+                    lines.join("\n"),
+                )
+            }
+        };
+        // A full folder is the one thing here that a button can help with.
+        let action = import
+            .refused
+            .iter()
+            .any(|(_, refusal)| *refusal == Refusal::FolderFull)
+            .then(|| ToastAction {
+                label: gettext(locale, "Open themes folder").into_owned(),
+                run: Action::OpenThemesFolder,
+            });
+        self.push_error(message, Some(detail), action);
+    }
+
+    fn select_custom_theme(&mut self, theme: theme::CustomTheme, ctx: &egui::Context) {
+        self.settings.custom_theme = Some(theme.filename.clone());
+        self.settings.custom_theme_cache = Some(theme);
+        self.mark_settings_dirty();
+        ctx.set_theme(self.theme_preference());
+        self.apply_theme(ctx);
     }
 
     /// The palette file's colours to show while the system is `dark` or
@@ -18701,13 +18799,26 @@ impl App {
             }
             Action::SetCustomTheme(filename) => {
                 if let Some(theme) = self.custom_themes.find(&filename) {
-                    self.settings.custom_theme_cache = Some(theme.clone());
-                    self.settings.custom_theme = Some(filename);
-                    self.mark_settings_dirty();
-                    ctx.set_theme(self.theme_preference());
-                    self.apply_theme(ctx);
+                    let theme = theme.clone();
+                    self.select_custom_theme(theme, ctx);
                 }
             }
+            Action::SelectImportedTheme(theme) => self.select_custom_theme(*theme, ctx),
+            Action::ImportThemes => {
+                let reserved =
+                    crate::theme_share::reserved_names(&self.settings, &self.custom_themes);
+                let title = gettext(self.locale, "Import theme…");
+                self.backend.import_themes(&title, reserved);
+            }
+            Action::ExportTheme => {
+                if let Ok(theme) =
+                    crate::theme_share::exportable(&self.settings, &self.custom_themes)
+                {
+                    let title = gettext(self.locale, "Export theme…");
+                    self.backend.export_theme(&title, theme);
+                }
+            }
+            Action::ShowFolder(folder) => self.backend.send(Command::OpenFolder(folder)),
             Action::SetPairTheme(base, filename) => {
                 // A file that is no longer listed changes nothing.
                 let listed = filename
@@ -36912,6 +37023,51 @@ mod tests {
         );
         assert!(app.settings.custom_theme.is_none());
         std::fs::remove_dir_all(app.dirs.config.parent().unwrap()).unwrap();
+    }
+
+    #[test]
+    fn one_imported_theme_is_selected_and_several_are_not() {
+        let mut app = test_app("theme-import");
+        app.backend.shutdown();
+        let ctx = egui::Context::default();
+        let root = app.dirs.config.parent().unwrap().to_path_buf();
+        let folder = app.dirs.config.join("themes");
+        std::fs::create_dir_all(&root).unwrap();
+        let chosen = root.join("paper.json");
+        std::fs::write(
+            &chosen,
+            r##"{"base":"light","colors":{"accent":"#102030"}}"##,
+        )
+        .unwrap();
+        let broken = root.join("broken.json");
+        std::fs::write(&broken, "no").unwrap();
+        let finish = |app: &mut App, files: &[std::path::PathBuf]| {
+            let reserved = crate::theme_share::reserved_names(&app.settings, &app.custom_themes);
+            let import = crate::theme_share::import(&folder, files, &reserved);
+            app.handle_backend_events(vec![Event::ThemesImported(import)]);
+            for action in std::mem::take(&mut app.actions) {
+                app.apply(action, &ctx);
+            }
+            wait_for_custom_themes(app, &ctx);
+        };
+
+        finish(&mut app, &[chosen.clone(), broken]);
+        assert_eq!(app.settings.custom_theme.as_deref(), Some("paper.json"));
+        assert_eq!(
+            app.palette,
+            app.custom_themes.find("paper.json").unwrap().palette
+        );
+        assert_eq!(ctx.theme(), egui::Theme::Light);
+        let refused = app.toasts.last().unwrap();
+        assert_eq!(refused.message, "Couldn't import broken.json");
+        assert_eq!(refused.detail.as_deref(), Some("It is not a JSON file."));
+
+        // The same file again, twice: both are copied, neither is chosen.
+        finish(&mut app, &[chosen.clone(), chosen]);
+        assert_eq!(app.settings.custom_theme.as_deref(), Some("paper.json"));
+        assert!(app.custom_themes.find("paper 2.json").is_some());
+        assert!(app.custom_themes.find("paper 3.json").is_some());
+        std::fs::remove_dir_all(root).unwrap();
     }
 
     #[test]
