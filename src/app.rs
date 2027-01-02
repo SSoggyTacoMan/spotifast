@@ -5269,6 +5269,7 @@ impl App {
                         self.request_artist_top_tracks(&id);
                     }
                     self.retry_playlists_over_session();
+                    self.retry_albums_over_session();
                     // The session reads Spotify's own feed of new releases,
                     // which the Web API stand-in only approximates.
                     if self.home.requested {
@@ -5344,6 +5345,19 @@ impl App {
             && !self.free_account()
     }
 
+    /// Whether a list that stopped at `error` is to be left alone. It waits
+    /// for its Retry, but a used-up request allowance offers none: that list
+    /// goes on by itself once Spotify may take requests again.
+    pub fn failed_page_waits(&self, error: &str) -> bool {
+        !self.failed_for_quota(error) || self.backend.activity().quota_holding()
+    }
+
+    /// Whether a page's `error` says the request allowance is used up.
+    fn failed_for_quota(&self, error: &str) -> bool {
+        crate::ui::widgets::sanitize_error_message(error, self.locale)
+            == crate::ui::widgets::quota_headline(self.locale)
+    }
+
     /// Whether the playlist list still waits for an answer, or failed to
     /// get one and is to be asked again.
     fn playlists_unsettled(&self) -> bool {
@@ -5414,6 +5428,36 @@ impl App {
         let playlists: Vec<_> = self.playlist_pages.keys().cloned().collect();
         for id in playlists {
             self.retry_playlist_over_session(&id);
+        }
+    }
+
+    /// An album the Web API turned away for a used-up request allowance is
+    /// read again once the playback session, which spends none, is ready.
+    /// What failed for another reason keeps its Retry.
+    fn retry_albums_over_session(&mut self) {
+        if !self.network_reachable {
+            return;
+        }
+        let albums: Vec<_> = self
+            .album_pages
+            .iter()
+            .filter_map(|(id, page)| {
+                let header = matches!(&page.album, Loadable::Failed(error)
+                    if self.failed_for_quota(error));
+                let songs = page
+                    .tracks
+                    .error
+                    .as_deref()
+                    .is_some_and(|error| self.failed_for_quota(error));
+                (header || songs).then(|| (id.clone(), header))
+            })
+            .collect();
+        for (id, header) in albums {
+            if header {
+                self.ensure_loaded(Page::Album(id));
+            } else {
+                self.retry_window(Page::Album(id));
+            }
         }
     }
 
@@ -39199,6 +39243,91 @@ mod tests {
         });
         assert_eq!(app.library.artists.items.len(), 2);
         app.backend.shutdown();
+    }
+
+    /// The quota error offers playback setup, not Retry: once the session is
+    /// ready, an album that failed for the allowance is read again on its
+    /// own, its header or its songs. Another failure keeps its Retry.
+    #[test]
+    fn an_album_that_failed_for_the_allowance_is_read_again_over_the_session() {
+        use crate::api::ApiError;
+        let ready = || LocalPlayback::Ready {
+            device_id: "here".into(),
+        };
+        let id = || String::from("al");
+        let gone = ApiError::Status {
+            status: 404,
+            message: "Not Found".into(),
+        };
+        let mut app = headless_app();
+        app.auth = AuthStatus::Connected {
+            username: "test".into(),
+        };
+        app.backend.set_offline(true);
+        for (error, again) in [(ApiError::QuotaExhausted, true), (gone, false)] {
+            app.album_pages.clear();
+            app.handle_playback(LocalPlayback::Unavailable);
+            app.ensure_loaded(Page::Album(id()));
+            app.handle_api(ApiResponse::Album {
+                id: id(),
+                result: Err(error.clone()),
+            });
+            assert!(matches!(app.album_pages["al"].album, Loadable::Failed(_)));
+            app.handle_playback(ready());
+            assert_eq!(app.album_pages["al"].album.is_loading(), again);
+
+            app.handle_playback(LocalPlayback::Unavailable);
+            app.handle_api(ApiResponse::Album {
+                id: id(),
+                result: Ok(web_album("spotify:album:al", "album", None)),
+            });
+            let generation = app.album_pages["al"].generation;
+            app.handle_api(ApiResponse::AlbumTracks {
+                id: id(),
+                offset: 0,
+                generation,
+                result: Err(error),
+            });
+            assert!(app.album_pages["al"].tracks.error.is_some());
+            app.handle_playback(ready());
+            let tracks = &app.album_pages["al"].tracks;
+            assert_eq!(tracks.loading, again);
+            assert_eq!(tracks.error.is_none(), again);
+        }
+        app.backend.shutdown();
+    }
+
+    /// A library list that failed waits for its Retry. A used-up allowance
+    /// has none, so once its hold is over the page on screen asks by itself.
+    #[test]
+    fn a_library_page_goes_on_by_itself_after_the_allowance_returns() {
+        use crate::api::ApiError;
+        let asks = |error: ApiError, holding: bool| {
+            let mut app = headless_app();
+            let ctx = egui::Context::default();
+            crate::theme::install(&ctx);
+            app.library
+                .albums
+                .fail(friendly_api_error(app.locale, &error));
+            if holding {
+                app.backend.activity().use_up_quota();
+            }
+            app.actions.clear();
+            let mut output = ctx.run_ui(egui::RawInput::default(), |ui| {
+                crate::ui::library::show(&mut app, ui, Page::Albums);
+            });
+            output.textures_delta.clear();
+            app.backend.shutdown();
+            app.actions
+                .iter()
+                .any(|action| matches!(action, Action::LoadMore(Page::Albums)))
+        };
+        assert!(
+            !asks(ApiError::QuotaExhausted, true),
+            "nothing gets through"
+        );
+        assert!(asks(ApiError::QuotaExhausted, false));
+        assert!(!asks(ApiError::RateLimited, false), "it has a Retry");
     }
 
     /// While Spotify's request allowance is used up, playback on this

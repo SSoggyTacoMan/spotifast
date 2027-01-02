@@ -291,6 +291,9 @@ fn footer(
         widgets::loading_row(ui, &palette, app.locale);
     }
     let failed = error.is_some();
+    let waits = error
+        .as_deref()
+        .is_some_and(|error| app.failed_page_waits(error));
     if let Some(error) = error {
         if empty {
             widgets::error_state(ui, app, &error, Some(page.clone()));
@@ -301,6 +304,6 @@ fn footer(
     if empty && !loading && !failed {
         widgets::empty_state(ui, &palette, icon, empty_title, empty_body);
     }
-    // A failed page waits for its Retry instead of being asked for every frame.
-    widgets::load_more_when_near_end(ui, app, page, can_load && !loading && !failed);
+    // A failed page waits instead of being asked for every frame.
+    widgets::load_more_when_near_end(ui, app, page, can_load && !loading && !waits);
 }
