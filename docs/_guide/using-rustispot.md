@@ -797,6 +797,13 @@ resume playback directly from the notch.
 To turn on the notch overlay, check **MacBook notch widget** in
 Settings under **Playback on this computer**.
 
+## Type on macOS
+
+On a Mac, RustiSpot is set in San Francisco, the font macOS itself uses. It is
+read from your Mac and is not part of the app. Where it is missing, and on
+Windows and Linux, RustiSpot uses Inter. Lyrics have their own choice: turn off
+**Use system font** in the lyrics settings to set them in Inter.
+
 ## Where the music is playing from
 
 Above the current song, the queue panel and the Now Playing panel's header say

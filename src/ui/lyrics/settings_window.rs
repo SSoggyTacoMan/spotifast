@@ -567,10 +567,7 @@ fn page(app: &mut App, ui: &mut egui::Ui, palette: &theme::Palette, category: Ca
                     ui,
                     palette,
                     &gettext(locale, "Use system font"),
-                    &gettext(
-                        locale,
-                        "Set the lyrics in San Francisco. Off uses Inter, like the rest of RustiSpot.",
-                    ),
+                    &gettext(locale, "Set the lyrics in San Francisco. Off uses Inter."),
                     &mut s.lyrics_system_font,
                 );
             }

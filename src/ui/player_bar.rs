@@ -1122,10 +1122,11 @@ fn transport(app: &mut App, ui: &mut egui::Ui, now: Option<&NowPlaying>, region:
         palette.dim
     };
     let slider_left = region.center().x - slider_width / 2.0;
-    ui.painter().text(
+    theme::paint_time(
+        ui.painter(),
         pos2(slider_left - 8.0, row_cy),
         egui::Align2::RIGHT_CENTER,
-        util::format_duration_ms(shown_position),
+        &util::format_duration_ms(shown_position),
         theme::regular(11.5),
         time_color,
     );
@@ -1173,8 +1174,9 @@ fn transport(app: &mut App, ui: &mut egui::Ui, now: Option<&NowPlaying>, region:
         };
         let text = util::format_duration_ms((value * duration as f32) as u32);
         let painter = ui.painter();
-        let galley = painter.layout_no_wrap(text, theme::regular(11.5), palette.text);
-        let size = galley.size() + vec2(10.0, 5.0);
+        let (galley, width) =
+            theme::time_galley(painter, &text, theme::regular(11.5), palette.text);
+        let size = vec2(width, galley.size().y) + vec2(10.0, 5.0);
         let x = (slider_rect.left() + slider_rect.width() * hover).clamp(
             slider_rect.left() + size.x / 2.0,
             slider_rect.right() - size.x / 2.0,
@@ -1183,17 +1185,18 @@ fn transport(app: &mut App, ui: &mut egui::Ui, now: Option<&NowPlaying>, region:
         painter.rect_filled(bubble, 3.0, palette.surface_hover);
         painter.galley(
             pos2(
-                bubble.center().x - galley.size().x / 2.0,
+                bubble.center().x - width / 2.0,
                 bubble.center().y - galley.size().y / 2.0,
             ),
             galley,
             palette.text,
         );
     }
-    ui.painter().text(
+    theme::paint_time(
+        ui.painter(),
         pos2(slider_left + slider_width + 8.0, row_cy),
         egui::Align2::LEFT_CENTER,
-        util::format_duration_ms(duration),
+        &util::format_duration_ms(duration),
         theme::regular(11.5),
         time_color,
     );
