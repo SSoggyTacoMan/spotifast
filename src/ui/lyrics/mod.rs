@@ -20,6 +20,7 @@ mod bloom;
 mod canvas_cover;
 mod clock;
 mod cover_change;
+pub(crate) mod cover_flight;
 mod frame;
 mod glass;
 pub(crate) mod glide;
@@ -2210,6 +2211,7 @@ fn now_playing_cover(
     } else {
         art.translate(vec2(swipe, 0.0))
     };
+    let start = cover_flight::next_shape(ui.ctx(), ui.layer_id());
     let clip = ui.clip_rect();
     if swipe != 0.0 {
         ui.set_clip_rect(Rect::from_min_max(
@@ -2225,6 +2227,7 @@ fn now_playing_cover(
             key: "now-playing-panel",
             track: &now.uri,
             url: art_url,
+            small: now.art_small.as_deref(),
             direction: cover_change::direction(app.cover_skip, std::time::Instant::now()),
         },
         draw,
@@ -2232,6 +2235,16 @@ fn now_playing_cover(
     );
     if swipe != 0.0 {
         ui.set_clip_rect(clip);
+    }
+    // One a Canvas is taking the place of is not a whole cover to fly from.
+    if art_h >= art_w {
+        cover_flight::painted(
+            ui,
+            cover_flight::Place::Panel,
+            art,
+            super::INNER_CARD_RADIUS,
+            start,
+        );
     }
     cover_badge(ui, art, draw, badge, badge_playing);
     // No play button or other controls over this cover: the player bar
@@ -4052,13 +4065,10 @@ fn dock_buttons(app: &mut App, ui: &mut egui::Ui, rect: Rect) {
     let scale = (w / 560.0).clamp(0.8, 1.2);
     if !is_episode {
         let saved = app.is_saved(&uri).unwrap_or(false);
-        let (icon, tip) = if saved {
-            (
-                Icon::HeartFilled,
-                gettext(locale, "Remove from Liked Songs"),
-            )
+        let tip = if saved {
+            gettext(locale, "Remove from Liked Songs")
         } else {
-            (Icon::Heart, gettext(locale, "Save to Liked Songs"))
+            gettext(locale, "Save to Liked Songs")
         };
         let size = 26.0 * scale;
         let centre = pos2(
@@ -4066,12 +4076,15 @@ fn dock_buttons(app: &mut App, ui: &mut egui::Ui, rect: Rect) {
             row_y,
         );
         let reduced = app.motion.reduced();
+        let key = egui::Id::unique("dock-heart");
+        // The song is in the key: another one shows its own heart at once.
+        let heart = transport::Turn::heart(ui, key.with(&uri), saved, size);
         if transport::animated(
             &mut button(ui, centre, size),
-            egui::Id::unique("dock-heart"),
+            key,
             reduced,
             transport::Glyph::Plain,
-            |ui| theme::icon_button(ui, icon, size, white, white, &tip),
+            |ui| turning_button(ui, &heart, [white, white], &tip),
         )
         .clicked()
         {
@@ -4090,9 +4103,10 @@ fn dock_buttons(app: &mut App, ui: &mut egui::Ui, rect: Rect) {
         reduced,
         transport::Glyph::Plain,
         |ui| {
-            let (icon, size) = super::player_bar::shuffle_glyph(smart, small);
+            let key = egui::Id::unique("dock-shuffle-glyph");
+            let glyph = super::player_bar::shuffle_turn(ui, key, smart, small);
             let colour = lit(ui, "dock-shuffle-on", shuffle);
-            theme::icon_button(ui, icon, size, colour, white, &shuffle_label)
+            turning_button(ui, &glyph, [colour, white], &shuffle_label)
         },
     );
     response.widget_info(|| {
@@ -4161,15 +4175,18 @@ fn dock_buttons(app: &mut App, ui: &mut egui::Ui, rect: Rect) {
     {
         app.actions.push(Action::Next);
     }
-    let repeat = super::player_bar::repeat_look(app, repeat);
+    let mode = repeat;
+    let repeat = super::player_bar::repeat_look(app, mode);
     let response = row.control(
         &mut button(ui, at(0.5 + 2.0 * slot), small),
         egui::Id::unique("dock-repeat"),
         reduced,
         transport::Glyph::Plain,
         |ui| {
+            let key = egui::Id::unique("dock-repeat-glyph");
+            let glyph = super::player_bar::repeat_turn(ui, key, mode, small);
             let colour = lit(ui, "dock-repeat-on", repeat.on);
-            theme::icon_button(ui, repeat.icon, small, colour, white, &repeat.tip)
+            turning_button(ui, &glyph, [colour, white], &repeat.tip)
         },
     );
     theme::report_toggle(ui, &response, repeat.on, &repeat.name);
@@ -4244,6 +4261,20 @@ fn dock_buttons(app: &mut App, ui: &mut egui::Ui, rect: Rect) {
     });
 }
 
+/// An icon button whose icon turns into another as it is pressed, in `colors`
+/// at rest and under the pointer.
+fn turning_button(
+    ui: &mut egui::Ui,
+    turn: &transport::Turn,
+    colors: [Color32; 2],
+    tip: &str,
+) -> egui::Response {
+    let [rest, hover] = colors.map(|color| turn.leaving(color));
+    let button = theme::icon_button(ui, turn.icon(), turn.size(), rest, hover, tip);
+    turn.paint(ui, &button, colors);
+    button
+}
+
 /// Spicy's controls over the cover: hovering it fades in a veil with a big
 /// save heart, the transport along its foot and a tall volume bar at its
 /// edge, so the cover itself is the player. With `timeline` the progress
@@ -4281,9 +4312,12 @@ fn cover_controls(app: &mut App, ui: &mut egui::Ui, art: Rect, timeline: bool) {
         .data(|data| data.get_temp::<(bool, bool, bool)>(id.with("state")))
         .unwrap_or_default();
     let live = drawn && (live || ui.input(|input| input.pointer.any_pressed()));
-    let shown =
+    let called =
         ui.ctx()
             .animate_bool_with_time(id, hovered || held, crate::motion::seconds(ui.ctx(), 0.2));
+    // Under a cover still on its way here the controls a pointer has called
+    // up take clicks already; they show as it lands.
+    let shown = called * cover_flight::landed(ui.ctx());
     let mut focused = false;
     let radius = (art.width() * 0.025).min(127.0) as u8;
     ui.painter().rect_filled(
@@ -4307,20 +4341,19 @@ fn cover_controls(app: &mut App, ui: &mut egui::Ui, art: Rect, timeline: bool) {
                 .max_rect(heart)
                 .layout(Layout::centered_and_justified(egui::Direction::LeftToRight)),
         );
-        let (icon, tip) = if saved {
-            (
-                Icon::HeartFilled,
-                gettext(locale, "Remove from Liked Songs"),
-            )
+        let tip = if saved {
+            gettext(locale, "Remove from Liked Songs")
         } else {
-            (Icon::Heart, gettext(locale, "Save to Liked Songs"))
+            gettext(locale, "Save to Liked Songs")
         };
+        let key = egui::Id::unique("cover-heart");
+        let heart = transport::Turn::heart(&cell, key.with(&uri), saved, size * 0.24);
         let response = transport::animated(
             &mut cell,
-            egui::Id::unique("cover-heart"),
+            key,
             app.motion.reduced(),
             transport::Glyph::Plain,
-            |ui| theme::icon_button(ui, icon, size * 0.24, white, white, &tip),
+            |ui| turning_button(ui, &heart, [white, white], &tip),
         );
         if cover_press(&over, &response, live, &mut focused) {
             app.actions.push(Action::ToggleSaved(uri.clone()));
@@ -4345,7 +4378,8 @@ fn cover_controls(app: &mut App, ui: &mut egui::Ui, art: Rect, timeline: bool) {
         let on = crate::motion::fade(&over, egui::Id::unique(key), on);
         crate::motion::mix(white, theme::Palette::dark().accent, on)
     };
-    let repeat = super::player_bar::repeat_look(app, repeat);
+    let mode = repeat;
+    let repeat = super::player_bar::repeat_look(app, mode);
     let buttons = [
         (
             Icon::Shuffle,
@@ -4370,7 +4404,7 @@ fn cover_controls(app: &mut App, ui: &mut egui::Ui, art: Rect, timeline: bool) {
             Action::Next,
         ),
         (
-            repeat.icon,
+            Icon::Repeat,
             0.06,
             lit("cover-repeat-on", repeat.on),
             repeat.tip,
@@ -4388,11 +4422,13 @@ fn cover_controls(app: &mut App, ui: &mut egui::Ui, art: Rect, timeline: bool) {
         };
         let centre = pos2(left + slot * (index as f32 + 0.5), row_y);
         let glyph = size * scale;
-        let (icon, glyph) = if matches!(action, Action::CycleShuffle) {
-            super::player_bar::shuffle_glyph(smart, glyph)
-        } else {
-            (icon, glyph)
+        let key = egui::Id::unique(("cover-transport", index));
+        let turn = match action {
+            Action::CycleShuffle => Some(super::player_bar::shuffle_turn(&over, key, smart, glyph)),
+            Action::CycleRepeat => Some(super::player_bar::repeat_turn(&over, key, mode, glyph)),
+            _ => None,
         };
+        let glyph = turn.as_ref().map_or(glyph, transport::Turn::size);
         let mut cell = over.new_child(
             UiBuilder::new()
                 .max_rect(Rect::from_center_size(
@@ -4401,13 +4437,10 @@ fn cover_controls(app: &mut App, ui: &mut egui::Ui, art: Rect, timeline: bool) {
                 ))
                 .layout(Layout::centered_and_justified(egui::Direction::LeftToRight)),
         );
-        let response = row.control(
-            &mut cell,
-            egui::Id::unique(("cover-transport", index)),
-            reduced,
-            motion,
-            |ui| theme::icon_button(ui, icon, glyph, colour, white, &tip),
-        );
+        let response = row.control(&mut cell, key, reduced, motion, |ui| match &turn {
+            Some(turn) => turning_button(ui, turn, [colour, white], &tip),
+            None => theme::icon_button(ui, icon, glyph, colour, white, &tip),
+        });
         // Shuffle and repeat say whether they are on, as the player bar's
         // shuffle does.
         match action {
@@ -4496,7 +4529,7 @@ fn cover_controls(app: &mut App, ui: &mut egui::Ui, art: Rect, timeline: bool) {
         }
     }
     ui.ctx()
-        .data_mut(|data| data.insert_temp(id.with("state"), (shown > 0.01, live, focused)));
+        .data_mut(|data| data.insert_temp(id.with("state"), (called > 0.01, live, focused)));
     // Focus moved this frame: draw the next one for it.
     if focused != held {
         ui.ctx().request_repaint();
@@ -4637,6 +4670,7 @@ fn cover(app: &mut App, ui: &mut egui::Ui, rect: Rect, corner: f32, canvas: bool
     };
     // Copy out: the gestures and the canvas below take `&mut App`.
     let art_url = now.art_url.clone().or(now.art_small.clone());
+    let art_small = now.art_small.clone();
     let playing = now.playing;
     let track = now.uri.clone();
     let (response, swipe, badge, badge_playing) = cover_gestures(app, ui, rect, playing, &track);
@@ -4649,6 +4683,7 @@ fn cover(app: &mut App, ui: &mut egui::Ui, rect: Rect, corner: f32, canvas: bool
         rect.translate(vec2(swipe, 0.0))
     };
     let radius = rect.width() * corner;
+    let start = cover_flight::next_shape(ui.ctx(), ui.layer_id());
     let clip = ui.clip_rect();
     if swipe != 0.0 {
         ui.set_clip_rect(Rect::from_min_max(
@@ -4656,25 +4691,11 @@ fn cover(app: &mut App, ui: &mut egui::Ui, rect: Rect, corner: f32, canvas: bool
             pos2(rect.right(), rect.bottom() + rect.height()),
         ));
     }
-    ui.painter().add(
-        egui::epaint::Shadow {
-            offset: [0, 9],
-            blur: 20,
-            spread: 0,
-            color: Color32::from_black_alpha(69),
-        }
-        .as_shape(draw, radius),
-    );
-    cover_change::paint(
+    cover_picture(
+        app,
         ui,
-        &theme::Palette::dark(),
-        app.backend.art(),
-        cover_change::Cover {
-            key: "fullscreen-lyrics",
-            track: &track,
-            url: art_url.as_deref(),
-            direction: cover_change::direction(app.cover_skip, std::time::Instant::now()),
-        },
+        &track,
+        [art_url.as_deref(), art_small.as_deref()],
         draw,
         radius,
     );
@@ -4684,7 +4705,57 @@ fn cover(app: &mut App, ui: &mut egui::Ui, rect: Rect, corner: f32, canvas: bool
     if swipe != 0.0 {
         ui.set_clip_rect(clip);
     }
+    cover_flight::painted(ui, cover_flight::Place::FullScreen, rect, radius, start);
     cover_badge(ui, rect, draw, badge, badge_playing);
+}
+
+/// The full screen cover itself, over its shadow. `urls` are its artwork and
+/// the smaller one that stands in until that has loaded.
+fn cover_picture(
+    app: &App,
+    ui: &egui::Ui,
+    track: &str,
+    [url, small]: [Option<&str>; 2],
+    rect: Rect,
+    radius: f32,
+) {
+    ui.painter().add(
+        egui::epaint::Shadow {
+            offset: [0, 9],
+            blur: 20,
+            spread: 0,
+            color: Color32::from_black_alpha(69),
+        }
+        .as_shape(rect, radius),
+    );
+    cover_change::paint(
+        ui,
+        &theme::Palette::dark(),
+        app.backend.art(),
+        cover_change::Cover {
+            key: "fullscreen-lyrics",
+            track,
+            url,
+            small,
+            direction: cover_change::direction(app.cover_skip, std::time::Instant::now()),
+        },
+        rect,
+        radius,
+    );
+}
+
+/// Paints the cover on its way into full screen or back out, over the page
+/// and the panels.
+pub(super) fn fly_cover(app: &App, ui: &mut egui::Ui) {
+    cover_flight::end(ui, |ui, rect, radius| {
+        let mut now_owned = None;
+        let Some(now) = app.frame_now_or_owned(&mut now_owned) else {
+            return;
+        };
+        let small = now.art_small.as_deref();
+        let url = now.art_url.as_deref().or(small);
+        cover_picture(app, ui, &now.uri, [url, small], rect, radius);
+    });
 }
 
 /// The double-tap badge: a glass disc flashing the glyph over the cover,

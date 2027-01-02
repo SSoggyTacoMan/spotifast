@@ -272,7 +272,7 @@ fn paint_nearest_copy(ui: &Ui, cover: CoverAt<'_>, art: Option<&crate::images::A
 }
 
 /// The copy [`paint_nearest_copy`] paints.
-fn nearest_copy(
+pub(super) fn nearest_copy(
     ui: &Ui,
     url: &str,
     rect: Rect,
@@ -3436,20 +3436,19 @@ pub(crate) fn heart_cell(
     heart_rect: Rect,
     id: egui::Id,
 ) {
-    if !row.item.is_track() {
-        return;
-    }
-    let saved = app.is_saved(row.item.uri());
-    let hidden = heart_hidden(ui, look, saved, id);
-    let (icon, color, hover, tooltip) = heart_look(app, saved);
-    if theme::icon_button_in_cell(
-        ui, id, heart_rect, icon, 16.0, color, hover, hidden, &tooltip,
-    )
-    .clicked()
-    {
-        app.actions
-            .push(Action::ToggleSaved(row.item.uri().to_string()));
-    }
+    row_heart(ui, app, row, look, id, |heart| {
+        theme::icon_button_in_cell(
+            ui,
+            id,
+            heart_rect,
+            heart.icon,
+            ROW_HEART,
+            heart.color,
+            heart.hover,
+            heart.hidden,
+            &heart.name,
+        )
+    });
 }
 
 /// The Like button centred in `rect`, sensed as `id`, for a painted table
@@ -3463,15 +3462,96 @@ pub(crate) fn heart_button_at(
     row: &TrackRow<'_>,
     look: &RowLook,
 ) {
+    row_heart(ui, app, row, look, id, |heart| {
+        theme::icon_button_at(
+            ui,
+            id,
+            rect,
+            heart.icon,
+            ROW_HEART,
+            heart.color,
+            heart.hover,
+            heart.hidden,
+            &heart.name,
+        )
+    });
+}
+
+/// The size of a song row's heart.
+const ROW_HEART: f32 = 16.0;
+
+/// How a song row's Like button draws this frame.
+struct HeartLook {
+    icon: Icon,
+    color: Color32,
+    hover: Color32,
+    name: std::rc::Rc<str>,
+    hidden: bool,
+}
+
+/// The row's heart that was last pressed. Only that one fills or empties on a
+/// spring, so a list that scrolls, or learns late which songs are liked,
+/// shows its hearts as they are and no other row keeps anything.
+#[derive(Clone)]
+struct PressedHeart {
+    button: egui::Id,
+    uri: std::sync::Arc<str>,
+    /// Its own spring's key, new for every heart pressed, so one pressed
+    /// again later does not start from where it was then.
+    spring: egui::Id,
+}
+
+/// A song row's Like button, drawn by `show` and sensed as `id`.
+fn row_heart(
+    ui: &Ui,
+    app: &mut App,
+    row: &TrackRow<'_>,
+    look: &RowLook,
+    id: egui::Id,
+    show: impl FnOnce(&HeartLook) -> egui::Response,
+) {
+    use super::lyrics::transport::Turn;
     if !row.item.is_track() {
         return;
     }
-    let saved = app.is_saved(row.item.uri());
-    let hidden = heart_hidden(ui, look, saved, id);
-    let (icon, color, hover, tooltip) = heart_look(app, saved);
-    if theme::icon_button_at(ui, id, rect, icon, 16.0, color, hover, hidden, &tooltip).clicked() {
-        app.actions
-            .push(Action::ToggleSaved(row.item.uri().to_string()));
+    let uri = row.item.uri();
+    let saved = app.is_saved(uri);
+    let liked = saved == Some(true);
+    let pressed_id = egui::Id::unique("pressed-row-heart");
+    let turn = ui
+        .ctx()
+        .data(|data| data.get_temp::<PressedHeart>(pressed_id))
+        .filter(|pressed| pressed.button == id && *pressed.uri == *uri)
+        .map(|pressed| Turn::heart(ui, pressed.spring, liked, ROW_HEART));
+    let mut heart = heart_look(app, saved);
+    heart.hidden = heart_hidden(ui, look, saved, id);
+    let palette = app.palette;
+    if let Some(turn) = turn.as_ref().filter(|turn| turn.turning()) {
+        heart.icon = turn.icon();
+        heart.color = turn.leaving(palette.secondary);
+        heart.hover = turn.leaving(palette.text);
+        heart.hidden = false;
+    }
+    let response = show(&heart);
+    if let Some(turn) = &turn {
+        turn.paint(ui, &response, [palette.accent, palette.accent_hover]);
+    } else if response.is_pointer_button_down_on() || response.clicked() {
+        let spring = id.with(ui.ctx().cumulative_frame_nr());
+        // Seen now, before the press changes anything, it starts from here.
+        let _ = Turn::heart(ui, spring, liked, ROW_HEART);
+        ui.ctx().data_mut(|data| {
+            data.insert_temp(
+                pressed_id,
+                PressedHeart {
+                    button: id,
+                    uri: uri.into(),
+                    spring,
+                },
+            );
+        });
+    }
+    if response.clicked() {
+        app.actions.push(Action::ToggleSaved(uri.to_string()));
     }
 }
 
@@ -3503,24 +3583,26 @@ fn heart_hidden(ui: &Ui, look: &RowLook, saved: Option<bool>, id: egui::Id) -> b
     !look.hovered && saved != Some(true) && !ui.memory(|memory| memory.has_focus(id))
 }
 
-/// The Like button's icon, colour, hover colour and name.
-fn heart_look(app: &App, saved: Option<bool>) -> (Icon, Color32, Color32, std::rc::Rc<str>) {
+/// The Like button's icon, colours and name, at rest and showing.
+fn heart_look(app: &App, saved: Option<bool>) -> HeartLook {
     let palette = app.palette;
     // A liked heart stays green under the pointer.
     if saved == Some(true) {
-        (
-            Icon::HeartFilled,
-            palette.accent,
-            palette.accent_hover,
-            row_button_name(app.locale, "Remove from Liked Songs"),
-        )
+        HeartLook {
+            icon: Icon::HeartFilled,
+            color: palette.accent,
+            hover: palette.accent_hover,
+            name: row_button_name(app.locale, "Remove from Liked Songs"),
+            hidden: false,
+        }
     } else {
-        (
-            Icon::Heart,
-            palette.secondary,
-            palette.text,
-            row_button_name(app.locale, "Save to Liked Songs"),
-        )
+        HeartLook {
+            icon: Icon::Heart,
+            color: palette.secondary,
+            hover: palette.text,
+            name: row_button_name(app.locale, "Save to Liked Songs"),
+            hidden: false,
+        }
     }
 }
 

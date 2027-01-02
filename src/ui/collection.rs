@@ -17,6 +17,7 @@ use crate::theme::{self, Icon, Palette};
 use crate::util;
 use fastframe_ui::UiExt as _;
 
+use super::lyrics::transport::Turn;
 use super::widgets::{self, TrackRow};
 
 pub(super) enum Avatar {
@@ -500,22 +501,15 @@ pub fn actions_row(
                 }
             }
             let shuffle = app.playing_context_shuffle();
+            let shuffled = crate::motion::fade(ui, egui::Id::unique("hero-shuffle-on"), shuffle);
             if theme::icon_button(
                 ui,
                 Icon::Shuffle,
                 26.0,
-                if shuffle {
-                    palette.accent
-                } else {
-                    palette.secondary
-                },
+                crate::motion::mix(palette.secondary, palette.accent, shuffled),
                 // Keep shuffle green under the pointer, or turning it on
                 // looks like nothing happened until the pointer leaves.
-                if shuffle {
-                    palette.accent_hover
-                } else {
-                    palette.text
-                },
+                crate::motion::mix(palette.text, palette.accent_hover, shuffled),
                 &if shuffle {
                     gettext(locale, "Shuffle off")
                 } else {
@@ -529,22 +523,27 @@ pub fn actions_row(
         }
         if let Some((uri, saved)) = &actions.saved {
             // A saved button stays green under the pointer, like shuffle.
-            let (icon, tooltip, color, hover) = if *saved {
-                (
-                    actions.saved_icons.1,
-                    &actions.saved_tooltips.1,
-                    palette.accent,
-                    palette.accent_hover,
-                )
+            let on = [palette.accent, palette.accent_hover];
+            let (tooltip, [color, hover]) = if *saved {
+                (&actions.saved_tooltips.1, on)
             } else {
-                (
-                    actions.saved_icons.0,
-                    &actions.saved_tooltips.0,
-                    palette.secondary,
-                    palette.text,
-                )
+                (&actions.saved_tooltips.0, [palette.secondary, palette.text])
             };
-            if theme::icon_button(ui, icon, 26.0, color, hover, tooltip).clicked() {
+            let turn = Turn::saving(
+                ui,
+                egui::Id::unique(("hero-saved", uri)),
+                *saved,
+                actions.saved_icons,
+                26.0,
+            );
+            let [color, hover] = if turn.turning() {
+                [palette.secondary, palette.text].map(|color| turn.leaving(color))
+            } else {
+                [color, hover]
+            };
+            let button = theme::icon_button(ui, turn.icon(), turn.size(), color, hover, tooltip);
+            turn.paint(ui, &button, on);
+            if button.clicked() {
                 app.actions.push(Action::ToggleSaved(uri.clone()));
             }
         }
@@ -1408,6 +1407,8 @@ struct SongRows<'t, 'a> {
     skeleton: Option<widgets::Skeleton>,
     /// Where they are on screen.
     waiting_rect: Rect,
+    /// The rows rising in as the page's first songs show.
+    arriving: super::rows_arrival::Rows,
 }
 
 impl SongRows<'_, '_> {
@@ -1736,6 +1737,27 @@ impl fastframe_ui::TableDelegate for SongRows<'_, '_> {
     }
 
     fn cell(&mut self, ui: &mut egui::Ui, cell: &fastframe_ui::TableCell<'_>) {
+        // A row whose song is still on its way stood here before the songs
+        // that arrive, so its bars keep still beside them.
+        let view = self.view;
+        let waiting = view
+            .slot(cell.row)
+            .is_ok_and(|row| (view.item_index)(row).is_none() && !view.unavailable(row));
+        let arriving = if waiting {
+            None
+        } else {
+            self.arriving.row(ui, cell.row)
+        };
+        self.row_cell(ui, cell);
+        if let Some(arriving) = arriving {
+            arriving.end(ui);
+        }
+    }
+}
+
+impl SongRows<'_, '_> {
+    /// A cell of a song's row or of a disc's heading.
+    fn row_cell(&mut self, ui: &mut egui::Ui, cell: &fastframe_ui::TableCell<'_>) {
         let view = self.view;
         let row = match view.slot(cell.row) {
             Ok(row) => row,
@@ -2298,6 +2320,20 @@ fn table_contents(app: &mut App, ui: &mut egui::Ui, table: Table<'_>) {
             .is_none()
             .then(|| arrowed_row(ui, focused_row_id, rows))
             .flatten();
+        // A long list shows a row for each song before any has loaded; the
+        // songs are what arrives. Scrolled past those that have, it still
+        // waits for its first.
+        let clip = ui.clip_rect();
+        let rows_down = |y: f32| ((y - list_top) / row_height).max(0.0);
+        let slots = rows_down(clip.top()) as usize..rows_down(clip.bottom()).ceil() as usize;
+        let mut on_screen = row_view.rows_in(slots);
+        let waiting = !on_screen.is_empty()
+            && on_screen.all(|row| item_index(row).is_none() && !row_view.unavailable(row));
+        let arriving = if table.items.is_empty() || waiting {
+            super::rows_arrival::still()
+        } else {
+            super::rows_arrival::begin(ui.ctx(), &table.page)
+        };
         let mut song_rows = SongRows {
             app: &mut *app,
             view: row_view,
@@ -2312,6 +2348,7 @@ fn table_contents(app: &mut App, ui: &mut egui::Ui, table: Table<'_>) {
             waiting_row: None,
             skeleton: None,
             waiting_rect: Rect::NOTHING,
+            arriving,
         };
         let mut song_table = fastframe_ui::Table::new(&mut state, &columns)
             .id_salt("song-table")
@@ -2348,8 +2385,10 @@ fn table_contents(app: &mut App, ui: &mut egui::Ui, table: Table<'_>) {
             retry,
             pending_focus,
             waiting_rect,
+            arriving,
             ..
         } = song_rows;
+        arriving.end(ui.ctx());
         missing = first_missing;
         if waiting_rect.is_positive() {
             let waiting = ui.interact(waiting_rect, rows_id.with("waiting"), Sense::hover());
@@ -6111,6 +6150,73 @@ mod tests {
         }
         let all = |row: usize| (row < items.len()).then_some(row);
         assert_eq!(disc_headers(&items, items.len(), &all), vec![(0, 1)]);
+    }
+
+    /// Scrolled ahead of what has loaded, the first songs to come are not the
+    /// ones on screen: the placeholders stay still, and the songs that take
+    /// their place are the ones that arrive.
+    #[test]
+    fn placeholders_do_not_arrive_in_place_of_their_songs() {
+        let album = two_long_discs();
+        let page = Page::Album("ahead".into());
+        let mut app = test_app();
+        let ctx = egui::Context::default();
+        theme::install(&ctx);
+        crate::motion::apply(&ctx, false);
+        let mut rising = |loaded: usize| {
+            let mut output = ctx.run_ui(
+                egui::RawInput {
+                    screen_rect: Some(Rect::from_min_size(egui::Pos2::ZERO, vec2(900.0, 600.0))),
+                    ..Default::default()
+                },
+                |ui| {
+                    egui::ScrollArea::vertical()
+                        .animated(false)
+                        .vertical_scroll_offset(70.0 * theme::ROW_HEIGHT)
+                        .show(ui, |ui| {
+                            table(
+                                &mut app,
+                                ui,
+                                Table {
+                                    items: &album[..loaded],
+                                    row_offset: 0,
+                                    pagination: Some(TablePagination {
+                                        total: album.len() as u32,
+                                        loaded_count: loaded,
+                                        positions: None,
+                                    }),
+                                    context: RowContext::Context {
+                                        uri: "spotify:album:ahead".into(),
+                                        editable_playlist: None,
+                                    },
+                                    editable_playlist_name: None,
+                                    show_album: false,
+                                    show_cover: false,
+                                    show_added: false,
+                                    show_added_by: false,
+                                    show_plays: false,
+                                    page: page.clone(),
+                                    loading: false,
+                                    error: None,
+                                    can_load_more: true,
+                                    filter: "",
+                                    items_revision: loaded as u64,
+                                    plays_shown_rows: false,
+                                },
+                            );
+                        });
+                    crate::ui::rows_arrival::page_drawn(ui.ctx(), &page);
+                },
+            );
+            output.textures_delta.clear();
+            output
+                .shapes
+                .iter()
+                .any(|shape| shape.transform_after_tessellation.translation.y > 0.0)
+        };
+        assert!(!rising(0));
+        assert!(!rising(50), "the rows on screen are still to come");
+        assert!(rising(100), "their songs arrive");
     }
 
     /// The window that reveals a second disc adds a heading above the songs

@@ -645,16 +645,21 @@ from the left of the player bar, fading across it. It is on by default and
 stays dark enough for the bar's text.
 
 The queue, **Listening activity** and the Now Playing panel slide in from the
-window's edge, and the sidebar folds the same way. Change your mind part way
-and they turn round from where they are.
+window's edge, and the sidebar folds the same way. Opening full screen, the
+cover grows from the player bar or the Now Playing panel into its place, and
+shrinks back when you leave. Change your mind part way and they turn round from
+where they are. The first time a page's songs load, the ones on screen fade in
+with a short rise. Hearts, shuffle and repeat ease into their new state when you
+press them.
 
 RustiSpot follows the system when it asks for less motion: **Animation
 effects** turned off in Windows, **Reduce motion** on macOS, or GNOME's
 **Animations** turned off. Its animations then show where they end at once:
-panels, the sidebar and pages appear in place, buttons keep their size when
-pressed, the player bar's colour changes without fading, lyrics jump to the
-sung line, and a new theme replaces the old one without the reveal. The next song's cover
-in the Now Playing panel and in full screen crossfades briefly instead of
+panels, the sidebar, pages, songs and the full screen cover appear in place,
+buttons keep their size and change at once when pressed, the player bar's
+colour changes without fading, lyrics jump to the sung line, and a new theme
+replaces the old one without the reveal. The next song's cover in the Now
+Playing panel and in full screen crossfades briefly instead of
 sliding in. Spinners still turn.
 
 In **Settings > Appearance**, **Compact track list** puts each song on one

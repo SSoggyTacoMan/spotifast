@@ -18891,6 +18891,250 @@ mod tests {
         app.backend.shutdown();
     }
 
+    /// A test window with its own clock, whatever the machine it runs on
+    /// asks for in the way of motion.
+    fn moving_app(name: &str, reduced: bool) -> (egui::Context, App) {
+        let (ctx, mut app) = accessible_app(name);
+        app.backend.set_offline(true);
+        app.show_now_playing_panel = false;
+        app.now_playing_collapsed = true;
+        if let Some(remote) = &mut app.remote {
+            remote.state.is_playing = false;
+        }
+        app.motion.pin(reduced);
+        app.motion.set(reduced);
+        crate::motion::apply(&ctx, reduced);
+        (ctx, app)
+    }
+
+    /// The frame a 60th of a second after the last, and whether another is
+    /// wanted at once.
+    fn next_frame(
+        ctx: &egui::Context,
+        app: &mut App,
+        time: &mut f64,
+        events: Vec<egui::Event>,
+    ) -> (egui::FullOutput, bool) {
+        *time += 1.0 / 60.0;
+        let mut output = ctx.run_ui(
+            egui::RawInput {
+                time: Some(*time),
+                screen_rect: Some(egui::Rect::from_min_size(
+                    egui::Pos2::ZERO,
+                    egui::vec2(1280.0, 800.0),
+                )),
+                events,
+                ..Default::default()
+            },
+            |ui| app.frame_ui(ui),
+        );
+        output.textures_delta.clear();
+        let delay = output.viewport_output[&egui::ViewportId::ROOT].repaint_delay;
+        (output, delay.is_zero())
+    }
+
+    /// Full screen takes the cover out of the player bar. Left part way in,
+    /// it goes back from where it is, and the window then rests as it did.
+    /// With less motion it is simply there.
+    #[test]
+    fn full_screen_takes_the_cover_from_the_player_bar_and_gives_it_back() {
+        use crate::ui::lyrics::cover_flight::along;
+        let (ctx, mut app) = moving_app("cover-flies", false);
+        let mut time = 0.0;
+        for _ in 0..60 {
+            next_frame(&ctx, &mut app, &mut time, vec![]);
+        }
+        let (_, busy_before) = next_frame(&ctx, &mut app, &mut time, vec![]);
+        assert_eq!(along(&ctx), 0.0);
+
+        app.apply(Action::SetLyricsFullscreen(true), &ctx);
+        let mut last = 0.0;
+        for _ in 0..3 {
+            let (_, busy) = next_frame(&ctx, &mut app, &mut time, vec![]);
+            assert!(busy, "a flying cover asks for its next frame");
+            let now = along(&ctx);
+            assert!(now > last && now < 1.0, "{last} to {now}");
+            last = now;
+        }
+        app.apply(Action::SetLyricsFullscreen(false), &ctx);
+        next_frame(&ctx, &mut app, &mut time, vec![]);
+        let turned = along(&ctx);
+        assert!(
+            turned > 0.0 && (turned - last).abs() < 0.2,
+            "from {last} to {turned} in one frame"
+        );
+        for _ in 0..60 {
+            next_frame(&ctx, &mut app, &mut time, vec![]);
+        }
+        let (_, busy) = next_frame(&ctx, &mut app, &mut time, vec![]);
+        assert_eq!(along(&ctx), 0.0);
+        assert!(!busy || busy_before, "a settled window rests as it did");
+
+        // All the way in, and out again from there.
+        app.apply(Action::SetLyricsFullscreen(true), &ctx);
+        for _ in 0..60 {
+            next_frame(&ctx, &mut app, &mut time, vec![]);
+        }
+        assert_eq!(along(&ctx), 1.0);
+        app.apply(Action::SetLyricsFullscreen(false), &ctx);
+        next_frame(&ctx, &mut app, &mut time, vec![]);
+        let leaving = along(&ctx);
+        assert!(leaving > 0.5 && leaving < 1.0, "{leaving}");
+        app.backend.shutdown();
+
+        let (ctx, mut app) = moving_app("cover-flies-not", true);
+        for _ in 0..10 {
+            next_frame(&ctx, &mut app, &mut time, vec![]);
+        }
+        for open in [true, false] {
+            app.apply(Action::SetLyricsFullscreen(open), &ctx);
+            next_frame(&ctx, &mut app, &mut time, vec![]);
+            assert_eq!(along(&ctx), f32::from(open));
+        }
+        app.backend.shutdown();
+    }
+
+    /// An album's songs rise in when they load, and not again when they are
+    /// sorted, read again or come back to. With less motion they are simply
+    /// there.
+    #[test]
+    fn an_albums_songs_arrive_once() {
+        // What a frame draws below its place: only arriving rows do.
+        fn rising(output: &egui::FullOutput) -> usize {
+            output
+                .shapes
+                .iter()
+                .filter(|shape| shape.transform_after_tessellation.translation.y > 0.0)
+                .count()
+        }
+        let album = Page::Album("alb0".into());
+        for reduced in [false, true] {
+            let (ctx, mut app) = moving_app(&format!("songs-arrive-{reduced}"), reduced);
+            let songs = app.album_pages["alb0"].tracks.items.clone();
+            let load = |app: &mut App, songs: Option<&Vec<Track>>| {
+                let tracks = &mut app.album_pages.get_mut("alb0").unwrap().tracks;
+                *tracks = PagedList::default();
+                match songs {
+                    Some(songs) => tracks.absorb(0, page(songs.clone())),
+                    None => tracks.loading = true,
+                }
+            };
+            let mut time = 0.0;
+            load(&mut app, None);
+            app.open(album.clone());
+            for _ in 0..60 {
+                next_frame(&ctx, &mut app, &mut time, vec![]);
+            }
+            load(&mut app, Some(&songs));
+            let (first, busy) = next_frame(&ctx, &mut app, &mut time, vec![]);
+            if reduced {
+                assert_eq!(rising(&first), 0);
+                app.backend.shutdown();
+                continue;
+            }
+            assert!(rising(&first) > 0, "the songs arrive");
+            assert!(busy, "rows on their way ask for the next frame");
+            for _ in 0..60 {
+                next_frame(&ctx, &mut app, &mut time, vec![]);
+            }
+
+            let mut at_rest = |app: &mut App, why: &str| {
+                let (output, _) = next_frame(&ctx, app, &mut time, vec![]);
+                assert_eq!(rising(&output), 0, "{why}");
+            };
+            at_rest(&mut app, "settled");
+            app.table_sorts.insert(
+                album.clone(),
+                crate::model::TableSort {
+                    column: crate::model::SortColumn::Title,
+                    ascending: false,
+                },
+            );
+            at_rest(&mut app, "sorted");
+            load(&mut app, None);
+            at_rest(&mut app, "read again");
+            load(&mut app, Some(&songs));
+            at_rest(&mut app, "read again");
+            app.open(Page::Home);
+            at_rest(&mut app, "another page");
+            app.open(album.clone());
+            at_rest(&mut app, "come back to");
+            app.backend.shutdown();
+        }
+    }
+
+    /// A song row's heart eases between its two looks when it is pressed,
+    /// and then rests. With less motion it changes at once.
+    #[test]
+    fn a_pressed_row_heart_eases_and_rests() {
+        for reduced in [false, true] {
+            let (ctx, mut app) = moving_app(&format!("row-heart-{reduced}"), reduced);
+            app.open(Page::Album("alb0".into()));
+            let mut time = 0.0;
+            for _ in 0..60 {
+                next_frame(&ctx, &mut app, &mut time, vec![]);
+            }
+            let (output, _) = next_frame(&ctx, &mut app, &mut time, vec![]);
+            let tree = output
+                .platform_output
+                .accesskit_update
+                .expect("screen-reader tree");
+            let bounds = tree
+                .nodes
+                .iter()
+                .filter(|(_, node)| {
+                    node.label() == Some("Remove from Liked Songs")
+                        && node.role() == egui::accesskit::Role::Button
+                })
+                .filter_map(|(_, node)| node.bounds())
+                .find(|bounds| bounds.y1 < 700.0)
+                .expect("a liked song");
+            let centre = egui::pos2(
+                (bounds.x0 + bounds.x1) as f32 / 2.0,
+                (bounds.y0 + bounds.y1) as f32 / 2.0,
+            );
+            // Icons are textured rects: one at rest, two while one gives way
+            // to the other.
+            let icons = |output: &egui::FullOutput| {
+                output
+                    .shapes
+                    .iter()
+                    .filter(|shape| {
+                        matches!(&shape.shape, egui::Shape::Rect(rect)
+                            if rect.brush.is_some() && rect.rect.contains(centre))
+                    })
+                    .count()
+            };
+            let button = |pressed| egui::Event::PointerButton {
+                pos: centre,
+                button: egui::PointerButton::Primary,
+                pressed,
+                modifiers: egui::Modifiers::NONE,
+            };
+            let hover = vec![egui::Event::PointerMoved(centre)];
+            for _ in 0..20 {
+                next_frame(&ctx, &mut app, &mut time, hover.clone());
+            }
+            let (output, _) = next_frame(&ctx, &mut app, &mut time, vec![]);
+            assert_eq!(icons(&output), 1, "one heart at rest");
+            let liked = app.saved.values().filter(|saved| **saved).count();
+            next_frame(&ctx, &mut app, &mut time, vec![button(true)]);
+            next_frame(&ctx, &mut app, &mut time, vec![button(false)]);
+            assert!(
+                app.saved.values().filter(|saved| **saved).count() < liked,
+                "the click landed"
+            );
+            let (output, _) = next_frame(&ctx, &mut app, &mut time, vec![]);
+            assert_eq!(icons(&output), if reduced { 1 } else { 2 });
+            for _ in 0..60 {
+                next_frame(&ctx, &mut app, &mut time, vec![]);
+            }
+            let (output, _) = next_frame(&ctx, &mut app, &mut time, vec![]);
+            assert_eq!(icons(&output), 1, "one heart again");
+            app.backend.shutdown();
+        }
+    }
+
     #[test]
     fn side_panels_keep_their_full_height_beside_the_page_toolbar() {
         for theme in ["dark", "light"] {

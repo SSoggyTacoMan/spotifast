@@ -15,6 +15,7 @@ use egui::{Color32, Id, LayerId, Rect, Response, Shape, Ui};
 use super::glyph;
 use super::motion::Bezier;
 use crate::motion::{self, Feel};
+use crate::theme::Icon;
 
 /// How small a held button gets: Spicy's `--ShrinkScale`.
 const PRESSED: f32 = 0.9;
@@ -80,11 +81,7 @@ pub(crate) fn animated(
     draw: impl FnOnce(&mut Ui) -> Response,
 ) -> Response {
     let layer = ui.layer_id();
-    let start = ui.ctx().graphics(|graphics| {
-        graphics
-            .get(layer)
-            .map_or(ShapeIdx(0), egui::layers::PaintList::next_idx)
-    });
+    let start = next_shape(ui.ctx(), layer);
     let response = draw(ui);
     if reduced {
         return response;
@@ -164,15 +161,134 @@ pub(crate) fn animated(
         return response;
     }
     let centre = response.rect.center();
+    scale_shapes(ui.ctx(), layer, start, centre, press_scale(pressed));
+    response
+}
+
+/// How small a heart's filled state starts out.
+const GROWS_FROM: f32 = 0.7;
+
+/// A button whose press turns its icon into another: the old one fades out
+/// under the new one fading in, instead of a cut. The button draws
+/// [`Turn::icon`] in the colours [`Turn::leaving`] gives, and
+/// [`Turn::paint`] adds the rest. At rest that is the plain button.
+pub(crate) struct Turn {
+    shown: f32,
+    from: (Icon, f32),
+    to: (Icon, f32),
+    /// The size `to` starts out at, of its own.
+    grows_from: f32,
+}
+
+impl Turn {
+    /// `key`'s button, which shows `to` while `on` and `from` otherwise,
+    /// each an icon and its size. Seen for the first time it is at rest.
+    pub(crate) fn new(ui: &Ui, key: Id, on: bool, from: (Icon, f32), to: (Icon, f32)) -> Self {
+        Self {
+            shown: motion::fade(ui, key.with("turn"), on),
+            from,
+            to,
+            grows_from: 1.0,
+        }
+    }
+
+    /// A heart `size` points wide that fills as its song is `saved`.
+    pub(crate) fn heart(ui: &Ui, key: Id, saved: bool, size: f32) -> Self {
+        Self::saving(ui, key, saved, (Icon::Heart, Icon::HeartFilled), size)
+    }
+
+    /// A button `size` points wide that saves: of its two icons the one for
+    /// `saved` grows into place as it shows.
+    pub(crate) fn saving(
+        ui: &Ui,
+        key: Id,
+        saved: bool,
+        (unsaved, kept): (Icon, Icon),
+        size: f32,
+    ) -> Self {
+        Self {
+            grows_from: GROWS_FROM,
+            ..Self::new(ui, key, saved, (unsaved, size), (kept, size))
+        }
+    }
+
+    /// Whether it is between its two icons.
+    pub(crate) fn turning(&self) -> bool {
+        self.shown > 0.0 && self.shown < 1.0
+    }
+
+    fn drawn(&self) -> (Icon, f32) {
+        if self.shown >= 1.0 {
+            self.to
+        } else {
+            self.from
+        }
+    }
+
+    /// The icon the button itself draws.
+    pub(crate) fn icon(&self) -> Icon {
+        self.drawn().0
+    }
+
+    /// The size of [`Turn::icon`].
+    pub(crate) fn size(&self) -> f32 {
+        self.drawn().1
+    }
+
+    /// `color` for the icon the button itself draws, as it gives way.
+    pub(crate) fn leaving(&self, color: Color32) -> Color32 {
+        if self.turning() {
+            color.gamma_multiply(1.0 - self.shown)
+        } else {
+            color
+        }
+    }
+
+    /// Paints what has come of the new icon over the `button` just drawn, in
+    /// its colours at rest and under the pointer.
+    pub(crate) fn paint(&self, ui: &Ui, button: &Response, [rest, hover]: [Color32; 2]) {
+        if !self.turning() {
+            return;
+        }
+        let color = if button.hovered() { hover } else { rest };
+        let (icon, size) = self.to;
+        let centre = button.rect.center();
+        let layer = ui.layer_id();
+        let start = next_shape(ui.ctx(), layer);
+        // Drawn at its full size and then scaled, so the icon is not made
+        // again for every size on the way.
+        let rect = Rect::from_center_size(centre, egui::Vec2::splat(size));
+        crate::theme::paint_icon(ui, icon, rect, size, color.gamma_multiply(self.shown));
+        let scale = egui::lerp(self.grows_from..=1.0, self.shown);
+        scale_shapes(ui.ctx(), layer, start, centre, scale);
+    }
+}
+
+/// The next shape's place in `layer`'s list.
+fn next_shape(ctx: &egui::Context, layer: LayerId) -> ShapeIdx {
+    ctx.graphics(|graphics| {
+        graphics
+            .get(layer)
+            .map_or(ShapeIdx(0), egui::layers::PaintList::next_idx)
+    })
+}
+
+/// Scales what `layer` holds from `start` on about `centre`.
+fn scale_shapes(
+    ctx: &egui::Context,
+    layer: LayerId,
+    start: ShapeIdx,
+    centre: egui::Pos2,
+    scale: f32,
+) {
     let transform = TSTransform::from_translation(centre.to_vec2())
-        * TSTransform::from_scaling(press_scale(pressed))
+        * TSTransform::from_scaling(scale)
         * TSTransform::from_translation(-centre.to_vec2());
-    ui.ctx().graphics_mut(|graphics| {
+    ctx.graphics_mut(|graphics| {
         let list = graphics.entry(layer);
         let end = list.next_idx();
         list.transform_range(start, end, transform);
     });
-    response
 }
 
 /// A row of playback controls, as Spicy Lyrics draws them: while one is
@@ -280,6 +396,54 @@ fn redraw_icon(ctx: &egui::Context, layer: LayerId, start: ShapeIdx, shapes: Red
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A pressed heart passes from one icon to the other, each fainter or
+    /// stronger with every frame, and then rests as the plain button. Seen
+    /// for the first time, or with less motion, it does not turn at all.
+    #[test]
+    fn a_pressed_heart_eases_into_its_new_state() {
+        let ctx = egui::Context::default();
+        motion::apply(&ctx, false);
+        let mut time = 0.0;
+        // The heart's icon, how much of it is left, and whether it turns and
+        // another frame is wanted at once.
+        let mut draw = |saved: bool| {
+            time += 1.0 / 60.0;
+            let input = egui::RawInput {
+                time: Some(time),
+                ..Default::default()
+            };
+            let mut seen = None;
+            let mut output = ctx.run_ui(input, |ui| {
+                let turn = Turn::heart(ui, Id::unique("heart"), saved, 16.0);
+                let left = turn.leaving(Color32::WHITE).a();
+                seen = Some((turn.icon(), left, turn.turning()));
+            });
+            output.textures_delta.clear();
+            let delay = output.viewport_output[&egui::ViewportId::ROOT].repaint_delay;
+            let (icon, left, turning) = seen.expect("the heart is drawn");
+            (icon, left, turning, delay.is_zero())
+        };
+        // egui asks for frames of its own at first.
+        for _ in 0..5 {
+            draw(false);
+        }
+        assert!(draw(false) == (Icon::Heart, 255, false, false));
+        let mut last = 255;
+        for _ in 0..4 {
+            let (icon, left, turning, more) = draw(true);
+            assert!(icon == Icon::Heart && turning && more);
+            assert!(left < last, "{last} to {left}");
+            last = left;
+        }
+        for _ in 0..40 {
+            draw(true);
+        }
+        assert!(draw(true) == (Icon::HeartFilled, 255, false, false));
+        motion::apply(&ctx, true);
+        let (icon, left, turning, _) = draw(false);
+        assert!(icon == Icon::Heart && left == 255 && !turning);
+    }
 
     /// Holding a button takes it to 0.9 and letting go brings it straight
     /// back, never past full size. Held still or let go, it then rests and

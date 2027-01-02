@@ -66,7 +66,10 @@ pub fn show(app: &mut App, ui: &mut egui::Ui, id: &str) {
                     let limit = if page.show_all_top { items.len() } else { 5 };
                     let show_plays = app.has_play_counts(&artist.uri);
                     let render_top = |ui: &mut egui::Ui, app: &mut App| {
+                        let mut arriving =
+                            super::rows_arrival::begin(ui.ctx(), &Page::Artist(id.to_string()));
                         for (index, item) in items.iter().take(limit).enumerate() {
+                            let row = arriving.row(ui, index);
                             widgets::track_row(
                                 ui,
                                 app,
@@ -92,7 +95,11 @@ pub fn show(app: &mut App, ui: &mut egui::Ui, id: &str) {
                                     occurrence: None,
                                 },
                             );
+                            if let Some(row) = row {
+                                row.end(ui);
+                            }
                         }
+                        arriving.end(ui.ctx());
                     };
                     if !app.network_reachable {
                         ui.add_enabled_ui(false, |ui| {
