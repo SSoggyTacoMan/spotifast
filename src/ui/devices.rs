@@ -163,7 +163,7 @@ fn enable_playback_row(app: &mut App, ui: &mut egui::Ui) {
         if authorizing {
             gettext(app.locale, "Setting up…")
         } else {
-            gettext(app.locale, "Set up playback here")
+            gettext(app.locale, "Enable playback here")
         },
         theme::regular(12.0),
         palette.accent,
@@ -641,7 +641,7 @@ pub fn popup(app: &mut App, ctx: &egui::Context) {
                                 } else if active {
                                     gettext(locale, "Listening on this device").into_owned()
                                 } else if device.is_restricted {
-                                    gettext(locale, "Restricted").into_owned()
+                                    gettext(locale, "Can't be controlled from here").into_owned()
                                 } else if is_local {
                                     gettext(locale, "Play here").into_owned()
                                 } else {

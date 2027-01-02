@@ -69,6 +69,19 @@ pub fn show(app: &mut App, ui: &mut egui::Ui, id: &str) {
                         "RustiSpot will reconnect automatically when your connection returns.",
                     ),
                 );
+            } else if episodes.is_empty()
+                && page.episodes.loaded_once
+                && !page.episodes.loading
+                && page.episodes.error.is_none()
+                && !page.episodes.can_load_more()
+            {
+                widgets::empty_state(
+                    ui,
+                    &palette,
+                    Icon::Mic,
+                    &gettext(locale, "No episodes yet"),
+                    &gettext(locale, "New episodes appear here."),
+                );
             } else {
                 let render_episodes = |ui: &mut egui::Ui, app: &mut App| {
                     widgets::virtual_rows(ui, episodes.len(), EPISODE_ROW_HEIGHT, |ui, index| {
