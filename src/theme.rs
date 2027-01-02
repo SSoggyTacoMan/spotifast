@@ -2,7 +2,8 @@
 //!
 //! Inter provides real font weights, and Lucide provides a consistent icon set.
 //! On macOS the interface is set in the system's own face instead, San
-//! Francisco, read from the system at run time.
+//! Francisco, read from the system at run time, and most icons are drawn
+//! from its SF Symbols (`symbols.rs`).
 //! All colors use [`Palette`] so light, dark, and album-art-tinted themes stay
 //! consistent.
 
@@ -579,14 +580,30 @@ pub fn install(ctx: &egui::Context) {
     install_fonts(ctx);
     egui_extras::install_image_loaders(ctx);
     fastframe_icons::install::<Icon>(ctx);
+    #[cfg(target_os = "macos")]
+    if !cfg!(test) {
+        crate::mac_symbols::warm_up();
+    }
     fastframe_titlebar::install(ctx);
-    // Keep embedded SVG UI icon textures permanently cached across hover
-    // transitions instead of letting egui's default loader evict secondary
-    // icon sizes every pass (which re-rasterises with resvg and re-uploads
-    // GPU textures on every row hover).
+    // Keep UI icon textures, embedded SVG or macOS's own symbol, permanently
+    // cached across hover transitions instead of letting egui's default
+    // loader evict secondary icon sizes every pass (which re-rasterises and
+    // re-uploads GPU textures on every row hover).
     ctx.add_texture_loader(std::sync::Arc::new(SvgIconTextureLoader::default()));
     // Colour emoji over every text egui draws (see `crate::emoji`).
     ctx.add_plugin(fastframe_emoji::EmojiPlugin::default());
+}
+
+/// macOS's own symbol for the icon at `uri`, where it has one. Everywhere
+/// else, and in tests, which must not depend on the machine they run on,
+/// every icon is its SVG.
+fn system_symbol(uri: &str, size_hint: egui::load::SizeHint) -> Option<egui::ColorImage> {
+    #[cfg(target_os = "macos")]
+    if !cfg!(test) {
+        return crate::symbols::image(uri, size_hint, crate::mac_symbols::mask);
+    }
+    let _ = (uri, size_hint);
+    None
 }
 
 type SvgCacheKey = (String, egui::load::SizeHint, egui::TextureOptions);
@@ -620,7 +637,13 @@ impl egui::load::TextureLoader for SvgIconTextureLoader {
                 texture: egui::load::SizedTexture::new(handle.id(), *source_size),
             });
         }
-        match ctx.try_load_image(uri, size_hint)? {
+        let drawn = match system_symbol(uri, size_hint) {
+            Some(image) => egui::load::ImagePoll::Ready {
+                image: std::sync::Arc::new(image),
+            },
+            None => ctx.try_load_image(uri, size_hint)?,
+        };
+        match drawn {
             egui::load::ImagePoll::Pending { size } => {
                 Ok(egui::load::TexturePoll::Pending { size })
             }
@@ -2421,6 +2444,20 @@ pub(crate) mod tests {
             out.textures_delta.clear();
         }
         assert_eq!(load_id(hover), hover_id);
+    }
+
+    /// Without macOS's symbols, as on other systems and in these tests, no
+    /// icon is anything but its own file.
+    #[test]
+    fn without_system_symbols_every_icon_is_its_file() {
+        let hint = egui::load::SizeHint::Size {
+            width: 18,
+            height: 18,
+            maintain_aspect_ratio: true,
+        };
+        for icon in Icon::ALL {
+            assert!(system_symbol(icon.uri(), hint).is_none(), "{icon:?}");
+        }
     }
 
     /// Draws a play disc's spinner in one frame at `time` (or nothing, for a
