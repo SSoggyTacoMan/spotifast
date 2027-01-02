@@ -18,14 +18,14 @@ hero:
   logo: {src: /assets/images/logo.svg, alt: "", width: 72, height: 72, size: 72}
   name: "RustiSpot:"
   text: "Spotify in Rust, with lyrics that move."
-  tagline: A fast, native Spotify client for Linux, macOS and Windows. No browser inside, and word-by-word lyrics from Spicy Lyrics. Built on Spotifast.
+  tagline: For Linux, macOS and Windows. No browser engine, and word-by-word lyrics ported from Spicy Lyrics.
   align: center
   actions:
     - text: Build from source
       link: /getting-started/#build-from-source
     - star: true
     - sponsor: true
-  note: Made by [Maaren](https://github.com/SSoggyTacoMan), built on [Spotifast](https://spotifast.rocks) by [Carmine Paolino](https://paolino.me). See the [credits](/credits/).
+  note: Made by [SSoggyTacoMan](https://github.com/SSoggyTacoMan), built on [Spotifast](https://spotifast.rocks) by [Carmine Paolino](https://paolino.me). See the [credits](/credits/).
 ---
 
 {::nomarkdown}
