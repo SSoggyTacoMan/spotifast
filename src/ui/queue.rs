@@ -892,7 +892,7 @@ fn glide_key(queue: &[PlayableItem], index: usize) -> Option<String> {
 /// For each row, how many times its song appears above it, in one pass over
 /// the queue. Every visible row builds its glide key from this; counting
 /// with a scan per row would be quadratic in the queue's length.
-fn glide_counts(queue: &[PlayableItem]) -> Vec<usize> {
+pub(super) fn glide_counts(queue: &[PlayableItem]) -> Vec<usize> {
     let mut seen: HashMap<&str, usize> = HashMap::new();
     let mut counts = Vec::with_capacity(queue.len());
     for item in queue {

@@ -1410,10 +1410,10 @@ fn gradient(painter: &egui::Painter, rect: Rect, top: Color32, bottom_alpha: f32
     painter.add(egui::Shape::mesh(mesh));
 }
 
-/// The panel's header, Spotify's: the collapse button on the left, the
-/// playing context's name, then More and full screen on the right. Beside a
-/// page the header's full screen button opens the Lyrics view; beside it,
-/// full screen.
+/// The panel's header, Spotify's: the playing context's name from the left
+/// edge, after the collapse button while that shows, then More and full
+/// screen on the right. Beside a page the header's full screen button opens
+/// the Lyrics view; beside it, full screen.
 fn panel_header(app: &mut App, ui: &mut egui::Ui, palette: &theme::Palette, card: bool) {
     let locale = app.locale;
     let mut collapse = false;
@@ -1446,25 +1446,39 @@ fn panel_header(app: &mut App, ui: &mut egui::Ui, palette: &theme::Palette, card
         .playing_from()
         .map(|from| from.name)
         .unwrap_or_else(|| gettext(locale, "Now playing").to_string());
+    let reduced = app.motion.reduced();
     let top = ui.cursor().top();
     egui::Sides::new().shrink_left().spacing(6.0).show(
         ui,
         |ui| {
-            collapse = button(
+            let hide = button(
                 ui,
                 Icon::PanelRightClose,
                 20.0,
                 &gettext(locale, "Hide Now Playing view"),
-            )
-            .clicked();
-            ui.add(
-                egui::Label::new(
-                    egui::RichText::new(name)
-                        .font(theme::bold(16.0))
-                        .color(palette.text),
-                )
-                .truncate(),
             );
+            collapse = hide.clicked();
+            // The name starts at the panel's left edge, over the song's title,
+            // and makes way for the button as it fades in, as Spotify's does.
+            let room = ui.available_rect_before_wrap();
+            let left = egui::lerp(hide.rect.left()..=room.left(), (rest / 0.7).min(1.0));
+            let mut title = ui.new_child(
+                UiBuilder::new()
+                    .max_rect(Rect::from_x_y_ranges(
+                        left..=room.right(),
+                        hide.rect.y_range(),
+                    ))
+                    .layout(Layout::left_to_right(Align::Center)),
+            );
+            // Fit ordinary playlist names even with both trailing buttons.
+            // Longer names scroll, with the full name available on hover.
+            let width =
+                crate::bidi::layout_line(ui.painter(), &name, theme::bold(16.), palette.text)
+                    .size()
+                    .x;
+            let size = (16. * room.width() / width.max(1.)).clamp(13., 16.);
+            widgets::marquee_line(&mut title, &name, theme::bold(size), palette.text, reduced);
+            ui.advance_cursor_after_rect(title.min_rect());
         },
         |ui| {
             let tip = if card {
@@ -1549,7 +1563,6 @@ fn queue_time_left(app: &App, now: &crate::app::NowPlaying) -> Option<u64> {
     let after: u64 = queue
         .queue
         .iter()
-        .filter(|item| item.uri() != now.uri.as_str())
         .map(|item| u64::from(item.duration_ms()))
         .sum();
     (after > 0).then_some(rest + after)
@@ -1589,7 +1602,9 @@ fn next_up_entry(app: &App) -> Option<PeekEntry> {
 
 /// Whether the song has this little left, the Up Next card's window.
 fn next_up_due(now: &crate::app::NowPlaying) -> bool {
-    now.duration_ms > 0 && now.duration_ms.saturating_sub(now.position_ms) <= NEXT_UP_WINDOW_MS
+    now.repeat != crate::player::RepeatMode::Track
+        && now.duration_ms > 0
+        && now.duration_ms.saturating_sub(now.position_ms) <= NEXT_UP_WINDOW_MS
 }
 
 /// How much to lift the lyrics' bottom fade while the Up Next card shows,
@@ -1785,7 +1800,6 @@ fn next_up_card(
                 .queue
                 .iter()
                 .enumerate()
-                .filter(|(_, item)| item.uri() != now.uri.as_str())
                 .take(5)
                 .map(|(index, item)| (index, item.clone()))
                 .collect()
@@ -3227,22 +3241,12 @@ fn up_next_page(app: &mut App, ui: &mut egui::Ui, page: Rect) {
         );
     }
     ui.add_space(18.0);
-    // The rows are cloned, so a right-click's menu can take `&mut App`
-    // while reading the row.
-    let rows: Vec<(usize, crate::api::models::PlayableItem)> = app
+    let counts = app
         .queue
         .get()
-        .map(|queue| {
-            queue
-                .queue
-                .iter()
-                .enumerate()
-                .filter(|(_, item)| item.uri() != now.uri.as_str())
-                .map(|(index, item)| (index, item.clone()))
-                .collect()
-        })
+        .map(|queue| super::queue::glide_counts(&queue.queue))
         .unwrap_or_default();
-    if rows.is_empty() {
+    if counts.is_empty() {
         if matches!(app.queue, Loadable::NotLoaded) {
             app.actions.push(Action::RefreshQueue);
         }
@@ -3266,9 +3270,21 @@ fn up_next_page(app: &mut App, ui: &mut egui::Ui, page: Rect) {
         .auto_shrink([false, false])
         .show(&mut ui, |ui| {
             let mut glide = glide::Glide::begin(ui, ui.scope_id().with("up-next-glide"), reduced);
-            for (slot, (index, item)) in rows.into_iter().enumerate() {
+            let gap = 6.0 + ui.spacing().item_spacing.y;
+            let height = 72.0 + gap;
+            widgets::virtual_rows(ui, counts.len(), height, |ui, index| {
+                // The rows are cloned, so a right-click's menu can take `&mut App`
+                // while reading the row.
+                let Some(item) = app
+                    .queue
+                    .get()
+                    .and_then(|queue| queue.queue.get(index))
+                    .cloned()
+                else {
+                    return;
+                };
                 // 72 points a row and 6 between.
-                let placed = glide.row(item.uri(), slot, 78.0);
+                let placed = glide.row_at(item.uri(), counts[index], index, height);
                 // Placed before drawing, so the row's click target follows the
                 // glide as well as its paint.
                 glide::Glide::place(ui, Some(&placed), |ui| {
@@ -3369,8 +3385,8 @@ fn up_next_page(app: &mut App, ui: &mut egui::Ui, page: Rect) {
                         play = Some((item.uri().to_string(), index as u32));
                     }
                 });
-                ui.add_space(6.0);
-            }
+                ui.add_space(gap);
+            });
             glide.end(ui);
         });
     if let Some((uri, index)) = play {
@@ -5471,6 +5487,7 @@ fn attribution_text(
                 .fill(palette.accent.gamma_multiply(0.18))
                 .stroke(egui::Stroke::new(1.0, palette.accent.gamma_multiply(0.5)));
             let response = ui.add(button);
+            theme::focus_ring(ui, &response);
             if let Some(url) = link
                 && response
                     .on_hover_cursor(egui::CursorIcon::PointingHand)
@@ -5504,6 +5521,7 @@ fn attribution_text(
             let response = ui
                 .add(egui::Label::new(label).sense(Sense::click()))
                 .on_hover_cursor(egui::CursorIcon::PointingHand);
+            theme::focus_ring(ui, &response);
             if response.clicked() {
                 ui.ctx().open_url(egui::OpenUrl::new_tab(url));
             }
@@ -5686,6 +5704,259 @@ fn cover_opens_immersive(app: &mut App, response: &egui::Response, art: bool, ca
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(feature = "demo")]
+    fn queue_occurrences_app(name: &str) -> App {
+        let root = std::env::temp_dir().join(format!("spotifast-{name}-{}", std::process::id()));
+        let mut app = App::new(
+            &crate::backend::Waker::default(),
+            crate::paths::AppDirs {
+                config: root.join("config"),
+                state: root.join("state"),
+                cache: root.join("cache"),
+            },
+            crate::settings::Settings::default(),
+            crate::app::AppOptions {
+                media_controls: false,
+                restore_sign_in: false,
+                tray: false,
+                autostart: false,
+            },
+        );
+        crate::demo::populate(&mut app);
+        app
+    }
+
+    #[cfg(feature = "demo")]
+    #[test]
+    fn queue_occurrences_include_queued_copies_in_the_remaining_time() {
+        let mut app = queue_occurrences_app("lyrics-queue-occurrences");
+        let now = app.now_playing().unwrap();
+        let Loadable::Loaded(queue) = &mut app.queue else {
+            panic!("demo queue")
+        };
+        let current = queue.currently_playing.clone().unwrap();
+        assert_eq!(current.uri(), now.uri);
+        let next = queue.queue[0].clone();
+        let expected = u64::from(now.duration_ms.saturating_sub(now.position_ms))
+            + 2 * u64::from(current.duration_ms())
+            + u64::from(next.duration_ms());
+        queue.queue = vec![current.clone(), current, next];
+        assert_eq!(next_up_entry(&app).unwrap().name, now.title);
+        assert_eq!(queue_time_left(&app, &now), Some(expected));
+        app.backend.shutdown();
+    }
+
+    #[cfg(feature = "demo")]
+    #[test]
+    fn queue_occurrences_render_both_copies_and_select_the_second_copy() {
+        fn positions(shape: &egui::Shape, title: &str, out: &mut Vec<egui::Pos2>) {
+            match shape {
+                egui::Shape::Text(text) if text.galley.text() == title => {
+                    out.push(text.pos + vec2(5.0, 5.0));
+                }
+                egui::Shape::Vec(shapes) => {
+                    for shape in shapes {
+                        positions(shape, title, out);
+                    }
+                }
+                _ => {}
+            }
+        }
+        for fullscreen in [false, true] {
+            let mut app = queue_occurrences_app(if fullscreen {
+                "lyrics-queue-fullscreen-copies"
+            } else {
+                "lyrics-queue-card-copies"
+            });
+            let ctx = egui::Context::default();
+            app.attach(&ctx);
+            app.backend.set_offline(true);
+            app.motion.set(true);
+            let now = app.now_playing().unwrap();
+            let Loadable::Loaded(queue) = &mut app.queue else {
+                panic!("demo queue")
+            };
+            let current = queue.currently_playing.clone().unwrap();
+            let next = queue.queue[0].clone();
+            queue.queue = vec![current.clone(), current, next];
+            let mut frame = |events| {
+                let mut output = ctx.run_ui(
+                    egui::RawInput {
+                        screen_rect: Some(Rect::from_min_size(
+                            egui::Pos2::ZERO,
+                            vec2(1024.0, 900.0),
+                        )),
+                        events,
+                        ..Default::default()
+                    },
+                    |ui| {
+                        if fullscreen {
+                            up_next_page(&mut app, ui, ui.max_rect());
+                        } else {
+                            next_up_card(
+                                &mut app,
+                                ui,
+                                &now,
+                                &theme::Palette::dark(),
+                                crate::i18n::Locale::English,
+                            );
+                        }
+                    },
+                );
+                output.textures_delta.clear();
+                output
+            };
+            let output = frame(Vec::new());
+            let mut copies = Vec::new();
+            for clipped in &output.shapes {
+                positions(&clipped.shape, &now.title, &mut copies);
+            }
+            assert_eq!(
+                copies.len(),
+                2,
+                "both queued copies show (fullscreen={fullscreen})"
+            );
+            for pressed in [true, false] {
+                frame(vec![
+                    egui::Event::PointerMoved(copies[1]),
+                    egui::Event::PointerButton {
+                        pos: copies[1],
+                        button: egui::PointerButton::Primary,
+                        pressed,
+                        modifiers: egui::Modifiers::NONE,
+                    },
+                ]);
+            }
+            assert!(
+                app.actions.iter().any(|action| matches!(
+                    action,
+                    Action::PlayFromRow { context: crate::model::RowContext::Queue, uri, index: 1 }
+                        if uri == &now.uri
+                )),
+                "the second row selects occurrence 1 (fullscreen={fullscreen})"
+            );
+            app.backend.shutdown();
+        }
+    }
+
+    #[cfg(feature = "demo")]
+    #[test]
+    fn fullscreen_queue_virtualizes_without_truncating_duplicate_occurrences() {
+        for reduced in [false, true] {
+            let mut app = queue_occurrences_app(if reduced {
+                "fullscreen-virtual-queue-reduced"
+            } else {
+                "fullscreen-virtual-queue-motion"
+            });
+            let ctx = egui::Context::default();
+            app.attach(&ctx);
+            app.backend.set_offline(true);
+            app.motion.set(reduced);
+            crate::motion::apply(&ctx, reduced);
+            let now = app.now_playing().unwrap();
+            let Loadable::Loaded(queue) = &mut app.queue else {
+                panic!("demo queue")
+            };
+            queue.queue = vec![queue.currently_playing.clone().unwrap(); 512];
+            let mut time = 0.0;
+            let mut frame = |events| {
+                time += 0.2;
+                let mut output = ctx.run_ui(
+                    egui::RawInput {
+                        screen_rect: Some(Rect::from_min_size(
+                            egui::Pos2::ZERO,
+                            vec2(1024.0, 900.0),
+                        )),
+                        time: Some(time),
+                        events,
+                        ..Default::default()
+                    },
+                    |ui| up_next_page(&mut app, ui, ui.max_rect()),
+                );
+                output.textures_delta.clear();
+                let rows: Vec<_> = output
+                    .shapes
+                    .iter()
+                    .filter_map(|clipped| {
+                        let egui::Shape::Text(text) = &clipped.shape else {
+                            return None;
+                        };
+                        (text.galley.text() == now.title)
+                            .then_some((text.pos + vec2(5.0, 5.0), clipped.clip_rect))
+                    })
+                    .collect();
+                assert!(
+                    rows.len() <= 16,
+                    "only viewport rows should be built, not {} rows",
+                    rows.len()
+                );
+                rows.into_iter()
+                    .filter_map(|(pos, clip)| clip.contains(pos).then_some(pos))
+                    .collect::<Vec<_>>()
+            };
+            for _ in 0..3 {
+                assert!(!frame(Vec::new()).is_empty());
+            }
+            frame(vec![
+                egui::Event::PointerMoved(pos2(500.0, 400.0)),
+                egui::Event::MouseWheel {
+                    unit: egui::MouseWheelUnit::Point,
+                    phase: egui::TouchPhase::Move,
+                    delta: vec2(0.0, -100_000.0),
+                    source: egui::MouseWheelSource::Unknown,
+                    modifiers: egui::Modifiers::NONE,
+                },
+            ]);
+            let mut tail = Vec::new();
+            for _ in 0..5 {
+                tail = frame(Vec::new());
+                assert!(
+                    tail.len() >= 6,
+                    "scrolling must not glide duplicates out of view: {} visible rows",
+                    tail.len()
+                );
+            }
+            let last = *tail.last().expect("the end of the queue remains reachable");
+            for pressed in [true, false] {
+                frame(vec![
+                    egui::Event::PointerMoved(last),
+                    egui::Event::PointerButton {
+                        pos: last,
+                        button: egui::PointerButton::Primary,
+                        pressed,
+                        modifiers: egui::Modifiers::NONE,
+                    },
+                ]);
+            }
+            assert!(
+            app.actions.iter().any(|action| matches!(action,
+                Action::PlayFromRow { context: crate::model::RowContext::Queue, uri, index: 511 }
+                    if uri == &now.uri
+            )),
+            "the last duplicate keeps its full-queue index"
+        );
+            assert_eq!(app.queue.get().unwrap().queue.len(), 512);
+            app.backend.shutdown();
+        }
+    }
+
+    #[cfg(feature = "demo")]
+    #[test]
+    fn queue_occurrences_do_not_offer_a_timed_peek_during_repeat_one() {
+        let mut app = queue_occurrences_app("lyrics-queue-repeat-one");
+        let mut now = app.now_playing().unwrap();
+        now.position_ms = now.duration_ms.saturating_sub(10_000);
+        now.repeat = crate::player::RepeatMode::Off;
+        assert!(next_up_due(&now));
+        now.repeat = crate::player::RepeatMode::Track;
+        assert!(!next_up_due(&now));
+        now.repeat = crate::player::RepeatMode::Context;
+        assert!(next_up_due(&now));
+        now.position_ms = 0;
+        assert!(!next_up_due(&now));
+        app.backend.shutdown();
+    }
 
     /// The player bar's line changes with the song, lets go in a break, and
     /// says when to look again.
@@ -5944,6 +6215,86 @@ mod tests {
         assert_eq!(line(400, true), "Loaded in <1ms · from cache");
         assert_eq!(line(341_600, false), "Loaded in 342ms");
         assert_eq!(line(2_500_000, false), "Loaded in 2500ms");
+    }
+
+    #[test]
+    fn credit_links_show_keyboard_focus_and_open_the_trusted_profile() {
+        use crate::lyrics::{Attribution, Credit};
+        let url = "https://spicylyrics.org/uid/123";
+        let person = |name: &str, url: &str| Credit {
+            name: name.into(),
+            url: Some(url.into()),
+        };
+        for refined in [false, true] {
+            let ctx = egui::Context::default();
+            let lyrics = Lyrics {
+                attribution: Some(Attribution {
+                    source: "spicy_lyrics".into(),
+                    maker: Some(person("maker", "https://example.org/uid/123")),
+                    uploader: Some(person("uploader", url)),
+                }),
+                ..Default::default()
+            };
+            let frame = |key: Option<egui::Key>| {
+                let events = key
+                    .into_iter()
+                    .map(|key| egui::Event::Key {
+                        key,
+                        physical_key: None,
+                        pressed: true,
+                        repeat: false,
+                        modifiers: egui::Modifiers::NONE,
+                    })
+                    .collect();
+                let mut output = ctx.run_ui(
+                    egui::RawInput {
+                        events,
+                        ..Default::default()
+                    },
+                    |ui| {
+                        attribution(
+                            ui,
+                            &lyrics,
+                            &theme::Palette::dark(),
+                            crate::i18n::Locale::English,
+                            false,
+                            refined,
+                            false,
+                            None,
+                            CreditRows::All,
+                        );
+                    },
+                );
+                output.textures_delta.clear();
+                output
+            };
+            let _ = frame(None);
+            let _ = frame(Some(egui::Key::Tab));
+            let focused = frame(None);
+            let id = ctx
+                .memory(|m| m.focused())
+                .expect("Tab reaches the profile");
+            // The registered hit area can be wider than the painted button.
+            let center = ctx.read_response(id).unwrap().rect.center();
+            assert!(
+                focused.shapes.iter().any(|s| matches!(&s.shape,
+                    egui::Shape::Rect(r) if r.rect.contains(center)
+                        && r.stroke_kind == egui::StrokeKind::Outside
+                )),
+                "missing focus ring, refined={refined}"
+            );
+            let activated = frame(Some(egui::Key::Enter));
+            let opened: Vec<_> = activated
+                .platform_output
+                .commands
+                .iter()
+                .filter_map(|command| match command {
+                    egui::OutputCommand::OpenUrl(target) => Some(target.url.as_str()),
+                    _ => None,
+                })
+                .collect();
+            assert_eq!(opened, [url]);
+        }
     }
 
     /// Spicy's community credits: the maker then the uploader, and an

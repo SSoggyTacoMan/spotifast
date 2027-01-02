@@ -13,7 +13,7 @@ on:
         type: string
         default: ''
       publish:
-        description: Attach packages, run enabled downstream publishers, publish to pkgs.plenty.is (each as its variable allows)
+        description: Attach packages to the named fork release
         type: boolean
         default: false
   workflow_call:
@@ -24,40 +24,38 @@ on:
       publish:
         type: boolean
         default: true
-    secrets:
-      AUR_SSH_KEY:
-        required: false
-      AUR_KNOWN_HOSTS:
-        required: false
-      HOMEBREW_TAP_GITHUB_TOKEN:
-        required: false
-      HOMEBREW_TAP_SSH_KEY:
-        required: false
-      # The signed apt, dnf and pacman repositories at pkgs.plenty.is: the
-      # repositories' OpenPGP key and the bucket's R2 credentials. Used only
-      # while the variable PUBLISH_HOSTED is true: a stable release goes to
-      # the stable and the beta channel, a prerelease to the beta one alone.
-      NATIVE_PACKAGES_GPG_KEY:
-        required: false
-      NATIVE_PACKAGES_GPG_PASSPHRASE:
-        required: false
-      AWS_ACCESS_KEY_ID:
-        required: false
-      AWS_SECRET_ACCESS_KEY:
-        required: false
 
 permissions:
   contents: read
 
 jobs:
+  # The fork has no v0.17.3 release. Pin these upstream test inputs separately
+  # so neither a release nor the package templates can select upstream.
+  inputs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Fetch and verify the packaging fixture
+        if: inputs.version == ''
+        run: |
+          mkdir -p dist
+          cd dist
+          while read -r _ file; do
+            curl --proto '=https' --fail --location --retry 3 --output "$file" "https://github.com/crmne/spotifast/releases/download/v0.17.3/$file"
+          done < ../packaging/fixture.sha256
+          sha256sum --strict --check ../packaging/fixture.sha256
+      - uses: actions/upload-artifact@v7
+        if: inputs.version == ''
+        with:
+          name: packaging-fixture
+          path: dist/spotifast-v0.17.3-*
+          if-no-files-found: error
+          retention-days: 1
+
   packaging:
+    needs: inputs
     permissions:
       contents: write
-    # Publishes the hosted repositories (apt, dnf and pacman in
-    # native-packages.yaml) when PUBLISH_HOSTED is true. A prerelease
-    # (v1.2.3-beta.1) builds DEB, RPM and Arch packages and no recipes,
-    # attaches them to its GitHub prerelease, and publishes them to the beta
-    # channels alone; the workflow never sends one to the AUR or Homebrew.
     uses: crmne/native-packages/.github/workflows/package.yml@7291d6b20a6f94d31b12ef995ae524ce4a46b1af # v0.17.0
     with:
       targets: linux-amd64,linux-arm64
@@ -65,7 +63,7 @@ jobs:
       # Update this fixture deliberately; releases use their own tag instead.
       version: ${{ inputs.version || 'v0.17.3' }}
       publish: ${{ inputs.publish == true && inputs.version != '' }}
-    secrets: inherit
+      source-artifact: ${{ inputs.version == '' && 'packaging-fixture' || '' }}
 
   # A prerelease builds no cask: recipes are for stable releases.
   homebrew:
@@ -87,6 +85,10 @@ jobs:
           tap="$(brew --repository)/Library/Taps/spotifast/homebrew-validation"
           mkdir -p "$tap/Casks"
           cp dist/native-packages/recipes/homebrew/spotifast.rb "$tap/Casks/spotifast.rb"
+          # Install the pinned fixture only in this throwaway validation tap.
+          if [[ "${{ inputs.version == '' }}" == true ]]; then
+            sed -i '' 's|github.com/SSoggyTacoMan/spotifast/|github.com/crmne/spotifast/|' "$tap/Casks/spotifast.rb"
+          fi
           brew install --cask spotifast/validation/spotifast
           app=/Applications/Spotifast.app
           executable=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$app/Contents/Info.plist")
@@ -104,6 +106,7 @@ jobs:
   # desktop would. Runners have no FUSE: it unpacks itself to run. A
   # prerelease ships no AppImage, so there is none to check.
   appimage:
+    needs: inputs
     name: AppImage (${{ matrix.os }})
     if: ${{ !contains(inputs.version, '-') }}
     runs-on: ${{ matrix.os }}
@@ -130,6 +133,11 @@ jobs:
       - uses: ruby/setup-ruby@v1
         with:
           ruby-version: '4.0'
+      - uses: actions/download-artifact@v8
+        if: inputs.version == ''
+        with:
+          name: packaging-fixture
+          path: dist
       - name: Build the AppImage from the release archive
         run: |
           sudo apt-get update
@@ -143,13 +151,14 @@ jobs:
             libx11-xcb1 libxcursor1 libxi6 libxrandr2 libasound2t64 libpipewire-0.3-0t64 \
             libpulse0
           gem install native-packages --version 0.17.0 --no-document
-          native-packages build --release "$VERSION" --target "$TARGET" --defer-recipes --output dist/appimage
+          source="${{ inputs.version == '' && '--version' || '--release' }}"
+          native-packages build "$source" "$VERSION" --target "$TARGET" --defer-recipes --output dist/appimage
       - name: Run the AppImage and read its update information
         run: |
           set -- dist/appimage/packages/"$TARGET"/appimage/spotifast-*-"$ARCH".AppImage
           test "$#" -eq 1
           "$1" --appimage-extract-and-run --version | grep -Ex 'spotifast [0-9]+\.[0-9]+\.[0-9]+.*'
-          expected="gh-releases-zsync|crmne|spotifast|latest|spotifast-*-$ARCH.AppImage.zsync"
+          expected="gh-releases-zsync|SSoggyTacoMan|spotifast|latest|spotifast-*-$ARCH.AppImage.zsync"
           found=$("$1" --appimage-updateinformation)
           test "$found" = "$expected" || { echo "Update information: $found" >&2; exit 1; }
           python3 packaging/check-appimage.py "$1" "$ARCH"

@@ -18,6 +18,8 @@ pub enum MenuCommand {
     LikedSongs,
     Sidebar,
     Queue,
+    #[cfg(target_os = "macos")]
+    MenuBarPlayer,
     Settings,
     CheckForUpdates,
     Shortcuts,
@@ -226,6 +228,11 @@ mod mac_impl {
             #[unsafe(method(toggleSidebar:))]
             fn toggle_sidebar(&self, _sender: &NSObject) {
                 push_command(MenuCommand::Sidebar);
+            }
+
+            #[unsafe(method(openMenuBarPlayer:))]
+            fn open_menu_bar_player(&self, _sender: &NSObject) {
+                push_command(MenuCommand::MenuBarPlayer);
             }
 
             #[unsafe(method(toggleQueue:))]
@@ -647,6 +654,14 @@ mod mac_impl {
             Some(sel!(toggleSidebar:)),
             ns_string!("b"),
             Some(NSEventModifierFlags::Command),
+            Some(target),
+        ));
+        view_menu.addItem(&create_item(
+            mtm,
+            ns_string!("Menu-bar Mini-player"),
+            Some(sel!(openMenuBarPlayer:)),
+            ns_string!(""),
+            None,
             Some(target),
         ));
         view_menu.addItem(&create_item(

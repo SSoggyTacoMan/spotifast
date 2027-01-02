@@ -6,12 +6,9 @@
 //! `--update-error` (stripped by [`fastframe_update::intercept`] before the
 //! argument parser), and the handoff and receipt files keep their format.
 //!
-//! A copy that can't replace itself (a package manager's, a Flatpak, an
-//! AppImage someone else owns) still hears about each release, once its
-//! signed `checksums.txt` verifies ([`Updater::verify`]). The update window
-//! then says how it was installed and shows the command that updates it,
-//! with a Copy button ([`Notice`]); Spotifast never runs it.
-
+//! A managed copy links to the verified fork release. The fork has no
+//! distribution feeds of its own. Only a Flatpak bundle gets a local
+//! installation command, paired with the exact release asset.
 //!
 //! A copy that can replace itself updates on its own, by fastframe-update's
 //! shared rules ([`policy`]): a newer release on the same major version
@@ -25,7 +22,7 @@ pub use fastframe_update::{
     CHECK_INTERVAL, DownloadState, Installation, Kind, Manager, Prepared, Release, Source,
     Unsupported, Updater,
 };
-use fastframe_update::{MacConfig, ManagedUpdate, ReqwestTransport, UpdateConfig};
+use fastframe_update::{MacConfig, ReqwestTransport, UpdateConfig};
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
@@ -47,8 +44,6 @@ pub const CONFIG: UpdateConfig = UpdateConfig {
     },
     // Releases publish an Ed25519 signature for checksums.txt. Require it
     // before downloading an update, using the release workflow's public key.
-    // The key is still upstream's: until the fork has its own, no fork
-    // release verifies, so nothing is offered rather than a wrong build.
     publisher_key: Some(include_str!("../assets/update-public-key.hex")),
     // Releases build their AppImages before publishing, so the signed
     // checksums.txt lists them (#737): an AppImage replaces itself with the
@@ -274,56 +269,11 @@ impl Notice {
     }
 }
 
-/// The command that adds Plenty's signed package repository (pkgs.plenty.is)
-/// and installs Spotifast from it, upgrading a copy installed another way.
-pub const INSTALLER: &str = "curl -fsSL https://spotifast.rocks/install | sh";
-
-/// How a copy that can't replace itself gets a release.
+/// A fork Flatpak bundle and the command to install the downloaded file.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub enum Route {
-    /// A package manager with a repository: pacman and the AUR, apt, dnf
-    /// and zypper with Spotifast's package repository, Homebrew, Nix, Snap,
-    /// cargo. `command` is `None` where there is no one command (NixOS,
-    /// Home Manager).
-    Managed {
-        manager: Manager,
-        command: Option<String>,
-    },
-    /// A DEB or RPM package with no repository to upgrade from: one
-    /// downloaded from a release, or one from the retired Fedora COPR.
-    /// [`INSTALLER`] adds Spotifast's package repository, which upgrades it.
-    Repository { from: Origin },
-    /// The release's Flatpak bundle: no Flatpak remote publishes Spotifast
-    /// yet, so `flatpak update` would find nothing.
-    FlatpakBundle { download: String, command: String },
-}
-
-/// Where a package with no repository to upgrade from came from.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Origin {
-    /// A release's DEB or RPM file.
-    Download,
-    /// The Fedora COPR paolino/spotifast, which gets no new versions.
-    Copr,
-}
-
-impl Route {
-    /// The command that updates this copy, for the Copy button.
-    pub fn command(&self) -> Option<&str> {
-        match self {
-            Self::Managed { command, .. } => command.as_deref(),
-            Self::Repository { .. } => Some(INSTALLER),
-            Self::FlatpakBundle { command, .. } => Some(command),
-        }
-    }
-
-    /// The file to download before running the command.
-    pub fn download(&self) -> Option<&str> {
-        match self {
-            Self::FlatpakBundle { download, .. } => Some(download),
-            Self::Managed { .. } | Self::Repository { .. } => None,
-        }
-    }
+pub struct Route {
+    pub download: String,
+    pub command: String,
 }
 
 /// Whether this copy can install `release`. Only a release whose
@@ -340,7 +290,7 @@ pub fn support(updater: &Updater, release: &Release) -> anyhow::Result<Support> 
 /// The notice for a copy that can't install `version`, for `reason`.
 pub fn notice(updater: &Updater, reason: &Unsupported, version: &str) -> Notice {
     log::info!("update {version} available; this copy can't install it: {reason:?}");
-    let managed = updater.managed_update().map(Managed::from);
+    let managed = updater.managed_update().map(|update| update.manager);
     let user = directories::UserDirs::new();
     let saved = |name: &str| {
         let home = user.as_ref().map(directories::UserDirs::home_dir);
@@ -351,131 +301,29 @@ pub fn notice(updater: &Updater, reason: &Unsupported, version: &str) -> Notice 
     };
     Notice {
         reason: reason.to_string(),
-        route: route(
-            managed,
-            version,
-            std::env::consts::ARCH,
-            rpm_vendor,
-            has_repository,
-            saved,
-        ),
+        route: route(managed, version, std::env::consts::ARCH, saved),
     }
 }
 
-/// fastframe-update's answer, kept as the parts the notice reads.
-#[derive(Clone, Debug, PartialEq, Eq)]
-struct Managed {
-    manager: Manager,
-    command: Option<String>,
-}
-
-impl From<ManagedUpdate> for Managed {
-    fn from(update: ManagedUpdate) -> Self {
-        Self {
-            manager: update.manager,
-            command: update.command,
-        }
-    }
-}
-
-/// How a copy `managed` reports gets `version` on processor `arch`.
-/// `vendor` reads the installed RPM's vendor, `repository` says whether a
-/// package manager has Spotifast's package repository, and `saved` names
-/// where the browser saves a download.
+/// A package name alone cannot identify a fork feed. Until the fork has
+/// its own repositories, direct other managed installations to GitHub.
 fn route(
-    managed: Option<Managed>,
+    manager: Option<Manager>,
     version: &str,
     arch: &str,
-    vendor: impl FnOnce() -> Option<String>,
-    repository: impl Fn(Manager) -> bool,
-    saved: impl Fn(&str) -> String,
+    saved: impl FnOnce(&str) -> String,
 ) -> Option<Route> {
-    let managed = managed?;
-    // The package repository and the release files carry stable versions
-    // for these two processors only.
-    let release_file = plain_version(version) && matches!(arch, "x86_64" | "aarch64");
-    let repository_route = |manager| Route::Managed {
-        manager,
-        command: managed.command.clone(),
-    };
-    match managed.manager {
-        Manager::Apt if repository(Manager::Apt) => Some(repository_route(Manager::Apt)),
-        // apt would only find the installed version again.
-        Manager::Apt => release_file.then_some(Route::Repository {
-            from: Origin::Download,
-        }),
-        Manager::Flatpak if release_file => {
-            let name = format!("spotifast-v{version}-{arch}.flatpak");
-            Some(Route::FlatpakBundle {
-                command: format!("flatpak install --user {}", saved(&name)),
-                download: format!("{DOWNLOADS}/v{version}/{name}"),
-            })
-        }
-        // Flatpak would only find the installed version again.
-        Manager::Flatpak => None,
-        // COPR stamps its own vendor ("Fedora Copr - user paolino"); the
-        // release's RPM and the repository's, made by nFPM, have none.
-        manager @ (Manager::Dnf | Manager::Zypper) => {
-            let vendor = vendor().unwrap_or_default();
-            if vendor.to_ascii_lowercase().contains("copr") {
-                Some(Route::Repository { from: Origin::Copr })
-            } else if repository(manager) {
-                Some(repository_route(manager))
-            } else if release_file && (vendor.is_empty() || vendor == "(none)") {
-                Some(Route::Repository {
-                    from: Origin::Download,
-                })
-            } else {
-                Some(repository_route(manager))
-            }
-        }
-        manager => Some(repository_route(manager)),
+    if manager != Some(Manager::Flatpak)
+        || !plain_version(version)
+        || !matches!(arch, "x86_64" | "aarch64")
+    {
+        return None;
     }
-}
-
-/// Whether `manager` reads Spotifast's package repository, pkgs.plenty.is:
-/// the installer adds it as `/etc/apt/sources.list.d/plenty.sources`,
-/// `/etc/yum.repos.d/plenty.repo` or `/etc/zypp/repos.d/plenty.repo`, and
-/// a person adding it by hand may name it anything.
-fn has_repository(manager: Manager) -> bool {
-    let places: &[&str] = match manager {
-        Manager::Apt => &["/etc/apt/sources.list", "/etc/apt/sources.list.d"],
-        Manager::Dnf => &["/etc/yum.repos.d"],
-        Manager::Zypper => &["/etc/zypp/repos.d"],
-        _ => return false,
-    };
-    places
-        .iter()
-        .any(|place| names_repository(Path::new(place)))
-}
-
-/// Whether the file at `path`, or a file directly in the folder at `path`,
-/// names pkgs.plenty.is.
-fn names_repository(path: &Path) -> bool {
-    let names = |file: &Path| {
-        std::fs::read_to_string(file).is_ok_and(|text| text.contains("pkgs.plenty.is"))
-    };
-    match std::fs::read_dir(path) {
-        Ok(entries) => entries.flatten().any(|entry| names(&entry.path())),
-        Err(_) => names(path),
-    }
-}
-
-/// The vendor of the RPM that owns the running executable.
-fn rpm_vendor() -> Option<String> {
-    let executable = std::env::current_exe().ok()?.canonicalize().ok()?;
-    let output = std::process::Command::new("rpm")
-        .args(["-qf", "--qf", "%{VENDOR}"])
-        .arg(executable)
-        .env("LC_ALL", "C")
-        .stdin(std::process::Stdio::null())
-        .stderr(std::process::Stdio::null())
-        .output()
-        .ok()?;
-    output
-        .status
-        .success()
-        .then(|| String::from_utf8_lossy(&output.stdout).trim().to_owned())
+    let name = format!("spotifast-v{version}-{arch}.flatpak");
+    Some(Route {
+        command: format!("flatpak install --user {}", saved(&name)),
+        download: format!("{DOWNLOADS}/v{version}/{name}"),
+    })
 }
 
 /// Only `X.Y.Z` reaches a file name or a command.
@@ -678,229 +526,47 @@ mod tests {
         ));
     }
 
-    fn managed(manager: Manager, command: &str) -> Option<Managed> {
-        Some(Managed {
-            manager,
-            command: Some(command.into()),
-        })
-    }
-
-    fn saved(name: &str) -> String {
-        format!("~/Downloads/{name}")
-    }
-
-    fn no_vendor() -> Option<String> {
-        panic!("only an RPM install asks for its vendor")
-    }
-
-    fn no_repository(_: Manager) -> bool {
-        false
-    }
-
-    fn plenty(manager: Manager) -> bool {
-        matches!(manager, Manager::Apt | Manager::Dnf | Manager::Zypper)
-    }
-
-    fn downloaded() -> Option<Route> {
-        Some(Route::Repository {
-            from: Origin::Download,
-        })
-    }
-
     #[test]
-    fn a_package_manager_with_a_repository_gets_its_own_command() {
-        for (manager, command) in [
-            (Manager::Aur, "yay -Syu spotifast-bin"),
-            (Manager::Pacman, "sudo pacman -Syu spotifast"),
-            (Manager::HomebrewCask, "brew upgrade --cask spotifast"),
-            (Manager::Nix, "nix profile upgrade spotifast"),
-            (Manager::Cargo, "cargo install spotifast"),
-        ] {
-            let route = route(
-                managed(manager, command),
-                "0.18.0",
-                "x86_64",
-                no_vendor,
-                no_repository,
-                saved,
-            )
-            .unwrap();
-            assert_eq!(route.command(), Some(command), "{manager:?}");
-            assert_eq!(route.download(), None, "{manager:?}");
-        }
-        // NixOS and Home Manager have no one command.
-        let nixos = route(
-            Some(Managed {
-                manager: Manager::Nix,
-                command: None,
-            }),
-            "0.18.0",
-            "x86_64",
-            no_vendor,
-            no_repository,
-            saved,
-        );
-        assert_eq!(
-            nixos,
-            Some(Route::Managed {
-                manager: Manager::Nix,
-                command: None
-            })
-        );
-    }
-
-    #[test]
-    fn a_copy_from_the_package_repository_upgrades_with_the_system() {
-        let none = || Some("(none)".to_owned());
-        for (manager, command) in [
-            (
-                Manager::Apt,
-                "sudo apt update && sudo apt install --only-upgrade spotifast",
-            ),
-            (Manager::Dnf, "sudo dnf upgrade --refresh spotifast"),
-            (
-                Manager::Zypper,
-                "sudo zypper refresh && sudo zypper update spotifast",
-            ),
-        ] {
-            // Even for a prerelease, which the repository never carries:
-            // the system's own upgrade is still the way.
-            for version in ["0.18.0", "0.19.0-rc.1"] {
-                assert_eq!(
-                    route(
-                        managed(manager, command),
-                        version,
-                        "x86_64",
-                        none,
-                        plenty,
-                        saved
-                    ),
-                    Some(Route::Managed {
-                        manager,
-                        command: Some(command.into())
-                    }),
-                    "{manager:?} {version}"
-                );
-            }
-        }
-    }
-
-    #[test]
-    fn a_downloaded_package_moves_to_the_package_repository() {
-        let apt = managed(
+    fn only_a_fork_bundle_offers_an_install_command() {
+        for manager in [
             Manager::Apt,
-            "sudo apt update && sudo apt install --only-upgrade spotifast",
-        );
-        let deb = route(apt, "0.18.0", "aarch64", no_vendor, no_repository, saved);
-        assert_eq!(deb, downloaded());
-        let deb = deb.unwrap();
-        assert_eq!(deb.command(), Some(INSTALLER));
-        assert_eq!(deb.download(), None);
-        for manager in [Manager::Dnf, Manager::Zypper] {
-            for vendor in [None, Some(String::new()), Some("(none)".to_owned())] {
-                assert_eq!(
-                    route(
-                        managed(manager, "upgrade"),
-                        "0.18.0",
-                        "aarch64",
-                        || vendor.clone(),
-                        no_repository,
-                        saved
-                    ),
-                    downloaded(),
-                    "{manager:?} {vendor:?}"
-                );
-            }
-        }
-        // Another vendor's package (Fedora's own, say) is plain dnf.
-        let dnf = "sudo dnf upgrade --refresh spotifast";
-        assert_eq!(
-            route(
-                managed(Manager::Dnf, dnf),
-                "0.18.0",
-                "x86_64",
-                || Some("Fedora Project".to_owned()),
-                no_repository,
-                saved
-            ),
-            Some(Route::Managed {
-                manager: Manager::Dnf,
-                command: Some(dnf.into())
-            })
-        );
-    }
-
-    #[test]
-    fn a_copr_copy_moves_to_the_package_repository() {
-        let copr = || Some("Fedora Copr - user paolino".to_owned());
-        // COPR gets no new versions, even with the repository added beside it.
-        for repository in [no_repository, plenty] {
-            let route = route(
-                managed(Manager::Dnf, "sudo dnf upgrade --refresh spotifast"),
-                "0.18.0",
-                "x86_64",
-                copr,
-                repository,
-                saved,
+            Manager::Aur,
+            Manager::Dnf,
+            Manager::Zypper,
+            Manager::Cargo,
+            Manager::Homebrew,
+            Manager::HomebrewCask,
+            Manager::Nix,
+            Manager::Pacman,
+            Manager::Snap,
+        ] {
+            assert_eq!(
+                route(Some(manager), "1.0.0", "x86_64", |_| unreachable!()),
+                None
             );
-            assert_eq!(route, Some(Route::Repository { from: Origin::Copr }));
-            assert_eq!(route.unwrap().command(), Some(INSTALLER));
+        }
+        assert_eq!(route(None, "1.0.0", "x86_64", |_| unreachable!()), None);
+        for arch in ["x86_64", "aarch64"] {
+            let bundle = route(Some(Manager::Flatpak), "1.0.0", arch, |file| {
+                format!("~/Downloads/{file}")
+            })
+            .unwrap();
+            let name = format!("spotifast-v1.0.0-{arch}.flatpak");
+            assert_eq!(
+                bundle.download,
+                format!(
+                    "https://github.com/SSoggyTacoMan/spotifast/releases/download/v1.0.0/{name}"
+                )
+            );
+            assert_eq!(
+                bundle.command,
+                format!("flatpak install --user ~/Downloads/{name}")
+            );
         }
     }
 
     #[test]
-    fn the_release_flatpak_is_downloaded_then_installed() {
-        let flatpak = route(
-            managed(Manager::Flatpak, "flatpak update rocks.spotifast.Spotifast"),
-            "0.18.0",
-            "x86_64",
-            no_vendor,
-            no_repository,
-            saved,
-        )
-        .unwrap();
-        assert_eq!(
-            flatpak.download(),
-            Some(
-                "https://github.com/SSoggyTacoMan/spotifast/releases/download/v0.18.0/spotifast-v0.18.0-x86_64.flatpak"
-            )
-        );
-        assert_eq!(
-            flatpak.command(),
-            Some("flatpak install --user ~/Downloads/spotifast-v0.18.0-x86_64.flatpak")
-        );
-        let flatpak_arm = route(
-            managed(Manager::Flatpak, "flatpak update rocks.spotifast.Spotifast"),
-            "0.18.0",
-            "aarch64",
-            no_vendor,
-            no_repository,
-            saved,
-        )
-        .unwrap();
-        assert_eq!(
-            flatpak_arm.download(),
-            Some(
-                "https://github.com/SSoggyTacoMan/spotifast/releases/download/v0.18.0/spotifast-v0.18.0-aarch64.flatpak"
-            )
-        );
-        assert_eq!(
-            flatpak_arm.command(),
-            Some("flatpak install --user ~/Downloads/spotifast-v0.18.0-aarch64.flatpak")
-        );
-    }
-
-    #[test]
-    fn a_copy_no_package_manager_owns_keeps_the_reason() {
-        assert_eq!(
-            route(None, "0.18.0", "x86_64", no_vendor, no_repository, saved),
-            None
-        );
-    }
-
-    #[test]
-    fn only_plain_versions_reach_a_release_file_command() {
-        assert!(plain_version("0.18.0"));
+    fn only_stable_versions_and_supported_architectures_reach_the_command() {
         assert!(plain_version("10.0.123"));
         for bad in [
             "0.18",
@@ -911,43 +577,15 @@ mod tests {
             "0..1",
             "1.2.3.4",
         ] {
-            assert!(!plain_version(bad), "{bad}");
-            let deb = route(
-                managed(Manager::Apt, "sudo apt install --only-upgrade spotifast"),
-                bad,
-                "x86_64",
-                no_vendor,
-                no_repository,
-                saved,
+            assert_eq!(
+                route(Some(Manager::Flatpak), bad, "x86_64", |_| unreachable!()),
+                None
             );
-            assert_eq!(deb, None, "{bad}");
         }
-    }
-
-    #[test]
-    fn the_repository_is_found_in_a_sources_file_or_folder() {
-        let dir = std::env::temp_dir().join(format!("spotifast-sources-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&dir);
-        let folder = dir.join("sources.list.d");
-        std::fs::create_dir_all(&folder).unwrap();
-        std::fs::write(
-            folder.join("debian.sources"),
-            "URIs: http://deb.debian.org/debian\n",
-        )
-        .unwrap();
-        assert!(!names_repository(&folder));
-        std::fs::write(
-            folder.join("plenty.sources"),
-            "Types: deb\nURIs: https://pkgs.plenty.is/apt\n",
-        )
-        .unwrap();
-        assert!(names_repository(&folder));
-        let list = dir.join("sources.list");
-        std::fs::write(&list, "deb https://pkgs.plenty.is/apt stable main\n").unwrap();
-        assert!(names_repository(&list));
-        assert!(!names_repository(&dir.join("missing")));
-        assert!(!has_repository(Manager::Nix));
-        std::fs::remove_dir_all(&dir).unwrap();
+        assert_eq!(
+            route(Some(Manager::Flatpak), "1.0.0", "armv7", |_| unreachable!()),
+            None
+        );
     }
 
     #[test]
