@@ -6309,7 +6309,10 @@ mod tests {
     #[test]
     fn the_about_card_credits_upstream_and_its_author() {
         let (ctx, mut app) = accessible_app("about-credit");
-        settings_text(&ctx, &mut app, "Rust");
+        // Only the About card says this. Other sections fill in from
+        // background reads, which would move the names between the frame that
+        // places them and the click.
+        settings_text(&ctx, &mut app, "librespot");
         for (name, site) in [
             ("Spotifast", crate::ui::widgets::SPOTIFAST_URL),
             ("Carmine Paolino", crate::ui::widgets::AUTHOR_URL),
