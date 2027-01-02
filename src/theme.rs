@@ -779,13 +779,35 @@ pub fn paint_icon(ui: &egui::Ui, icon: Icon, rect: egui::Rect, size: f32, color:
     icon.image(color, size).paint_at(ui, icon_rect);
 }
 
+/// Where a control's focus ring goes: two points out, or closer in on a side
+/// where the area it scrolls in ends before the ring would.
+fn focus_ring_rect(control: egui::Rect, clip: egui::Rect, width: f32) -> egui::Rect {
+    let room = clip.shrink(width);
+    let mut ring = control.expand(2.0);
+    // A control scrolled partly out of view keeps its open side.
+    if control.left() >= clip.left() {
+        ring.min.x = ring.min.x.max(room.left());
+    }
+    if control.top() >= clip.top() {
+        ring.min.y = ring.min.y.max(room.top());
+    }
+    if control.right() <= clip.right() {
+        ring.max.x = ring.max.x.min(room.right());
+    }
+    if control.bottom() <= clip.bottom() {
+        ring.max.y = ring.max.y.min(room.bottom());
+    }
+    ring
+}
+
 /// Make keyboard focus visible without changing the control's layout.
 pub fn focus_ring(ui: &egui::Ui, response: &Response) {
     if response.has_focus() {
+        let stroke = ui.visuals().selection.stroke;
         ui.painter().rect_stroke(
-            response.rect.expand(2.0),
+            focus_ring_rect(response.rect, ui.clip_rect(), stroke.width),
             4.0,
-            ui.visuals().selection.stroke,
+            stroke,
             egui::StrokeKind::Outside,
         );
     }
@@ -1464,6 +1486,25 @@ pub fn subtle(ui: &mut egui::Ui, palette: &Palette, label: &str) -> Response {
 #[cfg(test)]
 pub(crate) mod tests {
     use super::*;
+
+    /// The first and last rows of a list fill it from edge to edge, so their
+    /// ring has to come inside to be seen whole.
+    #[test]
+    fn a_focus_ring_stays_inside_the_list_its_row_scrolls_in() {
+        let clip = egui::Rect::from_min_max(egui::pos2(10.0, 20.0), egui::pos2(210.0, 220.0));
+        let row =
+            |top: f32| egui::Rect::from_min_size(egui::pos2(10.0, top), egui::vec2(200.0, 52.0));
+        for top in [20.0, 72.0, 168.0] {
+            let ring = focus_ring_rect(row(top), clip, 2.0).expand(2.0);
+            assert!(clip.contains_rect(ring), "{top}: {ring:?}");
+        }
+        // With room around it, a control keeps the ring two points out.
+        let button = egui::Rect::from_min_size(egui::pos2(60.0, 60.0), egui::vec2(40.0, 30.0));
+        assert_eq!(focus_ring_rect(button, clip, 2.0), button.expand(2.0));
+        // A row half scrolled away is cut where the list cuts it.
+        let half = focus_ring_rect(row(0.0), clip, 2.0);
+        assert_eq!(half.top(), -2.0);
+    }
 
     /// A field on a settings card shows where it is.
     #[test]
