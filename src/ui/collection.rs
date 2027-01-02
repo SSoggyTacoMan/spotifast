@@ -203,66 +203,77 @@ pub(super) fn hero(app: &mut App, ui: &mut egui::Ui, hero: Hero<'_>) {
                 {
                     hero_description(app, ui, &palette, description);
                 }
-                ui.horizontal_wrapped(|ui| {
-                    ui.spacing_mut().item_spacing.x = 4.0;
-                    if let Some(avatar) = &hero.avatar {
-                        let size = 18.0;
-                        let (rect, _) = ui.allocate_exact_size(Vec2::splat(size), Sense::hover());
-                        let url = match avatar {
-                            Avatar::Placeholder => None,
-                            Avatar::Url(url) => Some(url.as_str()),
-                        };
-                        widgets::paint_cover(
-                            ui,
-                            &palette,
-                            url,
-                            rect,
-                            size / 2.0,
-                            Icon::User,
-                            Some(&art),
-                        );
-                    }
-                    for (index, (text, page)) in hero.byline.iter().enumerate() {
-                        if index > 0 {
-                            let font = match page {
-                                Some(_) => theme::semibold(14.0),
-                                None => theme::regular(14.0),
+                // A byline that wraps keeps its lines as close as the words
+                // above: rows the avatar's height, not a control's, with the
+                // difference around the block so one line sits where it did.
+                let avatar_size = 18.0;
+                let pad = (ui.spacing().interact_size.y - avatar_size).max(0.0) / 2.0;
+                let margin = egui::Margin::symmetric(0, pad as i8);
+                egui::Frame::NONE.inner_margin(margin).show(ui, |ui| {
+                    ui.spacing_mut().interact_size.y = avatar_size;
+                    ui.horizontal_wrapped(|ui| {
+                        ui.spacing_mut().item_spacing.x = 4.0;
+                        if let Some(avatar) = &hero.avatar {
+                            let (rect, _) =
+                                ui.allocate_exact_size(Vec2::splat(avatar_size), Sense::hover());
+                            let url = match avatar {
+                                Avatar::Placeholder => None,
+                                Avatar::Url(url) => Some(url.as_str()),
                             };
-                            let width = |text: &str, font: egui::FontId| {
-                                ui.painter()
-                                    .layout_no_wrap(text.to_owned(), font, palette.text)
-                                    .size()
-                                    .x
-                            };
-                            let needed = width("•", theme::regular(14.0))
-                                + ui.spacing().item_spacing.x
-                                + width(text, font);
-                            let room = ui.available_size_before_wrap().x;
-                            if needed <= room {
-                                theme::text(ui, "•", theme::regular(14.0), palette.secondary);
-                            } else {
-                                // The entry starts the next line, so no
-                                // bullet ends this one or leads that one.
-                                ui.add_space(room);
-                            }
+                            widgets::paint_cover(
+                                ui,
+                                &palette,
+                                url,
+                                rect,
+                                avatar_size / 2.0,
+                                Icon::User,
+                                Some(&art),
+                            );
                         }
-                        let response = match page {
-                            Some(page) => {
-                                let response =
-                                    theme::link(ui, text, theme::semibold(14.0), palette.text);
-                                if response.clicked() {
-                                    app.actions.push(Action::Open(page.clone()));
+                        for (index, (text, page)) in hero.byline.iter().enumerate() {
+                            if index > 0 {
+                                let font = match page {
+                                    Some(_) => theme::semibold(14.0),
+                                    None => theme::regular(14.0),
+                                };
+                                let width = |text: &str, font: egui::FontId| {
+                                    ui.painter()
+                                        .layout_no_wrap(text.to_owned(), font, palette.text)
+                                        .size()
+                                        .x
+                                };
+                                let needed = width("•", theme::regular(14.0))
+                                    + ui.spacing().item_spacing.x
+                                    + width(text, font);
+                                let room = ui.available_size_before_wrap().x;
+                                if needed <= room {
+                                    theme::text(ui, "•", theme::regular(14.0), palette.secondary);
+                                } else {
+                                    // The entry starts the next line, so no
+                                    // bullet ends this one or leads that one.
+                                    ui.add_space(room);
                                 }
-                                response
                             }
-                            None => theme::text(ui, text, theme::regular(14.0), palette.secondary),
-                        };
-                        if let Some((at, tooltip)) = &hero.byline_tooltip
-                            && *at == index
-                        {
-                            response.on_hover_text(tooltip);
+                            let response = match page {
+                                Some(page) => {
+                                    let response =
+                                        theme::link(ui, text, theme::semibold(14.0), palette.text);
+                                    if response.clicked() {
+                                        app.actions.push(Action::Open(page.clone()));
+                                    }
+                                    response
+                                }
+                                None => {
+                                    theme::text(ui, text, theme::regular(14.0), palette.secondary)
+                                }
+                            };
+                            if let Some((at, tooltip)) = &hero.byline_tooltip
+                                && *at == index
+                            {
+                                response.on_hover_text(tooltip);
+                            }
                         }
-                    }
+                    });
                 });
             });
         });
@@ -4622,6 +4633,11 @@ mod tests {
                         .any(|entry| beside(entry, bullet) && entry.right() < bullet.left()),
                     "a bullet starts a line at {width}: {drawn:?}"
                 );
+            }
+            // Wrapped lines sit close: their own height and the spacing.
+            for pair in entries.windows(2) {
+                let pitch = pair[1].center().y - pair[0].center().y;
+                assert!(pitch < 26.0, "lines {pitch} apart at {width}: {drawn:?}");
             }
             // One bullet between each two entries that share a line.
             let pairs = entries

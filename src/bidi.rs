@@ -63,7 +63,10 @@ pub fn layout(
     if !fastframe_ui::bidi::has_rtl(text) {
         let mut job = LayoutJob::simple(text.to_owned(), font, color, wrap_width);
         job.wrap.max_rows = max_rows;
-        job.wrap.break_anywhere = false;
+        // A single line is cut at the letter, as the queue's titles are:
+        // cut at a word, a long second word left only "The …" in a wide
+        // column. Wrapped text keeps whole words.
+        job.wrap.break_anywhere = max_rows == 1;
         job.wrap.overflow_character = overflow;
         return painter.layout_job(job);
     }
@@ -498,6 +501,34 @@ mod tests {
             })
             .expect("the line is drawn");
         (rect, drawn)
+    }
+
+    /// One cut line fills its column, even where the next word is long.
+    #[test]
+    fn a_cut_line_uses_the_room_it_has() {
+        let ctx = egui::Context::default();
+        crate::theme::install(&ctx);
+        ctx.run_ui(egui::RawInput::default(), |_| {})
+            .textures_delta
+            .clear();
+        let text = "The Extraordinarily-Comprehensive-Compilation";
+        let mut width = 0.0;
+        ctx.run_ui(egui::RawInput::default(), |ui| {
+            let font = FontId::proportional(14.0);
+            let galley = layout(
+                ui.painter(),
+                text,
+                font,
+                Color32::WHITE,
+                160.0,
+                1,
+                Some(ELLIPSIS),
+            );
+            width = galley.size().x;
+        })
+        .textures_delta
+        .clear();
+        assert!((140.0..=160.5).contains(&width), "{width}");
     }
 
     /// A painted line hugs the edge it reads from, whole where it fits and

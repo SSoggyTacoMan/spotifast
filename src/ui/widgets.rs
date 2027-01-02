@@ -1219,8 +1219,19 @@ pub fn picker_separator(ui: &mut Ui, palette: &Palette) {
     ui.painter().hline(
         rect.x_range().shrink(6.0),
         rect.center().y,
-        Stroke::new(1.0, palette.outline),
+        Stroke::new(1.0, popup_line(palette)),
     );
+}
+
+/// The colour of a line across a popup: the outline, unless that is all but
+/// the popup's own colour, as in the dark theme, where the line steps from
+/// the popup towards its text instead.
+fn popup_line(palette: &Palette) -> Color32 {
+    if fastframe_ui::contrast_ratio(palette.outline, palette.overlay) < 1.1 {
+        crate::motion::mix(palette.overlay, palette.text, 0.1)
+    } else {
+        palette.outline
+    }
 }
 
 /// A menu item that may be highlighted as the keyboard's choice, as the
@@ -1865,7 +1876,7 @@ fn sleep_timer_menu(ui: &mut MenuUi<'_>, app: &mut App, palette: &Palette) {
             .replace("{songs}", &songs.to_string()),
         None => gettext(locale, "Sleep timer").to_string(),
     };
-    menu_submenu(ui, palette, None, &heading, |ui| {
+    menu_submenu(ui, palette, Some(Icon::Clock), &heading, |ui| {
         let mut chosen = None;
         for minutes in [5, 10, 15, 30, 45, 60] {
             let label =
@@ -5406,6 +5417,22 @@ pub fn proxy_scope_note(
         )
         .wrap(),
     );
+}
+
+#[cfg(test)]
+mod popup_line_tests {
+    use super::*;
+
+    #[test]
+    fn a_popups_divider_shows_in_both_themes() {
+        for palette in [Palette::dark(), Palette::light()] {
+            let ratio = fastframe_ui::contrast_ratio(popup_line(&palette), palette.overlay);
+            assert!(ratio >= 1.1, "dark {}: {ratio}", palette.dark);
+        }
+        // The light theme's outline already shows and is kept.
+        let light = Palette::light();
+        assert_eq!(popup_line(&light), light.outline);
+    }
 }
 
 #[cfg(test)]
