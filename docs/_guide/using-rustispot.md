@@ -561,8 +561,9 @@ Gear Lever work as well, from the update information inside it.
 
 ## Library order
 
-Use **Create** to make a playlist. The button next to it expands the library
-and restores its previous width. The button on the left folds it into a cover
+Use **Create** to make a playlist; it shows only a plus when the sidebar is
+too narrow for the word. The button next to it expands the library and
+restores its previous width. The button on the left folds it into a cover
 rail. Scroll the filter row or use the arrows to reach more filters. Search
 sits below the filters, opposite the sort menu and list or grid toggle.
 **Recents** means **Recently played**.
