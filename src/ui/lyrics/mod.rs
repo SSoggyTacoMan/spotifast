@@ -252,6 +252,21 @@ const SKELETON_WIDTHS: [f32; 16] = [
     0.74, 0.58, 0.86, 0.49, 0.68, 0.81, 0.55, 0.72, 0.63, 0.84, 0.52, 0.77, 0.66, 0.88, 0.57, 0.70,
 ];
 
+/// Where the skeleton's lines go: from the top of `area` down, and none that
+/// would not fit above its foot.
+fn skeleton_lines(area: Rect, height: f32, gap: f32) -> impl Iterator<Item = Rect> {
+    SKELETON_WIDTHS
+        .into_iter()
+        .enumerate()
+        .map(move |(index, share)| {
+            Rect::from_min_size(
+                pos2(area.left(), area.top() + index as f32 * (height + gap)),
+                vec2(area.width() * share, height),
+            )
+        })
+        .take_while(move |line| line.bottom() <= area.bottom())
+}
+
 /// Spicy Lyrics' loading skeleton: ragged lines where the words will land,
 /// at their size, with a light sweeping down over them, and what is being
 /// waited for in the corner. Reduced motion leaves the lines still.
@@ -266,18 +281,26 @@ fn loading_skeleton(app: &App, ui: &mut egui::Ui, rect: Rect, look: &stage::Look
     let left = rect.left() + look.pad_left;
     let column = (rect.width() - look.pad_left - look.pad_right).max(1.0);
     let height = look.font * 0.72;
-    let mut top = rect.top()
+    let top = rect.top()
         + match look.anchor {
             stage::Anchor::Center { .. } => rect.height() * 0.25,
             stage::Anchor::Top(top) => top.min(rect.height() * 0.25),
         };
     let foot = rect.top() + rect.height() * 0.97;
     let fade_from = rect.top() + rect.height() * 0.72;
-    for (index, share) in SKELETON_WIDTHS.iter().enumerate() {
-        if top > foot {
-            break;
-        }
-        let bar = Rect::from_min_size(pos2(left, top), vec2(column * share, height));
+    let label = gettext(app.locale, "Loading lyrics");
+    let colour = Color32::from_white_alpha(184);
+    let galley = painter.layout_no_wrap(label.to_string(), theme::semibold(13.0), colour);
+    let text = Rect::from_min_size(
+        pos2(rect.left() + 20.0, rect.bottom() - 18.0 - galley.size().y),
+        galley.size(),
+    );
+    // In a small card the lines reach the corner, and stop above the words.
+    let area = Rect::from_min_max(
+        pos2(left, top),
+        pos2(left + column, (foot + height).min(text.top() - 4.0)),
+    );
+    for (index, bar) in skeleton_lines(area, height, look.font * 0.62).enumerate() {
         let shown = ((foot - bar.center().y) / (foot - fade_from)).clamp(0.0, 1.0);
         painter.rect_filled(
             bar,
@@ -296,17 +319,8 @@ fn loading_skeleton(app: &App, ui: &mut egui::Ui, rect: Rect, look: &stage::Look
                 light,
             );
         }
-        top += height + look.font * 0.62;
     }
-    let label = gettext(app.locale, "Loading lyrics");
-    let colour = Color32::from_white_alpha(184);
-    let text = painter.text(
-        pos2(rect.left() + 20.0, rect.bottom() - 18.0),
-        egui::Align2::LEFT_BOTTOM,
-        &label,
-        theme::semibold(13.0),
-        colour,
-    );
+    painter.galley(text.min, galley, colour);
     for dot in 0..3 {
         let lit = clock.map_or(0.6, |now| {
             let t = ((now - f64::from(dot) * 0.16) / 1.2).rem_euclid(1.0) as f32;
@@ -5774,6 +5788,24 @@ fn cover_opens_immersive(app: &mut App, response: &egui::Response, art: bool, ca
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A line behind "Loading lyrics" made the words hard to read in the small
+    /// card beside a page.
+    #[test]
+    fn skeleton_lines_stop_above_the_words_in_the_corner() {
+        let area = |bottom| Rect::from_min_max(pos2(10.0, 20.0), pos2(210.0, bottom));
+        let lines = skeleton_lines(area(100.0), 20.0, 10.0).collect::<Vec<_>>();
+        // The third would end exactly at the foot; a fourth has no room.
+        assert_eq!(lines.len(), 3);
+        assert!(lines.iter().all(|line| area(100.0).contains_rect(*line)));
+        assert_eq!(skeleton_lines(area(99.0), 20.0, 10.0).count(), 2);
+        // No room at all, as in a card only just open, draws none.
+        assert_eq!(skeleton_lines(area(5.0), 20.0, 10.0).count(), 0);
+        assert_eq!(
+            skeleton_lines(area(5000.0), 20.0, 10.0).count(),
+            SKELETON_WIDTHS.len()
+        );
+    }
 
     #[cfg(feature = "demo")]
     fn queue_occurrences_app(name: &str) -> App {
