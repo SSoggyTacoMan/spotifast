@@ -191,7 +191,6 @@
 
               postInstall =
                 pkgs.lib.optionalString pkgs.stdenv.hostPlatform.isLinux ''
-                  mv "$out/bin/rustispot" "$out/bin/rustispot"
                   install -Dm644 packaging/applications/rustispot.desktop \
                     $out/share/applications/rustispot.desktop
                   install -Dm644 packaging/icons/rustispot.svg \
