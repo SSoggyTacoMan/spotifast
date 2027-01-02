@@ -406,7 +406,8 @@ track changes and play/pause/stop use nominal 50 ms fades. Stopping can shorten
 the fade to the queued audio. Natural track transitions remain gapless.
 
 Left and right arrows adjust a focused volume slider by five percentage
-points, or the seek slider by one percent of the song. Screen readers can
+points, or the seek slider by one percent of the song. Up and down arrows
+also move the volume bar over a full-screen cover. Screen readers can
 also read and set these sliders' values. `Ctrl+F` (`Cmd+F` on macOS) focuses
 search and selects the current query, so typing replaces it. Since 0.9.0,
 `Space` plays or pauses the current song even when a song row or control has
@@ -420,9 +421,13 @@ Closing the device picker, the lyrics settings, the update window or an
 enlarged cover puts focus back on the button that opened it. Notifications are
 read out as they appear.
 
-Some things still need a pointer: clicking a lyric line to seek, dragging to
-reorder or to resize a column, and the controls that only appear while the
-pointer is over a full-screen cover. Each of those but resizing has a button or
+In full screen, the controls over the cover appear under the pointer and also
+while one of them has keyboard focus: `Tab` to them and press `Enter`. `Tab`
+also brings back the buttons that fade while the pointer rests, and they stay
+while you use the keyboard.
+
+Some things still need a pointer: clicking a lyric line to seek, and dragging
+to reorder or to resize a column. Each of those but resizing has a button or
 shortcut that does a similar job. VoiceOver has not been tested.
 
 This is the first part of screen-reader support. Windows testing with NVDA

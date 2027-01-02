@@ -2808,14 +2808,18 @@ fn remember_media(ui: &egui::Ui, media: Rect) {
 /// moves over the page, Full over the player or while a button or slider is
 /// held. The pill, the player's controls and the lyrics and Up Next switch
 /// come in as the pointer moves and go [`IDLE_S`] after it stops, unless it
-/// rests on the player. Returns their opacity, whether they are wanted,
-/// and how far they have come in, 0..1, apart from the dimming.
+/// rests on the player. `Tab` and a screen reader bring them in too, and they
+/// stay while anything has focus that way: they have to be there for focus to
+/// reach them. Returns their opacity, whether they are wanted, and how far
+/// they have come in, 0..1, apart from the dimming.
 fn idle_chrome(ui: &egui::Ui) -> (f32, bool, f32) {
     let ctx = ui.ctx();
     let id = egui::Id::unique("fullscreen-idle-chrome");
-    let (now, moved, held, gone) = ui.input(|input| {
+    let (now, pressed, keyed, moved, held, gone) = ui.input(|input| {
         (
             input.time,
+            input.pointer.any_pressed(),
+            input.raw.events.iter().any(wakes_from_keyboard),
             input.pointer.delta() != egui::Vec2::ZERO
                 || input.pointer.any_pressed()
                 || input
@@ -2845,6 +2849,12 @@ fn idle_chrome(ui: &egui::Ui) -> (f32, bool, f32) {
         }
     };
     let idle = now - last;
+    // Only focus the keyboard or a screen reader moved holds: a menu closed
+    // with the mouse also leaves its button focused.
+    let by_keys = id.with("by-keys");
+    let keys = keyed || (!pressed && ctx.data(|data| data.get_temp(by_keys)).unwrap_or(false));
+    ctx.data_mut(|data| data.insert_temp(by_keys, keys));
+    let focus = ctx.memory(|memory| memory.focused()).filter(|_| keys);
     let media = ctx
         .data(|data| data.get_temp::<Rect>(media_id()))
         .unwrap_or(Rect::NOTHING);
@@ -2857,10 +2867,16 @@ fn idle_chrome(ui: &egui::Ui) -> (f32, bool, f32) {
         .filter(|_| !gone);
     let over_media = pointer.is_some_and(|at| media.contains(at));
     let over_control = pointer.is_some_and(|at| controls.iter().any(|rect| rect.contains(at)));
+    // Focus on a control shows them whole, as the pointer on it does.
+    let focus_on_control = focus
+        .and_then(|focus| ctx.read_response(focus))
+        .map(|response| response.rect.center())
+        .is_some_and(|at| media.contains(at) || controls.iter().any(|rect| rect.contains(at)));
     // A menu open from the pill, such as the lyrics settings, holds too.
-    let full = held || over_media || over_control || egui::Popup::is_any_open(ctx);
-    let awake = full || idle < IDLE_S;
-    if awake && !full {
+    let full =
+        held || over_media || over_control || focus_on_control || egui::Popup::is_any_open(ctx);
+    let awake = full || keyed || focus.is_some() || idle < IDLE_S;
+    if !full && idle < IDLE_S {
         ctx.request_repaint_after(std::time::Duration::from_secs_f64((IDLE_S - idle).max(0.0)));
     }
     // In quickly, out a little slower, as Spicy's controls spring.
@@ -2875,6 +2891,18 @@ fn idle_chrome(ui: &egui::Ui) -> (f32, bool, f32) {
         crate::motion::seconds(ctx, 0.2),
     );
     (shown * level, awake, shown)
+}
+
+/// Whether `event` moves focus without a pointer: `Tab`, or a screen reader.
+fn wakes_from_keyboard(event: &egui::Event) -> bool {
+    matches!(
+        event,
+        egui::Event::Key {
+            key: egui::Key::Tab,
+            pressed: true,
+            ..
+        } | egui::Event::AccessKitActionRequest(_)
+    )
 }
 
 /// How strongly the awake controls show: whole over the player or while
@@ -3753,6 +3781,10 @@ fn bar_slider(
         rect.width(),
         wheel_step,
     );
+    // The slider itself is unseen, so its focus ring is drawn here.
+    if let Some(response) = ui.ctx().read_response(id) {
+        theme::focus_ring(ui, &response);
+    }
     let held = ui.data(|data| data.get_temp::<f32>(id));
     let shown = match &event {
         SliderEvent::Dragging(v) | SliderEvent::Committed(v) => *v,
@@ -4032,20 +4064,21 @@ fn dock_buttons(app: &mut App, ui: &mut egui::Ui, rect: Rect) {
     let skip = 26.0 * scale;
     let reduced = app.motion.reduced();
     let mut row = transport::Row::begin(ui.ctx(), egui::Id::unique("dock-transport"));
-    if row
-        .control(
-            &mut button(ui, at(0.5 - 2.0 * slot), small),
-            egui::Id::unique("dock-shuffle"),
-            reduced,
-            transport::Glyph::Plain,
-            |ui| {
-                let label = super::player_bar::shuffle_label(app, smart);
-                let (icon, size) = super::player_bar::shuffle_glyph(smart, small);
-                theme::icon_button(ui, icon, size, lit(shuffle), white, &label)
-            },
-        )
-        .clicked()
-    {
+    let shuffle_label = super::player_bar::shuffle_label(app, smart);
+    let response = row.control(
+        &mut button(ui, at(0.5 - 2.0 * slot), small),
+        egui::Id::unique("dock-shuffle"),
+        reduced,
+        transport::Glyph::Plain,
+        |ui| {
+            let (icon, size) = super::player_bar::shuffle_glyph(smart, small);
+            theme::icon_button(ui, icon, size, lit(shuffle), white, &shuffle_label)
+        },
+    );
+    response.widget_info(|| {
+        egui::WidgetInfo::selected(egui::Role::CheckBox, true, shuffle, &*shuffle_label)
+    });
+    if response.clicked() {
         app.actions.push(Action::CycleShuffle);
     }
     if row
@@ -4108,21 +4141,16 @@ fn dock_buttons(app: &mut App, ui: &mut egui::Ui, rect: Rect) {
     {
         app.actions.push(Action::Next);
     }
-    let (icon, on, tip) = match repeat {
-        crate::player::RepeatMode::Off => (Icon::Repeat, false, gettext(locale, "Repeat")),
-        crate::player::RepeatMode::Context => (Icon::Repeat, true, gettext(locale, "Repeat one")),
-        crate::player::RepeatMode::Track => (Icon::Repeat1, true, gettext(locale, "Repeat off")),
-    };
-    if row
-        .control(
-            &mut button(ui, at(0.5 + 2.0 * slot), small),
-            egui::Id::unique("dock-repeat"),
-            reduced,
-            transport::Glyph::Plain,
-            |ui| theme::icon_button(ui, icon, small, lit(on), white, &tip),
-        )
-        .clicked()
-    {
+    let repeat = super::player_bar::repeat_look(app, repeat);
+    let response = row.control(
+        &mut button(ui, at(0.5 + 2.0 * slot), small),
+        egui::Id::unique("dock-repeat"),
+        reduced,
+        transport::Glyph::Plain,
+        |ui| theme::icon_button(ui, repeat.icon, small, lit(repeat.on), white, &repeat.tip),
+    );
+    theme::report_toggle(ui, &response, repeat.on, &repeat.name);
+    if response.clicked() {
         app.actions.push(Action::CycleRepeat);
     }
     row.end(ui.ctx());
@@ -4197,7 +4225,8 @@ fn dock_buttons(app: &mut App, ui: &mut egui::Ui, rect: Rect) {
 /// save heart, the transport along its foot and a tall volume bar at its
 /// edge, so the cover itself is the player. With `timeline` the progress
 /// bar is on the veil too, under the transport, Spicy's layout with
-/// Timeline Outside Media Box off.
+/// Timeline Outside Media Box off. They are there unseen at rest too, so Tab
+/// and a screen reader reach them, and show while one has keyboard focus.
 fn cover_controls(app: &mut App, ui: &mut egui::Ui, art: Rect, timeline: bool) {
     let mut now_owned = None;
     let Some(now) = app.frame_now_or_owned(&mut now_owned) else {
@@ -4219,14 +4248,20 @@ fn cover_controls(app: &mut App, ui: &mut egui::Ui, art: Rect, timeline: bool) {
     // A seek held past the cover's edge keeps the controls up.
     let hovered =
         ui.rect_contains_pointer(art.expand(4.0)) || (timeline && app.seek_preview.is_some());
-    let shown = ui.ctx().animate_bool_with_time(
-        egui::Id::unique(("cover-controls", art.left() as i32)),
-        hovered,
-        crate::motion::seconds(ui.ctx(), 0.2),
-    );
-    if shown <= 0.01 {
-        return;
-    }
+    // Last frame's: whether the controls were drawn, whether the pointer's
+    // press began on drawn ones, and whether one had focus. The pointer works
+    // them only if it did, so a tap never does something unseen, however
+    // long the finger stays down.
+    let id = egui::Id::unique(("cover-controls", art.left() as i32));
+    let (drawn, live, held) = ui
+        .ctx()
+        .data(|data| data.get_temp::<(bool, bool, bool)>(id.with("state")))
+        .unwrap_or_default();
+    let live = drawn && (live || ui.input(|input| input.pointer.any_pressed()));
+    let shown =
+        ui.ctx()
+            .animate_bool_with_time(id, hovered || held, crate::motion::seconds(ui.ctx(), 0.2));
+    let mut focused = false;
     let radius = (art.width() * 0.025).min(127.0) as u8;
     ui.painter().rect_filled(
         art,
@@ -4257,17 +4292,20 @@ fn cover_controls(app: &mut App, ui: &mut egui::Ui, art: Rect, timeline: bool) {
         } else {
             (Icon::Heart, gettext(locale, "Save to Liked Songs"))
         };
-        if transport::animated(
+        let response = transport::animated(
             &mut cell,
             egui::Id::unique("cover-heart"),
             app.motion.reduced(),
             transport::Glyph::Plain,
             |ui| theme::icon_button(ui, icon, size * 0.24, white, white, &tip),
-        )
-        .clicked()
-        {
+        );
+        if cover_press(&over, &response, live, &mut focused) {
             app.actions.push(Action::ToggleSaved(uri.clone()));
         }
+    }
+    // The volume comes before the transport, in reading order.
+    if can_set_volume && app.settings.lyrics_volume_slider {
+        cover_volume(app, &mut over, art, volume_percent, live, &mut focused);
     }
     // The transport across the foot, raised over the progress bar when it
     // is on the veil too (Spicy's PlaybackControls, 12cqh up rather than
@@ -4287,11 +4325,7 @@ fn cover_controls(app: &mut App, ui: &mut egui::Ui, art: Rect, timeline: bool) {
             white
         }
     };
-    let (repeat_icon, repeat_on, repeat_tip) = match repeat {
-        crate::player::RepeatMode::Off => (Icon::Repeat, false, gettext(locale, "Repeat")),
-        crate::player::RepeatMode::Context => (Icon::Repeat, true, gettext(locale, "Repeat one")),
-        crate::player::RepeatMode::Track => (Icon::Repeat1, true, gettext(locale, "Repeat off")),
-    };
+    let repeat = super::player_bar::repeat_look(app, repeat);
     let buttons = [
         (
             Icon::Shuffle,
@@ -4316,10 +4350,10 @@ fn cover_controls(app: &mut App, ui: &mut egui::Ui, art: Rect, timeline: bool) {
             Action::Next,
         ),
         (
-            repeat_icon,
+            repeat.icon,
             0.06,
-            lit(repeat_on),
-            repeat_tip,
+            lit(repeat.on),
+            repeat.tip,
             Action::CycleRepeat,
         ),
     ];
@@ -4347,16 +4381,33 @@ fn cover_controls(app: &mut App, ui: &mut egui::Ui, art: Rect, timeline: bool) {
                 ))
                 .layout(Layout::centered_and_justified(egui::Direction::LeftToRight)),
         );
-        if row
-            .control(
-                &mut cell,
-                egui::Id::unique(("cover-transport", index)),
-                reduced,
-                motion,
-                |ui| theme::icon_button(ui, icon, glyph, colour, white, &tip),
-            )
-            .clicked()
-        {
+        let response = row.control(
+            &mut cell,
+            egui::Id::unique(("cover-transport", index)),
+            reduced,
+            motion,
+            |ui| theme::icon_button(ui, icon, glyph, colour, white, &tip),
+        );
+        // Shuffle and repeat say whether they are on, as the player bar's
+        // shuffle does.
+        match action {
+            Action::CycleShuffle => response.widget_info(|| {
+                egui::WidgetInfo::selected(egui::Role::CheckBox, true, shuffle, &*tip)
+            }),
+            Action::CycleRepeat => {
+                theme::report_toggle(&over, &response, repeat.on, &repeat.name);
+            }
+            _ => {}
+        }
+        // A demo screenshot of a focused control has no Tab to press.
+        #[cfg(feature = "demo")]
+        if app.demo_cover_focus && matches!(action, Action::TogglePlay) {
+            // A capture's window is never focused, and egui shows no focus
+            // in such a one.
+            over.input_mut(|input| input.focused = true);
+            response.request_focus();
+        }
+        if cover_press(&over, &response, live, &mut focused) {
             app.actions.push(action);
         }
     }
@@ -4395,17 +4446,24 @@ fn cover_controls(app: &mut App, ui: &mut egui::Ui, art: Rect, timeline: bool) {
             pos2(art.left() + edge + label, bar_y - 8.0),
             pos2(art.right() - edge - label, bar_y + 8.0),
         );
-        match bar_slider(
+        let seek = egui::Id::unique("cover-seek");
+        let mut event = bar_slider(
             &mut over,
             bar,
-            egui::Id::unique("cover-seek"),
+            seek,
             &gettext(locale, "Playback position (%)"),
             app.seek_preview.unwrap_or(fraction),
             None,
             (size * 0.012).clamp(4.0, 7.0),
-            loading && !app.motion.reduced(),
+            shown > 0.01 && loading && !app.motion.reduced(),
             Some(&|f| crate::util::format_duration_ms((f * duration as f32) as u32)),
-        ) {
+        );
+        focused |= over.memory(|memory| memory.has_focus(seek));
+        // Unseen, it takes nothing from the pointer.
+        if !live && over.input(|input| input.pointer.any_down() || input.pointer.any_released()) {
+            event = SliderEvent::None;
+        }
+        match event {
             SliderEvent::Dragging(value) => app.seek_preview = Some(value),
             SliderEvent::Committed(value) => {
                 app.seek_preview = None;
@@ -4417,52 +4475,137 @@ fn cover_controls(app: &mut App, ui: &mut egui::Ui, art: Rect, timeline: bool) {
             SliderEvent::None => {}
         }
     }
-    // A tall volume bar at the right edge, filling from the foot, unless
-    // the Volume slider setting is off.
-    if can_set_volume && app.settings.lyrics_volume_slider {
-        let track = Rect::from_min_size(
-            pos2(art.right() - size * 0.08, art.top() + size * 0.3),
-            vec2(size * 0.035, size * 0.34),
-        );
-        let response = over.interact(
-            track.expand(8.0),
-            egui::Id::unique("cover-volume"),
-            Sense::click_and_drag(),
-        );
-        let volume = app.volume_preview.unwrap_or(volume_percent as f32 / 100.0);
-        // Named like the dock's slider, so a screen reader finds the volume
-        // in every full screen layout.
-        response.widget_info(|| {
-            egui::WidgetInfo::slider(
-                true,
-                f64::from(volume) * 100.0,
-                gettext(locale, "Volume (%)"),
+    ui.ctx()
+        .data_mut(|data| data.insert_temp(id.with("state"), (shown > 0.01, live, focused)));
+    // Focus moved this frame: draw the next one for it.
+    if focused != held {
+        ui.ctx().request_repaint();
+    }
+}
+
+/// Whether a button over the cover was pressed, with its focus ring. The
+/// pointer works it only if `live`, drawn when it went down. A screen
+/// reader's click on an unseen one gives it focus, which brings the controls
+/// up.
+fn cover_press(ui: &egui::Ui, response: &egui::Response, live: bool, focused: &mut bool) -> bool {
+    theme::focus_ring(ui, response);
+    let pressed =
+        response.clicked() && (live || !response.clicked_by(egui::PointerButton::Primary));
+    if pressed && !live {
+        response.request_focus();
+    }
+    *focused |= response.has_focus();
+    pressed
+}
+
+/// A tall volume bar at the cover's right edge, filling from the foot: the
+/// caller leaves it out when the Volume slider setting is off. Up and Down
+/// move it five points.
+fn cover_volume(
+    app: &mut App,
+    ui: &mut egui::Ui,
+    art: Rect,
+    volume_percent: u8,
+    live: bool,
+    focused: &mut bool,
+) {
+    const STEP: f32 = 0.05;
+    let size = art.width();
+    let track = Rect::from_min_size(
+        pos2(art.right() - size * 0.08, art.top() + size * 0.3),
+        vec2(size * 0.035, size * 0.34),
+    );
+    let response = ui.interact(
+        track.expand(8.0),
+        egui::Id::unique("cover-volume"),
+        Sense::click_and_drag(),
+    );
+    let volume = app.volume_preview.unwrap_or(volume_percent as f32 / 100.0);
+    // Named like the dock's slider, so a screen reader finds the volume in
+    // every full screen layout.
+    response.widget_info(|| {
+        egui::WidgetInfo::slider(
+            true,
+            f64::from(volume) * 100.0,
+            gettext(app.locale, "Volume (%)"),
+        )
+    });
+    ui.ctx().accesskit_node_builder(response.id, |node| {
+        use egui::accesskit::Action as Request;
+        node.set_min_numeric_value(0.0);
+        node.set_max_numeric_value(100.0);
+        node.set_numeric_value_step(f64::from(STEP) * 100.0);
+        node.add_action(Request::SetValue);
+        node.add_action(Request::Increment);
+        node.add_action(Request::Decrement);
+    });
+    theme::focus_ring(ui, &response);
+    let has_focus = response.has_focus();
+    *focused |= has_focus;
+    if has_focus {
+        // The arrows are the bar's while it has focus.
+        ui.memory_mut(|memory| {
+            memory.set_focus_lock_filter(
+                response.id,
+                egui::EventFilter {
+                    horizontal_arrows: true,
+                    vertical_arrows: true,
+                    ..Default::default()
+                },
             )
         });
-        let at = |pos: egui::Pos2| ((track.bottom() - pos.y) / track.height()).clamp(0.0, 1.0);
-        if (response.dragged() || response.clicked())
-            && let Some(pos) = response.interact_pointer_pos()
-        {
-            let value = at(pos);
-            app.volume_preview = Some(value);
-            app.actions
-                .push(Action::PreviewVolume((value * 100.0).round() as u8));
-        }
-        if (response.drag_stopped() || response.clicked())
-            && let Some(value) = app.volume_preview.take()
-        {
-            app.actions
-                .push(Action::SetVolume((value * 100.0).round() as u8));
-        }
-        let rounding = (track.width() / 2.0) as u8;
-        over.painter()
-            .rect_filled(track, rounding, Color32::from_white_alpha(40));
-        let filled = Rect::from_min_max(
-            pos2(track.left(), track.bottom() - track.height() * volume),
-            track.max,
-        );
-        over.painter().rect_filled(filled, rounding, white);
     }
+    let asked = ui.input(|input| {
+        use egui::accesskit::{Action as Request, ActionData};
+        let mut steps = input.num_accesskit_action_requests(response.id, Request::Increment) as i32
+            - input.num_accesskit_action_requests(response.id, Request::Decrement) as i32;
+        if has_focus {
+            steps += (input.num_presses(egui::Key::ArrowUp)
+                + input.num_presses(egui::Key::ArrowRight)) as i32
+                - (input.num_presses(egui::Key::ArrowDown)
+                    + input.num_presses(egui::Key::ArrowLeft)) as i32;
+        }
+        let set = input
+            .accesskit_action_requests(response.id, Request::SetValue)
+            .filter_map(|request| match request.data {
+                Some(ActionData::NumericValue(value)) if value.is_finite() => {
+                    Some((value / 100.0) as f32)
+                }
+                _ => None,
+            })
+            .last();
+        set.or_else(|| (steps != 0).then_some(volume + steps as f32 * STEP))
+    });
+    if let Some(value) = asked {
+        app.volume_preview = None;
+        app.actions.push(Action::SetVolume(
+            (value.clamp(0.0, 1.0) * 100.0).round() as u8
+        ));
+    }
+    let at = |pos: egui::Pos2| ((track.bottom() - pos.y) / track.height()).clamp(0.0, 1.0);
+    if live
+        && (response.dragged() || response.clicked())
+        && let Some(pos) = response.interact_pointer_pos()
+    {
+        let value = at(pos);
+        app.volume_preview = Some(value);
+        app.actions
+            .push(Action::PreviewVolume((value * 100.0).round() as u8));
+    }
+    if (response.drag_stopped() || response.clicked())
+        && let Some(value) = app.volume_preview.take()
+    {
+        app.actions
+            .push(Action::SetVolume((value * 100.0).round() as u8));
+    }
+    let rounding = (track.width() / 2.0) as u8;
+    ui.painter()
+        .rect_filled(track, rounding, Color32::from_white_alpha(40));
+    let filled = Rect::from_min_max(
+        pos2(track.left(), track.bottom() - track.height() * volume),
+        track.max,
+    );
+    ui.painter().rect_filled(filled, rounding, Color32::WHITE);
 }
 
 /// The cover, rounded by `corner` of its side, with Spicy's soft shadow;
