@@ -41390,7 +41390,7 @@ mod tests {
         assert!(app.backend.take_playlist_add_requests().is_empty());
         assert_eq!(
             app.toasts.last().map(|toast| toast.message.as_str()),
-            Some("Couldn't load the album's songs in order. Try again")
+            Some("Couldn't load the album's songs in order")
         );
         app.backend.shutdown();
     }
