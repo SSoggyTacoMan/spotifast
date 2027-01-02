@@ -2209,7 +2209,13 @@ fn library_header(app: &mut App, ui: &mut egui::Ui) {
                     .size()
                     .x
             };
-            let with_caption = title_width(ui, 13.0) + theme::soft_button_width(ui, &create) + 24.0
+            // Reserve the plus and its spacing, then leave a clear gap after the heading.
+            const ICON_SPACE: f32 = 24.0;
+            const TITLE_GAP: f32 = 12.0;
+            let with_caption = title_width(ui, 15.0)
+                + theme::soft_button_width(ui, &create)
+                + ICON_SPACE
+                + TITLE_GAP
                 <= ui.available_width();
             let response = if with_caption {
                 let button = theme::soft_button(ui, &palette, Some(Icon::Plus), &create, false);
@@ -2238,7 +2244,7 @@ fn library_header(app: &mut App, ui: &mut egui::Ui) {
             }
             if let Some(size) = [15.0, 14.0, 13.0]
                 .into_iter()
-                .find(|&size| title_width(ui, size) <= ui.available_width())
+                .find(|&size| title_width(ui, size) + TITLE_GAP <= ui.available_width())
             {
                 ui.with_layout(Layout::left_to_right(Align::Center), |ui| {
                     theme::text(ui, heading, theme::bold(size), palette.text);
@@ -2254,7 +2260,9 @@ fn library_filters(app: &mut App, ui: &mut egui::Ui, filter: &mut Filter) {
     let locale = app.locale;
     let id = egui::Id::unique("library-filters");
     let offset = ui.data_mut(|data| data.remove_temp::<f32>(id));
-    let row = super::widgets::chip_row(ui, id, palette.panel, offset, |ui| {
+    const ARROW: f32 = 30.0;
+    const GUTTER: f32 = ARROW + 8.0;
+    let row = super::widgets::chip_row(ui, id, palette.panel, offset, GUTTER, |ui| {
         ui.spacing_mut().item_spacing.x = 8.0;
         for (value, label) in [
             (Filter::Playlists, gettext(locale, "Playlists")),
@@ -2288,7 +2296,7 @@ fn library_filters(app: &mut App, ui: &mut egui::Ui, filter: &mut Filter) {
     });
     let x = row.state.clamped_offset().x;
     let max = row.content_size.x - row.inner_rect.width();
-    let step = (row.inner_rect.width() - 60.0).max(30.0);
+    let step = (row.inner_rect.width() - 2.0 * GUTTER).max(ARROW);
     for (visible, icon, label, left, target) in [
         (
             x > 0.5,
@@ -2301,18 +2309,17 @@ fn library_filters(app: &mut App, ui: &mut egui::Ui, filter: &mut Filter) {
             max - x > 0.5,
             Icon::ChevronRight,
             gettext(locale, "More filters"),
-            row.inner_rect.right() - 30.0,
+            row.inner_rect.right() - ARROW,
             x + step,
         ),
     ] {
         if visible {
             let rect = Rect::from_min_size(
                 pos2(left, row.inner_rect.top()),
-                vec2(30.0, row.content_size.y),
+                vec2(ARROW, row.content_size.y),
             );
-            ui.painter().rect_filled(rect, 0.0, palette.panel);
             ui.painter()
-                .circle_filled(rect.center(), 15.0, palette.surface);
+                .circle_filled(rect.center(), ARROW / 2.0, palette.surface);
             if theme::icon_button_at(
                 ui,
                 id.with(label.as_ref()),
@@ -2353,10 +2360,10 @@ fn library_chrome(app: &mut App, ui: &mut egui::Ui) -> Filter {
     let mut focus_search = false;
 
     library_header(app, ui);
-    ui.add_space(6.0);
+    ui.add_space(10.0);
     library_filters(app, ui, &mut filter);
     let sort = selected_sort(app, filter);
-    ui.add_space(4.0);
+    ui.add_space(8.0);
     ui.horizontal(|ui| {
         ui.spacing_mut().item_spacing.x = 2.0;
         if theme::icon_button(

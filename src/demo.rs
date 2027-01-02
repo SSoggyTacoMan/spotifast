@@ -2816,7 +2816,7 @@ mod tests {
                     .expect("the Create a playlist button");
                 if let Some(label) = label {
                     assert!(
-                        f64::from(label.right()) <= button.x0,
+                        f64::from(label.right()) + 10.0 <= button.x0,
                         "{locale:?} at {width}: the heading ends at {} but the button starts at {}",
                         label.right(),
                         button.x0
@@ -3627,6 +3627,53 @@ mod tests {
         let tree = accessible_frame(&ctx, &mut app, vec![]);
         accessible_node(&tree, "More filters", Role::Button);
         assert_eq!(app.settings.sidebar_width, 230.0);
+        app.backend.shutdown();
+    }
+
+    #[test]
+    fn library_filter_gutter_does_not_pick_the_chip_hidden_under_it() {
+        use egui::accesskit::{Rect, Role, TreeUpdate};
+        let (ctx, mut app) = accessible_app("library-filter-gutter");
+        app.settings.sidebar_width = 230.0;
+        let bounds = |tree: &TreeUpdate, label: &str| -> Rect {
+            let id = accessible_node(tree, label, Role::Button);
+            let (_, node) = tree.nodes.iter().find(|(key, _)| *key == id).unwrap();
+            node.bounds().unwrap()
+        };
+        accessible_frame(&ctx, &mut app, vec![]);
+        let tree = accessible_frame(&ctx, &mut app, vec![]);
+        // The strip between the arrow and the fade, where nothing is drawn.
+        let gap = bounds(&tree, "More filters").x0 - 4.0;
+        let artists = bounds(&tree, "Artists");
+        let offset = (artists.x0 + artists.x1) / 2.0 - gap;
+        assert!(offset > 0.0, "Artists starts past the gap");
+        ctx.data_mut(|data| {
+            data.insert_temp(egui::Id::unique("library-filters"), offset as f32);
+        });
+        accessible_frame(&ctx, &mut app, vec![]);
+        let tree = accessible_frame(&ctx, &mut app, vec![]);
+        accessible_node(&tree, "More filters", Role::Button);
+        let artists = bounds(&tree, "Artists");
+        assert!(artists.x0 < gap && gap < artists.x1, "{artists:?} at {gap}");
+
+        let click = |x: f64| {
+            let y = (artists.y0 + artists.y1) / 2.0;
+            pointer_click(egui::pos2(x as f32, y as f32), egui::PointerButton::Primary)
+        };
+        accessible_frame(&ctx, &mut app, click(gap));
+        let tree = accessible_frame(&ctx, &mut app, vec![]);
+        // Only the Playlists shelf offers this filter.
+        accessible_node(&tree, "By You", Role::Button);
+
+        // The part of the same chip that can be seen still works.
+        accessible_frame(&ctx, &mut app, click(gap - 12.0));
+        let tree = accessible_frame(&ctx, &mut app, vec![]);
+        assert!(
+            !tree
+                .nodes
+                .iter()
+                .any(|(_, node)| node.label() == Some("By You"))
+        );
         app.backend.shutdown();
     }
 
@@ -6663,7 +6710,10 @@ mod tests {
     #[test]
     fn the_about_card_credits_upstream_and_its_author() {
         let (ctx, mut app) = accessible_app("about-credit");
-        settings_text(&ctx, &mut app, "Rust");
+        // Only the About card says this. Other sections fill in from
+        // background reads, which would move the names between the frame that
+        // places them and the click.
+        settings_text(&ctx, &mut app, "librespot");
         for (name, site) in [
             ("Spotifast", crate::ui::widgets::SPOTIFAST_URL),
             ("Carmine Paolino", crate::ui::widgets::AUTHOR_URL),
