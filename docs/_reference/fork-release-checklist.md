@@ -21,10 +21,10 @@ on one says so.
 | Blocker | Why it matters |
 | --- | --- |
 | Version scheme (10.1) | Decided 2026-12-19: the fork's own line starts at `1.0.0`, with no suffix. The tag must equal `Cargo.toml`'s version with a `v` in front, and a tag with a `-` is a prerelease. Keep the development version until the release commit. |
-| App identity (10.1) | Decided 2026-12-19: a new name and identity, so the fork installs beside upstream. The owner chose RustiSpot. The bundle ID `rocks.spotifast.Spotifast`, the Flatpak ID and the settings folder change with it. |
+| App identity (10.1) | Decided 2026-12-19: a new name and identity, so the fork installs beside upstream. The owner chose RustiSpot. The app and Flatpak use `com.ssoggy.RustiSpot`. Check that a fresh sign-in uses an independent profile and that removing RustiSpot leaves Spotifast working. |
 | Update signing key (10.2) | `publish` signs `checksums.txt` with `SPOTIFAST_UPDATE_SIGNING_KEY` from the `release-signing` environment and checks it against `assets/update-public-key.hex`. Done 2026-12-19: the fork's own key pair; the private half is the environment secret (with a Keychain backup on the owner's Mac). |
 | Website (10.3) | The fork's site is on Vercel at `spotifast.ssoggy.com`, built from `docs/` on every push to `main`. `docs.yml` (GitHub Pages) runs only in upstream's repository, so the fork's pushes and releases skip it. The home page and the README say the fork has no release yet, and `docs/_guide/download.md` offers upstream's builds under a notice; all three need the fork's own links with its first release. |
-| Package metadata and feeds (10.4) | `native-packages.yaml` and `packaging/` still name upstream's maintainer and publisher. AppImage update metadata, release validation, package source URLs and the release repository now point to `SSoggyTacoMan/spotifast`. Verify actual archives and checksums before publishing. The packaging workflow receives no downstream publishing secrets. The manifest contains no hosted or upstream publishing destinations. CI uses checksummed upstream v0.17.3 test inputs only when no release is requested. The fork has no Homebrew tap, AUR package or hosted repository. |
+| Package metadata and feeds (10.4) | Check the RustiSpot package metadata and signing identity on each platform. AppImage update metadata, release validation, package source URLs and the release repository now point to `SSoggyTacoMan/spotifast`. Verify actual archives and checksums before publishing. The packaging workflow receives no downstream publishing secrets. Neither manifest contains hosted or upstream publishing destinations. CI uses checksummed upstream v0.17.3 test inputs only when no release is requested. The fork has no Homebrew tap, AUR package or hosted repository. |
 | macOS and Windows signing (10.4) | Without credentials the builds are unsigned. Azure signing is skipped while `AZURE_SIGNING_PROFILE` is empty, and the Apple secrets are optional. |
 
 ## One-time setup
@@ -49,7 +49,7 @@ the right version.
   own entry without a build. CI builds with `--locked` and fails on a stale
   lockfile.
 - [ ] Add a `<release version="..." date="...">` entry to
-  `packaging/flatpak/rocks.spotifast.Spotifast.metainfo.xml`.
+  `packaging/flatpak/com.ssoggy.RustiSpot.metainfo.xml`.
 - [ ] Write `packaging/release-notes/vVERSION.md`. `packaging/test-release-names.py`,
   run by CI's `quality` job, fails when the file for the current version is
   missing or empty. Follow the release notes style in `AGENTS.md`. Also name
@@ -77,7 +77,7 @@ the right version.
 There is no dry-run release workflow. These checks run without a tag and
 publish nothing:
 
-- [ ] The `Mac test build` workflow builds an ad-hoc signed `Spotifast.app`
+- [ ] The `Mac test build` workflow builds an ad-hoc signed `RustiSpot.app`
   for macOS arm64 on any push to a branch other than `main`, or by hand.
 - [ ] CI's `test` job on Windows builds the Windows Installer package and
   installs, updates and removes it (`packaging/windows/test-msi.py`).
@@ -101,8 +101,8 @@ publish nothing:
 
 - [ ] `build` builds Linux x86_64 and arm64 archives and the Windows x64 and
   arm64 binaries.
-- [ ] **Blocked on 10.4.** For a stable tag, `build` also makes AppImages,
-  whose update string still points at upstream's releases (see the 10.4 row).
+- [ ] For a stable tag, `build` also makes AppImages. `release-names.py`
+  refuses one whose update string does not point at the fork's releases.
 - [ ] `windows` packages the Windows zip and MSI. `macos` builds the universal
   DMG. `flatpak` builds the bundle, and its failure does not hold the release.
 - [ ] `publish` waits for approval in `release-signing`. Approve it. It adds
@@ -137,8 +137,7 @@ A prerelease stops here.
 - [ ] On `spotifast.ssoggy.com`, follow the installer and checksum links on
   both the home page and the download page. Every one must download this
   release from `SSoggyTacoMan/spotifast`.
-- [ ] **Blocked on 10.4.** The `packaging` job builds the Linux packages and
-  attaches them to the release. Their metadata still names upstream's
-  maintainer.
+- [ ] Verify the attached Linux packages install `rustispot` alongside upstream
+  and that uninstalling either leaves the other working.
 - [ ] **Blocked on 10.4.** Skip Homebrew and AUR. The fork has neither, and
   it never publishes under upstream's feed names.

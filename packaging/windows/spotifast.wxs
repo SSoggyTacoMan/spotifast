@@ -29,28 +29,28 @@
     throwaway identity so its installs never touch a real Spotifast.
   -->
   <?ifndef Identity ?>
-    <?define Identity = "Spotifast" ?>
+    <?define Identity = "RustiSpot" ?>
   <?endif?>
   <?ifndef LinkScheme ?>
     <?define LinkScheme = "spotify" ?>
   <?endif?>
   <?ifndef UpgradeCode ?>
     <!-- Never change: it is how Windows tells an update from a new program. -->
-    <?define UpgradeCode = "{3DFFED43-88FE-4A31-9461-50BE03094316}" ?>
+    <?define UpgradeCode = "{97FAF5D4-B01A-498C-B2D7-4E2D67DE9D63}" ?>
   <?endif?>
   <?ifndef ProgramComponent ?>
-    <?define ProgramComponent = "{8EC6378E-B3EB-41F9-873B-01AE4466E5EE}" ?>
+    <?define ProgramComponent = "{81B9C0E4-D80A-4CCF-8F56-600FE076CECA}" ?>
   <?endif?>
   <?ifndef InnoAppId ?>
     <!-- spotifast.iss AppId, without Inno's doubled opening brace. -->
-    <?define InnoAppId = "{FCED1EA0-EBF5-4C32-BA3B-A3AD724BACC3}" ?>
+    <?define InnoAppId = "{483A69E1-AD8E-4182-B66B-4B8DBC9DA81D}" ?>
   <?endif?>
   <?define InnoUninstallKey = "Software\Microsoft\Windows\CurrentVersion\Uninstall\$(InnoAppId)_is1" ?>
   <?define InstallerKey = "Software\$(Identity)\Installer" ?>
 
   <Package
     Name="$(Identity)"
-    Manufacturer="Carmine Paolino"
+    Manufacturer="RustiSpot contributors"
     Version="$(Version)"
     UpgradeCode="$(UpgradeCode)"
     Scope="perUser"

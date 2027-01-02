@@ -1907,7 +1907,7 @@ mod pipewire {
                 "media.type" => "Audio", "media.category" => "Capture", "media.role" => "Music",
                 // Soloist only selects sink devices, not capture streams.
                 "media.class" => "Audio/Sink", "node.name" => name,
-                "node.description" => "Spotifast Soloist processing", "node.virtual" => "true",
+                "node.description" => "RustiSpot Soloist processing", "node.virtual" => "true",
                 "priority.session" => "0", "node.link-group" => name, "node.group" => name,
                 // Exclude this sink from automatic/default device selection.
                 // Its unique target is our output stream, not a speaker or
@@ -3895,10 +3895,10 @@ mod pipewire {
             );
             let props = &other_output["info"]["props"];
             assert_eq!(props["media.class"], "Stream/Output/Audio");
-            assert_eq!(props["application.name"], "Spotifast");
-            assert_eq!(props["application.icon-name"], "spotifast");
+            assert_eq!(props["application.name"], "RustiSpot");
+            assert_eq!(props["application.icon-name"], "rustispot");
             assert_eq!(props["media.name"], "Spotify playback");
-            assert_eq!(props["node.description"], "Spotifast");
+            assert_eq!(props["node.description"], "RustiSpot");
             let other_output = other_output["id"].clone();
             let links: Vec<_> = nodes
                 .iter()

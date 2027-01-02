@@ -793,7 +793,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
                     }
                     let status = gettext(
                         locale,
-                        "Spotifast is offline. Reconnecting automatically when connection returns.",
+                        "RustiSpot is offline. Reconnecting automatically when connection returns.",
                     );
                     response.widget_info(|| {
                         egui::WidgetInfo::labeled(egui::Role::Image, true, status.as_ref())

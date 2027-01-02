@@ -67,7 +67,7 @@ class ReleaseNamesTest(unittest.TestCase):
             )
 
     def test_fork_appimages_follow_the_fork_release_feed(self):
-        manifest = (Path(__file__).resolve().parents[1] / "native-packages.yaml").read_text()
+        manifest = (Path(__file__).resolve().parents[1] / "appimage.yaml").read_text()
         self.assertIn("  repository: SSoggyTacoMan/spotifast", manifest.splitlines())
         feeds = [line.strip().removeprefix("update_information: ")
                  for line in manifest.splitlines() if line.strip().startswith("update_information: ")]

@@ -234,7 +234,7 @@ mod platform {
         let path = fixed(root).to_string_lossy().to_lowercase();
         let digest = format!("{:x}", Sha256::digest(path.as_bytes()));
         format!(
-            "Spotifast - Soloist off the local network ({})",
+            "RustiSpot - Soloist off the local network ({})",
             &digest[..8]
         )
     }
@@ -404,8 +404,8 @@ mod platform {
     use std::path::PathBuf;
     use std::time::Duration;
 
-    const SLICE: &str = "spotifastsoloist.slice";
-    /// Run as root. They take nothing from Spotifast: who asked comes from
+    const SLICE: &str = "rustispotsoloist.slice";
+    /// Run as root. They take nothing from RustiSpot: who asked comes from
     /// pkexec, and everything else is written there.
     pub(super) const INSTALL: &str = include_str!("hidden-install.sh");
     pub(super) const REMOVE: &str = include_str!("hidden-remove.sh");
@@ -416,7 +416,7 @@ mod platform {
     }
 
     fn unit() -> String {
-        format!("spotifast-hide-soloist-{}.service", uid())
+        format!("rustispot-hide-soloist-{}.service", uid())
     }
 
     fn tool(name: &str) -> Option<PathBuf> {
@@ -540,7 +540,7 @@ mod platform {
         // Without a description of its own the scope takes the whole command
         // line, Soloist's key with it, and the journal keeps that.
         command
-            .args(["--description", "Spotify Soloist, for Spotifast"])
+            .args(["--description", "Spotify Soloist, for RustiSpot"])
             .arg(format!("--slice={SLICE}"))
             .arg("--")
             .arg(program);
@@ -654,7 +654,7 @@ mod tests {
     #[test]
     fn a_rule_that_is_off_or_allows_does_not_count() {
         let rule = "    {A}    REG_SZ    v2.33|Action=Block|Active=TRUE|Dir=Out|Protocol=17|\
-                    RPort=5353|App=C:\\soloist.exe|Name=Spotifast|";
+                    RPort=5353|App=C:\\soloist.exe|Name=RustiSpot|";
         assert!(platform::blocks(rule));
         assert!(!platform::blocks(
             &rule.replace("Active=TRUE", "Active=FALSE")

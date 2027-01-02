@@ -145,7 +145,7 @@ jobs:
             aarch64-unknown-linux-gnu) id=appimage-arm64 ;;
             *) echo "No AppImage target for ${{ matrix.target }}" >&2; exit 1 ;;
           esac
-          native-packages build --version "${GITHUB_REF_NAME#v}" --target "$id" --defer-recipes \
+          native-packages --config appimage.yaml build --version "${GITHUB_REF_NAME#v}" --target "$id" --defer-recipes \
             --output "$RUNNER_TEMP/appimage"
           cp "$RUNNER_TEMP/appimage/packages/$id/appimage/"*.AppImage \
             "$RUNNER_TEMP/appimage/packages/$id/appimage/"*.AppImage.zsync dist/
@@ -204,6 +204,19 @@ jobs:
           ruby-version: '4.0'
       - name: Install native-packages
         run: gem install native-packages --version 0.17.0 --no-document
+      - name: Require the fork certificate publisher before signing
+        if: vars.AZURE_SIGNING_PROFILE != ''
+        env:
+          PUBLISHER: ${{ vars.AZURE_SIGNING_PUBLISHER }}
+        shell: ruby {0}
+        run: |
+          require "yaml"
+          publisher = ENV.fetch("PUBLISHER").strip
+          abort "Set AZURE_SIGNING_PUBLISHER in windows-signing" if publisher.empty?
+          path = "native-packages.yaml"
+          config = YAML.safe_load_file(path)
+          config.fetch("windows").fetch("signing")["publisher"] = publisher
+          File.write(path, YAML.dump(config))
       - name: Sign in to Azure for code signing
         if: vars.AZURE_SIGNING_PROFILE != ''
         uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906 # v3.1.0
@@ -307,7 +320,7 @@ jobs:
         run: |
           version="${GITHUB_REF_NAME#v}"
           mkdir -p dist/macos-input
-          bash packaging/macos/bundle.sh universal/spotifast dist/macos-input/Spotifast.app "$version"
+          bash packaging/macos/bundle.sh universal/spotifast dist/macos-input/RustiSpot.app "$version"
           cp README.md LICENSE dist/macos-input/
 
       - name: Sign the fork with its project certificate
@@ -315,7 +328,7 @@ jobs:
         env:
           SPOTIFAST_SIGNING_P12: ${{ secrets.SPOTIFAST_SIGNING_P12 }}
           SPOTIFAST_SIGNING_PASSWORD: ${{ secrets.SPOTIFAST_SIGNING_PASSWORD }}
-        run: bash packaging/macos/sign-project.sh dist/macos-input/Spotifast.app
+        run: bash packaging/macos/sign-project.sh dist/macos-input/RustiSpot.app
 
       - name: Package, sign and notarize macOS app
         run: |
@@ -330,7 +343,7 @@ jobs:
           mount=$(mktemp -d "$RUNNER_TEMP/spotifast-dmg.XXXXXXXX")
           hdiutil attach -readonly -nobrowse -mountpoint "$mount" dist/*.dmg
           trap 'hdiutil detach "$mount"' EXIT
-          bash packaging/macos/sign-project.sh "$mount/Spotifast.app" --verify
+          bash packaging/macos/sign-project.sh "$mount/RustiSpot.app" --verify
 
       - uses: actions/upload-artifact@v7
         with:
@@ -395,7 +408,7 @@ jobs:
       - uses: softprops/action-gh-release@v3
         with:
           files: dist/*
-          name: Spotifast ${{ github.ref_name }}
+          name: RustiSpot ${{ github.ref_name }}
           # Publish reviewed notes immediately, not a generated PR-only summary.
           body_path: packaging/release-notes/${{ github.ref_name }}.md
           generate_release_notes: false

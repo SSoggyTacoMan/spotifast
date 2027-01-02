@@ -1,14 +1,14 @@
 ---
 title: Privacy
-description: What Spotifast stores on your computer, what it sends and to whom, and what it never collects.
+description: What RustiSpot stores on your computer, what it sends and to whom, and what it never collects.
 nav_order: 4
 ---
 
-Spotifast is a desktop app that runs entirely on your computer. It has no
+RustiSpot is a desktop app that runs entirely on your computer. It has no
 account of its own, no server, no telemetry, no analytics, and no advertising.
 Its author receives nothing about you or how you use it.
 
-This page covers the Spotifast app, version 0.8.0 and later. Earlier versions
+This page covers the RustiSpot app, version 0.8.0 and later. Earlier versions
 kept sign-ins in files instead of the system credential store; update to a
 current release.
 
@@ -16,11 +16,11 @@ current release.
 
 - **Spotify sign-ins.** The grants Spotify issues when you sign in, and the
   reusable playback credential, use Credential Manager on Windows and
-  Secret Service on Linux. On macOS, Spotifast encrypts each credential in
+  Secret Service on Linux. On macOS, RustiSpot encrypts each credential in
   the state folder with one profile key kept in Keychain. The Flatpak, which cannot read your other passwords, seals them in
   its own folder with a key the Secret portal keeps for it. On Windows a copy encrypted for your Windows account also stays in
   the data folder, for when Credential Manager loses it. Your Spotify
-  password never passes through Spotifast; you sign in on Spotify's own
+  password never passes through RustiSpot; you sign in on Spotify's own
   pages. A proxy password, if you set one, uses the same store.
 - **Settings and history.** Settings, window positions, recent plays, the
   last session, skins, themes and MilkDrop presets live in the config
@@ -39,7 +39,7 @@ cached library metadata: playlists, Home and Liked Songs.
 
 ## What is sent, and to whom
 
-Spotifast connects only to the services below.
+RustiSpot connects only to the services below.
 
 - **Spotify.** Sign-in, your library, search, playlists, playback and Spotify
   Connect all go to Spotify, under your account. Spotify's own
@@ -56,23 +56,23 @@ Spotifast connects only to the services below.
   cannot, the Web API is asked for the followed artists and their latest
   albums. The shelf is saved in the same Home cache.
 - **LRCLIB.** When the lyrics panel is open and no other source has lyrics for
-  the song, Spotifast sends its artist, title, album and length to
+  the song, RustiSpot sends its artist, title, album and length to
   [lrclib.net](https://lrclib.net). Nothing identifying you is included. Short
   overloads are retried within a 20-second lookup budget, respecting
   `Retry-After`; search can recover when the exact lookup is temporarily
   unavailable. A failed lookup can use older cached lyrics, but never caches
   an outage as a missing transcription.
-- **Spicy Lyrics.** Spotifast makes no developer API requests for lyrics.
+- **Spicy Lyrics.** RustiSpot makes no developer API requests for lyrics.
   It ignores legacy keys in settings and the environment. The next settings
   save omits the old key. Previously cached Spicy Lyrics syncs are no longer
-  displayed. At startup, Spotifast tries to delete old Spicy Lyrics cache
-  files regardless of age. Files can remain on disk if Spotifast cannot
+  displayed. At startup, RustiSpot tries to delete old Spicy Lyrics cache
+  files regardless of age. Files can remain on disk if RustiSpot cannot
   list the folder or delete them. SDK lyrics cannot enter the shared disk
   cache or its offline fallback. Contributor links must match the documented
   `https://spicylyrics.org/uid/<numeric ID>` format and, when provided,
   the contributor ID. Opening a profile hands that URL to your browser.
 - **Spotify Canvas.** When the lyrics view or the Now Playing panel is open and
-  Spotify Canvas is on (the default), Spotifast asks Spotify for the playing
+  Spotify Canvas is on (the default), RustiSpot asks Spotify for the playing
   track's Canvas over the signed-in playback session, the request Spotify's
   web player makes. If Spotify does not answer, the track's Spotify ID goes to
   Spicy Lyrics' Canvas service at
@@ -112,11 +112,11 @@ Spotifast connects only to the services below.
   removes those of the lyrics it shows, and **Clear stored lyrics** removes them
   all. Your key is kept in the system credential store, and **Sign out**
   removes it.
-- **GitHub.** Once a day, Spotifast asks GitHub for the latest release. You
+- **GitHub.** Once a day, RustiSpot asks GitHub for the latest release. You
   can turn automatic checks off in Settings. Downloading an update, and the
   first opening of MilkDrop, also fetch files from GitHub. No Spotify data is
   sent.
-- **Your local network.** Spotifast looks for Spotify Connect speakers over
+- **Your local network.** RustiSpot looks for Spotify Connect speakers over
   mDNS and talks to the ones you choose.
 
 Links you open from the app, such as the Winamp Skin Museum or this website,
@@ -138,11 +138,11 @@ Ask on [GitHub](https://github.com/SSoggyTacoMan/spotifast/issues).
 Enabling [Soloist](/soloist/) downloads Spotify's separate software from
 `soloist-builds.spotifycdn.com`. It makes its own Spotify connections under
 Spotify's privacy policy, including any diagnostics its binary implements.
-Spotifast's proxy does not configure those streaming connections. The personal
+RustiSpot's proxy does not configure those streaming connections. The personal
 key is saved in the system credential store, but Soloist requires it in the
-running process's arguments. Spotifast does not log those arguments or the
-child's output. Pairing state is stored in Spotifast's private state folder
+running process's arguments. RustiSpot does not log those arguments or the
+child's output. Pairing state is stored in RustiSpot's private state folder
 and removed at sign-out. Its unauthenticated local control socket is bound
 to loopback only, never to the LAN. Soloist also announces itself on the local
-network; on a Mac, Spotifast stops that [once it is paired](/soloist/#local-network).
+network; on a Mac, RustiSpot stops that [once it is paired](/soloist/#local-network).
 See the setup page for details and limits.

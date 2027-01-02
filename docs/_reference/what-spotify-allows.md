@@ -4,7 +4,7 @@ description: What Spotify's APIs, librespot and Soloist provide, and where suppo
 nav_order: 3
 ---
 
-Spotifast uses Spotify's
+RustiSpot uses Spotify's
 [Web API](https://developer.spotify.com/documentation/web-api) for account and
 catalogue data. It uses [librespot](https://github.com/librespot-org/librespot)
 for a few extra details and for built-in audio playback. The optional
@@ -15,10 +15,10 @@ protocol or an internal capability is not enough to expose a working control.
 
 ## Web API
 
-Spotifast uses the Web API for:
+RustiSpot uses the Web API for:
 
 - **Account:** profile details, followed artists, top artists and tracks, and
-  the last fifty plays. Spotifast keeps a longer local
+  the last fifty plays. RustiSpot keeps a longer local
   [history](/using-spotifast/#recent).
 - **Library:** playlists, saved tracks, albums, shows, and episodes. It can
   also save and remove items.
@@ -41,7 +41,7 @@ Development Mode until December 2026) lets in at most five accounts, and an exte
 thousands of monthly listeners. Spotify's desktop client identity, the one
 librespot streams with, signs in to the Web API, but every request it makes
 there is answered with "too many requests" from the first one (tried
-2026-10-25). Spotifast limits heavy requests and pauses a session when
+2026-10-25). RustiSpot limits heavy requests and pauses a session when
 Spotify sends a `Retry-After` response.
 [Spotify is being slow](/troubleshooting/#rate-limits) explains it for
 listeners.
@@ -58,20 +58,20 @@ signed in. See [How It Connects](/how-it-connects/).
 ## librespot session
 
 librespot signs in to Spotify and uses the same protocol as Spotify's own
-clients. Spotifast uses its session for:
+clients. RustiSpot uses its session for:
 
-- **Playlist folders and order.** Spotifast can read them from Spotify's
+- **Playlist folders and order.** RustiSpot can read them from Spotify's
   rootlist. librespot cannot create, rename, or move folders.
 - **Playlist permissions.** The rootlist shows when a playlist shared by
   invitation can be edited. The Web API's `collaborative` flag does not cover
-  these playlists. Spotifast cannot manage collaborators.
+  these playlists. RustiSpot cannot manage collaborators.
 - **Playlists a personal app cannot read.** Title, cover, and songs of
   other people's playlists, Spotify's own among them, and of the account's
   own when there is no personal app, so they open without a Web API quota. Whether a
   playlist is public, the owner's name when the session gives none, and the
   mosaic of a playlist without a cover of its own, come from the Web API's
   library list. Once songs have been added to an owned playlist with no
-  cover, Spotifast asks for the cover even while the header is catching
+  cover, RustiSpot asks for the cover even while the header is catching
   up. It checks the playlist, the first page of the library, then the
   playlist again if needed. Once Spotify has named the account's country, these rows say
   whether the account may play each song, judged from the song's release date
@@ -93,13 +93,13 @@ clients. Spotifast uses its session for:
   fallback.
 - **Library playlists the Web API lists blank.** The library list gives
   some of Spotify's own playlists, "This Is" ones among them, no name,
-  cover, description, or songs. Spotifast reads each one's header over the
+  cover, description, or songs. RustiSpot reads each one's header over the
   session once per sign-in to fill its row. Without local playback those
   rows stay blank.
 - **Removing repeated songs and local files.** The Web API removes a song from
   a playlist by URI, every copy at once, ignores positions, and rejects
   `spotify:local:` URIs. When a list holds a song more than once and one copy
-  is removed, or when a removal includes a local file, Spotifast reads the
+  is removed, or when a removal includes a local file, RustiSpot reads the
   list over the session and removes those rows by index through the playlist
   service Spotify's own clients edit, so other copies keep their place and
   dates and local files can be removed. Without local playback it refuses the
@@ -173,19 +173,19 @@ clients. Spotifast uses its session for:
   does not answer, the older buddy list stands in, which reports a song only
   after it ends.
 - **Google Cast speakers and groups.** librespot has no Cast sender, so
-  Spotifast starts Spotify's receiver on the device itself. The session then
+  RustiSpot starts Spotify's receiver on the device itself. The session then
   obtains a token for that receiver, as Spotify's own apps do. See
   [how it connects](/how-it-connects/#google-cast-devices).
 
 ### Private requests
 
-Where no public API covers a feature, Spotifast may read the private
+Where no public API covers a feature, RustiSpot may read the private
 endpoints Spotify's own apps use, through the librespot session. These
 requests only read; the one exception is pre-save on upcoming album pages,
 which writes only when the user presses the button. Requests to Spotify's
 client API go into librespot first: a pull request upstream, carried in
-Spotifast's librespot fork until a librespot release includes it. Pathfinder
-queries, which librespot does not make, stay in Spotifast. Spotify can change
+RustiSpot's librespot fork until a librespot release includes it. Pathfinder
+queries, which librespot does not make, stay in RustiSpot. Spotify can change
 any of these without notice, so a feature that uses one falls back to the Web
 API where it has an answer, and otherwise leaves out what it could not read.
 
@@ -194,15 +194,15 @@ API where it has an answer, and otherwise leaves out what it could not read.
 [Spotify Soloist](/soloist/) can be downloaded and managed from Settings.
 It supplies Spotify's own playback implementation on Linux, Apple Silicon
 macOS and x86_64 Windows. Each listener supplies a personal Soloist key and
-pairs once in the official Spotify app. Spotifast renews expiring builds
+pairs once in the official Spotify app. RustiSpot renews expiring builds
 from Spotify's download server and retains its existing library connections.
 Basic controls and state use Soloist's loopback API; collection offsets use
 the existing Spotify playback requests. Full queue editing and audio access
 remain unavailable through Soloist's documented API. On Linux with PipeWire,
-Spotifast processes its owned Soloist output through the operating system for
+RustiSpot processes its owned Soloist output through the operating system for
 EQ and visualizers; it does not capture the system mix.
 [Native audio support](/soloist/#native-audio) adds process-only Mac
-EQ and visualizers, and Windows visualizers. The Mac route applies Spotifast’s
+EQ and visualizers, and Windows visualizers. The Mac route applies RustiSpot’s
 output volume after the visualizers and hold Soloist's source at 100% once
 redirected. Spotify/phone volume events change that output level before the
 source is reset, so Spotify's indicator returns to 100%. Windows capture
@@ -214,7 +214,7 @@ audible EQ route.
 librespot provides:
 
 - Spotify catalogue playback at up to 320 kbps.
-- Gapless playback, normalisation, and a local audio cache. Spotifast's fork
+- Gapless playback, normalisation, and a local audio cache. RustiSpot's fork
   also prepares the start of the next two songs, so a skip plays at once.
 - Spotify Connect, so another Spotify client can transfer playback to this
   computer.
@@ -250,7 +250,7 @@ librespot provides:
   refuses a `spotify:local:` entry, so such a song is queued on this
   computer's own player, and only while it plays
   ([issue #1002](https://github.com/crmne/spotifast/issues/1002)). Spotify
-  has no cover or lyrics for a local file either, so Spotifast reads them
+  has no cover or lyrics for a local file either, so RustiSpot reads them
   from the file: the picture in its tags (an MP3's ID3 `APIC` frame or a
   FLAC `PICTURE` block), and the words in a `.lrc` file of the same name
   beside it or in its tags (ID3 `USLT` or a `LYRICS` comment), before
@@ -259,10 +259,10 @@ librespot provides:
 
 Spotify Premium is required. librespot cannot play audio with a free account.
 
-Spotifast uses a small librespot fork: librespot's development branch with a
+RustiSpot uses a small librespot fork: librespot's development branch with a
 few patches that are also proposed upstream, such as normalisation data for the
 visualisers and an event for rejected audio keys. When Spotify refuses an
-audio key, nothing in Spotifast can fix it; see
+audio key, nothing in RustiSpot can fix it; see
 [Spotify refused the audio key](/troubleshooting/#audio-key). The patches are listed in
 `Cargo.toml` and dropped as librespot merges them.
 
@@ -273,33 +273,33 @@ The Web API and librespot do not provide these features:
 - **One Web API app for every listener.** Spotify no longer extends an app
   beyond the Personal tier's five accounts for a project like this one, and
   its desktop client identity is turned away from the Web API with "too many
-  requests". Each listener registers Spotifast themselves instead, which
+  requests". Each listener registers RustiSpot themselves instead, which
   needs Premium on the account that registers.
 - **Pins shared with the Spotify app.** Spotify stores pins in its private
   `your-library` service. There is no Web API for it, and librespot does not
-  support its protocol. Spotifast's pins are local and are stored in
+  support its protocol. RustiSpot's pins are local and are stored in
   `settings.json`. See [issue #31](https://github.com/crmne/spotifast/issues/31).
 - **Editing playlist folders.** librespot can only read them.
 - **Spotify's own Smart Shuffle, Jam, Blend, and similar features.** Spotify
-  generates these for its own clients. Spotifast's
+  generates these for its own clients. RustiSpot's
   [Smart Shuffle](/using-spotifast/#smart-shuffle) is its own: it queues songs from
   Spotify's radio, so its picks and order differ from the ones in Spotify's app.
   A Blend that a Spotify app already made opens like any playlist, with
-  who added each song, but Spotifast cannot start or manage one.
+  who added each song, but RustiSpot cannot start or manage one.
 - **Lossless through librespot.** librespot does not receive lossless streams.
   The optional [Soloist player](/soloist/) uses Spotify's own implementation.
   Its API does not report the delivered format or expose raw audio for
-  Spotifast's equalizer and visualisers. The Linux integration uses a private
-  PipeWire audio route instead. Spotifast does not bypass DRM.
+  RustiSpot's equalizer and visualisers. The Linux integration uses a private
+  PipeWire audio route instead. RustiSpot does not bypass DRM.
 - **Local files from Spotify's Local Files playlist.** librespot cannot play
   that playlist; add the songs to another playlist first. Local files on other
   computers or phones are not shared either: Spotify keeps only their names.
 - **Audiobooks.** librespot does not play them. Spotify lists some
-  audiobooks among saved shows; since 0.10.0, Spotifast asks the
+  audiobooks among saved shows; since 0.10.0, RustiSpot asks the
   librespot session which ones and leaves them out of the Podcasts shelf.
 - **Offline listening and downloads.** Spotify's DRM and the project's scope
   rule these out.
-- **Playback speed and crossfade.** librespot supports neither. Spotifast
+- **Playback speed and crossfade.** librespot supports neither. RustiSpot
   would have to add them to its own audio path.
 - **Free-account playback.** Replacing Spotify audio with another source is
   also out of scope. See the

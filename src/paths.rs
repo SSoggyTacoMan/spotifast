@@ -14,7 +14,7 @@ use std::path::{Path, PathBuf};
 /// logs of its runs.
 const FOLDERS: fastframe_dirs::App = fastframe_dirs::App {
     not_copied: &["instance", "spotifast.log", "spotifast.1.log", "panic.log"],
-    ..fastframe_dirs::App::new("spotifast", "me", "paolino", "spotifast")
+    ..fastframe_dirs::App::new("spotifast", "com", "ssoggy", crate::DESKTOP_ID)
 };
 
 #[derive(Clone, Debug)]
@@ -125,9 +125,9 @@ impl AppDirs {
     fn fallback() -> Self {
         let fallback = std::env::current_dir().unwrap_or_default();
         Self {
-            config: fallback.join("spotifast-config"),
-            state: fallback.join("spotifast-state"),
-            cache: fallback.join("spotifast-cache"),
+            config: fallback.join("rustispot-config"),
+            state: fallback.join("rustispot-state"),
+            cache: fallback.join("rustispot-cache"),
         }
     }
 
@@ -299,9 +299,9 @@ fn account_file_name(account_id: &str) -> String {
 }
 
 /// What eframe remembers about the main window, in the folder it picks
-/// itself, which on Windows is `%APPDATA%\spotifast\data`.
+/// itself, which on Windows is `%APPDATA%\rustispot\data`.
 pub fn installed_window_file() -> Option<PathBuf> {
-    eframe::storage_dir("spotifast").map(|dir| dir.join("app.ron"))
+    eframe::storage_dir(crate::DESKTOP_ID).map(|dir| dir.join("app.ron"))
 }
 
 /// Gives a portable copy that has no window file yet a copy of `from`, so
@@ -463,14 +463,21 @@ mod tests {
         );
     }
 
-    /// Installed copies, and every copy on Linux and macOS, keep the folders
-    /// they always had.
+    /// An installed fork never writes to the upstream profile.
     #[test]
-    fn the_per_user_folders_are_the_ones_spotifast_always_used() {
-        let Some(project) = directories::ProjectDirs::from("me", "paolino", "spotifast") else {
+    fn the_fork_has_its_own_per_user_folders() {
+        let Some(project) = directories::ProjectDirs::from("com", "ssoggy", crate::DESKTOP_ID)
+        else {
             return;
         };
         let dirs = AppDirs::installed();
+        let upstream = directories::ProjectDirs::from("me", "paolino", "spotifast").unwrap();
+        assert_ne!(dirs.config, upstream.config_dir());
+        assert_ne!(
+            dirs.state,
+            upstream.state_dir().unwrap_or(upstream.data_local_dir())
+        );
+        assert_ne!(dirs.cache, upstream.cache_dir());
         assert_eq!(dirs.config, project.config_dir());
         assert_eq!(
             dirs.state,

@@ -41,56 +41,56 @@ docker run --rm \
       apt)
         apt-get update
         DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends "$1"
-        dpkg-query -W spotifast ;;
+        dpkg-query -W rustispot ;;
       dnf)
         dnf install -y --setopt=install_weak_deps=False "$1"
-        rpm -q spotifast ;;
+        rpm -q rustispot ;;
       zypper)
         zypper --non-interactive install --no-recommends --allow-unsigned-rpm "$1"
-        rpm -q spotifast ;;
+        rpm -q rustispot ;;
       pacman)
         pacman -Sy --noconfirm
         pacman -U --noconfirm "$1"
-        pacman -Q spotifast ;;
+        pacman -Q rustispot ;;
     esac
     # --version exercises linked libraries; the probe checks dlopen libraries
     # without installing a desktop, compiler, interpreter or test dependencies.
     # Trace the isolated fixture assertions so a failed check identifies itself.
     set -x
-    spotifast --version
-    ldd /usr/bin/spotifast > /tmp/ldd
+    rustispot --version
+    ldd /usr/bin/rustispot > /tmp/ldd
     if grep -F "not found" /tmp/ldd; then exit 1; fi
-    test -f /usr/bin/spotifast
-    test ! -L /usr/bin/spotifast
-    test -f /usr/share/licenses/spotifast/LICENSE
+    test -f /usr/bin/rustispot
+    test ! -L /usr/bin/rustispot
+    test -f /usr/share/licenses/rustispot/LICENSE
     if [ "$MANAGER" = apt ]; then
       # Slim Debian/Ubuntu images exclude /usr/share/doc at installation time.
       # Verify the regular file in the package, not the intentionally stripped root.
-      dpkg-deb --contents "$1" | grep -E "^-.* ./usr/share/doc/spotifast/README.md$"
+      dpkg-deb --contents "$1" | grep -E "^-.* ./usr/share/doc/rustispot/README.md$"
     elif [ "$MANAGER" = pacman ]; then
       # So does the Arch image (NoExtract in pacman.conf).
-      pacman -Qlp "$1" | grep -qx "spotifast /usr/share/doc/spotifast/README.md"
+      pacman -Qlp "$1" | grep -qx "rustispot /usr/share/doc/rustispot/README.md"
     else
-      test -f /usr/share/doc/spotifast/README.md
+      test -f /usr/share/doc/rustispot/README.md
     fi
     /checks/check-runtime-libs
-    test -s /usr/share/applications/spotifast.desktop
-    test -s /usr/share/icons/hicolor/scalable/apps/spotifast.svg
-    grep -qx "Icon=spotifast" /usr/share/applications/spotifast.desktop
-    grep -qx "StartupWMClass=spotifast" /usr/share/applications/spotifast.desktop
-    test -s /usr/share/spotifast/omarchy/spotifast.json.tpl
-    test -x /usr/share/spotifast/omarchy/spotifast-theme
+    test -s /usr/share/applications/rustispot.desktop
+    test -s /usr/share/icons/hicolor/scalable/apps/rustispot.svg
+    grep -qx "Icon=rustispot" /usr/share/applications/rustispot.desktop
+    grep -qx "StartupWMClass=rustispot" /usr/share/applications/rustispot.desktop
+    test -s /usr/share/rustispot/omarchy/rustispot.json.tpl
+    test -x /usr/share/rustispot/omarchy/rustispot-theme
     test "$(cat /root/.config/spotifast/settings-fixture)" = preserve-existing-settings
     case "$MANAGER" in
-      apt) apt-get remove -y spotifast ;;
-      dnf) dnf remove -y spotifast ;;
-      zypper) zypper --non-interactive remove spotifast ;;
-      pacman) pacman -R --noconfirm spotifast ;;
+      apt) apt-get remove -y rustispot ;;
+      dnf) dnf remove -y rustispot ;;
+      zypper) zypper --non-interactive remove rustispot ;;
+      pacman) pacman -R --noconfirm rustispot ;;
     esac
-    test ! -e /usr/bin/spotifast
-    test ! -e /usr/share/applications/spotifast.desktop
-    test ! -e /usr/share/icons/hicolor/scalable/apps/spotifast.svg
-    test ! -e /usr/share/spotifast/omarchy/spotifast.json.tpl
-    test ! -e /usr/share/spotifast/omarchy/spotifast-theme
+    test ! -e /usr/bin/rustispot
+    test ! -e /usr/share/applications/rustispot.desktop
+    test ! -e /usr/share/icons/hicolor/scalable/apps/rustispot.svg
+    test ! -e /usr/share/rustispot/omarchy/rustispot.json.tpl
+    test ! -e /usr/share/rustispot/omarchy/rustispot-theme
     test "$(cat /root/.config/spotifast/settings-fixture)" = preserve-existing-settings
   '

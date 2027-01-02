@@ -134,11 +134,11 @@ jobs:
           mv "packaging/flatpak/$name" packaging/flatpak/built
           # Keep the exact release version and description, with today's app ID.
           python3 packaging/flatpak/prepare-metainfo.py "$RELEASE_TAG" \
-            packaging/flatpak/rocks.spotifast.Spotifast.metainfo.xml
+            packaging/flatpak/com.ssoggy.RustiSpot.metainfo.xml
 
       - uses: flatpak/flatpak-github-actions/flatpak-builder@79327416609af08178ad73b352877e51450790b3 # v6
         with:
-          manifest-path: packaging/flatpak/rocks.spotifast.Spotifast.bundle.yml
+          manifest-path: packaging/flatpak/com.ssoggy.RustiSpot.bundle.yml
           bundle: ${{ env.BUNDLE }}
           arch: ${{ matrix.arch }}
           cache: false
@@ -152,7 +152,7 @@ jobs:
           flatpak install --user --noninteractive "$BUNDLE"
           expected="${RELEASE_TAG#v}"
           : "${expected:=$(sed -nE '0,/^version[[:space:]]*=/s/^version[[:space:]]*=[[:space:]]*"([^"]+)".*/\1/p' Cargo.toml)}"
-          reported="$(flatpak run rocks.spotifast.Spotifast --version)"
+          reported="$(flatpak run com.ssoggy.RustiSpot --version)"
           echo "reported: $reported, expected: spotifast $expected"
           test "$reported" = "spotifast $expected"
       - uses: actions/upload-artifact@v7

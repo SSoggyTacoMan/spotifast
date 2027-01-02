@@ -153,7 +153,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui, connecting: bool) {
                 // Translators: {version} is the app's version number, such as 1.2.0.
                 gettext(
                     app.locale,
-                    "Spotifast {version} • not affiliated with Spotify",
+                    "RustiSpot {version} • not affiliated with Spotify",
                 )
                 .replace("{version}", env!("CARGO_PKG_VERSION")),
                 theme::regular(11.5),
@@ -179,7 +179,7 @@ fn problem_text(locale: crate::i18n::Locale, problem: SignInProblem) -> String {
         ),
         SignInProblem::SharedRetired => gettext(
             locale,
-            "Spotify no longer accepts the shared sign-in Spotifast used before. Register Spotifast to keep listening.",
+            "Spotify no longer accepts the shared sign-in RustiSpot used before. Register RustiSpot to keep listening.",
         ),
         SignInProblem::Expired => {
             gettext(locale, "Your Spotify sign-in expired. Please sign in again.")
@@ -209,7 +209,7 @@ fn sign_in_column(app: &mut App, ui: &mut egui::Ui, connecting: bool, beside: Op
     ui.add_space(6.0);
     theme::text(
         ui,
-        "Spotifast",
+        "RustiSpot",
         theme::bold(if steps { 26.0 } else { 30.0 }),
         palette.text,
     );
@@ -318,7 +318,7 @@ fn sign_in_column(app: &mut App, ui: &mut egui::Ui, connecting: bool, beside: Op
                 ui,
                 gettext(
                     locale,
-                    "Sign in through your browser. Spotifast never sees your password. Local playback needs Spotify Premium.",
+                    "Sign in through your browser. RustiSpot never sees your password. Local playback needs Spotify Premium.",
                 ),
                 theme::regular(12.5),
                 palette.secondary,
@@ -327,7 +327,7 @@ fn sign_in_column(app: &mut App, ui: &mut egui::Ui, connecting: bool, beside: Op
                 ui.add_space(4.0);
                 if theme::link(
                     ui,
-                    gettext(locale, "How to register Spotifast"),
+                    gettext(locale, "How to register RustiSpot"),
                     theme::regular(13.0),
                     palette.secondary,
                 )
@@ -466,7 +466,7 @@ fn setup_steps(app: &mut App, ui: &mut egui::Ui, width: f32) {
     ui.add_space(4.0);
     theme::text(
         ui,
-        gettext(locale, "Register Spotifast"),
+        gettext(locale, "Register RustiSpot"),
         theme::bold(18.0),
         palette.text,
     );
@@ -474,7 +474,7 @@ fn setup_steps(app: &mut App, ui: &mut egui::Ui, width: f32) {
         ui,
         gettext(
             locale,
-            "Spotify asks you to register Spotifast once, on an account with Premium. It takes about two minutes and gives you a Client ID.",
+            "Spotify asks you to register RustiSpot once, on an account with Premium. It takes about two minutes and gives you a Client ID.",
         ),
         theme::regular(13.0),
         palette.secondary,
@@ -710,14 +710,14 @@ fn keychain_help(
                 }
                 wrapped(
                     ui,
-                    gettext(locale, "Keychain protects your saved sign-in. If you trust this copy of Spotifast, enter your Mac password only in the macOS prompt. Choose “Always Allow” to remember access or “Allow” for this time only."),
+                    gettext(locale, "Keychain protects your saved sign-in. If you trust this copy of RustiSpot, enter your Mac password only in the macOS prompt. Choose “Always Allow” to remember access or “Allow” for this time only."),
                     theme::regular(13.0),
                     palette.secondary,
                 );
                 if unavailable {
                     wrapped(
                         ui,
-                        gettext(locale, "Access unavailable. If you chose “Deny”, quit and reopen Spotifast to try again."),
+                        gettext(locale, "Access unavailable. If you chose “Deny”, quit and reopen RustiSpot to try again."),
                         theme::medium(13.0),
                         palette.text,
                     );
@@ -757,7 +757,7 @@ mod tests {
                 })
             };
             assert_eq!(contains("Always Allow"), starting || unavailable);
-            assert_eq!(contains("reopen Spotifast"), unavailable);
+            assert_eq!(contains("reopen RustiSpot"), unavailable);
         }
     }
 

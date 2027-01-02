@@ -1,4 +1,4 @@
-# Spotifast · Lyrics Edition
+# RustiSpot · Lyrics Edition
 
 **A native desktop player for following a performance, one voice at a time.**
 

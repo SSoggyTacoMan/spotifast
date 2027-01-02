@@ -1367,7 +1367,7 @@ fn page(app: &mut App, ui: &mut egui::Ui, palette: &theme::Palette, category: Ca
                     &gettext(locale, "Use system font"),
                     &gettext(
                         locale,
-                        "Set the lyrics in San Francisco. Off uses Inter, like the rest of Spotifast.",
+                        "Set the lyrics in San Francisco. Off uses Inter, like the rest of RustiSpot.",
                     ),
                     &mut s.lyrics_system_font,
                 );
@@ -1455,7 +1455,7 @@ fn page(app: &mut App, ui: &mut egui::Ui, palette: &theme::Palette, category: Ca
                 &gettext(locale, "Keep lyrics for"),
                 &gettext(
                     locale,
-                    "How long saved lyrics are used before Spotifast looks them up again. Older ones still fill in while a source is down.",
+                    "How long saved lyrics are used before RustiSpot looks them up again. Older ones still fill in while a source is down.",
                 ),
                 |ui| {
                     let labels: Vec<String> = LYRICS_CACHE_DAYS

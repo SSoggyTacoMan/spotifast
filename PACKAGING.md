@@ -1,22 +1,25 @@
 # Packaging
 
-[`native-packages.yaml`](native-packages.yaml) is the packaging configuration:
-it pins the shared CLI and nFPM versions and declares Linux amd64/arm64 inputs,
-DEB/RPM/AppImage contents, dependencies, the macOS disk image and Windows
-Installer packages, recipe templates and downstream repositories.
-Application assets and native recipes stay in `packaging/`.
+[`native-packages.yaml`](native-packages.yaml) defines installed packages and recipes.
+[`appimage.yaml`](appimage.yaml) keeps the portable AppImage filename compatible
+with the updater. Both manifests use the same Linux files. Run
+`python3 packaging/test-launchers.py` to check them together.
 
-Public AUR, Homebrew, DEB/RPM/Arch and release download names use Spotifast, and
-Linux packages install `spotifast` as the only executable.
+RustiSpot installs as `rustispot` on Linux and Homebrew, `RustiSpot.app` on macOS
+and `RustiSpot` on Windows. The bundle, credential service and Flatpak ID are
+`com.ssoggy.RustiSpot`. Installed builds start with their own profile and require
+a fresh sign-in. They leave upstream settings and credentials in place.
+Extract portable archives into a separate directory. The internal Cargo binary,
+release archives, portable markers and update protocol keep the `spotifast` slug.
 
-Linux builds provide `spotifast.desktop` and `spotifast.svg`, matching the
+Linux builds provide `rustispot.desktop` and `rustispot.svg`, matching the
 native window and MPRIS desktop-entry ID. Flatpak installs those assets under
 its full application ID and sets the window class to match.
 `python3 packaging/test-launchers.py` exercises the actual AUR and Flatpak
 installation commands with a release payload, using Ruby to read YAML.
 
 Linux packages also install the optional Omarchy template and hook under
-`share/spotifast/omarchy` in their installation prefix. The normal application
+`share/rustispot/omarchy` in their installation prefix. The normal application
 launch registers missing per-user files and prepares the current palette on an
 Omarchy desktop, without changing existing files or the selected theme. Setup
 runs in the background; package-manager scripts do not write into user homes.
@@ -26,7 +29,7 @@ portable Linux release archives carry the assets with their source/binary
 payloads. Source and binary AUR recipes also accept older releases that predate
 the integration; the git recipe requires the current files. Nix installs the
 Linux desktop assets beside its binaries and packages the signed macOS
-`Spotifast.app` bundle in the same derivation. Flatpak does not install host
+`RustiSpot.app` bundle in the same derivation. Flatpak does not install host
 desktop hooks.
 
 ```sh
@@ -34,7 +37,7 @@ gem install native-packages --version 0.17.0
 native-packages validate
 native-packages doctor --target linux-amd64 --target linux-arm64
 native-packages build --release v1.2.3 --target linux-amd64 --target linux-arm64
-native-packages build --release v1.2.3 --target appimage-amd64 --target appimage-arm64 --defer-recipes
+native-packages --config appimage.yaml build --release v1.2.3 --target appimage-amd64 --target appimage-arm64 --defer-recipes
 ```
 
 Replace `v1.2.3` with an existing stable application release. Local use also
@@ -64,26 +67,11 @@ is marked a prerelease, so it stays off "latest" and the app's update check
 never offers it. It ships the archives, the disk image, the Windows Installer
 packages and the Flatpak bundle, and no AppImage.
 
-Once that release is published, the packaging workflow builds its DEB, RPM
-and Arch packages from the same `native-packages.yaml`, attaches them to the
-prerelease and, while `PUBLISH_HOSTED` is `true`, publishes them to the
-**beta channel** of the repositories at pkgs.plenty.is. The beta channel is a
-repository of its own in each stable one's `beta/` folder (`apt/beta`,
-`rpm/beta`, `arch/beta`), named `plenty-beta` and signed by the same key. A
-prerelease goes there alone; a stable release goes to stable and then to
-beta, so beta always offers the newest build of either kind. `beta: true` on
-`apt`, `dnf` and `pacman`, with `release.prereleases: true`, turns it on.
+The fork publishes no hosted package feeds. Prerelease packages stay on
+their GitHub prerelease. Stable release builds can generate AUR and Homebrew
+recipes for inspection. No tap or AUR repository is configured.
 
-Nobody gets a prerelease without asking: the stable repositories, the AUR,
-the Homebrew tap, Flathub, the Nix flake and the website never see one.
-native-packages renders no recipe for a prerelease and says so in the build's
-log, the shared workflow skips the AUR and Homebrew steps, and the packaging
-workflow skips its Homebrew cask and AppImage checks. The installation checks
-run on the prerelease's packages as for a stable release.
-
-The repositories are shared with Plenty's other apps. Every app that
-publishes there must use native-packages 0.16.1 or later, or its stable
-release indexes the beta RPMs into the stable repository.
+## Linux packages
 
 The Linux release runners are pinned to Ubuntu 24.04 (glibc 2.39). The native
 packages declare that floor (`libc6 (>= 2.39)`, `glibc >= 2.39`), so they
@@ -95,7 +83,7 @@ dependencies. The ALSA library mapping also uses the Debian/Ubuntu
 `libasound2t64` name for this baseline. The RPM requires libraries by name
 (`libasound.so.2()(64bit)`), not Fedora's package names, so one RPM installs on
 Fedora and openSUSE. The Arch package lists its Arch dependencies itself and
-conflicts with the AUR's `spotifast-bin` and `spotifast-git`.
+conflicts with the AUR's `rustispot-bin` and `rustispot-git`.
 
 Packaging CI builds both architectures using a pinned published release
 (`v0.17.3`) for pushes and PRs, or the requested version for manual and release
@@ -103,7 +91,7 @@ runs. It then installs and removes each package in clean Ubuntu 24.04, Debian
 13, Fedora 41, current Fedora, openSUSE Tumbleweed and Leap 16 containers on
 native amd64 and arm64 runners, and in Arch on amd64.
 Each case verifies that a settings fixture survives installation and removal,
-runs `spotifast --version`, checks that `ldd` finds every linked library,
+runs `rustispot --version`, checks that `ldd` finds every linked library,
 loads the GUI libraries with `dlopen`, and verifies the desktop entry and
 icon. They cover installation and library
 resolution, not a running desktop or Spotify playback. On release runs these
@@ -122,38 +110,12 @@ bash packaging/test-install.sh opensuse/tumbleweed dist/packages/1.2.3
 bash packaging/test-install.sh archlinux:latest dist/packages/1.2.3
 ```
 
-## Signed repositories at pkgs.plenty.is
+## Distribution
 
-Releases also publish the DEB, RPM and Arch packages into Plenty's
-signed apt, dnf and pacman repositories at <https://pkgs.plenty.is>, shared
-with Plenty's other apps under the name `plenty` (`apt`, `dnf` and `pacman` in
-`native-packages.yaml`). The shared workflow does it right after attaching the
-release assets, on a publishing run while the repository
-variable `PUBLISH_HOSTED` is `true`. It needs the secrets
-`NATIVE_PACKAGES_GPG_KEY` and `NATIVE_PACKAGES_GPG_PASSPHRASE` (the
-repositories' key, fingerprint `B0B95BF2B3E883399AD408210F7B5D50F63E25E8`) and
-`AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY` (the R2 bucket `pkgs`). Each
-repository keeps the newest 5 versions, and so does each beta channel. A
-prerelease goes to the beta channels alone (see [Prereleases](#prereleases)).
-To publish an existing release, run the Packaging workflow with its version
-and `publish` on.
-
-Review or publish an existing build with the same installed CLI:
-
-```sh
-native-packages publish --from dist/packages/1.2.3 --to github --target linux-amd64 --target linux-arm64
-native-packages repositories
-native-packages status --offline
-```
-
-For applications with configured AUR or Homebrew destinations, stage the
-recipes with `native-packages stage TARGET dist/packages/1.2.3/recipes`,
-inspect `native-packages diff TARGET`, run native package validation, and
-publish with `native-packages publish TARGET`. These destinations use ignored
-managed Git clones, recorded in this application's YAML configuration.
-AUR automation needs `PUBLISH_AUR=true`, `AUR_SSH_KEY` and `AUR_KNOWN_HOSTS`;
-Homebrew automation needs `PUBLISH_HOMEBREW=true` and
-`HOMEBREW_TAP_GITHUB_TOKEN`. Enable only configured destinations.
+The packaging workflow takes checksummed upstream v0.17.3 artifacts as
+fixtures when no version is supplied. CI rewrites the cask in a temporary
+tap to install that fixture. Release runs use the requested fork version.
+Never publish the fixture or its generated recipes.
 
 The macOS and Windows targets and the Flatpak build step remain responsible
 for their native artifacts. Additional nFPM formats require suitable platform
@@ -164,7 +126,7 @@ for commands and supported formats.
 The manual **Flatpak** workflow compiles the current commit, or, given a tag,
 rebuilds a missing Flatpak for it. For a tag it verifies the published Linux
 archive against `checksums.txt` and uses that tag's version and description
-with the current Flatpak app ID, `rocks.spotifast.Spotifast`, without
+with the current Flatpak app ID, `com.ssoggy.RustiSpot`, without
 compiling or replacing binaries.
 It uploads a workflow artifact only. After checking the bundle, attach it to the
 existing release and add its hash to `checksums.txt`, preserving every existing
@@ -175,7 +137,7 @@ with `bash packaging/test-arch-source.sh SOURCE_ARCHIVE VERSION`. It runs the
 recipe's prepare/build/check directory handling with Cargo calls stubbed out;
 it does not replace compilation or native package installation checks.
 
-To upgrade the tool, change `tool.version` in `native-packages.yaml`, the matching
+To upgrade the tool, change `tool.version` in both manifests, the matching
 immutable workflow reference, and the gem installation pins in the release and
 CI workflows together.
 Applications need no packaging Gemfile, lockfile or Ruby wrapper.
@@ -192,7 +154,7 @@ The packaging jobs verify the app inside the final ZIP or DMG.
 The `mac-project-signing` environment holds `SPOTIFAST_SIGNING_P12`
 (base64 PKCS#12) and `SPOTIFAST_SIGNING_PASSWORD`. Approve only trusted
 commits after reviewing the workflow, build inputs and signing script.
-Anyone who obtains the private key can impersonate Spotifast to Keychain.
+Anyone who obtains the private key can impersonate RustiSpot to Keychain.
 Keep an encrypted backup separate from its password. Never commit either.
 
 The project certificate identifies the app across updates. It does not
@@ -237,43 +199,11 @@ their original signatures; this setup does not replace release assets.
 
 ## Windows signing
 
-Tag releases sign `spotifast.exe` and the MSI with Azure Artifact Signing, as
-**PlentyLabs UG (haftungsbeschränkt) & Co. KG**, through native-packages:
-`windows.signing` in `native-packages.yaml` turns it on,
-`native-packages sign-windows` signs `spotifast.exe` before the zip and the MSI
-pack it, and `native-packages build` signs the MSI before recording its
-checksum. Each
-signature is SHA-256 Authenticode with Microsoft's RFC 3161 timestamp,
-checked to be `Valid` and PlentyLabs' before the Windows job uploads the
-release's Windows downloads (see native-packages'
-[Windows code signing](https://github.com/crmne/native-packages/blob/v0.17.0/docs/_guides/windows-signing.md)).
-The account, `plentylabs` in West Europe, is shared by Carmine's Windows apps
-and managed in `crmne/terraform` (`azure/signing.tf`, its README's "Code
-signing").
-
-Azure Artifact Signing doesn't run on Arm runners, so the arm64 binary is
-built, checked and started on `windows-11-arm` as before, then handed to the
-release workflow's `windows` job on x64, which signs and packages both
-architectures and replaces the binary's artifact with the packages.
-
-No secret is involved. The `windows` jobs run in this repository's
-`windows-signing` environment, which deploys only from `v*` tags, and sign in
-through GitHub's OIDC token as the Entra app `GitHub spotifast Windows signing`.
-That app trusts only `repo:crmne@106617/spotifast@1348483831:environment:windows-signing` (GitHub's immutable subject, with the owner's and repository's ids) and holds
-the "Artifact Signing Certificate Profile Signer" role on the account. The
-environment's variables, none of them secret, are `AZURE_CLIENT_ID`,
-`AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID`, `AZURE_SIGNING_ENDPOINT`,
-`AZURE_SIGNING_ACCOUNT` and `AZURE_SIGNING_PROFILE`.
-
-`AZURE_SIGNING_PROFILE` names the Public Trust certificate profile
-`plentylabs`, created once PlentyLabs' identity validation completed
-(2026-10-26), so every tag release signs. Without the environment's signing
-variables releases build unsigned; with only some of them, the Windows build
-fails rather than ship unsigned.
-
-A signature doesn't silence SmartScreen at once: reputation builds as people
-download releases signed by the same publisher, so keep signing every release
-with this identity.
+Windows artifacts remain unsigned until the fork has its own Azure signing
+profile. Configure the `windows-signing` environment only with the fork's
+account, endpoint, profile, OIDC credentials and `AZURE_SIGNING_PUBLISHER`.
+The release job requires the expected certificate name before it signs
+the binary or MSI. Verify Authenticode signatures on a Windows machine.
 
 ## Windows Installer package
 
@@ -288,11 +218,8 @@ compiles the package's custom actions (`running-copy.c`,
 version resource does not carry the release version, and runs WiX with
 `-pdbtype none`, so the package is the only output.
 
-Windows installs moved to the package while 0.13.0 to 0.14.2 shipped both
-`-setup.exe` and `.msi`: those versions' updater prefers the package. Releases
-after 0.14.2 ship only the package. 0.12.x and earlier look only for a
-`-setup.exe`, so they no longer find updates; their users run the `.msi` once
-(the download page says so), and it takes over their install.
+The fork has its own MSI upgrade code, component ID, Inno ID, registry
+keys and shortcuts. Its installer must never upgrade or remove upstream.
 `spotifast.iss` stays so `test-msi.py` can make a setup program install to
 take over; `test-uninstall.py` and CI's Inno syntax check can go when nobody
 needs them.
@@ -300,7 +227,7 @@ needs them.
 The updater (fastframe-update) runs `msiexec /i PACKAGE /qn /norestart /l*v LOG
 INSTALLFOLDER="<the app's folder>"` and accepts exit codes 0 and 3010. The package:
 
-- installs per user, without elevation, to `%LOCALAPPDATA%\Programs\Spotifast`
+- installs per user, without elevation, to `%LOCALAPPDATA%\Programs\RustiSpot`
   or `INSTALLFOLDER`. Run by hand, it finds the folder an earlier package or
   the setup program used.
 - keeps one `UpgradeCode`, `{3DFFED43-88FE-4A31-9461-50BE03094316}`, forever.
@@ -358,7 +285,7 @@ releases recognise exactly that file.
 ## AppImages
 
 The release's Linux build jobs build the AppImages, not the packaging
-workflow: `native-packages build --target appimage-amd64` (or
+workflow: `native-packages --config appimage.yaml build --target appimage-amd64` (or
 `appimage-arm64`) packs the archive the job just made, and the files go into
 the release with the binaries. `checksums.txt` therefore lists each AppImage
 and its `.zsync` file, and `checksums.txt.sig` covers them; the app's updater
@@ -367,7 +294,7 @@ the signature covers. AppImages built by the packaging workflow would land in
 the unsigned `packaging-checksums.txt` instead.
 
 Each AppImage carries update information in its `.upd_info` section,
-`gh-releases-zsync|crmne|spotifast|latest|spotifast-*-x86_64.AppImage.zsync`
+`gh-releases-zsync|SSoggyTacoMan|spotifast|latest|spotifast-*-x86_64.AppImage.zsync`
 (`aarch64` for ARM), so AppImageUpdate, AppImageLauncher, AM and Gear Lever
 find the newest stable release's `.zsync` file and download only the blocks
 that changed. The checks fail loudly instead of shipping a wrong string:

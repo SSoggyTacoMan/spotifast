@@ -12,15 +12,15 @@ after updating. Its personal key and pairing are separate from the grants
 below. Choosing the built-in player is remembered; existing librespot grants
 remain available for playback and library requests.
 
-Spotifast uses separate credentials for Web API access and local playback:
+RustiSpot uses separate credentials for Web API access and local playback:
 
-1. **Your registration**, the Client ID you get by registering Spotifast with
+1. **Your registration**, the Client ID you get by registering RustiSpot with
    Spotify (the personal app below), carries the Web API: account,
    library, catalogue, search, playlists and playback control. Since 0.14.2
    it is the only way to sign in. The sign-in screen walks through
    registering, and the Client ID is kept in settings
    ([Getting Started](/getting-started/#make-a-spotify-app)). Before
-   opening the browser, Spotifast asks Spotify's token endpoint whether it
+   opening the browser, RustiSpot asks Spotify's token endpoint whether it
    knows the Client ID, with a code that cannot be valid: an unknown client
    is refused as such, a real one for the code, and the sign-in screen says
    which. Spotify's own page shows a redirect URI that does not match and
@@ -31,7 +31,7 @@ Spotifast uses separate credentials for Web API access and local playback:
 2. **A shared grant from before 0.14.2.** Earlier versions signed everyone in
    through one app, which the ncspot project registered. It stopped taking
    new sign-ins in October 2026
-   ([#1057](https://github.com/crmne/spotifast/issues/1057)), and Spotifast
+   ([#1057](https://github.com/crmne/spotifast/issues/1057)), and RustiSpot
    no longer carries its Client ID. A grant already saved for it keeps
    working: it is stored with the ID it was issued to and refreshes with
    that. Complete playlist-library views and the playlist half of a search
@@ -93,7 +93,7 @@ Spotifast uses separate credentials for Web API access and local playback:
 
    A changed Soloist audio quality or volume normalization is stored through
    this session too, with one request to Spotify's private
-   `PlaybackSettingsService` naming Spotifast's own Soloist device
+   `PlaybackSettingsService` naming RustiSpot's own Soloist device
    ([details](/soloist/#playback-and-current-limits)).
 
 When Soloist plays, **Settings → Spotify Soloist → Spotify access** keeps this separate
@@ -128,7 +128,7 @@ refuse it. A different account's playback
 session never supplies this list.
 An explicitly empty ranking is kept. If a nonempty ranking resolves to no
 tracks, the Web API gets its turn rather than showing a false empty answer.
-If Popular was requested before the session connected and failed, Spotifast
+If Popular was requested before the session connected and failed, RustiSpot
 retries it once when that session becomes ready, including a failure arriving
 after readiness. Successful lists, including empty ones, are kept. A failed
 session-backed retry remains visible rather than starting a retry loop.
@@ -169,7 +169,7 @@ track transitions and pause/resume retain that history.
 Since 0.8.0, requests that need a grant still being
 verified wait for it instead of showing "not signed in". Sign-out cancels
 pending requests, and their late results cannot undo a new sign-in. If Spotify
-rejects a saved refresh grant, Spotifast removes that grant and asks for a new
+rejects a saved refresh grant, RustiSpot removes that grant and asks for a new
 browser approval. Upgrading to protected storage does not itself require
 signing in again.
 
@@ -217,7 +217,7 @@ end, one page at a time and only once both halves have answered, up to
 Spotify's last offset of 1000 or a page that adds nothing new; All shows
 the first page only. Spotify
 answers a null in place of each playlist it withholds from the app, such as
-its own playlists from a personal app created since November 2024. Spotifast
+its own playlists from a personal app created since November 2024. RustiSpot
 drops these, so a page can show fewer playlists than its limit.
 
 Since 0.8.0, verified Premium accounts using a shared grant see a
@@ -234,7 +234,7 @@ stay visible. A failed page stops automatic loading. Spotify custom playlist
 order uses the existing account-scoped rootlist from local playback; sorting
 and dragging never write that order back to Spotify. When the window regains
 focus, or is shown again from the tray, after every playlist page has loaded,
-Spotifast reads the rootlist again over the playback session, at most once
+RustiSpot reads the rootlist again over the playback session, at most once
 every 5 seconds, so an order changed in another Spotify app appears without a
 restart. A return sooner than that reads once the 5 seconds have passed. This
 read uses no Web API quota.
@@ -276,7 +276,7 @@ it.
 A connection can also die without the session noticing, for example when a
 VPN comes up or the computer moves to another network: the song's audio
 stops arriving, and so does a song chosen next. When the player has said
-nothing for 7 seconds while a song plays or loads, Spotifast takes the
+nothing for 7 seconds while a song plays or loads, RustiSpot takes the
 connection for stalled; librespot itself gives up after 8 seconds without
 audio and skips the song. Waiting for the audio output (a Bluetooth device
 opening, say) or for an audio key Spotify is holding back does not count.
@@ -299,12 +299,12 @@ song whose audio does not arrive is skipped as before.
   one from the installed copy's state it saves those grants again under
   entries of its own, never moving or deleting the installed copy's
   ([portable copies](/settings-and-files/#portable-copies)). Librespot retains its reusable credential in
-  memory; Spotifast owns persistence. The Flatpak has no access to the
+  memory; RustiSpot owns persistence. The Flatpak has no access to the
   shared keyring: it seals each grant in its state folder with a key that
-  the Secret portal keeps for Spotifast alone.
+  the Secret portal keeps for RustiSpot alone.
   On macOS, earlier versions kept each grant in its own Keychain item. Now
   one Keychain key per profile seals each grant in a separate file, and an
-  older item moves to its file the first time Spotifast reads it.
+  older item moves to its file the first time RustiSpot reads it.
   Version 0.7.1 still uses the older unencrypted files.
   See [migration, sign-out, and storage protection](/settings-and-files/).
 - Downloaded audio and artwork, in the cache directory, within the budget
@@ -329,7 +329,7 @@ song whose audio does not arrive is skipped as before.
   prefixes refresh through the existing Web API grant, one page at a time,
   while the saved rows remain visible. Manual refresh starts immediately.
   Like and Unlike are kept over lagging reads until Spotify confirms them.
-- Spotifast has no telemetry, analytics, or hosted service. When the lyrics
+- RustiSpot has no telemetry, analytics, or hosted service. When the lyrics
   panel is open and no source has lyrics for the song, it asks the services
   described in [Privacy](/privacy/) and finally sends the track's artist,
   title, album, and length to [lrclib.net](https://lrclib.net). With Spotify
@@ -350,7 +350,7 @@ song whose audio does not arrive is skipped as before.
   `checksums.txt` and `checksums.txt.sig` from the project's GitHub release. It
   verifies the manifest's Ed25519 signature against its embedded publisher key
   before downloading the matching binary archive, Windows installer, or universal
-  macOS DMG. Spotifast then checks the published SHA-256 digest and the portable
+  macOS DMG. RustiSpot then checks the published SHA-256 digest and the portable
   executable's reported version before offering a restart.
   Update checks, downloads and the restart handoff reuse their HTTP client and
   connections. Applying proxy settings replaces that client, even when the
@@ -378,7 +378,7 @@ song whose audio does not arrive is skipped as before.
 ## Collection loading and artwork
 
 Since 0.9.0, opening a playlist, album, artist, or podcast keeps any
-title, summary, and cover Spotifast already knows while the complete page is
+title, summary, and cover RustiSpot already knows while the complete page is
 requested. Controls that need unfinished details stay disabled, and a loading
 indicator marks the unfinished content. If the request fails, the known header
 stays above **Retry**. A direct link with no known details shows only the normal
@@ -443,7 +443,7 @@ only when Spotify reports a new version.
 for listeners.
 
 Each Web API session has separate concurrency and rate limits. A `Retry-After`
-response pauses only that session. Spotifast routes each request once and
+response pauses only that session. RustiSpot routes each request once and
 does not retry it through the other app. A playlist read the librespot session
 refuses outright, because the playlist is gone or private, is shown as such. A
 dropped connection, a read that takes longer than 30 seconds, or a page whose
@@ -482,7 +482,7 @@ does not arrive in time shows as the ID. A playlist without a cover of its
 own keeps the mosaic the earlier list showed for it. For an owned playlist
 with songs but no cover, a confirmed write starts the cover checks even when
 the header still describes the empty playlist, and so does a confirmed add to
-a playlist just created, as Save as playlist does. Spotifast asks for the images
+a playlist just created, as Save as playlist does. RustiSpot asks for the images
 (`GET /playlists/{id}?fields=images`) after 2 seconds. If still missing,
 it checks the first 50 entries of `GET /me/playlists` 8 seconds later, using
 only the matching cover, then tries the individual playlist once more after
@@ -499,14 +499,14 @@ reads over the session use no Web API quota; the cover checks above are Web API
 requests.
 
 Spotify can also explicitly refuse the key needed to decrypt a track. When
-that happens, Spotifast stops local playback and leaves the rest of the queue
+that happens, RustiSpot stops local playback and leaves the rest of the queue
 alone instead of treating every following track as unavailable. This refusal
 comes from Spotify; trying again later may work. A banner says so and offers
 the device picker, since other Spotify Connect devices fetch their own audio
 and keys; [Spotify refused the audio key](/troubleshooting/#audio-key)
 explains it for listeners. The banner reads the engine's own event and adds no request.
 
-Before adding songs to an existing playlist, Spotifast checks the rows it
+Before adding songs to an existing playlist, RustiSpot checks the rows it
 already holds. A known duplicate produces an immediate confirmation naming the
 song. Only a playlist that has not been fully loaded needs a background scan to
 rule out duplicates. While local playback is signed in as the same account,
@@ -524,13 +524,13 @@ through the same Web API grant. Duplicate checks and confirmation retain that
 position; partial loaded pages keep the correct continuation offset. A
 successful write advances the cached playlist to Spotify's returned snapshot
 instead of downloading the playlist again. If Spotify cannot answer the scan,
-Spotifast preserves the requested edit and lets the write report its result.
+RustiSpot preserves the requested edit and lets the write report its result.
 
 Since 0.8.0, manually reloading an edited playlist waits for all
 pending writes and confirmation of the returned Spotify revision before
 requesting replacement rows. Current rows, filtering, sorting, and selection
 stay visible while it loads. Automatic paging also waits for those edits.
-If metadata still reports an older revision, Spotifast reads it again a
+If metadata still reports an older revision, RustiSpot reads it again a
 second later, up to three times, and keeps loading meanwhile; if it still lags
 after that, the page keeps the edits and stops loading without an error. If the
 request fails, the page keeps the edits and offers a retry. Refreshing again
@@ -540,10 +540,10 @@ existing playlist requests and adds no periodic polling.
 ## New releases on Home
 
 Home's **New releases** shelf is read when Home refreshes, and again when
-local playback becomes ready. With local playback set up, Spotifast sends
+local playback becomes ready. With local playback set up, RustiSpot sends
 Spotify's own new-releases feed query (`queryWhatsNewFeed`) to Pathfinder
 with the session's Login5 bearer and client token, asking for the first 50
-albums, EPs and singles. Spotifast never sends the feed's mutation that marks
+albums, EPs and singles. RustiSpot never sends the feed's mutation that marks
 items as seen, so the bell in Spotify's apps is left as it was. The query
 uses no Web API quota.
 
@@ -565,8 +565,8 @@ album tracks, one request per release.
 Spotify's own playlists, Discover Weekly and the other mixes made for you,
 offer **Hide in this playlist** in a song's menu, as Spotify's apps do. The
 hidden songs live in the account's `playcontextbans` collection set on
-Spotify's client API, which librespot reads and writes for Spotifast. When
-local playback connects, Spotifast reads that set once, 500 items to a
+Spotify's client API, which librespot reads and writes for RustiSpot. When
+local playback connects, RustiSpot reads that set once, 500 items to a
 page. Hiding or showing a song greys its row out or brings it back at once,
 and sends one write for that song and playlist; if Spotify turns it away,
 the row goes back and an error is shown. While a playlist has hidden songs,
@@ -610,7 +610,7 @@ append might already have succeeded.
 ## Playlist cover uploads
 
 Since 0.9.0, **Edit details → Change cover** opens the native file
-picker. Spotifast reads only the selected JPEG or PNG, preserves its aspect ratio, flattens transparent
+picker. RustiSpot reads only the selected JPEG or PNG, preserves its aspect ratio, flattens transparent
 pixels onto white, and encodes a JPEG preview. Files must be smaller than 20 MB
 and no larger than 8192 pixels per side, within a 128 MB decoding budget.
 Encoding reduces the image to fit
@@ -620,7 +620,7 @@ Spotify; **Save** separately saves the name, description, and visibility.
 Uploads use the same shared or personal app routing as playlist edits. Requests
 are not retried through another app. The uploaded image stays visible while
 Spotify propagates its artwork. A changed URL can still contain an earlier
-upload, so Spotifast checks the largest returned image through its normal
+upload, so RustiSpot checks the largest returned image through its normal
 artwork cache, off the UI thread. Only matching image bytes or decoded pixels
 replace the temporary preview. It makes at most three immediate metadata
 rechecks; if Spotify is still catching up or the check fails, the preview stays
@@ -628,7 +628,7 @@ and a later page refresh can check again. Once confirmed, later cover changes
 from other clients can appear. The selected source file is not copied to the
 cache or settings.
 
-Image uploads require renewed Web API consent. If Spotifast asks you to sign
+Image uploads require renewed Web API consent. If RustiSpot asks you to sign
 in again after updating, approve the image upload permission. Reconnect your
 personal app in Settings too, if you use one. Local playback authorization is
 unchanged. Spotify can refuse changes to playlists you do not own.
@@ -649,12 +649,12 @@ seconds overall after discovery. Only responding receivers with a name and
 ID are offered. Matching IDs are combined; separate devices can have the
 same name. These reads send no account credential.
 
-When a receiver is selected, Spotifast encrypts the stored librespot credential
+When a receiver is selected, RustiSpot encrypts the stored librespot credential
 with a receiver-specific key and a key from a Diffie-Hellman exchange. The
-encrypted value only works for that receiver and exchange. Spotifast does not
+encrypted value only works for that receiver and exchange. RustiSpot does not
 save another copy of the credential.
 
-The receiver then signs in and appears in Spotify's device list. Spotifast
+The receiver then signs in and appears in Spotify's device list. RustiSpot
 uses the Web API for subsequent control requests.
 
 When a device accepts a song, the playback clock advances while the first
@@ -666,7 +666,7 @@ to the new position. This needs no extra requests.
 ### Restricted devices and Sonos
 
 When a song starts on a restricted device or one Spotify reports without
-an id, Spotifast keeps the chosen song highlighted for up to six seconds
+an id, RustiSpot keeps the chosen song highlighted for up to six seconds
 while Spotify still reports the previous song, a song picked moments
 earlier, or no song. A matching
 report confirms the choice immediately. Two reports of a different song
@@ -674,7 +674,7 @@ still correct the selection.
 
 Spotify marks some devices as restricted, Sonos players among them. The Web
 API refuses every player command for one with "Restriction violated" and
-leaves an idle one out of the device list. Spotifast sends commands for a
+leaves an idle one out of the device list. RustiSpot sends commands for a
 restricted device over the playback session's Connect state service instead,
 as Spotify's own apps do: a transfer, then player commands (play, pause,
 resume, skip, seek, shuffle, repeat, queue) and volume, all sent from this
@@ -691,14 +691,14 @@ the Web API reports that device as restricted or without an id. One write is
 on its way at a time: the newest level waits for Spotify's answer to the write
 before it and goes next, so an older level never lands after a newer one, and
 the level at release goes last. A write left unanswered for two seconds stops
-holding up the next one. During a drag, Spotifast sends at most one change
+holding up the next one. During a drag, RustiSpot sends at most one change
 every 250 ms and at most 20 in 30 seconds. After a refusal, live updates
 pause for 30 seconds. The release still sends the final level. Other
 remote devices get their volume on release.
 
 Spotify does not always report a restricted device as such, for example a
-Sonos that another app is already steering when Spotifast starts. When the Web
-API refuses a command as restricted, Spotifast remembers the device it named,
+Sonos that another app is already steering when RustiSpot starts. When the Web
+API refuses a command as restricted, RustiSpot remembers the device it named,
 or for a command naming none the device the Connect cluster names as playing,
 as restricted and sends the same command over the Connect route once, so later
 commands go there directly.
@@ -724,7 +724,7 @@ control another device.
 A Sonos is recognised by its receiver endpoint (`/spotifyzc` on port 1400)
 and is offered in the picker from the network even while Spotify does not list
 it. Its receiver asks for an OAuth authorization code instead of the librespot
-credential. Spotifast does not send a login blob or access token to that HTTP
+credential. RustiSpot does not send a login blob or access token to that HTTP
 endpoint. Transfer and player commands go through Spotify using the existing
 playback session. Other receivers keep the encrypted login blob described above.
 
@@ -732,7 +732,7 @@ playback session. Other receivers keep the encrypted login blob described above.
 
 Cast speakers, displays and speaker groups announce `_googlecast._tcp`, not
 `_spotify-connect._tcp`. They do not run Spotify until a sender starts it.
-Spotifast lists them under their Cast name (the `fn` record) without probing
+RustiSpot lists them under their Cast name (the `fn` record) without probing
 them, because probing one would start Spotify on it.
 
 The picker shows the first resolved Cast announcement immediately while its
@@ -764,7 +764,7 @@ rows have separate histories. This is an ordering hint, not authenticated
 device identity; authentication still happens only on selection.
 
 Starting Spotify on a Cast device needs local playback enabled, because the
-playback session obtains the token. When a Cast device is selected, Spotifast
+playback session obtains the token. When a Cast device is selected, RustiSpot
 follows the steps of Spotify's own apps:
 
 1. It opens a Cast v2 connection to the device, checks that the device is a
@@ -772,35 +772,35 @@ follows the steps of Spotify's own apps:
 2. The receiver's `getInfo` reply names the Spotify client it runs as.
 3. The librespot session asks Spotify for a token issued to that client and
    to the device's ID (`/device-auth/v1/refresh`, an internal endpoint).
-4. Spotifast sends that token to the receiver with `addUser`.
+4. RustiSpot sends that token to the receiver with `addUser`.
 
 The device ID is the MD5 hash of the Cast name, as in Spotify's apps. The
 device then appears in Spotify's device list, and the Web API controls it
 like any other device. Right after an earlier sign-in, a receiver can
-refuse the first attempt, so Spotifast tries once more. A device that does
+refuse the first attempt, so RustiSpot tries once more. A device that does
 not answer within 20 seconds is reported as not answering.
 
 A Cast device presents a TLS certificate of its own, which system trust stores
 do not hold, so the connection accepts any certificate. Since 0.13.1, before
-sending anything else, Spotifast asks the device to prove it is genuine, as
+sending anything else, RustiSpot asks the device to prove it is genuine, as
 Chrome does. It
 sends a random challenge on Cast's `deviceauth` channel. The device signs the
 challenge and the certificate of this connection with its device key, and
-sends that key's certificate chain. Spotifast checks that the chain leads to
+sends that key's certificate chain. RustiSpot checks that the chain leads to
 one of Google's two Cast root certificates, which it carries, that the device
 certificate is one for signing, and that the signature is valid. Because only
 that signature vouches for the connection's certificate, the connection's
 certificate must also be valid now and for no more than four more days, as
-Chrome requires. If any check fails, Spotifast stops. It does not start
+Chrome requires. If any check fails, RustiSpot stops. It does not start
 Spotify on the device or ask for a token, and it reports that the device could
 not prove it is genuine. As in Chrome, older devices that sign with SHA-1 are
 accepted, and the revocation list a device may send with its answer is not
-checked (Chrome only checks it when told to require one). Spotifast 0.13.0
+checked (Chrome only checks it when told to require one). RustiSpot 0.13.0
 made no such check: whatever answered at the address of the selected device
 received the token.
 
 The token is issued for the Spotify client and device ID that the receiver
-names in its `getInfo` reply, not the reusable playback credential. Spotifast
+names in its `getInfo` reply, not the reusable playback credential. RustiSpot
 does not save or log the token.
 
 ## The engine
@@ -809,7 +809,7 @@ Playback runs on a separate runtime. Librespot maintains the Spotify Connect
 session, exposes this computer as a device, receives transfers, and reports
 playback state. If the session drops, it reconnects with the stored credential.
 On macOS, while the system reports no route to the internet at all, the
-reconnection waits for one instead of retrying. Spotifast asks the system
+reconnection waits for one instead of retrying. RustiSpot asks the system
 about the internet as a whole rather than about a Spotify host, so the check
 looks up no name and sends nothing over the network.
 
@@ -823,9 +823,9 @@ Spotify rejects the approval, playback is set up again, or you sign out.
 approval; the browser opens only when there is none or Spotify rejects it.
 
 On macOS, local playback and track loading declare a user-initiated activity
-so App Nap does not throttle them when another application covers Spotifast.
+so App Nap does not throttle them when another application covers RustiSpot.
 Pausing, stopping, or an output error releases the activity; a song playing
-on through a dropped session keeps it. Spotifast's own Soloist counts as local
+on through a dropped session keeps it. RustiSpot's own Soloist counts as local
 playback here; playback on any other device does not hold it. The activity
 permits idle system sleep and does not keep the display awake.
 
@@ -844,9 +844,9 @@ This uses the existing playback session's Connect transfer request and needs
 no additional authorization. An old or unavailable Web API playback snapshot
 does not cause the previous local song to restart or replace the remote queue.
 
-A device chosen in the picker stays the target while Spotifast runs, also
+A device chosen in the picker stays the target while RustiSpot runs, also
 while it waits in the tray, until a device list no longer has it. When the Web
-API answers 404 to Play for a device named by id, Spotifast reads the device
+API answers 404 to Play for a device named by id, RustiSpot reads the device
 list once before saying so, because Spotify also sends that 404 now and then
 for a device that is still there. A device gone from the list (a Sonos on the
 network excepted) is forgotten and the play starts where playback goes
@@ -856,7 +856,7 @@ Spotify's message. The play shows as asked while the list loads. A new play, a P
 another device chosen replaces it.
 
 A switch to a device can get the same 404: an Echo that has gone quiet stays
-in the list but cannot be reached for the first seconds. Spotifast then reads
+in the list but cannot be reached for the first seconds. RustiSpot then reads
 the device list too, and tries the switch again every two seconds, for up to
 20 seconds, while the device is listed. Two lists in a row without the device
 end the attempt and forget the choice. It ends with Spotify's message, as any
@@ -877,23 +877,23 @@ Audio keys are asked for one at a time, at least 200 ms apart. When Spotify
 refuses one, the session waits 3 seconds before asking for any key, then 5,
 then 10 after each further refusal in a row, and a key that arrives ends the
 wait. The song being loaded asks again after each wait, up to three times,
-before Spotifast reports the refusal; the next song's key is not prefetched
+before RustiSpot reports the refusal; the next song's key is not prefetched
 during a wait.
 
 When playback moves away from the selected device to another device
 that is playing, the controls follow it. A Connect push or a playback
 poll can report the move, even when the new device first reports paused,
-as it often does while another app starts the move. During a play or transfer started in Spotifast,
+as it often does while another app starts the move. During a play or transfer started in RustiSpot,
 the controls wait for a poll sent after the request settles to confirm the
 switch: the answer to an earlier poll may still describe playback from
 before the choice. A transfer has a six-second hold.
 
 Spotify also pushes the Connect cluster to the session over its existing
-Dealer connection whenever playback changes anywhere. Spotifast reads the
+Dealer connection whenever playback changes anywhere. RustiSpot reads the
 active device, collection, song and its position, play or pause, shuffle,
 repeat and the active device's volume from each push. A new volume alone is shown straight from the push,
 so a volume turned on the speaker itself follows as Spotify reports it and
-costs no request. When anything else changed for another device, Spotifast
+costs no request. When anything else changed for another device, RustiSpot
 asks the Web API for playback instead of waiting for its next regular
 poll. If a playback read is already pending, it finishes first; changes
 received after it started are folded into one follow-up. Any read started
@@ -908,15 +908,15 @@ playback enabled there is no session and nothing is pushed.
 Local playback has one output on every platform, fastframe-audio: CoreAudio on
 macOS, WASAPI on Windows, and on Linux PipeWire when it is running, otherwise a
 PulseAudio server, otherwise ALSA directly. It talks only to the local sound
-system. On PipeWire and PulseAudio the stream is named **Spotifast** in system
-mixers (`application.name`, with the `spotifast` icon), with **Spotify
+system. On PipeWire and PulseAudio the stream is named **RustiSpot** in system
+mixers (`application.name`, with the `rustispot` icon), with **Spotify
 playback** as its media name and no media role, so its volume is remembered
-for Spotifast rather than shared with other music players.
+for RustiSpot rather than shared with other music players.
 The same session checks releases that the Web API calls `single`, so confirmed
 EPs can carry their precise label. One metadata request
 (`/extended-metadata/v0/extended-metadata`, `ALBUM_V4`) checks up to 50
 releases at a time, and up to 200 more wait for the next requests; a
-release past those keeps its `Single` label. Spotifast deduplicates these
+release past those keeps its `Single` label. RustiSpot deduplicates these
 checks while the app session is active. If the engine reconnects, an
 interrupted check may be tried again; if metadata is unavailable, its label
 stays `Single`.
@@ -935,7 +935,7 @@ inbound ports have to be open.
 
 Each socket setup and handshake shares a five-second deadline. The pinned
 librespot version can try up to six access points and retry each connection
-once. Spotifast allows 75 seconds for the whole engine connection, giving
+once. RustiSpot allows 75 seconds for the whole engine connection, giving
 stalled endpoints more time to fall back. Resolving access points,
 authentication, and other setup also use that outer deadline, so reaching
 every fallback endpoint is not guaranteed.
@@ -986,7 +986,7 @@ Since 0.9.0, Settings → Proxy has four modes:
   Spotify hostnames are resolved by that proxy.
 
 The mode selects the protocol. Host and port are separate fields.
-These settings apply to Spotifast's requests. The external browser used
+These settings apply to RustiSpot's requests. The external browser used
 for Spotify approval keeps its own network and proxy settings.
 
 The Web API, artwork, lyrics, update checks and downloads, and MilkDrop preset
@@ -1061,7 +1061,7 @@ link or history navigation cannot be overwritten by an older response.
 Removing a song from a playlist uses the Web API's `DELETE
 /playlists/{id}/items`, which removes every copy of the song and rejects
 `spotify:local:` URIs. When the playlist holds the removed song more than once
-or the removal includes a local file, Spotifast instead reads the
+or the removal includes a local file, RustiSpot instead reads the
 playlist's rows and revision over the session (`/playlist/v2/playlist/{id}`)
 and sends one `/playlist/v2/playlist/{id}/changes` request through librespot
 that removes the picked rows by index, based on that revision, with the
@@ -1073,17 +1073,17 @@ in the playlist removes nothing; the playlist reloads and shows the error.
 ## Optional Soloist player
 
 [Soloist setup](/soloist/) describes the optional Spotify-owned player.
-Spotifast downloads it directly from Spotify, stores its personal key in the
+RustiSpot downloads it directly from Spotify, stores its personal key in the
 system credential store, and starts one child with a loopback-only WebSocket.
 The device must appear in the signed-in account's Spotify device list before
 local control is enabled. For the first twenty seconds after Soloist signs in,
-Spotifast asks for that list once a second, then every twelve seconds. Basic
+RustiSpot asks for that list once a second, then every twelve seconds. Basic
 commands and state use the local API; collection starts keep their offset
 through the existing playback request.
 Library and metadata connections remain available through the existing Web
 API and librespot session. Signing out stops the child and deletes its saved
 key and pairing data. Soloist's own streaming traffic is not routed by
-Spotifast's proxy settings.
+RustiSpot's proxy settings.
 
 On Linux with PipeWire as the audio server, the managed child is given a
 private input through `--pipewire-device`, and through `PULSE_SINK` for a
@@ -1100,7 +1100,7 @@ player. The route is temporary and local, and writes no audio to disk.
 The Mac native-audio route also reroutes the owned child.
 Once its private tap mutes direct output, the loopback API sets source volume
 to 100% and confirms that level from playback state or a volume event.
-Subsequent volume-change events from Spotify update Spotifast's output fader,
+Subsequent volume-change events from Spotify update RustiSpot's output fader,
 then restore the source to 100%. Reset echoes and state snapshots never
 replace the output fader. Windows capture only observes the direct output,
 so this volume policy is not applied there; the visualizer copy is divided by

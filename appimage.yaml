@@ -1,0 +1,77 @@
+# Portable file names must match the updater slug. The launcher uses RustiSpot.
+# Shared CLI: gem install native-packages --version 0.17.0
+---
+schema: 1
+tool:
+  version: 0.17.0
+  nfpm: 2.47.0
+nfpm:
+  name: spotifast
+  maintainer: RustiSpot contributors <SSoggyTacoMan@users.noreply.github.com>
+  homepage: https://spotifast.ssoggy.com
+  description: A native Spotify client
+  license: AGPL-3.0-only
+  contents:
+  # Release archives retain the updater slug. Install under the fork name.
+  - src: "@PAYLOAD@/spotifast-v@VERSION@-@TARGET@/spotifast"
+    dst: "/usr/bin/rustispot"
+    file_info:
+      mode: 493
+  - src: "@PAYLOAD@/spotifast-v@VERSION@-@TARGET@/LICENSE"
+    dst: "/usr/share/licenses/rustispot/"
+    file_info:
+      mode: 420
+  - src: "@PAYLOAD@/spotifast-v@VERSION@-@TARGET@/README.md"
+    dst: "/usr/share/doc/rustispot/"
+    file_info:
+      mode: 420
+  - src: packaging/applications/spotifast.desktop
+    dst: "/usr/share/applications/rustispot.desktop"
+    file_info:
+      mode: 420
+  - src: packaging/icons/spotifast.svg
+    dst: "/usr/share/icons/hicolor/scalable/apps/rustispot.svg"
+    file_info:
+      mode: 420
+  - src: contrib/omarchy/rustispot.json.tpl
+    dst: /usr/share/rustispot/omarchy/rustispot.json.tpl
+    file_info:
+      mode: 420
+  - src: contrib/omarchy/rustispot-theme
+    dst: /usr/share/rustispot/omarchy/rustispot-theme
+    file_info:
+      mode: 493
+targets:
+  # The AppImages come from the release's Linux build jobs, before the
+  # release is published, so checksums.txt lists them and its signature
+  # covers them: the app replaces an AppImage only with a signed one. A
+  # prerelease ships none (release.yml skips these targets for it). The
+  # update information points AppImageUpdate and the updaters built on it
+  # at the newest stable release's .zsync file for the same architecture.
+  appimage-amd64:
+    platform: linux
+    arch: amd64
+    libc: glibc
+    compiler_target: x86_64-unknown-linux-gnu
+    formats: [appimage]
+    appimage:
+      update_information: gh-releases-zsync|SSoggyTacoMan|spotifast|latest|spotifast-*-x86_64.AppImage.zsync
+    input:
+      local: dist/spotifast-v@VERSION@-x86_64-unknown-linux-gnu.tar.gz
+      release_asset: spotifast-v@VERSION@-x86_64-unknown-linux-gnu.tar.gz
+  appimage-arm64:
+    platform: linux
+    arch: arm64
+    libc: glibc
+    compiler_target: aarch64-unknown-linux-gnu
+    formats: [appimage]
+    appimage:
+      update_information: gh-releases-zsync|SSoggyTacoMan|spotifast|latest|spotifast-*-aarch64.AppImage.zsync
+    input:
+      local: dist/spotifast-v@VERSION@-aarch64-unknown-linux-gnu.tar.gz
+      release_asset: spotifast-v@VERSION@-aarch64-unknown-linux-gnu.tar.gz
+
+release:
+  repository: SSoggyTacoMan/spotifast
+  prereleases: true
+  checksums: checksums.txt

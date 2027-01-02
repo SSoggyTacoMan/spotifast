@@ -209,8 +209,8 @@ pub type ThemePair = fastframe_theme::Pair<Palette>;
 /// user.
 pub fn enable_desktop_themes(catalog: &mut Catalog) {
     catalog.enable_desktop_themes(fastframe_theme::DesktopThemes {
-        slug: "spotifast",
-        omarchy_template: include_str!("../contrib/omarchy/spotifast.json.tpl"),
+        slug: crate::DESKTOP_ID,
+        omarchy_template: include_str!("../contrib/omarchy/rustispot.json.tpl"),
         // The first template blended every shade from the background and
         // foreground; an unchanged copy of it is upgraded to Omarchy's own
         // semantic shades.
@@ -267,7 +267,7 @@ fn status_detail(status: Option<fastframe_theme::Status>, locale: Locale) -> Cow
         ),
         Status::Problem(_) => gettext(
             locale,
-            "Custom themes could not be loaded. Run spotifast reload-themes to try again.",
+            "Custom themes could not be loaded. Run rustispot reload-themes to try again.",
         ),
     }
 }
@@ -1755,8 +1755,8 @@ pub(crate) mod tests {
     fn the_shipped_omarchy_files_are_the_shared_ones() {
         let lines = |text: &str| text.replace("\r\n", "\n");
         assert_eq!(
-            lines(include_str!("../contrib/omarchy/spotifast-theme")),
-            lines(&fastframe_theme::omarchy::hook_script("spotifast"))
+            lines(include_str!("../contrib/omarchy/rustispot-theme")),
+            lines(&fastframe_theme::omarchy::hook_script(crate::DESKTOP_ID))
         );
         // The first template was the shared one, so an unchanged copy of it
         // is recognised and upgraded.
@@ -1775,7 +1775,7 @@ pub(crate) mod tests {
             darker_background\t#181d20\nlighter_background\t#343f44\nforeground\t#d3c6aa\n\
             muted\t#475258\nselection\t#3d484d\nred\t#e67e80\nyellow\t#dbbc7f\nmode\tdark\n";
         let text = fastframe_theme::omarchy::render_seed::<Palette>(
-            include_str!("../contrib/omarchy/spotifast.json.tpl"),
+            include_str!("../contrib/omarchy/rustispot.json.tpl"),
             colors,
         )
         .unwrap();

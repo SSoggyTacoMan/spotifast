@@ -6,46 +6,48 @@ nav_order: 0
 
 ## Where things live
 
-Linux media controls use `playerctl --player=spotifast`.
+Linux media controls use `playerctl --player=rustispot`.
 
-Spotifast follows each platform's conventions. On Linux:
+RustiSpot follows each platform's conventions. Its folders, sign-in and
+login entry are separate from upstream Spotifast's, so both can be installed;
+it does not read or move Spotifast's files. On Linux:
 
 | What | Where | Safe to delete? |
 | --- | --- | --- |
-| Settings | `~/.config/spotifast/settings.json` | Yes, you lose preferences |
-| Winamp and Windows Media Player skins | `~/.config/spotifast/skins/` | Yes, you add them again |
-| MilkDrop presets | `~/.config/spotifast/milkdrop/` | Yes, you fetch them again |
+| Settings | `~/.config/rustispot/settings.json` | Yes, you lose preferences |
+| Winamp and Windows Media Player skins | `~/.config/rustispot/skins/` | Yes, you add them again |
+| MilkDrop presets | `~/.config/rustispot/milkdrop/` | Yes, you fetch them again |
 | Spotify grants (available since 0.8.0) | System credential store | Use Sign out in Settings |
-| Credential revocation markers (available since 0.8.0) | `~/.local/state/spotifast/credential-storage/` | Keep after a failed sign-out deletion |
-| Legacy shared Web API grant | `~/.local/state/spotifast/shared_web_api_token.json` | Removed after migration or sign-out |
-| Legacy personal Web API grant | `~/.local/state/spotifast/personal_web_api_token.json` | Removed after migration or sign-out |
-| Legacy playback credential | `~/.local/state/spotifast/credentials/` | Removed after migration or sign-out |
+| Credential revocation markers (available since 0.8.0) | `~/.local/state/rustispot/credential-storage/` | Keep after a failed sign-out deletion |
+| Legacy shared Web API grant | `~/.local/state/rustispot/shared_web_api_token.json` | Removed after migration or sign-out |
+| Legacy personal Web API grant | `~/.local/state/rustispot/personal_web_api_token.json` | Removed after migration or sign-out |
+| Legacy playback credential | `~/.local/state/rustispot/credentials/` | Removed after migration or sign-out |
 | Your DeepL and Google Cloud Translation keys | System credential store | Use Sign out in Settings |
 | Proxy password | System credential store | Clear the password and apply the manual proxy settings |
-| Legacy proxy password | `~/.local/state/spotifast/proxy_password` | Removed after protected migration |
-| Last session | `~/.local/state/spotifast/session.json` | Yes |
-| Play history | `~/.local/state/spotifast/history.json` | Yes |
-| Audio cache | `~/.cache/spotifast/audio/` | Always |
-| Artwork cache | `~/.cache/spotifast/art/` | Always |
-| Lyrics cache | `~/.cache/spotifast/lyrics/` | Always |
-| Skin previews | `~/.cache/spotifast/skin-previews/` | Always, they are drawn again |
-| Account-scoped playlist page cache | `~/.cache/spotifast/playlists/<account-id>/` | Always |
-| Account-scoped playlist list | `~/.cache/spotifast/library/` | Always |
-| Account-scoped Home shelves | `~/.cache/spotifast/home/` | Always |
-| Last run's log | `~/.local/state/spotifast/spotifast.log`, at most 10 MiB, with the lines before them in `spotifast.1.log` | Always |
-| Crash log | `~/.local/state/spotifast/panic.log` | Always |
+| Legacy proxy password | `~/.local/state/rustispot/proxy_password` | Removed after protected migration |
+| Last session | `~/.local/state/rustispot/session.json` | Yes |
+| Play history | `~/.local/state/rustispot/history.json` | Yes |
+| Audio cache | `~/.cache/rustispot/audio/` | Always |
+| Artwork cache | `~/.cache/rustispot/art/` | Always |
+| Lyrics cache | `~/.cache/rustispot/lyrics/` | Always |
+| Skin previews | `~/.cache/rustispot/skin-previews/` | Always, they are drawn again |
+| Account-scoped playlist page cache | `~/.cache/rustispot/playlists/<account-id>/` | Always |
+| Account-scoped playlist list | `~/.cache/rustispot/library/` | Always |
+| Account-scoped Home shelves | `~/.cache/rustispot/home/` | Always |
+| Last run's log | `~/.local/state/rustispot/spotifast.log`, at most 10 MiB, with the lines before them in `spotifast.1.log` | Always |
+| Crash log | `~/.local/state/rustispot/panic.log` | Always |
 
 Starting with your computer (Settings > Playback on this computer) is kept
 where each system keeps it, not in `settings.json`:
 
 | Platform | Where |
 | --- | --- |
-| Linux | `~/.config/autostart/spotifast.desktop` (`$XDG_CONFIG_HOME/autostart`), which runs `spotifast`, with `--start-hidden` for the tray |
-| Flatpak | Registered through the background portal; Spotifast keeps a copy of what it asked for in `~/.var/app/rocks.spotifast.Spotifast/config/autostart/spotifast.desktop` |
-| macOS 13 and later | Login Items: Spotifast itself to open with the window, or the `rocks.spotifast.Spotifast.autostart` agent inside the app, which opens it with `--start-hidden` |
-| Windows | The `Spotifast` value under `HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Run` |
+| Linux | `~/.config/autostart/rustispot.desktop` (`$XDG_CONFIG_HOME/autostart`), which runs `rustispot`, with `--start-hidden` for the tray |
+| Flatpak | Registered through the background portal; RustiSpot keeps a copy of what it asked for in `~/.var/app/com.ssoggy.RustiSpot/config/autostart/rustispot.desktop` |
+| macOS 13 and later | Login Items: RustiSpot itself to open with the window, or the `com.ssoggy.RustiSpot.autostart` agent inside the app, which opens it with `--start-hidden` |
+| Windows | The `RustiSpot` value under `HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Run` |
 
-Deleting the entry turns it off. Uninstalling Spotifast does not remove the
+Deleting the entry turns it off. Uninstalling RustiSpot does not remove the
 Linux or Windows entry; choose **Off** first.
 
 Settings > Storage shows the current file sizes of the artwork cache, audio
@@ -83,7 +85,7 @@ The following credential storage is available since 0.8.0.
 
 Durable grants use **Secret Service on Linux**, **Keychain on macOS**, and
 **Credential Manager on Windows**, under the service name
-`rocks.spotifast.Spotifast`. Each state folder has its own profile.
+`com.ssoggy.RustiSpot`. Each state folder has its own profile.
 Web grants carry their Client ID and must verify as
 the same account. Playback and receiver activation require that account too.
 Non-secret settings and session data remain readable JSON. Native credential
@@ -92,25 +94,25 @@ not protect a usable session from arbitrary code running as the same user;
 Linux protection also depends on the desktop keyring's configuration.
 
 <a id="macos-keychain"></a>
-**On macOS**, Keychain holds one random encryption key per profile. Spotifast
+**On macOS**, Keychain holds one random encryption key per profile. RustiSpot
 uses it to encrypt each grant separately with AES-256-GCM in the state
 folder’s `credential-storage/` directory. The key stays in memory until
-Spotifast quits. A new test build may need Keychain approval once to unlock
+RustiSpot quits. A new test build may need Keychain approval once to unlock
 these files. Open **macOS Keychain** on the sign-in screen for help.
 If you trust the build, choose **Always Allow** to remember access for
 that app identity, or **Allow** for this request. If you deny access,
-quit and reopen Spotifast to try again.
-Spotifast never receives your Mac password.
+quit and reopen RustiSpot to try again.
+RustiSpot never receives your Mac password.
 
 Older builds kept each grant in its own Keychain item. During migration,
-macOS may ask for permission for each old item. Spotifast removes an old
+macOS may ask for permission for each old item. RustiSpot removes an old
 item only after reading back its encrypted replacement. Returning to an
 older build may require signing in again. A sign-in saved there replaces
 the encrypted file when you update again.
 
 On Linux, enable and unlock a Secret Service provider such as GNOME Keyring or
 KWallet to remember a new sign-in. The Flatpak cannot reach that shared
-keyring. It asks the Secret portal for a key kept for Spotifast alone, and
+keyring. It asks the Secret portal for a key kept for RustiSpot alone, and
 seals each grant with it in `credential-storage` in the state folder. That
 needs a Secret portal backend for the keyring, such as oo7-portal or the one
 GNOME Keyring installs; a running keyring alone is not enough. If the Flatpak forgets every
@@ -119,30 +121,30 @@ your desktop. A Flatpak that remembered a sign-in in the keyring asks for it
 once more. An unavailable or locked store
 produces an error without blocking the interface. A new sign-in can still be
 used for this session, with no new plaintext fallback file. So can a Soloist
-key: Spotifast says it could not save it, plays with it until it quits, and
+key: RustiSpot says it could not save it, plays with it until it quits, and
 asks for it again after a restart.
 
 On Windows, grants are saved with Enterprise persistence, which survives a
 restart. Since 0.13.2, if Credential Manager refuses that, or keeps the grant
-only until you sign out of Windows, Spotifast saves it again with Local
+only until you sign out of Windows, RustiSpot saves it again with Local
 persistence, which also survives a restart. Failures are logged with their
 Windows error code, never with the grant.
 
-Since 0.13.4, Spotifast on Windows also keeps a copy of each grant in
+Since 0.13.4, RustiSpot on Windows also keeps a copy of each grant in
 `credential-storage\` in the data folder, encrypted with the Windows Data
 Protection API so that only your Windows account can read it. Every save
 writes both, and sign-out deletes both. The copy is read only when Credential
 Manager refuses the grant or no longer has it, as on machines where the
 entries disappear during a restart. Grants saved by earlier versions gain
-their copy the next time Spotifast starts.
+their copy the next time RustiSpot starts.
 
 On upgrade, each legacy grant is written to the protected store and read back
 before its old file is removed. Valid grants migrate without signing in again.
 If Spotify rejects a saved refresh grant, only that grant is forgotten so the
-next launch cannot keep restoring it. If migration fails, Spotifast reports it and
+next launch cannot keep restoring it. If migration fails, RustiSpot reports it and
 keeps the original so migration can be retried. That grant can still serve the
 current session. A successfully migrated grant is never replaced by a stale
-legacy copy. Librespot's reusable grant stays in memory until Spotifast saves
+legacy copy. Librespot's reusable grant stays in memory until RustiSpot saves
 it through this same store. Volume and disposable audio caches are independent.
 
 Sign-out invalidates pending authorization, refresh, and playback connections,
@@ -175,13 +177,13 @@ Older proxy passwords, whether in `settings.json` or the separate state file,
 are migrated and read back before their plaintext copies are removed. If that
 fails, the originals remain available for retry. Settings changes stay in
 memory until migration succeeds, so a save cannot erase the only password or
-associate it with a different proxy address. Spotifast reports this condition.
+associate it with a different proxy address. RustiSpot reports this condition.
 Newly entered passwords have no plaintext fallback. Settings store the confirmed
 proxy mode, host, port, and username, never an unapplied draft or password.
 
 Progress through a playlist is periodically cached as a contiguous prefix.
 When the playlist has not changed on Spotify, reopening it resumes from that
-prefix instead of requesting the same pages again. Spotifast validates the
+prefix instead of requesting the same pages again. RustiSpot validates the
 cache against Spotify's playlist snapshot and reported song count before
 showing it. A cache with a mismatched count is replaced by live rows even if
 its snapshot matches, so stale cached songs cannot choose the playback order.
@@ -323,21 +325,21 @@ automatic requests and shows a Retry button in the reserved row space.
 Since 0.8.0, Flatpak also preserves the fallback
 state directory used when `XDG_STATE_HOME` is unset. Session state, history,
 logs, and credential revocation markers survive a full quit and relaunch under
-`~/.var/app/rocks.spotifast.Spotifast/.local/state/spotifast/`. Configuration
+`~/.var/app/com.ssoggy.RustiSpot/.local/state/rustispot/`. Configuration
 and caches remain under the app's `config/` and `cache/` directories. State
 already lost on quitting an older release cannot be recovered.
 
 On macOS, settings, state, and the logs are in
-`~/Library/Application Support/me.paolino.spotifast` and the caches in
-`~/Library/Caches/me.paolino.spotifast`. On Windows, settings are in
-`%APPDATA%\paolino\spotifast\config`, state and the logs in
-`%LOCALAPPDATA%\paolino\spotifast\data`, and the caches in
-`%LOCALAPPDATA%\paolino\spotifast\cache`. The main window's size and
-interface memory are in `app.ron`, in `%APPDATA%\spotifast\data` on Windows.
+`~/Library/Application Support/com.ssoggy.rustispot` and the caches in
+`~/Library/Caches/com.ssoggy.rustispot`. On Windows, settings are in
+`%APPDATA%\ssoggy\rustispot\config`, state and the logs in
+`%LOCALAPPDATA%\ssoggy\rustispot\data`, and the caches in
+`%LOCALAPPDATA%\ssoggy\rustispot\cache`. The main window's size and
+interface memory are in `app.ron`, in `%APPDATA%\rustispot\data` on Windows.
 
 ### Portable copies
 
-Since 0.13.4, Spotifast started from the Windows ZIP keeps its files in a
+Since 0.13.4, RustiSpot started from the Windows ZIP keeps its files in a
 `spotifast-data` folder next to `spotifast.exe`, instead of the folders
 above. It knows it is the ZIP copy by the `spotifast-portable.txt` file beside
 it.
@@ -350,18 +352,18 @@ it.
 
 The first time it starts without that folder, it copies (never moves) your
 settings and state from the folders above, so a ZIP copy you ran before keeps
-your preferences and sign-in. Caches are not copied; Spotifast fills them
-again. The installed Spotifast keeps its own files, and from then on the two
+your preferences and sign-in. Caches are not copied; RustiSpot fills them
+again. The installed RustiSpot keeps its own files, and from then on the two
 never share settings, history or caches. The copy is made in
 `spotifast-data.partial` and renamed when complete, so a copy interrupted by
 a crash or power cut is made again at the next start.
 
 `app.ron` is in that folder too. A portable copy that has none
-yet starts from a copy of `%APPDATA%\spotifast\data\app.ron`, so the window
+yet starts from a copy of `%APPDATA%\rustispot\data\app.ron`, so the window
 opens as you left it. That file stays where it is, because the installed
-Spotifast uses it; without an installed copy you can delete it.
+RustiSpot uses it; without an installed copy you can delete it.
 
-If Spotifast cannot write next to its executable, for example in
+If RustiSpot cannot write next to its executable, for example in
 `Program Files` or on read-only media, it uses the folders above and says why
 in the log. Updates replace only `spotifast.exe`, so `spotifast-data` stays as
 it is through updates and their rollback. To start a portable copy afresh,
@@ -381,12 +383,12 @@ neither Credential Manager nor the encrypted copy can give the sign-in back,
 so sign in again there.
 
 The Linux `.tar.gz` also carries a `spotifast-portable.txt`, but only so the
-updater may replace the executable. Spotifast from it keeps the folders above:
+updater may replace the executable. RustiSpot from it keeps the folders above:
 set `XDG_CONFIG_HOME`, `XDG_STATE_HOME` and `XDG_CACHE_HOME` to move them.
 
 The running copy keeps its single-instance files in a private directory:
-`$XDG_RUNTIME_DIR/spotifast` on Linux (inside Flatpak, the app's own runtime
-directory), a `spotifast` folder in your private temporary directory
+`$XDG_RUNTIME_DIR/rustispot` on Linux (inside Flatpak, the app's own runtime
+directory), a `rustispot` folder in your private temporary directory
 (`$TMPDIR`) on macOS, and an `instance` folder in the state directory on
 Windows. A portable copy has its own, `instance\scope-portable-<id>` in the
 installed state directory, with one `<id>` per portable folder, so it runs
@@ -394,10 +396,10 @@ beside the installed copy and other portable copies instead of handing your
 launches to them. This is the one thing a portable copy keeps outside its
 folder, because the folder may sit on a drive other users can read. It holds
 nothing of yours. `instance.lock` marks the running copy; the system releases it when
-Spotifast quits or crashes. `instance.sock` (Linux and macOS) is the socket
-a second launch and the `spotifast` command reach it through, which only your
+RustiSpot quits or crashes. `instance.sock` (Linux and macOS) is the socket
+a second launch and the `rustispot` command reach it through, which only your
 user can open. On Windows, `instance.key` holds the loopback port and a
-random token that every request must carry. Spotifast writes them on each
+random token that every request must carry. RustiSpot writes them on each
 start; nothing in them needs keeping.
 
 ## settings.json
@@ -407,7 +409,7 @@ main fields are:
 
 | Field | Default | Meaning |
 | --- | --- | --- |
-| `device_name` | `Spotifast` | Name on Spotify Connect |
+| `device_name` | `RustiSpot` | Name on Spotify Connect |
 | `bitrate` | `320` | 96, 160, or 320 kbps |
 | `normalisation` | `false` | Volume normalisation |
 | `autoplay` | `true` | Keep playing similar music at the end |
@@ -422,7 +424,7 @@ main fields are:
 | `custom_theme` | `null` | Selected JSON filename from the `themes` folder |
 | `custom_theme_cache` | absent | Last accepted custom palette; preserves appearance if its file is missing or invalid |
 | `system_theme_cache` | absent | Last accepted Omarchy palette for Follow system; retained across restarts |
-| `theme_pair` | absent | The themes Follow system uses in light and dark mode: `{"light": {"filename": "Catppuccin Latte.json", "palette": {...}}, "dark": {...}}`. Each `palette` is the last accepted copy of that file's colours. A missing side, or the whole field, is Spotifast's own Light or Dark; it is written only once you choose one |
+| `theme_pair` | absent | The themes Follow system uses in light and dark mode: `{"light": {"filename": "Catppuccin Latte.json", "palette": {...}}, "dark": {...}}`. Each `palette` is the last accepted copy of that file's colours. A missing side, or the whole field, is RustiSpot's own Light or Dark; it is written only once you choose one |
 | `accent_from_art` | `true` | Tint pages with album art |
 | `player_bar_vis` | `off` | Kept so older files load; the player bar no longer draws a visualizer |
 | `player_bar_vis_click` | `true` | Kept so older files load; no longer used |
@@ -440,7 +442,7 @@ main fields are:
 | `held_menus` | `false` | Experimental: right-clicking a song, cover or row lifts it over a blurred page, with its menu beside it. The **Low performance** lyrics setting dims the page instead of blurring it |
 | `winamp_window` | `false` | The window is the Winamp mini player |
 | `winamp_show_taskbar` | `true` | Windows since 0.8.0, and Linux X11 sessions: show the Winamp window's taskbar button; the main window always keeps its button. Wayland and macOS ignore it |
-| `custom_titlebar` | `false` | Windows and Linux: draw Spotifast's own title bar and window buttons instead of the desktop's |
+| `custom_titlebar` | `false` | Windows and Linux: draw RustiSpot's own title bar and window buttons instead of the desktop's |
 | `skin` | `Spotifast Wide` | File or folder name in the skins folder, or `Spotifast Tall` or `Spotifast Wide`; blank uses the built-in Winamp skin |
 | `random_skin` | `false` | Since 0.11.0: pick a different skin (built-in or installed) each time the mini player opens; `skin` holds the one picked |
 | `skin_scale` | by display | Screen pixels per skin pixel, 1 to 4 |
@@ -519,11 +521,11 @@ main fields are:
 | `keep_playing_in_background` | `true` | Close to tray |
 | `tray_icon` | `colour` | Linux and Windows: the tray icon in `colour`, or in `white` or `black` to match the panel or taskbar. macOS ignores it: the menu bar draws its icon black or white to match itself |
 | `mac_notch_widget` | `false` | Show interactive Now Playing widget when hovering over the MacBook notch (macOS only) |
-| `mac_show_in_dock` | `true` | macOS only: show Spotifast in the Dock and Cmd+Tab. `false` keeps it in the menu bar only; the menu-bar icon always stays |
+| `mac_show_in_dock` | `true` | macOS only: show RustiSpot in the Dock and Cmd+Tab. `false` keeps it in the menu bar only; the menu-bar icon always stays |
 | `check_for_updates` | `true` | Ask GitHub once a day for a newer release |
 | `update_automatically` | `true` | Download a newer release on the same major version in the background and install it at the next start. Replaces `download_updates_automatically` (off by default, downloads only), which is no longer read |
 | `newest_run` | none | The newest version that ran on this computer, so a person who went back to an older one is not updated past it on its own. Kept by the app, not a preference |
-| `web_client_id` | none | The Client ID you got by registering Spotifast, which it signs in with |
+| `web_client_id` | none | The Client ID you got by registering RustiSpot, which it signs in with |
 | `personal_app_nudge_at` | none | Legacy daily-reminder timestamp, retained for older releases |
 | `personal_app_intro_seen` | `false` | Whether the Premium personal-app introduction was dismissed or followed (available since 0.8.0) |
 | `slow_app_banner` | none | When the "Spotify is being slow" banner last appeared (`shown_at`) and how many times it was closed (`dismissals`; at 3 it stops). Kept by the app, not a preference |
@@ -535,7 +537,7 @@ main fields are:
 ## Command line
 
 ```
-spotifast [OPTIONS] [LINK]
+rustispot [OPTIONS] [LINK]
 
   LINK                  A Spotify link to open: spotify:track:…, or an
                         open.spotify.com address
@@ -547,17 +549,17 @@ spotifast [OPTIONS] [LINK]
 `--start-hidden` is what **Start with your computer > In the tray** runs at
 login. Without the tray, or with **Keep music playing when the window closes**
 off, the window opens anyway. A link, or a restart after an update, opens the
-window too. When Spotifast is already running, it stays as it is.
+window too. When RustiSpot is already running, it stays as it is.
 
-A link goes to the running Spotifast when there is one, which then opens
+A link goes to the running RustiSpot when there is one, which then opens
 the page and brings its window forward; otherwise the app starts on it. The
 desktop's handler for `spotify:` links runs exactly this.
 
 Attach `spotifast.log` from the state directory to bug reports. It contains
-the last run's output, including extra lines from `spotifast -v`. It is kept
+the last run's output, including extra lines from `rustispot -v`. It is kept
 under 10 MiB: past that, it becomes `spotifast.1.log` and a new one starts,
 so attach `spotifast.1.log` too when there is one from the same run. A log
-over 100 MiB that an older version left is deleted when Spotifast starts.
+over 100 MiB that an older version left is deleted when RustiSpot starts.
 After a crash, attach `panic.log` too.
 
 ## Demo mode
@@ -588,12 +590,12 @@ update badge for checking its layout. `update-aur`, `update-homebrew`,
 installed that way. `update-ready` opens it with a download ready to install,
 `settings-updates` filters Settings down to **Update automatically**, and
 `settings-equalizer` to the equalizer, with a preset applied. `personal-app` shows the introduction to
-registering Spotifast for a listener on a shared grant, and `slow-banner` the
+registering RustiSpot for a listener on a shared grant, and `slow-banner` the
 banner suggesting it when Spotify slows the shared sign-in down. `audio-key-banner` shows the banner for a song
 whose audio key Spotify refused. `audio-outputs` opens the device picker with sample audio
-outputs to choose from, as Spotifast's own output lists them.
+outputs to choose from, as RustiSpot's own output lists them.
 `signed-out` and `connecting` show the sign-in card, with the steps for
-registering Spotifast, before and while the session connects;
+registering RustiSpot, before and while the session connects;
 `waiting-for-browser` shows it while the browser is open.
 `sign-in-returning` shows it for a listener with a Client ID saved,
 `sign-in-malformed` with one that cannot be a Client ID, and
@@ -663,7 +665,7 @@ directory; the ordinary demo does not scan your real themes folder.
 ## Home shelves
 
 Since 0.8.0, you can hide **Made for you** and **Recommended for you**
-from Home independently. Quit Spotifast before editing `settings.json`, then
+from Home independently. Quit RustiSpot before editing `settings.json`, then
 restart it. Add this field to hide both:
 
 ```json
@@ -684,16 +686,16 @@ songs for your account, which takes some listening, Home leaves the shelf out.
 
 ## Custom themes
 
-Since 0.11.0, Spotifast puts eight palettes in the `themes` folder beside
+Since 0.11.0, RustiSpot puts eight palettes in the `themes` folder beside
 `settings.json` the first time it starts: Catppuccin, Catppuccin Latte,
 Nord, Ristretto, Rose Pine, Rose Pine Dawn, Rose Pine Moon and Tokyo
 Night. They are ordinary palette files: read them to see how a theme is
-written, change them, or delete the ones you do not want. Spotifast never
+written, change them, or delete the ones you do not want. RustiSpot never
 rewrites them, and a deleted one stays deleted; `.installed-palettes` in
 the folder records which it has already put there.
 
 To make your own, add JSON files to the `themes` folder.
-Run `spotifast reload-themes` if the app is already open, then select it
+Run `rustispot reload-themes` if the app is already open, then select it
 under **Settings → Appearance → Theme**, where it is listed by its filename
 without `.json`.
 The default is **Follow system**. It uses your desktop’s light/dark appearance,
@@ -708,10 +710,10 @@ Themes change colors and keep the app's existing fonts.
 
 While **Follow system** is selected, two more pickers appear below the Theme
 row: **Light mode theme** and **Dark mode theme**. Each starts with
-Spotifast's own **Light** or **Dark**, then lists the palettes whose `base`
+RustiSpot's own **Light** or **Dark**, then lists the palettes whose `base`
 matches: only light palettes for light mode and only dark ones for dark
 mode, because the base also decides whether the standard controls are drawn
-light or dark, and they follow the system. Spotifast then shows one or the
+light or dark, and they follow the system. RustiSpot then shows one or the
 other as your system switches between light and dark, while it stays open
 and without interrupting playback. Your choices are kept when you pick a
 single theme and come back when you choose Follow system again. On an
@@ -722,8 +724,8 @@ already follows your desktop theme, so the two pickers are not shown.
 needed and opens it in your file
 manager, using the same button style as the Winamp skins folder.
 After adding or editing a JSON file on macOS or Windows, run
-`spotifast reload-themes` to refresh the list and the selected palette without
-restarting playback. Since 0.10.2, Spotifast on Linux notices changes to the
+`rustispot reload-themes` to refresh the list and the selected palette without
+restarting playback. Since 0.10.2, RustiSpot on Linux notices changes to the
 themes folder by itself.
 Choosing a built-in theme clears the custom selection.
 Since 0.11.0, whenever the colours change (a theme picked here, Omarchy
@@ -756,7 +758,7 @@ colour it: with **Colour from album art** off, or on a page without a cover.
 Its alpha is the strength, so `#00000018` is a faint dark wash and `#ffffff20`
 a faint light one. Leave it out for a plain page.
 
-Files are read in the background at launch and when `spotifast reload-themes`
+Files are read in the background at launch and when `rustispot reload-themes`
 is called. The command updates the selected palette without interrupting
 playback, changing your selection or showing the window. It does not start a
 stopped app. Repeated requests are combined while a scan is running. On Linux,
@@ -766,7 +768,7 @@ subdirectories. Each file is limited to 64 KiB. Keep at most 128 JSON files and
 512 total entries in the themes folder; the saved selection is still checked
 when a folder exceeds these limits.
 
-Invalid files are skipped with a warning in the log. Spotifast remembers the
+Invalid files are skipped with a warning in the log. RustiSpot remembers the
 last accepted custom palette in `settings.json`. If the selected file is
 removed or becomes invalid, that appearance stays in place, including after
 a restart, and the Theme row explains the problem. The same holds for the
@@ -794,7 +796,7 @@ and track later theme changes. An existing explicit Dark, Light or custom
 choice stays selected. Choose **Follow system** or **Omarchy** under
 **Settings → Appearance → Theme** to follow Omarchy instead.
 
-Since 0.10.2, portable archives and Cargo builds follow Omarchy too: Spotifast
+Since 0.10.2, portable archives and Cargo builds follow Omarchy too: RustiSpot
 reads the palette Omarchy rendered for it, or renders the template itself from
 the current theme's colours, and picks up theme changes without the hook.
 
@@ -817,40 +819,40 @@ or hook. A package uninstall removes the shared integration assets; your user
 configuration remains, like the rest of your preferences.
 
 For a manual installation, the repository includes an
-[Omarchy template](https://github.com/crmne/spotifast/blob/main/contrib/omarchy/spotifast.json.tpl)
-and a [theme-change hook](https://github.com/crmne/spotifast/blob/main/contrib/omarchy/spotifast-theme).
+[Omarchy template](https://github.com/SSoggyTacoMan/spotifast/blob/main/contrib/omarchy/rustispot.json.tpl)
+and a [theme-change hook](https://github.com/SSoggyTacoMan/spotifast/blob/main/contrib/omarchy/rustispot-theme).
 Omarchy resolves its light/dark mode and colors through its
 [template system](https://omarchy.org/manual/making-your-own-theme/).
 The hook copies the result atomically into `themes/omarchy.json`, then asks a
-running Spotifast to reload it. It does not change your desktop theme or your
-Spotifast selection itself.
+running RustiSpot to reload it. It does not change your desktop theme or your
+RustiSpot selection itself.
 
 For portable or Cargo installations, install the two files from a checkout:
 
 ```sh
 mkdir -p ~/.config/omarchy/themed
-install -m 644 contrib/omarchy/spotifast.json.tpl ~/.config/omarchy/themed/
-omarchy hook install theme-set contrib/omarchy/spotifast-theme
+install -m 644 contrib/omarchy/rustispot.json.tpl ~/.config/omarchy/themed/
+omarchy hook install theme-set contrib/omarchy/rustispot-theme
 ```
 
 Apply a theme through Omarchy's theme picker, then select **Omarchy** in
-Spotifast's **Settings → Appearance → Theme** once. Later Omarchy changes update
+RustiSpot's **Settings → Appearance → Theme** once. Later Omarchy changes update
 that palette while music keeps playing. Turn off album-art tinting if every
 page should keep the theme's fixed colors.
 
 The hook uses Omarchy's current theme at
-`~/.local/state/omarchy/current/theme` and Spotifast's existing
-`${XDG_CONFIG_HOME:-~/.config}/spotifast/themes` directory. The shipped hook
+`~/.local/state/omarchy/current/theme` and RustiSpot's existing
+`${XDG_CONFIG_HOME:-~/.config}/rustispot/themes` directory. The shipped hook
 is updated automatically if its contents have not been customized. A custom profile can set
-`SPOTIFAST_THEMES_DIR` in the installed hook; this example uses the native
-`spotifast` command, not a Flatpak launcher. Themes without `colors.toml` need
-their own `spotifast.json` file. Missing or invalid palettes leave the last
+`RUSTISPOT_THEMES_DIR` in the installed hook; this example uses the native
+`rustispot` command, not a Flatpak launcher. Themes without `colors.toml` need
+their own `rustispot.json` file. Missing or invalid palettes leave the last
 accepted appearance in place.
 
-To stop following Omarchy, choose Dark, Light or another custom theme in Spotifast.
+To stop following Omarchy, choose Dark, Light or another custom theme in RustiSpot.
 For a manual installation, remove only
-`~/.config/omarchy/hooks/theme-set.d/spotifast-theme` and
-`~/.config/omarchy/themed/spotifast.json.tpl`. Other hooks remain in place.
+`~/.config/omarchy/hooks/theme-set.d/rustispot-theme` and
+`~/.config/omarchy/themed/rustispot.json.tpl`. Other hooks remain in place.
 Packaged launches recreate missing integration files. To disable the hook
 while keeping the package installed, leave that hook file empty instead;
 existing user files are preserved. Selecting Dark or Light is sufficient to stop following Omarchy's colors.

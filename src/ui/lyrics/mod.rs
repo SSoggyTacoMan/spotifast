@@ -152,7 +152,7 @@ fn missing(app: &mut App, ui: &mut egui::Ui, why: Missing) {
             &gettext(locale, "You're offline"),
             &gettext(
                 locale,
-                "Spotifast will reconnect automatically when your connection returns.",
+                "RustiSpot will reconnect automatically when your connection returns.",
             ),
         ),
         Missing::Failed(error) => {
@@ -177,7 +177,7 @@ fn missing(app: &mut App, ui: &mut egui::Ui, why: Missing) {
                     .clicked()
                 {
                     ui.ctx()
-                        .copy_text(format!("Spotifast lyrics fetch failed: {error}"));
+                        .copy_text(format!("RustiSpot lyrics fetch failed: {error}"));
                 }
             });
         }
@@ -5376,12 +5376,12 @@ fn load_stats_copy(
         // Translators: {ms} is a number of milliseconds, or "<1" under one.
         gettext(
             locale,
-            "Spotifast loaded these lyrics in {ms}ms from the cache.",
+            "RustiSpot loaded these lyrics in {ms}ms from the cache.",
         )
     } else {
         // Translators: {ms} is a number of milliseconds; {source} is where
         // the lyrics came from, such as "Provided by LRCLIB".
-        gettext(locale, "Spotifast loaded these lyrics in {ms}ms. {source}.")
+        gettext(locale, "RustiSpot loaded these lyrics in {ms}ms. {source}.")
     };
     sentence.replace("{ms}", &ms).replace("{source}", source)
 }
@@ -6192,11 +6192,11 @@ mod tests {
         let locale = crate::i18n::Locale::English;
         assert_eq!(
             load_stats_copy(&stats(true), "Provided by LRCLIB", locale),
-            "Spotifast loaded these lyrics in 342ms from the cache."
+            "RustiSpot loaded these lyrics in 342ms from the cache."
         );
         assert_eq!(
             load_stats_copy(&stats(false), "Provided by LRCLIB", locale),
-            "Spotifast loaded these lyrics in 342ms. Provided by LRCLIB."
+            "RustiSpot loaded these lyrics in 342ms. Provided by LRCLIB."
         );
     }
 

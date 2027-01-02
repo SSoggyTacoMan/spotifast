@@ -594,17 +594,17 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
             if app.shared_grant && !in_use {
                 gettext(
                     locale,
-                    "You're still on the shared sign-in Spotifast used before, which Spotify can stop accepting at any time. Register Spotifast to keep listening.",
+                    "You're still on the shared sign-in RustiSpot used before, which Spotify can stop accepting at any time. Register RustiSpot to keep listening.",
                 )
             } else {
                 gettext(
                     locale,
-                    "Spotifast connects with the Client ID you registered with Spotify.",
+                    "RustiSpot connects with the Client ID you registered with Spotify.",
                 )
             },
         ),
         RowText::new(
-            gettext(locale, "Register Spotifast"),
+            gettext(locale, "Register RustiSpot"),
             gettext(
                 locale,
                 "It takes about two minutes in Spotify's developer dashboard.",
@@ -612,7 +612,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
         )
         .when(!in_use),
         RowText::new(
-            gettext(locale, "Spotifast registered"),
+            gettext(locale, "RustiSpot registered"),
             if app.shared_grant {
                 gettext(
                     locale,
@@ -621,7 +621,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
             } else {
                 gettext(
                     locale,
-                    "Spotifast uses your Client ID for Spotify's Web API.",
+                    "RustiSpot uses your Client ID for Spotify's Web API.",
                 )
             },
         )
@@ -857,12 +857,12 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
             super::keys::platform_shortcut(
                 &gettext(
                     locale,
-                    "Spotifast hides to the system tray. Quit from the tray menu or with Ctrl+Q.",
+                    "RustiSpot hides to the system tray. Quit from the tray menu or with Ctrl+Q.",
                 ),
                 // macOS has a menu bar where the others have a tray (#1006).
                 &gettext(
                     locale,
-                    "Spotifast hides to the menu bar. Quit from its menu-bar icon or with Cmd+Q.",
+                    "RustiSpot hides to the menu bar. Quit from its menu-bar icon or with Cmd+Q.",
                 ),
             )
             .to_owned(),
@@ -894,7 +894,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
             show_in_dock.clone(),
             gettext(
                 locale,
-                "When off, Spotifast lives in the menu bar and leaves Cmd+Tab. Open it from its menu-bar icon.",
+                "When off, RustiSpot lives in the menu bar and leaves Cmd+Tab. Open it from its menu-bar icon.",
             ),
         )
         .when(cfg!(target_os = "macos")),
@@ -1399,7 +1399,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
             custom_titlebar.clone(),
             gettext(
                 locale,
-                "Draw Spotifast's own title bar and window buttons instead of the desktop's.",
+                "Draw RustiSpot's own title bar and window buttons instead of the desktop's.",
             ),
         )
         .when(show_custom_titlebar),
@@ -2989,7 +2989,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
             update_automatically_label.clone(),
             gettext(
                 locale,
-                "Downloads new releases in the background and installs them the next time Spotifast starts.",
+                "Downloads new releases in the background and installs them the next time RustiSpot starts.",
             ),
         ),
     ];
@@ -3040,7 +3040,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
     );
     let about_rows = [
         RowText::new(
-            format!("Spotifast {}", env!("CARGO_PKG_VERSION")),
+            format!("RustiSpot {}", env!("CARGO_PKG_VERSION")),
             built_with.clone(),
         ),
         RowText::new(free_software.clone(), licenses.clone()),
@@ -3058,7 +3058,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
                 ui.vertical(|ui| {
                     theme::text(
                         ui,
-                        format!("Spotifast {}", env!("CARGO_PKG_VERSION")),
+                        format!("RustiSpot {}", env!("CARGO_PKG_VERSION")),
                         theme::semibold(15.0),
                         palette.text,
                     );
@@ -3194,7 +3194,7 @@ fn start_with_computer_detail(
     if matches!(state, Some(State::NeedsApproval(_))) && choice.is_some() {
         gettext(
             locale,
-            "Allow Spotifast in System Settings, General, Login Items.",
+            "Allow RustiSpot in System Settings, General, Login Items.",
         )
     } else if choice == Some(Start::Hidden) && !keeps_running {
         if cfg!(target_os = "macos") {
@@ -3211,12 +3211,12 @@ fn start_with_computer_detail(
     } else if cfg!(target_os = "macos") {
         gettext(
             locale,
-            "Open Spotifast when you log in, with its window or in the menu bar.",
+            "Open RustiSpot when you log in, with its window or in the menu bar.",
         )
     } else {
         gettext(
             locale,
-            "Open Spotifast when you log in, with its window or in the tray.",
+            "Open RustiSpot when you log in, with its window or in the tray.",
         )
     }
 }

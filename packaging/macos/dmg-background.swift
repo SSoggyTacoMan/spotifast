@@ -247,10 +247,10 @@ func render(scale: Double, to url: URL) {
     options: [.drawsAfterEndLocation])
 
   text(
-    context, "Spotifast", size: 34, weight: .heavy, tracking: -0.6, alpha: 1, baseline: 60,
+    context, "RustiSpot", size: 34, weight: .heavy, tracking: -0.6, alpha: 1, baseline: 60,
     scale: scale)
   text(
-    context, "Drag Spotifast to Applications to install", size: 14, weight: .medium,
+    context, "Drag RustiSpot to Applications to install", size: 14, weight: .medium,
     tracking: 0.1, alpha: 0.85, baseline: 88, scale: scale)
   arrow(context, scale: scale)
 

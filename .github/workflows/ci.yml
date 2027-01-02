@@ -259,7 +259,8 @@ jobs:
             sudo apt-get install -y nftables pkexec
             sudo loginctl enable-linger "$USER"
             sleep 3
-            export XDG_RUNTIME_DIR="/run/user/$(id -u)"
+            XDG_RUNTIME_DIR="/run/user/$(id -u)"
+            export XDG_RUNTIME_DIR
             export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"
           fi
           mbx test --locked --lib soloist::hidden::tests::the_rule_stops_announcements_and_nothing_else -- --ignored --exact --nocapture
@@ -332,14 +333,14 @@ jobs:
         run: |
           mbx build --locked
           version=$(cargo metadata --no-deps --format-version 1 | python3 -c 'import json,sys; print(json.load(sys.stdin)["packages"][0]["version"])')
-          app="$RUNNER_TEMP/spotifast-bundle-check/Spotifast.app"
+          app="$RUNNER_TEMP/spotifast-bundle-check/RustiSpot.app"
           bash packaging/macos/bundle.sh target/debug/spotifast "$app" "$version"
           executable=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$app/Contents/Info.plist")
           "$app/Contents/MacOS/$executable" --version
           # The bundle promises macOS 11, so a symbol it lacks must be weak
           # or not used at all, or the app dies as it launches (#1595).
           nm -m "$app/Contents/MacOS/$executable" > "$RUNNER_TEMP/spotifast-symbols.txt"
-          grep -q 'weak external _OBJC_CLASS_$_CATapDescription' "$RUNNER_TEMP/spotifast-symbols.txt"
+          grep -Fq "weak external _OBJC_CLASS_\$_CATapDescription" "$RUNNER_TEMP/spotifast-symbols.txt"
           if grep -E '\(undefined\) external .*(CATapDescription|bad_function_call|basic_(ifstream|stringbuf|[io]?stringstream))' "$RUNNER_TEMP/spotifast-symbols.txt"; then
             exit 1
           fi

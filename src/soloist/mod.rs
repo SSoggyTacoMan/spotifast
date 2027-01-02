@@ -86,11 +86,11 @@ impl Failure {
             Self::InvalidKey => gettext(locale, "That doesn't look like a Soloist key."),
             Self::KeyStore => gettext(
                 locale,
-                "Spotifast couldn't reach your saved key. Unlock the system credential store and try again.",
+                "RustiSpot couldn't reach your saved key. Unlock the system credential store and try again.",
             ),
             Self::Download => gettext(
                 locale,
-                "Spotifast couldn't download Soloist. Check your connection and try again.",
+                "RustiSpot couldn't download Soloist. Check your connection and try again.",
             ),
             Self::NotReady => gettext(
                 locale,
@@ -365,7 +365,7 @@ async fn run(args: Config, client: Client, mut stopped: watch::Receiver<bool>) -
             "{:x}",
             Sha256::digest(format!("{instance}:{}", data.to_string_lossy()).as_bytes())
         );
-        let name = format!("Spotifast Soloist ({})", &suffix[..8]);
+        let name = format!("RustiSpot Soloist ({})", &suffix[..8]);
         // A build that kept crashing here is never started again. The
         // previous build stands in if the newer ones are bad.
         let trial = install::trial(&root).await;
@@ -541,7 +541,7 @@ async fn bad_now(root: &std::path::Path, build: &install::Build) -> Result<bool>
         );
     } else {
         log::warn!(
-            "Soloist {} crashed soon after starting ({crashes} of {limit} in a row before Spotifast stops using it)",
+            "Soloist {} crashed soon after starting ({crashes} of {limit} in a row before RustiSpot stops using it)",
             build.label()
         );
     }
@@ -1020,7 +1020,7 @@ fn note_limit(exit: &std::process::ExitStatus) {
         log::warn!(
             "Soloist was killed with {signal}. If nothing else stopped it, a realtime audio \
              thread ran {} ms without sleeping and the kernel's RLIMIT_RTTIME ended it, \
-             rather than let it hold a CPU; Spotifast starts Soloist again",
+             rather than let it hold a CPU; RustiSpot starts Soloist again",
             priority::RT_TIME_LIMIT_US / 1000
         );
     }
@@ -1246,7 +1246,7 @@ fn reclaim(builds: &std::path::Path, data: &std::path::Path) {
     if !ours || !process.kill() {
         return;
     }
-    log::info!("Stopped a Soloist left running by an earlier Spotifast");
+    log::info!("Stopped a Soloist left running by an earlier RustiSpot");
     let deadline = Instant::now() + Duration::from_secs(2);
     while !exited(&mut system, pid) && Instant::now() < deadline {
         std::thread::sleep(Duration::from_millis(10));
