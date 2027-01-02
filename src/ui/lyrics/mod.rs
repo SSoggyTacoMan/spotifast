@@ -83,8 +83,9 @@ pub fn demo_open_settings(category: &str) {
 }
 
 /// Frees the lyrics renderer's graphics objects while its window's context is
-/// current.
+/// current, and the Canvas loop with them.
 pub(crate) fn release_gpu(ctx: &egui::Context, gl: &eframe::glow::Context) {
+    canvas_cover::release(ctx);
     gpu::release(ctx, gl);
 }
 

@@ -42275,8 +42275,12 @@ mod tests {
             }
             delays.lock().unwrap().iter().copied().min()
         };
-        let within = soonest(Duration::ZERO).expect("a wake when the grace ends");
-        assert!(within > Duration::from_secs(1), "{within:?}");
+        // Other timers may ask for a pass sooner, but none at once.
+        let within = soonest(Duration::ZERO).expect("a wake by the end of the grace");
+        assert!(
+            within > Duration::ZERO && within <= SOLOIST_LOADING_GRACE,
+            "{within:?}"
+        );
         let past = soonest(SOLOIST_LOADING_GRACE * 2);
         assert!(past.is_none_or(|delay| delay > Duration::ZERO), "{past:?}");
         app.backend.shutdown();

@@ -320,20 +320,19 @@ struct StreamControl {
     touched: AtomicU64,
     stop: AtomicBool,
     epoch: Instant,
+    /// Whether a new frame calls `wake`.
+    wakes: AtomicBool,
+    wake: Box<dyn Fn() + Send + Sync>,
 }
 
 impl Stream {
     /// Starts decoding `bytes` on a worker thread. The worker waits until
     /// the stream is painted, decodes one frame even while paused, and
-    /// decodes ahead only while the song plays. `None` only when a thread
-    /// cannot be started.
-    pub fn start(bytes: Arc<[u8]>) -> Option<Self> {
-        let control = Arc::new(StreamControl {
-            playing: AtomicBool::new(false),
-            touched: AtomicU64::new(0),
-            stop: AtomicBool::new(false),
-            epoch: Instant::now(),
-        });
+    /// decodes ahead only while the song plays. It calls `wake` from its own
+    /// thread for each frame it hands over, so nothing has to poll for one.
+    /// `None` only when a thread cannot be started.
+    pub fn start(bytes: Arc<[u8]>, wake: impl Fn() + Send + Sync + 'static) -> Option<Self> {
+        let control = Arc::new(StreamControl::new(wake));
         control.touch();
         let (tx, frames) = std::sync::mpsc::sync_channel(1);
         let worker = Arc::clone(&control);
@@ -348,6 +347,12 @@ impl Stream {
     /// decoding ahead.
     pub fn set_playing(&self, playing: bool) {
         self.control.playing.store(playing, Ordering::Relaxed);
+    }
+
+    /// Whether each new frame wakes the window. Off while the caller asks
+    /// for its frames on a beat of its own.
+    pub fn set_wakes(&self, wakes: bool) {
+        self.control.wakes.store(wakes, Ordering::Relaxed);
     }
 
     /// Marks the cover as painted now, so the worker keeps decoding while it
@@ -368,6 +373,17 @@ impl Stream {
 }
 
 impl StreamControl {
+    fn new(wake: impl Fn() + Send + Sync + 'static) -> Self {
+        Self {
+            playing: AtomicBool::new(false),
+            touched: AtomicU64::new(0),
+            stop: AtomicBool::new(false),
+            epoch: Instant::now(),
+            wakes: AtomicBool::new(true),
+            wake: Box::new(wake),
+        }
+    }
+
     fn touch(&self) {
         let now = self.epoch.elapsed().as_millis() as u64;
         self.touched.store(now, Ordering::Relaxed);
@@ -397,6 +413,21 @@ fn wait_ready(control: &StreamControl, allow_paused: bool) -> bool {
         }
         std::thread::sleep(Duration::from_millis(50));
     }
+}
+
+/// Hands `image` over and wakes the window for it. `false` when the last one
+/// is still waiting to be painted: this one is dropped, and the wake already
+/// asked for stands.
+fn hand_over(
+    control: &StreamControl,
+    frames: &std::sync::mpsc::SyncSender<egui::ColorImage>,
+    image: egui::ColorImage,
+) -> bool {
+    let sent = frames.try_send(image).is_ok();
+    if sent && control.wakes.load(Ordering::Relaxed) {
+        (control.wake)();
+    }
+    sent
 }
 
 /// Decodes a Canvas loop at its own pace, handing over one portrait frame at a
@@ -469,7 +500,7 @@ fn stream_frames(
                 &packet,
                 DecodeOptions::new().flush_after_decode(Flush::NoFlush),
             ) && let Some(image) = portrait_frame(&yuv, &mut scratch)
-                && frames.try_send(image).is_ok()
+                && hand_over(control, frames, image)
             {
                 sent = true;
             }
@@ -478,7 +509,7 @@ fn stream_frames(
         if let Ok(rest) = decoder.flush_remaining() {
             for yuv in &rest {
                 if let Some(image) = portrait_frame(yuv, &mut scratch) {
-                    let _ = frames.try_send(image);
+                    hand_over(control, frames, image);
                 }
             }
         }
@@ -929,13 +960,37 @@ mod tests {
         );
     }
 
+    /// Nothing polls for the loop's frames, so each one handed over wakes the
+    /// window once, and one dropped because the last is unpainted does not.
+    #[test]
+    fn a_frame_handed_over_wakes_the_window() {
+        let woken = Arc::new(AtomicU64::new(0));
+        let count = Arc::clone(&woken);
+        let control = StreamControl::new(move || {
+            count.fetch_add(1, Ordering::Relaxed);
+        });
+        let (tx, rx) = std::sync::mpsc::sync_channel(1);
+        let image = || egui::ColorImage::filled([2, 2], egui::Color32::RED);
+
+        assert!(hand_over(&control, &tx, image()));
+        assert_eq!(woken.load(Ordering::Relaxed), 1);
+        assert!(!hand_over(&control, &tx, image()), "the last one waits");
+        assert_eq!(woken.load(Ordering::Relaxed), 1);
+
+        // With Limit Frame Rate on, the cover asks for its own frames.
+        rx.try_recv().expect("the first frame");
+        control.wakes.store(false, Ordering::Relaxed);
+        assert!(hand_over(&control, &tx, image()));
+        assert_eq!(woken.load(Ordering::Relaxed), 1);
+    }
+
     #[test]
     fn streams_portrait_cover_frames_when_asked() {
         let Ok(path) = std::env::var("RUSTISPOT_CANVAS_MP4") else {
             return;
         };
         let bytes: Arc<[u8]> = std::fs::read(path).expect("the canvas file").into();
-        let stream = Stream::start(bytes).expect("a player");
+        let stream = Stream::start(bytes, || {}).expect("a player");
         stream.set_playing(true);
         stream.touch();
         let started = Instant::now();
