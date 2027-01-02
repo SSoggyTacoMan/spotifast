@@ -1,12 +1,15 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 216 216" width="128" height="128">
   <defs>
-    <linearGradient id="rim" x1="0" y1="2" x2="0" y2="126" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#18c055"/><stop offset="1" stop-color="#0c8a3a"/></linearGradient>
-    <linearGradient id="face" x1="0" y1="8" x2="0" y2="120" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#5cf095"/><stop offset="0.55" stop-color="#1ed760"/><stop offset="1" stop-color="#15b650"/></linearGradient>
-    <linearGradient id="edge" x1="0" y1="8" x2="0" y2="120" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#d9ffe8"/><stop offset="0.5" stop-color="#7bf0aa" stop-opacity="0.35"/><stop offset="1" stop-color="#0a6e2e" stop-opacity="0.9"/></linearGradient>
-    <filter id="lift" color-interpolation-filters="sRGB" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur in="SourceAlpha" stdDeviation="1.6"/><feOffset dy="1.6"/><feComponentTransfer><feFuncA type="linear" slope="0.35"/></feComponentTransfer><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    <linearGradient id="edge" x1="0" y1="24" x2="0" y2="232" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#949494"/><stop offset="0.5" stop-color="#363636"/><stop offset="1" stop-color="#535353"/></linearGradient>
+    <linearGradient id="inset" x1="0" y1="24" x2="0" y2="232" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#626262"/><stop offset="0.5" stop-color="#252525"/><stop offset="1" stop-color="#303030"/></linearGradient>
+    <linearGradient id="lip" x1="0" y1="24" x2="0" y2="232" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#393939"/><stop offset="0.5" stop-color="#242424"/><stop offset="1" stop-color="#202020"/></linearGradient>
+    <linearGradient id="body" x1="0" y1="24" x2="0" y2="232" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#242424"/><stop offset="0.5" stop-color="#1b1b1b"/><stop offset="1" stop-color="#0c0c0d"/></linearGradient>
   </defs>
-  <circle cx="64" cy="64" r="62" fill="url(#rim)"/>
-  <circle cx="64" cy="64" r="54.4" fill="url(#face)"/>
-  <circle cx="64" cy="64" r="55" fill="none" stroke="url(#edge)" stroke-width="1.2"/>
-  <path d="M44.2 43.5 A5 5 0 0 1 51.63 39.13 L88.53 59.63 A5 5 0 0 1 88.53 68.37 L51.63 88.87 A5 5 0 0 1 44.2 84.5 Z" fill="#0b0e0c" filter="url(#lift)"/>
+  <g transform="translate(-20 -20)">
+    <path d="M128 24H158C184 24 200 27 213.8 40.2C228 53.8 232 69 232 97V159C232 187 228 202.2 213.8 215.8C200 229 184 232 158 232H98C72 232 56 229 42.2 215.8C28 202.2 24 187 24 159V97C24 69 28 53.8 42.2 40.2C56 27 72 24 98 24Z" fill="url(#edge)"/>
+    <path transform="translate(128 128) scale(0.9904) translate(-128 -128)" d="M128 24H158C184 24 200 27 213.8 40.2C228 53.8 232 69 232 97V159C232 187 228 202.2 213.8 215.8C200 229 184 232 158 232H98C72 232 56 229 42.2 215.8C28 202.2 24 187 24 159V97C24 69 28 53.8 42.2 40.2C56 27 72 24 98 24Z" fill="url(#inset)"/>
+    <path transform="translate(128 128) scale(0.9808) translate(-128 -128)" d="M128 24H158C184 24 200 27 213.8 40.2C228 53.8 232 69 232 97V159C232 187 228 202.2 213.8 215.8C200 229 184 232 158 232H98C72 232 56 229 42.2 215.8C28 202.2 24 187 24 159V97C24 69 28 53.8 42.2 40.2C56 27 72 24 98 24Z" fill="url(#lip)"/>
+    <path transform="translate(128 128) scale(0.969) translate(-128 -128)" d="M128 24H158C184 24 200 27 213.8 40.2C228 53.8 232 69 232 97V159C232 187 228 202.2 213.8 215.8C200 229 184 232 158 232H98C72 232 56 229 42.2 215.8C28 202.2 24 187 24 159V97C24 69 28 53.8 42.2 40.2C56 27 72 24 98 24Z" fill="url(#body)"/>
+    <path transform="translate(128 128) scale(0.9185) translate(-128.94 -130.11) rotate(-3 128 128) translate(1 3)" d="M42 186C60 150 86 114 86 82C86 52 46 54 50 86C54 112 90 110 113 92C102 120 92 180 115 180C135 180 132 121 150 121C166 121 163 160 179 160C192 160 192 138 210 138" fill="none" stroke="#ffc53d" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
 </svg>
