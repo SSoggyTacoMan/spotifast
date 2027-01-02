@@ -232,7 +232,7 @@ INSTALLFOLDER="<the app's folder>"` and accepts exit codes 0 and 3010. The packa
 - installs per user, without elevation, to `%LOCALAPPDATA%\Programs\RustiSpot`
   or `INSTALLFOLDER`. Run by hand, it finds the folder an earlier package or
   the setup program used.
-- keeps one `UpgradeCode`, `{3DFFED43-88FE-4A31-9461-50BE03094316}`, forever.
+- keeps one `UpgradeCode`, `{97FAF5D4-B01A-498C-B2D7-4E2D67DE9D63}`, forever.
   An update replaces the earlier version in one transaction, so a failed
   update restores it.
 - takes over a setup program install in the same transaction. It replaces the
