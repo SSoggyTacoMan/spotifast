@@ -3872,6 +3872,15 @@ fn bar_slider(
     event
 }
 
+/// Ask for a haptic tick when a volume slider, going from `before` to
+/// `after` (fractions), arrives at silence or full.
+fn volume_tick(app: &mut App, before: f32, after: f32) {
+    let percent = |fraction: f32| (fraction * 100.0).round() as u8;
+    if crate::trackpad::volume_limit_reached(percent(before), percent(after)) {
+        app.actions.push(Action::HapticTick);
+    }
+}
+
 /// The controls of the full-screen dock, filling `rect`: the progress bar
 /// with its times under it, then the save heart, the transport and the
 /// volume on one row, as Spicy's NowBar lays them out.
@@ -3908,7 +3917,12 @@ fn seek_bar(app: &mut App, ui: &mut egui::Ui, bar: Rect, id: egui::Id, thickness
         loading && !app.motion.reduced(),
         Some(&|f| crate::util::format_duration_ms((f * duration as f32) as u32)),
     ) {
-        SliderEvent::Dragging(value) => app.seek_preview = Some(value),
+        SliderEvent::Dragging(value) => {
+            if crate::trackpad::seek_end_reached(app.seek_preview.unwrap_or(fraction), value) {
+                app.actions.push(Action::HapticTick);
+            }
+            app.seek_preview = Some(value);
+        }
         SliderEvent::Committed(value) => {
             app.seek_preview = None;
             if duration > 0 {
@@ -4247,11 +4261,13 @@ fn dock_buttons(app: &mut App, ui: &mut egui::Ui, rect: Rect) {
             }),
         ) {
             SliderEvent::Dragging(value) => {
+                volume_tick(app, shown, value);
                 app.volume_preview = Some(value);
                 app.actions
                     .push(Action::PreviewVolume((value * 100.0).round() as u8));
             }
             SliderEvent::Committed(value) => {
+                volume_tick(app, shown, value);
                 app.volume_preview = None;
                 app.actions
                     .push(Action::SetVolume((value * 100.0).round() as u8));
@@ -4517,7 +4533,12 @@ fn cover_controls(app: &mut App, ui: &mut egui::Ui, art: Rect, timeline: bool) {
             event = SliderEvent::None;
         }
         match event {
-            SliderEvent::Dragging(value) => app.seek_preview = Some(value),
+            SliderEvent::Dragging(value) => {
+                if crate::trackpad::seek_end_reached(app.seek_preview.unwrap_or(fraction), value) {
+                    app.actions.push(Action::HapticTick);
+                }
+                app.seek_preview = Some(value);
+            }
             SliderEvent::Committed(value) => {
                 app.seek_preview = None;
                 if duration > 0 {
@@ -4630,10 +4651,11 @@ fn cover_volume(
         set.or_else(|| (steps != 0).then_some(volume + steps as f32 * STEP))
     });
     if let Some(value) = asked {
+        let value = value.clamp(0.0, 1.0);
+        volume_tick(app, volume, value);
         app.volume_preview = None;
-        app.actions.push(Action::SetVolume(
-            (value.clamp(0.0, 1.0) * 100.0).round() as u8
-        ));
+        app.actions
+            .push(Action::SetVolume((value * 100.0).round() as u8));
     }
     let at = |pos: egui::Pos2| ((track.bottom() - pos.y) / track.height()).clamp(0.0, 1.0);
     if live
@@ -4641,6 +4663,7 @@ fn cover_volume(
         && let Some(pos) = response.interact_pointer_pos()
     {
         let value = at(pos);
+        volume_tick(app, volume, value);
         app.volume_preview = Some(value);
         app.actions
             .push(Action::PreviewVolume((value * 100.0).round() as u8));

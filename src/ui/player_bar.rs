@@ -1209,7 +1209,12 @@ fn transport(app: &mut App, ui: &mut egui::Ui, now: Option<&NowPlaying>, region:
         slider_rect.round_ui(),
         None,
     ) {
-        SliderEvent::Dragging(value) => app.seek_preview = Some(value),
+        SliderEvent::Dragging(value) => {
+            if crate::trackpad::seek_end_reached(app.seek_preview.unwrap_or(fraction), value) {
+                app.actions.push(Action::HapticTick);
+            }
+            app.seek_preview = Some(value);
+        }
         SliderEvent::Committed(value) => {
             app.seek_preview = None;
             if duration > 0 {
@@ -1327,6 +1332,11 @@ fn extras(app: &mut App, ui: &mut egui::Ui, now: Option<&NowPlaying>, transport_
                 .data_mut(|data| data.remove_temp::<f32>(id))
                 .map_or(SliderEvent::None, SliderEvent::Committed),
         };
+        if let SliderEvent::Dragging(value) | SliderEvent::Committed(value) = slider
+            && crate::trackpad::volume_limit_reached(shown, (value * 100.0).round() as u8)
+        {
+            app.actions.push(Action::HapticTick);
+        }
         match slider {
             SliderEvent::Dragging(value) => {
                 app.volume_preview = Some(value);

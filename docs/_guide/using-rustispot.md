@@ -81,6 +81,18 @@ Click an arrow to move one page. You can also drag the cards sideways, swipe
 on a trackpad, or hold `Shift` while turning the mouse wheel. Release `Shift`
 to scroll the page normally.
 
+## Trackpad on a Mac {#trackpad}
+
+Swipe sideways over the page with two fingers to go back or forward, as in
+Safari. An arrow appears at the page's edge and fills in once lifting your
+fingers would change page. To back out, swipe the other way before lifting.
+Over a shelf, a row of filters or a slider, the same fingers scroll or adjust
+it instead. The swipe follows macOS's **Swipe between pages** setting, and
+does nothing in full screen, the Lyrics view or a dialog.
+
+A Force Touch trackpad also gives one light tap when a drag of the progress
+bar reaches either end, and when the volume reaches silence or full.
+
 ## Podcasts on Home
 
 Since 0.10.0, Home has a **Your podcasts** shelf below Recently

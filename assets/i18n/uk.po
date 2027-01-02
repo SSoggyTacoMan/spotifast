@@ -6,7 +6,7 @@ msgstr ""
 "Project-Id-Version: RustiSpot\n"
 "Report-Msgid-Bugs-To: https://github.com/SSoggyTacoMan/rustispot/issues/new?"
 "template=translation.yml\n"
-"POT-Creation-Date: 2027-01-02 14:10+0100\n"
+"POT-Creation-Date: 2027-01-02 14:12+0100\n"
 "PO-Revision-Date: 2026-10-06 18:00+0300\n"
 "Last-Translator: RustiSpot contributors\n"
 "Language-Team: Ukrainian\n"
@@ -29,14 +29,14 @@ msgstr "Призупинити {name}"
 msgid "Play {name}"
 msgstr "Відтворити {name}"
 
-#: src/ui/sidebar.rs:360 src/app.rs:6084 src/app.rs:37920
+#: src/ui/sidebar.rs:360 src/app.rs:6092 src/app.rs:37937
 #: src/ui/collection.rs:4126 src/ui/collection.rs:4444
 #: src/ui/search_dropdown.rs:430 src/ui/search_dropdown.rs:431
 msgid "Playlist"
 msgstr "Плейліст"
 
 #: src/ui/sidebar.rs:366 src/ui/sidebar.rs:899 src/ui/friends.rs:379
-#: src/ui/widgets.rs:1694 src/app.rs:6058 src/app.rs:37925 src/ui/artist.rs:470
+#: src/ui/widgets.rs:1694 src/app.rs:6066 src/app.rs:37942 src/ui/artist.rs:470
 #: src/ui/artist.rs:497 src/ui/artist.rs:625 src/ui/collection.rs:4436
 #: src/ui/home.rs:113 src/ui/keys.rs:376 src/ui/palette.rs:201
 msgid "Liked Songs"
@@ -113,7 +113,7 @@ msgstr "Відновити ширину бібліотеки"
 msgid "Expand library"
 msgstr "Розгорнути бібліотеку"
 
-#: src/ui/sidebar.rs:2275 src/app.rs:12498 src/model.rs:923
+#: src/ui/sidebar.rs:2275 src/app.rs:12506 src/model.rs:923
 #: src/ui/search.rs:838 src/ui/search.rs:851
 msgid "Playlists"
 msgstr "Плейлісти"
@@ -163,7 +163,7 @@ msgstr "Показати сіткою"
 msgid "Search in Your Library"
 msgstr "Шукати в бібліотеці"
 
-#: src/ui/sidebar.rs:2533 src/ui/widgets.rs:2189 src/app.rs:6119
+#: src/ui/sidebar.rs:2533 src/ui/widgets.rs:2189 src/app.rs:6127
 #: src/ui/artist.rs:306 src/ui/artist.rs:808 src/ui/home.rs:914
 #: src/ui/library.rs:131 src/ui/search.rs:293 src/ui/search.rs:647
 #: src/ui/search_dropdown.rs:417
@@ -176,7 +176,7 @@ msgstr "Виконавець"
 msgid "Podcast • {publisher}"
 msgstr "Подкаст • {publisher}"
 
-#: src/ui/sidebar.rs:2614 src/app.rs:14037
+#: src/ui/sidebar.rs:2614 src/app.rs:14045
 msgid "Nothing here yet."
 msgstr "Тут поки нічого немає."
 
@@ -189,8 +189,8 @@ msgid "Sort by recently played"
 msgstr "Сортувати за нещодавно прослуханими"
 
 #: src/ui/sidebar.rs:3452 src/ui/player_bar.rs:1095 src/ui/lyrics/mod.rs:2041
-#: src/ui/lyrics/mod.rs:3539 src/ui/lyrics/mod.rs:4142
-#: src/ui/lyrics/mod.rs:4375 src/ui/widgets.rs:2231 src/ui/artist.rs:890
+#: src/ui/lyrics/mod.rs:3539 src/ui/lyrics/mod.rs:4156
+#: src/ui/lyrics/mod.rs:4391 src/ui/widgets.rs:2231 src/ui/artist.rs:890
 #: src/ui/collection.rs:469 src/ui/new_releases.rs:156 src/ui/prerelease.rs:383
 #: src/ui/search.rs:556 src/ui/show.rs:463 src/ui/search_dropdown.rs:569
 msgid "Play"
@@ -261,7 +261,7 @@ msgstr "Головна"
 msgid "Nothing playing"
 msgstr "Нічого не відтворюється"
 
-#: src/ui/player_bar.rs:261 src/ui/lyrics/mod.rs:1143 src/app.rs:14790
+#: src/ui/player_bar.rs:261 src/ui/lyrics/mod.rs:1143 src/app.rs:14798
 msgid "Pick a song, album, or playlist"
 msgstr "Виберіть пісню, альбом або плейліст"
 
@@ -274,7 +274,7 @@ msgstr "Відтворюється"
 msgid "Enlarge cover"
 msgstr "Збільшити обкладинку"
 
-#: src/ui/player_bar.rs:608 src/ui/player_bar.rs:621 src/app.rs:6052
+#: src/ui/player_bar.rs:608 src/ui/player_bar.rs:621 src/app.rs:6060
 msgid "DJ"
 msgstr "DJ"
 
@@ -282,7 +282,7 @@ msgstr "DJ"
 msgid "Add to playlist"
 msgstr "Додати до плейліста"
 
-#: src/ui/player_bar.rs:724 src/ui/lyrics/mod.rs:4071 src/ui/lyrics/mod.rs:4347
+#: src/ui/player_bar.rs:724 src/ui/lyrics/mod.rs:4085 src/ui/lyrics/mod.rs:4363
 #: src/ui/widgets.rs:1394 src/ui/widgets.rs:2001 src/ui/widgets.rs:3978
 #: src/ui/search_dropdown.rs:687
 msgid "Save to Liked Songs"
@@ -312,112 +312,112 @@ msgstr "Повторювати одну пісню"
 msgid "Repeat off"
 msgstr "Вимкнути повтор"
 
-#: src/ui/player_bar.rs:1050 src/ui/lyrics/mod.rs:4131
-#: src/ui/lyrics/mod.rs:4395
+#: src/ui/player_bar.rs:1050 src/ui/lyrics/mod.rs:4145
+#: src/ui/lyrics/mod.rs:4411
 msgid "Previous"
 msgstr "Попередній"
 
-#: src/ui/player_bar.rs:1067 src/ui/widgets.rs:4602 src/app.rs:15730
-#: src/app.rs:15788 src/app.rs:20622
+#: src/ui/player_bar.rs:1067 src/ui/widgets.rs:4605 src/app.rs:15738
+#: src/app.rs:15796 src/app.rs:20639
 msgid "Loading…"
 msgstr "Завантаження…"
 
-#: src/ui/player_bar.rs:1093 src/ui/lyrics/mod.rs:4140
-#: src/ui/lyrics/mod.rs:4373 src/ui/friends.rs:275 src/ui/collection.rs:467
+#: src/ui/player_bar.rs:1093 src/ui/lyrics/mod.rs:4154
+#: src/ui/lyrics/mod.rs:4389 src/ui/friends.rs:275 src/ui/collection.rs:467
 msgid "Pause"
 msgstr "Призупинити"
 
-#: src/ui/player_bar.rs:1123 src/ui/lyrics/mod.rs:4170
-#: src/ui/lyrics/mod.rs:4403
+#: src/ui/player_bar.rs:1123 src/ui/lyrics/mod.rs:4184
+#: src/ui/lyrics/mod.rs:4419
 msgid "Next"
 msgstr "Наступний"
 
-#: src/ui/player_bar.rs:1207 src/ui/lyrics/mod.rs:3904
-#: src/ui/lyrics/mod.rs:4507
+#: src/ui/player_bar.rs:1207 src/ui/lyrics/mod.rs:3913
+#: src/ui/lyrics/mod.rs:4523
 msgid "Playback position (%)"
 msgstr "Позиція відтворення (%)"
 
-#: src/ui/player_bar.rs:1304 src/ui/lyrics/mod.rs:3141
+#: src/ui/player_bar.rs:1309 src/ui/lyrics/mod.rs:3141
 msgid "Leave full screen (Esc)"
 msgstr "Вийти з повноекранного режиму (Esc)"
 
-#: src/ui/player_bar.rs:1306 src/ui/lyrics/mod.rs:1546
+#: src/ui/player_bar.rs:1311 src/ui/lyrics/mod.rs:1546
 #: src/ui/lyrics/mod.rs:3152 src/ui/keys.rs:312
 msgid "Full screen lyrics"
 msgstr "Текст пісні на весь екран"
 
-#: src/ui/player_bar.rs:1319 src/ui/lyrics/mod.rs:4239
-#: src/ui/lyrics/mod.rs:4583
+#: src/ui/player_bar.rs:1324 src/ui/lyrics/mod.rs:4253
+#: src/ui/lyrics/mod.rs:4604
 msgid "Volume (%)"
 msgstr "Гучність (%)"
 
-#: src/ui/player_bar.rs:1356
+#: src/ui/player_bar.rs:1366
 msgid "Unmute"
 msgstr "Увімкнути звук"
 
-#: src/ui/player_bar.rs:1358 src/ui/lyrics/mod.rs:4226
+#: src/ui/player_bar.rs:1368 src/ui/lyrics/mod.rs:4240
 msgid "Mute"
 msgstr "Вимкнути звук"
 
-#: src/ui/player_bar.rs:1374
+#: src/ui/player_bar.rs:1384
 msgid "This device's volume can't be changed from RustiSpot"
 msgstr "Гучність цього пристрою не можна змінити зі RustiSpot"
 
-#: src/ui/player_bar.rs:1394 src/ui/devices.rs:481
+#: src/ui/player_bar.rs:1404 src/ui/devices.rs:481
 msgid "Connect to a device"
 msgstr "Під’єднатися до пристрою"
 
-#: src/ui/player_bar.rs:1416 src/ui/player_bar.rs:1418 src/ui/queue.rs:25
+#: src/ui/player_bar.rs:1426 src/ui/player_bar.rs:1428 src/ui/queue.rs:25
 #: src/ui/queue.rs:91 src/ui/queue.rs:242 src/ui/palette.rs:206
 msgid "Queue"
 msgstr "Черга"
 
-#: src/ui/player_bar.rs:1443 src/ui/player_bar.rs:1449 src/ui/lyrics/mod.rs:849
-#: src/ui/lyrics/mod.rs:3266 src/ui/settings.rs:186 src/ui/settings.rs:1581
+#: src/ui/player_bar.rs:1453 src/ui/player_bar.rs:1459 src/ui/lyrics/mod.rs:849
+#: src/ui/lyrics/mod.rs:3266 src/ui/settings.rs:186 src/ui/settings.rs:1582
 msgid "Lyrics"
 msgstr "Текст пісні"
 
-#: src/ui/player_bar.rs:1508
+#: src/ui/player_bar.rs:1518
 msgid "Format"
 msgstr "Формат"
 
-#: src/ui/player_bar.rs:1510
+#: src/ui/player_bar.rs:1520
 msgid "lossless"
 msgstr "без втрат"
 
-#: src/ui/player_bar.rs:1516
+#: src/ui/player_bar.rs:1526
 msgid "Bit depth"
 msgstr "Розрядність"
 
-#: src/ui/player_bar.rs:1520
+#: src/ui/player_bar.rs:1530
 msgid "Sample rate"
 msgstr "Частота дискретизації"
 
-#: src/ui/player_bar.rs:1526
+#: src/ui/player_bar.rs:1536
 msgid "Bitrate"
 msgstr "Бітрейт"
 
-#: src/ui/player_bar.rs:1533
+#: src/ui/player_bar.rs:1543
 msgid "Quality tier"
 msgstr "Рівень якості"
 
-#: src/ui/player_bar.rs:1540
+#: src/ui/player_bar.rs:1550
 msgid "Decoded as"
 msgstr "Декодовано як"
 
-#: src/ui/player_bar.rs:1545
+#: src/ui/player_bar.rs:1555
 msgid "Output"
 msgstr "Вихід"
 
-#: src/ui/player_bar.rs:1548 src/settings.rs:358 src/settings.rs:427
+#: src/ui/player_bar.rs:1558 src/settings.rs:358 src/settings.rs:427
 msgid "Off"
 msgstr "Вимкнено"
 
-#: src/ui/player_bar.rs:1550
+#: src/ui/player_bar.rs:1560
 msgid "On"
 msgstr "Увімкнено"
 
-#: src/ui/player_bar.rs:1555
+#: src/ui/player_bar.rs:1565
 msgid "Normalization"
 msgstr "Нормалізація"
 
@@ -426,7 +426,7 @@ msgid "Recent"
 msgstr "Нещодавні"
 
 #: src/ui/queue.rs:104 src/ui/queue.rs:255 src/ui/lyrics/mod.rs:3158
-#: src/ui/lyrics/settings_window.rs:302 src/ui/friends.rs:79 src/ui/mod.rs:1169
+#: src/ui/lyrics/settings_window.rs:302 src/ui/friends.rs:79 src/ui/mod.rs:1173
 #: src/ui/share.rs:424 src/window.rs:25
 msgid "Close"
 msgstr "Закрити"
@@ -479,8 +479,8 @@ msgstr "Далі з {context}"
 msgid "Next up"
 msgstr "Далі"
 
-#: src/ui/queue.rs:833 src/ui/queue.rs:866 src/ui/widgets.rs:4964
-#: src/ui/widgets.rs:5040 src/ui/collection.rs:2970 src/ui/prerelease.rs:301
+#: src/ui/queue.rs:833 src/ui/queue.rs:866 src/ui/widgets.rs:4967
+#: src/ui/widgets.rs:5043 src/ui/collection.rs:2970 src/ui/prerelease.rs:301
 msgid "Retry"
 msgstr "Повторити спробу"
 
@@ -526,8 +526,8 @@ msgstr "RustiSpot автоматично підключиться, коли з�
 msgid "Couldn't get the lyrics: {error}"
 msgstr "Не вдалося отримати текст: {error}"
 
-#: src/ui/lyrics/mod.rs:194 src/app.rs:19282 src/ui/settings.rs:392
-#: src/ui/settings.rs:695 src/ui/soloist.rs:481 src/ui/soloist.rs:712
+#: src/ui/lyrics/mod.rs:194 src/app.rs:19299 src/ui/settings.rs:393
+#: src/ui/settings.rs:696 src/ui/soloist.rs:481 src/ui/soloist.rs:712
 #: src/ui/soloist.rs:722 src/ui/soloist.rs:766 src/ui/soloist.rs:774
 #: src/ui/soloist.rs:1116
 msgid "Try again"
@@ -562,7 +562,7 @@ msgstr "Інструментальна композиція"
 msgid "No timed lyrics for this track."
 msgstr "Для цього треку немає синхронізованого тексту."
 
-#: src/ui/lyrics/mod.rs:249 src/app.rs:3456 src/app.rs:3560
+#: src/ui/lyrics/mod.rs:249 src/app.rs:3464 src/app.rs:3568
 msgid "DJ speaking"
 msgstr "DJ говорить"
 
@@ -600,12 +600,12 @@ msgid "Lyrics view"
 msgstr "Вигляд тексту пісні"
 
 #: src/ui/lyrics/mod.rs:995 src/ui/lyrics/mod.rs:1001
-#: src/ui/lyrics/settings_window.rs:546 src/ui/settings.rs:1591
+#: src/ui/lyrics/settings_window.rs:546 src/ui/settings.rs:1592
 msgid "Lyrics size"
 msgstr "Розмір тексту"
 
 #: src/ui/lyrics/mod.rs:1008 src/ui/lyrics/mod.rs:1014
-#: src/ui/lyrics/settings_window.rs:556 src/ui/settings.rs:1716
+#: src/ui/lyrics/settings_window.rs:556 src/ui/settings.rs:1717
 msgid "Line spacing"
 msgstr "Міжрядковий інтервал"
 
@@ -621,7 +621,7 @@ msgstr "Усі налаштування…"
 msgid "Show Now Playing view"
 msgstr "Показати вигляд «Відтворюється»"
 
-#: src/ui/lyrics/mod.rs:1395 src/ui/lyrics/mod.rs:4910
+#: src/ui/lyrics/mod.rs:1395 src/ui/lyrics/mod.rs:4933
 msgid "Double-click to play or pause"
 msgstr "Двічі клацніть, щоб відтворити або призупинити"
 
@@ -717,106 +717,106 @@ msgstr "Вийти із системного повноекранного реж
 msgid "System full screen"
 msgstr "Системний повноекранний режим"
 
-#: src/ui/lyrics/mod.rs:4069 src/ui/lyrics/mod.rs:4345 src/ui/widgets.rs:1391
+#: src/ui/lyrics/mod.rs:4083 src/ui/lyrics/mod.rs:4361 src/ui/widgets.rs:1391
 #: src/ui/widgets.rs:1998 src/ui/search_dropdown.rs:688
 msgid "Remove from Liked Songs"
 msgstr "Видалити з «Пісні, що сподобалися»"
 
-#: src/ui/lyrics/mod.rs:4809
+#: src/ui/lyrics/mod.rs:4832
 msgid "Album cover: drag sideways to skip, double-click to play or pause"
 msgstr ""
 "Обкладинка альбому: проведіть убік, щоб пропустити, двічі клацніть, щоб "
 "відтворити або призупинити"
 
-#: src/ui/lyrics/mod.rs:4812
+#: src/ui/lyrics/mod.rs:4835
 msgid "Album cover: double-click to play or pause"
 msgstr "Обкладинка альбому: двічі клацніть, щоб відтворити або призупинити"
 
-#: src/ui/lyrics/mod.rs:4907
+#: src/ui/lyrics/mod.rs:4930
 msgid "Drag sideways to skip, double-click to play or pause"
 msgstr ""
 "Проведіть убік, щоб пропустити, двічі клацніть, щоб відтворити або "
 "призупинити"
 
 #. Translators: {ms} is a number of milliseconds, or "<1" under one.
-#: src/ui/lyrics/mod.rs:5556
+#: src/ui/lyrics/mod.rs:5579
 #, rust-format
 msgid "Loaded in {ms}ms · from cache"
 msgstr "Завантажено за {ms} мс · з кешу"
 
 #. Translators: {ms} is a number of milliseconds, or "<1" under one.
-#: src/ui/lyrics/mod.rs:5559
+#: src/ui/lyrics/mod.rs:5582
 #, rust-format
 msgid "Loaded in {ms}ms"
 msgstr "Завантажено за {ms} мс"
 
-#: src/ui/lyrics/mod.rs:5614 src/ui/lyrics/mod.rs:5798 src/lyrics/spicy.rs:51
+#: src/ui/lyrics/mod.rs:5637 src/ui/lyrics/mod.rs:5821 src/lyrics/spicy.rs:51
 msgid "Source unknown"
 msgstr "Джерело невідоме"
 
-#: src/ui/lyrics/mod.rs:5651
+#: src/ui/lyrics/mod.rs:5674
 msgid "From this device's cache, while the source could not be reached"
 msgstr "З кешу цього пристрою, поки джерело було недоступне"
 
-#: src/ui/lyrics/mod.rs:5654
+#: src/ui/lyrics/mod.rs:5677
 msgid "From this device's cache, no request needed"
 msgstr "З кешу цього пристрою, без запиту"
 
-#: src/ui/lyrics/mod.rs:5656
+#: src/ui/lyrics/mod.rs:5679
 msgid "For the lyrics request"
 msgstr "Для запиту тексту"
 
-#: src/ui/lyrics/mod.rs:5676 src/ui/lyrics/settings_window.rs:50
+#: src/ui/lyrics/mod.rs:5699 src/ui/lyrics/settings_window.rs:50
 msgid "Timing"
 msgstr "Синхронізація"
 
-#: src/ui/lyrics/mod.rs:5681
+#: src/ui/lyrics/mod.rs:5704
 msgid "This read"
 msgstr "Це читання"
 
-#: src/ui/lyrics/mod.rs:5683
+#: src/ui/lyrics/mod.rs:5706
 msgid "Request"
 msgstr "Запит"
 
-#: src/ui/lyrics/mod.rs:5690
+#: src/ui/lyrics/mod.rs:5713
 msgid "Details"
 msgstr "Докладніше"
 
-#: src/ui/lyrics/mod.rs:5694
+#: src/ui/lyrics/mod.rs:5717
 msgid "Source"
 msgstr "Джерело"
 
 #. Translators: shown on the Copy button for a moment after it copied.
-#: src/ui/lyrics/mod.rs:5704 src/ui/widgets.rs:5910 src/app.rs:18245
+#: src/ui/lyrics/mod.rs:5727 src/ui/widgets.rs:5917 src/app.rs:18262
 msgid "Copied"
 msgstr "Скопійовано"
 
-#: src/ui/lyrics/mod.rs:5706
+#: src/ui/lyrics/mod.rs:5729
 msgid "Copy stats"
 msgstr "Скопіювати статистику"
 
-#: src/ui/lyrics/mod.rs:5738
+#: src/ui/lyrics/mod.rs:5761
 #, rust-format
 msgid "RustiSpot loaded these lyrics in {ms}ms from the cache."
 msgstr "RustiSpot завантажив цей текст за {ms} мс із кешу."
 
 #. Translators: {ms} is a number of milliseconds; {source} is where
 #. the lyrics came from, such as "Provided by LRCLIB".
-#: src/ui/lyrics/mod.rs:5743
+#: src/ui/lyrics/mod.rs:5766
 #, rust-format
 msgid "RustiSpot loaded these lyrics in {ms}ms. {source}."
 msgstr "RustiSpot завантажив цей текст за {ms} мс. {source}."
 
-#: src/ui/lyrics/mod.rs:5787
+#: src/ui/lyrics/mod.rs:5810
 #, rust-format
 msgid "Written by {names}"
 msgstr "Автори: {names}"
 
-#: src/ui/lyrics/mod.rs:5810
+#: src/ui/lyrics/mod.rs:5833
 msgid "Made by"
 msgstr "Створено"
 
-#: src/ui/lyrics/mod.rs:5811
+#: src/ui/lyrics/mod.rs:5834
 msgid "Uploaded by"
 msgstr "Завантажено"
 
@@ -850,13 +850,13 @@ msgstr "Джерела"
 msgid "Troubleshooting"
 msgstr "Усунення несправностей"
 
-#: src/ui/lyrics/settings_window.rs:244 src/ui/settings.rs:427
+#: src/ui/lyrics/settings_window.rs:244 src/ui/settings.rs:428
 #: src/ui/keys.rs:388 src/ui/palette.rs:205 src/ui/topbar.rs:738
 #: src/ui/topbar.rs:803
 msgid "Settings"
 msgstr "Налаштування"
 
-#: src/ui/lyrics/settings_window.rs:253 src/ui/settings.rs:445
+#: src/ui/lyrics/settings_window.rs:253 src/ui/settings.rs:446
 msgid "Search settings"
 msgstr "Пошук налаштувань"
 
@@ -876,11 +876,11 @@ msgstr "Результати"
 msgid "No settings match your search."
 msgstr "Немає налаштувань, що відповідають вашому запиту."
 
-#: src/ui/lyrics/settings_window.rs:547 src/ui/settings.rs:1592
+#: src/ui/lyrics/settings_window.rs:547 src/ui/settings.rs:1593
 msgid "Relative size of lyrics text."
 msgstr "Відносний розмір тексту пісні."
 
-#: src/ui/lyrics/settings_window.rs:557 src/ui/settings.rs:1717
+#: src/ui/lyrics/settings_window.rs:557 src/ui/settings.rs:1718
 msgid "Gap between lines as a percentage of the default."
 msgstr "Відстань між рядками у відсотках від стандартної."
 
@@ -896,7 +896,7 @@ msgstr ""
 "як і в решті RustiSpot."
 
 #: src/ui/lyrics/settings_window.rs:575 src/ui/lyrics/settings_window.rs:579
-#: src/ui/settings.rs:1584
+#: src/ui/settings.rs:1585
 msgid "Style"
 msgstr "Стиль"
 
@@ -904,15 +904,15 @@ msgstr "Стиль"
 msgid "Spring bounces each word; Bloom glows them in."
 msgstr "Spring змушує кожне слово підстрибувати; Bloom — розгорятися."
 
-#: src/ui/lyrics/settings_window.rs:606 src/ui/settings.rs:1648
+#: src/ui/lyrics/settings_window.rs:606 src/ui/settings.rs:1649
 msgid "Glow"
 msgstr "Світіння"
 
-#: src/ui/lyrics/settings_window.rs:607 src/ui/settings.rs:1649
+#: src/ui/lyrics/settings_window.rs:607 src/ui/settings.rs:1650
 msgid "Soft light around sung words and interlude dots."
 msgstr "М’яке світло навколо проспіваних слів і крапок програшу."
 
-#: src/ui/lyrics/settings_window.rs:613 src/ui/settings.rs:1641
+#: src/ui/lyrics/settings_window.rs:613 src/ui/settings.rs:1642
 msgid "Distance blur"
 msgstr "Розмиття за відстанню"
 
@@ -920,7 +920,7 @@ msgstr "Розмиття за відстанню"
 msgid "Blur lines more the further they are from the sung one."
 msgstr "Розмивати рядки тим сильніше, чим далі вони від того, що співається."
 
-#: src/ui/lyrics/settings_window.rs:623 src/ui/settings.rs:1595
+#: src/ui/lyrics/settings_window.rs:623 src/ui/settings.rs:1596
 msgid "Fade away previous lines"
 msgstr "Приховувати попередні рядки"
 
@@ -932,11 +932,11 @@ msgstr "Проспівані рядки зникають у повноекран
 msgid "Singers"
 msgstr "Вокал"
 
-#: src/ui/lyrics/settings_window.rs:631 src/ui/settings.rs:1616
+#: src/ui/lyrics/settings_window.rs:631 src/ui/settings.rs:1617
 msgid "Indent duet lines"
 msgstr "Відступ рядків у дуеті"
 
-#: src/ui/lyrics/settings_window.rs:634 src/ui/settings.rs:1619
+#: src/ui/lyrics/settings_window.rs:634 src/ui/settings.rs:1620
 msgid "Leave more room beside each singer's lines, so it is clear who sings."
 msgstr ""
 "Залишає більше місця поруч із рядками кожного голосу, щоб було зрозуміло, "
@@ -966,38 +966,38 @@ msgstr ""
 "Слова в дужках на початку або в кінці синхронізованого рядка показуються як "
 "бек-вокал."
 
-#: src/ui/lyrics/settings_window.rs:661 src/ui/settings.rs:1630
+#: src/ui/lyrics/settings_window.rs:661 src/ui/settings.rs:1631
 msgid "Hide background vocals until sung"
 msgstr "Приховувати бек-вокал, доки його не співають"
 
-#: src/ui/lyrics/settings_window.rs:662 src/ui/settings.rs:1631
+#: src/ui/lyrics/settings_window.rs:662 src/ui/settings.rs:1632
 msgid "They open under their line when it is sung."
 msgstr "Він з’являється під своїм рядком, коли той співають."
 
 #: src/ui/lyrics/settings_window.rs:665 src/ui/lyrics/settings_window.rs:669
-#: src/ui/settings.rs:1677
+#: src/ui/settings.rs:1678
 msgid "Credits"
 msgstr "Автори"
 
-#: src/ui/lyrics/settings_window.rs:670 src/ui/settings.rs:1678
+#: src/ui/lyrics/settings_window.rs:670 src/ui/settings.rs:1679
 msgid "Show the lyrics source and credits at the end."
 msgstr "Показувати джерело тексту й авторів наприкінці."
 
-#: src/ui/lyrics/settings_window.rs:677 src/ui/settings.rs:1681
+#: src/ui/lyrics/settings_window.rs:677 src/ui/settings.rs:1682
 msgid "Quiet credits"
 msgstr "Непомітні титри"
 
-#: src/ui/lyrics/settings_window.rs:680 src/ui/settings.rs:1684
+#: src/ui/lyrics/settings_window.rs:680 src/ui/settings.rs:1685
 msgid "Keep the credits small and dim under the last line until it is sung."
 msgstr ""
 "Показує титри дрібно й приглушено під останнім рядком, доки його не "
 "проспівають."
 
-#: src/ui/lyrics/settings_window.rs:687 src/ui/settings.rs:1688
+#: src/ui/lyrics/settings_window.rs:687 src/ui/settings.rs:1689
 msgid "Credits follow the last singer"
 msgstr "Автори слідують за останнім виконавцем"
 
-#: src/ui/lyrics/settings_window.rs:690 src/ui/settings.rs:1691
+#: src/ui/lyrics/settings_window.rs:690 src/ui/settings.rs:1692
 msgid "Place the credits on the side of the last duet line."
 msgstr "Розміщувати авторів на боці останнього рядка дуету."
 
@@ -1026,19 +1026,19 @@ msgid "Words"
 msgstr "Слова"
 
 #: src/ui/lyrics/settings_window.rs:734 src/ui/lyrics/settings_window.rs:751
-#: src/ui/settings.rs:1602
+#: src/ui/settings.rs:1603
 msgid "Animate whole words"
 msgstr "Анімувати слова цілком"
 
-#: src/ui/lyrics/settings_window.rs:737 src/ui/settings.rs:1605
+#: src/ui/lyrics/settings_window.rs:737 src/ui/settings.rs:1606
 msgid "Light up a word in one go instead of syllable by syllable."
 msgstr "Підсвічує слово одразу повністю, а не склад за складом."
 
-#: src/ui/lyrics/settings_window.rs:766 src/ui/settings.rs:1609
+#: src/ui/lyrics/settings_window.rs:766 src/ui/settings.rs:1610
 msgid "Follow each syllable's timing"
 msgstr "Слідувати за кожним складом"
 
-#: src/ui/lyrics/settings_window.rs:769 src/ui/settings.rs:1612
+#: src/ui/lyrics/settings_window.rs:769 src/ui/settings.rs:1613
 msgid ""
 "In long held words, letters light up as each syllable is sung, not at one "
 "even pace."
@@ -1046,21 +1046,21 @@ msgstr ""
 "У протяжних словах літери засвічуються, коли співають кожен склад, а не в "
 "рівному темпі."
 
-#: src/ui/lyrics/settings_window.rs:776 src/ui/settings.rs:1634
+#: src/ui/lyrics/settings_window.rs:776 src/ui/settings.rs:1635
 msgid "Gentler word motion"
 msgstr "М’якший рух слів"
 
-#: src/ui/lyrics/settings_window.rs:779 src/ui/settings.rs:1637
+#: src/ui/lyrics/settings_window.rs:779 src/ui/settings.rs:1638
 msgid "Words grow and lift a little less, as in Spicy Lyrics on desktop."
 msgstr ""
 "Слова збільшуються й піднімаються трохи менше, як у Spicy Lyrics на "
 "комп’ютері."
 
-#: src/ui/lyrics/settings_window.rs:786 src/ui/settings.rs:1623
+#: src/ui/lyrics/settings_window.rs:786 src/ui/settings.rs:1624
 msgid "Keep overlapping lines"
 msgstr "Зберігати рядки, що перекриваються"
 
-#: src/ui/lyrics/settings_window.rs:789 src/ui/settings.rs:1626
+#: src/ui/lyrics/settings_window.rs:789 src/ui/settings.rs:1627
 msgid ""
 "Keep a line that ends while the one above it is still being sung on screen, "
 "dimmed."
@@ -1084,19 +1084,19 @@ msgstr ""
 "Spicy переходить далі, коли рядок починається. Передача рухається в паузі "
 "перед ним, тож рядок уже на місці, коли його співають."
 
-#: src/ui/lyrics/settings_window.rs:826 src/ui/settings.rs:1652
+#: src/ui/lyrics/settings_window.rs:826 src/ui/settings.rs:1653
 msgid "Smooth scrolling"
 msgstr "Плавне прокручування"
 
-#: src/ui/lyrics/settings_window.rs:829 src/ui/settings.rs:1655
+#: src/ui/lyrics/settings_window.rs:829 src/ui/settings.rs:1656
 msgid "A spring moves the lyrics, carrying its speed into the next line."
 msgstr "Пружина рухає текст, переносячи свою швидкість на наступний рядок."
 
-#: src/ui/lyrics/settings_window.rs:837 src/ui/settings.rs:1659
+#: src/ui/lyrics/settings_window.rs:837 src/ui/settings.rs:1660
 msgid "Early scroll"
 msgstr "Раннє прокручування"
 
-#: src/ui/lyrics/settings_window.rs:838 src/ui/settings.rs:1660
+#: src/ui/lyrics/settings_window.rs:838 src/ui/settings.rs:1661
 msgid "Move to the next line before it starts sounding."
 msgstr "Переходити до наступного рядка, перш ніж він зазвучить."
 
@@ -1131,11 +1131,11 @@ msgstr ""
 "Показує кнопку повернення до рядка, що звучить, коли ви прокрутили вбік."
 
 #: src/ui/lyrics/settings_window.rs:887 src/ui/lyrics/settings_window.rs:891
-#: src/ui/settings.rs:1670
+#: src/ui/settings.rs:1671
 msgid "Translations"
 msgstr "Переклади"
 
-#: src/ui/lyrics/settings_window.rs:894 src/ui/settings.rs:1673
+#: src/ui/lyrics/settings_window.rs:894 src/ui/settings.rs:1674
 msgid "Show translations and romanisations under the words."
 msgstr "Показувати переклади й транслітерацію під словами."
 
@@ -1216,7 +1216,7 @@ msgstr "Показувати тло тексту пісні за панеллю 
 msgid "Canvas and cover"
 msgstr "Canvas та обкладинка"
 
-#: src/ui/lyrics/settings_window.rs:1049 src/ui/settings.rs:1720
+#: src/ui/lyrics/settings_window.rs:1049 src/ui/settings.rs:1721
 msgid "Spotify Canvas"
 msgstr "Spotify Canvas"
 
@@ -1245,11 +1245,11 @@ msgstr "Підсвітка обкладинки"
 msgid "The cover's colour glowing in from the left of the player bar."
 msgstr "Колір обкладинки, що м’яко світиться зліва на панелі плеєра."
 
-#: src/ui/lyrics/settings_window.rs:1095 src/ui/settings.rs:1702
+#: src/ui/lyrics/settings_window.rs:1095 src/ui/settings.rs:1703
 msgid "Timing offset"
 msgstr "Зсув синхронізації"
 
-#: src/ui/lyrics/settings_window.rs:1098 src/ui/settings.rs:1705
+#: src/ui/lyrics/settings_window.rs:1098 src/ui/settings.rs:1706
 msgid "Shift lyrics timing earlier or later to match audio."
 msgstr "Зсунути текст раніше або пізніше, щоб він збігався зі звуком."
 
@@ -1269,11 +1269,11 @@ msgstr ""
 msgid "Reset"
 msgstr "Скинути"
 
-#: src/ui/lyrics/settings_window.rs:1175 src/ui/settings.rs:1663
+#: src/ui/lyrics/settings_window.rs:1175 src/ui/settings.rs:1664
 msgid "Start tapped lines early"
 msgstr "Починати вибрані рядки раніше"
 
-#: src/ui/lyrics/settings_window.rs:1178 src/ui/settings.rs:1666
+#: src/ui/lyrics/settings_window.rs:1178 src/ui/settings.rs:1667
 msgid ""
 "Playback starts just before the line, so its first word isn't lost as the "
 "sound fades in."
@@ -1334,7 +1334,7 @@ msgstr ""
 "який ви слухаєте."
 
 #: src/ui/lyrics/settings_window.rs:1259 src/ui/lyrics/settings_window.rs:1276
-#: src/app.rs:6100 src/api/models.rs:324 src/ui/artist.rs:717
+#: src/app.rs:6108 src/api/models.rs:324 src/ui/artist.rs:717
 #: src/ui/prerelease.rs:90 src/ui/search_dropdown.rs:423
 msgid "Album"
 msgstr "Альбом"
@@ -1375,7 +1375,7 @@ msgstr ""
 msgid "Window"
 msgstr "Вікно"
 
-#: src/ui/lyrics/settings_window.rs:1315 src/ui/settings.rs:1709
+#: src/ui/lyrics/settings_window.rs:1315 src/ui/settings.rs:1710
 msgid "In-window full screen"
 msgstr "Повноекранний режим у вікні"
 
@@ -1485,7 +1485,7 @@ msgstr ""
 "Видалити всі збережені тексти. Кожна пісня знову знайде свій текст під час "
 "наступного відтворення."
 
-#: src/ui/lyrics/settings_window.rs:1486 src/ui/widgets.rs:5558
+#: src/ui/lyrics/settings_window.rs:1486 src/ui/widgets.rs:5565
 #: src/ui/dialogs.rs:317
 msgid "Clear"
 msgstr "Очистити"
@@ -1494,11 +1494,11 @@ msgstr "Очистити"
 msgid "Performance"
 msgstr "Продуктивність"
 
-#: src/ui/lyrics/settings_window.rs:1498 src/ui/settings.rs:1695
+#: src/ui/lyrics/settings_window.rs:1498 src/ui/settings.rs:1696
 msgid "Fewer effects"
 msgstr "Менше ефектів"
 
-#: src/ui/lyrics/settings_window.rs:1501 src/ui/settings.rs:1698
+#: src/ui/lyrics/settings_window.rs:1501 src/ui/settings.rs:1699
 msgid "No blur, glow or background motion, for slower machines."
 msgstr "Без розмиття, світіння й руху тла — для повільніших комп’ютерів."
 
@@ -1572,8 +1572,8 @@ msgstr ""
 "Версія, пісня, джерело тексту й ці налаштування. Дані облікового запису не "
 "додаються."
 
-#: src/ui/lyrics/settings_window.rs:1584 src/ui/widgets.rs:5378
-#: src/ui/widgets.rs:5908
+#: src/ui/lyrics/settings_window.rs:1584 src/ui/widgets.rs:5385
+#: src/ui/widgets.rs:5915
 msgid "Copy"
 msgstr "Копіювати"
 
@@ -1801,53 +1801,53 @@ msgstr "Прибрати цю рекомендацію"
 msgid "Add to {playlist}"
 msgstr "Додати до «{playlist}»"
 
-#: src/ui/widgets.rs:4345
+#: src/ui/widgets.rs:4348
 msgid "Scroll left"
 msgstr "Прокрутити ліворуч"
 
-#: src/ui/widgets.rs:4352
+#: src/ui/widgets.rs:4355
 msgid "Scroll right"
 msgstr "Прокрутити праворуч"
 
-#: src/ui/widgets.rs:4865 src/app.rs:21008 src/app.rs:21029
+#: src/ui/widgets.rs:4868 src/app.rs:21025 src/app.rs:21046
 msgid "Can't connect right now. Check your internet connection and try again."
 msgstr ""
 "Зараз немає зв’язку. Перевірте підключення до інтернету й спробуйте ще раз."
 
-#: src/ui/widgets.rs:4869
+#: src/ui/widgets.rs:4872
 msgid "Spotify is busy right now. Wait a moment, then try again."
 msgstr "Spotify зараз перевантажений. Зачекайте трохи й спробуйте ще раз."
 
-#: src/ui/widgets.rs:4873 src/app.rs:10864 src/ui/login.rs:185
+#: src/ui/widgets.rs:4876 src/app.rs:10872 src/ui/login.rs:185
 msgid "Your Spotify sign-in expired. Please sign in again."
 msgstr "Сеанс Spotify завершився. Увійдіть знову."
 
-#: src/ui/widgets.rs:4876 src/app.rs:20943
+#: src/ui/widgets.rs:4879 src/app.rs:20960
 msgid "Spotify is having trouble. Try again in a moment."
 msgstr "У Spotify неполадки. Спробуйте ще раз за мить."
 
-#: src/ui/widgets.rs:4880
+#: src/ui/widgets.rs:4883
 msgid ""
 "That device isn't available any more. Pick another one from the device menu."
 msgstr "Цей пристрій більше недоступний. Виберіть інший у меню пристроїв."
 
-#: src/ui/widgets.rs:4882
+#: src/ui/widgets.rs:4885
 msgid "Spotify doesn't allow that here."
 msgstr "Spotify не дозволяє цього тут."
 
-#: src/ui/widgets.rs:4884
+#: src/ui/widgets.rs:4887
 msgid "Spotify doesn't allow this for your account."
 msgstr "Spotify не дозволяє цього для вашого облікового запису."
 
-#: src/ui/widgets.rs:4888
+#: src/ui/widgets.rs:4891
 msgid "Spotify can't find this any more. It may have been removed."
 msgstr "Spotify більше не може це знайти. Можливо, це видалили."
 
-#: src/ui/widgets.rs:4929
+#: src/ui/widgets.rs:4932
 msgid "Spotify has paused RustiSpot's requests for now."
 msgstr "Spotify поки що призупинив запити RustiSpot."
 
-#: src/ui/widgets.rs:4937
+#: src/ui/widgets.rs:4940
 msgid ""
 "Spotify limits how many requests an app can make, and that allowance is used "
 "up. Your sign-in and your music are fine: playback, lyrics and the queue "
@@ -1861,55 +1861,55 @@ msgstr ""
 
 #. Translators: a button that opens a page explaining why
 #. the banner it sits in appeared.
-#: src/ui/widgets.rs:5001 src/ui/widgets.rs:5036 src/ui/mod.rs:820
-#: src/ui/mod.rs:852 src/ui/mod.rs:872
+#: src/ui/widgets.rs:5004 src/ui/widgets.rs:5039 src/ui/mod.rs:824
+#: src/ui/mod.rs:856 src/ui/mod.rs:876
 msgid "Why?"
 msgstr "Чому?"
 
-#: src/ui/widgets.rs:5020
+#: src/ui/widgets.rs:5023
 msgid "This didn't load"
 msgstr "Не вдалося завантажити"
 
-#: src/ui/widgets.rs:5373
+#: src/ui/widgets.rs:5380
 msgid "Cut"
 msgstr "Вирізати"
 
-#: src/ui/widgets.rs:5383
+#: src/ui/widgets.rs:5390
 msgid "Paste"
 msgstr "Вставити"
 
-#: src/ui/widgets.rs:5400
+#: src/ui/widgets.rs:5407
 msgid "Select all"
 msgstr "Виділити все"
 
-#: src/ui/widgets.rs:5488 src/app.rs:12533 src/app.rs:12590 src/ui/keys.rs:351
+#: src/ui/widgets.rs:5495 src/app.rs:12541 src/app.rs:12598 src/ui/keys.rs:351
 #: src/ui/palette.rs:199
 msgid "Search"
 msgstr "Пошук"
 
 #. Translators: {app} is the app this one is built on, and {author} is who made it. Both are shown as links.
-#: src/ui/widgets.rs:5590
+#: src/ui/widgets.rs:5597
 #, rust-format
 msgid "Built on {app} by {author}"
 msgstr "Створено на основі {app}, автор — {author}"
 
-#: src/ui/widgets.rs:5743
+#: src/ui/widgets.rs:5750
 msgid "Host"
 msgstr "Хост"
 
-#: src/ui/widgets.rs:5760
+#: src/ui/widgets.rs:5767
 msgid "Port"
 msgstr "Порт"
 
-#: src/ui/widgets.rs:5778
+#: src/ui/widgets.rs:5785
 msgid "Username"
 msgstr "Ім’я користувача"
 
-#: src/ui/widgets.rs:5789
+#: src/ui/widgets.rs:5796
 msgid "Password"
 msgstr "Пароль"
 
-#: src/ui/widgets.rs:5807
+#: src/ui/widgets.rs:5814
 msgid ""
 "Proxy login applies to Web requests. Local playback uses this proxy only "
 "without a login."
@@ -1917,7 +1917,7 @@ msgstr ""
 "Облікові дані проксі застосовуються до вебзапитів. Локальне відтворення "
 "використовує цей проксі, лише якщо облікові дані не вказано."
 
-#: src/ui/widgets.rs:5811
+#: src/ui/widgets.rs:5818
 msgid ""
 "Spotify hostnames are resolved by the proxy. Local playback connects "
 "directly."
@@ -1925,79 +1925,79 @@ msgstr ""
 "Імена хостів Spotify визначає проксі. Локальне відтворення під’єднується "
 "напряму."
 
-#: src/app.rs:1995
+#: src/app.rs:2000
 msgid "Restoring proxy settings"
 msgstr "Відновлення налаштувань проксі"
 
-#: src/app.rs:2658
+#: src/app.rs:2666
 msgid "Couldn't change how RustiSpot starts with your computer."
 msgstr "Не вдалося змінити запуск RustiSpot разом із комп’ютером."
 
-#: src/app.rs:3020 src/ui/soloist.rs:939
+#: src/app.rs:3028 src/ui/soloist.rs:939
 msgid "Starting Soloist…"
 msgstr "Запуск Soloist…"
 
-#: src/app.rs:3021
+#: src/app.rs:3029
 msgid "Downloading Soloist from Spotify…"
 msgstr "Завантаження Soloist зі Spotify…"
 
-#: src/app.rs:3022 src/ui/soloist.rs:660 src/ui/soloist.rs:938
+#: src/app.rs:3030 src/ui/soloist.rs:660 src/ui/soloist.rs:938
 msgid "Verifying Soloist…"
 msgstr "Перевірка Soloist…"
 
-#: src/app.rs:3024 src/ui/settings.rs:389 src/ui/settings.rs:681
+#: src/app.rs:3032 src/ui/settings.rs:390 src/ui/settings.rs:682
 #: src/ui/login.rs:273
 msgid "Connecting to Spotify…"
 msgstr "Під’єднання до Spotify…"
 
-#: src/app.rs:3454 src/app.rs:3501
+#: src/app.rs:3462 src/app.rs:3509
 msgid "Changing DJ set…"
 msgstr "Зміна сету DJ…"
 
-#: src/app.rs:3458 src/ui/collection.rs:3528
+#: src/app.rs:3466 src/ui/collection.rs:3528
 msgid "DJ paused"
 msgstr "DJ на паузі"
 
-#: src/app.rs:3497
+#: src/app.rs:3505
 msgid "Change DJ sets in the Spotify app"
 msgstr "Змінювати сети діджея можна в застосунку Spotify"
 
-#: src/app.rs:3506
+#: src/app.rs:3514
 msgid "Turn off repeat to change DJ sets"
 msgstr "Вимкніть повтор, щоб змінити сет DJ"
 
-#: src/app.rs:3512
+#: src/app.rs:3520
 msgid "The DJ's next set isn't ready yet"
 msgstr "Наступний сет DJ ще не готовий"
 
-#: src/app.rs:3517
+#: src/app.rs:3525
 msgid "Switch to the DJ's next set"
 msgstr "Перейти до наступного сету DJ"
 
 #. Translators: {time} is how much earlier (+) or later (−) the
 #. words show, such as "+0.3 s".
-#: src/app.rs:4109
+#: src/app.rs:4117
 #, rust-format
 msgid "This song's lyrics timing: {time}"
 msgstr "Синхронізація тексту цього треку: {time}"
 
-#: src/app.rs:4437
+#: src/app.rs:4445
 msgid "Saved lyrics cleared"
 msgstr "Збережені тексти видалено"
 
-#: src/app.rs:4439
+#: src/app.rs:4447
 #, rust-format
 msgid "Couldn't clear saved lyrics: {error}"
 msgstr "Не вдалося видалити збережені тексти: {error}"
 
 #. Translators: {size} includes its unit, such as 12.5 MB.
-#: src/app.rs:4454
+#: src/app.rs:4462
 #, rust-format
 msgid "Cleared {size} of audio"
 msgstr "Очищено {size} аудіоданих"
 
 #. Translators: Files in the audio cache that RustiSpot did not put there, such as .DS_Store. They were not deleted.
-#: src/app.rs:4464
+#: src/app.rs:4472
 #, rust-format
 msgid "{count} unrecognized file was left in place."
 msgid_plural "{count} unrecognized files were left in place."
@@ -2005,12 +2005,12 @@ msgstr[0] "Залишено на місці {count} нерозпізнаний �
 msgstr[1] "Залишено на місці {count} нерозпізнані файли."
 msgstr[2] "Залишено на місці {count} нерозпізнаних файлів."
 
-#: src/app.rs:4477
+#: src/app.rs:4485
 msgid "Playback is reconnecting. Try again once it is ready."
 msgstr ""
 "Відтворення перепідключається. Спробуйте ще раз, коли воно буде готове."
 
-#: src/app.rs:4482
+#: src/app.rs:4490
 msgid ""
 "The audio cache folder is a shortcut (symbolic link). Delete its files "
 "yourself."
@@ -2019,12 +2019,12 @@ msgstr ""
 "самостійно."
 
 #. Translators: {error} describes a filesystem or playback error.
-#: src/app.rs:4489
+#: src/app.rs:4497
 #, rust-format
 msgid "Couldn't clear audio cache: {error}"
 msgstr "Не вдалося очистити аудіокеш: {error}"
 
-#: src/app.rs:4529
+#: src/app.rs:4537
 msgid ""
 "The key works, but could not be saved. You will need it again after a "
 "restart."
@@ -2032,22 +2032,22 @@ msgstr ""
 "Ключ працює, але зберегти його не вдалося. Після перезапуску він знадобиться "
 "знову."
 
-#: src/app.rs:4547
+#: src/app.rs:4555
 msgid "The image was saved."
 msgstr "Зображення збережено."
 
-#: src/app.rs:4551
+#: src/app.rs:4559
 msgid "The image could not be saved."
 msgstr "Не вдалося зберегти зображення."
 
 #. Translators: {name} is the name of a speaker or other playback device.
-#: src/app.rs:4592
+#: src/app.rs:4600
 #, rust-format
 msgid "{name} is ready"
 msgstr "Пристрій {name} готовий"
 
 #. Translators: {error} is a sentence saying why the proxy password could not be stored.
-#: src/app.rs:4653
+#: src/app.rs:4661
 #, rust-format
 msgid ""
 "{error} The original settings file is kept intact; changed preferences are "
@@ -2056,40 +2056,40 @@ msgstr ""
 "{error} Початковий файл налаштувань не змінено; змінені параметри ще не "
 "збережено."
 
-#: src/app.rs:4673
+#: src/app.rs:4681
 #, rust-format
 msgid "Couldn't set up the connection: {error}"
 msgstr "Не вдалося налаштувати з’єднання: {error}"
 
 #. Translators: {error} is a sentence saying why.
-#: src/app.rs:4676
+#: src/app.rs:4684
 #, rust-format
 msgid "Couldn't play that: {error}"
 msgstr "Не вдалося відтворити: {error}"
 
 #. Translators: {error} is a sentence saying why.
-#: src/app.rs:4678
+#: src/app.rs:4686
 #, rust-format
 msgid "Couldn't sign you in: {error}"
 msgstr "Не вдалося ввійти: {error}"
 
 #. Translators: {version} is a version number such as 1.4.0.
-#: src/app.rs:4876
+#: src/app.rs:4884
 #, rust-format
 msgid "RustiSpot {version} is available"
 msgstr "Доступна версія RustiSpot {version}"
 
-#: src/app.rs:4887
+#: src/app.rs:4895
 msgid "RustiSpot is up to date"
 msgstr "У вас найновіша версія RustiSpot"
 
 #. Translators: {error} is an error message.
-#: src/app.rs:4895
+#: src/app.rs:4903
 #, rust-format
 msgid "Couldn't check for updates: {error}"
 msgstr "Не вдалося перевірити оновлення: {error}"
 
-#: src/app.rs:4986
+#: src/app.rs:4994
 msgid ""
 "Soloist could not download its renewal. It will retry tomorrow; the current "
 "build is still installed."
@@ -2097,7 +2097,7 @@ msgstr ""
 "Soloist не вдалося завантажити нову версію. Повторна спроба буде завтра; "
 "поточна версія залишається встановленою."
 
-#: src/app.rs:4987
+#: src/app.rs:4995
 msgid ""
 "Spotify's new Soloist build kept crashing on this computer, so RustiSpot "
 "went back to the previous one."
@@ -2105,7 +2105,7 @@ msgstr ""
 "Нова збірка Soloist від Spotify постійно аварійно завершувалася на цьому "
 "комп’ютері, тому RustiSpot повернувся до попередньої."
 
-#: src/app.rs:4998
+#: src/app.rs:5006
 msgid ""
 "Soloist will use this key until RustiSpot quits, but can't save it. To keep "
 "the key, set up a password store such as GNOME Keyring or KWallet."
@@ -2114,7 +2114,7 @@ msgstr ""
 "може його зберегти. Щоб зберегти ключ, налаштуйте сховище паролів, наприклад "
 "GNOME Keyring або KWallet."
 
-#: src/app.rs:5000
+#: src/app.rs:5008
 msgid ""
 "Soloist will use this key until RustiSpot quits, but can't save it. To keep "
 "the key, unlock or set up your system's password store."
@@ -2123,85 +2123,85 @@ msgstr ""
 "може його зберегти. Щоб зберегти ключ, розблокуйте або налаштуйте системне "
 "сховище паролів."
 
-#: src/app.rs:5080
+#: src/app.rs:5088
 msgid ""
 "Soloist will be hidden from your network once it has been idle for a minute."
 msgstr "Soloist буде приховано у вашій мережі після хвилини бездіяльності."
 
-#: src/app.rs:5085
+#: src/app.rs:5093
 msgid "Soloist will show on your network once it has been idle for a minute."
 msgstr "Soloist з’явиться у вашій мережі після хвилини бездіяльності."
 
-#: src/app.rs:5092
+#: src/app.rs:5100
 msgid "The network rule for Soloist could not be changed."
 msgstr "Не вдалося змінити мережеве правило для Soloist."
 
-#: src/app.rs:5378
+#: src/app.rs:5386
 #, rust-format
 msgid "Spotify connection: {error}"
 msgstr "Підключення до Spotify: {error}"
 
-#: src/app.rs:5380
+#: src/app.rs:5388
 #, rust-format
 msgid "Local playback: {error}"
 msgstr "Локальне відтворення: {error}"
 
-#: src/app.rs:5392
+#: src/app.rs:5400
 msgid "Opening your browser to connect Spotify"
 msgstr "Відкриваємо браузер для підключення Spotify"
 
-#: src/app.rs:5394
+#: src/app.rs:5402
 msgid "Opening your browser to set up local playback"
 msgstr "Відкриваємо браузер для налаштування локального відтворення"
 
-#: src/app.rs:5897
+#: src/app.rs:5905
 msgid "The DJ moved on before the set changed. Try again."
 msgstr "DJ перейшов далі до зміни сету. Спробуйте ще раз."
 
-#: src/app.rs:5930
+#: src/app.rs:5938
 msgid "Spotify audio disconnected. Reconnecting local playback"
 msgstr "Звук Spotify від’єднано. Повторне під’єднання локального відтворення"
 
-#: src/app.rs:6066 src/app/radio.rs:191 src/ui/radio.rs:35 src/ui/radio.rs:78
+#: src/app.rs:6074 src/app/radio.rs:191 src/ui/radio.rs:35 src/ui/radio.rs:78
 msgid "Radio"
 msgstr "Радіо"
 
-#: src/app.rs:6138 src/ui/show.rs:201
+#: src/app.rs:6146 src/ui/show.rs:201
 msgid "Podcast"
 msgstr "Подкаст"
 
 #. Translators: {language} is a language's own name.
-#: src/app.rs:6767
+#: src/app.rs:6775
 #, rust-format
 msgid "These lyrics are already in {language}."
 msgstr "Цей текст уже цією мовою: {language}."
 
-#: src/app.rs:6789
+#: src/app.rs:6797
 msgid "Your translation allowance is used up for now."
 msgstr "Ваш ліміт перекладів поки що вичерпано."
 
-#: src/app.rs:6794
+#: src/app.rs:6802
 msgid ""
 "Couldn't translate these lyrics. RustiSpot will try again with the next song."
 msgstr ""
 "Не вдалося перекласти цей текст. RustiSpot спробує знову з наступною піснею."
 
 #. Translators: {folder} is a folder path and {error} is an error message.
-#: src/app.rs:7328
+#: src/app.rs:7336
 #, rust-format
 msgid "Couldn't open {folder}: {error}"
 msgstr "Не вдалося відкрити {folder}: {error}"
 
-#: src/app.rs:7417
+#: src/app.rs:7425
 msgid "Proxy applied. Restarting local playback."
 msgstr "Проксі застосовано. Перезапуск локального відтворення."
 
-#: src/app.rs:7419
+#: src/app.rs:7427
 msgid "Proxy settings applied"
 msgstr "Налаштування проксі застосовано"
 
 #. Translators: {error} is an error message.
-#: src/app.rs:7426
+#: src/app.rs:7434
 #, rust-format
 msgid ""
 "Proxy could not be applied: {error}. Previous connection settings are still "
@@ -2210,14 +2210,14 @@ msgstr ""
 "Не вдалося застосувати проксі: {error}. Використовуються попередні "
 "налаштування з’єднання."
 
-#: src/app.rs:9252
+#: src/app.rs:9260
 msgid ""
 "Spotify hasn't confirmed your playlist changes yet. Try refreshing again."
 msgstr ""
 "Spotify ще не підтвердив зміни у ваших плейлістах. Спробуйте оновити ще раз."
 
 #. Translators: {count} is a number of songs.
-#: src/app.rs:9860
+#: src/app.rs:9868
 #, rust-format
 msgid "{count} song removed from queue"
 msgid_plural "{count} songs removed from queue"
@@ -2225,197 +2225,197 @@ msgstr[0] "{count} пісню видалено з черги"
 msgstr[1] "{count} пісні видалено з черги"
 msgstr[2] "{count} пісень видалено з черги"
 
-#: src/app.rs:9875
+#: src/app.rs:9883
 msgid "The queue can only be restored while it plays on this computer."
 msgstr "Чергу можна відновити, лише поки вона грає на цьому комп’ютері."
 
-#: src/app.rs:9981
+#: src/app.rs:9989
 msgid "Queue cleared"
 msgstr "Чергу очищено"
 
 #. Translators: The name of a playlist saved from Spotify's DJ.
 #. Keep {date} unchanged. It is a date in YYYY-MM-DD form.
-#: src/app.rs:10019
+#: src/app.rs:10027
 #, rust-format
 msgid "DJ {date}"
 msgstr "DJ {date}"
 
 #. Translators: Keep {date} unchanged. It is a date in YYYY-MM-DD form.
-#: src/app.rs:10022 src/app.rs:37910
+#: src/app.rs:10030 src/app.rs:37927
 #, rust-format
 msgid "Queue {date}"
 msgstr "Черга {date}"
 
 #. Translators: {error} is an error message.
-#: src/app.rs:10871
+#: src/app.rs:10879
 #, rust-format
 msgid "Couldn't load your profile: {error}"
 msgstr "Не вдалося завантажити ваш профіль: {error}"
 
 #. Translators: {error} is an error message.
-#: src/app.rs:10942
+#: src/app.rs:10950
 #, rust-format
 msgid "Couldn't list devices: {error}"
 msgstr "Не вдалося отримати список пристроїв: {error}"
 
 #. Translators: {error} is an error message.
-#: src/app.rs:11460
+#: src/app.rs:11468
 #, rust-format
 msgid "Couldn't load more playlists: {error}"
 msgstr "Не вдалося завантажити більше плейлістів: {error}"
 
 #. Translators: {name} is a playlist name.
-#: src/app.rs:11753
+#: src/app.rs:11761
 #, rust-format
 msgid "Created {name}"
 msgstr "Створено «{name}»"
 
 #. Translators: {error} is an error message.
-#: src/app.rs:11788
+#: src/app.rs:11796
 #, rust-format
 msgid "Couldn't create the playlist: {error}"
 msgstr "Не вдалося створити плейліст: {error}"
 
-#: src/app.rs:11843
+#: src/app.rs:11851
 msgid "Playlist cover updated"
 msgstr "Обкладинку плейліста оновлено"
 
-#: src/app.rs:11853
+#: src/app.rs:11861
 msgid "Playlist updated"
 msgstr "Плейліст оновлено"
 
 #. Translators: {error} is an error message.
-#: src/app.rs:11862 src/app.rs:12045 src/app.rs:12125
+#: src/app.rs:11870 src/app.rs:12053 src/app.rs:12133
 #, rust-format
 msgid "Couldn't update the playlist: {error}"
 msgstr "Не вдалося оновити плейліст: {error}"
 
-#: src/app.rs:12003
+#: src/app.rs:12011
 msgid "Removed from playlist"
 msgstr "Видалено з плейліста"
 
-#: src/app.rs:12094 src/app.rs:12391
+#: src/app.rs:12102 src/app.rs:12399
 msgid "Added to Your Library"
 msgstr "Додано до бібліотеки"
 
-#: src/app.rs:12096 src/app.rs:12392
+#: src/app.rs:12104 src/app.rs:12400
 msgid "Removed from Your Library"
 msgstr "Видалено з бібліотеки"
 
-#: src/app.rs:12385
+#: src/app.rs:12393
 msgid "Added to Liked Songs"
 msgstr "Додано до «Пісні, що сподобалися»"
 
-#: src/app.rs:12387
+#: src/app.rs:12395
 msgid "Removed from Liked Songs"
 msgstr "Видалено з «Пісні, що сподобалися»"
 
-#: src/app.rs:12389
+#: src/app.rs:12397
 msgid "Following artist"
 msgstr "Ви підписалися на виконавця"
 
-#: src/app.rs:12390
+#: src/app.rs:12398
 msgid "Unfollowed artist"
 msgstr "Ви відписалися від виконавця"
 
 #. Translators: {error} is an error message.
-#: src/app.rs:12406
+#: src/app.rs:12414
 #, rust-format
 msgid "Couldn't update your library: {error}"
 msgstr "Не вдалося оновити вашу бібліотеку: {error}"
 
 #. Translators: {query} is the words someone searched for.
-#: src/app.rs:12467
+#: src/app.rs:12475
 #, rust-format
 msgid "Nothing on Spotify matches “{query}”"
 msgstr "У Spotify нічого не знайдено за запитом «{query}»"
 
 #. Translators: {query} is the words someone searched for; {error} is an error message.
-#: src/app.rs:12475
+#: src/app.rs:12483
 #, rust-format
 msgid "Couldn't search for “{query}”: {error}"
 msgstr "Не вдалося виконати пошук «{query}»: {error}"
 
 #. Translators: {error} is an error message.
-#: src/app.rs:12863
+#: src/app.rs:12871
 #, rust-format
 msgid "Couldn't open this song: {error}"
 msgstr "Не вдається відкрити цю пісню: {error}"
 
-#: src/app.rs:12878
+#: src/app.rs:12886
 msgid "This episode's podcast is not on Spotify"
 msgstr "Подкасту цього епізоду немає в Spotify"
 
 #. Translators: {error} is an error message.
-#: src/app.rs:12883
+#: src/app.rs:12891
 #, rust-format
 msgid "Couldn't open this episode: {error}"
 msgstr "Не вдається відкрити цей епізод: {error}"
 
 #. Translators: {error} is an error message.
-#: src/app.rs:13019 src/app.rs:13044
+#: src/app.rs:13027 src/app.rs:13052
 #, rust-format
 msgid "Couldn't add to queue: {error}"
 msgstr "Не вдалося додати до черги: {error}"
 
-#: src/app.rs:13232
+#: src/app.rs:13240
 msgid "This song's album is not on Spotify"
 msgstr "Альбому цієї пісні немає в Spotify"
 
-#: src/app.rs:13249
+#: src/app.rs:13257
 msgid "RustiSpot can't open this kind of Spotify link"
 msgstr "RustiSpot не може відкрити таке посилання Spotify"
 
-#: src/app.rs:13275 src/app.rs:15666 src/app.rs:15685 src/app.rs:15694
-#: src/app.rs:15751 src/app.rs:15811 src/app.rs:15817 src/app.rs:15826
-#: src/app.rs:15835 src/app.rs:15857
+#: src/app.rs:13283 src/app.rs:15674 src/app.rs:15693 src/app.rs:15702
+#: src/app.rs:15759 src/app.rs:15819 src/app.rs:15825 src/app.rs:15834
+#: src/app.rs:15843 src/app.rs:15865
 msgid "Couldn't load the album's songs in order"
 msgstr "Не вдалося завантажити пісні альбому по порядку"
 
-#: src/app.rs:13659
+#: src/app.rs:13667
 msgid "Nothing is playing. Pick something first"
 msgstr "Нічого не відтворюється. Спершу виберіть, що слухати"
 
-#: src/app.rs:14024 src/ui/collection.rs:1518
+#: src/app.rs:14032 src/ui/collection.rs:1518
 msgid "You're offline. Reconnect to load more songs."
 msgstr "Ви не в мережі. Підключіться, щоб завантажити більше пісень."
 
-#: src/app.rs:14262
+#: src/app.rs:14270
 msgid "Choose a device, or enable playback on this computer"
 msgstr "Виберіть пристрій або увімкніть відтворення на цьому комп’ютері"
 
-#: src/app.rs:14762
+#: src/app.rs:14770
 msgid "Pick something to play"
 msgstr "Виберіть, що відтворити"
 
 #. Translators: {error} is an error message.
-#: src/app.rs:15514
+#: src/app.rs:15522
 #, rust-format
 msgid "Couldn't switch device: {error}"
 msgstr "Не вдалося перемкнути пристрій: {error}"
 
 #. Translators: {name} is an album name.
-#: src/app.rs:15634
+#: src/app.rs:15642
 #, rust-format
 msgid "Loading {name} to queue…"
 msgstr "Додавання «{name}» до черги…"
 
-#: src/app.rs:15656
+#: src/app.rs:15664
 msgid "Playback device changed. Add the album to queue again"
 msgstr "Пристрій відтворення змінився. Додайте альбом до черги ще раз"
 
 #. Translators: {name} is an album name and {error} is an error message.
-#: src/app.rs:15674
+#: src/app.rs:15682
 #, rust-format
 msgid "Couldn't add {name} to queue: {error}"
 msgstr "Не вдалося додати «{name}» до черги: {error}"
 
-#: src/app.rs:15908
+#: src/app.rs:15916
 msgid "This album has no playable songs to queue"
 msgstr "У цьому альбомі немає пісень, які можна додати до черги"
 
 #. Translators: {count} is a number of songs and {name} is an album name.
-#: src/app.rs:15917
+#: src/app.rs:15925
 #, rust-format
 msgid "{count} song from {name} added to queue"
 msgid_plural "{count} songs from {name} added to queue"
@@ -2424,7 +2424,7 @@ msgstr[1] "{count} пісні з «{name}» додано до черги"
 msgstr[2] "{count} пісень з «{name}» додано до черги"
 
 #. Translators: {count} is a number of songs.
-#: src/app.rs:15965
+#: src/app.rs:15973
 #, rust-format
 msgid "{count} song added to queue"
 msgid_plural "{count} songs added to queue"
@@ -2433,21 +2433,21 @@ msgstr[1] "{count} пісні додано до черги"
 msgstr[2] "{count} пісень додано до черги"
 
 #. Translators: {name} is a song, episode, album, or playlist name.
-#: src/app.rs:16005
+#: src/app.rs:16013
 #, rust-format
 msgid "{name} added to queue"
 msgstr "Додано до черги: {name}"
 
-#: src/app.rs:16518
+#: src/app.rs:16526
 msgid "This episode is only for the podcast's subscribers."
 msgstr "Цей випуск доступний лише передплатникам подкасту."
 
-#: src/app.rs:17006
+#: src/app.rs:17014
 msgid "The clipboard has no Spotify song links"
 msgstr "У буфері обміну немає посилань на пісні Spotify"
 
 #. Translators: {count} is the number of pasted links that failed.
-#: src/app.rs:17087
+#: src/app.rs:17095
 #, rust-format
 msgid "{count} pasted link could not be added"
 msgid_plural "{count} pasted links could not be added"
@@ -2455,17 +2455,17 @@ msgstr[0] "Не вдалося додати {count} вставлене поси�
 msgstr[1] "Не вдалося додати {count} вставлені посилання"
 msgstr[2] "Не вдалося додати {count} вставлених посилань"
 
-#: src/app.rs:18157
+#: src/app.rs:18174
 msgid "Spotify doesn't let apps remove a playlist description, so it was kept"
 msgstr ""
 "Spotify не дозволяє застосункам видаляти опис плейліста, тому його збережено"
 
-#: src/app.rs:18239 src/app.rs:18258
+#: src/app.rs:18256 src/app.rs:18275
 msgid "Link copied"
 msgstr "Посилання скопійовано"
 
 #. Translators: {count} is a number of song links, always more than one.
-#: src/app.rs:18262
+#: src/app.rs:18279
 #, rust-format
 msgid "{count} link copied"
 msgid_plural "{count} links copied"
@@ -2473,7 +2473,7 @@ msgstr[0] "Скопійовано {count} посилання"
 msgstr[1] "Скопійовано {count} посилання"
 msgstr[2] "Скопійовано {count} посилань"
 
-#: src/app.rs:18657
+#: src/app.rs:18674
 msgid ""
 "Spotify doesn't let apps reorder your playlists, so this order is saved on "
 "this computer"
@@ -2481,95 +2481,95 @@ msgstr ""
 "Spotify не дозволяє застосункам змінювати порядок ваших плейлістів, тому цей "
 "порядок збережено на цьому комп’ютері"
 
-#: src/app.rs:18860
+#: src/app.rs:18877
 msgid "Image copied."
 msgstr "Зображення скопійовано."
 
-#: src/app.rs:18893
+#: src/app.rs:18910
 msgid "Restarting local playback"
 msgstr "Перезапуск локального відтворення"
 
-#: src/app.rs:18925
+#: src/app.rs:18942
 msgid "Local playback needs Spotify Premium"
 msgstr "Для локального відтворення потрібен Spotify Premium"
 
-#: src/app.rs:18984
+#: src/app.rs:19001
 msgid "Play history cleared"
 msgstr "Історію прослуховування очищено"
 
 #. Translators: {size} is a size in megabytes, such as 12.5.
-#: src/app.rs:19003
+#: src/app.rs:19020
 #, rust-format
 msgid "Cleared {size} MB of artwork"
 msgstr "Очищено {size} МБ обкладинок"
 
 #. Translators: {error} is an error message.
-#: src/app.rs:19009
+#: src/app.rs:19026
 #, rust-format
 msgid "Couldn't clear artwork: {error}"
 msgstr "Не вдалося очистити обкладинки: {error}"
 
-#: src/app.rs:19156
+#: src/app.rs:19173
 msgid "Undo"
 msgstr "Скасувати"
 
-#: src/app.rs:19261
+#: src/app.rs:19278
 msgid "Open Settings"
 msgstr "Відкрити налаштування"
 
-#: src/app.rs:19290 src/ui/collection.rs:3547
+#: src/app.rs:19307 src/ui/collection.rs:3547
 msgid "Choose a device"
 msgstr "Вибрати пристрій"
 
-#: src/app.rs:19303
+#: src/app.rs:19320
 msgid "Sign in"
 msgstr "Увійти"
 
-#: src/app.rs:19349
+#: src/app.rs:19366
 msgid "The update is installed. Restart your computer to finish it."
 msgstr "Оновлення встановлено. Перезавантажте комп’ютер, щоб завершити його."
 
-#: src/app.rs:20873
+#: src/app.rs:20890
 msgid "Couldn't start playback"
 msgstr "Не вдалося почати відтворення"
 
-#: src/app.rs:20874
+#: src/app.rs:20891
 msgid "Couldn't pause"
 msgstr "Не вдалося поставити на паузу"
 
-#: src/app.rs:20875
+#: src/app.rs:20892
 msgid "Couldn't skip"
 msgstr "Не вдалося пропустити"
 
-#: src/app.rs:20876
+#: src/app.rs:20893
 msgid "Couldn't go back"
 msgstr "Не вдалося повернутися назад"
 
-#: src/app.rs:20877
+#: src/app.rs:20894
 msgid "Couldn't seek"
 msgstr "Не вдалося перемотати"
 
-#: src/app.rs:20878
+#: src/app.rs:20895
 msgid "Couldn't change the volume"
 msgstr "Не вдалося змінити гучність"
 
-#: src/app.rs:20879
+#: src/app.rs:20896
 msgid "Couldn't change shuffle"
 msgstr "Не вдалося змінити режим перемішування"
 
-#: src/app.rs:20880
+#: src/app.rs:20897
 msgid "Couldn't change repeat"
 msgstr "Не вдалося змінити режим повтору"
 
-#: src/app.rs:20946
+#: src/app.rs:20963
 msgid "Choose a device from the devices menu first."
 msgstr "Спершу виберіть пристрій у меню пристроїв."
 
-#: src/app.rs:20990 src/ui/mod.rs:839
+#: src/app.rs:21007 src/ui/mod.rs:843
 msgid "Spotify won't let this computer play this song right now."
 msgstr "Spotify зараз не дає цьому комп’ютеру відтворити цю пісню."
 
-#: src/app.rs:20997
+#: src/app.rs:21014
 msgid ""
 "No audio output device was found. Connect or enable one, then press play "
 "again."
@@ -2577,18 +2577,18 @@ msgstr ""
 "Пристрій виведення звуку не знайдено. Під’єднайте або увімкніть його, а "
 "потім знову натисніть «Відтворити»."
 
-#: src/app.rs:21018
+#: src/app.rs:21035
 msgid ""
 "Spotify doesn't make this playlist's songs available to third-party apps."
 msgstr "Spotify не надає пісні цього плейліста стороннім застосункам."
 
-#: src/app.rs:21276
+#: src/app.rs:21293
 msgid "Spotify sign-in expired. Sign in again, then retry the cover upload."
 msgstr ""
 "Сеанс Spotify завершився. Увійдіть знову, а потім повторіть завантаження "
 "обкладинки."
 
-#: src/app.rs:21281
+#: src/app.rs:21298
 msgid ""
 "Spotify refused this cover. Check that you own the playlist, then sign in "
 "again to grant image upload permission. If you use your own Client ID, "
@@ -2599,19 +2599,19 @@ msgstr ""
 "використовуєте власний Client ID, також авторизуйте його знову в "
 "налаштуваннях."
 
-#: src/app.rs:21285
+#: src/app.rs:21302
 msgid "Spotify rejected the image size. Choose a smaller image."
 msgstr "Spotify відхилив зображення через розмір. Виберіть менше зображення."
 
 #. Translators: {error} is an error message.
-#: src/app.rs:21288
+#: src/app.rs:21305
 #, rust-format
 msgid "Couldn't upload the cover: {error}. Try again."
 msgstr "Не вдалося завантажити обкладинку: {error}. Спробуйте ще раз."
 
 #. Translators: Keep {track} unchanged. It is the name of the song,
 #. playlist, album, or artist the radio is based on, not translated.
-#: src/app.rs:37930 src/app/radio.rs:38
+#: src/app.rs:37947 src/app/radio.rs:38
 #, rust-format
 msgid "{track} Radio"
 msgstr "Радіо: {track}"
@@ -2621,7 +2621,7 @@ msgid "Preset name"
 msgstr "Назва пресета"
 
 #. Translators: a search keyword for saving equalizer presets.
-#: src/ui/settings.rs:97 src/ui/settings.rs:2057
+#: src/ui/settings.rs:97 src/ui/settings.rs:2058
 msgid "Save preset"
 msgstr "Зберегти пресет"
 
@@ -2631,14 +2631,14 @@ msgstr "Зберегти пресет"
 msgid "Delete “{name}”"
 msgstr "Видалити «{name}»"
 
-#: src/ui/settings.rs:356
+#: src/ui/settings.rs:357
 msgid ""
 "Play the local files your playlists list from a folder on this computer."
 msgstr ""
 "Відтворюйте локальні файли з ваших плейлістів із папки на цьому комп’ютері."
 
 #. Translators: {count} is a number of songs, {folder} a folder on this computer.
-#: src/ui/settings.rs:365
+#: src/ui/settings.rs:366
 #, rust-format
 msgid "{count} song in {folder}"
 msgid_plural "{count} songs in {folder}"
@@ -2647,52 +2647,52 @@ msgstr[1] "{count} пісні в {folder}"
 msgstr[2] "{count} пісень в {folder}"
 
 #. Translators: {folder} is a folder on this computer.
-#: src/ui/settings.rs:372
+#: src/ui/settings.rs:373
 #, rust-format
 msgid "Looking for songs in {folder}…"
 msgstr "Пошук пісень у {folder}…"
 
-#: src/ui/settings.rs:383
+#: src/ui/settings.rs:384
 msgid "Connected"
 msgstr "Підключено"
 
-#: src/ui/settings.rs:385 src/ui/settings.rs:676
+#: src/ui/settings.rs:386 src/ui/settings.rs:677
 msgid "Finish authorizing in your browser."
 msgstr "Завершіть авторизацію в браузері."
 
-#: src/ui/settings.rs:390
+#: src/ui/settings.rs:391
 msgid "Waiting for network…"
 msgstr "Очікування мережі…"
 
-#: src/ui/settings.rs:391 src/ui/settings.rs:658
+#: src/ui/settings.rs:392 src/ui/settings.rs:659
 msgid "Authorize"
 msgstr "Авторизувати"
 
-#: src/ui/settings.rs:463
+#: src/ui/settings.rs:464
 msgid "Spotify Soloist"
 msgstr "Spotify Soloist"
 
-#: src/ui/settings.rs:468
+#: src/ui/settings.rs:469
 msgid "Playback lossless setup key download updates"
 msgstr "Відтворення без втрат налаштування ключ завантаження оновлення"
 
-#: src/ui/settings.rs:483
+#: src/ui/settings.rs:484
 msgid "Open folder"
 msgstr "Відкрити папку"
 
-#: src/ui/settings.rs:495 src/ui/topbar.rs:660
+#: src/ui/settings.rs:496 src/ui/topbar.rs:660
 msgid "Account"
 msgstr "Обліковий запис"
 
-#: src/ui/settings.rs:496 src/ui/topbar.rs:756
+#: src/ui/settings.rs:497 src/ui/topbar.rs:756
 msgid "Sign out"
 msgstr "Вийти з облікового запису"
 
-#: src/ui/settings.rs:499
+#: src/ui/settings.rs:500
 msgid "Spotify registration"
 msgstr "Реєстрація у Spotify"
 
-#: src/ui/settings.rs:503
+#: src/ui/settings.rs:504
 msgid ""
 "You're still on the shared sign-in RustiSpot used before, which Spotify can "
 "stop accepting at any time. Register RustiSpot to keep listening."
@@ -2701,213 +2701,213 @@ msgstr ""
 "а Spotify може будь-коли перестати його приймати. Зареєструйте RustiSpot, "
 "щоб слухати далі."
 
-#: src/ui/settings.rs:508
+#: src/ui/settings.rs:509
 msgid "RustiSpot connects with the Client ID you registered with Spotify."
 msgstr ""
 "RustiSpot під’єднується за допомогою Client ID, який ви зареєстрували у "
 "Spotify."
 
-#: src/ui/settings.rs:513 src/ui/dialogs.rs:68 src/ui/login.rs:469
-#: src/ui/mod.rs:814
+#: src/ui/settings.rs:514 src/ui/dialogs.rs:68 src/ui/login.rs:469
+#: src/ui/mod.rs:818
 msgid "Register RustiSpot"
 msgstr "Зареєструвати RustiSpot"
 
-#: src/ui/settings.rs:516
+#: src/ui/settings.rs:517
 msgid "It takes about two minutes in Spotify's developer dashboard."
 msgstr "Це займе близько двох хвилин у панелі розробника Spotify."
 
-#: src/ui/settings.rs:521
+#: src/ui/settings.rs:522
 msgid "RustiSpot registered"
 msgstr "RustiSpot зареєстровано"
 
-#: src/ui/settings.rs:525
+#: src/ui/settings.rs:526
 msgid ""
 "Supported requests use your Client ID. Other requests use the shared sign-in."
 msgstr ""
 "Підтримувані запити використовують ваш Client ID. Інші запити використовують "
 "спільний вхід."
 
-#: src/ui/settings.rs:530
+#: src/ui/settings.rs:531
 msgid "RustiSpot uses your Client ID for Spotify's Web API."
 msgstr "RustiSpot використовує ваш Client ID для Web API Spotify."
 
-#: src/ui/settings.rs:536
+#: src/ui/settings.rs:537
 msgid "Authorize your Client ID"
 msgstr "Авторизуйте свій Client ID"
 
-#: src/ui/settings.rs:539
+#: src/ui/settings.rs:540
 msgid "Spotify opens in your browser to verify the account."
 msgstr "Spotify відкриється в браузері для перевірки облікового запису."
 
-#: src/ui/settings.rs:569
+#: src/ui/settings.rs:570
 msgid "Spotify Free, local playback needs Premium"
 msgstr "Spotify Free, для локального відтворення потрібен Premium"
 
 #. Translators: {username} is the Spotify account's user name.
-#: src/ui/settings.rs:583
+#: src/ui/settings.rs:584
 #, rust-format
 msgid "Connected as {username}"
 msgstr "Ви увійшли як {username}"
 
-#: src/ui/settings.rs:616 src/ui/login.rs:399
+#: src/ui/settings.rs:617 src/ui/login.rs:399
 msgid "Client ID"
 msgstr "Client ID"
 
-#: src/ui/settings.rs:646
+#: src/ui/settings.rs:647
 msgid "Setup guide"
 msgstr "Інструкція з налаштування"
 
-#: src/ui/settings.rs:670
+#: src/ui/settings.rs:671
 msgctxt "playback status"
 msgid "Ready"
 msgstr "Готово"
 
-#: src/ui/settings.rs:671
+#: src/ui/settings.rs:672
 msgid "This computer is a Spotify Connect device."
 msgstr "Цей комп’ютер є пристроєм Spotify Connect."
 
-#: src/ui/settings.rs:675
+#: src/ui/settings.rs:676
 msgctxt "playback status"
 msgid "Setting up"
 msgstr "Налаштовується"
 
-#: src/ui/settings.rs:680
+#: src/ui/settings.rs:681
 msgctxt "playback status"
 msgid "Connecting"
 msgstr "Під’єднується"
 
-#: src/ui/settings.rs:685
+#: src/ui/settings.rs:686
 msgctxt "playback status"
 msgid "Waiting for network"
 msgstr "Очікування мережі"
 
-#: src/ui/settings.rs:688
+#: src/ui/settings.rs:689
 msgid "Waiting for network connectivity to resume playback."
 msgstr "Очікування підключення до мережі для відновлення відтворення."
 
-#: src/ui/settings.rs:693
+#: src/ui/settings.rs:694
 msgctxt "playback status"
 msgid "Unavailable"
 msgstr "Недоступно"
 
-#: src/ui/settings.rs:698
+#: src/ui/settings.rs:699
 msgctxt "playback status"
 msgid "Not set up"
 msgstr "Не налаштовано"
 
-#: src/ui/settings.rs:701
+#: src/ui/settings.rs:702
 msgid "Requires Spotify Premium and a one-time browser sign-in."
 msgstr "Потрібні Spotify Premium та одноразовий вхід через браузер."
 
-#: src/ui/settings.rs:703 src/ui/devices.rs:150
+#: src/ui/settings.rs:704 src/ui/devices.rs:150
 msgid "Enable playback here"
 msgstr "Увімкнути відтворення тут"
 
-#: src/ui/settings.rs:709
+#: src/ui/settings.rs:710
 msgid "Playback on this computer"
 msgstr "Відтворення на цьому комп’ютері"
 
-#: src/ui/settings.rs:711
+#: src/ui/settings.rs:712
 msgid "Application"
 msgstr "Застосунок"
 
-#: src/ui/settings.rs:713 src/ui/soloist.rs:862 src/ui/soloist.rs:1019
+#: src/ui/settings.rs:714 src/ui/soloist.rs:862 src/ui/soloist.rs:1019
 msgid "Normalize volume"
 msgstr "Нормалізувати гучність"
 
-#: src/ui/settings.rs:714
+#: src/ui/settings.rs:715
 msgid "Autoplay"
 msgstr "Автовідтворення"
 
-#: src/ui/settings.rs:715
+#: src/ui/settings.rs:716
 msgid "Gapless playback"
 msgstr "Відтворення без пауз"
 
-#: src/ui/settings.rs:716
+#: src/ui/settings.rs:717
 msgid "Restore shuffle after DJ"
 msgstr "Повертати перемішування після DJ"
 
-#: src/ui/settings.rs:717
+#: src/ui/settings.rs:718
 msgid "Play DJ without narration"
 msgstr "Відтворювати DJ без коментарів"
 
-#: src/ui/settings.rs:718
+#: src/ui/settings.rs:719
 msgid "Keep music playing when the window closes"
 msgstr "Продовжувати відтворення після закриття вікна"
 
-#: src/ui/settings.rs:719
+#: src/ui/settings.rs:720
 msgid "Audio cache"
 msgstr "Аудіокеш"
 
-#: src/ui/settings.rs:720
+#: src/ui/settings.rs:721
 msgid "Apply and restart playback"
 msgstr "Застосувати й перезапустити відтворення"
 
-#: src/ui/settings.rs:721
+#: src/ui/settings.rs:722
 msgid "Restart local playback to apply these settings."
 msgstr "Перезапустіть локальне відтворення, щоб застосувати ці налаштування."
 
-#: src/ui/settings.rs:722
+#: src/ui/settings.rs:723
 msgid "Show in Dock"
 msgstr "Показувати в Dock"
 
-#: src/ui/settings.rs:723
+#: src/ui/settings.rs:724
 msgid "Start with your computer"
 msgstr "Запускати разом із комп’ютером"
 
 #. Translators: {status} is a playback state such as Ready or Not set up.
-#: src/ui/settings.rs:737
+#: src/ui/settings.rs:738
 #, rust-format
 msgid "Status: {status}"
 msgstr "Стан: {status}"
 
-#: src/ui/settings.rs:741
+#: src/ui/settings.rs:742
 msgid "Device name"
 msgstr "Назва пристрою"
 
-#: src/ui/settings.rs:742
+#: src/ui/settings.rs:743
 msgid "How this computer appears in Spotify Connect."
 msgstr "Як цей комп’ютер відображається в Spotify Connect."
 
-#: src/ui/settings.rs:745 src/ui/soloist.rs:857 src/ui/soloist.rs:1101
+#: src/ui/settings.rs:746 src/ui/soloist.rs:857 src/ui/soloist.rs:1101
 msgid "Audio quality"
 msgstr "Якість звуку"
 
-#: src/ui/settings.rs:746
+#: src/ui/settings.rs:747
 msgid "Higher bitrates use more data and cache space."
 msgstr "Вищий бітрейт витрачає більше трафіку та місця в кеші."
 
-#: src/ui/settings.rs:750
+#: src/ui/settings.rs:751
 msgid "Keep loud and quiet tracks at a similar level."
 msgstr "Утримувати гучні й тихі треки на схожому рівні гучності."
 
-#: src/ui/settings.rs:754
+#: src/ui/settings.rs:755
 msgid "Keep playing similar songs when your music ends."
 msgstr "Відтворювати схожі пісні, коли ваша музика закінчиться."
 
-#: src/ui/settings.rs:758
+#: src/ui/settings.rs:759
 msgid "Play tracks without silence between them."
 msgstr "Відтворювати треки без тиші між ними."
 
-#: src/ui/settings.rs:765
+#: src/ui/settings.rs:766
 msgid ""
 "RustiSpot hides to the system tray. Quit from the tray menu or with Ctrl+Q."
 msgstr ""
 "RustiSpot згортається в системний трей. Вийти можна через меню трею або за "
 "допомогою Ctrl+Q."
 
-#: src/ui/settings.rs:770
+#: src/ui/settings.rs:771
 msgid ""
 "RustiSpot hides to the menu bar. Quit from its menu-bar icon or with Cmd+Q."
 msgstr ""
 "RustiSpot згортається в рядок меню. Вийти можна через значок у рядку меню "
 "або за допомогою Cmd+Q."
 
-#: src/ui/settings.rs:776
+#: src/ui/settings.rs:777
 msgid "Output buffer"
 msgstr "Буфер виведення"
 
-#: src/ui/settings.rs:779
+#: src/ui/settings.rs:780
 msgid ""
 "More buffering can prevent clicks on busy computers. Less buffering makes "
 "controls respond sooner."
@@ -2915,28 +2915,28 @@ msgstr ""
 "Більший буфер може запобігти клацанням на завантаженому комп’ютері. Менший "
 "буфер пришвидшує реакцію елементів керування."
 
-#: src/ui/settings.rs:785
+#: src/ui/settings.rs:786
 msgid "Save downloaded audio for later playback."
 msgstr "Зберігати завантажений звук для подальшого відтворення."
 
-#: src/ui/settings.rs:788
+#: src/ui/settings.rs:789
 msgid "Playback settings applied"
 msgstr "Налаштування відтворення застосовано"
 
-#: src/ui/settings.rs:790 src/ui/settings.rs:1079
+#: src/ui/settings.rs:791 src/ui/settings.rs:1080
 msgid "MacBook notch widget"
 msgstr "Віджет у вирізі MacBook"
 
-#: src/ui/settings.rs:793
+#: src/ui/settings.rs:794
 msgid "Show interactive Now Playing widget when hovering over the notch."
 msgstr ""
 "Показувати інтерактивний віджет «Відтворюється» під час наведення на виріз."
 
-#: src/ui/settings.rs:797
+#: src/ui/settings.rs:798
 msgid "Local files"
 msgstr "Локальні файли"
 
-#: src/ui/settings.rs:802
+#: src/ui/settings.rs:803
 msgid ""
 "When off, RustiSpot lives in the menu bar and leaves Cmd+Tab. Open it from "
 "its menu-bar icon."
@@ -2944,15 +2944,15 @@ msgstr ""
 "Якщо вимкнено, RustiSpot лишається тільки в рядку меню і не з’являється в "
 "Cmd+Tab. Відкривайте його через значок у рядку меню."
 
-#: src/ui/settings.rs:808
+#: src/ui/settings.rs:809
 msgid "Tray icon"
 msgstr "Значок у треї"
 
-#: src/ui/settings.rs:809
+#: src/ui/settings.rs:810
 msgid "White or black can match your panel or taskbar."
 msgstr "Білий або чорний пасуватиме до вашої панелі чи панелі завдань."
 
-#: src/ui/settings.rs:817
+#: src/ui/settings.rs:818
 msgid ""
 "Experimental. Spotify DJ always plays in order; afterwards, shuffle comes "
 "back on if it was on before."
@@ -2960,7 +2960,7 @@ msgstr ""
 "Експериментальна функція. Spotify DJ завжди грає по черзі; після нього "
 "перемішування знову ввімкнеться, якщо було ввімкнене раніше."
 
-#: src/ui/settings.rs:824
+#: src/ui/settings.rs:825
 msgid ""
 "Experimental. Play the DJ's music and set changes on this computer without "
 "its spoken lines. Applies from the next song."
@@ -2968,155 +2968,155 @@ msgstr ""
 "Експериментальна функція. Відтворює музику й зміни сетів DJ на цьому "
 "комп'ютері без його реплік. Діє з наступної пісні."
 
-#: src/ui/settings.rs:844
+#: src/ui/settings.rs:845
 msgid "Reconnect"
 msgstr "Під’єднатися знову"
 
-#: src/ui/settings.rs:877
+#: src/ui/settings.rs:878
 msgid "Normal · 96 kbps"
 msgstr "Звичайна · 96 кбіт/с"
 
-#: src/ui/settings.rs:878
+#: src/ui/settings.rs:879
 msgid "High · 160 kbps"
 msgstr "Висока · 160 кбіт/с"
 
-#: src/ui/settings.rs:879
+#: src/ui/settings.rs:880
 msgid "Very high · 320 kbps"
 msgstr "Дуже висока · 320 кбіт/с"
 
-#: src/ui/settings.rs:1011
+#: src/ui/settings.rs:1012
 msgctxt "tray icon"
 msgid "Colour"
 msgstr "Кольоровий"
 
-#: src/ui/settings.rs:1012
+#: src/ui/settings.rs:1013
 msgctxt "tray icon"
 msgid "White"
 msgstr "Білий"
 
-#: src/ui/settings.rs:1013
+#: src/ui/settings.rs:1014
 msgctxt "tray icon"
 msgid "Black"
 msgstr "Чорний"
 
-#: src/ui/settings.rs:1106
+#: src/ui/settings.rs:1107
 msgid "Choose folder"
 msgstr "Вибрати папку"
 
-#: src/ui/settings.rs:1107 src/ui/dialogs.rs:118
+#: src/ui/settings.rs:1108 src/ui/dialogs.rs:118
 msgid "Remove"
 msgstr "Видалити"
 
-#: src/ui/settings.rs:1197
+#: src/ui/settings.rs:1198
 msgid "Playback settings applied."
 msgstr "Налаштування відтворення застосовано."
 
-#: src/ui/settings.rs:1204
+#: src/ui/settings.rs:1205
 msgid "Appearance"
 msgstr "Оформлення"
 
-#: src/ui/settings.rs:1205
+#: src/ui/settings.rs:1206
 msgid "Theme"
 msgstr "Тема"
 
-#: src/ui/settings.rs:1206
+#: src/ui/settings.rs:1207
 msgid "How to make a theme"
 msgstr "Як створити тему"
 
-#: src/ui/settings.rs:1207
+#: src/ui/settings.rs:1208
 msgid "Open themes folder"
 msgstr "Відкрити папку тем"
 
-#: src/ui/settings.rs:1208
+#: src/ui/settings.rs:1209
 msgid "Colour from album art"
 msgstr "Колір з обкладинки альбому"
 
-#: src/ui/settings.rs:1209
+#: src/ui/settings.rs:1210
 msgid "Compact library sidebar"
 msgstr "Компактна бічна панель бібліотеки"
 
-#: src/ui/settings.rs:1210
+#: src/ui/settings.rs:1211
 msgid "Compact track list"
 msgstr "Компактний список треків"
 
-#: src/ui/settings.rs:1211
+#: src/ui/settings.rs:1212
 msgid "Middle-click autoscroll"
 msgstr "Автопрокручування середньою кнопкою"
 
-#: src/ui/settings.rs:1212
+#: src/ui/settings.rs:1213
 msgid "Lift what you right-click"
 msgstr "Піднімати елемент за правим клацанням"
 
-#: src/ui/settings.rs:1213
+#: src/ui/settings.rs:1214
 msgid "Custom title bar"
 msgstr "Власний рядок заголовка"
 
-#: src/ui/settings.rs:1223
+#: src/ui/settings.rs:1224
 msgid "Light mode theme"
 msgstr "Тема для світлого режиму"
 
-#: src/ui/settings.rs:1226
+#: src/ui/settings.rs:1227
 msgid ""
 "Used while your computer is in light mode. Only light themes are listed."
 msgstr ""
 "Використовується, коли комп’ютер у світлому режимі. Показано лише світлі "
 "теми."
 
-#: src/ui/settings.rs:1230
+#: src/ui/settings.rs:1231
 msgid "Dark mode theme"
 msgstr "Тема для темного режиму"
 
-#: src/ui/settings.rs:1233
+#: src/ui/settings.rs:1234
 msgid "Used while your computer is in dark mode. Only dark themes are listed."
 msgstr ""
 "Використовується, коли комп’ютер у темному режимі. Показано лише темні теми."
 
-#: src/ui/settings.rs:1250
+#: src/ui/settings.rs:1251
 msgid "Follow system uses your Omarchy colours."
 msgstr "«Як у системі» використовує ваші кольори Omarchy."
 
-#: src/ui/settings.rs:1254
+#: src/ui/settings.rs:1255
 msgid "Follow system uses your desktop's light or dark appearance."
 msgstr ""
 "«Як у системі» використовує світле або темне оформлення вашої стільниці."
 
-#: src/ui/settings.rs:1259 src/ui/settings.rs:2616
+#: src/ui/settings.rs:1260 src/ui/settings.rs:2617
 msgid "Language"
 msgstr "Мова"
 
-#: src/ui/settings.rs:1262
+#: src/ui/settings.rs:1263
 msgid ""
 "System follows your computer's language. Untranslated text stays in English."
 msgstr ""
 "«Системна» відповідає мові вашого комп’ютера. Неперекладений текст "
 "залишається англійською."
 
-#: src/ui/settings.rs:1269
+#: src/ui/settings.rs:1270
 msgid "Use the current cover's colour on pages and the player bar."
 msgstr ""
 "Використовувати колір поточної обкладинки на сторінках і панелі плеєра."
 
-#: src/ui/settings.rs:1274
+#: src/ui/settings.rs:1275
 msgid "Show names without covers in the sidebar."
 msgstr "Показувати назви без обкладинок на бічній панелі."
 
-#: src/ui/settings.rs:1278
+#: src/ui/settings.rs:1279
 msgid "Show each track on one line without a cover."
 msgstr "Показувати кожен трек в один рядок без обкладинки."
 
-#: src/ui/settings.rs:1281
+#: src/ui/settings.rs:1282
 msgid "Interface zoom"
 msgstr "Масштаб інтерфейсу"
 
-#: src/ui/settings.rs:1285
+#: src/ui/settings.rs:1286
 msgid "Ctrl+Plus and Ctrl+Minus work anywhere; Ctrl+0 resets."
 msgstr "Ctrl+Plus і Ctrl+Minus працюють будь-де; Ctrl+0 скидає масштаб."
 
-#: src/ui/settings.rs:1289
+#: src/ui/settings.rs:1290
 msgid "Cmd+Plus and Cmd+Minus work anywhere; Cmd+0 resets."
 msgstr "Cmd+Plus і Cmd+Minus працюють будь-де; Cmd+0 скидає масштаб."
 
-#: src/ui/settings.rs:1298
+#: src/ui/settings.rs:1299
 msgid ""
 "Middle-click a list, then move the pointer to scroll it. Off by default, "
 "because a middle click usually pastes on Linux."
@@ -3125,14 +3125,14 @@ msgstr ""
 "прокручувати його. Типово вимкнено, бо в Linux клацання середньою кнопкою "
 "зазвичай вставляє текст."
 
-#: src/ui/settings.rs:1306
+#: src/ui/settings.rs:1307
 msgid ""
 "Draw RustiSpot's own title bar and window buttons instead of the desktop's."
 msgstr ""
 "Використовувати власний рядок заголовка й кнопки вікна RustiSpot замість "
 "елементів стільниці."
 
-#: src/ui/settings.rs:1316
+#: src/ui/settings.rs:1317
 msgid ""
 "Experimental. Right-clicking a song or cover blurs the page and lifts it "
 "out, with its menu beside it."
@@ -3140,27 +3140,27 @@ msgstr ""
 "Експериментальна функція. Якщо клацнути правою кнопкою пісню або обкладинку, "
 "сторінка розмивається, а елемент піднімається, і поруч з'являється його меню."
 
-#: src/ui/settings.rs:1587
+#: src/ui/settings.rs:1588
 msgid "Spring is Spicy Lyrics' own look. Bloom is softer, like Apple Music."
 msgstr "Spring — власний стиль Spicy Lyrics. Bloom м’якший, як в Apple Music."
 
-#: src/ui/settings.rs:1598
+#: src/ui/settings.rs:1599
 msgid "In full screen, sung lines fade out and the next ones wait dimmed."
 msgstr ""
 "У повноекранному режимі проспівані рядки зникають, а наступні чекають "
 "приглушеними."
 
-#: src/ui/settings.rs:1644
+#: src/ui/settings.rs:1645
 msgid "Blur lines by their distance from the one being sung."
 msgstr "Розмивати рядки за їхньою відстанню від того, що співається."
 
-#: src/ui/settings.rs:1712
+#: src/ui/settings.rs:1713
 msgid ""
 "Fill the application window instead of entering macOS system full screen."
 msgstr ""
 "Заповнювати вікно застосунку замість системного повноекранного режиму macOS."
 
-#: src/ui/settings.rs:1723
+#: src/ui/settings.rs:1724
 msgid ""
 "Play the song's Canvas behind the lyrics, in the Now Playing column, and in "
 "fullscreen. The track ID is sent to Spicy Lyrics' Canvas service."
@@ -3168,24 +3168,24 @@ msgstr ""
 "Відтворювати Canvas пісні за текстом, у колонці «Відтворюється» та в "
 "повноекранному режимі. ID треку надсилається до сервісу Canvas Spicy Lyrics."
 
-#: src/ui/settings.rs:1936
+#: src/ui/settings.rs:1937
 msgid "Proxy"
 msgstr "Проксі"
 
-#: src/ui/settings.rs:1938
+#: src/ui/settings.rs:1939
 msgid "Mode, host, port, username and password"
 msgstr "Режим, хост, порт, ім’я користувача та пароль"
 
-#: src/ui/settings.rs:1941
+#: src/ui/settings.rs:1942
 msgid "Off, System, HTTP or SOCKS5 proxy for network requests."
 msgstr "Проксі для мережевих запитів: вимкнено, системний, HTTP або SOCKS5."
 
-#: src/ui/settings.rs:1951
+#: src/ui/settings.rs:1952
 msgctxt "proxy"
 msgid "Mode"
 msgstr "Режим"
 
-#: src/ui/settings.rs:1954
+#: src/ui/settings.rs:1955
 msgid ""
 "Off ignores environment variables. System uses them, and the OS proxy on "
 "macOS and Windows."
@@ -3193,23 +3193,23 @@ msgstr ""
 "«Вимкнено» ігнорує змінні середовища. «Системний» використовує їх, а також "
 "проксі ОС у macOS і Windows."
 
-#: src/ui/settings.rs:2006 src/ui/login.rs:622
+#: src/ui/settings.rs:2007 src/ui/login.rs:622
 msgid "Apply settings"
 msgstr "Застосувати налаштування"
 
-#: src/ui/settings.rs:2018
+#: src/ui/settings.rs:2019
 msgid "Not using a proxy."
 msgstr "Проксі не використовується."
 
-#: src/ui/settings.rs:2019
+#: src/ui/settings.rs:2020
 msgid "Using the system proxy."
 msgstr "Використовується системний проксі."
 
-#: src/ui/settings.rs:2028
+#: src/ui/settings.rs:2029
 msgid "Equalizer"
 msgstr "Еквалайзер"
 
-#: src/ui/settings.rs:2034
+#: src/ui/settings.rs:2035
 msgid ""
 "A ten-band equalizer for playback on this computer. It does not affect other "
 "devices."
@@ -3217,103 +3217,103 @@ msgstr ""
 "Десятисмуговий еквалайзер для відтворення на цьому комп’ютері. Він не "
 "впливає на інші пристрої."
 
-#: src/ui/settings.rs:2040
+#: src/ui/settings.rs:2041
 msgid "Presets"
 msgstr "Пресети"
 
 #. Translators: a search keyword for the equalizer's preamplifier slider.
-#: src/ui/settings.rs:2042 src/ui/settings.rs:2127
+#: src/ui/settings.rs:2043 src/ui/settings.rs:2128
 msgid "Preamp"
 msgstr "Попередній підсилювач"
 
 #. Translators: a search keyword for the equalizer's frequency band sliders.
-#: src/ui/settings.rs:2044
+#: src/ui/settings.rs:2045
 msgid "Bands"
 msgstr "Смуги"
 
 #. Translators: short label under the equalizer's preamplifier slider.
-#: src/ui/settings.rs:2126
+#: src/ui/settings.rs:2127
 msgctxt "equalizer"
 msgid "Pre"
 msgstr "Підс."
 
-#: src/ui/settings.rs:2150
+#: src/ui/settings.rs:2151
 msgid "Storage"
 msgstr "Сховище"
 
-#: src/ui/settings.rs:2153
+#: src/ui/settings.rs:2154
 msgid "Artwork cache"
 msgstr "Кеш обкладинок"
 
 #. Translators: {folder} is the path of a cache folder.
-#: src/ui/settings.rs:2155 src/ui/settings.rs:2161
+#: src/ui/settings.rs:2156 src/ui/settings.rs:2162
 #, rust-format
 msgid "Stored in {folder}"
 msgstr "Зберігається в {folder}"
 
-#: src/ui/settings.rs:2168
+#: src/ui/settings.rs:2169
 msgid "Play history"
 msgstr "Історія прослуховування"
 
 #. Translators: {file} is the path of the play history file.
-#: src/ui/settings.rs:2172
+#: src/ui/settings.rs:2173
 #, rust-format
 msgid "Tracks played here are stored in {file}. This file is never uploaded."
 msgstr ""
 "Треки, відтворені тут, зберігаються у {file}. Цей файл ніколи не "
 "вивантажується."
 
-#: src/ui/settings.rs:2177
+#: src/ui/settings.rs:2178
 msgid "Sign-in"
 msgstr "Вхід"
 
-#: src/ui/settings.rs:2180
+#: src/ui/settings.rs:2181
 msgid "Sign-ins are saved in the system credential store when available."
 msgstr ""
 "Дані входу зберігаються в системному сховищі облікових даних, якщо воно "
 "доступне."
 
-#: src/ui/settings.rs:2189 src/ui/settings.rs:2297
+#: src/ui/settings.rs:2190 src/ui/settings.rs:2298
 msgid "Checking…"
 msgstr "Перевірка…"
 
-#: src/ui/settings.rs:2191 src/ui/collection.rs:1512 src/ui/collection.rs:1542
+#: src/ui/settings.rs:2192 src/ui/collection.rs:1512 src/ui/collection.rs:1542
 msgid "Unavailable"
 msgstr "Недоступно"
 
-#: src/ui/settings.rs:2201
+#: src/ui/settings.rs:2202
 msgid "Clear artwork"
 msgstr "Очистити обкладинки"
 
-#: src/ui/settings.rs:2211
+#: src/ui/settings.rs:2212
 msgid "Clearing…"
 msgstr "Очищення…"
 
-#: src/ui/settings.rs:2213
+#: src/ui/settings.rs:2214
 msgid "Clear audio"
 msgstr "Очистити аудіо"
 
-#: src/ui/settings.rs:2230
+#: src/ui/settings.rs:2231
 msgid "Clear history"
 msgstr "Очистити історію"
 
-#: src/ui/settings.rs:2242
+#: src/ui/settings.rs:2243
 msgid "Updates"
 msgstr "Оновлення"
 
-#: src/ui/settings.rs:2243
+#: src/ui/settings.rs:2244
 msgid "Automatic update checks"
 msgstr "Автоматично перевіряти оновлення"
 
-#: src/ui/settings.rs:2244
+#: src/ui/settings.rs:2245
 msgid "Update automatically"
 msgstr "Оновлювати автоматично"
 
-#: src/ui/settings.rs:2250
+#: src/ui/settings.rs:2251
 msgid "Checks GitHub once a day. No personal data is sent."
 msgstr "Перевіряє GitHub раз на день. Особисті дані не надсилаються."
 
-#: src/ui/settings.rs:2257
+#: src/ui/settings.rs:2258
 msgid ""
 "Downloads new releases in the background and installs them the next time "
 "RustiSpot starts."
@@ -3321,38 +3321,38 @@ msgstr ""
 "Завантажує нові версії у фоні та встановлює їх під час наступного запуску "
 "RustiSpot."
 
-#: src/ui/settings.rs:2291 src/ui/show.rs:216
+#: src/ui/settings.rs:2292 src/ui/show.rs:216
 msgid "About"
 msgstr "Про застосунок"
 
-#: src/ui/settings.rs:2294
+#: src/ui/settings.rs:2295
 msgid ""
 "Built with Rust, egui, fastframe, and librespot. Not affiliated with Spotify."
 msgstr ""
 "Створено на Rust, egui, fastframe і librespot. Не пов’язано зі Spotify."
 
-#: src/ui/settings.rs:2296
+#: src/ui/settings.rs:2297
 msgid "Check for updates"
 msgstr "Перевірити оновлення"
 
-#: src/ui/settings.rs:2298 src/ui/dialogs.rs:190 src/ui/keys.rs:398
+#: src/ui/settings.rs:2299 src/ui/dialogs.rs:190 src/ui/keys.rs:398
 #: src/ui/topbar.rs:746
 msgid "Keyboard shortcuts"
 msgstr "Комбінації клавіш"
 
-#: src/ui/settings.rs:2299 src/ui/update.rs:77
+#: src/ui/settings.rs:2300 src/ui/update.rs:77
 msgid "Release notes"
 msgstr "Примітки до випуску"
 
-#: src/ui/settings.rs:2300
+#: src/ui/settings.rs:2301
 msgid "Source code"
 msgstr "Вихідний код"
 
-#: src/ui/settings.rs:2301
+#: src/ui/settings.rs:2302
 msgid "Licenses"
 msgstr "Ліцензії"
 
-#: src/ui/settings.rs:2304
+#: src/ui/settings.rs:2305
 msgid ""
 "Free software under the GNU AGPL v3.0. Code from Spotifast keeps its MIT "
 "license, and the lyrics view is adapted from Spicy Lyrics Mobile."
@@ -3361,37 +3361,37 @@ msgstr ""
 "MIT, а показ текстів адаптовано зі Spicy Lyrics Mobile."
 
 #. Translators: {query} is the text typed into the settings search field.
-#: src/ui/settings.rs:2413
+#: src/ui/settings.rs:2414
 #, rust-format
 msgid "No settings for “{query}”"
 msgstr "За запитом «{query}» налаштувань не знайдено"
 
-#: src/ui/settings.rs:2414
+#: src/ui/settings.rs:2415
 msgid "Try fewer words, or check the spelling."
 msgstr "Спробуйте менше слів або перевірте правопис."
 
-#: src/ui/settings.rs:2435
+#: src/ui/settings.rs:2436
 msgctxt "start with your computer"
 msgid "Off"
 msgstr "Вимкнено"
 
-#: src/ui/settings.rs:2436
+#: src/ui/settings.rs:2437
 msgid "With the window"
 msgstr "З вікном"
 
-#: src/ui/settings.rs:2440
+#: src/ui/settings.rs:2441
 msgid "In the menu bar"
 msgstr "У рядку меню"
 
-#: src/ui/settings.rs:2442
+#: src/ui/settings.rs:2443
 msgid "In the tray"
 msgstr "У треї"
 
-#: src/ui/settings.rs:2461
+#: src/ui/settings.rs:2462
 msgid "Allow RustiSpot in System Settings, General, Login Items."
 msgstr "Дозвольте RustiSpot у Системних параметрах: Загальні, Елементи входу."
 
-#: src/ui/settings.rs:2467
+#: src/ui/settings.rs:2468
 msgid ""
 "Starting in the menu bar needs Keep music playing when the window closes. "
 "Until then, the window opens."
@@ -3399,7 +3399,7 @@ msgstr ""
 "Для запуску в рядку меню потрібне налаштування «Продовжувати відтворення "
 "після закриття вікна». Доти відкривається вікно."
 
-#: src/ui/settings.rs:2472
+#: src/ui/settings.rs:2473
 msgid ""
 "Starting in the tray needs Keep music playing when the window closes. Until "
 "then, the window opens."
@@ -3407,16 +3407,16 @@ msgstr ""
 "Для запуску в треї потрібне налаштування «Продовжувати відтворення після "
 "закриття вікна». Доти відкривається вікно."
 
-#: src/ui/settings.rs:2478
+#: src/ui/settings.rs:2479
 msgid "Open RustiSpot when you log in, with its window or in the menu bar."
 msgstr ""
 "Відкривати RustiSpot під час входу в систему: з вікном або в рядку меню."
 
-#: src/ui/settings.rs:2483
+#: src/ui/settings.rs:2484
 msgid "Open RustiSpot when you log in, with its window or in the tray."
 msgstr "Відкривати RustiSpot під час входу в систему: з вікном або в треї."
 
-#: src/ui/settings.rs:2589
+#: src/ui/settings.rs:2590
 msgctxt "language"
 msgid "System"
 msgstr "Системна"
@@ -5114,11 +5114,11 @@ msgstr ""
 "Немає доступу. Якщо ви вибрали «Відхилити», завершіть роботу RustiSpot і "
 "відкрийте його знову."
 
-#: src/ui/mod.rs:806
+#: src/ui/mod.rs:810
 msgid "Spotify is being slow on the shared sign-in."
 msgstr "Spotify повільно працює через спільний вхід."
 
-#: src/ui/mod.rs:809
+#: src/ui/mod.rs:813
 msgid ""
 "RustiSpot no longer offers the shared sign-in, and Spotify can stop "
 "accepting it at any time. Register RustiSpot and you won't have to wait."
@@ -5126,7 +5126,7 @@ msgstr ""
 "RustiSpot більше не пропонує спільний вхід, а Spotify може будь-коли "
 "перестати його приймати. Зареєструйте RustiSpot, і чекати не доведеться."
 
-#: src/ui/mod.rs:843
+#: src/ui/mod.rs:847
 msgid ""
 "Spotify refused the key that unlocks the audio. RustiSpot can't fix that, "
 "but it sometimes clears up on its own. You can still play on your phone or "
@@ -5136,23 +5136,23 @@ msgstr ""
 "виправити, але іноді це минає само. Ви й далі можете слухати на телефоні чи "
 "іншому пристрої Spotify."
 
-#: src/ui/mod.rs:848
+#: src/ui/mod.rs:852
 msgid "Play on another device"
 msgstr "Слухати на іншому пристрої"
 
-#: src/ui/mod.rs:920
+#: src/ui/mod.rs:924
 msgid "Close banner"
 msgstr "Закрити банер"
 
-#: src/ui/mod.rs:1166
+#: src/ui/mod.rs:1170
 msgid "Minimize"
 msgstr "Згорнути"
 
-#: src/ui/mod.rs:1167
+#: src/ui/mod.rs:1171
 msgid "Maximize"
 msgstr "Розгорнути"
 
-#: src/ui/mod.rs:1168
+#: src/ui/mod.rs:1172
 msgid "Restore"
 msgstr "Відновити"
 
