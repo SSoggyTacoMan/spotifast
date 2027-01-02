@@ -1326,32 +1326,88 @@ pub enum ToastKind {
     Error,
 }
 
+/// What a toast's button says and does.
+#[derive(Clone, Debug)]
+pub struct ToastAction {
+    pub label: String,
+    pub run: Action,
+}
+
+impl ToastAction {
+    /// Makes the button of a toast that stands for two failures do `later`
+    /// as well: songs are asked for together, and of anything else the
+    /// latest is what the listener is after.
+    pub fn join(&mut self, later: Self) {
+        match (&mut self.run, &later.run) {
+            (Action::QueueMany { songs }, Action::QueueMany { songs: more }) => {
+                songs.extend_from_slice(more);
+            }
+            (
+                Action::SetSavedMany { uris, saved },
+                Action::SetSavedMany {
+                    uris: more,
+                    saved: also,
+                },
+            ) if *saved == *also => uris.extend_from_slice(more),
+            _ => *self = later,
+        }
+    }
+}
+
 #[derive(Clone, Debug)]
 pub struct Toast {
+    /// Names it for its button, since toasts come and go by position.
+    pub id: u64,
     /// What happened, in one line.
     pub message: String,
     /// Why, and what to do about it, under it.
     pub detail: Option<String>,
     pub kind: ToastKind,
+    /// What its button does, if it has one.
+    pub action: Option<ToastAction>,
     pub created: Instant,
 }
 
 impl Toast {
+    /// The age a held toast goes back to: in place, and not fading yet.
+    const HELD_AT: std::time::Duration = std::time::Duration::from_millis(300);
+
     /// How long it stays on screen, its fades included.
     pub fn lifetime(&self) -> std::time::Duration {
+        if self.action.is_some() {
+            return crate::app::ACTION_TOAST_LIFETIME;
+        }
         match self.kind {
             ToastKind::Info => crate::app::TOAST_LIFETIME,
             ToastKind::Error => crate::app::ERROR_TOAST_LIFETIME,
         }
     }
 
-    /// The whole of it on one line, for the mini player's marquee.
+    /// Starts its time over, while the listener is on it: a button must not
+    /// leave from under the pointer.
+    pub fn hold(&mut self) {
+        if let Some(extra) = self.created.elapsed().checked_sub(Self::HELD_AT) {
+            self.created += extra;
+        }
+    }
+
+    /// The whole of it on one line.
     pub fn line(&self) -> String {
         match &self.detail {
             Some(detail) => format!("{}. {detail}", self.message),
             None => self.message.clone(),
         }
     }
+}
+
+/// A song taken out of Playing next, and where it stood.
+#[derive(Clone, Debug)]
+pub struct RemovedQueueRow {
+    /// Its index among the rows the queue showed.
+    pub shown: usize,
+    /// Its index among the songs the listener queued.
+    pub manual: usize,
+    pub item: PlayableItem,
 }
 
 /// What part of a track's lyrics the view last positioned itself for, so it
@@ -1492,6 +1548,24 @@ pub enum Action {
     RemoveFromQueue {
         rows: Vec<(usize, String)>,
     },
+    /// Do what the button of the toast with this id says, once.
+    UseToast(u64),
+    /// Undo: put songs taken out of Playing next back where they stood, in
+    /// the order they were taken out.
+    RestoreQueued {
+        rows: Vec<RemovedQueueRow>,
+    },
+    /// Undo: add songs removed from a playlist again, each at the position
+    /// it had, lowest first.
+    RestorePlaylistRows {
+        playlist_id: String,
+        playlist_name: String,
+        rows: Vec<(u32, PlayableItem)>,
+    },
+    /// Undo: put a playlist that was deleted or taken out of the library
+    /// back in it. Spotify keeps a deleted playlist; deleting only removes
+    /// it from the library.
+    RestorePlaylist(Box<Playlist>),
     /// Set saved state for several songs explicitly.
     SetSavedMany {
         uris: Vec<String>,
@@ -1756,47 +1830,18 @@ pub enum Action {
     ClearAudioCache,
     /// Clear local play history.
     ClearPlayHistory,
-    /// Open or close the Winamp window.
-    ToggleWinampWindow,
-    /// The pointer or a key on a view of a Windows Media Player skin.
-    WmpInput {
-        view: u32,
-        input: crate::skin::wmp::runtime::Input,
-        modifiers: crate::skin::wmp::runtime::Modifiers,
-    },
-    /// Select a skin, or the built-in skin for `None`.
-    SetSkin(Option<String>),
-    /// Install and select a skin file.
-    InstallSkin(std::path::PathBuf),
-    /// Screen pixels per skin pixel in the Winamp window.
-    SetSkinScale(u8),
-    ToggleWinampOnTop,
-    SetWinampTaskbar(bool),
     /// Windows: draw RustiSpot's own title bar instead of the standard one.
     SetCustomTitlebar(bool),
-    OpenSkinsFolder,
     /// Pick the folder a playlist's local files play from.
     ChooseLocalFilesFolder,
     /// Stop playing local files.
     ForgetLocalFilesFolder,
     OpenLocalFilesFolder,
-    /// Pick a different skin each time the mini player opens.
-    SetRandomSkin(bool),
-    /// Cycle bars, scope, and off.
-    CycleVisualiser,
-    /// Set the visualizer mode directly.
-    SetVisualiser(crate::settings::VisMode),
-    /// Open or close the playlist window under the mini player.
-    ToggleWinampPlaylist,
-    /// The playlist window's height, in skin pixels.
-    SetPlaylistHeight(u32),
-    /// Open or close the equalizer window under the mini player.
-    ToggleWinampEq,
     /// Switch the equalizer's effect on the sound on or off.
     ToggleEq,
     SetEqBand(usize, f32),
     SetEqPreamp(f32),
-    /// One of Winamp's presets, by its place in the list.
+    /// One of the built-in presets, by its place in the list.
     ApplyEqPreset(usize),
     /// A preset saved here, by name: its preamp and bands.
     ApplyUserEqPreset(String),
@@ -1805,39 +1850,9 @@ pub enum Action {
     SaveEqPreset(String),
     /// Forget a saved preset, by name.
     DeleteEqPreset(String),
-    /// The balance, -1 all left to 1 all right.
-    SetBalance(f32),
-    ToggleMono,
-    /// Roll the playlist window up to its title bar, or down again.
-    ToggleWinampPlaylistShade,
-    /// Roll the equalizer window up to its title bar, or down again.
-    ToggleWinampEqShade,
     /// Close the window the way its close button does: into the tray when
     /// that is on, out of the app otherwise.
     CloseWindow,
-    /// Roll the main window up to its title bar, or down again.
-    ToggleWinampShade,
-    /// Open or close the MilkDrop window.
-    ToggleWinampMilkdrop,
-    /// Move the MilkDrop picture in the skinned window on or back a preset.
-    MilkdropEffect(i32),
-    /// Take the skinned MilkDrop window to full screen, in the plain window.
-    MilkdropFullscreen,
-    /// MilkDrop alone in the window, from full screen lyrics.
-    EnterImmersive,
-    /// Full screen lyrics back as they were.
-    LeaveImmersive,
-    /// The size of the picture in the skinned MilkDrop window, in points.
-    SetMilkdropPanel(u32),
-    /// How long each MilkDrop preset plays, in seconds.
-    SetMilkdropSeconds(u32),
-    SetMilkdropScale(u32),
-    /// How many frames a second the MilkDrop window draws; 0 is uncapped.
-    SetMilkdropFps(u32),
-    OpenMilkdropFolder,
-    /// Fetch one of projectM's preset packs into the folder, by its place
-    /// in the list.
-    DownloadMilkdropPack(usize),
     Quit,
 }
 

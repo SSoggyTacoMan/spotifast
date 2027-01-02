@@ -12,9 +12,9 @@ nav_order: 0
 
 ## Why RustiSpot
 
-**Spotify, native and fast.** RustiSpot is a lightweight Spotify app for
-Linux, macOS, and Windows. It opens in well under a second and typically uses
-100–250 MB of memory, while Spotify's desktop app often uses 600 MB to over 1 GB.
+RustiSpot is a Spotify app for Linux, macOS, and Windows that doesn't run a
+browser engine. On an M2 Mac with demo content it opens in about a second and
+uses about 240 MB of memory with Home open.
 
 Your Spotify playlists stay on your account.
 
@@ -36,8 +36,9 @@ cannot play music through RustiSpot on this computer or another device.
   show several devices at once, fitting the window; longer lists scroll.
 - **Library.** Browse playlists, Liked Songs, saved albums, followed artists,
   podcasts, and saved episodes. Create, edit, and reorder your playlists.
-- **Lyrics.** Spotify lyrics, or community word timing from Spicy Lyrics,
-  AMLL, Unison, lrc.red, Better Lyrics, NetEase, lrcmux and LRCLIB. Spicy Lyrics' Now Playing panel
+- **Lyrics.** Spotify lyrics, or community word timing from
+  AMLL, Unison, lrc.red, Better Lyrics, NetEase, lrcmux and LRCLIB.
+  Spicy Lyrics' own syncs are coming soon. Its Now Playing panel
   opens beside any page with the cover, the lyrics card, Next up and the artist;
   the Lyrics view and full screen add Spring and Bloom motion, Spotify Canvas,
   Kawarp backgrounds, an Up next page and a lyrics settings window. A sleep
@@ -84,7 +85,7 @@ RustiSpot has a limited scope:
   [Soloist player](/soloist/), which uses Spotify's own implementation with
   lossless support, and shows the audio format Soloist reports.
   RustiSpot's [private audio routes](/soloist/#playback-and-current-limits)
-  provide EQ and visualizers on Linux and Mac, and visualizers on Windows.
+  provide EQ on Linux and Mac.
 - No video podcasts or social features.
 - Changes at Spotify can briefly interrupt features until an update.
 

@@ -29,12 +29,10 @@ pub(crate) mod shape;
 pub mod share;
 pub mod show;
 pub mod sidebar;
-pub mod skin_cards;
 mod soloist;
 pub mod topbar;
 mod update;
 pub mod widgets;
-pub mod winamp;
 
 use egui::{Align2, Color32, Context, CornerRadius, Frame, Id, Margin, Rect, Stroke, pos2, vec2};
 
@@ -48,9 +46,6 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
     let ctx = ui.ctx().clone();
     let ctx = &ctx;
     keys::handle(app, ctx);
-    for path in winamp::dropped_skins(ctx) {
-        app.actions.push(Action::InstallSkin(path));
-    }
     let signed_in = app.is_connected() && app.user.is_some();
     let connecting = matches!(app.auth, AuthStatus::Connecting | AuthStatus::Starting)
         || (app.is_connected() && app.user.is_none());
@@ -76,19 +71,6 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
         toasts(app, ctx, 20.0);
         caption_buttons(ui, &app.palette, app.locale);
         fastframe_titlebar::resize(ui);
-        return;
-    }
-    #[cfg(feature = "milkdrop")]
-    if app.immersive() {
-        if lyrics::immersive(app, ui) {
-            player_bar::show(app, ui);
-        }
-        lyrics::immersive_click(app, ui);
-        // The same overlays the ordinary window draws, from the same function:
-        // full screen MilkDrop and lyrics take the whole window, but Cmd+K and
-        // every dialog still open over them.
-        modals(app, ctx);
-        toasts(app, ctx, theme::PLAYER_BAR_HEIGHT + 16.0);
         return;
     }
     if titlebar_spans_window(cfg!(target_os = "macos"), fastframe_titlebar::enabled()) {
@@ -132,8 +114,6 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
         }
     }
     keep_room_for_panels(app, ctx);
-    // The same overlays the immersive branch draws. Both call this one
-    // function, so neither can be missing an overlay the other has.
     modals(app, ctx);
     update::show(app, ctx);
     widgets::drag_ghost(ctx, &app.palette, app.locale);
@@ -310,9 +290,7 @@ pub(crate) fn round_card_corners(painter: &egui::Painter, rect: Rect, around: Co
 }
 
 /// Everything drawn over the page, whichever view is under it: the device
-/// picker, a dialog, and the Go to palette. Both the ordinary window and the
-/// immersive one call this, so an overlay cannot be present in one and missing
-/// from the other.
+/// picker, a dialog, and the Go to palette.
 pub(crate) fn modals(app: &mut App, ctx: &Context) {
     lyrics::settings_window(app, ctx);
     devices::popup(app, ctx);
@@ -911,9 +889,7 @@ fn header_shadow(ui: &egui::Ui, page: Rect, scrolled: f32, dark: bool) {
 /// lights sit.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum WindowTop {
-    /// The skinned mini player has the window: its skin has no lights.
-    MiniPlayer,
-    /// A page that draws edge to edge (full screen lyrics, MilkDrop): the
+    /// A page that draws edge to edge (full screen lyrics): the
     /// lights stay in AppKit's own 28-point strip, which the page leaves
     /// free with [`theme::titlebar_inset`].
     Edge,
@@ -925,14 +901,13 @@ enum WindowTop {
 /// AppKit's own title bar strip, in AppKit points.
 const NATIVE_TITLEBAR: f32 = 28.0;
 
-/// The height, in egui points, of the row the traffic lights centre in, or
-/// `None` where they are left alone. The bar scales with egui's zoom; the
+/// The height, in egui points, of the row the traffic lights centre in, and
+/// the bar scales with egui's zoom; the
 /// native strip does not, so it is divided by `zoom`.
-fn traffic_light_row_for(top: WindowTop, zoom: f32) -> Option<f32> {
+fn traffic_light_row_for(top: WindowTop, zoom: f32) -> f32 {
     match top {
-        WindowTop::MiniPlayer => None,
-        WindowTop::Edge => Some(NATIVE_TITLEBAR / zoom),
-        WindowTop::Header => Some(theme::top_bar_height()),
+        WindowTop::Edge => NATIVE_TITLEBAR / zoom,
+        WindowTop::Header => theme::top_bar_height(),
     }
 }
 
@@ -940,26 +915,12 @@ fn traffic_light_row_for(top: WindowTop, zoom: f32) -> Option<f32> {
 /// they centre in, for `fastframe_titlebar::align_traffic_lights`, which
 /// does nothing off macOS and in full screen. `None` leaves them alone.
 pub fn traffic_light_row(app: &App, ctx: &egui::Context) -> Option<f32> {
-    #[cfg(feature = "milkdrop")]
-    let immersive = app.immersive();
-    #[cfg(not(feature = "milkdrop"))]
-    let immersive = false;
-    let top = window_top(
-        app.settings.winamp_window,
-        immersive || app.lyrics_fullscreen.is_some(),
-    );
-    traffic_light_row_for(top, ctx.zoom_factor())
-}
-
-/// The mini player wins; otherwise a page drawn edge to edge, then the bar.
-fn window_top(mini_player: bool, edge_to_edge: bool) -> WindowTop {
-    if mini_player {
-        WindowTop::MiniPlayer
-    } else if edge_to_edge {
+    let top = if app.lyrics_fullscreen.is_some() {
         WindowTop::Edge
     } else {
         WindowTop::Header
-    }
+    };
+    Some(traffic_light_row_for(top, ctx.zoom_factor()))
 }
 
 /// The macOS header's height above the page: the top bar alone, since the
@@ -1093,15 +1054,10 @@ const TOAST_ARRIVAL: f32 = 0.25;
 /// When the toasts of these ages, each with its lifetime, next need a frame: at once while one
 /// fades, otherwise when the next starts to fade out or, `unfaded`, leaves.
 /// `None` with no toasts.
-pub(crate) fn toast_wake(
-    ages: impl Iterator<Item = (f32, f32)>,
-    unfaded: bool,
-) -> Option<std::time::Duration> {
+pub(crate) fn toast_wake(ages: impl Iterator<Item = (f32, f32)>) -> Option<std::time::Duration> {
     ages.map(|(age, life)| {
         let fades_out = life - TOAST_FADE_OUT;
-        let wait = if unfaded {
-            life - age
-        } else if age < TOAST_ARRIVAL || age >= fades_out {
+        let wait = if age < TOAST_ARRIVAL || age >= fades_out {
             0.0
         } else {
             fades_out - age
@@ -1112,14 +1068,18 @@ pub(crate) fn toast_wake(
 }
 
 /// One toast: a badge saying how it went, what happened, and under it why.
-/// Returns where it is.
+/// Returns where it is, and the room kept in it for its button.
 fn toast_card(
     ui: &mut egui::Ui,
     toast: &crate::model::Toast,
     palette: &theme::Palette,
     offline: bool,
-) -> Rect {
-    Frame::new()
+) -> (Rect, Option<Rect>) {
+    let button = toast
+        .action
+        .as_ref()
+        .map(|action| vec2(theme::soft_button_width(ui, &action.label), TOAST_BUTTON));
+    let card = Frame::new()
         .fill(palette.overlay)
         .stroke(Stroke::new(1.0, palette.outline))
         .corner_radius(CornerRadius::same(TOAST_RADIUS))
@@ -1136,8 +1096,9 @@ fn toast_card(
             // size, so after a short toast a label left to wrap
             // at the area's width broke long messages on every
             // word.
+            let wrap = if button.is_some() { 240.0 } else { 290.0 };
             let lay =
-                |text: &str, font, color| ui.painter().layout(text.to_owned(), font, color, 290.0);
+                |text: &str, font, color| ui.painter().layout(text.to_owned(), font, color, wrap);
             let title = if toast.detail.is_some() {
                 lay(&toast.message, theme::semibold(13.5), palette.text)
             } else {
@@ -1160,25 +1121,33 @@ fn toast_card(
                 ui.painter()
                     .circle_filled(badge.center(), 14.0, color.gamma_multiply(0.16));
                 theme::paint_icon(ui, icon, badge, 16.0, color);
+                let room = |ui: &mut egui::Ui| {
+                    button.map(|size| ui.allocate_exact_size(size, egui::Sense::hover()).0)
+                };
+                // The button ends a single line, and goes under more.
                 if one_line {
                     ui.add(egui::Label::new(title));
-                    return;
+                    return room(ui);
                 }
                 ui.vertical(|ui| {
                     ui.add(egui::Label::new(title));
                     if let Some(detail) = detail {
                         ui.add(egui::Label::new(detail));
                     }
-                });
+                    if button.is_some() {
+                        ui.add_space(6.0);
+                    }
+                    room(ui)
+                })
+                .inner
             };
             if one_line {
-                ui.horizontal(row);
+                ui.horizontal(row).inner
             } else {
-                ui.horizontal_top(row);
+                ui.horizontal_top(row).inner
             }
-        })
-        .response
-        .rect
+        });
+    (card.response.rect, card.inner)
 }
 
 pub(crate) fn toasts(app: &mut App, ctx: &egui::Context, bottom_offset: f32) {
@@ -1186,7 +1155,7 @@ pub(crate) fn toasts(app: &mut App, ctx: &egui::Context, bottom_offset: f32) {
         return;
     }
     let palette = app.palette;
-    egui::Area::new(egui::Id::unique("toasts"))
+    let placed = egui::Area::new(egui::Id::unique("toasts"))
         .anchor(Align2::RIGHT_BOTTOM, vec2(-TOAST_EDGE, -bottom_offset))
         .order(egui::Order::Tooltip)
         .interactable(false)
@@ -1205,6 +1174,7 @@ pub(crate) fn toasts(app: &mut App, ctx: &egui::Context, bottom_offset: f32) {
                 })
             };
             let mut drawn = Vec::with_capacity(app.toasts.len());
+            let mut buttons = Vec::with_capacity(app.toasts.len());
             for toast in &app.toasts {
                 let (alpha, arrived) = toast_motion(
                     toast.created.elapsed().as_secs_f32(),
@@ -1213,9 +1183,10 @@ pub(crate) fn toasts(app: &mut App, ctx: &egui::Context, bottom_offset: f32) {
                 let start = end(ui.ctx());
                 let top = ui.cursor().top();
                 ui.set_opacity(alpha);
-                let right = toast_card(ui, toast, &palette, app.offline).right();
+                let (card, button) = toast_card(ui, toast, &palette, app.offline);
                 let height = ui.min_rect().bottom() - top;
-                drawn.push((start, end(ui.ctx()), height, right, arrived));
+                drawn.push((start, end(ui.ctx()), height, card, arrived));
+                buttons.push(button.map(|button| (button, alpha)));
             }
             // The area was placed for the stack it held last frame, so a
             // toast that has just come or gone leaves its foot out of place.
@@ -1226,12 +1197,18 @@ pub(crate) fn toasts(app: &mut App, ctx: &egui::Context, bottom_offset: f32) {
             // room as it does rather than jump by its height.
             let reduced = app.motion.reduced();
             let mut below = 0.0;
-            for (start, end, height, right, arrived) in drawn.into_iter().rev() {
+            let mut placed = Vec::new();
+            let drawn = app.toasts.iter().zip(drawn).zip(buttons);
+            for ((toast, (start, end, height, card, arrived)), button) in drawn.rev() {
                 let left = if reduced { 0.0 } else { 1.0 - arrived };
                 let shift = settle + below + TOAST_RISE * left;
                 below += (height + gap) * left;
                 // Short and long ones share the right edge they hang from.
-                let across = ctx.content_rect().right() - TOAST_EDGE - right;
+                let across = ctx.content_rect().right() - TOAST_EDGE - card.right();
+                if let Some((button, alpha)) = button {
+                    let by = vec2(across, shift);
+                    placed.push((toast.id, card.translate(by), button.translate(by), alpha));
+                }
                 if shift != 0.0 || across != 0.0 {
                     let down = egui::emath::TSTransform::from_translation(vec2(across, shift));
                     ctx.graphics_mut(|graphics| {
@@ -1239,7 +1216,46 @@ pub(crate) fn toasts(app: &mut App, ctx: &egui::Context, bottom_offset: f32) {
                     });
                 }
             }
-        });
+            placed
+        })
+        .inner;
+    toast_buttons(app, ctx, &palette, placed);
+}
+
+/// The buttons of the toasts that have one, over the cards: each toast's id,
+/// its card, where its button goes and how opaque it is. They are areas of
+/// their own, so a click anywhere else on a toast reaches what is under it.
+fn toast_buttons(
+    app: &mut App,
+    ctx: &egui::Context,
+    palette: &theme::Palette,
+    placed: Vec<(u64, Rect, Rect, f32)>,
+) {
+    let pointer = ctx.pointer_hover_pos();
+    for (id, card, place, alpha) in placed {
+        let Some(toast) = app.toasts.iter_mut().find(|toast| toast.id == id) else {
+            continue;
+        };
+        let Some(action) = &toast.action else {
+            continue;
+        };
+        let button = egui::Area::new(egui::Id::unique("toast-button").with(id))
+            .fixed_pos(place.min)
+            .order(egui::Order::Tooltip)
+            .constrain(false)
+            .fade_in(false)
+            .show(ctx, |ui| {
+                ui.set_opacity(alpha);
+                theme::soft_button(ui, palette, None, &action.label, false)
+            })
+            .inner;
+        if button.has_focus() || pointer.is_some_and(|at| card.contains(at)) {
+            toast.hold();
+        }
+        if button.clicked() {
+            app.actions.push(Action::UseToast(id));
+        }
+    }
 }
 
 /// Quick away and slow to settle, for things that come in.
@@ -1248,6 +1264,8 @@ pub(crate) const EASE_OUT: lyrics::motion::Bezier = lyrics::motion::Bezier(0.23,
 /// How far under its place a toast starts.
 const TOAST_RISE: f32 = 12.0;
 const TOAST_RADIUS: u8 = 14;
+/// The height of a toast's button, which is [`theme::soft_button`]'s.
+const TOAST_BUTTON: f32 = 30.0;
 /// The room between the toasts and the window's right edge.
 const TOAST_EDGE: f32 = 20.0;
 
@@ -1283,17 +1301,15 @@ mod toast_wake_tests {
     use std::time::Duration;
 
     /// Toasts ask for frames only while one fades in or out, and wait for
-    /// the next fade otherwise. Unfaded, they wait until one leaves.
+    /// the next fade otherwise.
     #[test]
     fn toasts_wake_the_window_only_to_fade() {
-        let wake = |ages: &[f32], unfaded| toast_wake(ages.iter().map(|age| (*age, 3.2)), unfaded);
-        assert_eq!(wake(&[], false), None);
-        assert_eq!(wake(&[0.05], false), Some(Duration::ZERO));
-        let held = wake(&[1.0], false).unwrap().as_secs_f32();
+        let wake = |ages: &[f32]| toast_wake(ages.iter().map(|age| (*age, 3.2)));
+        assert_eq!(wake(&[]), None);
+        assert_eq!(wake(&[0.05]), Some(Duration::ZERO));
+        let held = wake(&[1.0]).unwrap().as_secs_f32();
         assert!((held - 1.8).abs() < 1e-3, "{held}");
-        assert_eq!(wake(&[1.0, 2.9], false), Some(Duration::ZERO));
-        let leaves = wake(&[1.0], true).unwrap().as_secs_f32();
-        assert!((leaves - 2.2).abs() < 1e-3, "{leaves}");
+        assert_eq!(wake(&[1.0, 2.9]), Some(Duration::ZERO));
     }
 }
 
@@ -1312,21 +1328,20 @@ mod window_chrome_tests {
     /// The traffic lights share the top bar's row, so the macOS header is
     /// one bar tall rather than the bar under AppKit's strip (roadmap 7.19).
     /// Pages drawn edge to edge keep them in the native strip, whatever the
-    /// zoom, and the mini player's skin is left alone.
+    /// zoom.
     #[test]
     fn the_traffic_lights_centre_in_the_top_bar_row() {
         assert_eq!(
             traffic_light_row_for(WindowTop::Header, 1.0),
-            Some(theme::top_bar_height())
+            theme::top_bar_height()
         );
         assert_eq!(
             traffic_light_row_for(WindowTop::Header, 1.5),
-            Some(theme::top_bar_height()),
+            theme::top_bar_height(),
             "the bar scales with zoom, so its height in points does not change"
         );
-        assert_eq!(traffic_light_row_for(WindowTop::Edge, 1.0), Some(28.0));
-        assert_eq!(traffic_light_row_for(WindowTop::Edge, 2.0), Some(14.0));
-        assert_eq!(traffic_light_row_for(WindowTop::MiniPlayer, 1.0), None);
+        assert_eq!(traffic_light_row_for(WindowTop::Edge, 1.0), 28.0);
+        assert_eq!(traffic_light_row_for(WindowTop::Edge, 2.0), 14.0);
 
         let ctx = egui::Context::default();
         assert_eq!(header_drag_height(&ctx, true), theme::top_bar_height());
@@ -1334,15 +1349,6 @@ mod window_chrome_tests {
             header_drag_height(&ctx, false),
             theme::top_bar_height() + theme::titlebar_inset(&ctx)
         );
-    }
-
-    /// Which top the main window shows decides the lights' row.
-    #[test]
-    fn full_screen_pages_and_the_mini_player_keep_their_own_top() {
-        assert_eq!(window_top(false, false), WindowTop::Header);
-        assert_eq!(window_top(false, true), WindowTop::Edge);
-        assert_eq!(window_top(true, false), WindowTop::MiniPlayer);
-        assert_eq!(window_top(true, true), WindowTop::MiniPlayer);
     }
 
     #[test]

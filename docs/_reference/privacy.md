@@ -23,8 +23,7 @@ current release.
   password never passes through RustiSpot; you sign in on Spotify's own
   pages. A proxy password, if you set one, uses the same store.
 - **Settings and history.** Settings, window positions, recent plays, the
-  last session, skins, themes and MilkDrop presets live in the config
-  directory. A copy started from the Windows ZIP keeps them, its state and
+  last session and themes live in the config directory. A copy started from the Windows ZIP keeps them, its state and
   its caches in `rustispot-data` next to it, so anyone who can read that
   folder, on a shared USB drive say, can read them.
 - **Caches.** Downloaded audio, artwork, lyrics and library metadata live in
@@ -113,13 +112,13 @@ RustiSpot connects only to the services below.
   all. Your key is kept in the system credential store, and **Sign out**
   removes it.
 - **GitHub.** Once a day, RustiSpot asks GitHub for the latest release. You
-  can turn automatic checks off in Settings. Downloading an update, and the
-  first opening of MilkDrop, also fetch files from GitHub. No Spotify data is
+  can turn automatic checks off in Settings. Downloading an update
+  also fetches files from GitHub. No Spotify data is
   sent.
 - **Your local network.** RustiSpot looks for Spotify Connect speakers over
   mDNS and talks to the ones you choose.
 
-Links you open from the app, such as the Winamp Skin Museum or this website,
+Links you open from the app, such as a song on Spotify or this website,
 open in your browser.
 
 ## This website

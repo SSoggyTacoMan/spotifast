@@ -35,7 +35,10 @@ use crate::settings::ProxyConfig;
 
 pub type ApiResult<T> = Result<T, ApiError>;
 
-const PREMIUM_NEEDED: &str = "Local playback needs Spotify Premium.";
+/// What a finished removal from a playlist answers with, which tells it from
+/// the other playlist edits.
+pub(crate) const REMOVED_FROM_PLAYLIST: &str = "Removed from playlist";
+pub(crate) const PREMIUM_NEEDED: &str = "Local playback needs Spotify Premium.";
 const ALBUM_TYPE_TIMEOUT: Duration = Duration::from_secs(30);
 // Leave time for access-point retries plus resolver and authentication work.
 const ENGINE_CONNECT_TIMEOUT: Duration = Duration::from_secs(75);
@@ -877,6 +880,7 @@ pub enum ApiResponse {
     /// The URI of the best match for a [`ApiRequest::PlaySearch`], or `None`
     /// when nothing matched.
     PlaySearch {
+        kind: String,
         query: String,
         serial: u64,
         result: ApiResult<Option<String>>,
@@ -1470,7 +1474,7 @@ pub enum Event {
     },
     Api(Box<ApiResponse>),
     /// The colours drawn from a cover, the accent first, for the
-    /// visualizer: none when it has none to give, so nothing asks again, or
+    /// lyrics background: none when it has none to give, so nothing asks again, or
     /// why it could not be read for now.
     Accent {
         url: String,
@@ -5613,7 +5617,7 @@ impl Worker {
             Event::Api(Box::new(ApiResponse::PlaylistItemsChanged {
                 id,
                 added: Vec::new(),
-                message: "Removed from playlist".to_string(),
+                message: REMOVED_FROM_PLAYLIST.to_string(),
                 result: result.map_err(|message| ApiError::Status { status: 0, message }),
             }))
         };
@@ -7171,7 +7175,7 @@ async fn handle(
             )),
             id: playlist_id,
             added: Vec::new(),
-            message: "Removed from playlist".to_string(),
+            message: REMOVED_FROM_PLAYLIST.to_string(),
         },
         ApiRequest::ReorderPlaylist {
             playlist_id,
@@ -7278,6 +7282,7 @@ async fn handle(
                         .map(|t| t.uri),
                 }
             }),
+            kind,
             query,
             serial,
         },
@@ -10384,7 +10389,7 @@ mod authorization_tests {
     #[test]
     fn offline_backend_still_opens_folders_but_not_spotify_requests() {
         assert!(Backend::runs_offline(&Command::OpenFolder(
-            "/tmp/skins".into()
+            "/tmp/themes".into()
         )));
         assert!(!Backend::runs_offline(&Command::SoloistDevice(None)));
     }

@@ -297,7 +297,10 @@ impl App {
                 .position(|item| item.uri() == uri)
         });
         match shown {
-            Some(row) => self.remove_from_queue(vec![(row, uri)]),
+            // It comes and goes by itself, so nothing is said of it.
+            Some(row) => {
+                self.remove_from_queue(vec![(row, uri)]);
+            }
             None => {
                 self.remove_manual_queue_row(at);
                 self.resync_local_queue();
@@ -699,6 +702,10 @@ mod tests {
         app.cycle_shuffle();
         assert!(!app.local.shuffle && !app.smart.on);
         assert_eq!(app.manual_queue, [uri("mine")]);
+        assert!(
+            app.toasts.iter().all(|toast| toast.action.is_none()),
+            "the listener took nothing out, so there is nothing to undo"
+        );
     }
 
     #[test]

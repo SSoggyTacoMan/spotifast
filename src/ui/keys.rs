@@ -14,8 +14,6 @@ pub(super) const fn platform_shortcut<'a>(ctrl: &'a str, cmd: &'a str) -> &'a st
 
 pub(super) const SIDEBAR_SHORTCUT: &str = platform_shortcut("Ctrl+B", "Cmd+B");
 pub(super) const QUIT_SHORTCUT: &str = platform_shortcut("Ctrl+Q", "Cmd+Q");
-pub(super) const WINAMP_SHORTCUT: &str = platform_shortcut("Ctrl+M", "Cmd+Shift+M");
-pub(super) const MILKDROP_SHORTCUT: &str = platform_shortcut("Ctrl+Shift+K", "Cmd+Shift+K");
 pub(super) const PALETTE_SHORTCUT: &str = platform_shortcut("Ctrl+K", "Cmd+K");
 
 pub fn handle(app: &mut App, ctx: &egui::Context) {
@@ -40,11 +38,9 @@ pub fn handle(app: &mut App, ctx: &egui::Context) {
     let songs_picked = app.picked_rows(app.page()).is_some();
     // The palette lists the account's own library, so it has nothing to show
     // before sign-in, and it must not replace a dialog that is asking for an
-    // answer. Pressed again over itself it stays the one palette. The mini
-    // player draws no dialogs, so it would open unseen there.
+    // answer. Pressed again over itself it stays the one palette.
     let palette_can_open = app.is_connected()
         && app.user.is_some()
-        && !app.settings.winamp_window
         && (app.dialog.is_none() || matches!(app.dialog, Some(Dialog::Palette)));
     let mut actions = Vec::new();
     ctx.input_mut(|input| {
@@ -87,8 +83,7 @@ pub fn handle(app: &mut App, ctx: &egui::Context) {
         key(Modifiers::COMMAND, Key::Comma, Action::Open(Page::Settings));
         key(Modifiers::COMMAND, Key::Q, Action::Quit);
         // The platform's close key. macOS only closes a window from its
-        // menu, which winit does not install, and the mini player has no
-        // title bar for the system to close it by.
+        // menu, which winit does not install.
         key(Modifiers::COMMAND, Key::W, Action::CloseWindow);
         // winit installs its own macOS app menu, whose Hide item owns Cmd+H
         // before the window is offered the key.
@@ -102,22 +97,6 @@ pub fn handle(app: &mut App, ctx: &egui::Context) {
             key(Modifiers::COMMAND, Key::H, Action::Open(Page::Home));
         }
         key(Modifiers::COMMAND, Key::L, Action::Open(Page::LikedSongs));
-        // Cmd+M minimises on macOS.
-        if cfg!(target_os = "macos") {
-            key(
-                Modifiers::COMMAND | Modifiers::SHIFT,
-                Key::M,
-                Action::ToggleWinampWindow,
-            );
-        } else {
-            key(Modifiers::COMMAND, Key::M, Action::ToggleWinampWindow);
-        }
-        // Winamp's key for starting and stopping the visualisation plug-in.
-        key(
-            Modifiers::COMMAND | Modifiers::SHIFT,
-            Key::K,
-            Action::ToggleWinampMilkdrop,
-        );
         key(
             Modifiers::COMMAND,
             Key::Slash,
@@ -182,17 +161,8 @@ pub fn handle(app: &mut App, ctx: &egui::Context) {
             key(
                 Modifiers::NONE,
                 Key::F,
-                if app.milkdrop_framed() {
-                    Action::MilkdropFullscreen
-                } else {
-                    Action::SetLyricsFullscreen(app.lyrics_fullscreen.is_none())
-                },
+                Action::SetLyricsFullscreen(app.lyrics_fullscreen.is_none()),
             );
-            #[cfg(feature = "milkdrop")]
-            if app.milkdrop_behind_lyrics() {
-                key(Modifiers::NONE, Key::N, Action::MilkdropEffect(1));
-                key(Modifiers::NONE, Key::P, Action::MilkdropEffect(-1));
-            }
         }
     });
     if !editing_text
@@ -340,11 +310,6 @@ pub fn shortcuts(locale: Locale) -> Vec<(Cow<'static, str>, Cow<'static, str>)> 
         ),
         (keys("C"), gettext(locale, "Lyrics: hold to see credits")),
         (keys("F"), gettext(locale, "Full screen lyrics")),
-        #[cfg(feature = "milkdrop")]
-        (
-            keys("N  /  P"),
-            gettext(locale, "MilkDrop backdrop: next or previous preset"),
-        ),
         (keys("Esc"), gettext(locale, "Lyrics: leave full screen")),
         (
             keys("Shift+↑  /  Shift+↓"),
@@ -417,26 +382,6 @@ pub fn shortcuts(locale: Locale) -> Vec<(Cow<'static, str>, Cow<'static, str>)> 
         (
             keys(platform_shortcut("Ctrl+Shift+B", "Cmd+Shift+B")),
             gettext(locale, "Go to the playing album"),
-        ),
-        (keys(WINAMP_SHORTCUT), gettext(locale, "Mini player")),
-        (
-            keys(MILKDROP_SHORTCUT),
-            gettext(locale, "MilkDrop, under the mini player"),
-        ),
-        (
-            // Translators: Keep the key name F. Translate "or" and "double-click".
-            gettext(locale, "F  or  double-click"),
-            gettext(locale, "MilkDrop: fill the screen"),
-        ),
-        (keys("→  /  N"), gettext(locale, "MilkDrop: next preset")),
-        (
-            keys("←  /  P"),
-            gettext(locale, "MilkDrop: previous preset"),
-        ),
-        (keys("L"), gettext(locale, "MilkDrop: keep this preset")),
-        (
-            keys("Esc"),
-            gettext(locale, "MilkDrop: leave full screen, or close"),
         ),
         (
             keys(platform_shortcut("Ctrl+,", "Cmd+,")),
@@ -671,19 +616,11 @@ mod tests {
     #[test]
     fn shortcut_constants_name_the_platform_modifier() {
         let expected = if cfg!(target_os = "macos") {
-            ["Cmd+B", "Cmd+Q", "Cmd+Shift+M", "Cmd+Shift+K"]
+            ["Cmd+B", "Cmd+Q"]
         } else {
-            ["Ctrl+B", "Ctrl+Q", "Ctrl+M", "Ctrl+Shift+K"]
+            ["Ctrl+B", "Ctrl+Q"]
         };
-        assert_eq!(
-            [
-                SIDEBAR_SHORTCUT,
-                QUIT_SHORTCUT,
-                WINAMP_SHORTCUT,
-                MILKDROP_SHORTCUT,
-            ],
-            expected
-        );
+        assert_eq!([SIDEBAR_SHORTCUT, QUIT_SHORTCUT], expected);
     }
 
     #[test]
@@ -709,10 +646,8 @@ mod tests {
         };
         if cfg!(target_os = "macos") {
             assert_eq!(label("Home"), "Cmd+Shift+H");
-            assert_eq!(label("Mini player"), "Cmd+Shift+M");
         } else {
             assert_eq!(label("Home"), "Ctrl+H");
-            assert_eq!(label("Mini player"), "Ctrl+M");
         }
     }
 
@@ -927,11 +862,6 @@ mod tests {
             "the search shortcut is not taken by plain F"
         );
         assert_eq!(
-            press(&mut app, Key::K, shift),
-            format!("{:?}", [Action::ToggleWinampMilkdrop]),
-            "the MilkDrop shortcut is not taken by the palette's"
-        );
-        assert_eq!(
             press(&mut app, Key::K, command),
             format!("{:?}", [Action::ShowDialog(Dialog::Palette)]),
             "the palette shortcut still opens the palette"
@@ -1032,9 +962,6 @@ mod tests {
         }
 
         app.dialog = None;
-        app.settings.winamp_window = true;
-        assert_eq!(press(&mut app), "[]", "the mini player draws no palette");
-        app.settings.winamp_window = false;
         let user = app.user.take();
         assert_eq!(press(&mut app), "[]", "no account yet, so no palette");
         app.user = user;

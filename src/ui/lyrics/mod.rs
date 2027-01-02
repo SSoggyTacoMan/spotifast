@@ -2153,8 +2153,7 @@ fn now_playing_cover(
     // Spicy's cover gestures: drag sideways to skip, double-tap to play or
     // pause. While dragged the cover follows the pointer, cut off at its
     // place's sides.
-    let (cover, swipe, badge, badge_playing, _) =
-        cover_gestures(app, ui, art, now.playing, &now.uri);
+    let (cover, swipe, badge, badge_playing) = cover_gestures(app, ui, art, now.playing, &now.uri);
     let draw = if swipe == 0.0 {
         art
     } else {
@@ -4428,12 +4427,10 @@ fn cover(app: &mut App, ui: &mut egui::Ui, rect: Rect, corner: f32, canvas: bool
     };
     // Copy out: the gestures and the canvas below take `&mut App`.
     let art_url = now.art_url.clone().or(now.art_small.clone());
-    let has_art = now.art_url.is_some() || now.art_small.is_some();
     let playing = now.playing;
     let track = now.uri.clone();
-    let (response, swipe, badge, badge_playing, tapped) =
-        cover_gestures(app, ui, rect, playing, &track);
-    let response = response.on_hover_text(cover_hint(app));
+    let (response, swipe, badge, badge_playing) = cover_gestures(app, ui, rect, playing, &track);
+    response.on_hover_text(cover_hint(app));
     // While dragged, the cover follows the pointer but never shows past its
     // place's sides, as Spicy's does.
     let draw = if swipe == 0.0 {
@@ -4478,7 +4475,6 @@ fn cover(app: &mut App, ui: &mut egui::Ui, rect: Rect, corner: f32, canvas: bool
         ui.set_clip_rect(clip);
     }
     cover_badge(ui, rect, draw, badge, badge_playing);
-    cover_opens_immersive(app, &response, has_art, swipe != 0.0 || tapped);
 }
 
 /// The double-tap badge: a glass disc flashing the glyph over the cover,
@@ -4514,16 +4510,15 @@ fn cover_badge(ui: &egui::Ui, rect: Rect, draw: Rect, badge: f32, badge_playing:
 /// pointer; let go past a third of its width, or fling it, and the song
 /// skips that way, left for next and right for previous. A double tap
 /// plays or pauses. A new `track` lets go of any drag, so its cover never
-/// comes in half swiped. Returns the response, the drag offset, the badge's
-/// strength and whether it shows play, and whether a double tap landed
-/// this frame.
+/// comes in half swiped. Returns the response, the drag offset, and the
+/// badge's strength and whether it shows play.
 fn cover_gestures(
     app: &mut App,
     ui: &egui::Ui,
     rect: Rect,
     playing: bool,
     track: &str,
-) -> (egui::Response, f32, f32, bool, bool) {
+) -> (egui::Response, f32, f32, bool) {
     let id = ui.scope_id().with("cover-gestures");
     // Swiping to skip is experimental and off unless chosen.
     let swipes = app.settings.lyrics_cover_swipe;
@@ -4616,7 +4611,7 @@ fn cover_gestures(
         .ctx()
         .data(|data| data.get_temp::<bool>(id.with("badge-playing")))
         .unwrap_or(true);
-    (response, swipe, badge, badge_playing, tapped)
+    (response, swipe, badge, badge_playing)
 }
 
 /// The cover's tooltip: its gestures, with swiping only when it is on.
@@ -4967,10 +4962,6 @@ fn song_swap(
 }
 
 fn background(app: &mut App, ui: &mut egui::Ui, rect: Rect) {
-    #[cfg(feature = "milkdrop")]
-    if milkdrop_backdrop(app, ui, rect) {
-        return;
-    }
     styled_background(app, ui, rect, (2.5, 0.65));
 }
 
@@ -5634,144 +5625,6 @@ fn joined_field_owned(
         previous_joined = Some(joins_next(syllable));
     }
     (!text.is_empty()).then_some(text)
-}
-
-/// How bright the brightest of the picture may stay behind the words, so a
-/// white preset reads like the dimmed art does.
-#[cfg(feature = "milkdrop")]
-const BACKDROP_GLOW: f32 = 0.2;
-/// The dimming's limits: even a dark preset's sparks stay this far under the
-/// white of the words, and a bright one is never lost altogether.
-#[cfg(feature = "milkdrop")]
-const BACKDROP_DIM: std::ops::RangeInclusive<f32> = 0.2..=0.32;
-
-/// How much of the picture's brightness to keep, for one this bright.
-#[cfg(feature = "milkdrop")]
-fn backdrop_dim(glow: f32) -> f32 {
-    (BACKDROP_GLOW / glow.max(0.01)).clamp(*BACKDROP_DIM.start(), *BACKDROP_DIM.end())
-}
-
-/// MilkDrop filling `rect`, dimmed so the words stay clear whatever it draws.
-/// `false` leaves the art: there is no picture yet, or none to be had.
-#[cfg(feature = "milkdrop")]
-fn milkdrop_backdrop(app: &mut App, ui: &mut egui::Ui, rect: Rect) -> bool {
-    use crate::milkdrop::pane::{Picture, UV};
-    if !app.milkdrop_behind_lyrics() {
-        return false;
-    }
-    let ctx = ui.ctx().clone();
-    let pixels = rect.size() * ctx.pixels_per_point();
-    let picture = app.milkdrop_picture(&ctx, [pixels.x, pixels.y]);
-    let Picture::Frame(texture) = picture else {
-        if picture == Picture::Waiting {
-            ctx.request_repaint_after(std::time::Duration::from_millis(100));
-        } else {
-            // No MilkDrop to be had: as if the art was never clicked.
-            app.actions.push(Action::LeaveImmersive);
-        }
-        return false;
-    };
-    app.immersive_arrived();
-    let dim = ctx.animate_value_with_time(
-        egui::Id::unique("lyrics-backdrop-dim"),
-        backdrop_dim(app.milkdrop_glow()),
-        crate::motion::seconds(&ctx, 0.5),
-    );
-    let tint = Color32::from_gray((dim * 255.0).round() as u8);
-    ui.painter()
-        .with_clip_rect(rect)
-        .image(texture, rect, UV, tint);
-    if app.frame_now_playing() {
-        theme::visualiser_frame(&ctx, Some(app.milkdrop_pane_fps()));
-    }
-    true
-}
-
-/// MilkDrop alone, edge to edge and at full brightness, under the root of the
-/// window so that the player bar comes and goes over it without resizing it.
-/// Returns whether the controls show.
-#[cfg(feature = "milkdrop")]
-pub fn immersive(app: &mut App, ui: &mut egui::Ui) -> bool {
-    use crate::milkdrop::pane::{Picture, UV};
-    let ctx = ui.ctx().clone();
-    let rect = ctx.viewport_rect();
-    ui.painter().rect_filled(rect, 0.0, Color32::BLACK);
-    let pixels = rect.size() * ctx.pixels_per_point();
-    match app.milkdrop_picture(&ctx, [pixels.x, pixels.y]) {
-        Picture::Frame(texture) => {
-            ui.painter().image(texture, rect, UV, Color32::WHITE);
-        }
-        Picture::Waiting => ctx.request_repaint_after(std::time::Duration::from_millis(100)),
-        Picture::None => app.actions.push(Action::LeaveImmersive),
-    }
-    if app.frame_now_playing() {
-        theme::visualiser_frame(&ctx, Some(app.milkdrop_pane_fps()));
-    }
-    let moved = ctx.input(|input| input.pointer.delta() != egui::Vec2::ZERO);
-    let now = ctx.input(|input| input.time);
-    let left = app.immersive_controls(moved, now);
-    match left {
-        Some(left) => ctx.request_repaint_after(std::time::Duration::from_secs_f64(left)),
-        None => ctx.set_cursor_icon(egui::CursorIcon::None),
-    }
-    left.is_some()
-}
-
-/// Everything in immersive mode that is not a control: any click there brings
-/// the view back.
-#[cfg(feature = "milkdrop")]
-pub fn immersive_click(app: &mut App, ui: &mut egui::Ui) {
-    egui::CentralPanel::default()
-        .frame(Frame::new())
-        .show(ui, |ui| {
-            let rect = ui.max_rect();
-            if ui
-                .interact(rect, ui.scope_id().with("immersive"), Sense::click())
-                .clicked()
-            {
-                app.actions.push(Action::LeaveImmersive);
-            }
-        });
-}
-
-/// How long a single click waits for a second one before it opens immersive
-/// mode, a little over egui's double-click window, so the double tap that
-/// plays or pauses never also leaves the view.
-#[cfg(feature = "milkdrop")]
-const IMMERSIVE_CLICK_DELAY: f64 = 0.32;
-
-/// The cover is the way into immersive mode, when the MilkDrop backdrop is
-/// chosen and there is a picture to show. `cancel` drops a click still
-/// waiting, because a swipe or a double tap took the gesture.
-fn cover_opens_immersive(app: &mut App, response: &egui::Response, art: bool, cancel: bool) {
-    #[cfg(feature = "milkdrop")]
-    {
-        let key = response.id.with("immersive-click");
-        let ctx = &response.ctx;
-        if !(art && app.milkdrop_behind_lyrics()) || cancel {
-            ctx.data_mut(|d| d.remove::<f64>(key));
-            return;
-        }
-        let response = response
-            .clone()
-            .on_hover_cursor(egui::CursorIcon::PointingHand);
-        let now = ctx.input(|i| i.time);
-        if response.clicked() {
-            ctx.data_mut(|d| d.insert_temp(key, now));
-        }
-        if let Some(clicked_at) = ctx.data(|d| d.get_temp::<f64>(key)) {
-            if now - clicked_at >= IMMERSIVE_CLICK_DELAY {
-                ctx.data_mut(|d| d.remove::<f64>(key));
-                app.actions.push(Action::EnterImmersive);
-            } else {
-                ctx.request_repaint_after(std::time::Duration::from_secs_f64(
-                    IMMERSIVE_CLICK_DELAY - (now - clicked_at),
-                ));
-            }
-        }
-    }
-    #[cfg(not(feature = "milkdrop"))]
-    let _ = (app, response, art, cancel);
 }
 
 #[cfg(test)]

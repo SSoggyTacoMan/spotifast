@@ -4396,67 +4396,106 @@ pub fn loading_row(ui: &mut Ui, palette: &Palette, locale: Locale) {
     });
 }
 
-/// What went wrong, in words for the listener. Spotify's answers and the
-/// network's errors are written for developers ("error sending request for
-/// url", "Bad Gateway"), so the known ones are said plainly; RustiSpot's own
-/// sentences pass through. The log keeps the original.
+/// The kinds of failure RustiSpot knows from their text, whatever the words
+/// around them: each has its own plain words and its own way out.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Trouble {
+    /// Spotify's request allowance is used up.
+    Quota,
+    Offline,
+    Busy,
+    SignedOut,
+    Spotify,
+    NoDevice,
+    NotHere,
+    NotAllowed,
+    Gone,
+}
+
+impl Trouble {
+    /// What `message` is about. Spotify's answers and the network's errors
+    /// are written for developers ("error sending request for url", "Bad
+    /// Gateway"); `None` is an error they did not send.
+    pub fn of(message: &str) -> Option<Self> {
+        let lower = message.to_ascii_lowercase();
+        let says = |parts: &[&str]| parts.iter().any(|part| lower.contains(part));
+        if message.contains(crate::api::QUOTA_EXHAUSTED_TEXT) {
+            Some(Self::Quota)
+        } else if says(&[
+            "http://",
+            "https://",
+            "network error",
+            "error sending request",
+            "dns error",
+            "connection closed",
+            "connection refused",
+            "connection reset",
+            "connection interrupted",
+            "timed out",
+        ]) {
+            Some(Self::Offline)
+        } else if says(&["rate limit", "too many requests"]) {
+            Some(Self::Busy)
+        } else if says(&["sign-in expired", "not signed in", "access token"]) {
+            Some(Self::SignedOut)
+        } else if says(&[
+            "unexpected response from spotify",
+            "internal server error",
+            "bad gateway",
+            "service unavailable",
+            "gateway timeout",
+            "server error",
+            "request failed",
+        ]) {
+            Some(Self::Spotify)
+        } else if says(&["no active device", "device not found"]) {
+            Some(Self::NoDevice)
+        } else if says(&["restriction violated", "restricted device"]) {
+            Some(Self::NotHere)
+        } else if says(&["insufficient client scope", "forbidden"]) {
+            Some(Self::NotAllowed)
+        } else if says(&["not found", "non existing id", "invalid id"]) {
+            Some(Self::Gone)
+        } else {
+            None
+        }
+    }
+}
+
+/// What went wrong, in words for the listener. The failures [`Trouble`]
+/// knows are said plainly; RustiSpot's own sentences pass through. The log
+/// keeps the original.
 pub fn sanitize_error_message<'a>(message: &'a str, locale: Locale) -> std::borrow::Cow<'a, str> {
-    let lower = message.to_ascii_lowercase();
-    let says = |parts: &[&str]| parts.iter().any(|part| lower.contains(part));
-    if message.contains(crate::api::QUOTA_EXHAUSTED_TEXT) {
-        std::borrow::Cow::Owned(quota_headline(locale))
-    } else if says(&[
-        "http://",
-        "https://",
-        "network error",
-        "error sending request",
-        "dns error",
-        "connection closed",
-        "connection refused",
-        "connection reset",
-        "connection interrupted",
-        "timed out",
-    ]) {
-        gettext(
+    match Trouble::of(message) {
+        Some(Trouble::Quota) => std::borrow::Cow::Owned(quota_headline(locale)),
+        Some(Trouble::Offline) => gettext(
             locale,
             "Can't connect right now. Check your internet connection and try again.",
-        )
-    } else if says(&["rate limit", "too many requests"]) {
-        gettext(
+        ),
+        Some(Trouble::Busy) => gettext(
             locale,
             "Spotify is busy right now. Wait a moment, then try again.",
-        )
-    } else if says(&["sign-in expired", "not signed in", "access token"]) {
-        gettext(
+        ),
+        Some(Trouble::SignedOut) => gettext(
             locale,
             "Your Spotify sign-in expired. Please sign in again.",
-        )
-    } else if says(&[
-        "unexpected response from spotify",
-        "internal server error",
-        "bad gateway",
-        "service unavailable",
-        "gateway timeout",
-        "server error",
-        "request failed",
-    ]) {
-        gettext(locale, "Spotify is having trouble. Try again in a moment.")
-    } else if says(&["no active device", "device not found"]) {
-        gettext(
+        ),
+        Some(Trouble::Spotify) => {
+            gettext(locale, "Spotify is having trouble. Try again in a moment.")
+        }
+        Some(Trouble::NoDevice) => gettext(
             locale,
             "That device isn't available any more. Pick another one from the device menu.",
-        )
-    } else if says(&["restriction violated", "restricted device"]) {
-        gettext(locale, "Spotify doesn't allow that here.")
-    } else if says(&["insufficient client scope", "forbidden"]) {
-        gettext(locale, "Spotify doesn't allow this for your account.")
-    } else if says(&["not found", "non existing id", "invalid id"]) {
-        gettext(
+        ),
+        Some(Trouble::NotHere) => gettext(locale, "Spotify doesn't allow that here."),
+        Some(Trouble::NotAllowed) => {
+            gettext(locale, "Spotify doesn't allow this for your account.")
+        }
+        Some(Trouble::Gone) => gettext(
             locale,
             "Spotify can't find this any more. It may have been removed.",
-        )
-    } else {
-        std::borrow::Cow::Borrowed(message)
+        ),
+        None => std::borrow::Cow::Borrowed(message),
     }
 }
 
@@ -4814,7 +4853,7 @@ pub fn chips<T: PartialEq + Copy>(
     selected
 }
 
-/// Chips for a list of any length, such as installed skins: they wrap onto as
+/// Chips for a list of any length, such as equalizer presets: they wrap onto as
 /// many rows as they need, so every choice is in sight.
 pub fn wrapped_chips<T: PartialEq + Copy>(
     ui: &mut Ui,

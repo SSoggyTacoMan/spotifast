@@ -18,7 +18,7 @@
 //! different observer-lifecycle bug still crashes and gets reported, rather
 //! than being hidden by this guard.
 //!
-//! Install once a window (and so the `WinitView` class) exists — the
+//! Install once a window (and so the `WinitView` class) exists. The
 //! `Box::new(move |cc| ...)` app creator in `entrypoint.rs` is early enough
 //! and already runs other one-time macOS setup.
 
@@ -68,8 +68,8 @@ pub fn install() {
     let _ = ORIGINAL.set(original);
     let replacement: RemoveObserverForKeyPath = swizzled_remove_observer;
     // SAFETY: `replacement` has the exact signature
-    // `removeObserver:forKeyPath:` is declared with — `(id, SEL, id, id) ->
-    // void` — and `types` is that same method's own encoding, so the
+    // `removeObserver:forKeyPath:` is declared with, `(id, SEL, id, id) ->
+    // void`, and `types` is that same method's own encoding, so the
     // class' dispatch table stays internally consistent.
     unsafe {
         class_replaceMethod(

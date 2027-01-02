@@ -150,7 +150,9 @@ not consume a queue row or restore an older queue saved on this computer.
 7. **Clear only removes your songs.** The trash button sits beside the
    *Playing next* heading and empties that section; the playlist's rows
    below stay. It only shows while this computer is the player, because
-   that is the only queue the app can actually clear.
+   that is the only queue the app can actually clear. **Undo** in the
+   message that follows puts your songs back in their order. Songs another
+   app queued are cleared too, and those do not come back.
 
 8. **Changes appear immediately.** RustiSpot updates the queue before Spotify
    confirms the change. For local playback, it updates its own player directly.
@@ -206,4 +208,6 @@ counts once, and the notification reports only the rows actually added.
     copies of the song stay, and so does *Next up*. Like a move, this
     rewrites the queue by clearing it and re-adding the rest, so it is
     offered only while this computer is the active player. *Next up* rows
-    have no such entry; they play from the current context.
+    have no such entry; they play from the current context. **Undo** in the
+    message that follows puts the song back where it was. Songs removed
+    while that message shows are counted in it and come back together.

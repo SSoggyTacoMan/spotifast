@@ -427,7 +427,7 @@ pub const NO_PIPEWIRE: &str = "rustispot-no-pipewire";
 /// The stream properties Soloist runs with, added to any the user set.
 ///
 /// Only this child's stream stays at unity: its documented volume events
-/// drive our final gain, after the equalizer and visualizers.
+/// drive our final gain, after the equalizer and the lyrics background's tap.
 /// WirePlumber still links the internal stream to its explicit target.
 /// PipeWire's PulseAudio server enumerates only the exact playback class
 /// `Stream/Output/Audio`, so application capture sees the processed stream.
@@ -2115,7 +2115,7 @@ mod pipewire {
                     println!("{line}");
                 }
             }
-            // Linking does not require playback. Show EQ and visualizers as
+            // Linking does not require playback. Show the EQ as
             // soon as the owned child is routed, including while paused.
             timer_audio.refresh_eq();
             let input_node = active_input.node_id();
@@ -2501,7 +2501,7 @@ mod pipewire {
                 let level = after.iter().copied().map(f32::abs).fold(0.0, f32::max);
                 assert!(
                     (level - 0.2).abs() < 0.005,
-                    "volume changed the visualization"
+                    "volume changed the lyrics background's copy"
                 );
             }
         }

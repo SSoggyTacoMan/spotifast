@@ -298,8 +298,16 @@ fn convert(
     let mut text = line.text.clone();
     // The original's brackets say what is a backing vocal: a romanisation
     // can leave them out. Both have the same words, one per syllable.
+    let mut backing_notes = Vec::new();
     if !background.is_empty() {
         backing.push(background);
+        if options.notes {
+            backing_notes.extend(
+                line.background_translated
+                    .clone()
+                    .filter(|text| !text.trim().is_empty()),
+            );
+        }
     } else if options.split_backing
         && let Some(split) = backing_words(&words_of(&line.syllables, false))
     {
@@ -360,7 +368,9 @@ fn convert(
             group,
             opposite: line.opposite_aligned,
             line_timed: false,
-            notes: Vec::new(),
+            // Only backing vocals the source marks carry a translation, and
+            // those are one row.
+            notes: std::mem::take(&mut backing_notes),
         });
     }
     out
@@ -1252,6 +1262,31 @@ mod tests {
             },
         );
         assert!(without_notes.lines[0].notes.is_empty());
+    }
+
+    #[test]
+    fn a_backing_vocals_translation_goes_under_it_only_when_asked() {
+        let line = Line {
+            at_ms: Some(0),
+            syllables: vec![syl("Hola", 0, 1_000, false)],
+            background: vec![syl("sí", 1_000, 2_000, false)],
+            translated: Some("hello".into()),
+            background_translated: Some("yes".into()),
+            ..Line::default()
+        };
+        let notes = |options| -> Vec<Vec<String>> {
+            Timeline::build(&lyrics(vec![line.clone()]), options)
+                .lines
+                .into_iter()
+                .map(|line| line.notes)
+                .collect()
+        };
+        assert_eq!(notes(options()), [["hello"], ["yes"]]);
+        let without = BuildOptions {
+            notes: false,
+            ..options()
+        };
+        assert!(notes(without).iter().all(Vec::is_empty));
     }
 
     fn romanized() -> BuildOptions {

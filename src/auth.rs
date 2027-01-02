@@ -481,14 +481,18 @@ fn now_secs() -> u64 {
         .unwrap_or(0)
 }
 
+/// The colour of the letter in the app's icon.
+const ICON_GOLD: &str = "#ffc53d";
+
+/// A page for the browser tab, always dark, with the app's icon in `accent`.
 fn page(title: &str, heading: &str, body: &str, accent: &str) -> String {
+    let icon = include_str!("../packaging/icons/rustispot.svg").replace(ICON_GOLD, accent);
     format!(
         "<!doctype html><html lang=\"en\"><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>{title}</title>\
 <style>:root{{color-scheme:dark}}body{{margin:0;min-height:100vh;display:grid;place-items:center;background:#0f1114;color:#e8eaed;font-family:Inter,system-ui,sans-serif}}\
 main{{max-width:28rem;padding:2.5rem;border-radius:1.25rem;background:#181b20;box-shadow:0 20px 60px rgba(0,0,0,.5);text-align:center}}\
-.mark{{width:64px;height:64px;border-radius:50%;background:{accent};display:grid;place-items:center;margin:0 auto 1.25rem}}\
-.mark svg{{width:30px;height:30px;fill:#0f1114}}h1{{font-size:1.4rem;margin:.25rem 0 .5rem}}p{{color:#a5adba;line-height:1.5;margin:0}}</style>\
-<main><div class=\"mark\"><svg viewBox=\"0 0 24 24\"><path d=\"M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z\"/></svg></div>\
+.mark svg{{display:block;width:72px;height:72px;margin:0 auto 1.25rem}}h1{{font-size:1.4rem;margin:.25rem 0 .5rem}}p{{color:#a5adba;line-height:1.5;margin:0}}</style>\
+<main><div class=\"mark\">{icon}</div>\
 <h1>{heading}</h1><p>{body}</p></main><script>setTimeout(function(){{window.close()}},1500)</script></html>"
     )
 }
@@ -498,7 +502,7 @@ fn success_page() -> String {
         "Signed in to RustiSpot",
         "You're signed in",
         "You can close this tab and go back to RustiSpot.",
-        "#1ed760",
+        ICON_GOLD,
     )
 }
 
@@ -663,6 +667,16 @@ mod tests {
     fn personal_client_id_is_validated_at_the_boundary() {
         assert_eq!(Grant::personal_web_api("  abc ").unwrap().client_id, "abc");
         assert!(Grant::personal_web_api("  ").is_err());
+    }
+
+    #[test]
+    fn the_browser_pages_show_the_app_icon_and_color_a_failure() {
+        let icon = include_str!("../packaging/icons/rustispot.svg");
+        assert_eq!(icon.matches(ICON_GOLD).count(), 1);
+        assert!(success_page().contains(icon));
+        let failure = failure_page("No code");
+        assert!(failure.contains("#f5717f"));
+        assert!(!failure.contains(ICON_GOLD));
     }
 
     #[test]

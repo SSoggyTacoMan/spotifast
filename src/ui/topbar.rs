@@ -35,12 +35,12 @@ const SEARCH_FLOOR: f32 = 130.0;
 // Keep the original 80-point minimum inside the page's own toolbar.
 const SEARCH_MIN: f32 = 80.0;
 /// Everything at the right end whose width never changes: the page padding,
-/// the avatar, the gap the account menu leaves, the three icon buttons, and
+/// the avatar, the gap the account menu leaves, the two icon buttons, and
 /// the spacing between them. The cursor stops at the left edge of the last
-/// button, so this counts three gaps, not four. The spinner and the badges
+/// button, so this counts two gaps, not three. The spinner and the badges
 /// are measured on top of it because they come and go.
 const RIGHT_CONTROLS_WIDTH: f32 =
-    super::widgets::PAGE_PADDING + AVATAR_SIZE + 4.0 + 3.0 * ICON_BUTTON_SIZE + 3.0 * ITEM_SPACING;
+    super::widgets::PAGE_PADDING + AVATAR_SIZE + 4.0 + 2.0 * ICON_BUTTON_SIZE + 2.0 * ITEM_SPACING;
 
 /// What precedes the field until the bar has drawn once: the page padding
 /// (on macOS the traffic lights' usual width, [`bar_lead`]), the back,
@@ -138,13 +138,12 @@ fn topbar_fit(room: f32, controls: f32, labelled: f32, icons: f32) -> TopbarFit 
 
 /// The controls at the right end that make way, one at a time in this order,
 /// when a window held narrow by its monitor leaves less than `least_width`.
-/// Most are within reach elsewhere: Settings in the account menu, MilkDrop on
-/// its shortcut, the device in the player bar. Listening activity is not, so
-/// it is the last of the buttons to go. The offline sign goes after
-/// everything: without it the pages still say so.
-const YIELDING: [Yielding; 7] = [
+/// Most are within reach elsewhere: Settings in the account menu, the device
+/// in the player bar. Listening activity is not, so it is the last of the
+/// buttons to go. The offline sign goes after everything: without it the
+/// pages still say so.
+const YIELDING: [Yielding; 6] = [
     Yielding::Settings,
-    Yielding::Visualizer,
     Yielding::Friends,
     Yielding::Spinner,
     Yielding::Device,
@@ -155,7 +154,6 @@ const YIELDING: [Yielding; 7] = [
 #[derive(Clone, Copy, Debug, PartialEq)]
 enum Yielding {
     Settings,
-    Visualizer,
     Friends,
     Spinner,
     Device,
@@ -536,11 +534,6 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
                 ICON_BUTTON_SIZE + 4.0 + ITEM_SPACING
             };
             let controls = RIGHT_CONTROLS_WIDTH
-                - if !app.visualizers_available() {
-                    ICON_BUTTON_SIZE + ITEM_SPACING
-                } else {
-                    0.0
-                }
                 + offline_width
                 + if busy {
                     SPINNER_SIZE + ITEM_SPACING
@@ -570,9 +563,8 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
             let button = ICON_BUTTON_SIZE + ITEM_SPACING;
             let widths = YIELDING.map(|control| match control {
                 Yielding::Settings | Yielding::Friends => button,
-                Yielding::Visualizer if app.visualizers_available() => button,
                 Yielding::Spinner if busy => SPINNER_SIZE + ITEM_SPACING,
-                Yielding::Visualizer | Yielding::Spinner => 0.0,
+                Yielding::Spinner => 0.0,
                 Yielding::Device => device_width(false),
                 Yielding::Update => update_width(false),
                 Yielding::Offline => offline_width,
@@ -814,27 +806,6 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
                 {
                     app.actions.push(Action::Open(Page::Settings));
                 }
-                if app.visualizers_available()
-                    && shows(Yielding::Visualizer)
-                    && theme::icon_button(
-                        ui,
-                        Icon::AudioLines,
-                        ICON_BUTTON_ICON,
-                        if app.settings.milkdrop_open {
-                            palette.accent
-                        } else {
-                            palette.secondary
-                        },
-                        palette.text,
-                        super::keys::platform_shortcut(
-                            &gettext(locale, "MilkDrop visualiser (Ctrl+Shift+K)"),
-                            &gettext(locale, "MilkDrop visualiser (Cmd+Shift+K)"),
-                        ),
-                    )
-                    .clicked()
-                {
-                    app.actions.push(Action::ToggleWinampMilkdrop);
-                }
                 if shows(Yielding::Friends)
                     && theme::icon_button(
                         ui,
@@ -1013,22 +984,22 @@ mod topbar_fit_tests {
     fn a_bar_below_its_least_width_leaves_out_what_does_not_fit() {
         let button = ICON_BUTTON_SIZE + ITEM_SPACING;
         let spinner = SPINNER_SIZE + ITEM_SPACING;
-        let widths = [button, button, button, spinner, CHIP, CHIP, 0.0];
+        let widths = [button, button, spinner, CHIP, CHIP, 0.0];
         let all: f32 = widths.iter().sum();
         let needed = least_width_after(0.0);
         assert_eq!(controls_to_drop(needed, needed, widths), 0);
         assert_eq!(controls_to_drop(needed - 1.0, needed, widths), 1);
         assert_eq!(controls_to_drop(needed - 40.0, needed, widths), 2);
         // A control that is away gives nothing back.
-        let no_visualizer = [button, 0.0, button, spinner, CHIP, CHIP, 0.0];
-        assert_eq!(controls_to_drop(needed - 40.0, needed, no_visualizer), 3);
+        let one_away = [button, 0.0, spinner, CHIP, CHIP, 0.0];
+        assert_eq!(controls_to_drop(needed - 40.0, needed, one_away), 3);
         // The offline sign stays while leaving out the rest is enough.
         assert_eq!(
             controls_to_drop(needed - all + ITEM_SPACING, needed, widths),
-            6
+            5
         );
-        assert_eq!(controls_to_drop(needed - all, needed, widths), 7);
-        assert_eq!(controls_to_drop(0.0, needed, widths), 7);
+        assert_eq!(controls_to_drop(needed - all, needed, widths), 6);
+        assert_eq!(controls_to_drop(0.0, needed, widths), 6);
     }
 
     #[test]

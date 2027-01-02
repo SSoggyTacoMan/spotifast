@@ -58,7 +58,7 @@ struct Cli {
     /// `lyrics-words-fullscreen-view`, `lyrics-now-playing`, `lyrics-now-playing-open`,
     /// `lyrics-now-playing-narrow`, `lyrics-now-playing-open-narrow`,
     /// `lyrics-now-playing-expanded`, `lyrics-now-playing-expanded-narrow`, `lyrics-next-up-peek`,
-    /// `lyrics-words-fullscreen-peek`, `lyrics-canvas`, `lyrics-immersive`, `lyrics-art`,
+    /// `lyrics-words-fullscreen-peek`, `lyrics-canvas`,
     /// `lyrics-romanised`, `lyrics-romanised-replace`, `lyrics-pinned-credits`,
     /// `lyrics-line-at-top`, `lyrics-handover` (after a lyrics surface),
     /// `lyrics-empty`, `lyrics-loading`, `lyrics-error`, `lyrics-instrumental`,
@@ -67,9 +67,7 @@ struct Cli {
     /// `library-list-narrow`, `library-list-wide`, `library-grid`, `library-grid-narrow`,
     /// `library-grid-wide`, `waiting-for-browser`, `sign-in-returning`, `sign-in-malformed`,
     /// `sign-in-shared-retired`, `sign-in-unknown-client`, `sign-in-not-allowed`,
-    /// `shared-grant`, or `own-app`. `wmp-skin=PATH` wears a Windows Media
-    /// Player skin, and `wmp-run=SCRIPT` runs script in it once it starts
-    /// (`|` for a comma), to open a drawer or view for a capture.
+    /// `shared-grant`, or `own-app`.
     #[cfg(feature = "demo")]
     #[arg(long)]
     demo_show: Option<String>,
@@ -395,15 +393,6 @@ pub(crate) fn run() -> eframe::Result<()> {
     let launch = fastframe_update::intercept(&rustispot::updates::CONFIG);
     // Before any output is listed or opened.
     rustispot::sink::name_in_mixers();
-    // A MilkDrop child launch is a bare visualiser window, not the app: it has
-    // its own event loop and OpenGL context, reads the sound from a shared
-    // buffer, and never touches the app's state. Handle it before anything
-    // else, including the argument parser, which does not know its flags.
-    #[cfg(feature = "milkdrop")]
-    if let Some(args) = rustispot::milkdrop::child::Args::parse() {
-        std::process::exit(rustispot::milkdrop::child::run(args));
-    }
-
     let cli = Cli::from_arg_matches(&Cli::command().get_matches_from(&launch.arguments))
         .unwrap_or_else(|error| error.exit());
     // Demo mode invents plays, settings, and a signed-in account. Without a
@@ -449,6 +438,8 @@ pub(crate) fn run() -> eframe::Result<()> {
     // starting a rival one. Held for the lifetime of the process.
     #[cfg(feature = "demo")]
     let demo = cli.demo || cli.demo_shot.is_some() || cli.demo_filmstrip.is_some();
+    #[cfg(feature = "demo")]
+    let capture = cli.demo_shot.is_some() || cli.demo_filmstrip.is_some();
     #[cfg(feature = "demo")]
     let guarded = !demo;
     #[cfg(not(feature = "demo"))]
@@ -516,8 +507,8 @@ pub(crate) fn run() -> eframe::Result<()> {
     if let Err(error) = dirs_ready {
         log::warn!("unable to create the application directories: {error}");
     }
-    // A Cargo run has no app bundle to supply its Dock icon. Use the same
-    // artwork as the packaged app; Fastframe preserves a bundle's own icon.
+    // A Cargo run has no app bundle to supply its Dock icon. Use the
+    // packaged app's dark look; Fastframe preserves a bundle's own icon.
     #[cfg(target_os = "macos")]
     if let Err(error) = fastframe_dock::set_icon(include_bytes!("../packaging/macos/icon-1024.png"))
     {
@@ -708,30 +699,28 @@ pub(crate) fn run() -> eframe::Result<()> {
         let creator_waker = waker.clone();
         #[cfg(feature = "demo")]
         let creator_shot = shot.clone();
-        let mini = lease.peek(MiniWindow::wanted);
         let geometry = lease.peek(main_geometry);
         let locale = lease.peek(|app| app.locale);
         #[cfg(feature = "demo")]
         let options = {
-            let options = native_options(
-                shot.is_some() && mini.is_none() && demo_inner.is_none(),
-                mini,
-                demo_inner,
-                geometry,
-            );
-            if demo {
+            let options =
+                native_options(shot.is_some() && demo_inner.is_none(), demo_inner, geometry);
+            let options = if demo {
                 demo_native_options(options, demo_storage.clone())
+            } else {
+                options
+            };
+            if capture {
+                quiet_capture_options(options)
             } else {
                 options
             }
         };
         #[cfg(not(feature = "demo"))]
-        let options = native_options(false, mini, None, geometry);
+        let options = native_options(false, None, geometry);
         let options = profile_options(options, window_file.clone());
         #[cfg(windows)]
-        let thumbbar_enabled = desktop_surfaces && options.viewport.taskbar != Some(false);
-        #[cfg(target_os = "linux")]
-        let hide_from_taskbar = options.viewport.taskbar == Some(false);
+        let thumbbar_enabled = desktop_surfaces;
         // Without the wgpu feature OpenGL is the only renderer, so there is
         // one try and each of these is asked for once. When it cannot draw,
         // fastframe-graphics says why in a native dialog rather than letting
@@ -770,24 +759,6 @@ pub(crate) fn run() -> eframe::Result<()> {
                 let ctx_notch = cc.egui_ctx.clone();
                 rustispot::notch::set_waker(move || ctx_notch.request_repaint());
             }
-            {
-                use raw_window_handle::HasDisplayHandle;
-                if let Ok(display) = cc.display_handle() {
-                    app.window_level_supported =
-                        rustispot::window::supports_window_level(display.as_raw());
-                    app.taskbar_hiding_supported =
-                        rustispot::window::supports_hiding_from_taskbar(display.as_raw());
-                }
-            }
-            // winit hides a taskbar button on Windows only; X11 is
-            // asked here, while the window is still unmapped.
-            #[cfg(target_os = "linux")]
-            if hide_from_taskbar {
-                use raw_window_handle::HasWindowHandle;
-                if let Ok(handle) = cc.window_handle() {
-                    rustispot::window::skip_x11_taskbar(handle.as_raw());
-                }
-            }
             app.attach(&cc.egui_ctx);
             #[cfg(windows)]
             let thumbbar = {
@@ -818,7 +789,6 @@ pub(crate) fn run() -> eframe::Result<()> {
                 #[cfg(feature = "demo")]
                 drag: demo_drag,
                 stalls: fastframe_shell::StallWatch::default(),
-                screen_asked: None,
             }))
         }));
         fastframe_graphics::Graphics::new(rustispot::APP_NAME)
@@ -830,33 +800,6 @@ pub(crate) fn run() -> eframe::Result<()> {
             )
             .inspect_err(|error| log::error!("Native window failed: {error}"))
     })
-}
-
-/// The Winamp mini player's window, when that is the window to open.
-struct MiniWindow {
-    /// A first size; the window corrects it once it knows the display.
-    size: egui::Vec2,
-    /// Where it was. Only the position is used: the skin sets the size,
-    /// and the mini player is never maximized.
-    geometry: Geometry,
-    on_top: bool,
-    taskbar: bool,
-    storage_path: std::path::PathBuf,
-}
-
-impl MiniWindow {
-    fn wanted(app: &app::App) -> Option<Self> {
-        app.settings.winamp_window.then(|| Self {
-            size: rustispot::ui::winamp::initial_size(&app.settings, &app.winamp.skin),
-            geometry: Geometry {
-                position: app.winamp.geometry.position,
-                ..Geometry::default()
-            },
-            on_top: app.settings.winamp_on_top,
-            taskbar: app.settings.winamp_show_taskbar,
-            storage_path: app.dirs.cache.join("winamp.ron"),
-        })
-    }
 }
 
 /// What the new version starts with after an update installed at start:
@@ -878,8 +821,6 @@ fn relaunch_arguments(link: Option<&str>, device_name: Option<&str>, verbose: bo
     arguments
 }
 
-/// The main window's remembered geometry. A demo run opens at its default
-/// size, wherever the window manager puts it.
 /// Whether the first window waits in the tray: asked for (a start at login
 /// in the tray), with no link to show, outside a demo, and not a restart
 /// after an update, which shows what it installed.
@@ -942,24 +883,17 @@ fn parse_demo_drag(spec: &str) -> Result<[egui::Pos2; 2], String> {
     Ok([parse_demo_point(from)?, parse_demo_point(to)?])
 }
 
-/// The window to open: the mini player when `mini` says so, else the main
-/// window, at the demo's fixed `inner_size` or where `geometry` remembers.
+/// The window to open, at the demo's fixed `inner_size` or where `geometry` remembers.
 fn native_options(
     fullscreen: bool,
-    mini: Option<MiniWindow>,
     inner_size: Option<[f32; 2]>,
     geometry: Geometry,
 ) -> eframe::NativeOptions {
-    // The app keeps the mini player's position and shaded size separately.
-    // Its closing window must not replace the main window's eframe geometry.
-    let persist_window = mini.is_none();
-    // Disabling saving does not disable eframe's startup restore. Give the
-    // mini player its own path, and Shell disables its egui-memory saving too,
-    // so it neither reads the main window's geometry nor creates a state file.
-    let persistence_path = mini.as_ref().map(|mini| mini.storage_path.clone());
     #[cfg(target_os = "linux")]
     // Keep the native profile path even when Flatpak supplies its app ID.
-    let persistence_path = persistence_path.or_else(paths::installed_window_file);
+    let persistence_path = paths::installed_window_file();
+    #[cfg(not(target_os = "linux"))]
+    let persistence_path = None;
     #[cfg(target_os = "linux")]
     let app_id = desktop_entry();
     #[cfg(not(target_os = "linux"))]
@@ -975,71 +909,40 @@ fn native_options(
     let viewport = egui::ViewportBuilder::default()
         .with_title(rustispot::APP_NAME)
         .with_app_id(app_id)
-        .with_taskbar(true)
         .with_icon(icon);
-    let viewport = match mini {
-        Some(mini) => {
-            let level = app::on_top_window_level(mini.on_top);
-            // See-through, for skins that are not rectangles; the skin
-            // paints every pixel that is the window. MilkDrop runs in its own
-            // process, so nothing else shares this window's surface.
-            let viewport = viewport
-                .with_decorations(false)
-                .with_transparent(true)
-                .with_resizable(false)
-                .with_maximize_button(false)
-                .with_inner_size(mini.size)
-                .with_min_inner_size(mini.size)
-                .with_max_inner_size(mini.size)
-                .with_window_level(level);
-            // egui applies this native attribute on Windows only; the app
-            // creator asks X11 itself (window::skip_x11_taskbar).
-            let viewport = viewport.with_taskbar(mini.taskbar);
-            // Where it was, before the window exists. A position on no
-            // connected display is dropped on macOS, and moved back onto one
-            // on the first frame elsewhere (recover_offscreen).
-            Geometry {
-                position: mini.geometry.position,
-                ..Geometry::default()
-            }
-            .apply(viewport)
-        }
-        None => {
-            let size = inner_size.unwrap_or([1240.0, 800.0]);
-            let viewport = viewport
-                // macOS: no title bar strip above the app. The content runs to
-                // the top edge and the traffic lights float over it, the way
-                // every other music player on the platform looks. The shell
-                // centres them in the top bar's row each frame
-                // (`ui::traffic_light_row`); pages drawn edge to edge leave
-                // AppKit's strip free with `theme::titlebar_inset`.
-                .with_fullsize_content_view(true)
-                .with_titlebar_shown(false)
-                .with_title_shown(false)
-                // Windows has no equivalent to macOS's floating traffic lights.
-                // Removing its decorations lets the app surface fill the window.
-                .with_decorations(main_window_decorated(fastframe_titlebar::enabled()))
-                .with_inner_size(size)
-                .with_fullscreen(fullscreen);
-            if inner_size.is_some() {
-                viewport.with_min_inner_size(size).with_max_inner_size(size)
-            } else {
-                // On Windows the builder sets a physical minimum before moving
-                // to the saved monitor. A 150% minimum would inflate a 760-wide
-                // window to 1140 on a 100% display. Let keep_room_for_panels
-                // set it on the first frame, once the destination DPI is known.
-                #[cfg(not(windows))]
-                let viewport = viewport.with_min_inner_size(rustispot::window::MAIN_MIN_SIZE);
-                // The size, position and maximized state it was left in,
-                // before the window exists. eframe's own saved window, where
-                // there is one, still wins over this.
-                geometry.apply(viewport)
-            }
-        }
+    let size = inner_size.unwrap_or([1240.0, 800.0]);
+    let viewport = viewport
+        // macOS: no title bar strip above the app. The content runs to
+        // the top edge and the traffic lights float over it, the way
+        // every other music player on the platform looks. The shell
+        // centres them in the top bar's row each frame
+        // (`ui::traffic_light_row`); pages drawn edge to edge leave
+        // AppKit's strip free with `theme::titlebar_inset`.
+        .with_fullsize_content_view(true)
+        .with_titlebar_shown(false)
+        .with_title_shown(false)
+        // Windows has no equivalent to macOS's floating traffic lights.
+        // Removing its decorations lets the app surface fill the window.
+        .with_decorations(main_window_decorated(fastframe_titlebar::enabled()))
+        .with_inner_size(size)
+        .with_fullscreen(fullscreen);
+    let viewport = if inner_size.is_some() {
+        viewport.with_min_inner_size(size).with_max_inner_size(size)
+    } else {
+        // On Windows the builder sets a physical minimum before moving
+        // to the saved monitor. A 150% minimum would inflate a 760-wide
+        // window to 1140 on a 100% display. Let keep_room_for_panels
+        // set it on the first frame, once the destination DPI is known.
+        #[cfg(not(windows))]
+        let viewport = viewport.with_min_inner_size(rustispot::window::MAIN_MIN_SIZE);
+        // The size, position and maximized state it was left in,
+        // before the window exists. eframe's own saved window, where
+        // there is one, still wins over this.
+        geometry.apply(viewport)
     };
     eframe::NativeOptions {
         viewport,
-        persist_window,
+        persist_window: true,
         persistence_path,
         ..Default::default()
     }
@@ -1053,6 +956,26 @@ fn profile_options(
 ) -> eframe::NativeOptions {
     if options.persist_window {
         options.persistence_path = window_file;
+    }
+    options
+}
+
+/// A capture window stays hidden and out of the Dock, so it neither takes
+/// focus nor covers the screen while it paints frames for the shot.
+#[cfg(feature = "demo")]
+fn quiet_capture_options(mut options: eframe::NativeOptions) -> eframe::NativeOptions {
+    options.viewport = options
+        .viewport
+        .with_visible(false)
+        .with_active(false)
+        .with_taskbar(false);
+    #[cfg(target_os = "macos")]
+    {
+        use winit::platform::macos::{ActivationPolicy, EventLoopBuilderExtMacOS};
+        options.event_loop_builder = Some(Box::new(|builder| {
+            builder.with_activation_policy(ActivationPolicy::Prohibited);
+            builder.with_activate_ignoring_other_apps(false);
+        }));
     }
     options
 }
@@ -1095,14 +1018,14 @@ mod native_window_tests {
     fn window_geometry_is_kept_without_touching_demo_storage() {
         let window_file = std::path::PathBuf::from("rustispot-data/state/app.ron");
         let main = profile_options(
-            native_options(false, None, None, Geometry::default()),
+            native_options(false, None, Geometry::default()),
             Some(window_file.clone()),
         );
         assert_eq!(main.persistence_path, Some(window_file.clone()));
         let demo_path = std::path::PathBuf::from("temporary/demo.ron");
         let demo = profile_options(
             demo_native_options(
-                native_options(false, None, None, Geometry::default()),
+                native_options(false, None, Geometry::default()),
                 demo_path.clone(),
             ),
             Some(window_file),
@@ -1111,37 +1034,20 @@ mod native_window_tests {
     }
 
     #[test]
-    fn launcher_identity_preserves_main_and_mini_storage() {
-        let main = native_options(false, None, None, Geometry::default());
-        let mini_path = std::path::PathBuf::from("cache/winamp.ron");
-        let mini = native_options(
-            false,
-            Some(MiniWindow {
-                size: egui::vec2(550.0, 232.0),
-                geometry: Geometry::default(),
-                on_top: false,
-                taskbar: true,
-                storage_path: mini_path.clone(),
-            }),
-            None,
-            Geometry::default(),
-        );
+    fn launcher_identity_preserves_main_storage() {
+        let main = native_options(false, None, Geometry::default());
         #[cfg(target_os = "linux")]
         {
             let id = desktop_entry();
             assert_eq!(main.viewport.app_id.as_deref(), Some(id.as_str()));
-            assert_eq!(mini.viewport.app_id, main.viewport.app_id);
             assert_eq!(main.persistence_path, paths::installed_window_file());
         }
         #[cfg(not(target_os = "linux"))]
         {
             assert_eq!(main.viewport.app_id.as_deref(), Some(rustispot::DESKTOP_ID));
-            assert_eq!(mini.viewport.app_id, main.viewport.app_id);
             assert_eq!(main.persistence_path, None);
         }
-        assert_eq!(mini.persistence_path, Some(mini_path));
         assert!(main.persist_window);
-        assert!(!mini.persist_window);
     }
 
     /// The main window opens with the size, position and maximized state it
@@ -1153,17 +1059,17 @@ mod native_window_tests {
             position: Some([100.0, 150.0]),
             maximized: true,
         };
-        let options = native_options(false, None, None, geometry);
+        let options = native_options(false, None, geometry);
         assert_eq!(options.viewport.inner_size, Some(egui::vec2(1100.0, 700.0)));
         assert_eq!(options.viewport.position, Some(egui::pos2(100.0, 150.0)));
         assert_eq!(options.viewport.maximized, Some(true));
 
-        let fresh = native_options(false, None, None, Geometry::default());
+        let fresh = native_options(false, None, Geometry::default());
         assert_eq!(fresh.viewport.inner_size, Some(egui::vec2(1240.0, 800.0)));
         assert_eq!(fresh.viewport.position, None);
         assert_eq!(fresh.viewport.maximized, None);
 
-        let demo = native_options(false, None, Some([760.0, 520.0]), geometry);
+        let demo = native_options(false, Some([760.0, 520.0]), geometry);
         assert_eq!(demo.viewport.inner_size, Some(egui::vec2(760.0, 520.0)));
         assert_eq!(demo.viewport.min_inner_size, demo.viewport.inner_size);
         assert_eq!(demo.viewport.max_inner_size, demo.viewport.inner_size);
@@ -1179,71 +1085,14 @@ mod native_window_tests {
             position: Some([3840.0, 941.0]),
             maximized: false,
         };
-        let viewport = native_options(false, None, None, geometry).viewport;
+        let viewport = native_options(false, None, geometry).viewport;
         assert_eq!(viewport.inner_size, Some(egui::vec2(760.0, 899.0)));
         assert_eq!(viewport.min_inner_size, None);
     }
 
-    /// The mini player takes only its position from what was remembered: the
-    /// skin sets its size, and it is never maximized.
-    #[test]
-    fn the_mini_player_takes_only_its_position() {
-        let mini = MiniWindow {
-            size: egui::vec2(550.0, 232.0),
-            geometry: Geometry {
-                size: Some([1100.0, 700.0]),
-                position: Some([300.0, 200.0]),
-                maximized: true,
-            },
-            on_top: false,
-            taskbar: true,
-            storage_path: "cache/winamp.ron".into(),
-        };
-        let options = native_options(false, Some(mini), None, Geometry::default());
-        assert_eq!(options.viewport.inner_size, Some(egui::vec2(550.0, 232.0)));
-        assert_eq!(options.viewport.position, Some(egui::pos2(300.0, 200.0)));
-        assert_eq!(options.viewport.maximized, None);
-    }
-
-    #[test]
-    fn only_the_main_window_persists_framework_geometry() {
-        assert!(native_options(false, None, None, Geometry::default()).persist_window);
-        for shaded in [false, true] {
-            let settings = settings::Settings {
-                winamp_shaded: shaded,
-                skin_scale: Some(2),
-                ..Default::default()
-            };
-            let size =
-                rustispot::ui::winamp::initial_size(&settings, &rustispot::skin::Skin::builtin());
-            let options = native_options(
-                false,
-                Some(MiniWindow {
-                    size,
-                    geometry: Geometry {
-                        position: Some([300.0, 200.0]),
-                        ..Geometry::default()
-                    },
-                    on_top: false,
-                    taskbar: true,
-                    storage_path: std::path::PathBuf::from("cache/winamp.ron"),
-                }),
-                None,
-                Geometry::default(),
-            );
-            assert!(
-                !options.persist_window,
-                "mini geometry must not overwrite main"
-            );
-            assert_eq!(options.viewport.inner_size, Some(size));
-            assert_eq!(options.viewport.position, Some(egui::pos2(300.0, 200.0)));
-            assert!(options.persistence_path.is_some());
-        }
-    }
-
     #[test]
     fn main_window_uses_the_platform_decoration_policy() {
-        let options = native_options(false, None, None, Geometry::default());
+        let options = native_options(false, None, Geometry::default());
         assert_eq!(
             options.viewport.decorations,
             Some(!fastframe_titlebar::enabled())
@@ -1253,58 +1102,16 @@ mod native_window_tests {
         assert_eq!(options.viewport.title_shown, Some(false));
     }
 
-    /// Both windows ask for vsync: AppKit resize animations need it, and on
+    /// The window asks for vsync: AppKit resize animations need it, and on
     /// Wayland eframe paces frames by the compositor's frame callbacks
     /// instead of waiting in the swap, so a hidden window cannot block (#266).
     #[test]
-    fn windows_wait_for_vsync() {
+    fn the_window_waits_for_vsync() {
         assert!(
-            native_options(false, None, None, Geometry::default())
+            native_options(false, None, Geometry::default())
                 .glow_options
                 .vsync
         );
-        let mini = MiniWindow {
-            size: egui::vec2(550.0, 232.0),
-            geometry: Geometry::default(),
-            on_top: false,
-            taskbar: true,
-            storage_path: "cache/winamp.ron".into(),
-        };
-        assert!(
-            native_options(false, Some(mini), None, Geometry::default())
-                .glow_options
-                .vsync
-        );
-    }
-
-    #[test]
-    fn hiding_the_mini_taskbar_button_never_hides_the_main_window_button() {
-        for taskbar in [false, true] {
-            let mini = MiniWindow {
-                size: egui::vec2(550.0, 232.0),
-                geometry: Geometry {
-                    position: Some([123.0, 456.0]),
-                    ..Geometry::default()
-                },
-                on_top: true,
-                taskbar,
-                storage_path: "cache/winamp.ron".into(),
-            };
-            let options = native_options(false, Some(mini), None, Geometry::default());
-            assert_eq!(options.viewport.taskbar, Some(taskbar));
-            assert_eq!(options.viewport.position, Some(egui::pos2(123.0, 456.0)));
-            assert_eq!(options.viewport.inner_size, Some(egui::vec2(550.0, 232.0)));
-            assert_eq!(
-                options.viewport.window_level,
-                Some(egui::WindowLevel::AlwaysOnTop)
-            );
-            assert_eq!(
-                native_options(false, None, None, Geometry::default())
-                    .viewport
-                    .taskbar,
-                Some(true)
-            );
-        }
     }
 
     #[cfg(feature = "demo")]
@@ -1374,11 +1181,25 @@ mod native_window_tests {
         );
     }
 
+    #[cfg(feature = "demo")]
+    #[test]
+    fn captures_render_in_a_hidden_window_without_covering_the_screen() {
+        let options = quiet_capture_options(native_options(true, None, Geometry::default()));
+        assert_eq!(options.viewport.visible, Some(false));
+        assert_eq!(options.viewport.active, Some(false));
+        assert_eq!(options.viewport.taskbar, Some(false));
+        #[cfg(target_os = "macos")]
+        assert!(
+            options.event_loop_builder.is_some(),
+            "a capture on macOS needs the non-activating event loop policy"
+        );
+    }
+
     #[test]
     fn demo_size_parses_width_by_height() {
         assert_eq!(parse_demo_size("760x800").unwrap(), [760.0, 800.0]);
         assert!(parse_demo_size("wide").is_err());
-        let options = native_options(false, None, Some([760.0, 800.0]), Geometry::default());
+        let options = native_options(false, Some([760.0, 800.0]), Geometry::default());
         assert_eq!(options.viewport.inner_size, Some(egui::vec2(760.0, 800.0)));
         assert_eq!(
             options.viewport.min_inner_size,
@@ -1393,28 +1214,15 @@ mod native_window_tests {
     #[test]
     fn demo_window_storage_is_separate_and_never_saved() {
         let cache = std::path::PathBuf::from("isolated-demo/cache");
-        for mini in [
-            None,
-            Some(MiniWindow {
-                size: egui::vec2(550.0, 232.0),
-                geometry: Geometry::default(),
-                on_top: false,
-                taskbar: true,
-                storage_path: cache.join("winamp.ron"),
-            }),
-        ] {
-            let options = demo_native_options(
-                native_options(false, mini, Some([760.0, 520.0]), Geometry::default()),
-                cache.join("demo-window.ron"),
-            );
-            assert_eq!(
-                options.persistence_path,
-                Some(cache.join("demo-window.ron"))
-            );
-            assert!(!options.persist_window);
-            // Shell keeps this policy in its own field, so it holds even
-            // after on_exit has handed the App back.
-        }
+        let options = demo_native_options(
+            native_options(false, Some([760.0, 520.0]), Geometry::default()),
+            cache.join("demo-window.ron"),
+        );
+        assert_eq!(
+            options.persistence_path,
+            Some(cache.join("demo-window.ron"))
+        );
+        assert!(!options.persist_window);
     }
 
     #[test]
@@ -1446,35 +1254,9 @@ struct Shell {
     drag: Option<DemoDrag>,
     /// Logs a warning when an update freezes the window.
     stalls: fastframe_shell::StallWatch,
-    /// Where the window was when it last asked its monitor's refresh rate,
-    /// and when.
-    screen_asked: Option<(Option<egui::Rect>, std::time::Instant)>,
 }
 
 impl Shell {
-    /// Asks the monitor showing the window how often it refreshes, for the
-    /// visualizers' frame-rate dial: whenever the window moves, and
-    /// otherwise once a second, as a display can change its mode in place
-    /// and Wayland names the monitor only once the window is on it. A
-    /// monitor with no usable answer clears the window's rate rather than
-    /// keeping the last screen's, so the dial falls back to MilkDrop's.
-    fn read_screen_hz(&mut self, ctx: &egui::Context, frame: &eframe::Frame) {
-        let place = ctx.input(|input| input.viewport().outer_rect);
-        if let Some((asked, when)) = self.screen_asked
-            && asked == place
-            && when.elapsed() < std::time::Duration::from_secs(1)
-        {
-            return;
-        }
-        self.screen_asked = Some((place, std::time::Instant::now()));
-        self.app.screen_hz = frame
-            .winit_window()
-            .and_then(|window| window.current_monitor())
-            .and_then(|monitor| monitor.refresh_rate_millihertz())
-            .and_then(rustispot::milkdrop::screen_hz)
-            .unwrap_or(0);
-    }
-
     /// One pass of the window's logic, run under the stall watch.
     fn run_logic(&mut self, ctx: &egui::Context, frame: &mut eframe::Frame) {
         // A window restored where no monitor shows it any more (a display
@@ -1483,7 +1265,6 @@ impl Shell {
             fastframe_shell::window::recover_offscreen(ctx, frame);
             self.app.leave_restored_full_screen(ctx);
         }
-        self.read_screen_hz(ctx, frame);
         let app = &mut *self.app;
         #[cfg(windows)]
         for command in self.thumbbar.drain_commands() {
@@ -1506,6 +1287,20 @@ impl Shell {
         self.drive_shot(ctx);
         #[cfg(feature = "demo")]
         self.drive_filmstrip(ctx);
+        #[cfg(feature = "demo")]
+        if self.shot.is_some()
+            || self
+                .filmstrip
+                .lock()
+                .unwrap_or_else(|lock| lock.into_inner())
+                .is_some()
+        {
+            // A hidden window still runs its UI and paints when asked, and
+            // eframe shows it after its first frame, so keep it out of sight
+            // while it captures.
+            ctx.send_viewport_cmd(egui::ViewportCommand::RequestPaintWhileHidden);
+            ctx.send_viewport_cmd(egui::ViewportCommand::Visible(false));
+        }
     }
 
     fn draw(&mut self, ui: &mut egui::Ui) {
@@ -1541,7 +1336,7 @@ struct DemoDrag {
 #[cfg(feature = "demo")]
 impl DemoDrag {
     /// Frames to rest before pressing, so the rows under `from` are laid
-    /// out. `RUSTISPOT_DEMO_REST` asks for longer, for a skin still loading.
+    /// out. `RUSTISPOT_DEMO_REST` asks for longer.
     fn rest() -> u32 {
         std::env::var("RUSTISPOT_DEMO_REST")
             .ok()
@@ -1574,33 +1369,6 @@ impl DemoDrag {
     }
 }
 
-/// Brings a covered or minimised demo window to the front.
-///
-/// A capture reads back what the window paints, and eframe paints nothing
-/// while the window is covered or minimised: it only runs the app's logic.
-/// A capture window that opened behind other windows, or on another space,
-/// would wait for its picture until killed, so it floats itself above the
-/// rest. It closes once the capture is written.
-#[cfg(feature = "demo")]
-fn raise_for_capture(ctx: &egui::Context) {
-    static WARNED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
-    let hidden = ctx.input(|input| {
-        let viewport = input.viewport();
-        viewport.occluded == Some(true) || viewport.minimized == Some(true)
-    });
-    if !hidden {
-        return;
-    }
-    if !WARNED.swap(true, std::sync::atomic::Ordering::Relaxed) {
-        log::warn!("the window is covered; bringing it to the front for the capture");
-    }
-    ctx.send_viewport_cmd(egui::ViewportCommand::Minimized(false));
-    ctx.send_viewport_cmd(egui::ViewportCommand::WindowLevel(
-        egui::WindowLevel::AlwaysOnTop,
-    ));
-    ctx.send_viewport_cmd(egui::ViewportCommand::Focus);
-}
-
 /// A screenshot the window still owes us.
 ///
 /// Cover art arrives over the network, so the capture waits for `due` before
@@ -1631,7 +1399,6 @@ impl Shell {
         // Nothing here is driven by user input, so the frames have to be
         // asked for: art still has to load and the request has to be issued.
         ctx.request_repaint();
-        raise_for_capture(ctx);
 
         if shot.frame.is_none() && std::time::Instant::now() >= shot.due {
             let frame: std::sync::Arc<std::sync::Mutex<Option<std::sync::Arc<egui::ColorImage>>>> =
@@ -1777,7 +1544,6 @@ impl Shell {
             self.app.hold_demo_playhead();
         }
         ctx.request_repaint();
-        raise_for_capture(ctx);
         let now = std::time::Instant::now();
         let start = *film.start.get_or_insert(now);
         if now >= start + film.length {
@@ -1879,14 +1645,9 @@ impl eframe::App for Shell {
         self.stalls = stalls;
     }
 
-    /// The mini player's window is see-through where the skin leaves it
-    /// out; the big window paints itself over eframe's own ground.
+    /// The window paints itself over eframe's own ground.
     fn clear_color(&self, _visuals: &egui::Visuals) -> [f32; 4] {
-        if self.app.settings.winamp_window {
-            [0.0; 4]
-        } else {
-            egui::Color32::from_rgba_unmultiplied(12, 12, 12, 180).to_normalized_gamma_f32()
-        }
+        egui::Color32::from_rgba_unmultiplied(12, 12, 12, 180).to_normalized_gamma_f32()
     }
 
     fn on_exit(&mut self, gl: Option<&eframe::glow::Context>) {
