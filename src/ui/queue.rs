@@ -56,12 +56,15 @@ pub fn sliding_side_panel(app: &mut App, ui: &mut egui::Ui, open: bool) {
         .resizable(true)
         .default_size(app.settings.queue_width)
         .size_range(fit.range.clone())
-        .show_separator_line(false)
-        .frame(super::side_panel_frame(palette.window, 12));
-    let mut shown = open;
-    let Some(response) = panel
-        .drag_to_open(false)
-        .show_collapsible(ui, &mut shown, |ui| {
+        .show_separator_line(false);
+    let Some(response) = super::sliding_panel(
+        ui,
+        "queue-panel",
+        open,
+        fit.width,
+        panel,
+        super::side_panel_frame(palette.window, 12),
+        |ui| {
             super::side_panel_card(ui, palette.panel, 12);
             let window_controls = super::window_controls_reservation(
                 ui.ctx(),
@@ -141,8 +144,8 @@ pub fn sliding_side_panel(app: &mut App, ui: &mut egui::Ui, open: bool) {
                     QueueTab::Recents => recents_contents(app, ui),
                 },
             );
-        })
-    else {
+        },
+    ) else {
         return;
     };
     let width = response.response.rect.width();
@@ -185,7 +188,8 @@ pub fn fullscreen_column(app: &mut App, ui: &mut egui::Ui) {
     let grip = ui.interact(
         strip,
         egui::Id::unique("queue-column-resize"),
-        egui::Sense::drag(),
+        // Pointer only, so Tab does not stop on a strip nobody can see.
+        egui::Sense::DRAG,
     );
     if grip.hovered() || grip.dragged() {
         ui.ctx().set_cursor_icon(egui::CursorIcon::ResizeColumn);
@@ -368,12 +372,9 @@ fn contents(app: &mut App, ui: &mut egui::Ui, compact: bool) {
                 .collect(),
         });
     }
-    match &app.queue {
-        Loadable::Loaded(_) => {}
-        Loadable::Loading | Loadable::NotLoaded => {
-            widgets::loading_row(ui, &palette, app.locale);
-            return;
-        }
+    let loading = match &app.queue {
+        Loadable::Loaded(_) => false,
+        Loadable::Loading | Loadable::NotLoaded => true,
         Loadable::Failed(error) => {
             let error = error.clone();
             widgets::error_state(ui, app, &error, Some(crate::model::Page::Queue));
@@ -502,6 +503,10 @@ fn contents(app: &mut App, ui: &mut egui::Ui, compact: bool) {
             }
         }
         ui.add_space(SECTION_GAP);
+    }
+    if loading {
+        awaited_queue(app, ui, compact, current.is_some());
+        return;
     }
     if queue_is_empty(app) {
         // Nothing queued at all yet: the only slot a drop could land on is
@@ -680,19 +685,12 @@ fn contents(app: &mut App, ui: &mut egui::Ui, compact: bool) {
     // row on it belongs to Next up, which plays from the context and is never
     // rewritten. The player bar's Queue button still takes the drop.
     if queue_len > queued_len {
-        // Spotify's heading names the context the songs come from.
-        let heading = match app.playing_from() {
-            Some(from) => {
-                gettext(app.locale, "Next from {context}").replace("{context}", &from.name)
-            }
-            None => gettext(
-                app.locale,
-                // Translators: Upcoming songs from the current playlist or album, after manually queued songs.
-                "Next up",
-            )
-            .into_owned(),
-        };
-        theme::text(ui, heading, theme::semibold(14.0), palette.text);
+        theme::text(
+            ui,
+            next_up_heading(app),
+            theme::semibold(14.0),
+            palette.text,
+        );
         if let Some(song) = dj_next_set_song(app, queued_len) {
             // Translators: {song} is the first song of the DJ's next set.
             let note =
@@ -744,6 +742,65 @@ fn dj_next_set_song(app: &App, queued_len: usize) -> Option<String> {
     (item.uri() == next.uri).then(|| item.name().to_owned())
 }
 
+/// Spotify's heading over the songs to come names the context they come
+/// from.
+fn next_up_heading(app: &App) -> String {
+    match app.playing_from() {
+        Some(from) => gettext(app.locale, "Next from {context}").replace("{context}", &from.name),
+        None => gettext(
+            app.locale,
+            // Translators: Upcoming songs from the current playlist or album, after manually queued songs.
+            "Next up",
+        )
+        .into_owned(),
+    }
+}
+
+/// The rest of a queue that is still loading, under the song the player
+/// already told of, or a row for that song when it has not: the headings
+/// as they will read, and bars where the songs will be.
+fn awaited_queue(app: &App, ui: &mut egui::Ui, compact: bool, current_shown: bool) {
+    let palette = app.palette;
+    let parts = widgets::SongParts {
+        cover: true,
+        album: !compact,
+        compact,
+        ..Default::default()
+    };
+    if !current_shown {
+        theme::text(
+            ui,
+            gettext(app.locale, "Now playing"),
+            theme::semibold(14.0),
+            palette.text,
+        );
+        ui.add_space(4.0);
+        widgets::skeleton_songs(ui, &palette, 1, parts, 0.0);
+        ui.add_space(SECTION_GAP);
+    }
+    theme::text(
+        ui,
+        next_up_heading(app),
+        theme::semibold(14.0),
+        palette.text,
+    );
+    ui.add_space(4.0);
+    let response = widgets::skeleton_songs(ui, &palette, 8, parts, 0.0);
+    widgets::loading_label(&response, app.locale);
+}
+
+/// The plays on their way, in the rows the Recents tab gives them.
+fn awaited_recents(app: &App, ui: &mut egui::Ui, count: usize) {
+    let parts = widgets::SongParts {
+        cover: true,
+        added: true,
+        compact: true,
+        ..Default::default()
+    };
+    let response = widgets::skeleton_songs(ui, &app.palette, count, parts, 0.0);
+    widgets::loading_label(&response, app.locale);
+}
+
 fn queue_is_empty(app: &App) -> bool {
     app.queue.get().is_none_or(|queue| queue.queue.is_empty())
 }
@@ -761,7 +818,7 @@ fn recents_contents(app: &mut App, ui: &mut egui::Ui) {
 
     if items.is_empty() {
         if loading {
-            widgets::loading_row(ui, &palette, app.locale);
+            awaited_recents(app, ui, 8);
             return;
         }
         if let Some(err) = error {
@@ -792,7 +849,7 @@ fn recents_contents(app: &mut App, ui: &mut egui::Ui) {
                 &gettext(app.locale, "Played songs appear here."),
             );
         } else {
-            widgets::loading_row(ui, &palette, app.locale);
+            awaited_recents(app, ui, 8);
         }
         return;
     }
@@ -853,8 +910,7 @@ fn recents_contents(app: &mut App, ui: &mut egui::Ui) {
 
     // Footer: loading more or load more trigger
     if loading {
-        ui.add_space(8.0);
-        widgets::loading_row(ui, &palette, app.locale);
+        awaited_recents(app, ui, 3);
     } else if !complete {
         ui.add_space(8.0);
         // Auto-load when near end, plus manual button as fallback.

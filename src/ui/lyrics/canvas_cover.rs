@@ -15,7 +15,9 @@ use crate::app::App;
 /// and its curve: Spicy's `--CanvasFade` and `--CanvasEaseOut`.
 const FADE_S: f64 = 0.9;
 const FADE_EASE: Bezier = Bezier(0.23, 1.0, 0.32, 1.0);
-/// How often to repaint while the loop plays; frames arrive at their own rate.
+/// How often to repaint while the loop fades in, and while it plays with
+/// Limit Frame Rate on, which holds this to its own rate. Otherwise each new
+/// frame wakes the window itself.
 const FRAME_MS: u64 = 10;
 
 /// Where the track's Canvas lookup stands.
@@ -60,6 +62,15 @@ fn shared(ctx: &egui::Context) -> Shared {
         })
         .clone()
     })
+}
+
+/// Drops the loop as its window goes away. Its decoder wakes the window, so it
+/// holds the window's context, which holds the loop: neither would go alone,
+/// and the decoder's thread would outlive every window closed to the tray.
+pub(super) fn release(ctx: &egui::Context) {
+    let id = egui::Id::unique("lyrics-canvas-cover");
+    let state = ctx.data_mut(|data| data.remove_temp::<Shared>(id));
+    drop(state);
 }
 
 /// Paints the track's Canvas over an already painted still cover, cropped to
@@ -263,10 +274,22 @@ fn frames(app: &App, ui: &egui::Ui) -> Vec<(TextureHandle, f32)> {
                 state.pending = Some(rx);
                 state.lookup = Lookup::StreamPending;
                 let ctx = ctx.clone();
-                app.backend.art().canvas_stream(url, move |stream| {
-                    let _ = tx.send(Reply::Stream(stream));
-                    ctx.request_repaint();
-                });
+                let frames = ctx.clone();
+                app.backend.art().canvas_stream(
+                    url,
+                    // A moment from now, not at once: egui draws twice for a
+                    // repaint asked for at once.
+                    move || {
+                        frames.request_repaint_after_for(
+                            std::time::Duration::from_millis(1),
+                            egui::ViewportId::ROOT,
+                        );
+                    },
+                    move |stream| {
+                        let _ = tx.send(Reply::Stream(stream));
+                        ctx.request_repaint();
+                    },
+                );
             }
             Reply::Url(None) => {
                 state.pending = None;
@@ -292,9 +315,11 @@ fn frames(app: &App, ui: &egui::Ui) -> Vec<(TextureHandle, f32)> {
         }
     }
     let runs = super::frame::loop_runs(&app.settings, now_playing.playing);
+    let cap = super::frame::cap(&app.settings);
     let mut newest = None;
     if let Some(stream) = &state.stream {
         stream.set_playing(runs);
+        stream.set_wakes(wakes(cap, state.texture.is_some()));
         stream.touch();
         while let Some(frame) = stream.next_frame() {
             newest = Some(frame);
@@ -323,14 +348,17 @@ fn frames(app: &App, ui: &egui::Ui) -> Vec<(TextureHandle, f32)> {
     if alpha >= 1.0 {
         state.held = None;
     }
-    if alpha < 1.0 || runs {
-        super::frame::request(
-            &ctx,
-            super::frame::cap(&app.settings),
-            std::time::Duration::from_millis(FRAME_MS),
-        );
+    if alpha < 1.0 || (runs && cap.is_some()) {
+        super::frame::request(&ctx, cap, std::time::Duration::from_millis(FRAME_MS));
     }
     shown
+}
+
+/// Whether each new frame wakes the window itself. With Limit Frame Rate on
+/// the loop asks for its frames on that beat once it shows, so only the first
+/// has to: until then nothing may be asking, as over a still background.
+fn wakes(cap: Option<u32>, showing: bool) -> bool {
+    cap.is_none() || !showing
 }
 
 fn paint_texture(
@@ -368,6 +396,26 @@ mod tests {
         assert!((uv.min.y - min.1).abs() < 1e-5, "{uv:?}");
         assert!((uv.max.x - max.0).abs() < 1e-5, "{uv:?}");
         assert!((uv.max.y - max.1).abs() < 1e-5, "{uv:?}");
+    }
+
+    /// The loop goes with its window, though its decoder holds the context.
+    #[test]
+    fn closing_the_window_drops_the_loop() {
+        let ctx = egui::Context::default();
+        let (tx, rx) = std::sync::mpsc::channel();
+        shared(&ctx).lock().unwrap().pending = Some(rx);
+        assert!(tx.send(Reply::Url(None)).is_ok());
+        release(&ctx);
+        assert!(tx.send(Reply::Url(None)).is_err(), "nothing holds it now");
+    }
+
+    /// Under Limit Frame Rate nothing asks for frames before there is a loop
+    /// to show, so the first one wakes the window.
+    #[test]
+    fn a_loops_first_frame_wakes_the_window_under_a_frame_rate_limit() {
+        assert!(wakes(Some(30), false));
+        assert!(!wakes(Some(30), true), "the limit's own beat asks then");
+        assert!(wakes(None, false) && wakes(None, true));
     }
 
     /// Spicy's 900 ms ease-out: most of the way in early, whole at the end.

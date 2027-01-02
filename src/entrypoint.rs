@@ -788,6 +788,8 @@ pub(crate) fn run() -> eframe::Result<()> {
                 filmstrip: creator_filmstrip,
                 #[cfg(feature = "demo")]
                 drag: demo_drag,
+                #[cfg(target_os = "macos")]
+                fingers: Default::default(),
                 stalls: fastframe_shell::StallWatch::default(),
             }))
         }));
@@ -1252,6 +1254,9 @@ struct Shell {
     /// A drag held for `--demo-drag`, if this run shows one.
     #[cfg(feature = "demo")]
     drag: Option<DemoDrag>,
+    /// Tells a mouse from a trackpad before egui sees the scrolling.
+    #[cfg(target_os = "macos")]
+    fingers: rustispot::trackpad::Fingers,
     /// Logs a warning when an update freezes the window.
     stalls: fastframe_shell::StallWatch,
 }
@@ -1265,6 +1270,11 @@ impl Shell {
             fastframe_shell::window::recover_offscreen(ctx, frame);
             self.app.leave_restored_full_screen(ctx);
         }
+        // egui asks the window's monitor again before every frame, so this
+        // follows the window to another screen.
+        self.app.screen_hz = ctx
+            .input(|input| input.viewport().monitor_refresh_rate)
+            .map_or(0, |hz| hz.round() as u32);
         let app = &mut *self.app;
         #[cfg(windows)]
         for command in self.thumbbar.drain_commands() {
@@ -1604,16 +1614,9 @@ impl Shell {
     }
 }
 
-impl eframe::App for Shell {
-    /// egui's memory stays out of every profile: its options carry a zoom,
-    /// which would be restored over the app's own (settings.zoom) and would
-    /// scale the remembered window geometry the new window opens with.
-    fn persist_egui_memory(&self) -> bool {
-        false
-    }
-
-    #[cfg(feature = "demo")]
-    fn raw_input_hook(&mut self, _ctx: &egui::Context, raw_input: &mut egui::RawInput) {
+#[cfg(feature = "demo")]
+impl Shell {
+    fn script_pointer(&mut self, raw_input: &mut egui::RawInput) {
         let filming = self.filmstrip.lock().is_ok_and(|film| film.is_some());
         if self.drag.is_some() || self.shot.is_some() || filming {
             // The script owns the pointer: drop whatever the real one did, so
@@ -1630,6 +1633,23 @@ impl eframe::App for Shell {
         if let Some(drag) = self.drag.as_mut() {
             raw_input.events.extend(drag.events());
         }
+    }
+}
+
+impl eframe::App for Shell {
+    /// egui's memory stays out of every profile: its options carry a zoom,
+    /// which would be restored over the app's own (settings.zoom) and would
+    /// scale the remembered window geometry the new window opens with.
+    fn persist_egui_memory(&self) -> bool {
+        false
+    }
+
+    #[cfg(any(feature = "demo", target_os = "macos"))]
+    fn raw_input_hook(&mut self, _ctx: &egui::Context, raw_input: &mut egui::RawInput) {
+        #[cfg(target_os = "macos")]
+        self.fingers.label(&mut raw_input.events);
+        #[cfg(feature = "demo")]
+        self.script_pointer(raw_input);
     }
 
     fn logic(&mut self, ctx: &egui::Context, frame: &mut eframe::Frame) {

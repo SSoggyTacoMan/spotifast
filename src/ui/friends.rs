@@ -39,12 +39,15 @@ pub fn sliding_side_panel(app: &mut App, ui: &mut egui::Ui, open: bool) {
         .resizable(true)
         .default_size(app.settings.queue_width)
         .size_range(fit.range.clone())
-        .show_separator_line(false)
-        .frame(super::side_panel_frame(palette.window, 12));
-    let mut shown = open;
-    let Some(response) = panel
-        .drag_to_open(false)
-        .show_collapsible(ui, &mut shown, |ui| {
+        .show_separator_line(false);
+    let Some(response) = super::sliding_panel(
+        ui,
+        "friends-panel",
+        open,
+        fit.width,
+        panel,
+        super::side_panel_frame(palette.window, 12),
+        |ui| {
             super::side_panel_card(ui, palette.panel, 12);
             // The panel sits where the Queue would, under the same controls.
             let window_controls = super::window_controls_reservation(
@@ -86,8 +89,8 @@ pub fn sliding_side_panel(app: &mut App, ui: &mut egui::Ui, open: bool) {
                 .id_salt("friends-panel-scroll")
                 .auto_shrink([false, false])
                 .show(ui, |ui| contents(app, ui));
-        })
-    else {
+        },
+    ) else {
         return;
     };
     // The Listening activity panel shares the Queue panel's width, so switching
@@ -124,7 +127,10 @@ fn contents(app: &mut App, ui: &mut egui::Ui) {
         return;
     }
     match &app.friends {
-        Loadable::NotLoaded | Loadable::Loading => widgets::loading_row(ui, &palette, locale),
+        Loadable::NotLoaded | Loadable::Loading => {
+            let response = skeleton_rows(ui, &palette);
+            widgets::loading_label(&response, locale);
+        }
         Loadable::Failed(error) => {
             ui.horizontal_wrapped(|ui| {
                 ui.add_space(8.0);
@@ -167,6 +173,47 @@ fn contents(app: &mut App, ui: &mut egui::Ui) {
             app.actions.extend(picked);
         }
     }
+}
+
+/// Bars where [`row`] puts each friend's avatar, name, song, context and
+/// time.
+fn skeleton_rows(ui: &mut egui::Ui, palette: &Palette) -> egui::Response {
+    const LINE_GAP: f32 = 3.0;
+    let (name, line) = ui.fonts_mut(|fonts| {
+        (
+            fonts.row_height(&theme::semibold(13.5)),
+            fonts.row_height(&line_font()),
+        )
+    });
+    let height = (name + 2.0 * (LINE_GAP + line)).max(AVATAR);
+    let spacing = ui.spacing().item_spacing;
+    widgets::skeleton_list(
+        ui,
+        palette,
+        6,
+        height,
+        ROW_GAP + spacing.y,
+        |skeleton, painter, index, rect| {
+            let avatar = egui::Rect::from_min_size(
+                rect.min + egui::vec2(f32::from(TITLE_INSET), 0.0),
+                Vec2::splat(AVATAR),
+            );
+            skeleton.bar(painter, avatar, AVATAR / 2.0);
+            let left = avatar.right() + spacing.x + 4.0;
+            let right = rect.right() - f32::from(CLOSE_GLYPH_INSET);
+            let room = (right - left).max(0.0);
+            let first = rect.top() + name / 2.0;
+            let second = rect.top() + name + LINE_GAP + line / 2.0;
+            let third = second + LINE_GAP + line;
+            let width = |line: usize| room * widgets::skeleton_share(index, line);
+            skeleton.line(painter, left, first, width(0), 9.0);
+            skeleton.line(painter, left, second, width(0).max(room * 0.6), 8.0);
+            skeleton.line(painter, left, third, width(1), 8.0);
+            if room > 120.0 {
+                skeleton.line(painter, right - 24.0, first, 24.0, 8.0);
+            }
+        },
+    )
 }
 
 /// A friend's avatar beside their name, the song, and where it plays from.
@@ -229,6 +276,14 @@ fn row(
         } else {
             gettext(app.locale, "Play {song}").replace("{song}", &friend.track_name)
         };
+        // Every row has one, so the name says which song it is.
+        let name = if playing_here == Some(true) {
+            gettext(app.locale, "Pause {name}").replace("{name}", &friend.track_name)
+        } else {
+            hint.clone()
+        };
+        response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, &name));
+        theme::focus_ring(ui, &response);
         if response
             .on_hover_cursor(egui::CursorIcon::PointingHand)
             .on_hover_text(hint)

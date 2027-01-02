@@ -328,7 +328,7 @@ pub fn show(
                     }
                 }
                 if loading {
-                    super::widgets::skeleton_rows(ui, &palette, app.locale, SKELETON_ROWS);
+                    awaited_rows(ui, app);
                 }
             });
         });
@@ -361,6 +361,30 @@ fn heading(ui: &mut egui::Ui, app: &App, text: &str) {
         theme::semibold(12.5),
         app.palette.secondary,
     );
+}
+
+/// The rows still to come, each a cover beside a name and its kind.
+fn awaited_rows(ui: &mut egui::Ui, app: &App) {
+    let response = super::widgets::skeleton_list(
+        ui,
+        &app.palette,
+        SKELETON_ROWS,
+        ROW_HEIGHT,
+        0.0,
+        |skeleton, painter, index, rect| {
+            let cover = Rect::from_center_size(
+                pos2(rect.left() + 8.0 + COVER / 2.0, rect.center().y),
+                Vec2::splat(COVER),
+            );
+            skeleton.bar(painter, cover, 4.0);
+            let left = cover.right() + 12.0;
+            let room = (rect.right() - 10.0 - left).max(0.0);
+            let share = |line| super::widgets::skeleton_share(index, line);
+            skeleton.line(painter, left, rect.center().y - 9.0, room * share(0), 10.0);
+            skeleton.line(painter, left, rect.center().y + 10.0, room * share(1), 8.0);
+        },
+    );
+    super::widgets::loading_label(&response, app.locale);
 }
 
 /// Draw one row. Besides the row's own response, returns the action a
@@ -416,6 +440,7 @@ fn suggestion_row(
     let (rect, response) =
         ui.allocate_exact_size(vec2(ui.available_width(), height), Sense::click());
     response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, ui.is_enabled(), title));
+    theme::focus_ring(ui, &response);
     let row_hovered = ui.rect_contains_pointer(rect);
     let mut control = None;
     // The + sits at the right edge of rows that can be saved or followed;

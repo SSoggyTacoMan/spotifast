@@ -77,6 +77,26 @@ const TILE_HEIGHT: f32 = 60.0;
 /// How many quick-access tiles Home shows, as Spotify does.
 const TILES: usize = 8;
 
+/// The page a tile for something played from `context` opens, when its address
+/// says so: the same page [`quick_access_tiles`] gives the tile itself.
+fn context_page(context: &str) -> Option<Page> {
+    if context.ends_with(":collection") {
+        return Some(Page::LikedSongs);
+    }
+    let id = context.rsplit(':').next()?.to_string();
+    if context.starts_with("spotify:playlist:") {
+        Some(Page::Playlist(id))
+    } else if context.starts_with("spotify:album:") {
+        Some(Page::Album(id))
+    } else if context.starts_with("spotify:artist:") {
+        Some(Page::Artist(id))
+    } else if context.starts_with("spotify:show:") {
+        Some(Page::Show(id))
+    } else {
+        None
+    }
+}
+
 /// What was played most recently, as Spotify's Home shows it: the playlists,
 /// albums, artists and podcasts songs were played from, Liked Songs, and
 /// songs played on their own, newest first (#942). Until Spotify's play
@@ -116,6 +136,14 @@ fn quick_access_tiles(app: &App) -> Vec<Tile> {
         }
         let track = &play.track;
         let context = play.context.as_ref().map(|context| context.uri.as_str());
+        // Most of the history was played from the same few places. One that
+        // has its tile already is not looked up in the Library again.
+        if context
+            .and_then(context_page)
+            .is_some_and(|page| tiles.iter().any(|tile| tile.page == page))
+        {
+            continue;
+        }
         let tile = match context.map(|uri| (uri, uri.rsplit(':').next().unwrap_or(""))) {
             Some((uri, _)) if uri.ends_with(":collection") => Some(liked_tile()),
             // The DJ only plays on this computer's built-in player.
@@ -123,8 +151,15 @@ fn quick_access_tiles(app: &App) -> Vec<Tile> {
             Some((uri, id)) if uri.starts_with("spotify:playlist:") => {
                 app.known_playlist(id).map(playlist_tile)
             }
-            Some((uri, id)) if uri.starts_with("spotify:album:") => app
-                .known_album(id)
+            // The song usually brings its album along. Finding one that is
+            // not saved goes through every liked song, so that comes second.
+            Some((uri, id)) if uri.starts_with("spotify:album:") => track
+                .album
+                .as_ref()
+                .filter(|album| {
+                    album.id == id && !album.name.is_empty() && !album.images.is_empty()
+                })
+                .or_else(|| app.known_album(id))
                 .or(track.album.as_ref().filter(|album| album.id == id))
                 .map(|album| Tile {
                     image: pick_image(&album.images, tile_art).map(str::to_string),
@@ -451,7 +486,7 @@ fn new_releases(app: &mut App, ui: &mut egui::Ui) {
         &gettext(app.locale, "New releases"),
         |ui| {
             if albums.is_empty() && loading {
-                widgets::loading_row(ui, &palette, app.locale);
+                widgets::skeleton_cards(ui, &palette, app.locale, 7, false);
             } else if albums.is_empty()
                 && let Some(message) = &failure
             {
@@ -924,8 +959,9 @@ fn track_list(
             } else {
                 theme::section_title(ui, &palette, title);
             }
-            widgets::skeleton_rows(ui, &palette, app.locale, 4);
-            ui.add_space(12.0);
+            ui.add_space(4.0);
+            awaited_tracks(app, ui, limit.min(5));
+            ui.add_space(16.0);
             return;
         }
         Loadable::Failed(message) => {
@@ -989,6 +1025,19 @@ fn track_list(
     ui.add_space(16.0);
 }
 
+/// Songs on their way, in the rows Home's song lists have.
+fn awaited_tracks(app: &App, ui: &mut egui::Ui, count: usize) {
+    let parts = widgets::SongParts {
+        cover: !app.settings.tracklist_compact,
+        album: true,
+        thin: app.settings.tracklist_compact,
+        ..Default::default()
+    };
+    let gap = ui.spacing().item_spacing.y;
+    let response = widgets::skeleton_songs(ui, &app.palette, count, parts, gap);
+    widgets::loading_label(&response, app.locale);
+}
+
 fn top_tracks(app: &mut App, ui: &mut egui::Ui) {
     let palette = app.palette;
     let title = gettext(app.locale, "Your top songs");
@@ -1016,8 +1065,8 @@ fn top_tracks(app: &mut App, ui: &mut egui::Ui) {
     let tracks = match tracks {
         Loadable::Loaded(tracks) => tracks,
         Loadable::Loading | Loadable::NotLoaded => {
-            widgets::loading_row(ui, &palette, app.locale);
-            ui.add_space(12.0);
+            awaited_tracks(app, ui, 10);
+            ui.add_space(16.0);
             return;
         }
         Loadable::Failed(message) => {
@@ -1217,6 +1266,93 @@ mod tests {
         let first = app.library.playlists.get().unwrap()[0].id.clone();
         assert_eq!(tiles[1].page, Page::Playlist(first));
         assert_eq!(tiles.len(), TILES);
+        app.backend.shutdown();
+        let _ = std::fs::remove_dir_all(root);
+    }
+
+    /// Home is drawn many times a second, and finding an album that is not
+    /// saved goes through every liked song. The album a song brings along is
+    /// used as it is, and a place played from again is not looked up again.
+    #[test]
+    fn quick_access_tiles_look_an_album_up_once_and_only_when_the_song_lacks_it() {
+        use crate::api::models::{Context, PlayHistory, Track};
+        use crate::app::ALBUM_LOOKUPS;
+
+        let root =
+            std::env::temp_dir().join(format!("rustispot-album-tiles-{}", std::process::id()));
+        let mut app = App::new(
+            &crate::backend::Waker::default(),
+            crate::paths::AppDirs {
+                config: root.join("config"),
+                state: root.join("state"),
+                cache: root.join("cache"),
+            },
+            crate::settings::Settings::default(),
+            crate::app::AppOptions {
+                media_controls: false,
+                restore_sign_in: false,
+                tray: false,
+                autostart: false,
+            },
+        );
+        crate::demo::populate(&mut app);
+        let saved = app.library.albums.items[0].album.clone();
+        let played = |album: &Album| PlayHistory {
+            track: Track {
+                uri: "spotify:track:played".into(),
+                album: Some(album.clone()),
+                ..Default::default()
+            },
+            played_at: None,
+            context: Some(Context {
+                kind: "album".into(),
+                uri: format!("spotify:album:{}", album.id),
+            }),
+        };
+        let tiles = |app: &mut App, album: &Album| {
+            app.home.recently_played = Loadable::Loaded(vec![played(album); 5]);
+            ALBUM_LOOKUPS.set(0);
+            let tiles = quick_access_tiles(app);
+            (tiles, ALBUM_LOOKUPS.get())
+        };
+
+        let unsaved = Album {
+            id: "unsaved".into(),
+            uri: "spotify:album:unsaved".into(),
+            name: "Not in the Library".into(),
+            images: saved.images.clone(),
+            ..Default::default()
+        };
+        let (shown, lookups) = tiles(&mut app, &unsaved);
+        assert_eq!(shown[0].page, Page::Album("unsaved".into()));
+        assert_eq!(shown[0].name, "Not in the Library");
+        assert_eq!(shown[1].page, Page::LikedSongs, "one tile for five plays");
+        assert_eq!(lookups, 0, "the song brought its album");
+
+        // An album without a name or a cover is only a placeholder.
+        let placeholder = Album {
+            id: saved.id.clone(),
+            uri: saved.uri.clone(),
+            ..Default::default()
+        };
+        let (shown, lookups) = tiles(&mut app, &placeholder);
+        assert_eq!(shown[0].page, Page::Album(saved.id.clone()));
+        assert_eq!(shown[0].name, saved.name);
+        assert_eq!(
+            shown[0].image.as_deref(),
+            pick_image(&saved.images, app.art_px(TILE_HEIGHT))
+        );
+        assert_eq!(lookups, 1, "once for five plays");
+
+        // Nobody knows more about this one, so its own name has to do.
+        let nameless = Album {
+            id: "nameless".into(),
+            name: "No cover".into(),
+            ..Default::default()
+        };
+        let (shown, _) = tiles(&mut app, &nameless);
+        assert_eq!(shown[0].name, "No cover");
+        assert_eq!(shown[0].image, None);
         app.backend.shutdown();
         let _ = std::fs::remove_dir_all(root);
     }

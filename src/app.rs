@@ -111,6 +111,40 @@ const OPTIMISTIC_HOLD: Duration = Duration::from_millis(2500);
 const ACCENT_RETRY: Duration = Duration::from_secs(5);
 const ACCENT_READS: u32 = 3;
 
+/// Paces a read the app repeats by itself on every tick until it has the
+/// answer. The answer also wakes the next tick, so one that always fails would
+/// otherwise go out again the moment its error arrives.
+#[derive(Default)]
+struct AskPace {
+    /// What is asked for. Asking for something else starts over.
+    uri: String,
+    asks: u32,
+    next: Option<Instant>,
+}
+
+impl AskPace {
+    const FIRST: Duration = Duration::from_secs(2);
+    const LONGEST: Duration = Duration::from_secs(10 * 60);
+
+    /// Whether to ask for `uri` now. Each time it says so, the wait for the
+    /// next doubles.
+    fn due(&mut self, uri: &str, now: Instant) -> bool {
+        if self.uri != uri {
+            *self = Self {
+                uri: uri.to_owned(),
+                ..Self::default()
+            };
+        }
+        if self.next.is_some_and(|next| now < next) {
+            return false;
+        }
+        let wait = Self::FIRST * 2_u32.pow(self.asks.min(9));
+        self.next = Some(now + wait.min(Self::LONGEST));
+        self.asks = self.asks.saturating_add(1);
+        true
+    }
+}
+
 /// A cover whose colour could not be read: how often it failed, and when to
 /// ask for it again.
 struct AccentFailure {
@@ -752,6 +786,12 @@ pub struct LyricsLoadStats {
     pub stale: bool,
 }
 
+#[cfg(test)]
+thread_local! {
+    /// How often this thread called [`App::known_album`].
+    pub(crate) static ALBUM_LOOKUPS: std::cell::Cell<u32> = const { std::cell::Cell::new(0) };
+}
+
 pub struct App {
     pub dirs: AppDirs,
     pub(crate) storage_usage: crate::storage::Usage,
@@ -818,6 +858,10 @@ pub struct App {
     /// What the app may spend on drawing and polling, from the power state
     /// and the window's; worked out in each logic pass.
     pub budget: crate::power::Budget,
+    /// How often the monitor showing the main window refreshes, in hertz,
+    /// or 0 while that is unknown. The lyrics pace their frames by it. Not
+    /// saved: the window may open on another screen next time.
+    pub screen_hz: u32,
     /// Whether the desktop asks for less motion.
     pub motion: crate::motion::Motion,
     /// macOS: whether the Dock shows RustiSpot as this window last made it,
@@ -858,6 +902,10 @@ pub struct App {
     pub locale: crate::i18n::Locale,
     #[cfg(any(test, feature = "demo"))]
     pub demo_windows_controls: bool,
+    /// Keeps focus on the play button over full screen's cover, for a
+    /// screenshot of it.
+    #[cfg(feature = "demo")]
+    pub demo_cover_focus: bool,
     applied_dark: Option<bool>,
     /// Reveals new colours from the middle of the window outwards.
     theme_transition: fastframe_theme::Transition,
@@ -1059,6 +1107,9 @@ pub struct App {
     hidden_songs_requested: bool,
     pub track_cache: HashMap<String, Track>,
     track_requests: HashSet<String>,
+    /// How often the remembered song and its context are asked for.
+    resume_track_pace: AskPace,
+    resume_context_pace: AskPace,
     /// Album URIs already resolved or attempted through librespot this session.
     album_types_requested: HashSet<String>,
     /// Saved shows Spotify marks as audiobooks, which librespot cannot play;
@@ -1271,6 +1322,11 @@ pub struct App {
     /// has asked about.
     remote_pushed_at: Option<Instant>,
     pub seek_preview: Option<f32>,
+    /// The two-finger swipe under way over the page.
+    pub swipe: crate::trackpad::Swipe,
+    /// A swipe the demo holds for a still, whatever the window reports.
+    #[cfg(any(test, feature = "demo"))]
+    pub demo_swipe: Option<crate::trackpad::Swipe>,
     pub volume_preview: Option<f32>,
     /// The main window's size, position and maximized state: from the
     /// session file, followed in each logic pass while that window is open,
@@ -1618,11 +1674,7 @@ fn tray_entries(now: Option<&NowPlaying>, saved: Option<bool>) -> Vec<TrayEntry>
     });
     let playing = now.is_some_and(|now| now.playing);
     let shuffle = now.is_some_and(|now| now.shuffle);
-    let repeat = match now.map(|now| now.repeat) {
-        Some(RepeatMode::Context) => "Repeat: All",
-        Some(RepeatMode::Track) => "Repeat: One",
-        _ => "Repeat: Off",
-    };
+    let repeat = repeat_label(now.map(|now| now.repeat).unwrap_or_default());
     let saveable = now.is_some_and(|now| !now.is_episode) && saved.is_some();
     vec![
         entry(TRAY_TITLE, title, false, shown),
@@ -1638,12 +1690,7 @@ fn tray_entries(now: Option<&NowPlaying>, saved: Option<bool>) -> Vec<TrayEntry>
         entry(TRAY_NEXT, "Next".to_owned(), control, true),
         entry(
             TRAY_SHUFFLE,
-            if shuffle {
-                "Shuffle: On"
-            } else {
-                "Shuffle: Off"
-            }
-            .to_owned(),
+            shuffle_label(shuffle).to_owned(),
             control,
             shown,
         ),
@@ -1789,6 +1836,21 @@ const REMOTE_VOLUME_BUDGET: usize = 20;
 const REMOTE_VOLUME_WINDOW: Duration = Duration::from_secs(30);
 /// How long a drag writes nothing after Spotify refused a volume write.
 const REMOTE_VOLUME_REFUSED_PAUSE: Duration = Duration::from_secs(30);
+
+/// Shuffle's line in the tray, and its name in the Mac notch player.
+pub(crate) fn shuffle_label(on: bool) -> &'static str {
+    if on { "Shuffle: On" } else { "Shuffle: Off" }
+}
+
+/// Repeat's line in the tray, and its name in the Mac notch player: the mode
+/// it is in, not what a press does.
+pub(crate) fn repeat_label(repeat: RepeatMode) -> &'static str {
+    match repeat {
+        RepeatMode::Off => "Repeat: Off",
+        RepeatMode::Context => "Repeat: All",
+        RepeatMode::Track => "Repeat: One",
+    }
+}
 
 /// The tray menu's Play or Pause entry, for what is playing.
 fn play_pause_label(playing: bool) -> &'static str {
@@ -2030,6 +2092,7 @@ impl App {
             playback_activity: None,
             keep_awake: None,
             budget: crate::power::Budget::default(),
+            screen_hz: 0,
             motion: crate::motion::Motion::default(),
             #[cfg(target_os = "macos")]
             dock_icon_shown: None,
@@ -2049,6 +2112,8 @@ impl App {
             locale,
             #[cfg(any(test, feature = "demo"))]
             demo_windows_controls: false,
+            #[cfg(feature = "demo")]
+            demo_cover_focus: false,
             applied_dark: None,
             theme_transition: fastframe_theme::Transition::default(),
             reveal_theme_changes: true,
@@ -2182,6 +2247,8 @@ impl App {
             hidden_songs_requested: false,
             track_cache: HashMap::new(),
             track_requests: HashSet::new(),
+            resume_track_pace: AskPace::default(),
+            resume_context_pace: AskPace::default(),
             album_types_requested: HashSet::new(),
             audiobook_shows: HashSet::new(),
             audiobooks_requested: HashSet::new(),
@@ -2278,6 +2345,9 @@ impl App {
             remote_pushed_at: None,
             seek_preview: None,
             volume_preview: None,
+            swipe: Default::default(),
+            #[cfg(any(test, feature = "demo"))]
+            demo_swipe: None,
             window_geometry: fastframe_shell::window::Geometry {
                 size: crate::window::usable_size(session.window_size),
                 position: session.window_pos,
@@ -3432,7 +3502,7 @@ impl App {
             // playing the DJ can change its set.
             return Some((
                 false,
-                gettext(self.locale, "Change sets in Spotify").into_owned(),
+                gettext(self.locale, "Change DJ sets in the Spotify app").into_owned(),
             ));
         }
         if self.dj_set_pending().is_some() {
@@ -4193,7 +4263,12 @@ impl App {
             })
     }
 
+    /// Finds an album anywhere the app holds one. An album that is not saved is
+    /// looked for in every liked song and every open playlist, so a view asks
+    /// this only once it knows nothing better.
     pub fn known_album(&self, id: &str) -> Option<&Album> {
+        #[cfg(test)]
+        ALBUM_LOOKUPS.set(ALBUM_LOOKUPS.get() + 1);
         self.library
             .albums
             .items
@@ -4351,6 +4426,8 @@ impl App {
                         | Event::AudioCacheCleared(_)
                         | Event::LyricsCacheCleared(_)
                         | Event::ShareCover { .. }
+                        | Event::ThemesImported(_)
+                        | Event::ThemeExported(_)
                 )
                 && (self.update_source.is_github()
                     || !matches!(
@@ -4367,9 +4444,9 @@ impl App {
             match event {
                 Event::LyricsCacheCleared(result) => {
                     match result {
-                        Ok(_) => self.toast(gettext(self.locale, "Stored lyrics cleared")),
+                        Ok(_) => self.toast(gettext(self.locale, "Saved lyrics cleared")),
                         Err(error) => self.toast_failed(
-                            gettext(self.locale, "Couldn't clear stored lyrics: {error}"),
+                            gettext(self.locale, "Couldn't clear saved lyrics: {error}"),
                             &error,
                         ),
                     }
@@ -4412,7 +4489,7 @@ impl App {
                                 .into_owned(),
                                 ClearAudioError::FolderIsLink => gettext(
                                     self.locale,
-                                    "The audio cache folder is a symbolic link.",
+                                    "The audio cache folder is a shortcut (symbolic link). Delete its files yourself.",
                                 )
                                 .into_owned(),
                                 ClearAudioError::Failed(error) => error,
@@ -4482,6 +4559,22 @@ impl App {
                 Event::ShareCardSaved(Err(error)) => {
                     log::warn!("saving a share card failed: {error}");
                     self.toast_error(gettext(self.locale, "The image could not be saved."));
+                }
+                Event::ThemesImported(import) => self.on_themes_imported(import),
+                Event::ThemeExported(Ok(path)) => {
+                    let folder = path
+                        .parent()
+                        .filter(|folder| !folder.as_os_str().is_empty());
+                    let action = folder.map(|folder| ToastAction {
+                        label: gettext(self.locale, "Open folder").into_owned(),
+                        run: Action::ShowFolder(folder.to_path_buf()),
+                    });
+                    let message = gettext(self.locale, "The theme was saved.").into_owned();
+                    self.push_toast(message, None, ToastKind::Info, action);
+                }
+                Event::ThemeExported(Err(error)) => {
+                    log::warn!("saving a theme failed: {error}");
+                    self.toast_error(gettext(self.locale, "The theme could not be saved."));
                 }
                 Event::SoloistHide {
                     hide,
@@ -4928,9 +5021,9 @@ impl App {
             Update::Stream(None) => self.soloist_streams.clear(),
             Update::KeyNotKept => {
                 let message = if crate::credentials::sealed_by_portal() {
-                    gettext(self.locale, "Soloist will use this key until RustiSpot quits, but can't save it: no Secret portal backend answered. Enable one, such as GNOME Keyring or KWallet, to keep the key.")
+                    gettext(self.locale, "Soloist will use this key until RustiSpot quits, but can't save it. To keep the key, set up a password store such as GNOME Keyring or KWallet.")
                 } else {
-                    gettext(self.locale, "Soloist will use this key until RustiSpot quits, but can't save it: the system credential store is unavailable. Unlock or enable it to keep the key.")
+                    gettext(self.locale, "Soloist will use this key until RustiSpot quits, but can't save it. To keep the key, unlock or set up your system's password store.")
                 };
                 self.toast_error(message);
             }
@@ -5407,6 +5500,8 @@ impl App {
     }
 
     fn on_network_restored(&mut self) {
+        self.resume_track_pace = AskPace::default();
+        self.resume_context_pace = AskPace::default();
         // Covers that could not be read while offline can be read now.
         self.accent_failed.clear();
         if !self.is_connected() {
@@ -5665,6 +5760,7 @@ impl App {
         self.play_count_reads.clear();
         self.play_count_generation = self.play_count_generation.wrapping_add(1);
         self.show_pages.clear();
+        self.radio_pages.clear();
         self.album_types_requested.clear();
         self.audiobook_shows.clear();
         self.audiobooks_requested.clear();
@@ -5684,6 +5780,15 @@ impl App {
         self.queue_shuffle_pending = None;
         self.queue_reorder_pending = None;
         self.queue_removed = None;
+        // What Spotify knows of the account's plays. Those made here stay.
+        self.recents.reset();
+        self.recents_generation = self.recents_generation.wrapping_add(1);
+        self.rebuild_recents();
+        // The backend drops answers still on their way at sign-out, so nothing
+        // else would end these waits.
+        self.remote_poll_pending = false;
+        self.devices_loading = false;
+        self.playlist_busy = false;
         self.devices.clear();
         self.control_devices_stale = true;
         self.devices_fetched_at = None;
@@ -5925,9 +6030,13 @@ impl App {
             self.track_used.insert(id, Instant::now());
             return;
         }
-        if !self.track_requests.insert(id.clone()) {
+        if !self.network_reachable
+            || self.track_requests.contains(&id)
+            || !self.resume_track_pace.due(&uri, Instant::now())
+        {
             return;
         }
+        self.track_requests.insert(id.clone());
         self.backend.api(ApiRequest::Track { id });
     }
 
@@ -5945,6 +6054,10 @@ impl App {
             return;
         };
         if self.context_track_uris(&context).is_some() {
+            return;
+        }
+        // Without a network this only reads a saved copy from the disk.
+        if self.network_reachable && !self.resume_context_pace.due(&context, Instant::now()) {
             return;
         }
         if let Some(page) = Page::decode(&Self::context_page(&context)) {
@@ -6704,7 +6817,7 @@ impl App {
                     } else {
                         gettext(
                             self.locale,
-                            "These lyrics could not be translated. The next song will be tried again.",
+                            "Couldn't translate these lyrics. RustiSpot will try again with the next song.",
                         )
                     });
                 }
@@ -6756,7 +6869,7 @@ impl App {
         }
     }
 
-    /// What the lyrics settings' Copy debug info puts on the clipboard: the
+    /// What the lyrics settings' Copy details for a bug report puts on the clipboard: the
     /// version, the song, where its lyrics came from and how they are
     /// timed and shown. Never an account, a token or a file path.
     pub fn lyrics_debug_info(&self) -> String {
@@ -6956,11 +7069,13 @@ impl App {
         }
         if self.soloist_view() == SoloistView::Loading {
             let waited = self.soloist_status_at.elapsed();
-            if self.is_connected() && waited >= SOLOIST_LOADING_GRACE {
+            if waited < SOLOIST_LOADING_GRACE {
+                ctx.request_repaint_after(SOLOIST_LOADING_GRACE - waited);
+            } else if self.is_connected() {
                 self.soloist_settled = true;
-            } else {
-                ctx.request_repaint_after(SOLOIST_LOADING_GRACE.saturating_sub(waited));
             }
+            // Past the grace without a connection there is no time to wait
+            // for: connecting wakes the window.
         } else if self.soloist_recovering()
             && self.soloist_status_at.elapsed() < SOLOIST_PAIRING_GRACE
         {
@@ -7428,6 +7543,86 @@ impl App {
             self.mark_settings_dirty();
             ctx.set_theme(self.theme_preference());
         }
+    }
+
+    /// Selects the one theme imported, names what was left out and has the
+    /// themes folder read again.
+    pub(crate) fn on_themes_imported(&mut self, import: crate::theme_share::Import) {
+        use crate::theme_share::Refusal;
+        let locale = self.locale;
+        match import.added.as_slice() {
+            [] => {}
+            [theme] => {
+                self.actions
+                    .push(Action::SelectImportedTheme(Box::new(theme.clone())));
+                let name = fastframe_theme::display_name(&theme.filename);
+                self.toast(gettext(locale, "Imported {name}.").replace("{name}", name));
+            }
+            themes => {
+                let count = themes.len().to_string();
+                self.toast(gettext(locale, "Themes imported: {count}").replace("{count}", &count));
+            }
+        }
+        if !import.added.is_empty() {
+            self.actions.push(Action::ReloadThemes);
+        }
+        let reason = |refusal: &Refusal| match refusal {
+            Refusal::Unreadable => gettext(locale, "It could not be read."),
+            Refusal::TooLarge => {
+                gettext(locale, "It is larger than 64 KiB, the most a theme can be.")
+            }
+            Refusal::NotJson => gettext(locale, "It is not a JSON file."),
+            Refusal::NotATheme => gettext(locale, "It is not a theme file."),
+            Refusal::BadColor(name) => gettext(locale, "RustiSpot cannot use its colour {name}.")
+                .replace("{name}", name)
+                .into(),
+            Refusal::NoColors => gettext(locale, "It sets no colours."),
+            Refusal::FolderFull => gettext(
+                locale,
+                "The themes folder is full. Remove some themes first.",
+            ),
+            Refusal::NotSaved => gettext(locale, "It could not be saved to the themes folder."),
+        };
+        let (message, detail) = match import.refused.as_slice() {
+            [] => return,
+            [(name, refusal)] => (
+                gettext(locale, "Couldn't import {name}").replace("{name}", name),
+                reason(refusal).into_owned(),
+            ),
+            refused => {
+                let count = refused.len().to_string();
+                let mut lines: Vec<String> = refused
+                    .iter()
+                    .take(3)
+                    .map(|(name, refusal)| format!("{name}: {}", reason(refusal)))
+                    .collect();
+                if refused.len() > lines.len() {
+                    lines.push("\u{2026}".to_owned());
+                }
+                (
+                    gettext(locale, "Themes not imported: {count}").replace("{count}", &count),
+                    lines.join("\n"),
+                )
+            }
+        };
+        // A full folder is the one thing here that a button can help with.
+        let action = import
+            .refused
+            .iter()
+            .any(|(_, refusal)| *refusal == Refusal::FolderFull)
+            .then(|| ToastAction {
+                label: gettext(locale, "Open themes folder").into_owned(),
+                run: Action::OpenThemesFolder,
+            });
+        self.push_error(message, Some(detail), action);
+    }
+
+    fn select_custom_theme(&mut self, theme: theme::CustomTheme, ctx: &egui::Context) {
+        self.settings.custom_theme = Some(theme.filename.clone());
+        self.settings.custom_theme_cache = Some(theme);
+        self.mark_settings_dirty();
+        ctx.set_theme(self.theme_preference());
+        self.apply_theme(ctx);
     }
 
     /// The palette file's colours to show while the system is `dark` or
@@ -9464,6 +9659,8 @@ impl App {
                 self.radio_pages.remove(seed);
             }
             Page::Queue => self.queue = Loadable::NotLoaded,
+            // A failed search is asked again for the same words.
+            Page::Search => self.run_search(self.search.committed.clone()),
             _ => {}
         }
         self.ensure_loaded(page);
@@ -12297,7 +12494,7 @@ impl App {
                             }
                             (Some("artist"), true) => gettext(self.locale, "Following artist"),
                             (Some("artist"), false) => gettext(self.locale, "Unfollowed artist"),
-                            (_, true) => gettext(self.locale, "Saved to Your Library"),
+                            (_, true) => gettext(self.locale, "Added to Your Library"),
                             (_, false) => gettext(self.locale, "Removed from Your Library"),
                         };
                         if current_uris.is_empty() {
@@ -12324,7 +12521,11 @@ impl App {
                 }
                 if self.liked_songs.cache_checked && self.liked_songs.has_confirmed_changes() {
                     self.sync_liked_songs();
-                    self.checkpoint_liked_songs(true);
+                    // Storing copies every liked song, which an answer about
+                    // an album or an artist has no reason to do.
+                    if self.liked_songs.unstored() {
+                        self.checkpoint_liked_songs(true);
+                    }
                     self.liked_recheck_at = Some(Instant::now() + Duration::from_secs(5));
                 }
             }
@@ -17580,15 +17781,24 @@ impl App {
                 self.set_volume(percent, true);
             }
             Action::PreviewVolume(percent) => self.set_volume(percent, false),
+            Action::HapticTick => crate::trackpad::tick(),
             Action::VolumeBy(delta) => {
                 if let Some(now) = self.now_playing() {
                     let next =
                         (i16::from(now.volume_percent) + i16::from(delta)).clamp(0, 100) as u8;
+                    if self.can_set_volume()
+                        && crate::trackpad::volume_limit_reached(now.volume_percent, next)
+                    {
+                        self.actions.push(Action::HapticTick);
+                    }
                     self.volume_before_mute = None;
                     self.set_volume(next, true);
                 } else if self.is_connected() {
                     let current = volume_to_percent(self.local.volume);
                     let next = (i16::from(current) + i16::from(delta)).clamp(0, 100) as u8;
+                    if crate::trackpad::volume_limit_reached(current, next) {
+                        self.actions.push(Action::HapticTick);
+                    }
                     self.set_volume(next, true);
                 }
             }
@@ -18589,13 +18799,26 @@ impl App {
             }
             Action::SetCustomTheme(filename) => {
                 if let Some(theme) = self.custom_themes.find(&filename) {
-                    self.settings.custom_theme_cache = Some(theme.clone());
-                    self.settings.custom_theme = Some(filename);
-                    self.mark_settings_dirty();
-                    ctx.set_theme(self.theme_preference());
-                    self.apply_theme(ctx);
+                    let theme = theme.clone();
+                    self.select_custom_theme(theme, ctx);
                 }
             }
+            Action::SelectImportedTheme(theme) => self.select_custom_theme(*theme, ctx),
+            Action::ImportThemes => {
+                let reserved =
+                    crate::theme_share::reserved_names(&self.settings, &self.custom_themes);
+                let title = gettext(self.locale, "Import theme…");
+                self.backend.import_themes(&title, reserved);
+            }
+            Action::ExportTheme => {
+                if let Ok(theme) =
+                    crate::theme_share::exportable(&self.settings, &self.custom_themes)
+                {
+                    let title = gettext(self.locale, "Export theme…");
+                    self.backend.export_theme(&title, theme);
+                }
+            }
+            Action::ShowFolder(folder) => self.backend.send(Command::OpenFolder(folder)),
             Action::SetPairTheme(base, filename) => {
                 // A file that is no longer listed changes nothing.
                 let listed = filename
@@ -21530,7 +21753,7 @@ mod tests {
         });
         assert_eq!(
             app.dj_set_button(),
-            Some((false, "Change sets in Spotify".into()))
+            Some((false, "Change DJ sets in the Spotify app".into()))
         );
     }
 
@@ -24033,7 +24256,7 @@ mod tests {
     /// Reload lyrics asks every source again for words already shown,
     /// past their cache. Try again leaves them, and with nothing shown
     /// Reload lyrics retries as Try again does.
-    /// Copy debug info names the version, the song and where its lyrics
+    /// Copy details for a bug report names the version, the song and where its lyrics
     /// came from, and never the account.
     #[test]
     fn lyrics_debug_info_describes_the_song_without_the_account() {
@@ -24056,22 +24279,22 @@ mod tests {
         app.backend.shutdown();
     }
 
-    /// Clear stored lyrics says when it is done, or why it could not.
+    /// Clear saved lyrics says when it is done, or why it could not.
     #[test]
     fn clearing_stored_lyrics_reports_back() {
         let mut app = headless_app();
         app.toasts.clear();
         app.handle_backend_events(vec![Event::LyricsCacheCleared(Ok(4))]);
-        assert_eq!(app.toasts.last().unwrap().message, "Stored lyrics cleared");
+        assert_eq!(app.toasts.last().unwrap().message, "Saved lyrics cleared");
         app.handle_backend_events(vec![Event::LyricsCacheCleared(Err("denied".into()))]);
         assert_eq!(
             app.toasts.last().unwrap().line(),
-            "Couldn't clear stored lyrics. Denied."
+            "Couldn't clear saved lyrics. Denied."
         );
         app.backend.shutdown();
     }
 
-    /// Clearing stored lyrics stops a lookup that could save over the clear.
+    /// Clearing saved lyrics stops a lookup that could save over the clear.
     #[test]
     fn clearing_stored_lyrics_cancels_the_pending_lookup() {
         let mut app = headless_app();
@@ -24980,6 +25203,69 @@ mod tests {
             result: Ok(playlist_page(&["theirs"], 0, 1)),
         });
         assert!(app.library.playlists.is_loading());
+    }
+
+    /// Answers on their way at sign-out never come, so what waits for one
+    /// must not wait on into the next account.
+    #[test]
+    fn signing_out_ends_the_waits_for_answers_that_never_come() {
+        let mut app = headless_app();
+        app.backend.set_offline(true);
+        app.load_recents(true);
+        assert!(app.recents.loading);
+        let old = app.recents_generation;
+        app.remote_poll_pending = true;
+        app.devices_loading = true;
+        app.playlist_busy = true;
+        app.radio_pages.insert(
+            "spotify:track:seed".into(),
+            RadioPage {
+                songs: Loadable::Loading,
+                ..Default::default()
+            },
+        );
+
+        app.reset_data();
+        assert!(!app.recents.loading);
+        assert!(!app.remote_poll_pending);
+        assert!(!app.devices_loading);
+        assert!(!app.playlist_busy);
+        assert!(app.radio_pages.is_empty());
+
+        // One that was already handed over is the old account's.
+        app.handle_api(ApiResponse::RecentlyPlayed {
+            who: RecentsFor::Panel,
+            generation: old,
+            limit: RECENTS_PAGE,
+            result: Ok(Default::default()),
+        });
+        assert!(!app.recents.loaded_once);
+        app.load_recents(false);
+        assert!(app.recents.loading, "the next account asks for its own");
+    }
+
+    /// Recently played shows the account's plays from every device, so they
+    /// go when it signs out.
+    #[test]
+    fn signing_out_forgets_the_accounts_recent_plays() {
+        let mut app = headless_app();
+        let here = app.recents_view.len();
+        app.recents.items = vec![crate::api::models::PlayHistory {
+            track: Track {
+                uri: "spotify:track:theirs".into(),
+                name: "Theirs".into(),
+                ..Default::default()
+            },
+            played_at: Some("2027-01-01T10:00:00Z".into()),
+            ..Default::default()
+        }];
+        app.recents.after = Some("their-cursor".into());
+        app.rebuild_recents();
+        assert_eq!(app.recents_view.len(), here + 1);
+        app.reset_data();
+        assert!(app.recents.items.is_empty());
+        assert_eq!(app.recents.after, None);
+        assert_eq!(app.recents_view.len(), here);
     }
 
     #[test]
@@ -32988,6 +33274,25 @@ mod tests {
         assert_eq!(app.settings.search_history, ["older"]);
     }
 
+    /// Retry on a search that failed asks for the same words again.
+    #[test]
+    fn retrying_a_failed_search_asks_again() {
+        let mut app = test_app("search-retry");
+        submit_search(&mut app, "bonobo");
+        app.search.catalogue_pending = false;
+        app.search.error = Some("Search: connection interrupted".into());
+        app.search.results = Loadable::Failed("Search: connection interrupted".into());
+        let serial = app.search.serial;
+
+        app.actions.push(Action::Reload(Page::Search));
+        app.apply_actions(&egui::Context::default());
+
+        assert_eq!(app.search.serial, serial + 1);
+        assert_eq!(app.search.committed, "bonobo");
+        assert!(matches!(app.search.results, Loadable::Loading));
+        assert_eq!(app.search.error, None);
+    }
+
     /// Text that only looks like a link is still a search.
     #[test]
     fn words_after_a_link_are_searched_for() {
@@ -36721,6 +37026,51 @@ mod tests {
     }
 
     #[test]
+    fn one_imported_theme_is_selected_and_several_are_not() {
+        let mut app = test_app("theme-import");
+        app.backend.shutdown();
+        let ctx = egui::Context::default();
+        let root = app.dirs.config.parent().unwrap().to_path_buf();
+        let folder = app.dirs.config.join("themes");
+        std::fs::create_dir_all(&root).unwrap();
+        let chosen = root.join("paper.json");
+        std::fs::write(
+            &chosen,
+            r##"{"base":"light","colors":{"accent":"#102030"}}"##,
+        )
+        .unwrap();
+        let broken = root.join("broken.json");
+        std::fs::write(&broken, "no").unwrap();
+        let finish = |app: &mut App, files: &[std::path::PathBuf]| {
+            let reserved = crate::theme_share::reserved_names(&app.settings, &app.custom_themes);
+            let import = crate::theme_share::import(&folder, files, &reserved);
+            app.handle_backend_events(vec![Event::ThemesImported(import)]);
+            for action in std::mem::take(&mut app.actions) {
+                app.apply(action, &ctx);
+            }
+            wait_for_custom_themes(app, &ctx);
+        };
+
+        finish(&mut app, &[chosen.clone(), broken]);
+        assert_eq!(app.settings.custom_theme.as_deref(), Some("paper.json"));
+        assert_eq!(
+            app.palette,
+            app.custom_themes.find("paper.json").unwrap().palette
+        );
+        assert_eq!(ctx.theme(), egui::Theme::Light);
+        let refused = app.toasts.last().unwrap();
+        assert_eq!(refused.message, "Couldn't import broken.json");
+        assert_eq!(refused.detail.as_deref(), Some("It is not a JSON file."));
+
+        // The same file again, twice: both are copied, neither is chosen.
+        finish(&mut app, &[chosen.clone(), chosen]);
+        assert_eq!(app.settings.custom_theme.as_deref(), Some("paper.json"));
+        assert!(app.custom_themes.find("paper 2.json").is_some());
+        assert!(app.custom_themes.find("paper 3.json").is_some());
+        std::fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
     fn custom_theme_worker_does_not_block_selection_or_restore_a_stale_choice() {
         let mut app = test_app("custom-theme-worker");
         app.backend.shutdown();
@@ -38214,7 +38564,7 @@ mod tests {
         );
 
         let (mut app, seed, expected) = normalized_song_radio(&ctx);
-        click_labelled(&ctx, &mut app, &seed, "Save as playlist");
+        click_labelled(&ctx, &mut app, &seed, "Save as a playlist");
         match &app.dialog {
             Some(Dialog::CreatePlaylist {
                 name,
@@ -38466,8 +38816,8 @@ mod tests {
         let id = tree
             .nodes
             .iter()
-            .find(|(_, node)| node.label() == Some("Save as playlist"))
-            .expect("a Save as playlist button")
+            .find(|(_, node)| node.label() == Some("Save as a playlist"))
+            .expect("a Save as a playlist button")
             .0;
         let mut output = ctx.run_ui(
             egui::RawInput {
@@ -40605,6 +40955,43 @@ mod tests {
         );
     }
 
+    /// Soloist still starting once its grace has run out, with Spotify not
+    /// connected either, waits for the connection. It used to ask for the
+    /// next pass at once, every pass, for as long as Spotify was away.
+    #[test]
+    fn soloist_waiting_for_a_connection_does_not_spin() {
+        let mut app = headless_app();
+        app.settings.soloist_enabled = true;
+        app.soloist_status = crate::soloist::Status::Starting;
+        assert!(!app.is_connected());
+        assert_eq!(app.soloist_view(), SoloistView::Loading);
+
+        let ctx = egui::Context::default();
+        let delays = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
+        let seen = std::sync::Arc::clone(&delays);
+        ctx.set_request_repaint_callback(move |info| {
+            seen.lock().unwrap().push(info.delay);
+        });
+        let mut soonest = |waited: Duration| {
+            app.soloist_status_at = Instant::now() - waited;
+            for _ in 0..3 {
+                delays.lock().unwrap().clear();
+                let mut output = ctx.run_ui(egui::RawInput::default(), |ui| app.tick(ui.ctx()));
+                output.textures_delta.clear();
+            }
+            delays.lock().unwrap().iter().copied().min()
+        };
+        // Other timers may ask for a pass sooner, but none at once.
+        let within = soonest(Duration::ZERO).expect("a wake by the end of the grace");
+        assert!(
+            within > Duration::ZERO && within <= SOLOIST_LOADING_GRACE,
+            "{within:?}"
+        );
+        let past = soonest(SOLOIST_LOADING_GRACE * 2);
+        assert!(past.is_none_or(|delay| delay > Duration::ZERO), "{past:?}");
+        app.backend.shutdown();
+    }
+
     #[test]
     fn local_idle_repaint_is_twenty_seconds_not_four() {
         let mut app = headless_app();
@@ -41865,6 +42252,74 @@ mod tests {
             !app.track_cache.contains_key("one"),
             "the song left behind can go"
         );
+    }
+
+    /// A remembered song or album Spotify cannot give is asked for less and
+    /// less often, not again as soon as its error arrives.
+    #[test]
+    fn a_remembered_song_that_fails_is_not_asked_for_on_every_tick() {
+        fn asked(app: &mut App) -> (bool, bool) {
+            app.request_resume_track();
+            app.ensure_resume_context_loaded();
+            (
+                app.track_requests.contains("gone"),
+                app.album_pages["missing"].album.is_loading(),
+            )
+        }
+        fn fail(app: &mut App) {
+            let error = || crate::api::ApiError::Status {
+                status: 404,
+                message: "not found".into(),
+            };
+            app.handle_api(ApiResponse::Track {
+                id: "gone".into(),
+                result: Err(error()),
+            });
+            app.handle_api(ApiResponse::Album {
+                id: "missing".into(),
+                result: Err(error()),
+            });
+        }
+
+        let mut app = headless_app();
+        // Pages load only for a signed-in account.
+        app.auth = AuthStatus::Connected {
+            username: "listener".into(),
+        };
+        app.resume_track = Some("spotify:track:gone".into());
+        app.resume_context = Some("spotify:album:missing".into());
+        assert_eq!(asked(&mut app), (true, true), "asked for at once");
+        fail(&mut app);
+        assert_eq!(asked(&mut app), (false, false), "the error asks nothing");
+
+        // Later each is tried again, and then waits longer.
+        app.resume_track_pace.next = Some(Instant::now());
+        app.resume_context_pace.next = Some(Instant::now());
+        assert_eq!(asked(&mut app), (true, true));
+        fail(&mut app);
+        assert_eq!(asked(&mut app), (false, false));
+
+        // A new connection is a reason to try at once.
+        app.on_network_restored();
+        assert_eq!(asked(&mut app), (true, true));
+        app.backend.shutdown();
+    }
+
+    #[test]
+    fn a_repeated_ask_waits_twice_as_long_each_time() {
+        let start = Instant::now();
+        let mut pace = AskPace::default();
+        let asks = (0..600)
+            .filter(|second| pace.due("one", start + Duration::from_secs(*second)))
+            .collect::<Vec<u64>>();
+        assert_eq!(asks, [0, 2, 6, 14, 30, 62, 126, 254, 510]);
+        // Something else starts over, and the wait has a limit.
+        assert!(pace.due("two", start));
+        pace.asks = u32::MAX;
+        let later = start + Duration::from_secs(3600);
+        assert!(pace.due("two", later));
+        assert!(!pace.due("two", later + AskPace::LONGEST - Duration::from_secs(1)));
+        assert!(pace.due("two", later + AskPace::LONGEST));
     }
 
     #[test]
@@ -52016,6 +52471,7 @@ mod tests {
             track: Track {
                 uri: format!("spotify:track:{n}"),
                 name: format!("Song {n}"),
+                duration_ms: 1_000 + n,
                 ..Default::default()
             },
             ..Default::default()
@@ -52059,6 +52515,18 @@ mod tests {
                 .map(|saved| saved.track.uri.clone())
                 .collect();
             assert_eq!(shown, expected, "after page {page}");
+            let length: u64 = app
+                .library
+                .liked
+                .items
+                .iter()
+                .map(|saved| u64::from(saved.track.duration_ms))
+                .sum();
+            assert_eq!(
+                app.table_rows[&Page::LikedSongs].playlist_duration_ms,
+                length,
+                "after page {page}"
+            );
         }
         assert_eq!(app.library.liked.items.len(), 299);
         app.backend.shutdown();
@@ -52177,6 +52645,39 @@ mod tests {
             result: Ok(vec![false]),
         });
         assert_eq!(app.is_saved("spotify:track:new"), Some(true));
+    }
+
+    /// Storing Liked Songs copies all of them, so an answer stores them only
+    /// when it was about one of them. Such an answer stores them at once, in
+    /// the same breath, so quitting right after it loses nothing.
+    #[test]
+    fn only_an_answer_about_a_song_stores_liked_songs() {
+        let mut app = cached_liked_app();
+        let answer = |app: &mut App, uri: &str, saved: bool| {
+            app.handle_api(ApiResponse::SavedChanged {
+                uris: vec![uri.into()],
+                saved,
+                done: 1,
+                result: Ok(()),
+            });
+            app.liked_songs.checkpoints
+        };
+        let before = app.liked_songs.checkpoints;
+        app.set_saved("spotify:track:0".into(), false);
+        assert_eq!(answer(&mut app, "spotify:track:0", false), before + 1);
+        // The unlike is still waiting for Spotify's list to show it.
+        assert!(app.liked_songs.has_confirmed_changes());
+        for (uri, saved) in [
+            ("spotify:album:a", true),
+            ("spotify:artist:b", true),
+            ("spotify:show:c", false),
+        ] {
+            assert_eq!(answer(&mut app, uri, saved), before + 1, "{uri}");
+        }
+        assert!(app.liked_recheck_at.is_some(), "the list is still checked");
+        app.set_saved("spotify:track:new".into(), true);
+        assert_eq!(answer(&mut app, "spotify:track:new", true), before + 2);
+        app.backend.shutdown();
     }
 
     #[test]

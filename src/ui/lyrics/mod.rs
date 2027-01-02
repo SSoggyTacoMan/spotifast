@@ -20,6 +20,7 @@ mod bloom;
 mod canvas_cover;
 mod clock;
 mod cover_change;
+pub(crate) mod cover_flight;
 mod frame;
 mod glass;
 pub(crate) mod glide;
@@ -48,6 +49,8 @@ pub fn enable_frame_hud() {
 pub use stage::drawn;
 #[cfg(all(test, feature = "demo"))]
 pub use stage::drawn_dots;
+#[cfg(test)]
+pub use stage::show_alone;
 
 /// Draws the lyrics settings window while it is open.
 pub fn settings_window(app: &mut App, ctx: &egui::Context) {
@@ -81,8 +84,9 @@ pub fn demo_open_settings(category: &str) {
 }
 
 /// Frees the lyrics renderer's graphics objects while its window's context is
-/// current.
+/// current, and the Canvas loop with them.
 pub(crate) fn release_gpu(ctx: &egui::Context, gl: &eframe::glow::Context) {
+    canvas_cover::release(ctx);
     gpu::release(ctx, gl);
 }
 
@@ -134,6 +138,24 @@ fn shown_lyrics(app: &App) -> Result<Arc<Lyrics>, Missing> {
 }
 
 fn missing(app: &mut App, ui: &mut egui::Ui, why: Missing) {
+    let palette = app.palette;
+    in_dark_look(ui, &palette, |ui| missing_notice(app, ui, why));
+}
+
+/// Draws over a backdrop that stays dark in every theme. fastframe-ui's
+/// notices and buttons take their colours from the context, not from `ui`,
+/// so in a light `palette` they need the dark look while they draw.
+fn in_dark_look(ui: &mut egui::Ui, palette: &theme::Palette, draw: impl FnOnce(&mut egui::Ui)) {
+    if palette.dark {
+        draw(ui);
+        return;
+    }
+    crate::look::apply(ui.ctx(), &theme::Palette::dark());
+    draw(ui);
+    crate::look::apply(ui.ctx(), palette);
+}
+
+fn missing_notice(app: &mut App, ui: &mut egui::Ui, why: Missing) {
     let palette = theme::Palette::dark();
     let locale = app.locale;
     match why {
@@ -144,7 +166,8 @@ fn missing(app: &mut App, ui: &mut egui::Ui, why: Missing) {
             &gettext(locale, "Nothing playing"),
             &gettext(locale, "Play a song to see its lyrics."),
         ),
-        Missing::Loading => widgets::loading_row(ui, &palette, locale),
+        // The stage draws `loading_skeleton` instead and never asks for this.
+        Missing::Loading => {}
         Missing::Offline => widgets::empty_state(
             ui,
             &palette,
@@ -258,8 +281,9 @@ fn loading_skeleton(app: &App, ui: &mut egui::Ui, rect: Rect, look: &stage::Look
     if rect.width() < 40.0 || rect.height() < 40.0 {
         return;
     }
-    let reduced = app.motion.reduced();
-    let now = ui.input(|input| input.time) as f32;
+    // The app's other skeletons keep this clock too: it is paced, holds
+    // still while the window is inactive, and is `None` with reduced motion.
+    let clock = fastframe_ui::motion::indicator_time(ui, fastframe_ui::motion::SMOOTH_FPS);
     let painter = ui.painter().with_clip_rect(rect.intersect(ui.clip_rect()));
     let left = rect.left() + look.pad_left;
     let column = (rect.width() - look.pad_left - look.pad_right).max(1.0);
@@ -282,9 +306,9 @@ fn loading_skeleton(app: &App, ui: &mut egui::Ui, rect: Rect, look: &stage::Look
             look.font * 0.18,
             Color32::from_white_alpha((23.0 * shown) as u8),
         );
-        if !reduced {
+        if let Some(now) = clock {
             // Lines further down trail, so it reads as one diagonal pass.
-            let pass = ((now - index as f32 * 0.06) / 1.6).rem_euclid(1.0);
+            let pass = ((now - index as f64 * 0.06) / 1.6).rem_euclid(1.0) as f32;
             let shift = 2.0 * motion::Bezier(0.45, 0.0, 0.55, 1.0).ease(pass) - 1.0;
             let light = Color32::from_white_alpha((26.0 * shown) as u8);
             sweep(
@@ -306,13 +330,11 @@ fn loading_skeleton(app: &App, ui: &mut egui::Ui, rect: Rect, look: &stage::Look
         colour,
     );
     for dot in 0..3 {
-        let lit = if reduced {
-            0.6
-        } else {
-            let t = ((now - dot as f32 * 0.16) / 1.2).rem_euclid(1.0);
+        let lit = clock.map_or(0.6, |now| {
+            let t = ((now - f64::from(dot) * 0.16) / 1.2).rem_euclid(1.0) as f32;
             let rise = if t < 0.4 { t / 0.4 } else { (1.0 - t) / 0.6 };
             rise * rise * (3.0 - 2.0 * rise)
-        };
+        });
         painter.circle_filled(
             pos2(
                 text.right() + 7.0 + dot as f32 * 6.5,
@@ -324,9 +346,6 @@ fn loading_skeleton(app: &App, ui: &mut egui::Ui, rect: Rect, look: &stage::Look
     }
     ui.interact(text, ui.scope_id().with("loading-lyrics"), Sense::hover())
         .widget_info(|| egui::WidgetInfo::labeled(egui::Role::Label, true, label.as_ref()));
-    if !reduced {
-        ui.ctx().request_repaint();
-    }
 }
 
 /// A band of `light` across `bar`, moved by `shift` of its width: nothing at
@@ -590,6 +609,7 @@ fn view_control(
                 Rect::from_center_size(rect.center() + shift, vec2(18.0, 18.0) * scale),
             );
     }
+    theme::focus_ring(ui, &response);
     response
         .on_hover_text(tooltip)
         .on_hover_cursor(egui::CursorIcon::PointingHand)
@@ -976,10 +996,10 @@ fn lyrics_settings_popup(app: &mut App, response: &egui::Response) {
                     theme::medium(13.0),
                     palette.secondary,
                 );
-                if ui
-                    .add(egui::Slider::new(&mut s.lyrics_font_size, 60..=200).suffix("%"))
-                    .changed()
-                {
+                let slider =
+                    ui.add(egui::Slider::new(&mut s.lyrics_font_size, 60..=200).suffix("%"));
+                theme::name_control(ui.ctx(), &slider, &gettext(locale, "Lyrics size"));
+                if slider.changed() {
                     changed = true;
                 }
                 ui.add_space(4.0);
@@ -989,10 +1009,10 @@ fn lyrics_settings_popup(app: &mut App, response: &egui::Response) {
                     theme::medium(13.0),
                     palette.secondary,
                 );
-                if ui
-                    .add(egui::Slider::new(&mut s.lyrics_line_spacing, 50..=200).suffix("%"))
-                    .changed()
-                {
+                let slider =
+                    ui.add(egui::Slider::new(&mut s.lyrics_line_spacing, 50..=200).suffix("%"));
+                theme::name_control(ui.ctx(), &slider, &gettext(locale, "Line spacing"));
+                if slider.changed() {
                     changed = true;
                 }
                 ui.add_space(4.0);
@@ -1049,23 +1069,28 @@ pub fn now_playing_side_panel(app: &mut App, ui: &mut egui::Ui, open: bool) {
         app.settings.lyrics_width,
         ui.available_width() - super::topbar::least_width(ui.ctx()),
     );
-    let mut shown = open;
-    let response = egui::Panel::right("now-playing-panel")
-        .drag_to_open(false)
+    let panel = egui::Panel::right("now-playing-panel")
         .resizable(true)
         .default_size(app.settings.lyrics_width)
         .size_range(fit.range.clone())
-        .show_separator_line(false)
-        .frame(Frame::new().fill(app.palette.window).inner_margin(Margin {
-            left: 16 + PANEL_GAP as i8,
-            right: 16 + PANEL_GAP as i8,
-            top: 12 + PANEL_GAP as i8,
-            // The column scrolls to the card's own edge, so what scrolls
-            // under it ends in the card's rounded corners, not in a straight
-            // cut above them; the column keeps the margin as its last space.
-            bottom: PANEL_GAP as i8,
-        }))
-        .show_collapsible(ui, &mut shown, |ui| {
+        .show_separator_line(false);
+    let frame = Frame::new().fill(app.palette.window).inner_margin(Margin {
+        left: 16 + PANEL_GAP as i8,
+        right: 16 + PANEL_GAP as i8,
+        top: 12 + PANEL_GAP as i8,
+        // The column scrolls to the card's own edge, so what scrolls
+        // under it ends in the card's rounded corners, not in a straight
+        // cut above them; the column keeps the margin as its last space.
+        bottom: PANEL_GAP as i8,
+    });
+    let response = super::sliding_panel(
+        ui,
+        "now-playing-panel",
+        open,
+        fit.width,
+        panel,
+        frame,
+        |ui| {
             theme::apply_local(ui, &palette);
             let outer = ui
                 .max_rect()
@@ -1077,7 +1102,9 @@ pub fn now_playing_side_panel(app: &mut App, ui: &mut egui::Ui, open: bool) {
             if now.is_some() && app.settings.now_playing_background {
                 styled_background(app, ui, back, (2.65, 0.6));
             } else {
-                ui.painter().rect_filled(back, 0, app.palette.panel);
+                // Dark in a light theme too: the header and the song are
+                // drawn in the dark theme's colours with or without Kawarp.
+                ui.painter().rect_filled(back, 0, palette.panel);
             }
             let card = !app.show_lyrics_panel;
             // Spicy's Expand Lyrics: the card grows over the whole panel, the
@@ -1107,13 +1134,15 @@ pub fn now_playing_side_panel(app: &mut App, ui: &mut egui::Ui, open: bool) {
                     panel_header(app, ui, &palette, card);
                     ui.add_space(12.0);
                     let Some(now) = &now else {
-                        widgets::empty_state(
-                            ui,
-                            &palette,
-                            Icon::Music,
-                            &gettext(locale, "Nothing playing"),
-                            &gettext(locale, "Pick a song, album, or playlist"),
-                        );
+                        in_dark_look(ui, &app.palette, |ui| {
+                            widgets::empty_state(
+                                ui,
+                                &palette,
+                                Icon::Music,
+                                &gettext(locale, "Nothing playing"),
+                                &gettext(locale, "Pick a song, album, or playlist"),
+                            );
+                        });
                         return;
                     };
                     let viewport = ui.available_height();
@@ -1171,7 +1200,8 @@ pub fn now_playing_side_panel(app: &mut App, ui: &mut egui::Ui, open: bool) {
                 back,
                 app.palette.window,
             );
-        });
+        },
+    );
     let Some(response) = response else {
         return;
     };
@@ -1269,8 +1299,9 @@ fn panel_inline_lyrics(
 }
 
 /// The folded Now Playing panel: a thin strip at the window's edge with an
-/// arrow pointing out, lit as the pointer comes near; a click unfolds it.
-pub fn collapsed_now_playing_strip(app: &mut App, ui: &mut egui::Ui) {
+/// arrow pointing out, lit as the pointer comes near; a click unfolds it. It
+/// slides out as the panel slides in, and back.
+pub fn collapsed_now_playing_strip(app: &mut App, ui: &mut egui::Ui, shown: bool) {
     let palette = app.palette;
     // Spotify's folded panel: a sliver of its own background with an arrow
     // pointing out, opening a little under the pointer.
@@ -1279,12 +1310,19 @@ pub fn collapsed_now_playing_strip(app: &mut App, ui: &mut egui::Ui) {
         .ctx()
         .data(|data| data.get_temp::<f32>(hover_id))
         .unwrap_or(0.0);
-    egui::Panel::right("now-playing-strip")
-        .exact_size(PANEL_GAP * 2.0 + 24.0 + 10.0 * lit)
+    let width = PANEL_GAP * 2.0 + 24.0 + 10.0 * lit;
+    let panel = egui::Panel::right(super::NOW_PLAYING_STRIP)
+        .exact_size(width)
         .resizable(false)
-        .show_separator_line(false)
-        .frame(Frame::new().fill(app.palette.window))
-        .show(ui, |ui| {
+        .show_separator_line(false);
+    super::sliding_panel(
+        ui,
+        super::NOW_PLAYING_STRIP,
+        shown,
+        width,
+        panel,
+        Frame::new().fill(app.palette.window),
+        |ui| {
             let outer = ui.max_rect();
             let strip = super::side_card(outer);
             let response = ui
@@ -1306,6 +1344,14 @@ pub fn collapsed_now_playing_strip(app: &mut App, ui: &mut egui::Ui) {
                 Color32::from_gray(10).lerp_to_gamma(Color32::from_gray(26), lit),
             );
             round_corners(&ui.painter().with_clip_rect(outer), strip, palette.window);
+            response.widget_info(|| {
+                egui::WidgetInfo::labeled(
+                    egui::Role::Button,
+                    true,
+                    gettext(app.locale, "Show Now Playing view"),
+                )
+            });
+            theme::focus_ring(ui, &response);
             theme::paint_icon(
                 ui,
                 Icon::ChevronLeft,
@@ -1316,7 +1362,8 @@ pub fn collapsed_now_playing_strip(app: &mut App, ui: &mut egui::Ui) {
             if response.clicked() {
                 app.actions.push(Action::ToggleNowPlayingPanel);
             }
-        });
+        },
+    );
 }
 
 /// The song at the panel's top: the square cover `side` wide over the title,
@@ -1344,7 +1391,7 @@ fn song_block(
         pos2(ui.max_rect().right(), ui.cursor().top()),
     );
     if ui
-        .interact(hit, ui.scope_id().with("now-playing-stage"), Sense::click())
+        .interact(hit, ui.scope_id().with("now-playing-stage"), Sense::CLICK)
         .on_hover_text(gettext(locale, "Double-click to play or pause"))
         .double_clicked()
     {
@@ -1741,7 +1788,7 @@ fn next_up_peek(
     );
     // The card holds its own box while it shows, so a click meant for it does
     // not fall through to the faded lines under it.
-    ui.interact(card, key.with("card"), Sense::click());
+    ui.interact(card, key.with("card"), Sense::CLICK);
     // A scrim fades the last lines into the card while it shows.
     let scrim = Rect::from_min_max(
         pos2(shade.left(), (card.top() - 72.0).max(body.top())),
@@ -1986,6 +2033,9 @@ fn next_up_card(
                     theme::regular(12.0),
                     palette.secondary,
                 );
+                let name = gettext(locale, "Play {song}").replace("{song}", item.name());
+                response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, &name));
+                theme::focus_ring(ui, &response);
                 let response = response
                     .on_hover_cursor(egui::CursorIcon::PointingHand)
                     .on_hover_text(gettext(locale, "Play"));
@@ -2125,6 +2175,8 @@ fn artist_card(
             .selectable(false),
         );
     }
+    response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Link, true, &artist.name));
+    theme::focus_ring(ui, &response);
     if response
         .on_hover_cursor(egui::CursorIcon::PointingHand)
         .on_hover_text(gettext(locale, "Go to artist"))
@@ -2159,6 +2211,7 @@ fn now_playing_cover(
     } else {
         art.translate(vec2(swipe, 0.0))
     };
+    let start = cover_flight::next_shape(ui.ctx(), ui.layer_id());
     let clip = ui.clip_rect();
     if swipe != 0.0 {
         ui.set_clip_rect(Rect::from_min_max(
@@ -2174,6 +2227,7 @@ fn now_playing_cover(
             key: "now-playing-panel",
             track: &now.uri,
             url: art_url,
+            small: now.art_small.as_deref(),
             direction: cover_change::direction(app.cover_skip, std::time::Instant::now()),
         },
         draw,
@@ -2181,6 +2235,16 @@ fn now_playing_cover(
     );
     if swipe != 0.0 {
         ui.set_clip_rect(clip);
+    }
+    // One a Canvas is taking the place of is not a whole cover to fly from.
+    if art_h >= art_w {
+        cover_flight::painted(
+            ui,
+            cover_flight::Place::Panel,
+            art,
+            super::INNER_CARD_RADIUS,
+            start,
+        );
     }
     cover_badge(ui, art, draw, badge, badge_playing);
     // No play button or other controls over this cover: the player bar
@@ -2286,7 +2350,7 @@ pub fn lyrics_page(app: &mut App, ui: &mut egui::Ui) {
             // Spotify's layout: the words in a rounded card under the top
             // bar, which spans the window.
             theme::apply_local(ui, &theme::Palette::dark());
-            let card = super::page_card(app, rect, ui.cursor().top() + super::CARD_GAP);
+            let card = super::page_card(app, ui.ctx(), rect, ui.cursor().top() + super::CARD_GAP);
             if card.height() < 80.0 {
                 return;
             }
@@ -2772,14 +2836,18 @@ fn remember_media(ui: &egui::Ui, media: Rect) {
 /// moves over the page, Full over the player or while a button or slider is
 /// held. The pill, the player's controls and the lyrics and Up Next switch
 /// come in as the pointer moves and go [`IDLE_S`] after it stops, unless it
-/// rests on the player. Returns their opacity, whether they are wanted,
-/// and how far they have come in, 0..1, apart from the dimming.
+/// rests on the player. `Tab` and a screen reader bring them in too, and they
+/// stay while anything has focus that way: they have to be there for focus to
+/// reach them. Returns their opacity, whether they are wanted, and how far
+/// they have come in, 0..1, apart from the dimming.
 fn idle_chrome(ui: &egui::Ui) -> (f32, bool, f32) {
     let ctx = ui.ctx();
     let id = egui::Id::unique("fullscreen-idle-chrome");
-    let (now, moved, held, gone) = ui.input(|input| {
+    let (now, pressed, keyed, moved, held, gone) = ui.input(|input| {
         (
             input.time,
+            input.pointer.any_pressed(),
+            input.raw.events.iter().any(wakes_from_keyboard),
             input.pointer.delta() != egui::Vec2::ZERO
                 || input.pointer.any_pressed()
                 || input
@@ -2809,6 +2877,12 @@ fn idle_chrome(ui: &egui::Ui) -> (f32, bool, f32) {
         }
     };
     let idle = now - last;
+    // Only focus the keyboard or a screen reader moved holds: a menu closed
+    // with the mouse also leaves its button focused.
+    let by_keys = id.with("by-keys");
+    let keys = keyed || (!pressed && ctx.data(|data| data.get_temp(by_keys)).unwrap_or(false));
+    ctx.data_mut(|data| data.insert_temp(by_keys, keys));
+    let focus = ctx.memory(|memory| memory.focused()).filter(|_| keys);
     let media = ctx
         .data(|data| data.get_temp::<Rect>(media_id()))
         .unwrap_or(Rect::NOTHING);
@@ -2821,10 +2895,16 @@ fn idle_chrome(ui: &egui::Ui) -> (f32, bool, f32) {
         .filter(|_| !gone);
     let over_media = pointer.is_some_and(|at| media.contains(at));
     let over_control = pointer.is_some_and(|at| controls.iter().any(|rect| rect.contains(at)));
+    // Focus on a control shows them whole, as the pointer on it does.
+    let focus_on_control = focus
+        .and_then(|focus| ctx.read_response(focus))
+        .map(|response| response.rect.center())
+        .is_some_and(|at| media.contains(at) || controls.iter().any(|rect| rect.contains(at)));
     // A menu open from the pill, such as the lyrics settings, holds too.
-    let full = held || over_media || over_control || egui::Popup::is_any_open(ctx);
-    let awake = full || idle < IDLE_S;
-    if awake && !full {
+    let full =
+        held || over_media || over_control || focus_on_control || egui::Popup::is_any_open(ctx);
+    let awake = full || keyed || focus.is_some() || idle < IDLE_S;
+    if !full && idle < IDLE_S {
         ctx.request_repaint_after(std::time::Duration::from_secs_f64((IDLE_S - idle).max(0.0)));
     }
     // In quickly, out a little slower, as Spicy's controls spring.
@@ -2839,6 +2919,18 @@ fn idle_chrome(ui: &egui::Ui) -> (f32, bool, f32) {
         crate::motion::seconds(ctx, 0.2),
     );
     (shown * level, awake, shown)
+}
+
+/// Whether `event` moves focus without a pointer: `Tab`, or a screen reader.
+fn wakes_from_keyboard(event: &egui::Event) -> bool {
+    matches!(
+        event,
+        egui::Event::Key {
+            key: egui::Key::Tab,
+            pressed: true,
+            ..
+        } | egui::Event::AccessKitActionRequest(_)
+    )
 }
 
 /// How strongly the awake controls show: whole over the player or while
@@ -3022,6 +3114,12 @@ fn view_controls(
     let mut focused = false;
     for (icon, tip, action, on) in buttons {
         let response = pill_control(&mut row, icon, &tip, on);
+        // Its label stays the same either way, so say whether it is on.
+        // The other buttons change their label with their state.
+        if matches!(action, Action::ToggleFullscreenNowBar) {
+            response
+                .widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, true, on, &*tip));
+        }
         focused |= response.has_focus();
         if response.clicked() {
             app.actions.push(action);
@@ -3432,6 +3530,10 @@ fn up_next_page(app: &mut App, ui: &mut egui::Ui, page: Rect) {
                         theme::regular(15.0),
                         Color32::from_white_alpha(170),
                     );
+                    let name = gettext(locale, "Play {song}").replace("{song}", item.name());
+                    response
+                        .widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, &name));
+                    theme::focus_ring(ui, &response);
                     if response
                         .on_hover_cursor(egui::CursorIcon::PointingHand)
                         .on_hover_text(gettext(locale, "Play"))
@@ -3510,6 +3612,7 @@ fn pill_control(ui: &mut egui::Ui, icon: Icon, tooltip: &str, on: bool) -> egui:
             .rotate(turn, vec2(0.5, 0.5))
             .paint_at(ui, glyph);
     }
+    theme::focus_ring(ui, &response);
     response
         .on_hover_text(tooltip)
         .on_hover_cursor(egui::CursorIcon::PointingHand)
@@ -3706,6 +3809,10 @@ fn bar_slider(
         rect.width(),
         wheel_step,
     );
+    // The slider itself is unseen, so its focus ring is drawn here.
+    if let Some(response) = ui.ctx().read_response(id) {
+        theme::focus_ring(ui, &response);
+    }
     let held = ui.data(|data| data.get_temp::<f32>(id));
     let shown = match &event {
         SliderEvent::Dragging(v) | SliderEvent::Committed(v) => *v,
@@ -3765,6 +3872,15 @@ fn bar_slider(
     event
 }
 
+/// Ask for a haptic tick when a volume slider, going from `before` to
+/// `after` (fractions), arrives at silence or full.
+fn volume_tick(app: &mut App, before: f32, after: f32) {
+    let percent = |fraction: f32| (fraction * 100.0).round() as u8;
+    if crate::trackpad::volume_limit_reached(percent(before), percent(after)) {
+        app.actions.push(Action::HapticTick);
+    }
+}
+
 /// The controls of the full-screen dock, filling `rect`: the progress bar
 /// with its times under it, then the save heart, the transport and the
 /// volume on one row, as Spicy's NowBar lays them out.
@@ -3801,7 +3917,12 @@ fn seek_bar(app: &mut App, ui: &mut egui::Ui, bar: Rect, id: egui::Id, thickness
         loading && !app.motion.reduced(),
         Some(&|f| crate::util::format_duration_ms((f * duration as f32) as u32)),
     ) {
-        SliderEvent::Dragging(value) => app.seek_preview = Some(value),
+        SliderEvent::Dragging(value) => {
+            if crate::trackpad::seek_end_reached(app.seek_preview.unwrap_or(fraction), value) {
+                app.actions.push(Action::HapticTick);
+            }
+            app.seek_preview = Some(value);
+        }
         SliderEvent::Committed(value) => {
             app.seek_preview = None;
             if duration > 0 {
@@ -3941,7 +4062,11 @@ fn dock_buttons(app: &mut App, ui: &mut egui::Ui, rect: Rect) {
     let w = rect.width();
     let white = Color32::WHITE;
     let soft = Color32::from_white_alpha(225);
-    let lit = |on: bool| if on { palette.accent } else { soft };
+    // A toggle turning on or off eases into its colour.
+    let lit = |ui: &egui::Ui, key: &str, on: bool| {
+        let on = crate::motion::fade(ui, egui::Id::unique(key), on);
+        crate::motion::mix(soft, palette.accent, on)
+    };
     let at = |fraction: f32| pos2(rect.left() + w * fraction, row_y);
     let button = |ui: &mut egui::Ui, centre: egui::Pos2, icon_size: f32| {
         let edge = icon_size + theme::ICON_BUTTON_PAD;
@@ -3954,13 +4079,10 @@ fn dock_buttons(app: &mut App, ui: &mut egui::Ui, rect: Rect) {
     let scale = (w / 560.0).clamp(0.8, 1.2);
     if !is_episode {
         let saved = app.is_saved(&uri).unwrap_or(false);
-        let (icon, tip) = if saved {
-            (
-                Icon::HeartFilled,
-                gettext(locale, "Remove from Liked Songs"),
-            )
+        let tip = if saved {
+            gettext(locale, "Remove from Liked Songs")
         } else {
-            (Icon::Heart, gettext(locale, "Save to Liked Songs"))
+            gettext(locale, "Save to Liked Songs")
         };
         let size = 26.0 * scale;
         let centre = pos2(
@@ -3968,12 +4090,15 @@ fn dock_buttons(app: &mut App, ui: &mut egui::Ui, rect: Rect) {
             row_y,
         );
         let reduced = app.motion.reduced();
+        let key = egui::Id::unique("dock-heart");
+        // The song is in the key: another one shows its own heart at once.
+        let heart = transport::Turn::heart(ui, key.with(&uri), saved, size);
         if transport::animated(
             &mut button(ui, centre, size),
-            egui::Id::unique("dock-heart"),
+            key,
             reduced,
             transport::Glyph::Plain,
-            |ui| theme::icon_button(ui, icon, size, white, white, &tip),
+            |ui| turning_button(ui, &heart, [white, white], &tip),
         )
         .clicked()
         {
@@ -3985,20 +4110,23 @@ fn dock_buttons(app: &mut App, ui: &mut egui::Ui, rect: Rect) {
     let skip = 26.0 * scale;
     let reduced = app.motion.reduced();
     let mut row = transport::Row::begin(ui.ctx(), egui::Id::unique("dock-transport"));
-    if row
-        .control(
-            &mut button(ui, at(0.5 - 2.0 * slot), small),
-            egui::Id::unique("dock-shuffle"),
-            reduced,
-            transport::Glyph::Plain,
-            |ui| {
-                let label = super::player_bar::shuffle_label(app, smart);
-                let (icon, size) = super::player_bar::shuffle_glyph(smart, small);
-                theme::icon_button(ui, icon, size, lit(shuffle), white, &label)
-            },
-        )
-        .clicked()
-    {
+    let shuffle_label = super::player_bar::shuffle_label(app, smart);
+    let response = row.control(
+        &mut button(ui, at(0.5 - 2.0 * slot), small),
+        egui::Id::unique("dock-shuffle"),
+        reduced,
+        transport::Glyph::Plain,
+        |ui| {
+            let key = egui::Id::unique("dock-shuffle-glyph");
+            let glyph = super::player_bar::shuffle_turn(ui, key, smart, small);
+            let colour = lit(ui, "dock-shuffle-on", shuffle);
+            turning_button(ui, &glyph, [colour, white], &shuffle_label)
+        },
+    );
+    response.widget_info(|| {
+        egui::WidgetInfo::selected(egui::Role::CheckBox, true, shuffle, &*shuffle_label)
+    });
+    if response.clicked() {
         app.actions.push(Action::CycleShuffle);
     }
     if row
@@ -4061,21 +4189,22 @@ fn dock_buttons(app: &mut App, ui: &mut egui::Ui, rect: Rect) {
     {
         app.actions.push(Action::Next);
     }
-    let (icon, on, tip) = match repeat {
-        crate::player::RepeatMode::Off => (Icon::Repeat, false, gettext(locale, "Repeat")),
-        crate::player::RepeatMode::Context => (Icon::Repeat, true, gettext(locale, "Repeat one")),
-        crate::player::RepeatMode::Track => (Icon::Repeat1, true, gettext(locale, "Repeat off")),
-    };
-    if row
-        .control(
-            &mut button(ui, at(0.5 + 2.0 * slot), small),
-            egui::Id::unique("dock-repeat"),
-            reduced,
-            transport::Glyph::Plain,
-            |ui| theme::icon_button(ui, icon, small, lit(on), white, &tip),
-        )
-        .clicked()
-    {
+    let mode = repeat;
+    let repeat = super::player_bar::repeat_look(app, mode);
+    let response = row.control(
+        &mut button(ui, at(0.5 + 2.0 * slot), small),
+        egui::Id::unique("dock-repeat"),
+        reduced,
+        transport::Glyph::Plain,
+        |ui| {
+            let key = egui::Id::unique("dock-repeat-glyph");
+            let glyph = super::player_bar::repeat_turn(ui, key, mode, small);
+            let colour = lit(ui, "dock-repeat-on", repeat.on);
+            turning_button(ui, &glyph, [colour, white], &repeat.tip)
+        },
+    );
+    theme::report_toggle(ui, &response, repeat.on, &repeat.name);
+    if response.clicked() {
         app.actions.push(Action::CycleRepeat);
     }
     row.end(ui.ctx());
@@ -4132,11 +4261,13 @@ fn dock_buttons(app: &mut App, ui: &mut egui::Ui, rect: Rect) {
             }),
         ) {
             SliderEvent::Dragging(value) => {
+                volume_tick(app, shown, value);
                 app.volume_preview = Some(value);
                 app.actions
                     .push(Action::PreviewVolume((value * 100.0).round() as u8));
             }
             SliderEvent::Committed(value) => {
+                volume_tick(app, shown, value);
                 app.volume_preview = None;
                 app.actions
                     .push(Action::SetVolume((value * 100.0).round() as u8));
@@ -4146,11 +4277,26 @@ fn dock_buttons(app: &mut App, ui: &mut egui::Ui, rect: Rect) {
     });
 }
 
+/// An icon button whose icon turns into another as it is pressed, in `colors`
+/// at rest and under the pointer.
+fn turning_button(
+    ui: &mut egui::Ui,
+    turn: &transport::Turn,
+    colors: [Color32; 2],
+    tip: &str,
+) -> egui::Response {
+    let [rest, hover] = colors.map(|color| turn.leaving(color));
+    let button = theme::icon_button(ui, turn.icon(), turn.size(), rest, hover, tip);
+    turn.paint(ui, &button, colors);
+    button
+}
+
 /// Spicy's controls over the cover: hovering it fades in a veil with a big
 /// save heart, the transport along its foot and a tall volume bar at its
 /// edge, so the cover itself is the player. With `timeline` the progress
 /// bar is on the veil too, under the transport, Spicy's layout with
-/// Timeline Outside Media Box off.
+/// Timeline Outside Media Box off. They are there unseen at rest too, so Tab
+/// and a screen reader reach them, and show while one has keyboard focus.
 fn cover_controls(app: &mut App, ui: &mut egui::Ui, art: Rect, timeline: bool) {
     let mut now_owned = None;
     let Some(now) = app.frame_now_or_owned(&mut now_owned) else {
@@ -4172,14 +4318,23 @@ fn cover_controls(app: &mut App, ui: &mut egui::Ui, art: Rect, timeline: bool) {
     // A seek held past the cover's edge keeps the controls up.
     let hovered =
         ui.rect_contains_pointer(art.expand(4.0)) || (timeline && app.seek_preview.is_some());
-    let shown = ui.ctx().animate_bool_with_time(
-        egui::Id::unique(("cover-controls", art.left() as i32)),
-        hovered,
-        crate::motion::seconds(ui.ctx(), 0.2),
-    );
-    if shown <= 0.01 {
-        return;
-    }
+    // Last frame's: whether the controls were drawn, whether the pointer's
+    // press began on drawn ones, and whether one had focus. The pointer works
+    // them only if it did, so a tap never does something unseen, however
+    // long the finger stays down.
+    let id = egui::Id::unique(("cover-controls", art.left() as i32));
+    let (drawn, live, held) = ui
+        .ctx()
+        .data(|data| data.get_temp::<(bool, bool, bool)>(id.with("state")))
+        .unwrap_or_default();
+    let live = drawn && (live || ui.input(|input| input.pointer.any_pressed()));
+    let called =
+        ui.ctx()
+            .animate_bool_with_time(id, hovered || held, crate::motion::seconds(ui.ctx(), 0.2));
+    // Under a cover still on its way here the controls a pointer has called
+    // up take clicks already; they show as it lands.
+    let shown = called * cover_flight::landed(ui.ctx());
+    let mut focused = false;
     let radius = (art.width() * 0.025).min(127.0) as u8;
     ui.painter().rect_filled(
         art,
@@ -4202,25 +4357,27 @@ fn cover_controls(app: &mut App, ui: &mut egui::Ui, art: Rect, timeline: bool) {
                 .max_rect(heart)
                 .layout(Layout::centered_and_justified(egui::Direction::LeftToRight)),
         );
-        let (icon, tip) = if saved {
-            (
-                Icon::HeartFilled,
-                gettext(locale, "Remove from Liked Songs"),
-            )
+        let tip = if saved {
+            gettext(locale, "Remove from Liked Songs")
         } else {
-            (Icon::Heart, gettext(locale, "Save to Liked Songs"))
+            gettext(locale, "Save to Liked Songs")
         };
-        if transport::animated(
+        let key = egui::Id::unique("cover-heart");
+        let heart = transport::Turn::heart(&cell, key.with(&uri), saved, size * 0.24);
+        let response = transport::animated(
             &mut cell,
-            egui::Id::unique("cover-heart"),
+            key,
             app.motion.reduced(),
             transport::Glyph::Plain,
-            |ui| theme::icon_button(ui, icon, size * 0.24, white, white, &tip),
-        )
-        .clicked()
-        {
+            |ui| turning_button(ui, &heart, [white, white], &tip),
+        );
+        if cover_press(&over, &response, live, &mut focused) {
             app.actions.push(Action::ToggleSaved(uri.clone()));
         }
+    }
+    // The volume comes before the transport, in reading order.
+    if can_set_volume && app.settings.lyrics_volume_slider {
+        cover_volume(app, &mut over, art, volume_percent, live, &mut focused);
     }
     // The transport across the foot, raised over the progress bar when it
     // is on the veil too (Spicy's PlaybackControls, 12cqh up rather than
@@ -4233,23 +4390,17 @@ fn cover_controls(app: &mut App, ui: &mut egui::Ui, art: Rect, timeline: bool) {
     } else {
         (Icon::PlayFilled, gettext(locale, "Play"))
     };
-    let lit = |on: bool| {
-        if on {
-            theme::Palette::dark().accent
-        } else {
-            white
-        }
+    let lit = |key: &str, on: bool| {
+        let on = crate::motion::fade(&over, egui::Id::unique(key), on);
+        crate::motion::mix(white, theme::Palette::dark().accent, on)
     };
-    let (repeat_icon, repeat_on, repeat_tip) = match repeat {
-        crate::player::RepeatMode::Off => (Icon::Repeat, false, gettext(locale, "Repeat")),
-        crate::player::RepeatMode::Context => (Icon::Repeat, true, gettext(locale, "Repeat one")),
-        crate::player::RepeatMode::Track => (Icon::Repeat1, true, gettext(locale, "Repeat off")),
-    };
+    let mode = repeat;
+    let repeat = super::player_bar::repeat_look(app, mode);
     let buttons = [
         (
             Icon::Shuffle,
             0.06,
-            lit(shuffle),
+            lit("cover-shuffle-on", shuffle),
             super::player_bar::shuffle_label(app, smart),
             Action::CycleShuffle,
         ),
@@ -4269,10 +4420,10 @@ fn cover_controls(app: &mut App, ui: &mut egui::Ui, art: Rect, timeline: bool) {
             Action::Next,
         ),
         (
-            repeat_icon,
+            Icon::Repeat,
             0.06,
-            lit(repeat_on),
-            repeat_tip,
+            lit("cover-repeat-on", repeat.on),
+            repeat.tip,
             Action::CycleRepeat,
         ),
     ];
@@ -4287,11 +4438,13 @@ fn cover_controls(app: &mut App, ui: &mut egui::Ui, art: Rect, timeline: bool) {
         };
         let centre = pos2(left + slot * (index as f32 + 0.5), row_y);
         let glyph = size * scale;
-        let (icon, glyph) = if matches!(action, Action::CycleShuffle) {
-            super::player_bar::shuffle_glyph(smart, glyph)
-        } else {
-            (icon, glyph)
+        let key = egui::Id::unique(("cover-transport", index));
+        let turn = match action {
+            Action::CycleShuffle => Some(super::player_bar::shuffle_turn(&over, key, smart, glyph)),
+            Action::CycleRepeat => Some(super::player_bar::repeat_turn(&over, key, mode, glyph)),
+            _ => None,
         };
+        let glyph = turn.as_ref().map_or(glyph, transport::Turn::size);
         let mut cell = over.new_child(
             UiBuilder::new()
                 .max_rect(Rect::from_center_size(
@@ -4300,16 +4453,30 @@ fn cover_controls(app: &mut App, ui: &mut egui::Ui, art: Rect, timeline: bool) {
                 ))
                 .layout(Layout::centered_and_justified(egui::Direction::LeftToRight)),
         );
-        if row
-            .control(
-                &mut cell,
-                egui::Id::unique(("cover-transport", index)),
-                reduced,
-                motion,
-                |ui| theme::icon_button(ui, icon, glyph, colour, white, &tip),
-            )
-            .clicked()
-        {
+        let response = row.control(&mut cell, key, reduced, motion, |ui| match &turn {
+            Some(turn) => turning_button(ui, turn, [colour, white], &tip),
+            None => theme::icon_button(ui, icon, glyph, colour, white, &tip),
+        });
+        // Shuffle and repeat say whether they are on, as the player bar's
+        // shuffle does.
+        match action {
+            Action::CycleShuffle => response.widget_info(|| {
+                egui::WidgetInfo::selected(egui::Role::CheckBox, true, shuffle, &*tip)
+            }),
+            Action::CycleRepeat => {
+                theme::report_toggle(&over, &response, repeat.on, &repeat.name);
+            }
+            _ => {}
+        }
+        // A demo screenshot of a focused control has no Tab to press.
+        #[cfg(feature = "demo")]
+        if app.demo_cover_focus && matches!(action, Action::TogglePlay) {
+            // A capture's window is never focused, and egui shows no focus
+            // in such a one.
+            over.input_mut(|input| input.focused = true);
+            response.request_focus();
+        }
+        if cover_press(&over, &response, live, &mut focused) {
             app.actions.push(action);
         }
     }
@@ -4348,18 +4515,30 @@ fn cover_controls(app: &mut App, ui: &mut egui::Ui, art: Rect, timeline: bool) {
             pos2(art.left() + edge + label, bar_y - 8.0),
             pos2(art.right() - edge - label, bar_y + 8.0),
         );
-        match bar_slider(
+        let seek = egui::Id::unique("cover-seek");
+        let mut event = bar_slider(
             &mut over,
             bar,
-            egui::Id::unique("cover-seek"),
+            seek,
             &gettext(locale, "Playback position (%)"),
             app.seek_preview.unwrap_or(fraction),
             None,
             (size * 0.012).clamp(4.0, 7.0),
-            loading && !app.motion.reduced(),
+            shown > 0.01 && loading && !app.motion.reduced(),
             Some(&|f| crate::util::format_duration_ms((f * duration as f32) as u32)),
-        ) {
-            SliderEvent::Dragging(value) => app.seek_preview = Some(value),
+        );
+        focused |= over.memory(|memory| memory.has_focus(seek));
+        // Unseen, it takes nothing from the pointer.
+        if !live && over.input(|input| input.pointer.any_down() || input.pointer.any_released()) {
+            event = SliderEvent::None;
+        }
+        match event {
+            SliderEvent::Dragging(value) => {
+                if crate::trackpad::seek_end_reached(app.seek_preview.unwrap_or(fraction), value) {
+                    app.actions.push(Action::HapticTick);
+                }
+                app.seek_preview = Some(value);
+            }
             SliderEvent::Committed(value) => {
                 app.seek_preview = None;
                 if duration > 0 {
@@ -4370,52 +4549,139 @@ fn cover_controls(app: &mut App, ui: &mut egui::Ui, art: Rect, timeline: bool) {
             SliderEvent::None => {}
         }
     }
-    // A tall volume bar at the right edge, filling from the foot, unless
-    // the Volume slider setting is off.
-    if can_set_volume && app.settings.lyrics_volume_slider {
-        let track = Rect::from_min_size(
-            pos2(art.right() - size * 0.08, art.top() + size * 0.3),
-            vec2(size * 0.035, size * 0.34),
-        );
-        let response = over.interact(
-            track.expand(8.0),
-            egui::Id::unique("cover-volume"),
-            Sense::click_and_drag(),
-        );
-        let volume = app.volume_preview.unwrap_or(volume_percent as f32 / 100.0);
-        // Named like the dock's slider, so a screen reader finds the volume
-        // in every full screen layout.
-        response.widget_info(|| {
-            egui::WidgetInfo::slider(
-                true,
-                f64::from(volume) * 100.0,
-                gettext(locale, "Volume (%)"),
+    ui.ctx()
+        .data_mut(|data| data.insert_temp(id.with("state"), (called > 0.01, live, focused)));
+    // Focus moved this frame: draw the next one for it.
+    if focused != held {
+        ui.ctx().request_repaint();
+    }
+}
+
+/// Whether a button over the cover was pressed, with its focus ring. The
+/// pointer works it only if `live`, drawn when it went down. A screen
+/// reader's click on an unseen one gives it focus, which brings the controls
+/// up.
+fn cover_press(ui: &egui::Ui, response: &egui::Response, live: bool, focused: &mut bool) -> bool {
+    theme::focus_ring(ui, response);
+    let pressed =
+        response.clicked() && (live || !response.clicked_by(egui::PointerButton::Primary));
+    if pressed && !live {
+        response.request_focus();
+    }
+    *focused |= response.has_focus();
+    pressed
+}
+
+/// A tall volume bar at the cover's right edge, filling from the foot: the
+/// caller leaves it out when the Volume slider setting is off. Up and Down
+/// move it five points.
+fn cover_volume(
+    app: &mut App,
+    ui: &mut egui::Ui,
+    art: Rect,
+    volume_percent: u8,
+    live: bool,
+    focused: &mut bool,
+) {
+    const STEP: f32 = 0.05;
+    let size = art.width();
+    let track = Rect::from_min_size(
+        pos2(art.right() - size * 0.08, art.top() + size * 0.3),
+        vec2(size * 0.035, size * 0.34),
+    );
+    let response = ui.interact(
+        track.expand(8.0),
+        egui::Id::unique("cover-volume"),
+        Sense::click_and_drag(),
+    );
+    let volume = app.volume_preview.unwrap_or(volume_percent as f32 / 100.0);
+    // Named like the dock's slider, so a screen reader finds the volume in
+    // every full screen layout.
+    response.widget_info(|| {
+        egui::WidgetInfo::slider(
+            true,
+            f64::from(volume) * 100.0,
+            gettext(app.locale, "Volume (%)"),
+        )
+    });
+    ui.ctx().accesskit_node_builder(response.id, |node| {
+        use egui::accesskit::Action as Request;
+        node.set_min_numeric_value(0.0);
+        node.set_max_numeric_value(100.0);
+        node.set_numeric_value_step(f64::from(STEP) * 100.0);
+        node.add_action(Request::SetValue);
+        node.add_action(Request::Increment);
+        node.add_action(Request::Decrement);
+    });
+    theme::focus_ring(ui, &response);
+    let has_focus = response.has_focus();
+    *focused |= has_focus;
+    if has_focus {
+        // The arrows are the bar's while it has focus.
+        ui.memory_mut(|memory| {
+            memory.set_focus_lock_filter(
+                response.id,
+                egui::EventFilter {
+                    horizontal_arrows: true,
+                    vertical_arrows: true,
+                    ..Default::default()
+                },
             )
         });
-        let at = |pos: egui::Pos2| ((track.bottom() - pos.y) / track.height()).clamp(0.0, 1.0);
-        if (response.dragged() || response.clicked())
-            && let Some(pos) = response.interact_pointer_pos()
-        {
-            let value = at(pos);
-            app.volume_preview = Some(value);
-            app.actions
-                .push(Action::PreviewVolume((value * 100.0).round() as u8));
-        }
-        if (response.drag_stopped() || response.clicked())
-            && let Some(value) = app.volume_preview.take()
-        {
-            app.actions
-                .push(Action::SetVolume((value * 100.0).round() as u8));
-        }
-        let rounding = (track.width() / 2.0) as u8;
-        over.painter()
-            .rect_filled(track, rounding, Color32::from_white_alpha(40));
-        let filled = Rect::from_min_max(
-            pos2(track.left(), track.bottom() - track.height() * volume),
-            track.max,
-        );
-        over.painter().rect_filled(filled, rounding, white);
     }
+    let asked = ui.input(|input| {
+        use egui::accesskit::{Action as Request, ActionData};
+        let mut steps = input.num_accesskit_action_requests(response.id, Request::Increment) as i32
+            - input.num_accesskit_action_requests(response.id, Request::Decrement) as i32;
+        if has_focus {
+            steps += (input.num_presses(egui::Key::ArrowUp)
+                + input.num_presses(egui::Key::ArrowRight)) as i32
+                - (input.num_presses(egui::Key::ArrowDown)
+                    + input.num_presses(egui::Key::ArrowLeft)) as i32;
+        }
+        let set = input
+            .accesskit_action_requests(response.id, Request::SetValue)
+            .filter_map(|request| match request.data {
+                Some(ActionData::NumericValue(value)) if value.is_finite() => {
+                    Some((value / 100.0) as f32)
+                }
+                _ => None,
+            })
+            .last();
+        set.or_else(|| (steps != 0).then_some(volume + steps as f32 * STEP))
+    });
+    if let Some(value) = asked {
+        let value = value.clamp(0.0, 1.0);
+        volume_tick(app, volume, value);
+        app.volume_preview = None;
+        app.actions
+            .push(Action::SetVolume((value * 100.0).round() as u8));
+    }
+    let at = |pos: egui::Pos2| ((track.bottom() - pos.y) / track.height()).clamp(0.0, 1.0);
+    if live
+        && (response.dragged() || response.clicked())
+        && let Some(pos) = response.interact_pointer_pos()
+    {
+        let value = at(pos);
+        volume_tick(app, volume, value);
+        app.volume_preview = Some(value);
+        app.actions
+            .push(Action::PreviewVolume((value * 100.0).round() as u8));
+    }
+    if (response.drag_stopped() || response.clicked())
+        && let Some(value) = app.volume_preview.take()
+    {
+        app.actions
+            .push(Action::SetVolume((value * 100.0).round() as u8));
+    }
+    let rounding = (track.width() / 2.0) as u8;
+    ui.painter()
+        .rect_filled(track, rounding, Color32::from_white_alpha(40));
+    let filled = Rect::from_min_max(
+        pos2(track.left(), track.bottom() - track.height() * volume),
+        track.max,
+    );
+    ui.painter().rect_filled(filled, rounding, Color32::WHITE);
 }
 
 /// The cover, rounded by `corner` of its side, with Spicy's soft shadow;
@@ -4427,6 +4693,7 @@ fn cover(app: &mut App, ui: &mut egui::Ui, rect: Rect, corner: f32, canvas: bool
     };
     // Copy out: the gestures and the canvas below take `&mut App`.
     let art_url = now.art_url.clone().or(now.art_small.clone());
+    let art_small = now.art_small.clone();
     let playing = now.playing;
     let track = now.uri.clone();
     let (response, swipe, badge, badge_playing) = cover_gestures(app, ui, rect, playing, &track);
@@ -4439,6 +4706,7 @@ fn cover(app: &mut App, ui: &mut egui::Ui, rect: Rect, corner: f32, canvas: bool
         rect.translate(vec2(swipe, 0.0))
     };
     let radius = rect.width() * corner;
+    let start = cover_flight::next_shape(ui.ctx(), ui.layer_id());
     let clip = ui.clip_rect();
     if swipe != 0.0 {
         ui.set_clip_rect(Rect::from_min_max(
@@ -4446,25 +4714,11 @@ fn cover(app: &mut App, ui: &mut egui::Ui, rect: Rect, corner: f32, canvas: bool
             pos2(rect.right(), rect.bottom() + rect.height()),
         ));
     }
-    ui.painter().add(
-        egui::epaint::Shadow {
-            offset: [0, 9],
-            blur: 20,
-            spread: 0,
-            color: Color32::from_black_alpha(69),
-        }
-        .as_shape(draw, radius),
-    );
-    cover_change::paint(
+    cover_picture(
+        app,
         ui,
-        &theme::Palette::dark(),
-        app.backend.art(),
-        cover_change::Cover {
-            key: "fullscreen-lyrics",
-            track: &track,
-            url: art_url.as_deref(),
-            direction: cover_change::direction(app.cover_skip, std::time::Instant::now()),
-        },
+        &track,
+        [art_url.as_deref(), art_small.as_deref()],
         draw,
         radius,
     );
@@ -4474,7 +4728,57 @@ fn cover(app: &mut App, ui: &mut egui::Ui, rect: Rect, corner: f32, canvas: bool
     if swipe != 0.0 {
         ui.set_clip_rect(clip);
     }
+    cover_flight::painted(ui, cover_flight::Place::FullScreen, rect, radius, start);
     cover_badge(ui, rect, draw, badge, badge_playing);
+}
+
+/// The full screen cover itself, over its shadow. `urls` are its artwork and
+/// the smaller one that stands in until that has loaded.
+fn cover_picture(
+    app: &App,
+    ui: &egui::Ui,
+    track: &str,
+    [url, small]: [Option<&str>; 2],
+    rect: Rect,
+    radius: f32,
+) {
+    ui.painter().add(
+        egui::epaint::Shadow {
+            offset: [0, 9],
+            blur: 20,
+            spread: 0,
+            color: Color32::from_black_alpha(69),
+        }
+        .as_shape(rect, radius),
+    );
+    cover_change::paint(
+        ui,
+        &theme::Palette::dark(),
+        app.backend.art(),
+        cover_change::Cover {
+            key: "fullscreen-lyrics",
+            track,
+            url,
+            small,
+            direction: cover_change::direction(app.cover_skip, std::time::Instant::now()),
+        },
+        rect,
+        radius,
+    );
+}
+
+/// Paints the cover on its way into full screen or back out, over the page
+/// and the panels.
+pub(super) fn fly_cover(app: &App, ui: &mut egui::Ui) {
+    cover_flight::end(ui, |ui, rect, radius| {
+        let mut now_owned = None;
+        let Some(now) = app.frame_now_or_owned(&mut now_owned) else {
+            return;
+        };
+        let small = now.art_small.as_deref();
+        let url = now.art_url.as_deref().or(small);
+        cover_picture(app, ui, &now.uri, [url, small], rect, radius);
+    });
 }
 
 /// The double-tap badge: a glass disc flashing the glyph over the cover,
@@ -4585,7 +4889,11 @@ fn cover_gestures(
         ui.ctx()
             .data_mut(|data| data.insert_temp(id.with("offset"), 0.0));
     }
-    let tapped = response.double_clicked();
+    // A pointer needs the double-click; Enter or a screen reader's click is
+    // already deliberate.
+    let tapped = response.double_clicked()
+        || (response.clicked() && !response.clicked_by(egui::PointerButton::Primary));
+    theme::focus_ring(ui, &response);
     let now = ui.input(|input| input.time);
     if tapped {
         app.actions.push(Action::TogglePlay);
@@ -4860,6 +5168,12 @@ impl Arrival {
         if progress < 1.0 {
             ui.ctx().request_repaint();
         }
+        Self::at(ui, 1.0 - (1.0 - progress).powi(3))
+    }
+
+    /// What follows, `shown` of the way in, for a caller that keeps the time
+    /// itself.
+    pub(crate) fn at(ui: &egui::Ui, shown: f32) -> Self {
         let layer = ui.layer_id();
         let start = ui.ctx().graphics(|graphics| {
             graphics
@@ -4869,7 +5183,7 @@ impl Arrival {
         Self {
             layer,
             start,
-            shown: 1.0 - (1.0 - progress).powi(3),
+            shown,
         }
     }
 
@@ -4966,7 +5280,7 @@ fn background(app: &mut App, ui: &mut egui::Ui, rect: Rect) {
 }
 
 /// The lyrics views' background in the chosen style: Kawarp, a still image,
-/// the cover's colours, or the window's own colour. `filter` is Kawarp's
+/// the cover's colours, or a plain dark colour. `filter` is Kawarp's
 /// saturation and brightness. A change of style crossfades over 900 ms, as
 /// Spicy Lyrics Mobile's Refined Background does (`refined.rs`).
 fn styled_background(app: &mut App, ui: &mut egui::Ui, rect: Rect, filter: (f32, f32)) {
@@ -5006,7 +5320,8 @@ fn background_layer(
             backdrop::paint(app, ui, rect, filter);
         }
         LyricsBackground::None => {
-            painter.rect_filled(rect, 0, app.palette.window);
+            // Dark in a light theme too: the words over it are white.
+            painter.rect_filled(rect, 0, theme::Palette::dark().window);
         }
         LyricsBackground::Colors => {
             painter.rect_filled(rect, 0, Color32::BLACK);
@@ -5098,7 +5413,9 @@ fn still_pictures(
             still.painted(now);
         }
         still.settle(now);
-        ui.ctx().request_repaint();
+        if still.moving() {
+            ui.ctx().request_repaint();
+        }
     }
     ui.ctx().data_mut(|data| data.insert_temp(id, still));
 }
@@ -5313,6 +5630,7 @@ fn load_stats(
         )
         .on_hover_cursor(egui::CursorIcon::PointingHand);
     response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, &load.text));
+    theme::focus_ring(ui, &response);
     ui.ctx()
         .data_mut(|data| data.insert_temp(id, response.hovered()));
     let source = if attribution.source.is_empty() {
@@ -5585,6 +5903,8 @@ fn attribution_text(
             let response = ui
                 .add(egui::Label::new(label).sense(Sense::click()))
                 .on_hover_cursor(egui::CursorIcon::PointingHand);
+            response
+                .widget_info(|| egui::WidgetInfo::labeled(egui::Role::Link, true, &credit.name));
             theme::focus_ring(ui, &response);
             if response.clicked() {
                 ui.ctx().open_url(egui::OpenUrl::new_tab(url));

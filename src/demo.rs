@@ -1783,6 +1783,25 @@ pub fn apply_flags(app: &mut App, page: Option<&str>, show: Option<&str>) {
                     _ => {}
                 }
             }
+            // A long playlist whose first songs are there and whose others
+            // are still on their way, as while scrolling ahead of Spotify.
+            "playlist-loading" => {
+                app.open(Page::Playlist("pl1".into()));
+                if let Some(page) = app.playlist_pages.get_mut("pl1") {
+                    page.items.items.truncate(4);
+                    page.items.total = Some(400);
+                    page.items.next_offset = Some(4);
+                    page.items.loading = true;
+                    page.items.revision += 1;
+                }
+            }
+            // A search Spotify has yet to answer; give `search` its page.
+            "search-loading" => {
+                app.open(Page::Search);
+                app.search.results = Loadable::Loading;
+            }
+            // The Library before the account's playlists arrive.
+            "library-loading" => app.library.playlists = Loadable::Loading,
             "collection-loading" => match app.page().clone() {
                 Page::Playlist(id) => {
                     app.playlist_pages.get_mut(&id).unwrap().playlist = Loadable::Loading
@@ -1819,12 +1838,27 @@ pub fn apply_flags(app: &mut App, page: Option<&str>, show: Option<&str>) {
             // The Now Playing view beside a page.
             "now-playing" => app.show_now_playing_panel = true,
             "devices" => app.show_devices = true,
+            // The same, with keyboard focus held on the playing device.
+            "devices-focus" => {
+                app.show_devices = true;
+                crate::ui::devices::DEMO_FOCUS.store(true, std::sync::atomic::Ordering::Relaxed);
+            }
+            // A podcast that has loaded and holds no episodes yet.
+            "podcast-empty" => {
+                if let Some(show) = app.show_pages.get_mut("sh0") {
+                    show.episodes.reset();
+                    show.episodes.loaded_once = true;
+                    show.episodes.next_offset = None;
+                }
+            }
             // Home while Spotify has yet to answer for its shelves.
             "home-loading" => {
                 app.home.recently_played = Loadable::Loading;
                 app.home.top_artists = Loadable::Loading;
                 app.home.made_for_you = Loadable::Loading;
                 app.home.top_mixes = Loadable::NotLoaded;
+                app.home.new_releases = Loadable::Loading;
+                app.home.top_tracks = Loadable::Loading;
             }
             // The device picker's audio outputs, as fastframe-audio lists
             // them on Windows.
@@ -2046,16 +2080,17 @@ pub fn apply_flags(app: &mut App, page: Option<&str>, show: Option<&str>) {
                 }
             }
             // The lyrics settings window, open on a category:
-            // `lyrics-settings` (Lyrics), `lyrics-settings-playback` and so on.
+            // `lyrics-settings` (Text), `lyrics-settings-motion` and so on.
             "lyrics-settings"
+            | "lyrics-settings-motion"
+            | "lyrics-settings-languages"
             | "lyrics-settings-background"
-            | "lyrics-settings-playback"
-            | "lyrics-settings-interface"
-            | "lyrics-settings-appearance"
+            | "lyrics-settings-timing"
+            | "lyrics-settings-layout"
             | "lyrics-settings-sources"
-            | "lyrics-settings-advanced" => {
+            | "lyrics-settings-troubleshooting" => {
                 crate::ui::lyrics::demo_open_settings(
-                    surface.strip_prefix("lyrics-settings-").unwrap_or("lyrics"),
+                    surface.strip_prefix("lyrics-settings-").unwrap_or("text"),
                 );
             }
             "light" => {
@@ -2065,6 +2100,23 @@ pub fn apply_flags(app: &mut App, page: Option<&str>, show: Option<&str>) {
             "dark" => {
                 app.settings.theme = crate::settings::ThemeChoice::Dark;
                 app.actions.push(Action::SettingsChanged);
+            }
+            // Settings filtered down to the theme picker and its buttons.
+            "settings-theme" => {
+                app.demo_settings_filter = Some("Theme".into());
+            }
+            // The picker with the toast for files an import left out.
+            "theme-import-refused" => {
+                use crate::theme_share::{Import, Refusal};
+                app.on_themes_imported(Import {
+                    added: Vec::new(),
+                    refused: vec![
+                        ("holiday.json".into(), Refusal::NotJson),
+                        ("neon.json".into(), Refusal::BadColor("acent".into())),
+                        // Its button keeps the toast up past the capture.
+                        ("forest.json".into(), Refusal::FolderFull),
+                    ],
+                });
             }
             // Settings filtered down to the equalizer, with Rock applied.
             "settings-equalizer" => {
@@ -2158,6 +2210,8 @@ pub fn apply_flags(app: &mut App, page: Option<&str>, show: Option<&str>) {
                 app.collapsed_folders = vec!["f2".into()];
             }
             "windows-taskbar" => app.demo_windows_controls = true,
+            // With `lyrics-fullscreen-view`: a focused control over the cover.
+            "cover-focus" => app.demo_cover_focus = true,
             "start-in-tray" => {
                 app.autostart = Some(fastframe_autostart::State::On(
                     fastframe_autostart::Start::Hidden,
@@ -2179,6 +2233,24 @@ pub fn apply_flags(app: &mut App, page: Option<&str>, show: Option<&str>) {
                         ascending: false,
                     },
                 );
+            }
+            // A swipe held far enough to go back, its arrow at the page's
+            // edge, over a page with another one behind it.
+            "swipe-back" => {
+                let shown = app.page().clone();
+                app.open(if shown == Page::Home {
+                    Page::LikedSongs
+                } else {
+                    Page::Home
+                });
+                app.open(shown);
+                let mut swipe = crate::trackpad::Swipe::default();
+                swipe.start(
+                    true,
+                    false,
+                    egui::vec2(crate::trackpad::SWIPE_DISTANCE, 0.0),
+                );
+                app.demo_swipe = Some(swipe);
             }
             "lyrics"
             | "lyrics-lines"
@@ -3862,13 +3934,7 @@ mod tests {
             let (ctx, mut app) = accessible_app(&format!("translated-player-state-{locale:?}"));
             app.locale = locale;
             accessible_frame(&ctx, &mut app, vec![]);
-            for (source, next) in [
-                ("Repeat", "Repeat one"),
-                ("Repeat one", "Repeat off"),
-                ("Repeat off", "Repeat"),
-                ("Mute", "Unmute"),
-                ("Unmute", "Mute"),
-            ] {
+            for (source, next) in [("Mute", "Unmute"), ("Unmute", "Mute")] {
                 let tree = accessible_frame(&ctx, &mut app, vec![]);
                 let button = accessible_node(&tree, &gettext(locale, source), Role::Button);
                 accessible_frame(
@@ -3878,6 +3944,27 @@ mod tests {
                 );
                 let tree = accessible_frame(&ctx, &mut app, vec![]);
                 accessible_node(&tree, &gettext(locale, next), Role::Button);
+            }
+            // Repeat is named after the mode it is in, and says whether it is
+            // on, so off, all and one all sound different.
+            let tree = accessible_frame(&ctx, &mut app, vec![]);
+            let repeat = accessible_node(&tree, &gettext(locale, "Repeat"), Role::Button);
+            for (source, on) in [
+                ("Repeat", false),
+                ("Repeat", true),
+                ("Repeat one", true),
+                ("Repeat", false),
+            ] {
+                let tree = accessible_frame(&ctx, &mut app, vec![]);
+                let node = tree.nodes.iter().find(|(id, _)| *id == repeat);
+                let (_, node) = node.expect("the same button throughout");
+                assert_eq!(node.label(), Some(&*gettext(locale, source)));
+                assert_eq!(node.toggled(), Some(on.into()), "{source}");
+                accessible_frame(
+                    &ctx,
+                    &mut app,
+                    vec![accessible_action(repeat, AccessibleAction::Click, None)],
+                );
             }
             // A liked song's heart opens a checklist where unchecking Liked
             // Songs and choosing Done unlikes it; the heart then likes it at
@@ -4201,6 +4288,287 @@ mod tests {
         app.backend.shutdown();
     }
 
+    /// Full screen with the cover player whole: the progress bar and the
+    /// volume bar on the cover.
+    #[cfg(feature = "demo")]
+    fn cover_player_app(name: &str) -> (egui::Context, App) {
+        let (ctx, mut app) = accessible_app(name);
+        app.backend.set_offline(true);
+        app.settings.lyrics_timeline_outside_cover = false;
+        app.settings.lyrics_volume_slider = true;
+        apply_flags(&mut app, None, Some("lyrics-fullscreen-view"));
+        (ctx, app)
+    }
+
+    /// Draws `frames` frames, `events` in the first, and returns the last
+    /// screen-reader tree with how dark the veil over the cover is: 0 at
+    /// rest, 110 with the controls fully shown.
+    #[cfg(feature = "demo")]
+    fn cover_frames(
+        ctx: &egui::Context,
+        app: &mut App,
+        events: Vec<egui::Event>,
+        frames: usize,
+    ) -> (egui::accesskit::TreeUpdate, u8) {
+        fn veil(shape: &egui::epaint::Shape, found: &mut u8) {
+            match shape {
+                egui::epaint::Shape::Rect(rect)
+                    // The cover's own shadow is square too, but blurred.
+                    if rect.blur_width == 0.0
+                        && rect.rect.width() > 160.0
+                        && (rect.rect.width() - rect.rect.height()).abs() < 0.5
+                        && rect.fill.r() == 0
+                        && rect.fill.g() == 0
+                        && rect.fill.b() == 0
+                        && rect.fill.a() <= 110 =>
+                {
+                    *found = (*found).max(rect.fill.a());
+                }
+                egui::epaint::Shape::Vec(shapes) => {
+                    shapes.iter().for_each(|shape| veil(shape, found));
+                }
+                _ => {}
+            }
+        }
+        let mut events = Some(events);
+        let mut last = None;
+        for _ in 0..frames {
+            let mut output = ctx.run_ui(
+                egui::RawInput {
+                    screen_rect: Some(egui::Rect::from_min_size(
+                        egui::Pos2::ZERO,
+                        egui::vec2(1280.0, 800.0),
+                    )),
+                    events: events.take().unwrap_or_default(),
+                    ..Default::default()
+                },
+                |ui| app.frame_ui(ui),
+            );
+            output.textures_delta.clear();
+            let mut dark = 0;
+            for clipped in &output.shapes {
+                veil(&clipped.shape, &mut dark);
+            }
+            last = Some((output.platform_output.accesskit_update.unwrap(), dark));
+        }
+        last.unwrap()
+    }
+
+    #[cfg(feature = "demo")]
+    fn node_of(
+        tree: &egui::accesskit::TreeUpdate,
+        id: egui::accesskit::NodeId,
+    ) -> &egui::accesskit::Node {
+        &tree.nodes.iter().find(|(node, _)| *node == id).unwrap().1
+    }
+
+    /// The controls over full screen's cover are reachable without a
+    /// pointer: Tab walks them in reading order, they show while one has
+    /// focus and fade when focus moves on.
+    #[cfg(feature = "demo")]
+    #[test]
+    fn tab_walks_the_full_screen_cover_controls_and_shows_them() {
+        use egui::accesskit::{Action as AccessibleAction, Role};
+
+        let (ctx, mut app) = cover_player_app("cover-controls-tab");
+        let (tree, dark) = cover_frames(&ctx, &mut app, vec![], 20);
+        assert_eq!(dark, 0, "at rest the cover is bare");
+        let cover = accessible_node(
+            &tree,
+            "Album cover: double-click to play or pause",
+            Role::Button,
+        );
+        cover_frames(
+            &ctx,
+            &mut app,
+            vec![accessible_action(cover, AccessibleAction::Focus, None)],
+            2,
+        );
+        let now = app.now_playing().unwrap();
+        let heart = if app.is_saved(&now.uri) == Some(true) {
+            "Remove from Liked Songs"
+        } else {
+            "Save to Liked Songs"
+        };
+        let play = if now.playing { "Pause" } else { "Play" };
+        for label in [
+            heart,
+            "Volume (%)",
+            "Shuffle",
+            "Previous",
+            play,
+            "Next",
+            "Repeat",
+            "Playback position (%)",
+        ] {
+            let (tree, dark) = cover_frames(
+                &ctx,
+                &mut app,
+                vec![keyboard(egui::Key::Tab, egui::Modifiers::NONE)],
+                20,
+            );
+            assert_eq!(node_of(&tree, tree.focus).label(), Some(label));
+            assert_eq!(dark, 110, "{label:?} is shown while it has focus");
+        }
+        let (_, dark) = cover_frames(
+            &ctx,
+            &mut app,
+            vec![keyboard(egui::Key::Tab, egui::Modifiers::NONE)],
+            30,
+        );
+        assert_eq!(dark, 0, "focus has left, so they fade");
+        app.backend.shutdown();
+    }
+
+    /// Each control over the cover says what it is and whether it is on,
+    /// Enter works it and the arrows move its two bars.
+    #[cfg(feature = "demo")]
+    #[test]
+    fn the_full_screen_cover_controls_report_state_and_take_keys() {
+        use egui::accesskit::{Action as AccessibleAction, Role, Toggled};
+
+        let (ctx, mut app) = cover_player_app("cover-controls-keys");
+        let (tree, _) = cover_frames(&ctx, &mut app, vec![], 20);
+        let shuffle = accessible_node(&tree, "Shuffle", Role::CheckBox);
+        let toggled = if app.now_playing().unwrap().shuffle {
+            Toggled::True
+        } else {
+            Toggled::False
+        };
+        assert_eq!(node_of(&tree, shuffle).toggled(), Some(toggled));
+        let volume = accessible_node(&tree, "Volume (%)", Role::Slider);
+        let before = app.now_playing().unwrap().volume_percent;
+        assert!((1..=95).contains(&before), "room to move both ways");
+        // The bar keeps an `f32`, so its percentage is not exactly whole.
+        let shown = node_of(&tree, volume).numeric_value().unwrap();
+        assert!((shown - f64::from(before)).abs() < 0.001, "{shown}");
+
+        let focus = |app: &mut App, id| {
+            cover_frames(
+                &ctx,
+                app,
+                vec![accessible_action(id, AccessibleAction::Focus, None)],
+                2,
+            );
+        };
+        let press = |app: &mut App, key| {
+            cover_frames(&ctx, app, vec![keyboard(key, egui::Modifiers::NONE)], 2)
+        };
+        focus(&mut app, volume);
+        press(&mut app, egui::Key::ArrowUp);
+        assert_eq!(app.now_playing().unwrap().volume_percent, before + 5);
+        press(&mut app, egui::Key::ArrowDown);
+        assert_eq!(app.now_playing().unwrap().volume_percent, before);
+
+        let seek = accessible_node(&tree, "Playback position (%)", Role::Slider);
+        focus(&mut app, seek);
+        let at = app.now_playing().unwrap().position_ms;
+        press(&mut app, egui::Key::ArrowRight);
+        assert!(app.now_playing().unwrap().position_ms > at + 500);
+
+        let (tree, _) = cover_frames(&ctx, &mut app, vec![], 2);
+        let repeat = accessible_node(&tree, "Repeat", Role::Button);
+        assert_eq!(node_of(&tree, repeat).toggled(), Some(Toggled::False));
+        focus(&mut app, repeat);
+        let (tree, _) = press(&mut app, egui::Key::Enter);
+        assert_eq!(node_of(&tree, repeat).label(), Some("Repeat"));
+        assert_eq!(node_of(&tree, repeat).toggled(), Some(Toggled::True));
+        let (tree, _) = press(&mut app, egui::Key::Enter);
+        assert_eq!(node_of(&tree, repeat).label(), Some("Repeat one"));
+        assert_eq!(node_of(&tree, repeat).toggled(), Some(Toggled::True));
+        app.backend.shutdown();
+    }
+
+    /// Full screen's view buttons go while nothing moves. Tab brings them
+    /// back, reaches them and keeps them up, and Enter works them.
+    #[cfg(feature = "demo")]
+    #[test]
+    fn tab_brings_back_and_reaches_the_full_screen_view_buttons() {
+        const LEAVE: &str = "Leave full screen (Esc)";
+        let drawn = |tree: &egui::accesskit::TreeUpdate| {
+            tree.nodes
+                .iter()
+                .any(|(_, node)| node.label() == Some(LEAVE))
+        };
+
+        let (ctx, mut app) = cover_player_app("full-screen-view-buttons");
+        let (tree, _) = cover_frames(&ctx, &mut app, vec![], 90);
+        assert!(!drawn(&tree), "gone at rest");
+        let reached = (0..60).any(|_| {
+            let tab = keyboard(egui::Key::Tab, egui::Modifiers::NONE);
+            let (tree, _) = cover_frames(&ctx, &mut app, vec![tab], 3);
+            node_of(&tree, tree.focus).label() == Some(LEAVE)
+        });
+        assert!(reached, "Tab reaches the leave button");
+        let (tree, _) = cover_frames(&ctx, &mut app, vec![], 90);
+        assert!(drawn(&tree), "focus keeps it up");
+        let enter = keyboard(egui::Key::Enter, egui::Modifiers::NONE);
+        cover_frames(&ctx, &mut app, vec![enter], 2);
+        assert!(app.lyrics_fullscreen.is_none());
+        app.backend.shutdown();
+    }
+
+    /// A hidden control never takes a click it does not show, the mouse
+    /// works as before, and a screen reader's click brings the controls up.
+    #[cfg(feature = "demo")]
+    #[test]
+    fn hidden_cover_controls_ignore_the_pointer_and_show_for_a_screen_reader() {
+        use egui::PointerButton::Primary;
+        use egui::accesskit::{Action as AccessibleAction, Role};
+
+        let (ctx, mut app) = cover_player_app("cover-controls-pointer");
+        let (tree, _) = cover_frames(&ctx, &mut app, vec![], 20);
+        let now = app.now_playing().unwrap();
+        let saved = app.is_saved(&now.uri) == Some(true);
+        let label = if saved {
+            "Remove from Liked Songs"
+        } else {
+            "Save to Liked Songs"
+        };
+        let heart = accessible_node(&tree, label, Role::Button);
+        let bounds = node_of(&tree, heart).bounds().unwrap();
+        let centre = egui::pos2(
+            ((bounds.x0 + bounds.x1) / 2.0) as f32,
+            ((bounds.y0 + bounds.y1) / 2.0) as f32,
+        );
+        // A finger stays down for some frames, and the controls come up under
+        // it meanwhile.
+        let mut press = pointer_click(centre, Primary);
+        let release = press.split_off(2);
+        cover_frames(&ctx, &mut app, press, 10);
+        cover_frames(&ctx, &mut app, release, 2);
+        assert_eq!(
+            app.is_saved(&now.uri) == Some(true),
+            saved,
+            "a tap before the veil shows does nothing unseen"
+        );
+
+        let (_, dark) = cover_frames(&ctx, &mut app, vec![], 20);
+        assert_eq!(dark, 110, "the pointer over the cover shows them");
+        cover_frames(&ctx, &mut app, pointer_click(centre, Primary), 2);
+        assert_eq!(app.is_saved(&now.uri) == Some(true), !saved);
+        let away = egui::Event::PointerMoved(egui::pos2(1270.0, 400.0));
+        let (tree, dark) = cover_frames(&ctx, &mut app, vec![away], 30);
+        assert_eq!(dark, 0, "a click leaves no focus holding them up");
+
+        let play = if app.believed_playing() {
+            "Pause"
+        } else {
+            "Play"
+        };
+        let playing = app.believed_playing();
+        let play = accessible_node(&tree, play, Role::Button);
+        let (_, dark) = cover_frames(
+            &ctx,
+            &mut app,
+            vec![accessible_action(play, AccessibleAction::Click, None)],
+            20,
+        );
+        assert_ne!(app.believed_playing(), playing);
+        assert_eq!(dark, 110, "what was pressed is shown");
+        app.backend.shutdown();
+    }
+
     /// A local file has no album or show page to go to, so its title and
     /// artists under the full-screen cover, and on the player bar below,
     /// read as plain text rather than links.
@@ -4309,10 +4677,9 @@ mod tests {
                 }
             }
             for (state, messages) in [
-                (
-                    Loadable::Loading,
-                    vec![gettext(locale, "Loading…").into_owned()],
-                ),
+                // Bars stand where the songs will land, and only a screen
+                // reader is told of the wait.
+                (Loadable::Loading, vec![]),
                 (
                     Loadable::Failed("fixture {count} 42".into()),
                     vec![
@@ -4328,9 +4695,17 @@ mod tests {
                     ],
                 ),
             ] {
+                let loading = matches!(state, Loadable::Loading);
                 app.queue = state;
                 view_frame(&ctx, &mut app, vec![], crate::ui::queue::page);
                 let painted = view_frame(&ctx, &mut app, vec![], crate::ui::queue::page);
+                let waiting = gettext(locale, "Loading…");
+                assert!(!painted.iter().any(|(text, _)| text == &waiting));
+                assert_eq!(
+                    loading_regions(&ctx, &mut app, crate::ui::queue::page),
+                    usize::from(loading),
+                    "{locale:?}: the queue says once that it loads"
+                );
                 for message in messages {
                     assert!(
                         painted.iter().any(|(text, _)| text == &message),
@@ -4349,13 +4724,20 @@ mod tests {
                     None,
                     vec!["No recent plays", "Played songs appear here."],
                 ),
-                (true, None, vec!["Loading…"]),
+                (true, None, vec![]),
                 (false, Some("fixture failure".into()), vec!["Retry"]),
             ] {
                 app.recents.loading = loading;
                 app.recents.error = error;
                 view_frame(&ctx, &mut app, vec![], crate::ui::queue::side_panel);
                 let painted = view_frame(&ctx, &mut app, vec![], crate::ui::queue::side_panel);
+                let waiting = gettext(locale, "Loading…");
+                assert!(!painted.iter().any(|(text, _)| text == &waiting));
+                assert_eq!(
+                    loading_regions(&ctx, &mut app, crate::ui::queue::side_panel),
+                    usize::from(loading),
+                    "{locale:?}: Recents says once that it loads"
+                );
                 for source in sources {
                     assert!(
                         painted
@@ -5950,34 +6332,35 @@ mod tests {
         app.backend.shutdown();
     }
 
-    /// The lyrics settings' Advanced page, Spicy's: the cache tools and
-    /// Copy debug info, which puts the report on the clipboard.
+    /// Troubleshooting holds what to try when a song's lyrics are wrong and
+    /// copies the details for a bug report.
     #[cfg(feature = "demo")]
     #[test]
-    fn the_lyrics_advanced_page_offers_spicys_cache_tools() {
+    fn lyrics_troubleshooting_offers_a_way_out_of_wrong_lyrics() {
         use egui::accesskit::{Action as AccessibleAction, Role};
-        let (ctx, mut app) = accessible_app("lyrics-settings-advanced");
-        crate::ui::lyrics::open_settings_window_on(&ctx, "advanced");
-        accessible_frame(&ctx, &mut app, vec![]);
-        // Row titles are painted text, not named nodes.
-        let painted = view_frame_sized(
-            &ctx,
-            &mut app,
-            vec![],
-            App::frame_ui,
-            egui::vec2(1280.0, 800.0),
-        );
+        let (ctx, mut app) = accessible_app("lyrics-settings-troubleshooting");
+        crate::ui::lyrics::open_settings_window_on(&ctx, "troubleshooting");
+        // Row titles are painted text, not named nodes, and the last rows are
+        // below the window's first screenful, so each is searched for.
+        let size = egui::vec2(1280.0, 800.0);
+        let mut found = std::collections::HashSet::new();
+        for query in ["ask every source again", "look stuck", "bug report"] {
+            ctx.data_mut(|data| {
+                data.insert_temp(
+                    egui::Id::unique("lyrics-settings-window").with("query"),
+                    query.to_owned(),
+                );
+            });
+            view_frame_sized(&ctx, &mut app, vec![], App::frame_ui, size);
+            let painted = view_frame_sized(&ctx, &mut app, vec![], App::frame_ui, size);
+            found.extend(painted.into_iter().map(|(text, _)| text));
+        }
         for label in [
-            "Keep lyrics for",
-            "Clear this song's cache",
-            "Reset this song's lyrics",
-            "Clear stored lyrics",
-            "Copy debug info",
+            "Look up this song again",
+            "Refresh this song's lyrics",
+            "Copy details for a bug report",
         ] {
-            assert!(
-                painted.iter().any(|(text, _)| text == label),
-                "missing {label}: {painted:?}"
-            );
+            assert!(found.contains(label), "missing {label}: {found:?}");
         }
         let tree = accessible_frame(&ctx, &mut app, vec![]);
         let copy = accessible_node(&tree, "Copy", Role::Button);
@@ -5998,13 +6381,47 @@ mod tests {
         app.backend.shutdown();
     }
 
-    /// Appearance > Performance offers Spicy's Limit Frame Rate, off by
+    /// Every button on the Timing page reaches the playing song, and so does
+    /// the same row found by search. They once did nothing: the page noted
+    /// the choice, and only the Interface page passed it on.
+    #[test]
+    fn a_songs_timing_buttons_move_its_words() {
+        use egui::accesskit::{Action as AccessibleAction, Role};
+        let (ctx, mut app) = accessible_app("lyrics-settings-song-timing");
+        let now = app.now_playing().expect("the demo plays a song");
+        let key = app.lyrics_offset_key(&now);
+        let before = app.lyrics_track_offsets.get(&key);
+        crate::ui::lyrics::open_settings_window_on(&ctx, "timing");
+        for (press, query) in [(1, ""), (2, "this song only")] {
+            ctx.data_mut(|data| {
+                data.insert_temp(
+                    egui::Id::unique("lyrics-settings-window").with("query"),
+                    query.to_owned(),
+                );
+            });
+            accessible_frame(&ctx, &mut app, vec![]);
+            let tree = accessible_frame(&ctx, &mut app, vec![]);
+            let later = accessible_node(&tree, "+", Role::Button);
+            accessible_frame(
+                &ctx,
+                &mut app,
+                vec![accessible_action(later, AccessibleAction::Click, None)],
+            );
+            assert_eq!(
+                app.lyrics_track_offsets.get(&key),
+                before + press * crate::ui::lyrics::TIMING_STEP_MS
+            );
+        }
+        app.backend.shutdown();
+    }
+
+    /// Troubleshooting > Performance offers Spicy's Limit Frame Rate, off by
     /// default, and its switch turns the cap on.
     #[test]
     fn lyrics_settings_offer_the_frame_rate_limit() {
         use egui::accesskit::{Action as AccessibleAction, Role};
         let (ctx, mut app) = accessible_app("lyrics-settings-fps-cap");
-        crate::ui::lyrics::open_settings_window_on(&ctx, "appearance");
+        crate::ui::lyrics::open_settings_window_on(&ctx, "troubleshooting");
         accessible_frame_height(&ctx, &mut app, vec![], 3000.0);
         let tree = accessible_frame_height(&ctx, &mut app, vec![], 3000.0);
         let limit = accessible_node(&tree, "Limit frame rate", Role::Switch);
@@ -6020,13 +6437,13 @@ mod tests {
         app.backend.shutdown();
     }
 
-    /// Appearance > Performance offers Pause with the Music, on by default,
+    /// Troubleshooting > Performance offers Pause with the Music, on by default,
     /// and its switch turns it off.
     #[test]
     fn lyrics_settings_offer_pause_with_the_music() {
         use egui::accesskit::{Action as AccessibleAction, Role};
         let (ctx, mut app) = accessible_app("lyrics-settings-pause-with-music");
-        crate::ui::lyrics::open_settings_window_on(&ctx, "appearance");
+        crate::ui::lyrics::open_settings_window_on(&ctx, "troubleshooting");
         accessible_frame_height(&ctx, &mut app, vec![], 3000.0);
         let tree = accessible_frame_height(&ctx, &mut app, vec![], 3000.0);
         let pause = accessible_node(&tree, "Pause with the music", Role::Switch);
@@ -6041,12 +6458,12 @@ mod tests {
         app.backend.shutdown();
     }
 
-    /// Lyrics > Lines offers Spicy's Romanization, under each line unless
+    /// Languages offers Spicy's Romanization, under each line unless
     /// chosen otherwise, and shows the choice that is saved.
     #[test]
     fn lyrics_settings_offer_the_romanisation_display() {
         let (ctx, mut app) = accessible_app("lyrics-settings-romanisation");
-        crate::ui::lyrics::open_settings_window_on(&ctx, "lyrics");
+        crate::ui::lyrics::open_settings_window_on(&ctx, "languages");
         // Its row is far down a long page, where only drawn rows are painted.
         ctx.data_mut(|data| {
             data.insert_temp(
@@ -6574,6 +6991,216 @@ mod tests {
         assert!(on);
         let node = &tree.nodes.iter().find(|(id, _)| *id == switch).unwrap().1;
         assert_eq!(node.toggled(), Some(Toggled::True));
+    }
+
+    /// Whether the button called `label` that reports on or off is on. Other
+    /// buttons may share the name.
+    fn pressed(tree: &egui::accesskit::TreeUpdate, label: &str) -> egui::accesskit::Toggled {
+        tree.nodes
+            .iter()
+            .filter(|(_, node)| node.label() == Some(label))
+            .find_map(|(_, node)| node.toggled())
+            .unwrap_or_else(|| panic!("{label:?} reports no on or off state"))
+    }
+
+    #[test]
+    fn accessible_panel_buttons_say_whether_their_panel_is_open() {
+        use egui::accesskit::{Action, Role, Toggled};
+        let (ctx, mut app) = accessible_app("panel-toggles");
+        app.show_queue_panel = false;
+        app.show_friends_panel = false;
+        app.show_lyrics_panel = false;
+        let _ = accessible_frame(&ctx, &mut app, vec![]);
+        let tree = accessible_frame(&ctx, &mut app, vec![]);
+        for label in ["Queue", "Lyrics", "Listening activity"] {
+            assert_eq!(pressed(&tree, label), Toggled::False, "{label}");
+        }
+        let queue = accessible_node(&tree, "Queue", Role::Button);
+        let _ = accessible_frame(
+            &ctx,
+            &mut app,
+            vec![accessible_action(queue, Action::Click, None)],
+        );
+        let tree = accessible_frame(&ctx, &mut app, vec![]);
+        assert!(app.show_queue_panel);
+        assert_eq!(pressed(&tree, "Queue"), Toggled::True);
+        app.backend.shutdown();
+    }
+
+    #[test]
+    fn accessible_device_picker_names_the_device_and_gives_focus_back() {
+        use egui::accesskit::{Action, Role, Toggled};
+        let (ctx, mut app) = accessible_app("device-picker");
+        app.local_ready = true;
+        let _ = accessible_frame(&ctx, &mut app, vec![]);
+        let tree = accessible_frame(&ctx, &mut app, vec![]);
+        let opener = accessible_node(&tree, "Connect to a device", Role::Button);
+        let _ = accessible_frame(
+            &ctx,
+            &mut app,
+            vec![accessible_action(opener, Action::Focus, None)],
+        );
+        let _ = accessible_frame(
+            &ctx,
+            &mut app,
+            vec![keyboard(egui::Key::Enter, egui::Modifiers::NONE)],
+        );
+        assert!(app.show_devices);
+        for _ in 0..3 {
+            let _ = accessible_frame(&ctx, &mut app, vec![]);
+        }
+        let tree = accessible_frame(&ctx, &mut app, vec![]);
+        assert_eq!(pressed(&tree, "Kitchen speaker"), Toggled::True);
+        assert_eq!(pressed(&tree, "Pixel 9"), Toggled::False);
+        assert_ne!(tree.focus, opener, "focus moves into the picker");
+        let _ = accessible_frame(
+            &ctx,
+            &mut app,
+            vec![keyboard(egui::Key::Escape, egui::Modifiers::NONE)],
+        );
+        assert!(!app.show_devices);
+        let _ = accessible_frame(&ctx, &mut app, vec![]);
+        let tree = accessible_frame(&ctx, &mut app, vec![]);
+        assert_eq!(tree.focus, opener, "and back to the button that opened it");
+        app.backend.shutdown();
+    }
+
+    /// Every slider, drop-down and value box says what it sets.
+    fn assert_controls_are_named(tree: &egui::accesskit::TreeUpdate, page: &str) {
+        use egui::accesskit::Role;
+        for (_, node) in &tree.nodes {
+            if matches!(
+                node.role(),
+                Role::Slider | Role::SpinButton | Role::ComboBox
+            ) {
+                assert!(
+                    node.label().is_some_and(|label| !label.is_empty()),
+                    "{page}: unnamed {:?} showing {:?} / {:?}",
+                    node.role(),
+                    node.value(),
+                    node.numeric_value()
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn accessible_settings_sliders_and_drop_downs_are_named() {
+        let (ctx, mut app) = accessible_app("named-settings");
+        app.open(Page::Settings);
+        let _ = accessible_frame_height(&ctx, &mut app, vec![], 12_000.0);
+        let tree = accessible_frame_height(&ctx, &mut app, vec![], 12_000.0);
+        assert_controls_are_named(&tree, "settings");
+        app.backend.shutdown();
+
+        for category in [
+            "text",
+            "motion",
+            "languages",
+            "background",
+            "timing",
+            "layout",
+            "sources",
+            "troubleshooting",
+        ] {
+            let (ctx, mut app) = accessible_app("named-lyrics-settings");
+            crate::ui::lyrics::open_settings_window_on(&ctx, category);
+            let _ = accessible_frame(&ctx, &mut app, vec![]);
+            let tree = accessible_frame(&ctx, &mut app, vec![]);
+            assert_controls_are_named(&tree, category);
+            app.backend.shutdown();
+        }
+    }
+
+    #[test]
+    fn accessible_equalizer_sliders_take_arrows_and_screen_reader_values() {
+        use egui::accesskit::{Action, ActionData, Role};
+        let (ctx, mut app) = accessible_app("equalizer-sliders");
+        app.open(Page::Settings);
+        ctx.data_mut(|data| {
+            data.insert_temp(egui::Id::unique("settings-filter"), "Equalizer".to_string())
+        });
+        let _ = accessible_frame(&ctx, &mut app, vec![]);
+        let tree = accessible_frame(&ctx, &mut app, vec![]);
+        accessible_node(&tree, "Preamp", Role::Slider);
+        let band = accessible_node(&tree, "1 kHz", Role::Slider);
+        let _ = accessible_frame(
+            &ctx,
+            &mut app,
+            vec![accessible_action(band, Action::Focus, None)],
+        );
+        let _ = accessible_frame(
+            &ctx,
+            &mut app,
+            vec![keyboard(egui::Key::ArrowUp, egui::Modifiers::NONE)],
+        );
+        assert!((app.settings.eq_bands_db[4] - 0.5).abs() < 0.001);
+        let _ = accessible_frame(
+            &ctx,
+            &mut app,
+            vec![accessible_action(
+                band,
+                Action::SetValue,
+                Some(ActionData::NumericValue(-6.0)),
+            )],
+        );
+        assert!((app.settings.eq_bands_db[4] + 6.0).abs() < 0.001);
+        app.backend.shutdown();
+    }
+
+    #[test]
+    fn accessible_now_playing_controls_are_named_and_keyboard_operable() {
+        use egui::accesskit::{Action, Role};
+        let (ctx, mut app) = accessible_app("now-playing-controls");
+        app.show_queue_panel = false;
+        app.show_friends_panel = false;
+        app.show_now_playing_panel = false;
+        app.now_playing_collapsed = true;
+        let _ = accessible_frame(&ctx, &mut app, vec![]);
+        let tree = accessible_frame(&ctx, &mut app, vec![]);
+        let strip = accessible_node(&tree, "Show Now Playing view", Role::Button);
+        let _ = accessible_frame(
+            &ctx,
+            &mut app,
+            vec![accessible_action(strip, Action::Focus, None)],
+        );
+        let _ = accessible_frame(
+            &ctx,
+            &mut app,
+            vec![keyboard(egui::Key::Enter, egui::Modifiers::NONE)],
+        );
+        assert!(app.show_now_playing_panel);
+        for _ in 0..30 {
+            let _ = accessible_frame(&ctx, &mut app, vec![]);
+        }
+        let tree = accessible_frame(&ctx, &mut app, vec![]);
+        let cover = accessible_node(
+            &tree,
+            "Album cover: double-click to play or pause",
+            Role::Button,
+        );
+        let playing = app.believed_playing();
+        let _ = accessible_frame(
+            &ctx,
+            &mut app,
+            vec![accessible_action(cover, Action::Click, None)],
+        );
+        assert_ne!(app.believed_playing(), playing);
+        app.backend.shutdown();
+    }
+
+    #[test]
+    fn accessible_toasts_are_read_out() {
+        let (ctx, mut app) = accessible_app("toasts");
+        app.toast("Added to the queue");
+        let _ = accessible_frame(&ctx, &mut app, vec![]);
+        let tree = accessible_frame(&ctx, &mut app, vec![]);
+        assert!(
+            tree.nodes
+                .iter()
+                .any(|(_, node)| node.live() == Some(egui::accesskit::Live::Polite))
+        );
+        app.backend.shutdown();
     }
 
     #[test]
@@ -7820,17 +8447,20 @@ mod tests {
         app.backend.shutdown();
     }
 
-    /// While a new search runs, the page holds skeleton rows, not a lone
-    /// spinner over an empty page, also when an empty half has answered.
+    /// While a new search runs, the page holds its own headings over bars,
+    /// not a lone spinner over an empty page, also when an empty half has
+    /// answered. Each section still to come says once that it loads.
     #[test]
     fn a_running_search_shows_skeleton_rows() {
         let (ctx, mut app) = accessible_app("search-skeleton");
         app.locale = crate::i18n::Locale::English;
         app.search.committed = "new query".into();
-        for (results, catalogue_pending, playlists_pending) in [
-            (Loadable::NotLoaded, true, true),
-            (Loadable::Loading, false, false),
-            (Loadable::Loading, true, false),
+        // The top result, songs, artists, albums and playlists; then without
+        // the playlists; then the playlists and the top result they may give.
+        for (results, catalogue_pending, playlists_pending, sections) in [
+            (Loadable::NotLoaded, true, true, 5),
+            (Loadable::Loading, false, false, 5),
+            (Loadable::Loading, true, false, 5),
             (
                 Loadable::Loaded(SearchResults {
                     playlists: Some(page(vec![])),
@@ -7838,6 +8468,7 @@ mod tests {
                 }),
                 true,
                 false,
+                4,
             ),
             (
                 Loadable::Loaded(SearchResults {
@@ -7846,6 +8477,7 @@ mod tests {
                 }),
                 false,
                 true,
+                2,
             ),
         ] {
             app.search.results = results;
@@ -7859,10 +8491,11 @@ mod tests {
                     .any(|(text, _)| text == "Loading…" || text.starts_with("No results")),
                 "neither a spinner row nor a premature empty state"
             );
+            assert!(painted.iter().any(|(text, _)| text == "Top result"));
             assert_eq!(
-                search_skeleton_count(&ctx, &mut app),
-                1,
-                "one six-row skeleton"
+                loading_regions(&ctx, &mut app, crate::ui::search::show),
+                sections,
+                "only what can still arrive has a place"
             );
         }
 
@@ -7882,38 +8515,42 @@ mod tests {
                 .any(|(text, _)| text.starts_with("No results"))
         );
         assert!(!painted.iter().any(|(text, _)| text == "Loading…"));
-        assert_eq!(search_skeleton_count(&ctx, &mut app), 0);
+        assert_eq!(loading_regions(&ctx, &mut app, crate::ui::search::show), 0);
         app.backend.shutdown();
     }
 
+    /// The half of a split search that answered first does not move when the
+    /// other half does: what is missing waits in its own place.
     #[test]
-    fn search_keeps_visible_results_below_the_spinner_until_the_other_half_finishes() {
+    fn search_results_keep_their_place_when_the_other_half_finishes() {
         let (ctx, mut app) = accessible_app("search-partial-results");
         app.locale = crate::i18n::Locale::English;
         app.search.committed = "new query".into();
-        app.search.filter = SearchFilter::Songs;
         let song = track(0);
         let title = song.name.clone();
         app.search.results = Loadable::Loaded(SearchResults {
             tracks: Some(page(vec![song])),
             ..Default::default()
         });
-        for playlists_pending in [true, false] {
-            app.search.playlists_pending = playlists_pending;
-            search_frame(&ctx, &mut app, vec![]);
-            let painted = search_frame(&ctx, &mut app, vec![]);
-            let (_, result) = painted
-                .iter()
-                .find(|(text, _)| text == &title)
-                .expect("the song remains visible");
-            let spinner = painted.iter().find(|(text, _)| text == "Loading…");
-            if playlists_pending {
-                let (_, spinner) = spinner.expect("a spinner while playlists are pending");
-                assert!(spinner.bottom() <= result.top(), "spinner above the song");
-            } else {
-                assert!(spinner.is_none(), "spinner removed after completion");
-            }
-            assert_eq!(search_skeleton_count(&ctx, &mut app), 0);
+        for (filter, sections) in [(SearchFilter::Songs, 0), (SearchFilter::All, 1)] {
+            app.search.filter = filter;
+            let [waiting, settled] = [true, false].map(|playlists_pending| {
+                app.search.playlists_pending = playlists_pending;
+                search_frame(&ctx, &mut app, vec![]);
+                let painted = search_frame(&ctx, &mut app, vec![]);
+                assert!(!painted.iter().any(|(text, _)| text == "Loading…"));
+                assert_eq!(
+                    loading_regions(&ctx, &mut app, crate::ui::search::show),
+                    if playlists_pending { sections } else { 0 },
+                    "only a playlists shelf waits for playlists"
+                );
+                let (_, place) = painted
+                    .into_iter()
+                    .find(|(text, _)| text == &title)
+                    .expect("the song remains visible");
+                place
+            });
+            assert_eq!(waiting, settled, "{filter:?}: the song moved");
         }
         app.backend.shutdown();
     }
@@ -7936,12 +8573,18 @@ mod tests {
                     .iter()
                     .any(|(text, _)| text == "Loading…" || text.starts_with("No results"))
             );
-            assert_eq!(search_skeleton_count(&ctx, &mut app), 0);
+            assert_eq!(loading_regions(&ctx, &mut app, crate::ui::search::show), 0);
         }
         app.backend.shutdown();
     }
 
-    fn search_skeleton_count(ctx: &egui::Context, app: &mut App) -> usize {
+    /// How many regions of `view` tell a screen reader that they load.
+    fn loading_regions(
+        ctx: &egui::Context,
+        app: &mut App,
+        view: fn(&mut App, &mut egui::Ui),
+    ) -> usize {
+        let loading = crate::i18n::gettext(app.locale, "Loading…");
         let mut output = ctx.run_ui(
             egui::RawInput {
                 screen_rect: Some(egui::Rect::from_min_size(
@@ -7950,18 +8593,15 @@ mod tests {
                 )),
                 ..Default::default()
             },
-            |ui| crate::ui::search::show(app, ui),
+            |ui| view(app, ui),
         );
         output.textures_delta.clear();
         let tree = output.platform_output.accesskit_update.unwrap();
-        // The skeleton paints no text; its accessible label spans six rows.
         tree.nodes
             .iter()
             .filter(|(_, node)| {
-                node.label() == Some("Loading…") || node.value() == Some("Loading…")
+                node.label() == Some(loading.as_ref()) || node.value() == Some(loading.as_ref())
             })
-            .filter_map(|(_, node)| node.bounds())
-            .filter(|bounds| bounds.height() >= f64::from(crate::theme::ROW_HEIGHT * 6.0 - 1.0))
             .count()
     }
 
@@ -8508,6 +9148,63 @@ mod tests {
         app.backend.shutdown();
     }
 
+    /// A podcast that has loaded and holds no episodes says so, and one
+    /// still loading or failed does not.
+    #[test]
+    fn a_podcast_without_episodes_says_so() {
+        fn show(app: &mut App, ui: &mut egui::Ui) {
+            crate::ui::show::show(app, ui, "sh0");
+        }
+
+        let (ctx, mut app) = accessible_app("podcast-without-episodes");
+        let says_so = |app: &mut App| {
+            view_frame(&ctx, app, vec![], show)
+                .iter()
+                .any(|(text, _)| text == "No episodes yet")
+        };
+        let episodes = &mut app.show_pages.get_mut("sh0").unwrap().episodes;
+        episodes.reset();
+        assert!(!says_so(&mut app), "not asked for yet");
+        app.show_pages.get_mut("sh0").unwrap().episodes.loading = true;
+        assert!(!says_so(&mut app), "loading");
+        let episodes = &mut app.show_pages.get_mut("sh0").unwrap().episodes;
+        episodes.reset();
+        episodes.fail("Connection interrupted".into());
+        assert!(!says_so(&mut app), "failed");
+        let episodes = &mut app.show_pages.get_mut("sh0").unwrap().episodes;
+        episodes.reset();
+        episodes.loaded_once = true;
+        episodes.next_offset = None;
+        assert!(says_so(&mut app));
+        app.backend.shutdown();
+    }
+
+    /// An empty sidebar shelf says what its full page says.
+    #[test]
+    fn empty_sidebar_shelves_say_what_belongs_there() {
+        use crate::settings::LibraryShelf;
+
+        for (shelf, title) in [
+            (LibraryShelf::Albums, "No saved albums"),
+            (LibraryShelf::Artists, "No followed artists"),
+            (LibraryShelf::Podcasts, "No podcasts yet"),
+        ] {
+            let (ctx, mut app) = accessible_app(&format!("empty-shelf-{shelf:?}"));
+            app.library.albums.items.clear();
+            app.library.artists.items.clear();
+            app.library.shows.items.clear();
+            ctx.data_mut(|data| data.insert_temp(egui::Id::unique("sidebar-filter"), shelf));
+            let view = crate::ui::sidebar::show;
+            view_frame(&ctx, &mut app, vec![], view);
+            let painted = view_frame(&ctx, &mut app, vec![], view);
+            assert!(
+                painted.iter().any(|(text, _)| text == title),
+                "{title}: {painted:?}"
+            );
+            app.backend.shutdown();
+        }
+    }
+
     /// Home's shelves wait in card-shaped skeletons, not a spinner row, each
     /// heard as Loading… (#674).
     #[test]
@@ -8773,19 +9470,22 @@ mod tests {
             App::frame_ui,
         );
         let painted = view_frame(&ctx, &mut app, vec![], App::frame_ui);
-        let menu_y = |name: &str| {
+        // The open menu is painted last. The pickers for light and dark mode
+        // beneath it also read "Light" and "Dark".
+        let menu_entry = |name: &str| {
             painted
                 .iter()
                 .filter(|(text, rect)| text == name && rect.center().y > picker.y)
-                .map(|(_, rect)| rect.center().y)
-                .next()
+                .map(|(_, rect)| rect.center())
+                .next_back()
                 .expect("theme menu entry")
         };
+        let menu_y = |name: &str| menu_entry(name).y;
         assert!(menu_y("Follow system") < menu_y("Light"));
         assert!(menu_y("Light") < menu_y("Dark"));
         // Listed by name, without `.json`.
         assert!(menu_y("Dark") < menu_y("local"));
-        let custom = sidebar_text(&painted, "local").center();
+        let custom = menu_entry("local");
         view_frame(
             &ctx,
             &mut app,
@@ -8809,6 +9509,43 @@ mod tests {
             .1;
         assert_eq!(node.value(), Some("local"), "read out as shown");
         app.backend.shutdown();
+    }
+
+    /// Import sits beside the picker; export waits for one theme to be chosen.
+    #[test]
+    fn theme_picker_offers_import_and_exports_only_one_chosen_theme() {
+        let (ctx, mut app) = accessible_app("theme-share-buttons");
+        app.backend.shutdown();
+        app.open(Page::Settings);
+        ctx.data_mut(|data| {
+            data.insert_temp(
+                egui::Id::unique("settings-filter"),
+                "Appearance".to_string(),
+            )
+        });
+        let click = |app: &mut App, label: &str| {
+            for _ in 0..3 {
+                view_frame(&ctx, app, vec![], crate::ui::settings::show);
+            }
+            let painted = view_frame(&ctx, app, vec![], crate::ui::settings::show);
+            let at = sidebar_text(&painted, label).center();
+            app.actions.clear();
+            view_frame(
+                &ctx,
+                app,
+                pointer_click(at, egui::PointerButton::Primary),
+                crate::ui::settings::show,
+            );
+            std::mem::take(&mut app.actions)
+        };
+
+        let actions = click(&mut app, "Import theme…");
+        assert!(matches!(actions.as_slice(), [Action::ImportThemes]));
+        // Follow system is two looks, so there is nothing to export.
+        assert!(click(&mut app, "Export theme…").is_empty());
+        app.settings.theme = crate::settings::ThemeChoice::Dark;
+        let actions = click(&mut app, "Export theme…");
+        assert!(matches!(actions.as_slice(), [Action::ExportTheme]));
     }
 
     /// Settings offers Off, the window and the tray for a start at login,
@@ -10263,8 +11000,8 @@ mod tests {
         };
         let drawn = |app: &mut App| {
             let mut placed = Vec::new();
-            // A panel applies its requested width after the first frame.
-            for _ in 0..2 {
+            // A panel takes a few frames to slide in.
+            for _ in 0..30 {
                 placed.clear();
                 let mut output = ctx.run_ui(input.clone(), |ui| app.frame_ui(ui));
                 output.textures_delta.clear();
@@ -10674,6 +11411,239 @@ mod tests {
             !drawn.iter().any(|(t, _)| t == notice),
             "and goes quiet when asked: {drawn:?}"
         );
+        app.backend.shutdown();
+    }
+
+    /// The Lyrics view keeps a dark backdrop in a light theme, so its notice
+    /// is written in the dark theme's colours, not the app's.
+    #[cfg(feature = "demo")]
+    #[test]
+    fn the_lyrics_notice_stays_readable_in_a_light_theme() {
+        fn colours(shape: &egui::epaint::Shape, out: &mut Vec<(String, egui::Color32)>) {
+            match shape {
+                egui::epaint::Shape::Text(text) => out.push((
+                    text.galley.job.text.clone(),
+                    text.override_text_color.unwrap_or(text.fallback_color),
+                )),
+                egui::epaint::Shape::Vec(shapes) => {
+                    shapes.iter().for_each(|shape| colours(shape, out));
+                }
+                _ => {}
+            }
+        }
+        let (ctx, mut app, size) = lyrics_panel_app("lyrics-notice-light");
+        app.settings.theme = crate::settings::ThemeChoice::Light;
+        ctx.set_theme(egui::ThemePreference::Light);
+        app.lyrics = Loadable::Loaded(None);
+        app.show_lyrics_panel = true;
+        let mut drawn = Vec::new();
+        for _ in 0..30 {
+            let mut output = ctx.run_ui(
+                egui::RawInput {
+                    screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, size)),
+                    ..Default::default()
+                },
+                |ui| app.frame_ui(ui),
+            );
+            output.textures_delta.clear();
+            drawn.clear();
+            for shape in &output.shapes {
+                colours(&shape.shape, &mut drawn);
+            }
+        }
+        let dark = crate::theme::Palette::dark();
+        for (text, colour) in [
+            ("No lyrics for this song yet", dark.text),
+            (
+                "None of your lyrics sources has it. New lyrics are added all the time, so check back later.",
+                dark.secondary,
+            ),
+        ] {
+            let painted = drawn.iter().find(|(t, _)| t == text).map(|(_, c)| *c);
+            assert_eq!(painted, Some(colour), "{text}: {drawn:?}");
+        }
+        // The rest of the window keeps the light theme's colours.
+        assert_eq!(
+            fastframe_ui::tokens(&ctx).foreground,
+            crate::theme::Palette::light().text
+        );
+        app.backend.shutdown();
+    }
+
+    /// The Now Playing panel writes in the dark theme's colours, so it stays
+    /// a dark card in a light theme when it has no backdrop of its own.
+    #[cfg(feature = "demo")]
+    #[test]
+    fn the_now_playing_panel_stays_readable_in_a_light_theme() {
+        fn visit(shape: &egui::epaint::Shape, out: &mut Vec<(String, egui::Color32)>) {
+            match shape {
+                egui::epaint::Shape::Text(text) => out.push((
+                    text.galley.job.text.clone(),
+                    text.override_text_color.unwrap_or(text.fallback_color),
+                )),
+                egui::epaint::Shape::Vec(shapes) => {
+                    shapes.iter().for_each(|shape| visit(shape, out));
+                }
+                _ => {}
+            }
+        }
+        let (ctx, mut app, size) = lyrics_panel_app("now-playing-light");
+        app.settings.theme = crate::settings::ThemeChoice::Light;
+        ctx.set_theme(egui::ThemePreference::Light);
+        app.remote = None;
+        let dark = crate::theme::Palette::dark();
+        let mut drawn = Vec::new();
+        let mut card = false;
+        for _ in 0..30 {
+            let mut output = ctx.run_ui(
+                egui::RawInput {
+                    screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, size)),
+                    ..Default::default()
+                },
+                |ui| app.frame_ui(ui),
+            );
+            output.textures_delta.clear();
+            drawn.clear();
+            for clipped in &output.shapes {
+                visit(&clipped.shape, &mut drawn);
+            }
+            card = output.shapes.iter().any(|clipped| {
+                matches!(&clipped.shape, egui::epaint::Shape::Rect(rect)
+                    if rect.fill == dark.panel && rect.rect.height() > 400.0)
+            });
+        }
+        assert!(card, "the panel's card is dark");
+        // The player bar says the same in the light theme's own colours.
+        assert!(
+            drawn.contains(&("Nothing playing".to_owned(), dark.text)),
+            "{drawn:?}"
+        );
+        app.backend.shutdown();
+    }
+
+    /// Settings rows remember the size of their control. Two rows that share
+    /// a title must not share that memory, or the page never settles.
+    #[test]
+    fn settings_settle_in_a_narrow_window() {
+        let (ctx, mut app) = accessible_app("settings-settle");
+        app.open(Page::Settings);
+        let mut reasons = Vec::new();
+        for _ in 0..40 {
+            let mut output = ctx.run_ui(
+                egui::RawInput {
+                    screen_rect: Some(egui::Rect::from_min_size(
+                        egui::Pos2::ZERO,
+                        egui::vec2(760.0, 520.0),
+                    )),
+                    ..Default::default()
+                },
+                |ui| app.frame_ui(ui),
+            );
+            output.textures_delta.clear();
+            reasons = output
+                .platform_output
+                .request_discard_reasons
+                .iter()
+                .map(|cause| format!("{cause:?}"))
+                .filter(|cause| cause.contains("setting row"))
+                .collect();
+        }
+        assert!(reasons.is_empty(), "still laying out again: {reasons:?}");
+        app.backend.shutdown();
+    }
+
+    /// In the smallest window the playlist editor still shows its last
+    /// field, and Save and Cancel whole.
+    #[cfg(feature = "demo")]
+    #[test]
+    fn the_playlist_editor_keeps_its_buttons_in_a_short_window() {
+        fn texts(
+            shape: &egui::epaint::Shape,
+            clip: egui::Rect,
+            out: &mut Vec<(String, egui::Rect, egui::Rect)>,
+        ) {
+            match shape {
+                egui::epaint::Shape::Text(text) => out.push((
+                    text.galley.job.text.clone(),
+                    text.galley.rect.translate(text.pos.to_vec2()),
+                    clip,
+                )),
+                egui::epaint::Shape::Vec(shapes) => {
+                    shapes.iter().for_each(|shape| texts(shape, clip, out));
+                }
+                _ => {}
+            }
+        }
+        let (ctx, mut app) = accessible_app("playlist-editor-short");
+        apply_flags(&mut app, Some("playlist:pl1"), Some("edit"));
+        let mut drawn = Vec::new();
+        for _ in 0..40 {
+            let mut output = ctx.run_ui(
+                egui::RawInput {
+                    screen_rect: Some(egui::Rect::from_min_size(
+                        egui::Pos2::ZERO,
+                        egui::vec2(760.0, 520.0),
+                    )),
+                    ..Default::default()
+                },
+                |ui| app.frame_ui(ui),
+            );
+            output.textures_delta.clear();
+            drawn.clear();
+            for clipped in &output.shapes {
+                texts(&clipped.shape, clipped.clip_rect, &mut drawn);
+            }
+        }
+        for label in ["Public playlist", "Save", "Cancel"] {
+            // The last one painted is the dialog's, over the page's.
+            let (_, rect, clip) = drawn
+                .iter()
+                .rfind(|(text, ..)| text == label)
+                .unwrap_or_else(|| panic!("no {label}: {drawn:?}"));
+            assert!(
+                clip.contains_rect(*rect),
+                "{label} is cut off: {rect:?} outside {clip:?}"
+            );
+        }
+        app.backend.shutdown();
+    }
+
+    /// A long keyboard shortcut description wraps inside the dialog's 420
+    /// points rather than running into its padding.
+    #[cfg(feature = "demo")]
+    #[test]
+    fn long_shortcut_descriptions_wrap_inside_the_dialog() {
+        let (ctx, mut app) = accessible_app("shortcuts-wrap");
+        apply_flags(&mut app, None, Some("shortcuts"));
+        let mut drawn = Vec::new();
+        for _ in 0..40 {
+            drawn = view_frame_sized(
+                &ctx,
+                &mut app,
+                Vec::new(),
+                App::frame_ui,
+                egui::vec2(1400.0, 900.0),
+            );
+        }
+        let left = drawn
+            .iter()
+            .find(|(text, _)| text == "Keyboard shortcuts")
+            .unwrap_or_else(|| panic!("no title: {drawn:?}"))
+            .1
+            .left();
+        for description in [
+            "Lyrics: show this song's words later or earlier",
+            "Song list: add the selected songs to the queue",
+        ] {
+            let (_, rect) = drawn
+                .iter()
+                .find(|(text, _)| text == description)
+                .unwrap_or_else(|| panic!("no {description}: {drawn:?}"));
+            assert!(
+                rect.right() <= left + 421.0,
+                "{description} spills: {rect:?} from {left}"
+            );
+        }
         app.backend.shutdown();
     }
 
@@ -11955,7 +12925,8 @@ mod tests {
 
     /// Timeline outside the cover, on by default as Spicy's Timeline Outside
     /// Media Box: full screen's progress bar shows under the cover with no
-    /// pointer near it. Off, it waits on the cover's controls.
+    /// pointer near it. Off, it waits unseen on the cover's controls, where
+    /// a screen reader still finds it.
     #[cfg(feature = "demo")]
     #[test]
     fn full_screen_progress_bar_stays_in_view_outside_the_cover() {
@@ -11977,7 +12948,10 @@ mod tests {
                 // Under the cover, which is centred on the screen's middle.
                 assert!(bar.top() > 450.0, "under the cover: {bar:?}");
             } else {
-                assert!(bars.is_empty(), "the bar waits on the cover: {bars:?}");
+                let bar = bars.first().expect("a screen reader finds it at rest");
+                assert!(bar.bottom() < 700.0, "on the cover: {bar:?}");
+                let (_, dark) = cover_frames(&ctx, &mut app, vec![], 2);
+                assert_eq!(dark, 0, "nothing of it is drawn");
             }
             app.backend.shutdown();
         }
@@ -12010,7 +12984,7 @@ mod tests {
                             .any(|rect| rect.right() < 640.0),
                         "no volume on the song's half"
                     );
-                    if accessible_bounds(&tree, &shuffle, Role::Button)
+                    if accessible_bounds(&tree, &shuffle, Role::CheckBox)
                         .iter()
                         .any(|rect| rect.right() < 640.0)
                     {
@@ -12399,6 +13373,99 @@ mod tests {
         app.backend.shutdown();
     }
 
+    /// Two fingers pulling the page, the sidebar's list, the queue, Now
+    /// Playing or Settings down past the top move what is drawn there, and
+    /// lifting puts all of it back. Only macOS says what is a trackpad.
+    #[cfg(all(feature = "demo", target_os = "macos"))]
+    #[test]
+    fn every_view_gives_and_springs_back_under_a_trackpad() {
+        use egui::TouchPhase::{End, Move, Start};
+        type Drawn = [(String, egui::Rect)];
+
+        /// How far down each text went that both frames draw exactly once at
+        /// the same place across.
+        fn shifts(before: &Drawn, after: &Drawn) -> Vec<f32> {
+            let at = |drawn: &Drawn, text: &str, left: f32| {
+                let mut tops = drawn
+                    .iter()
+                    .filter(|(other, rect)| other == text && (rect.left() - left).abs() < 0.5)
+                    .map(|(_, rect)| rect.top());
+                tops.next().filter(|_| tops.next().is_none())
+            };
+            before
+                .iter()
+                .filter_map(|(text, rect)| {
+                    let left = rect.left();
+                    Some(at(after, text, left)? - at(before, text, left)?)
+                })
+                .collect()
+        }
+
+        let size = egui::vec2(1280.0, 520.0);
+        let draw = |ctx: &egui::Context, app: &mut App, events| {
+            view_frame_sized(ctx, app, events, App::frame_ui, size)
+        };
+        let fingers = |phase, pulled: f32| {
+            vec![egui::Event::MouseWheel {
+                unit: egui::MouseWheelUnit::Point,
+                delta: egui::vec2(0.0, pulled),
+                phase,
+                source: egui::MouseWheelSource::Trackpad,
+                modifiers: egui::Modifiers::NONE,
+            }]
+        };
+        for (view, across) in [
+            ("page", 640.0),
+            ("settings", 640.0),
+            ("sidebar", 120.0),
+            ("queue", 1150.0),
+            ("playing", 1150.0),
+        ] {
+            let (ctx, mut app) = accessible_app(&format!("bounce-{view}"));
+            app.motion.pin(false);
+            if let Some(remote) = &mut app.remote {
+                remote.state.is_playing = false;
+            }
+            match view {
+                "settings" => app.open(Page::Settings),
+                "queue" => app.show_queue_panel = true,
+                "playing" => app.show_now_playing_panel = true,
+                _ => {}
+            }
+            for _ in 0..40 {
+                draw(&ctx, &mut app, Vec::new());
+            }
+            // Wherever in the column its list is, under any heading.
+            let bounced = [200.0, 280.0, 360.0].into_iter().any(|down| {
+                let pointer = egui::Event::PointerMoved(egui::pos2(across, down));
+                draw(&ctx, &mut app, vec![pointer]);
+                for _ in 0..20 {
+                    draw(&ctx, &mut app, Vec::new());
+                }
+                let before = draw(&ctx, &mut app, Vec::new());
+                draw(&ctx, &mut app, fingers(Start, 0.0));
+                for _ in 0..6 {
+                    draw(&ctx, &mut app, fingers(Move, 40.0));
+                }
+                let pulled = shifts(&before, &draw(&ctx, &mut app, Vec::new()));
+                draw(&ctx, &mut app, fingers(End, 0.0));
+                for _ in 0..90 {
+                    draw(&ctx, &mut app, Vec::new());
+                }
+                let after = shifts(&before, &draw(&ctx, &mut app, Vec::new()));
+                assert!(
+                    after.iter().all(|shift| shift.abs() < 1.0),
+                    "{view} is back where it was: {after:?}"
+                );
+                pulled
+                    .iter()
+                    .any(|shift| (4.0..size.y / 3.0).contains(shift))
+            });
+            assert!(bounced, "{view} gives under the fingers");
+            app.backend.shutdown();
+        }
+    }
+
     /// Full screen always fills the screen with lyrics only, even if an older
     /// settings file carried `lyrics_split_view = true`.
     #[cfg(feature = "demo")]
@@ -12483,6 +13550,10 @@ mod tests {
             900.0,
         );
         assert!(app.show_now_playing_panel && !app.show_lyrics_panel);
+        // The panel slides in over a few frames.
+        for _ in 0..30 {
+            view_frame_sized(&ctx, &mut app, Vec::new(), App::frame_ui, size);
+        }
         let painted = view_frame_sized(&ctx, &mut app, Vec::new(), App::frame_ui, size);
         for text in [
             "Rosewood",
@@ -17889,6 +18960,349 @@ mod tests {
         }
     }
 
+    /// The queue slides in from the window's edge at its full width, turns
+    /// round part way without a jump, and leaves nothing repainting behind.
+    /// With less motion it is simply there.
+    #[test]
+    fn the_queue_slides_in_and_turns_round_part_way() {
+        const WINDOW: f32 = 1280.0;
+        let (ctx, mut app) = accessible_app("queue-slides");
+        app.backend.set_offline(true);
+        app.show_now_playing_panel = false;
+        app.now_playing_collapsed = true;
+        // `frame_ui` alone never asks the system, so the preference is set
+        // both where the app keeps it and where the springs read it.
+        let prefer = |app: &mut App, reduced: bool| {
+            app.motion.pin(reduced);
+            app.motion.set(reduced);
+            crate::motion::apply(&ctx, reduced);
+        };
+        prefer(&mut app, false);
+        let mut time = 0.0;
+        // The queue's "Recent" tab, with how far its text may be seen, and
+        // whether another frame is wanted at once.
+        let mut frame = |app: &mut App| {
+            time += 1.0 / 60.0;
+            let mut output = ctx.run_ui(
+                egui::RawInput {
+                    time: Some(time),
+                    screen_rect: Some(egui::Rect::from_min_size(
+                        egui::Pos2::ZERO,
+                        egui::vec2(WINDOW, 800.0),
+                    )),
+                    ..Default::default()
+                },
+                |ui| app.frame_ui(ui),
+            );
+            output.textures_delta.clear();
+            let tab = output
+                .shapes
+                .iter()
+                .find_map(|clipped| match &clipped.shape {
+                    egui::Shape::Text(text) if text.galley.job.text == "Recent" => {
+                        Some((text.visual_bounding_rect().left(), clipped.clip_rect))
+                    }
+                    _ => None,
+                });
+            let delay = output.viewport_output[&egui::ViewportId::ROOT].repaint_delay;
+            (tab, delay.is_zero())
+        };
+        for _ in 0..60 {
+            frame(&mut app);
+        }
+        let (tab, busy_before) = frame(&mut app);
+        assert!(tab.is_none(), "the queue starts closed");
+
+        app.apply(Action::ToggleQueuePanel, &ctx);
+        let mut seen = Vec::new();
+        for _ in 0..6 {
+            let (tab, busy) = frame(&mut app);
+            assert!(busy, "a sliding panel asks for its next frame");
+            seen.extend(tab);
+        }
+        assert!(
+            seen.windows(2).all(|pair| pair[1].0 < pair[0].0),
+            "it comes in from the edge: {seen:?}"
+        );
+        assert!(
+            seen.iter().all(|(_, clip)| clip.right() <= WINDOW),
+            "nothing is drawn past the window: {seen:?}"
+        );
+
+        // Closed again before it got there, it goes on from where it is.
+        let turned = seen.last().expect("the queue is on its way in").0;
+        app.apply(Action::ToggleQueuePanel, &ctx);
+        let (tab, _) = frame(&mut app);
+        let after = tab.expect("it does not vanish").0;
+        assert!(
+            (after - turned).abs() < 60.0,
+            "from {turned} to {after} in one frame"
+        );
+        for _ in 0..60 {
+            frame(&mut app);
+        }
+        let (tab, busy) = frame(&mut app);
+        assert!(tab.is_none(), "it ends closed");
+        assert!(!busy || busy_before, "a settled window rests as it did");
+
+        // With less motion the first frame is the last.
+        prefer(&mut app, true);
+        frame(&mut app);
+        app.apply(Action::ToggleQueuePanel, &ctx);
+        let (first, _) = frame(&mut app);
+        let first = first.expect("open at once").0;
+        for _ in 0..3 {
+            frame(&mut app);
+        }
+        let (last, _) = frame(&mut app);
+        assert!((last.expect("still open").0 - first).abs() < 1.0);
+        app.backend.shutdown();
+    }
+
+    /// A test window with its own clock, whatever the machine it runs on
+    /// asks for in the way of motion.
+    fn moving_app(name: &str, reduced: bool) -> (egui::Context, App) {
+        let (ctx, mut app) = accessible_app(name);
+        app.backend.set_offline(true);
+        app.show_now_playing_panel = false;
+        app.now_playing_collapsed = true;
+        if let Some(remote) = &mut app.remote {
+            remote.state.is_playing = false;
+        }
+        app.motion.pin(reduced);
+        app.motion.set(reduced);
+        crate::motion::apply(&ctx, reduced);
+        (ctx, app)
+    }
+
+    /// The frame a 60th of a second after the last, and whether another is
+    /// wanted at once.
+    fn next_frame(
+        ctx: &egui::Context,
+        app: &mut App,
+        time: &mut f64,
+        events: Vec<egui::Event>,
+    ) -> (egui::FullOutput, bool) {
+        *time += 1.0 / 60.0;
+        let mut output = ctx.run_ui(
+            egui::RawInput {
+                time: Some(*time),
+                screen_rect: Some(egui::Rect::from_min_size(
+                    egui::Pos2::ZERO,
+                    egui::vec2(1280.0, 800.0),
+                )),
+                events,
+                ..Default::default()
+            },
+            |ui| app.frame_ui(ui),
+        );
+        output.textures_delta.clear();
+        let delay = output.viewport_output[&egui::ViewportId::ROOT].repaint_delay;
+        (output, delay.is_zero())
+    }
+
+    /// Full screen takes the cover out of the player bar. Left part way in,
+    /// it goes back from where it is, and the window then rests as it did.
+    /// With less motion it is simply there.
+    #[test]
+    fn full_screen_takes_the_cover_from_the_player_bar_and_gives_it_back() {
+        use crate::ui::lyrics::cover_flight::along;
+        let (ctx, mut app) = moving_app("cover-flies", false);
+        let mut time = 0.0;
+        for _ in 0..60 {
+            next_frame(&ctx, &mut app, &mut time, vec![]);
+        }
+        let (_, busy_before) = next_frame(&ctx, &mut app, &mut time, vec![]);
+        assert_eq!(along(&ctx), 0.0);
+
+        app.apply(Action::SetLyricsFullscreen(true), &ctx);
+        let mut last = 0.0;
+        for _ in 0..3 {
+            let (_, busy) = next_frame(&ctx, &mut app, &mut time, vec![]);
+            assert!(busy, "a flying cover asks for its next frame");
+            let now = along(&ctx);
+            assert!(now > last && now < 1.0, "{last} to {now}");
+            last = now;
+        }
+        app.apply(Action::SetLyricsFullscreen(false), &ctx);
+        next_frame(&ctx, &mut app, &mut time, vec![]);
+        let turned = along(&ctx);
+        assert!(
+            turned > 0.0 && (turned - last).abs() < 0.2,
+            "from {last} to {turned} in one frame"
+        );
+        for _ in 0..60 {
+            next_frame(&ctx, &mut app, &mut time, vec![]);
+        }
+        let (_, busy) = next_frame(&ctx, &mut app, &mut time, vec![]);
+        assert_eq!(along(&ctx), 0.0);
+        assert!(!busy || busy_before, "a settled window rests as it did");
+
+        // All the way in, and out again from there.
+        app.apply(Action::SetLyricsFullscreen(true), &ctx);
+        for _ in 0..60 {
+            next_frame(&ctx, &mut app, &mut time, vec![]);
+        }
+        assert_eq!(along(&ctx), 1.0);
+        app.apply(Action::SetLyricsFullscreen(false), &ctx);
+        next_frame(&ctx, &mut app, &mut time, vec![]);
+        let leaving = along(&ctx);
+        assert!(leaving > 0.5 && leaving < 1.0, "{leaving}");
+        app.backend.shutdown();
+
+        let (ctx, mut app) = moving_app("cover-flies-not", true);
+        for _ in 0..10 {
+            next_frame(&ctx, &mut app, &mut time, vec![]);
+        }
+        for open in [true, false] {
+            app.apply(Action::SetLyricsFullscreen(open), &ctx);
+            next_frame(&ctx, &mut app, &mut time, vec![]);
+            assert_eq!(along(&ctx), f32::from(open));
+        }
+        app.backend.shutdown();
+    }
+
+    /// An album's songs rise in when they load, and not again when they are
+    /// sorted, read again or come back to. With less motion they are simply
+    /// there.
+    #[test]
+    fn an_albums_songs_arrive_once() {
+        // What a frame draws below its place: only arriving rows do.
+        fn rising(output: &egui::FullOutput) -> usize {
+            output
+                .shapes
+                .iter()
+                .filter(|shape| shape.transform_after_tessellation.translation.y > 0.0)
+                .count()
+        }
+        let album = Page::Album("alb0".into());
+        for reduced in [false, true] {
+            let (ctx, mut app) = moving_app(&format!("songs-arrive-{reduced}"), reduced);
+            let songs = app.album_pages["alb0"].tracks.items.clone();
+            let load = |app: &mut App, songs: Option<&Vec<Track>>| {
+                let tracks = &mut app.album_pages.get_mut("alb0").unwrap().tracks;
+                *tracks = PagedList::default();
+                match songs {
+                    Some(songs) => tracks.absorb(0, page(songs.clone())),
+                    None => tracks.loading = true,
+                }
+            };
+            let mut time = 0.0;
+            load(&mut app, None);
+            app.open(album.clone());
+            for _ in 0..60 {
+                next_frame(&ctx, &mut app, &mut time, vec![]);
+            }
+            load(&mut app, Some(&songs));
+            let (first, busy) = next_frame(&ctx, &mut app, &mut time, vec![]);
+            if reduced {
+                assert_eq!(rising(&first), 0);
+                app.backend.shutdown();
+                continue;
+            }
+            assert!(rising(&first) > 0, "the songs arrive");
+            assert!(busy, "rows on their way ask for the next frame");
+            for _ in 0..60 {
+                next_frame(&ctx, &mut app, &mut time, vec![]);
+            }
+
+            let mut at_rest = |app: &mut App, why: &str| {
+                let (output, _) = next_frame(&ctx, app, &mut time, vec![]);
+                assert_eq!(rising(&output), 0, "{why}");
+            };
+            at_rest(&mut app, "settled");
+            app.table_sorts.insert(
+                album.clone(),
+                crate::model::TableSort {
+                    column: crate::model::SortColumn::Title,
+                    ascending: false,
+                },
+            );
+            at_rest(&mut app, "sorted");
+            load(&mut app, None);
+            at_rest(&mut app, "read again");
+            load(&mut app, Some(&songs));
+            at_rest(&mut app, "read again");
+            app.open(Page::Home);
+            at_rest(&mut app, "another page");
+            app.open(album.clone());
+            at_rest(&mut app, "come back to");
+            app.backend.shutdown();
+        }
+    }
+
+    /// A song row's heart eases between its two looks when it is pressed,
+    /// and then rests. With less motion it changes at once.
+    #[test]
+    fn a_pressed_row_heart_eases_and_rests() {
+        for reduced in [false, true] {
+            let (ctx, mut app) = moving_app(&format!("row-heart-{reduced}"), reduced);
+            app.open(Page::Album("alb0".into()));
+            let mut time = 0.0;
+            for _ in 0..60 {
+                next_frame(&ctx, &mut app, &mut time, vec![]);
+            }
+            let (output, _) = next_frame(&ctx, &mut app, &mut time, vec![]);
+            let tree = output
+                .platform_output
+                .accesskit_update
+                .expect("screen-reader tree");
+            let bounds = tree
+                .nodes
+                .iter()
+                .filter(|(_, node)| {
+                    node.label() == Some("Remove from Liked Songs")
+                        && node.role() == egui::accesskit::Role::Button
+                })
+                .filter_map(|(_, node)| node.bounds())
+                .find(|bounds| bounds.y1 < 700.0)
+                .expect("a liked song");
+            let centre = egui::pos2(
+                (bounds.x0 + bounds.x1) as f32 / 2.0,
+                (bounds.y0 + bounds.y1) as f32 / 2.0,
+            );
+            // Icons are textured rects: one at rest, two while one gives way
+            // to the other.
+            let icons = |output: &egui::FullOutput| {
+                output
+                    .shapes
+                    .iter()
+                    .filter(|shape| {
+                        matches!(&shape.shape, egui::Shape::Rect(rect)
+                            if rect.brush.is_some() && rect.rect.contains(centre))
+                    })
+                    .count()
+            };
+            let button = |pressed| egui::Event::PointerButton {
+                pos: centre,
+                button: egui::PointerButton::Primary,
+                pressed,
+                modifiers: egui::Modifiers::NONE,
+            };
+            let hover = vec![egui::Event::PointerMoved(centre)];
+            for _ in 0..20 {
+                next_frame(&ctx, &mut app, &mut time, hover.clone());
+            }
+            let (output, _) = next_frame(&ctx, &mut app, &mut time, vec![]);
+            assert_eq!(icons(&output), 1, "one heart at rest");
+            let liked = app.saved.values().filter(|saved| **saved).count();
+            next_frame(&ctx, &mut app, &mut time, vec![button(true)]);
+            next_frame(&ctx, &mut app, &mut time, vec![button(false)]);
+            assert!(
+                app.saved.values().filter(|saved| **saved).count() < liked,
+                "the click landed"
+            );
+            let (output, _) = next_frame(&ctx, &mut app, &mut time, vec![]);
+            assert_eq!(icons(&output), if reduced { 1 } else { 2 });
+            for _ in 0..60 {
+                next_frame(&ctx, &mut app, &mut time, vec![]);
+            }
+            let (output, _) = next_frame(&ctx, &mut app, &mut time, vec![]);
+            assert_eq!(icons(&output), 1, "one heart again");
+            app.backend.shutdown();
+        }
+    }
+
     #[test]
     fn side_panels_keep_their_full_height_beside_the_page_toolbar() {
         for theme in ["dark", "light"] {
@@ -18472,5 +19886,122 @@ mod tests {
             );
             app.backend.shutdown();
         }
+    }
+
+    /// What the lyrics stage asks for in each state: the display's own rate
+    /// while something moves, 33 ms in low performance, and no
+    /// frame at all once nothing on it changes, playing or not.
+    #[test]
+    fn the_lyrics_stage_asks_for_frames_only_while_it_moves() {
+        use std::time::Duration;
+
+        let (ctx, mut app) = accessible_app("lyrics-stage-frames");
+        app.backend.set_offline(true);
+        app.screen_hz = 120;
+        app.remote = None;
+        app.local.track = Some(crate::player::LocalTrack {
+            uri: "spotify:track:stage".into(),
+            duration_ms: 200_000,
+            ..Default::default()
+        });
+        app.local.position_at = None;
+        let song = |synced: bool| {
+            std::sync::Arc::new(crate::lyrics::Lyrics {
+                lines: (0..20)
+                    .map(|i| {
+                        let at = synced.then_some(10_000 + 2_000 * i);
+                        crate::lyrics::Line::new(at, format!("Line number {i}"))
+                    })
+                    .collect(),
+                synced,
+                ..Default::default()
+            })
+        };
+        let (timed, untimed) = (song(true), song(false));
+        let mut time = 0.0;
+        // Draws five seconds and returns the longest wait of the last
+        // frames: a wake from elsewhere can only shorten one.
+        let mut wait = |app: &mut App,
+                        lyrics: &std::sync::Arc<crate::lyrics::Lyrics>,
+                        mut events: Vec<egui::Event>| {
+            let mut longest = Duration::ZERO;
+            for frame in 0..312 {
+                time += 0.016;
+                let mut output = ctx.run_ui(
+                    egui::RawInput {
+                        time: Some(time),
+                        screen_rect: Some(egui::Rect::from_min_size(
+                            egui::Pos2::ZERO,
+                            egui::vec2(600.0, 400.0),
+                        )),
+                        // One a frame, so the pointer is there for the wheel.
+                        events: events.drain(..events.len().min(1)).collect(),
+                        ..Default::default()
+                    },
+                    |ui| crate::ui::lyrics::show_alone(app, ui, lyrics),
+                );
+                output.textures_delta.clear();
+                if frame >= 302 {
+                    longest =
+                        longest.max(output.viewport_output[&egui::ViewportId::ROOT].repaint_delay);
+                }
+            }
+            longest
+        };
+        let play = |app: &mut App, playing: bool, ms: u32| {
+            app.local.position_ms = ms;
+            app.local.playback = if playing {
+                crate::player::Playback::Playing
+            } else {
+                crate::player::Playback::Paused
+            };
+            assert_eq!(app.now_playing().map(|now| now.playing), Some(playing));
+        };
+        // Anything this long or longer is not an animation.
+        let rest = Duration::from_millis(250);
+
+        play(&mut app, true, 11_000);
+        let singing = wait(&mut app, &timed, vec![]);
+        assert!(singing < Duration::from_millis(5), "singing: {singing:?}");
+        app.settings.lyrics_low_performance = true;
+        let low = wait(&mut app, &timed, vec![]);
+        assert_eq!(low, Duration::from_millis(33), "low performance");
+        app.settings.lyrics_low_performance = false;
+
+        play(&mut app, true, 100_000);
+        let sung = wait(&mut app, &timed, vec![]);
+        assert!(sung >= rest, "after the last line: {sung:?}");
+        let still = wait(&mut app, &untimed, vec![]);
+        assert!(still >= rest, "untimed words: {still:?}");
+        app.settings.lyrics_static_scroll = crate::settings::StaticScroll::Basic;
+        let along = wait(&mut app, &untimed, vec![]);
+        assert!(along < Duration::from_millis(5), "scrolling: {along:?}");
+
+        play(&mut app, false, 11_000);
+        let paused = wait(&mut app, &timed, vec![]);
+        assert!(paused >= rest, "paused: {paused:?}");
+        let first = |ctx: &egui::Context| {
+            crate::ui::lyrics::drawn(ctx)
+                .first()
+                .map(|(text, _)| text.clone())
+        };
+        let before = first(&ctx);
+        let away = wait(
+            &mut app,
+            &timed,
+            vec![
+                egui::Event::PointerMoved(egui::pos2(300.0, 200.0)),
+                egui::Event::MouseWheel {
+                    unit: egui::MouseWheelUnit::Point,
+                    delta: egui::vec2(0.0, -4_000.0),
+                    modifiers: egui::Modifiers::NONE,
+                    phase: egui::TouchPhase::Move,
+                    source: egui::MouseWheelSource::Unknown,
+                },
+            ],
+        );
+        assert_ne!(first(&ctx), before, "the sung line is out of view");
+        assert!(away >= rest, "scrolled away: {away:?}");
+        app.backend.shutdown();
     }
 }

@@ -625,6 +625,9 @@ fn apply_to_style(style: &mut egui::Style, palette: &Palette) {
         active_handle_opacity: 0.55,
         interact_handle_opacity: 0.85,
         foreground_color: true,
+        // Whether a page bounces at its end is not the palette's to say:
+        // `motion::apply` sets it, and a palette may come after that.
+        kinetic: style.spacing.scroll.kinetic,
         ..egui::style::ScrollStyle::floating()
     };
     style.interaction.selectable_labels = false;
@@ -792,6 +795,20 @@ pub fn focus_ring(ui: &egui::Ui, response: &Response) {
     if response.gained_focus() {
         response.scroll_to_me(None);
     }
+}
+
+/// Give a control its accessible name and leave the role, state and value it
+/// already reports alone: for sliders, drop-downs and text fields, whose name
+/// is the caption drawn beside them.
+pub fn name_control(ctx: &egui::Context, response: &Response, name: &str) {
+    ctx.accesskit_node_builder(response.id, |node| node.set_label(name));
+}
+
+/// Report a button that shows or hides something as on or off, for a button
+/// whose label stays the same either way.
+pub fn report_toggle(ui: &egui::Ui, response: &Response, on: bool, name: &str) {
+    response
+        .widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, ui.is_enabled(), on, name));
 }
 
 /// The padding [`icon_button`] keeps around its glyph on every side. A

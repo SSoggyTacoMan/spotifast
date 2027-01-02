@@ -21,8 +21,6 @@ const RAIL_COVER: f32 = 48.0;
 /// Settled rail row allocation, plus the two-point gap under each cover.
 const RAIL_ROW: f32 = 56.0;
 const RAIL_ROW_GAP: f32 = 2.0;
-/// How long the library takes to fold into the rail, or open again.
-const RAIL_FOLD_SECONDS: f32 = 0.28;
 
 struct Entry {
     image: Option<String>,
@@ -102,7 +100,16 @@ fn cover_play_button(
         Sense::click(),
     );
     let play_hover = play.hovered();
-    let shown = crate::motion::fade(ui, play.id, play_hover || parent.hovered());
+    let name = if playing {
+        gettext(app.locale, "Pause {name}")
+    } else {
+        gettext(app.locale, "Play {name}")
+    }
+    .replace("{name}", &entry.name);
+    play.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, ui.is_enabled(), &name));
+    theme::focus_ring(ui, &play);
+    let shown = play_hover || parent.hovered() || play.has_focus();
+    let shown = crate::motion::fade(ui, play.id, shown);
     let lit = crate::motion::fade(ui, play.id.with("lit"), play_hover);
     if shown > 0.0 {
         let radius = if entry.round {
@@ -485,28 +492,41 @@ fn order_entries(app: &App, shelf: Filter, sort: LibrarySort, entries: &mut [Ent
             // Each row sorts under the folders that hold it: its key is the
             // path of names down to it, so a folder's rows follow the folder
             // in name order and the folders sort among their siblings.
-            let mut folders: Vec<(String, String)> = Vec::new();
-            let paths: Vec<Vec<(String, String)>> = entries
-                .iter()
-                .map(|entry| {
-                    folders.truncate(entry.depth as usize);
-                    let key = (
-                        entry.name.to_lowercase(),
-                        match &entry.folder {
-                            Some((id, _, _)) => id.clone(),
-                            None => entry.uri.clone(),
-                        },
-                    );
-                    let mut path = folders.clone();
-                    path.push(key.clone());
-                    if entry.folder.is_some() {
-                        folders.push(key);
-                    }
-                    path
-                })
-                .collect();
-            let mut order: Vec<usize> = (0..entries.len()).collect();
-            order.sort_by(|a, b| paths[*a].cmp(&paths[*b]));
+            // A path holds the rows' places rather than their names, so no
+            // name is copied for every row below it.
+            let order = {
+                let names: Vec<(String, &str)> = entries
+                    .iter()
+                    .map(|entry| {
+                        let id = match &entry.folder {
+                            Some((id, _, _)) => id.as_str(),
+                            None => entry.uri.as_str(),
+                        };
+                        (entry.name.to_lowercase(), id)
+                    })
+                    .collect();
+                let mut folders: Vec<usize> = Vec::new();
+                let paths: Vec<Vec<usize>> = entries
+                    .iter()
+                    .enumerate()
+                    .map(|(index, entry)| {
+                        folders.truncate(entry.depth as usize);
+                        let mut path = folders.clone();
+                        path.push(index);
+                        if entry.folder.is_some() {
+                            folders.push(index);
+                        }
+                        path
+                    })
+                    .collect();
+                let mut order: Vec<usize> = (0..entries.len()).collect();
+                order.sort_by(|a, b| {
+                    let a = paths[*a].iter().map(|index| &names[*index]);
+                    let b = paths[*b].iter().map(|index| &names[*index]);
+                    a.cmp(b)
+                });
+                order
+            };
             permute(entries, &order);
         }
         LibrarySort::RecentlyPlayed => {
@@ -590,11 +610,8 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
     // The top bar spans the window above the sidebar and leaves room for
     // the window's buttons, so the first row starts under it.
     let top = 12;
-    let beside = if app.show_queue_panel || app.show_now_playing_panel || app.show_friends_panel {
-        theme::SIDE_PANEL_MIN_WIDTH
-    } else {
-        0.0
-    };
+    // A right panel sliding in takes its room from here as it comes.
+    let beside = theme::SIDE_PANEL_MIN_WIDTH * super::right_panels_slide(app, ui.ctx());
     let open_width = if library_expanded(ui) {
         600.0
     } else {
@@ -677,10 +694,11 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
 
 /// How far the library has folded into the cover rail: 0 open, 1 folded.
 fn rail_fold(ui: &egui::Ui, rail: bool) -> f32 {
-    ui.ctx().animate_bool_with_time(
+    crate::motion::spring(
+        ui.ctx(),
         egui::Id::unique("sidebar-rail-fold"),
         rail,
-        crate::motion::seconds(ui.ctx(), RAIL_FOLD_SECONDS),
+        crate::motion::Feel::Smooth,
     )
 }
 
@@ -1000,6 +1018,7 @@ fn rail_contents(app: &mut App, ui: &mut egui::Ui) {
                     );
                 }
             }
+            theme::focus_ring(ui, &response);
             if response.clicked() {
                 app.actions.push(Action::Open(entry.page.clone()));
             }
@@ -1182,7 +1201,8 @@ fn fold_contents(app: &mut App, ui: &mut egui::Ui, fold: f32, open_width: f32) {
             let response = ui.interact(
                 cover,
                 egui::Id::unique(("sidebar-fold-entry", item.key.as_str())),
-                Sense::click(),
+                // Shown for a fifth of a second while a folder folds.
+                Sense::CLICK,
             );
             if response.clicked() && item.folder.is_none() {
                 app.actions.push(Action::Open(item.page.clone()));
@@ -1680,9 +1700,7 @@ fn rail_create_button(ui: &mut egui::Ui, palette: &Palette, label: &str) -> egui
         egui::Id::unique("sidebar-rail-create"),
         egui::Sense::click(),
     );
-    let lit = ui
-        .ctx()
-        .animate_bool_with_time(response.id, response.hovered(), 0.12);
+    let lit = crate::motion::fade(ui, response.id, response.hovered());
     ui.painter().circle_filled(
         rect.center(),
         rect.width() / 2.0,
@@ -1729,6 +1747,9 @@ fn rail_button(
     ui.painter().rect_filled(rect, 10.0, fill);
     theme::paint_icon(ui, icon, rect, 22.0, foreground);
     theme::focus_ring(ui, &response);
+    response.widget_info(|| {
+        egui::WidgetInfo::selected(egui::Role::Button, ui.is_enabled(), active, label)
+    });
     response.on_hover_text(label)
 }
 
@@ -2171,7 +2192,7 @@ fn library_header(app: &mut App, ui: &mut egui::Ui) {
             16.0,
             palette.secondary,
             palette.text,
-            &gettext(locale, "Collapse to cover rail"),
+            &gettext(locale, "Show covers only"),
         )
         .clicked()
         {
@@ -2448,6 +2469,10 @@ fn collect_library(app: &mut App, filter: Filter) -> LibraryShelf {
     let mut loading = false;
     let mut error: Option<String> = None;
     let mut more_page: Option<Page> = None;
+    // Only this order looks at the dates, and reading one is slow enough to
+    // notice for every row of a large Library on every frame.
+    let dated = sort == LibrarySort::RecentlyAdded;
+    let added_at = |value: Option<&str>| if dated { saved_time(value) } else { None };
     match filter {
         Filter::Playlists => {
             playlist_rows(app, sort, &needle, &mut entries);
@@ -2487,7 +2512,7 @@ fn collect_library(app: &mut App, filter: Filter) -> LibraryShelf {
                     playlist_index: None,
                     folder: None,
                     depth: 0,
-                    added_at: saved_time(saved.added_at.as_deref()),
+                    added_at: added_at(saved.added_at.as_deref()),
                 });
             }
             loading = app.library.albums.loading && app.library.albums.items.is_empty();
@@ -2552,7 +2577,7 @@ fn collect_library(app: &mut App, filter: Filter) -> LibraryShelf {
                     playlist_index: None,
                     folder: None,
                     depth: 0,
-                    added_at: saved_time(saved.added_at.as_deref()),
+                    added_at: added_at(saved.added_at.as_deref()),
                 });
             }
             loading = app.library.shows.loading && app.library.shows.items.is_empty();
@@ -2569,6 +2594,35 @@ fn collect_library(app: &mut App, filter: Filter) -> LibraryShelf {
         loading,
         error,
         more_page,
+    }
+}
+
+/// What an empty shelf says, in the words of its full page. The lines wrap,
+/// since the sidebar can be narrower than they are.
+fn empty_shelf(ui: &mut egui::Ui, palette: &Palette, locale: Locale, filter: Filter) {
+    let page = match filter {
+        Filter::Playlists => None,
+        Filter::Albums => Some(Page::Albums),
+        Filter::Artists => Some(Page::Artists),
+        Filter::Podcasts => Some(Page::Podcasts),
+    };
+    let lines = match page {
+        Some(page) => {
+            let (title, body) = super::library::empty_lines(locale, &page);
+            vec![title, body]
+        }
+        None => vec![gettext(locale, "Nothing here yet.")],
+    };
+    for line in lines {
+        ui.add(
+            egui::Label::new(
+                egui::RichText::new(line)
+                    .font(theme::regular(13.0))
+                    .color(palette.secondary),
+            )
+            .wrap()
+            .selectable(false),
+        );
     }
 }
 
@@ -2635,25 +2689,19 @@ fn contents(app: &mut App, ui: &mut egui::Ui, grid_art: Option<Rect>) {
             {
                 super::widgets::scroll_during_drag(ui);
             }
-            if loading {
-                super::widgets::loading_row(ui, &palette, app.locale);
-            }
             if let Some(error) = &error {
                 super::widgets::error_row(ui, app, error, None);
             }
             if entries.is_empty() && !loading && error.is_none() {
                 ui.add_space(12.0);
-                theme::subtle(
-                    ui,
-                    &palette,
-                    &if needle.is_empty() {
-                        gettext(app.locale, "Nothing here yet.")
-                    } else {
-                        gettext(app.locale, "No matches.")
-                    },
-                );
+                if needle.is_empty() {
+                    empty_shelf(ui, &palette, app.locale, filter);
+                } else {
+                    theme::subtle(ui, &palette, &gettext(app.locale, "No matches."));
+                }
             }
             if app.settings.sidebar_grid {
+                let origin = ui.cursor().min;
                 library_grid(
                     app,
                     ui,
@@ -2663,6 +2711,9 @@ fn contents(app: &mut App, ui: &mut egui::Ui, grid_art: Option<Rect>) {
                     pinned_rows,
                     grid_art,
                 );
+                if loading {
+                    awaited_grid(app, ui, origin, entries.len(), filter == Filter::Artists);
+                }
                 if let Some(page) = more_page {
                     super::widgets::load_more_when_near_end(ui, app, page, true);
                 }
@@ -2732,6 +2783,7 @@ fn contents(app: &mut App, ui: &mut egui::Ui, grid_art: Option<Rect>) {
                         },
                     )
                 });
+                theme::focus_ring(ui, &response);
                 // Animate rows around the current track or entry drop target.
                 let shift = ui.ctx().animate_value_with_time(
                     ui.scope_id().with(("drop-shift", index)),
@@ -2945,6 +2997,9 @@ fn contents(app: &mut App, ui: &mut egui::Ui, grid_art: Option<Rect>) {
                     true,
                 );
             });
+            if loading {
+                awaited_rows(app, ui, filter == Filter::Artists);
+            }
             if let Some(slot) = reorder_slot {
                 // A line in the gap the rows opened, so the eye lands
                 // where the row will.
@@ -2970,6 +3025,85 @@ fn contents(app: &mut App, ui: &mut egui::Ui, grid_art: Option<Rect>) {
         },
     );
     remember_view_offset(ui, "sidebar-list", painted);
+}
+
+/// The Library's rows still to come, under the ones it has already: Liked
+/// Songs needs no answer from Spotify.
+fn awaited_rows(app: &App, ui: &mut egui::Ui, round: bool) {
+    let compact = app.settings.sidebar_compact;
+    let row_height = if compact {
+        COMPACT_ROW_HEIGHT
+    } else {
+        DEFAULT_ROW_HEIGHT
+    };
+    let room = ui.clip_rect().bottom() - ui.cursor().top();
+    let count = ((room / row_height) as usize).clamp(3, 20);
+    let response = super::widgets::skeleton_list(
+        ui,
+        &app.palette,
+        count,
+        row_height,
+        0.0,
+        |skeleton, painter, index, rect| {
+            let share = |line| super::widgets::skeleton_share(index, line);
+            let middle = rect.center().y;
+            let right = rect.right() - LIBRARY_ITEM_PADDING;
+            let mut left = rect.left() + LIBRARY_ITEM_PADDING;
+            if compact {
+                let room = (right - left).max(0.0);
+                skeleton.line(painter, left, middle, room * share(0), 9.0);
+                return;
+            }
+            let cover =
+                Rect::from_min_size(pos2(left, middle - ROW_ART / 2.0), Vec2::splat(ROW_ART));
+            skeleton.bar(painter, cover, if round { ROW_ART / 2.0 } else { 6.0 });
+            left = cover.right() + 12.0;
+            let room = (right - left).max(0.0);
+            skeleton.line(painter, left, middle - 9.0, room * share(0), 10.0);
+            skeleton.line(painter, left, middle + 10.0, room * share(1), 8.0);
+        },
+    );
+    super::widgets::loading_label(&response, app.locale);
+}
+
+/// The Library grid's cards still to come, after the `shown` ones it has
+/// already, in the grid that starts at `origin`.
+fn awaited_grid(app: &App, ui: &mut egui::Ui, origin: egui::Pos2, shown: usize, round: bool) {
+    let layout = grid_layout(ui.available_width());
+    // The rest of the last row with a card in it, and the rows after it.
+    let used = shown.div_ceil(layout.columns);
+    let room = ui.clip_rect().bottom() - origin.y;
+    let rows = ((room / layout.row_height) as usize).clamp(used + 2, used + 8);
+    let bottom = origin.y + rows as f32 * layout.row_height;
+    let size = vec2(
+        ui.available_width(),
+        (bottom - ui.cursor().top()).max(layout.row_height),
+    );
+    let (rest, response) = ui.allocate_exact_size(size, Sense::hover());
+    super::widgets::loading_label(&response, app.locale);
+    if !ui.is_rect_visible(rest) {
+        return;
+    }
+    let skeleton = super::widgets::Skeleton::of(ui, &app.palette);
+    let painter = ui.painter();
+    for index in shown..rows * layout.columns {
+        let card = origin
+            + vec2(
+                (index % layout.columns) as f32 * layout.card_width,
+                (index / layout.columns) as f32 * layout.row_height,
+            );
+        let side = (layout.card_width - LIBRARY_ITEM_PADDING * 2.0).max(0.0);
+        let cover =
+            Rect::from_min_size(card + Vec2::splat(LIBRARY_ITEM_PADDING), Vec2::splat(side));
+        skeleton.bar(painter, cover, if round { side / 2.0 } else { 6.0 });
+        let share = |line| super::widgets::skeleton_share(index, line);
+        let (left, top) = (cover.left(), cover.bottom());
+        skeleton.line(painter, left, top + 13.0, side * share(0), 9.0);
+        // An artist's card has a name only.
+        if !round {
+            skeleton.line(painter, left, top + 31.5, side * share(1), 8.0);
+        }
+    }
 }
 
 const EXPANDED_ART_GAP: f32 = 10.0;
@@ -3107,6 +3241,7 @@ fn library_grid(
                                 },
                             )
                         });
+                        theme::focus_ring(ui, &response);
                         let cover_rect = Rect::from_min_size(
                             rect.min + Vec2::splat(LIBRARY_ITEM_PADDING),
                             Vec2::splat(layout.card_width - LIBRARY_ITEM_PADDING * 2.0),
@@ -4271,6 +4406,104 @@ mod ordering_tests {
         assert!(!LibrarySort::RecentlyAdded.supports(Filter::Playlists));
         assert!(!LibrarySort::RecentlyAdded.supports(Filter::Artists));
         assert!(LibrarySort::RecentlyAdded.supports(Filter::Podcasts));
+        app.backend.shutdown();
+    }
+
+    /// The dates are read for the order that needs them, and for no other.
+    #[test]
+    fn a_shelf_reads_its_dates_only_to_sort_by_them() {
+        use crate::api::models::{Album, SavedAlbum, SavedShow, Show};
+        let mut app = app("shelf-dates");
+        let dates = [
+            ("x", "2026-09-09T09:00:00Z"),
+            ("y", "2026-09-10T09:00:00Z"),
+            ("z", "2026-09-08T09:00:00Z"),
+        ];
+        app.library.albums.items = dates
+            .iter()
+            .map(|(id, date)| SavedAlbum {
+                added_at: Some((*date).into()),
+                album: Album {
+                    id: (*id).into(),
+                    uri: (*id).into(),
+                    name: (*id).into(),
+                    ..Default::default()
+                },
+            })
+            .collect();
+        app.library.shows.items = dates
+            .iter()
+            .map(|(id, date)| SavedShow {
+                added_at: Some((*date).into()),
+                show: Show {
+                    id: (*id).into(),
+                    uri: (*id).into(),
+                    name: (*id).into(),
+                    ..Default::default()
+                },
+            })
+            .collect();
+        for shelf in [Filter::Albums, Filter::Podcasts] {
+            for (sort, expected, dated) in [
+                (LibrarySort::Library, ["x", "y", "z"], false),
+                (LibrarySort::Name, ["x", "y", "z"], false),
+                (LibrarySort::RecentlyAdded, ["y", "x", "z"], true),
+            ] {
+                app.settings.library_sort.insert(shelf, sort);
+                let entries = collect_library(&mut app, shelf).entries;
+                let uris: Vec<&str> = entries.iter().map(|entry| entry.uri.as_str()).collect();
+                assert_eq!(uris, expected, "{shelf:?} by {sort:?}");
+                assert!(
+                    entries
+                        .iter()
+                        .all(|entry| entry.added_at.is_some() == dated),
+                    "{shelf:?} by {sort:?}"
+                );
+            }
+        }
+        app.backend.shutdown();
+    }
+
+    /// Two folders of one name keep their own rows, and every row follows the
+    /// folders that hold it, however deep.
+    #[test]
+    fn name_order_keeps_every_row_under_its_own_folders() {
+        use crate::player::RootlistEntry::{FolderEnd, FolderStart, Playlist};
+        let mut app = app("folder-names");
+        let folder = |id: &str, name: &str| FolderStart {
+            id: id.into(),
+            name: name.into(),
+        };
+        app.rootlist = vec![
+            folder("2", "Mix"),
+            Playlist(uri("a")),
+            folder("3", "Inner"),
+            Playlist(uri("c")),
+            FolderEnd,
+            FolderEnd,
+            folder("1", "mix"),
+            Playlist(uri("b")),
+            FolderEnd,
+            Playlist(uri("d")),
+        ];
+        let mut entries = vec![];
+        folder_rows(&app, "", &mut entries);
+        order_entries(&app, Filter::Playlists, LibrarySort::Name, &mut entries);
+        assert_eq!(
+            entries
+                .iter()
+                .map(|row| (row.name.as_str(), row.depth))
+                .collect::<Vec<_>>(),
+            [
+                ("Beta", 0),
+                ("mix", 0),
+                ("Alpha", 1),
+                ("Mix", 0),
+                ("Inner", 1),
+                ("alpha", 2),
+                ("Zebra", 1),
+            ]
+        );
         app.backend.shutdown();
     }
 

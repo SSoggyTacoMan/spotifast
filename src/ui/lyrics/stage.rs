@@ -35,6 +35,21 @@ pub enum Anchor {
 /// of the edge fade.
 const LINE_AT_TOP: f32 = 0.2;
 
+/// How long the words and springs take to settle once the song time stops
+/// moving them.
+const SETTLE_S: f64 = 2.5;
+
+/// Whether the playing song moves nothing in these lyrics at `time`: words
+/// without timing that do not scroll along, or a song whose last line has
+/// been sung and has settled.
+fn song_done(kind: Kind, scrolls_along: bool, time: f64, last_end: f64) -> bool {
+    if kind == Kind::Static {
+        !scrolls_along
+    } else {
+        time > last_end + SETTLE_S * 1000.0
+    }
+}
+
 #[derive(Clone, Copy, Debug)]
 pub struct Look {
     /// The lead lines' size, Lyrics Size included.
@@ -832,14 +847,20 @@ pub fn show(
         }
     }
     let mut scroll_index = target;
-    let mut visible = target.map_or(f32::INFINITY, |i| {
-        let top = center + stage.manager.scroll + offsets[i];
-        let bottom = top + layouts[i].height;
-        (bottom.min(height) - top.max(0.0)).max(0.0)
-    });
+    // How much of the line to hold is in view, scrolled to `scroll`.
+    let in_view = |scroll: f32, offsets: &[f32]| {
+        target.map_or(f32::INFINITY, |i| {
+            let top = center + scroll + offsets[i];
+            let bottom = top + layouts[i].height;
+            (bottom.min(height) - top.max(0.0)).max(0.0)
+        })
+    };
+    let mut visible = in_view(stage.manager.scroll, &offsets);
+    // Untimed words that scroll through with the song.
+    let scrolls_along = kind == Kind::Static && static_scroll && now.duration_ms > 0 && n > 0;
     if kind == Kind::Static {
         target_y = None;
-        if static_scroll && now.duration_ms > 0 && n > 0 {
+        if scrolls_along {
             let through = (time / f64::from(now.duration_ms)).clamp(0.0, 1.0) as f32;
             let reached = through * (content - stage.footer);
             target_y = Some(-reached);
@@ -852,7 +873,8 @@ pub fn show(
     let response = ui.interact(
         rect,
         ui.scope_id().with(("lyrics-stage", id)),
-        Sense::click_and_drag(),
+        // Pointer only: nothing here answers a key, so Tab passes it by.
+        Sense::CLICK | Sense::DRAG,
     );
     let now_ms = now_s * 1000.0;
     // Only the primary button (or a touch) drags the lyrics: a held middle
@@ -1538,9 +1560,12 @@ pub fn show(
                 18.0,
                 egui::Color32::WHITE,
             );
+            let name = crate::i18n::gettext(app.locale, "Back to the current line");
+            button.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, &*name));
+            theme::focus_ring(ui, &button);
             if button
                 .on_hover_cursor(egui::CursorIcon::PointingHand)
-                .on_hover_text(crate::i18n::gettext(app.locale, "Back to the current line"))
+                .on_hover_text(name)
                 .clicked()
             {
                 stage.manager.return_to_active();
@@ -1557,18 +1582,33 @@ pub fn show(
         stage.still_since = now_s;
     }
     stage.last_time = time;
-    if playing {
-        if low {
-            // Low-performance mode has no blur or glow to carry, so half the
-            // display rate is enough; this asks for the real 33 ms.
-            super::frame::request(&ctx, fps_cap, std::time::Duration::from_millis(33));
+    // The words were posed before the scroll moved on, so a blur it hid or
+    // gave back shows from the next frame.
+    let blur_changed = stage.manager.hide_blur != hide_blur;
+    let song_moves = if playing {
+        !song_done(kind, scrolls_along, time, last_end)
+    } else {
+        now_s - stage.still_since < SETTLE_S
+    };
+    if moving || blur_changed || song_moves {
+        let wait = if playing && low {
+            // Low-performance mode has no blur or glow to carry, so about 30
+            // frames a second are enough.
+            std::time::Duration::from_millis(33)
         } else {
-            // Half a 60 Hz interval, so egui's prediction subtraction lands
-            // on the next vsync rather than one frame later.
-            super::frame::request(&ctx, fps_cap, std::time::Duration::from_millis(8));
+            super::frame::full_rate(app.screen_hz)
+        };
+        super::frame::request(&ctx, fps_cap, wait);
+    } else {
+        // As `visible` was, from where the scroll is now.
+        let visible = if scrolls_along {
+            f32::INFINITY
+        } else {
+            in_view(stage.manager.scroll, &offsets)
+        };
+        if let Some(wait) = stage.manager.takes_over_in(now_ms, visible) {
+            ctx.request_repaint_after(std::time::Duration::from_secs_f64(wait / 1000.0));
         }
-    } else if moving || now_s - stage.still_since < 2.5 {
-        super::frame::request(&ctx, fps_cap, std::time::Duration::from_millis(8));
     }
     stage.offsets = offsets;
     stage.settled = settled;
@@ -1588,6 +1628,27 @@ pub fn show(
         footer,
         finished: time >= last_end,
     }
+}
+
+/// The stage by itself in the whole of `ui`, for tests of what it asks for.
+#[cfg(test)]
+pub fn show_alone(app: &mut App, ui: &mut egui::Ui, lyrics: &Arc<Lyrics>) {
+    let look = Look {
+        font: 40.0,
+        pad_left: 20.0,
+        pad_right: 20.0,
+        line_end_pad: 0.0,
+        anchor: Anchor::Center {
+            lift: 0.0,
+            rest_top: 0.3,
+        },
+        mask: (8.0, 28.0),
+        foot: 0.0,
+        minimal: false,
+        wheel: true,
+    };
+    let rect = ui.max_rect();
+    show(app, ui, rect, "alone", lyrics, look);
 }
 
 /// The lines the last frame drew, their text and where, for tests.
@@ -1690,6 +1751,17 @@ mod tests {
     }
 
     use super::*;
+
+    #[test]
+    fn the_song_is_done_with_untimed_words_and_after_the_last_line() {
+        assert!(song_done(Kind::Static, false, 5_000.0, 90_000.0));
+        assert!(!song_done(Kind::Static, true, 5_000.0, 90_000.0));
+        for kind in [Kind::Line, Kind::Syllable] {
+            assert!(!song_done(kind, false, 5_000.0, 90_000.0));
+            assert!(!song_done(kind, false, 91_000.0, 90_000.0), "settling");
+            assert!(song_done(kind, false, 93_000.0, 90_000.0));
+        }
+    }
 
     /// Spicy's hover: a tenth of white, 16 px corners,
     /// 90% at rest and 105% once in; a hovered line comes up to the lit

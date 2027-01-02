@@ -1,6 +1,6 @@
-//! Motion for the transport buttons, after Spicy Lyrics: a held button
-//! shrinks, and letting go plays a short bounce back to size (desktop's
-//! `pressAnimation`); play and pause morph into each other, each half of
+//! Motion for the transport buttons: a held button shrinks, as Spicy Lyrics
+//! has it, and comes back to size on the same spring every control uses
+//! ([`crate::motion`]); play and pause morph into each other, each half of
 //! the triangle becoming a bar, and a skip moves its triangles on
 //! (Mobile's `PlayPauseGlyph` and `SkipGlyph`, drawn by [`super::glyph`]).
 //! Taps during a skip queue at most one more. Reduced motion turns all of
@@ -14,27 +14,11 @@ use egui::{Color32, Id, LayerId, Rect, Response, Shape, Ui};
 
 use super::glyph;
 use super::motion::Bezier;
+use crate::motion::{self, Feel};
+use crate::theme::Icon;
 
 /// How small a held button gets: Spicy's `--ShrinkScale`.
 const PRESSED: f32 = 0.9;
-/// How long the shrink takes, and its curve.
-const SHRINK_S: f32 = 0.175;
-const SHRINK_EASE: Bezier = Bezier(0.37, 0.0, 0.63, 1.0);
-/// How long the bounce after a press takes.
-const BOUNCE_S: f32 = 0.6;
-/// CSS's default `ease`, which each step of the bounce uses.
-const CSS_EASE: Bezier = Bezier(0.25, 0.1, 0.25, 1.0);
-/// The bounce's keyframes: seconds since release, and how far from full
-/// size as a share of the shrink (`1 - (1 - PRESSED) * k`).
-const BOUNCE: [(f32, f32); 7] = [
-    (0.0, 1.0),
-    (0.096, -0.32),
-    (0.168, 0.13),
-    (0.264, -0.05),
-    (0.354, 0.02),
-    (0.438, -0.01),
-    (0.528, 0.0),
-];
 /// Compose's `FastOutSlowInEasing`, which the morph and the skip use.
 const FAST_OUT_SLOW_IN: Bezier = Bezier(0.4, 0.0, 0.2, 1.0);
 /// How long play takes to become pause, or back.
@@ -63,39 +47,15 @@ pub(crate) enum Glyph {
 /// One button's motion between frames.
 #[derive(Clone, Copy, Default)]
 struct State {
-    /// When the current hold began, and the size it began from.
-    held_since: Option<(f64, f32)>,
-    /// When the last press ended, while its bounce runs.
-    released_at: Option<f64>,
-    /// The size drawn last frame.
-    scale: f32,
     skip_since: Option<f64>,
     queued: bool,
     /// How far from play to pause, unwarped, and when it last moved.
     morph: Option<(f32, f64)>,
 }
 
-/// The size `held` seconds into a hold that began at `from`.
-pub(crate) fn shrink(held: f32, from: f32) -> f32 {
-    let t = SHRINK_EASE.ease(held / SHRINK_S);
-    from + (PRESSED - from) * t
-}
-
-/// The size `since` seconds after a press ended: from the pressed size up
-/// past full size and settling, then full size.
-pub(crate) fn bounce(since: f32) -> f32 {
-    let size = |k: f32| 1.0 - (1.0 - PRESSED) * k;
-    if since <= 0.0 {
-        return size(BOUNCE[0].1);
-    }
-    for pair in BOUNCE.windows(2) {
-        let ((t0, k0), (t1, k1)) = (pair[0], pair[1]);
-        if since < t1 {
-            let t = CSS_EASE.ease((since - t0) / (t1 - t0));
-            return size(k0 + (k1 - k0) * t);
-        }
-    }
-    1.0
+/// A button's size, `pressed` of the way down.
+fn press_scale(pressed: f32) -> f32 {
+    1.0 - (1.0 - PRESSED) * pressed
 }
 
 /// The morph's unwarped progress `elapsed` seconds on from `from` toward
@@ -111,7 +71,7 @@ pub(crate) fn morph_toward(from: f32, target: f32, elapsed: f32) -> f32 {
 }
 
 /// Draws a transport button with `draw` and moves what it drew: shrunk
-/// while held and bouncing back after, and its glyph as `glyph` says.
+/// while held, and its glyph as `glyph` says.
 /// Returns `draw`'s response.
 pub(crate) fn animated(
     ui: &mut Ui,
@@ -121,40 +81,16 @@ pub(crate) fn animated(
     draw: impl FnOnce(&mut Ui) -> Response,
 ) -> Response {
     let layer = ui.layer_id();
-    let start = ui.ctx().graphics(|graphics| {
-        graphics
-            .get(layer)
-            .map_or(ShapeIdx(0), egui::layers::PaintList::next_idx)
-    });
+    let start = next_shape(ui.ctx(), layer);
     let response = draw(ui);
     if reduced {
         return response;
     }
     let now = ui.input(|input| input.time);
-    let mut state: State = ui.data(|data| data.get_temp(key)).unwrap_or(State {
-        scale: 1.0,
-        ..State::default()
-    });
-    let held = response.is_pointer_button_down_on();
-    if held {
-        let (since, from) = *state.held_since.get_or_insert((now, state.scale));
-        state.released_at = None;
-        state.scale = shrink((now - since) as f32, from);
-    } else {
-        // A hold that ended, or a click with no hold (one frame, a key,
-        // assistive technology), bounces from the pressed size.
-        if state.held_since.take().is_some() || response.clicked() {
-            state.released_at = Some(now);
-        }
-        state.scale = match state.released_at {
-            Some(at) if now - at < f64::from(BOUNCE_S) => bounce((now - at) as f32),
-            _ => {
-                state.released_at = None;
-                1.0
-            }
-        };
-    }
-    let scale = state.scale;
+    let mut state: State = ui.data(|data| data.get_temp(key)).unwrap_or_default();
+    // A click with no hold, from a key or assistive technology, dips too.
+    let down = response.is_pointer_button_down_on() || response.clicked();
+    let pressed = motion::spring(ui.ctx(), key.with("press"), down, Feel::Snappy);
 
     // Between rest states the glyph is drawn here, in place of the icon.
     let mut redraw: Option<Redraw> = None;
@@ -185,7 +121,11 @@ pub(crate) fn animated(
             let target = if playing { 1.0 } else { 0.0 };
             // First seen: at rest on what it shows.
             let (from, at) = state.morph.unwrap_or((target, now));
-            let progress = morph_toward(from, target, (now - at) as f32);
+            // At rest it asked for no frames, so the time since the last one
+            // is not the morph's.
+            let resting = from == 0.0 || from == 1.0;
+            let longest = if resting { 1.0 / 60.0 } else { MORPH_S };
+            let progress = morph_toward(from, target, ((now - at) as f32).min(longest));
             state.morph = Some((progress, now));
             if progress != target {
                 let pause = FAST_OUT_SLOW_IN.ease(progress);
@@ -206,27 +146,149 @@ pub(crate) fn animated(
         }
     }
 
-    let moving = held || state.released_at.is_some() || redraw.is_some();
+    let morphing = redraw.is_some() || state.skip_since.is_some();
     ui.data_mut(|data| data.insert_temp(key, state));
     if let Some(shapes) = redraw {
         redraw_icon(ui.ctx(), layer, start, shapes);
     }
-    if !moving {
+    if morphing {
+        // A frame at the display's pace while it moves; the press asks for
+        // its own.
+        ui.ctx()
+            .request_repaint_after(Duration::from_secs_f32(1.0 / 60.0));
+    }
+    if pressed <= 0.0 {
         return response;
     }
-    // A frame at the display's pace while it moves; nothing once settled.
-    ui.ctx()
-        .request_repaint_after(Duration::from_secs_f32(1.0 / 60.0));
     let centre = response.rect.center();
+    scale_shapes(ui.ctx(), layer, start, centre, press_scale(pressed));
+    response
+}
+
+/// How small a heart's filled state starts out.
+const GROWS_FROM: f32 = 0.7;
+
+/// A button whose press turns its icon into another: the old one fades out
+/// under the new one fading in, instead of a cut. The button draws
+/// [`Turn::icon`] in the colours [`Turn::leaving`] gives, and
+/// [`Turn::paint`] adds the rest. At rest that is the plain button.
+pub(crate) struct Turn {
+    shown: f32,
+    from: (Icon, f32),
+    to: (Icon, f32),
+    /// The size `to` starts out at, of its own.
+    grows_from: f32,
+}
+
+impl Turn {
+    /// `key`'s button, which shows `to` while `on` and `from` otherwise,
+    /// each an icon and its size. Seen for the first time it is at rest.
+    pub(crate) fn new(ui: &Ui, key: Id, on: bool, from: (Icon, f32), to: (Icon, f32)) -> Self {
+        Self {
+            shown: motion::fade(ui, key.with("turn"), on),
+            from,
+            to,
+            grows_from: 1.0,
+        }
+    }
+
+    /// A heart `size` points wide that fills as its song is `saved`.
+    pub(crate) fn heart(ui: &Ui, key: Id, saved: bool, size: f32) -> Self {
+        Self::saving(ui, key, saved, (Icon::Heart, Icon::HeartFilled), size)
+    }
+
+    /// A button `size` points wide that saves: of its two icons the one for
+    /// `saved` grows into place as it shows.
+    pub(crate) fn saving(
+        ui: &Ui,
+        key: Id,
+        saved: bool,
+        (unsaved, kept): (Icon, Icon),
+        size: f32,
+    ) -> Self {
+        Self {
+            grows_from: GROWS_FROM,
+            ..Self::new(ui, key, saved, (unsaved, size), (kept, size))
+        }
+    }
+
+    /// Whether it is between its two icons.
+    pub(crate) fn turning(&self) -> bool {
+        self.shown > 0.0 && self.shown < 1.0
+    }
+
+    fn drawn(&self) -> (Icon, f32) {
+        if self.shown >= 1.0 {
+            self.to
+        } else {
+            self.from
+        }
+    }
+
+    /// The icon the button itself draws.
+    pub(crate) fn icon(&self) -> Icon {
+        self.drawn().0
+    }
+
+    /// The size of [`Turn::icon`].
+    pub(crate) fn size(&self) -> f32 {
+        self.drawn().1
+    }
+
+    /// `color` for the icon the button itself draws, as it gives way.
+    pub(crate) fn leaving(&self, color: Color32) -> Color32 {
+        if self.turning() {
+            color.gamma_multiply(1.0 - self.shown)
+        } else {
+            color
+        }
+    }
+
+    /// Paints what has come of the new icon over the `button` just drawn, in
+    /// its colours at rest and under the pointer.
+    pub(crate) fn paint(&self, ui: &Ui, button: &Response, [rest, hover]: [Color32; 2]) {
+        if !self.turning() {
+            return;
+        }
+        let color = if button.hovered() { hover } else { rest };
+        let (icon, size) = self.to;
+        let centre = button.rect.center();
+        let layer = ui.layer_id();
+        let start = next_shape(ui.ctx(), layer);
+        // Drawn at its full size and then scaled, so the icon is not made
+        // again for every size on the way.
+        let rect = Rect::from_center_size(centre, egui::Vec2::splat(size));
+        crate::theme::paint_icon(ui, icon, rect, size, color.gamma_multiply(self.shown));
+        let scale = egui::lerp(self.grows_from..=1.0, self.shown);
+        scale_shapes(ui.ctx(), layer, start, centre, scale);
+    }
+}
+
+/// The next shape's place in `layer`'s list.
+fn next_shape(ctx: &egui::Context, layer: LayerId) -> ShapeIdx {
+    ctx.graphics(|graphics| {
+        graphics
+            .get(layer)
+            .map_or(ShapeIdx(0), egui::layers::PaintList::next_idx)
+    })
+}
+
+/// Scales what `layer` holds from `start` on about `centre`.
+fn scale_shapes(
+    ctx: &egui::Context,
+    layer: LayerId,
+    start: ShapeIdx,
+    centre: egui::Pos2,
+    scale: f32,
+) {
     let transform = TSTransform::from_translation(centre.to_vec2())
         * TSTransform::from_scaling(scale)
         * TSTransform::from_translation(-centre.to_vec2());
-    ui.ctx().graphics_mut(|graphics| {
+    ctx.graphics_mut(|graphics| {
         let list = graphics.entry(layer);
         let end = list.next_idx();
         list.transform_range(start, end, transform);
     });
-    response
 }
 
 /// A row of playback controls, as Spicy Lyrics draws them: while one is
@@ -335,39 +397,122 @@ fn redraw_icon(ctx: &egui::Context, layer: LayerId, start: ShapeIdx, shapes: Red
 mod tests {
     use super::*;
 
-    /// Spicy's press: 0.9 after 175 ms of holding, eased at both ends.
+    /// A pressed heart passes from one icon to the other, each fainter or
+    /// stronger with every frame, and then rests as the plain button. Seen
+    /// for the first time, or with less motion, it does not turn at all.
     #[test]
-    fn a_held_press_shrinks_to_point_nine_in_175_ms() {
-        assert_eq!(shrink(0.0, 1.0), 1.0);
-        assert!((shrink(SHRINK_S, 1.0) - 0.9).abs() < 1e-4);
-        assert!((shrink(1.0, 1.0) - 0.9).abs() < 1e-4, "it holds there");
-        let mid = shrink(SHRINK_S / 2.0, 1.0);
-        assert!((mid - 0.95).abs() < 0.005, "eased symmetrically: {mid}");
-        // A hold that starts mid-bounce starts from where the button is.
-        assert_eq!(shrink(0.0, 1.03), 1.03);
+    fn a_pressed_heart_eases_into_its_new_state() {
+        let ctx = egui::Context::default();
+        motion::apply(&ctx, false);
+        let mut time = 0.0;
+        // The heart's icon, how much of it is left, and whether it turns and
+        // another frame is wanted at once.
+        let mut draw = |saved: bool| {
+            time += 1.0 / 60.0;
+            let input = egui::RawInput {
+                time: Some(time),
+                ..Default::default()
+            };
+            let mut seen = None;
+            let mut output = ctx.run_ui(input, |ui| {
+                let turn = Turn::heart(ui, Id::unique("heart"), saved, 16.0);
+                let left = turn.leaving(Color32::WHITE).a();
+                seen = Some((turn.icon(), left, turn.turning()));
+            });
+            output.textures_delta.clear();
+            let delay = output.viewport_output[&egui::ViewportId::ROOT].repaint_delay;
+            let (icon, left, turning) = seen.expect("the heart is drawn");
+            (icon, left, turning, delay.is_zero())
+        };
+        // egui asks for frames of its own at first.
+        for _ in 0..5 {
+            draw(false);
+        }
+        assert!(draw(false) == (Icon::Heart, 255, false, false));
+        let mut last = 255;
+        for _ in 0..4 {
+            let (icon, left, turning, more) = draw(true);
+            assert!(icon == Icon::Heart && turning && more);
+            assert!(left < last, "{last} to {left}");
+            last = left;
+        }
+        for _ in 0..40 {
+            draw(true);
+        }
+        assert!(draw(true) == (Icon::HeartFilled, 255, false, false));
+        motion::apply(&ctx, true);
+        let (icon, left, turning, _) = draw(false);
+        assert!(icon == Icon::Heart && left == 255 && !turning);
     }
 
-    /// The release bounce hits each of Spicy's keyframes and ends at full
-    /// size within 600 ms.
+    /// Holding a button takes it to 0.9 and letting go brings it straight
+    /// back, never past full size. Held still or let go, it then rests and
+    /// asks for no more frames.
     #[test]
-    fn a_release_bounces_through_spicys_keyframes() {
-        let expected = [
-            (0.0, 0.9),
-            (0.096, 1.032),
-            (0.168, 0.987),
-            (0.264, 1.005),
-            (0.354, 0.998),
-            (0.438, 1.001),
-            (0.528, 1.0),
-        ];
-        for (at, size) in expected {
-            assert!((bounce(at) - size).abs() < 1e-4, "{at}: {}", bounce(at));
+    fn a_held_button_shrinks_and_comes_back_without_a_bounce() {
+        const SIDE: f32 = 40.0;
+        let ctx = egui::Context::default();
+        let at = egui::pos2(50.0, 50.0);
+        let mut time = 0.0;
+        let mut draw = |events: Vec<egui::Event>| {
+            time += 1.0 / 60.0;
+            let input = egui::RawInput {
+                time: Some(time),
+                screen_rect: Some(Rect::from_min_size(
+                    egui::Pos2::ZERO,
+                    egui::vec2(200.0, 200.0),
+                )),
+                events,
+                ..Default::default()
+            };
+            let mut output = ctx.run_ui(input, |ui| {
+                animated(ui, Id::unique("press"), false, Glyph::Plain, |ui| {
+                    let rect = Rect::from_center_size(at, egui::Vec2::splat(SIDE));
+                    let response =
+                        ui.interact(rect, Id::unique("press-button"), egui::Sense::click());
+                    ui.painter().rect_filled(rect, 0.0, Color32::WHITE);
+                    response
+                });
+            });
+            output.textures_delta.clear();
+            let width = output
+                .shapes
+                .iter()
+                .find_map(|clipped| match &clipped.shape {
+                    Shape::Rect(rect) if rect.fill == Color32::WHITE => Some(rect.rect.width()),
+                    _ => None,
+                })
+                .expect("the button is drawn");
+            let delay = output.viewport_output[&egui::ViewportId::ROOT].repaint_delay;
+            (width / SIDE, delay < Duration::from_millis(100))
+        };
+        let button = |pressed| egui::Event::PointerButton {
+            pos: at,
+            button: egui::PointerButton::Primary,
+            pressed,
+            modifiers: egui::Modifiers::NONE,
+        };
+        draw(vec![]);
+        assert_eq!(draw(vec![egui::Event::PointerMoved(at)]).0, 1.0);
+
+        let mut last = draw(vec![button(true)]).0;
+        assert!(last < 1.0, "it gives in the frame it is pressed: {last}");
+        for _ in 0..30 {
+            let size = draw(vec![]).0;
+            assert!(size <= last && size > PRESSED - 1e-3);
+            last = size;
         }
-        assert_eq!(bounce(BOUNCE_S), 1.0);
-        let samples: Vec<f32> = (0..=600).map(|i| bounce(i as f32 / 1000.0)).collect();
-        let peak = samples.iter().copied().fold(0.0_f32, f32::max);
-        assert!((peak - 1.032).abs() < 1e-3, "overshoots once to {peak}");
-        assert!(samples.iter().all(|size| (0.8999..=1.0321).contains(size)));
+        let (size, more) = draw(vec![]);
+        assert!((size - PRESSED).abs() < 1e-3, "{size}");
+        assert!(!more, "a button held still draws nothing new");
+
+        last = draw(vec![button(false)]).0;
+        for _ in 0..30 {
+            let size = draw(vec![]).0;
+            assert!(size >= last - 1e-5 && size <= 1.0, "{last} to {size}");
+            last = size;
+        }
+        assert_eq!(draw(vec![]), (1.0, false));
     }
 
     /// The morph runs 260 ms either way, and turning back part way starts

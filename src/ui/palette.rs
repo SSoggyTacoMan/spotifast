@@ -490,6 +490,9 @@ fn list(
         egui::vec2(ui.available_width(), height),
         egui::Layout::top_down(egui::Align::Min),
         |ui| {
+            // egui's edge fade is a square patch of the card's colour, which
+            // shows outside the card's rounded bottom corners.
+            ui.spacing_mut().scroll.fade.strength = 0.0;
             crate::autoscroll::show(
                 ui,
                 "command-palette-rows",
@@ -752,16 +755,29 @@ fn row_button(
 ) -> (egui::Response, egui::Rect) {
     // The cover's middle is the icons' middle.
     let text_left = TEXT_INSET + COVER + 12.0 - (COVER - ICON) / 2.0;
-    let galley = crate::bidi::layout(
-        ui.painter(),
-        &row.shown,
-        theme::regular(15.0),
-        palette.text,
-        (ui.available_width() - text_left - TEXT_INSET - ICON).max(0.0),
-        1,
-        Some(crate::bidi::ELLIPSIS),
+    // A row scrolled out of sight keeps its place, its name for a screen
+    // reader and its clicks, but its text is not laid out: an account can have
+    // hundreds of playlists, and a dozen rows show.
+    let place = egui::Rect::from_min_size(
+        ui.cursor().min,
+        egui::vec2(ui.available_width(), ROW_HEIGHT),
     );
-    let height = ROW_HEIGHT.max(galley.size().y + 10.0);
+    let galley = ui.is_rect_visible(place).then(|| {
+        #[cfg(test)]
+        tests::ROWS_LAID_OUT.set(tests::ROWS_LAID_OUT.get() + 1);
+        crate::bidi::layout(
+            ui.painter(),
+            &row.shown,
+            theme::regular(15.0),
+            palette.text,
+            (ui.available_width() - text_left - TEXT_INSET - ICON).max(0.0),
+            1,
+            Some(crate::bidi::ELLIPSIS),
+        )
+    });
+    let height = galley
+        .as_ref()
+        .map_or(ROW_HEIGHT, |galley| ROW_HEIGHT.max(galley.size().y + 10.0));
     let (rect, response) = ui.allocate_exact_size(
         egui::vec2(ui.available_width(), height),
         egui::Sense::click(),
@@ -769,7 +785,9 @@ fn row_button(
     response.widget_info(|| {
         egui::WidgetInfo::selected(egui::Role::Button, ui.is_enabled(), selected, &row.shown)
     });
-    if ui.is_rect_visible(rect) {
+    if let Some(galley) = &galley
+        && ui.is_rect_visible(rect)
+    {
         let lit = crate::motion::fade(ui, response.id, selected);
         let ink = crate::motion::mix(palette.secondary, palette.text, lit);
         let picture = egui::Rect::from_center_size(
@@ -793,7 +811,7 @@ fn row_button(
             egui::pos2(rect.left() + text_left, rect.top()),
             egui::pos2(rect.right() - TEXT_INSET - ICON, rect.bottom()),
         );
-        let pos = crate::bidi::galley_pos(text, &galley)
+        let pos = crate::bidi::galley_pos(text, galley)
             + egui::vec2(0.0, (text.height() - galley.size().y) / 2.0);
         ui.painter().galley(pos, galley.clone(), palette.text);
         // The key that runs it.
@@ -808,7 +826,8 @@ fn row_button(
     }
     theme::focus_ring(ui, &response);
     // A name that was cut is read whole under the pointer.
-    let response = if galley.elided || galley.text() != row.shown {
+    let cut = galley.is_some_and(|galley| galley.elided || galley.text() != row.shown);
+    let response = if cut {
         response.on_hover_text(&row.shown)
     } else {
         response
@@ -877,6 +896,12 @@ mod tests {
     use crate::app::AppOptions;
     use crate::paths::AppDirs;
     use crate::settings::Settings;
+
+    thread_local! {
+        /// How many rows this thread laid the text of out.
+        pub(super) static ROWS_LAID_OUT: std::cell::Cell<usize> =
+            const { std::cell::Cell::new(0) };
+    }
 
     fn app(name: &str) -> App {
         let root =
@@ -1739,6 +1764,83 @@ mod tests {
         };
         assert_eq!(app.page(), page, "the click opens the row it was over");
         assert!(app.dialog.is_none());
+        app.backend.shutdown();
+    }
+
+    /// Only the rows in sight are laid out, whatever the size of the Library.
+    /// The others keep their place: a screen reader still finds them, and the
+    /// keyboard still reaches and shows the last of them.
+    #[test]
+    fn rows_out_of_sight_are_reachable_without_being_laid_out() {
+        let (ctx, mut app) = window("palette-many-rows");
+        ctx.enable_accesskit();
+        let mut playlists = app.library.playlists.get().cloned().unwrap_or_default();
+        playlists.extend((0..400).map(|index| crate::api::models::Playlist {
+            id: format!("many{index}"),
+            name: format!("Many {index:03}"),
+            ..Default::default()
+        }));
+        app.library.playlists = crate::model::Loadable::Loaded(playlists);
+        app.dialog = Some(Dialog::Palette);
+        for _ in 0..3 {
+            frame(&ctx, &mut app, Vec::new());
+        }
+        let rows = matching(&app, "");
+        assert!(rows.len() > 400);
+
+        ROWS_LAID_OUT.set(0);
+        // The palette alone, so that every name in the tree is one of its own.
+        let mut output = ctx.run_ui(
+            egui::RawInput {
+                screen_rect: Some(egui::Rect::from_min_size(
+                    egui::Pos2::ZERO,
+                    egui::vec2(1280.0, 800.0),
+                )),
+                ..Default::default()
+            },
+            |ui| show(&mut app, ui.ctx()),
+        );
+        output.textures_delta.clear();
+        let laid_out = ROWS_LAID_OUT.get();
+        assert!(
+            (5..40).contains(&laid_out),
+            "{laid_out} of {} rows were laid out",
+            rows.len()
+        );
+        let tree = output
+            .platform_output
+            .accesskit_update
+            .expect("screen-reader tree");
+        let named: std::collections::HashSet<&str> = tree
+            .nodes
+            .iter()
+            .filter_map(|(_, node)| node.label())
+            .collect();
+        for row in &rows {
+            assert!(
+                named.contains(row.shown.as_str()),
+                "a screen reader cannot find {}",
+                row.shown
+            );
+        }
+
+        // Up from the first row wraps to the last, far out of sight.
+        frame(&ctx, &mut app, key(egui::Key::ArrowUp));
+        for _ in 0..30 {
+            frame(&ctx, &mut app, Vec::new());
+        }
+        assert_eq!(
+            ctx.data(|data| data.get_temp::<State>(state_id()))
+                .expect("the palette keeps its state")
+                .selected,
+            rows.len() - 1
+        );
+        let painted = painted(&ctx, &mut app, Vec::new());
+        let last = &rows.last().expect("the palette has rows").shown;
+        assert!(
+            row_text(&app, &painted, last).is_some(),
+            "{last} is scrolled into view and drawn"
+        );
         app.backend.shutdown();
     }
 

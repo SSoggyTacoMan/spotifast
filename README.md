@@ -52,7 +52,8 @@ the built-in [librespot](https://github.com/librespot-org/librespot) one.
   choose, with the built-in player.
 - **Equalizer:** ten bands, with presets. With Soloist it works only on
   [some systems](https://rustispot.ssoggy.com/soloist/).
-- **Themes:** light, dark, your own colours, or your Omarchy desktop theme.
+- **Themes:** light, dark, your own colours, or your Omarchy desktop theme. You can
+  import and export themes from the picker.
 - **Desktop:** media keys, keyboard shortcuts, a tray icon, a command line, and a
   small player in the macOS menu bar.
 
@@ -90,7 +91,7 @@ from an older build, macOS may ask once for each old item as RustiSpot
 2. Paste the Client ID into RustiSpot and choose **Sign in with Spotify**.
    Approve access in your browser, then return to the app to see your library.
 3. To listen on this computer, open the device menu in the bottom player bar
-   and choose **Set up playback here**, also available in Settings.
+   and choose **Enable playback here**, also available in Settings.
 4. Complete the separate playback approval in your browser. Your computer
    appears as a Spotify Connect device named **RustiSpot**.
 

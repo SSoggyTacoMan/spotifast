@@ -81,6 +81,22 @@ Click an arrow to move one page. You can also drag the cards sideways, swipe
 on a trackpad, or hold `Shift` while turning the mouse wheel. Release `Shift`
 to scroll the page normally.
 
+## Trackpad on a Mac {#trackpad}
+
+Swipe sideways over the page with two fingers to go back or forward, as in
+Safari. An arrow appears at the page's edge and fills in once lifting your
+fingers would change page. To back out, swipe the other way before lifting.
+Over a shelf, a row of filters or a slider, the same fingers scroll or adjust
+it instead. The swipe follows macOS's **Swipe between pages** setting, and
+does nothing in full screen, the Lyrics view or a dialog.
+
+A Force Touch trackpad also gives one light tap when a drag of the progress
+bar reaches either end, and when the volume reaches silence or full.
+
+Pull a page or list past its top or bottom and it gives a little, then springs
+back when you lift your fingers. A mouse wheel stops at the end. This is off
+while macOS's **Reduce motion** is on.
+
 ## Podcasts on Home
 
 Since 0.10.0, Home has a **Your podcasts** shelf below Recently
@@ -279,6 +295,9 @@ it, the message has a button for it:
 There is no button when trying again would only fail again, for example when
 Spotify does not allow something for your account.
 
+A page that could not load says so in the page itself, with **Retry** under
+the reason. A failed search asks again for the same words.
+
 ## Viewing cover artwork
 
 Click the cover at the top of a playlist, album, artist, or podcast page to
@@ -403,12 +422,29 @@ track changes and play/pause/stop use nominal 50 ms fades. Stopping can shorten
 the fade to the queued audio. Natural track transitions remain gapless.
 
 Left and right arrows adjust a focused volume slider by five percentage
-points, or the seek slider by one percent of the song. Screen readers can
+points, or the seek slider by one percent of the song. Up and down arrows
+also move the volume bar over a full-screen cover. Screen readers can
 also read and set these sliders' values. `Ctrl+F` (`Cmd+F` on macOS) focuses
 search and selects the current query, so typing replaces it. Since 0.9.0,
 `Space` plays or pauses the current song even when a song row or control has
 focus. Text fields keep Space for typing. Unmodified letter shortcuts still
 yield to the focused control.
+
+The equalizer's sliders move half a decibel with the up and down arrows.
+Buttons that open the queue, lyrics, listening activity or the Now Playing bar
+say whether it is open, and the device picker says which device is playing.
+Closing the device picker, the lyrics settings, the update window or an
+enlarged cover puts focus back on the button that opened it. Notifications are
+read out as they appear.
+
+In full screen, the controls over the cover appear under the pointer and also
+while one of them has keyboard focus: `Tab` to them and press `Enter`. `Tab`
+also brings back the buttons that fade while the pointer rests, and they stay
+while you use the keyboard.
+
+Some things still need a pointer: clicking a lyric line to seek, and dragging
+to reorder or to resize a column. Each of those but resizing has a button or
+shortcut that does a similar job. VoiceOver has not been tested.
 
 This is the first part of screen-reader support. Windows testing with NVDA
 remains tracked in [#262](https://github.com/crmne/spotifast/issues/262).
@@ -624,13 +660,23 @@ song, wherever the row sits.
 from the left of the player bar, fading across it. It is on by default and
 stays dark enough for the bar's text.
 
+The queue, **Listening activity** and the Now Playing panel slide in from the
+window's edge, and the sidebar folds the same way. Opening full screen, the
+cover grows from the player bar or the Now Playing panel into its place, and
+shrinks back when you leave. Change your mind part way and they turn round from
+where they are. The first time a page's songs load, the ones on screen fade in
+with a short rise. Hearts, shuffle and repeat ease into their new state when you
+press them.
+
 RustiSpot follows the system when it asks for less motion: **Animation
 effects** turned off in Windows, **Reduce motion** on macOS, or GNOME's
 **Animations** turned off. Its animations then show where they end at once:
-the player bar's colour changes without fading, lyrics jump to the sung line,
-and a new theme replaces the old one without the reveal. The next song's cover
-in the Now Playing panel and in full screen crossfades briefly instead of
-sliding in. Spinners still turn.
+panels, the sidebar, pages, songs and the full screen cover appear in place,
+buttons keep their size and change at once when pressed, the player bar's
+colour changes without fading, lyrics jump to the sung line, a new theme
+replaces the old one without the reveal, and pages on a Mac stop at their ends
+without a bounce. The next song's cover in the Now Playing panel and in full
+screen crossfades briefly instead of sliding in. Spinners still turn.
 
 In **Settings > Appearance**, **Compact track list** puts each song on one
 line. In narrow lists, the added date follows the artist credits with a spaced
@@ -640,7 +686,7 @@ bullet; each artist name remains a separate link.
 With it on, right-clicking a song, cover or library entry blurs the page and
 lifts the thing you clicked out of it, with its menu under or above it. Click
 anywhere else or press Escape to put it back. If the blur is too much for your
-graphics card, **Low performance** in the lyrics settings dims the page
+graphics card, **Fewer effects** in the lyrics settings dims the page
 instead.
 
 ## Starting with your computer
@@ -883,7 +929,7 @@ keeps both songs. Shuffle still decides what plays first.
 Spotify mixes a radio afresh each time it is asked, so the page keeps the
 songs it shows: **Play**, **Shuffle**, and a double-clicked row play those
 songs, and the queue names the radio. Choose **Refresh** in the page's **…**
-menu for a new mix. **Save as playlist** creates a private playlist named
+menu for a new mix. **Save as a playlist** creates a private playlist named
 after the radio with the songs on the page.
 
 Radio comes from Spotify's playback service, so it needs playback on this
@@ -982,7 +1028,7 @@ page; set **Album** to **Under the artists** in the lyrics settings to show
 the album's name as a link under them too. The cover has no controls of its
 own, since the player bar has them. Double-click the cover, here or in full
 screen, to play or pause; with **Swipe the cover to skip** on (experimental,
-under Interface in the lyrics settings), drag it sideways to skip to the next or
+under Layout in the lyrics settings), drag it sideways to skip to the next or
 previous song. The card's right-hand button opens the
 Lyrics view, its gear holds the lyrics settings, and the button between them,
 **Expand lyrics**, spreads the card over the whole panel with larger words and
@@ -1009,8 +1055,9 @@ Set **View controls position** to **Bottom** in the lyrics settings to put the
 pill at the foot instead, beside the lyrics and Up next switch. A
 local file from a playlist shows the words in a `.lrc` file of the same name
 beside it, or in its own tags, and the cover in its tags. Otherwise RustiSpot
-asks the sources below in turn, and falls back to Spotify's own lyrics when the
-session is signed in, and to LRCLIB by artist, title, album and length.
+asks the word-timing catalogues below, all at once, and then falls back to
+Spotify's own lyrics when the session is signed in, and to LRCLIB by artist,
+title, album and length.
 In Lyrics or full screen, hold **C** to see the credits without seeking.
 Release it to resume the previous view. Press **[** to replay the most recent
 line start and **]** to jump to the next one. Both keys skip backing
@@ -1051,7 +1098,7 @@ the song's cover, to save or copy.
 
 Where a source gives a translation or a romanisation, it shows as a smaller row
 under its line; a translated background vocal has its own under it. Set
-**Romanisation** to **Replace the line**, under Lyrics in the lyrics settings,
+**Romanisation** to **Replace the line**, under Languages in the lyrics settings,
 to show a line's romanisation in place of its words instead, as Spicy Lyrics
 can; a translation stays underneath. Word-synced lyrics need a romanisation of
 each word for that, so one written for the whole line stays under it.
@@ -1096,7 +1143,8 @@ When local lyrics lack timing, RustiSpot asks six catalogues at once.
 [Better Lyrics](https://betterlyrics.org), NetEase Cloud Music and
 [lrcmux](https://lrcmux.dev) can each answer with word timing, line timing or plain
 words. Word timing wins over line timing, with ties settled in the order
-listed. Spotify and LRCLIB can supply missing line timing. Cached answers from
+listed. Once word timing is here, RustiSpot waits at most a second and a half
+for a source higher in that order. Spotify and LRCLIB can supply missing line timing. Cached answers from
 these sources can remain available during temporary outages.
 **Reload lyrics**, in the More menu at the top of the Now playing panel,
 removes the playing song's cached answers and asks every source again.
@@ -1109,12 +1157,12 @@ of the last 20 cache reads in this session, since one read made while a song
 starts can wait behind it. Click the line for its card: the time, where the
 lyrics came from (this device's cache, the request, or an older saved answer
 while the source could not be reached), this load's own time and **Copy
-stats**, which copies one sentence about it. Turn it off with **Load stats**,
-under Credits in the lyrics settings.
+stats**, which copies one sentence about it. Turn it off with **Loading time**,
+under Text in the lyrics settings.
 
 The Lyrics view can sit over Kawarp, Spicy's moving background that blurs and
 warps the cover in time with the music, or over the artist's image, a still
-cover, the cover's colours, or the window's own colour; the two still images
+cover, the cover's colours, or a plain dark colour; the two still images
 can be blurred. With **Spotify Canvas** on (the default), the loop fills the
 top of the Now playing panel and the song's half of full screen instead, while
 the panel's card keeps its square cover. Canvas is asked of Spotify over the
@@ -1125,26 +1173,37 @@ that much of the way to the glow, and at 0% it is sharp. **Cover ambience** glow
 left of the player bar.
 
 The gear beside the words, in the Now playing card, the Lyrics view or full
-screen, opens the lyrics settings window. **Lyrics**, **Background**, **Playback**, **Interface** and **Appearance**, as in
-Spicy Lyrics, then **Sources** and **Advanced**, sit on the left and
-their settings on the right: Spring or Bloom, size, line spacing, glow,
-distance blur, fade away previous lines, duet padding; how lines move on, smooth scrolling, early
-scroll, syllable merging and its pace, background vocal pop-out, original word
-motion, overlapping lines; the background and its image blur, the Now Playing
-panel's animated background, Spotify Canvas and its blur, Cover ambience, low performance
-mode; translations, where a romanisation shows, the Now Playing panel's album line and credits; the
-lyrics sources in your order of preference, each with its switch, a move up and
-down, and the sync types that count from it (the most finely timed answer
-always wins; between answers timed alike, the higher source does, and a song's
-own file comes first; switch a source off to stop Auto asking it, though one chosen under
-**Source for this song** is still asked, with every sync type it offers); **Source for this song**, timing offset, seek fade compensation, In-window full
-screen, the view controls' position, the progress bar outside the cover and the
-volume slider; and, under
-Advanced, how long saved lyrics are kept, clearing the playing song's saved
-lyrics or only reloading them, clearing all stored lyrics, and **Copy debug
-info**, which copies the version, the song, where its lyrics came from and these
-settings for a bug report, without any account details. The window opens on the category you used last, and
-**All settings…** opens the complete Settings window. The renderer is a native
+screen, opens the lyrics settings window. Its pages are sorted by what you want
+to change, and the search field looks through all of them:
+
+- **Text**: size, line spacing, Spring or Bloom, glow, distance blur, fading
+  sung lines away, duets and background vocals, and the credits.
+- **Motion**: whether words light up whole or syllable by syllable, how strongly
+  they move, and how the lyrics scroll from line to line.
+- **Languages**: translations, where a romanisation shows, and **Translate
+  lyrics** with its service.
+- **Background**: what moves behind the words, image blur, the Now playing
+  panel's animated background, **Spotify Canvas** and its blur, and **Cover
+  ambience**.
+- **Timing**: an offset for every song, one for the playing song, **Start tapped
+  lines early** and the timing keys.
+- **Layout**: what the Lyrics view, the Now playing panel and full screen show,
+  where the view controls sit, and **In-window full screen**.
+- **Sources**: the lyrics sources in your order of preference, and how long saved
+  lyrics are kept. Each source has a switch, a move up and down, and the sync
+  types that count from it. The most finely timed answer always wins; between
+  answers timed alike, the higher source does, and a song's own file comes first.
+  **Source for this song** asks one source alone, even one that is switched off,
+  with every sync type it offers.
+- **Troubleshooting**: **Fewer effects**, **Pause with the music** and the frame
+  rate for slower computers, and what to try when lyrics look wrong. **Look up
+  this song again** forgets what is saved for the song and asks every source.
+  **Refresh this song's lyrics** loads the saved copy again. **Copy details for a
+  bug report** copies the version, the song, where its lyrics came from and these
+  settings, without any account details.
+
+The window opens on the page you used last, and **All settings…**, under Layout,
+opens the complete Settings window. The renderer is a native
 port of Spicy Lyrics Mobile. Required provider credits remain visible at the end
 of the lyrics even when optional credits are off.
 

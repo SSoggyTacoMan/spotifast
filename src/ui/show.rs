@@ -8,7 +8,7 @@ use crate::api::models::{Episode, PlayableItem, Show, pick_image};
 use crate::app::App;
 use crate::i18n::{gettext, ngettext};
 use crate::model::{Action, Loadable, Page, RowContext};
-use crate::theme::{self, Icon};
+use crate::theme::{self, Icon, Palette};
 use crate::util;
 
 use super::collection::{Hero, HeroArt, hero, hero_images, refresh_menu_item};
@@ -38,22 +38,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui, id: &str) {
                 page.episodes.items.first(),
                 page.episodes.loading,
             );
-            if !show.description.is_empty() {
-                theme::section_title(ui, &palette, &gettext(locale, "About"));
-                ui.add_space(4.0);
-                let description = util::strip_html(&show.description);
-                let galley = crate::bidi::layout(
-                    ui.painter(),
-                    &description,
-                    theme::regular(13.5),
-                    palette.secondary,
-                    ui.available_width(),
-                    usize::MAX,
-                    None,
-                );
-                ui.add(egui::Label::new(galley));
-                ui.add_space(16.0);
-            }
+            show_about(app, ui, show);
             theme::section_title(ui, &palette, &gettext(locale, "All episodes"));
             ui.add_space(6.0);
             let episodes = &page.episodes.items;
@@ -69,11 +54,31 @@ pub fn show(app: &mut App, ui: &mut egui::Ui, id: &str) {
                         "RustiSpot will reconnect automatically when your connection returns.",
                     ),
                 );
+            } else if episodes.is_empty()
+                && page.episodes.loaded_once
+                && !page.episodes.loading
+                && page.episodes.error.is_none()
+                && !page.episodes.can_load_more()
+            {
+                widgets::empty_state(
+                    ui,
+                    &palette,
+                    Icon::Mic,
+                    &gettext(locale, "No episodes yet"),
+                    &gettext(locale, "New episodes appear here."),
+                );
             } else {
                 let render_episodes = |ui: &mut egui::Ui, app: &mut App| {
+                    let mut arriving =
+                        super::rows_arrival::begin(ui.ctx(), &Page::Show(id.to_string()));
                     widgets::virtual_rows(ui, episodes.len(), EPISODE_ROW_HEIGHT, |ui, index| {
+                        let row = arriving.row(ui, index);
                         episode_row(app, ui, &episodes[index], show_image);
+                        if let Some(row) = row {
+                            row.end(ui);
+                        }
                     });
+                    arriving.end(ui.ctx());
                 };
                 if !app.network_reachable {
                     ui.add_enabled_ui(false, |ui| {
@@ -84,7 +89,9 @@ pub fn show(app: &mut App, ui: &mut egui::Ui, id: &str) {
                     render_episodes(ui, app);
                 }
                 if page.episodes.loading {
-                    widgets::loading_row(ui, &palette, app.locale);
+                    let count = if episodes.is_empty() { 6 } else { 2 };
+                    let response = skeleton_episodes(ui, &palette, count, 0.0);
+                    widgets::loading_label(&response, locale);
                 }
                 if let Some(error) = &page.episodes.error {
                     let error = error.clone();
@@ -120,8 +127,12 @@ pub fn show(app: &mut App, ui: &mut egui::Ui, id: &str) {
                     ui.add_enabled_ui(false, |ui| {
                         show_actions(app, ui, show, None, true);
                     });
+                    show_about(app, ui, show);
                 }
-                widgets::skeleton_rows(ui, &palette, app.locale, 6);
+                theme::section_title(ui, &palette, &gettext(locale, "All episodes"));
+                ui.add_space(6.0);
+                let response = skeleton_episodes(ui, &palette, 6, 0.0);
+                widgets::loading_label(&response, locale);
             }
         }
         Loadable::Failed(error) => {
@@ -198,6 +209,27 @@ fn show_hero(app: &mut App, ui: &mut egui::Ui, show: &Show, preview: Option<&Sho
     );
 }
 
+/// What the podcast says about itself, when it says anything.
+fn show_about(app: &App, ui: &mut egui::Ui, show: &Show) {
+    let palette = app.palette;
+    if !show.description.is_empty() {
+        theme::section_title(ui, &palette, &gettext(app.locale, "About"));
+        ui.add_space(4.0);
+        let description = util::strip_html(&show.description);
+        let galley = crate::bidi::layout(
+            ui.painter(),
+            &description,
+            theme::regular(13.5),
+            palette.secondary,
+            ui.available_width(),
+            usize::MAX,
+            None,
+        );
+        ui.add(egui::Label::new(galley));
+        ui.add_space(16.0);
+    }
+}
+
 fn show_actions(
     app: &mut App,
     ui: &mut egui::Ui,
@@ -271,6 +303,41 @@ fn show_actions(
     ui.add_space(16.0);
 }
 
+/// Placeholder episodes, `gap` apart, with bars where [`episode_row`] puts
+/// the cover, the title, the description, the play button and the date.
+/// The caller names the region with [`widgets::loading_label`].
+pub fn skeleton_episodes(
+    ui: &mut egui::Ui,
+    palette: &Palette,
+    count: usize,
+    gap: f32,
+) -> egui::Response {
+    widgets::skeleton_list(
+        ui,
+        palette,
+        count,
+        EPISODE_ROW_HEIGHT,
+        gap,
+        |skeleton, painter, index, rect| {
+            let inner = rect.shrink2(vec2(12.0, 12.0));
+            let cover = Rect::from_min_size(inner.min, Vec2::splat(EPISODE_ART));
+            skeleton.bar(painter, cover, 6.0);
+            let left = cover.right() + 16.0;
+            let room = (inner.right() - 40.0 - left).max(0.0);
+            let title = room.min(520.0) * widgets::skeleton_share(index, 0);
+            skeleton.line(painter, left, inner.top() + 10.0, title, 11.0);
+            skeleton.line(painter, left, inner.top() + 34.0, room, 8.0);
+            let last = room * widgets::skeleton_share(index + 1, 0);
+            skeleton.line(painter, left, inner.top() + 51.0, last, 8.0);
+            let footer = inner.bottom() - 16.0;
+            let play = Rect::from_center_size(pos2(left + 16.0, footer), Vec2::splat(32.0));
+            skeleton.bar(painter, play, 16.0);
+            let date = (room - 44.0).clamp(0.0, 120.0);
+            skeleton.line(painter, play.right() + 12.0, footer, date, 8.0);
+        },
+    )
+}
+
 /// One episode with its description, date, length, and progress.
 pub fn episode_row(
     app: &mut App,
@@ -280,10 +347,10 @@ pub fn episode_row(
 ) {
     let palette = app.palette;
     let locale = app.locale;
-    let (rect, response) = ui.allocate_exact_size(
-        vec2(ui.available_width(), EPISODE_ROW_HEIGHT),
-        Sense::click(),
-    );
+    // The row takes the pointer's double-click and right-click only; its Play
+    // and More buttons are what the keyboard reaches.
+    let (rect, response) =
+        ui.allocate_exact_size(vec2(ui.available_width(), EPISODE_ROW_HEIGHT), Sense::CLICK);
     if !ui.is_rect_visible(rect) {
         return;
     }
@@ -426,40 +493,53 @@ pub fn episode_row(
         ),
         None => meta.push(util::format_episode_ms(app.locale, episode.duration_ms)),
     }
-    let meta_text = meta.join(" • ");
-    let meta_galley =
-        ui.painter()
-            .layout_no_wrap(meta_text, theme::regular(12.5), palette.secondary);
-    let meta_pos = pos2(button.right() + 12.0, footer_y - meta_galley.size().y / 2.0);
+    // The footer ends before the More button, however narrow the row is.
+    let more_rect = Rect::from_center_size(pos2(inner.right() - 16.0, footer_y), Vec2::splat(32.0));
+    let footer_right = more_rect.left() - 8.0;
+    let meta_left = button.right() + 12.0;
+    let mut meta_job = egui::text::LayoutJob::simple_singleline(
+        meta.join(" • "),
+        theme::regular(12.5),
+        palette.secondary,
+    );
+    meta_job.wrap =
+        egui::text::TextWrapping::truncate_at_width((footer_right - meta_left).max(0.0));
+    let meta_galley = ui.painter().layout_job(meta_job);
+    let meta_pos = pos2(meta_left, footer_y - meta_galley.size().y / 2.0);
     ui.painter()
         .galley(meta_pos, meta_galley.clone(), palette.secondary);
-    let mut x = meta_pos.x + meta_galley.size().x + 10.0;
+    let x = meta_pos.x + meta_galley.size().x + 10.0;
+    let room = footer_right - x;
     if let Some(resume) = resume {
-        if resume.fully_played {
+        if resume.fully_played && room >= 16.0 {
             let check = Rect::from_center_size(pos2(x + 8.0, footer_y), Vec2::splat(14.0));
             Icon::CircleCheck
                 .image(palette.accent, 14.0)
                 .paint_at(ui, check);
-            ui.painter().text(
-                pos2(x + 20.0, footer_y),
-                egui::Align2::LEFT_CENTER,
-                gettext(locale, "Played"),
+            let played = ui.painter().layout_no_wrap(
+                gettext(locale, "Played").into_owned(),
                 theme::regular(12.0),
                 palette.secondary,
             );
-        } else if resume.resume_position_ms > 0 && episode.duration_ms > 0 {
-            let bar = Rect::from_min_size(pos2(x, footer_y - 2.0), vec2(72.0, 4.0));
+            // The check alone still says it where the word does not fit.
+            if 20.0 + played.size().x <= room {
+                let at = pos2(x + 20.0, footer_y - played.size().y / 2.0);
+                ui.painter().galley(at, played, palette.secondary);
+            }
+        } else if !resume.fully_played
+            && resume.resume_position_ms > 0
+            && episode.duration_ms > 0
+            && room >= 24.0
+        {
+            let bar = Rect::from_min_size(pos2(x, footer_y - 2.0), vec2(room.min(72.0), 4.0));
             ui.painter().rect_filled(bar, 2.0, palette.surface_active);
             let fraction = resume.resume_position_ms as f32 / episode.duration_ms as f32;
             let filled =
                 Rect::from_min_size(bar.min, vec2(bar.width() * fraction.clamp(0.0, 1.0), 4.0));
             ui.painter().rect_filled(filled, 2.0, palette.accent);
-            x += 80.0;
         }
     }
-    let _ = x;
     // More menu.
-    let more_rect = Rect::from_center_size(pos2(inner.right() - 16.0, footer_y), Vec2::splat(32.0));
     let mut more_ui = ui.new_child(
         UiBuilder::new()
             .max_rect(more_rect)
@@ -515,6 +595,67 @@ mod tests {
                 autostart: false,
             },
         )
+    }
+
+    /// A narrow row's progress bar stops short of the More button, and a
+    /// wide one draws it whole.
+    #[test]
+    fn a_narrow_episode_row_keeps_its_progress_clear_of_more() {
+        let episode = Episode {
+            name: "Tides".into(),
+            duration_ms: 50 * 60_000,
+            release_date: Some("2026-02-02".into()),
+            resume_point: Some(crate::api::models::ResumePoint {
+                fully_played: false,
+                resume_position_ms: 15 * 60_000,
+            }),
+            ..Episode::default()
+        };
+        let ctx = egui::Context::default();
+        theme::install(&ctx);
+        let mut app = test_app();
+        // The row's width, and its progress bar's track if it draws one.
+        let mut bar = |width: f32| {
+            let mut row = Rect::NOTHING;
+            let mut output = ctx.run_ui(
+                egui::RawInput {
+                    screen_rect: Some(Rect::from_min_size(egui::Pos2::ZERO, vec2(900.0, 520.0))),
+                    ..Default::default()
+                },
+                |ui| {
+                    ui.allocate_ui(vec2(width, EPISODE_ROW_HEIGHT), |ui| {
+                        ui.set_width(width);
+                        row = ui.max_rect();
+                        episode_row(&mut app, ui, &episode, None);
+                    });
+                },
+            );
+            output.textures_delta.clear();
+            let surface = app.palette.surface_active;
+            let track = output
+                .shapes
+                .iter()
+                .find_map(|clipped| match &clipped.shape {
+                    egui::epaint::Shape::Rect(shape)
+                        if shape.fill == surface && shape.rect.height() == 4.0 =>
+                    {
+                        Some(shape.rect)
+                    }
+                    _ => None,
+                });
+            (row, track)
+        };
+        let (_, wide) = bar(700.0);
+        assert_eq!(wide.map(|track| track.width()), Some(72.0));
+        for width in [420.0, 400.0, 380.0, 360.0, 300.0] {
+            let (row, track) = bar(width);
+            // 12 of padding, the 32 of More and 8 between.
+            let limit = row.left() + width - 52.0;
+            assert!(
+                track.is_none_or(|track| track.right() <= limit),
+                "at {width}: {track:?} past {limit}"
+            );
+        }
     }
 
     /// A podcast's More menu offers the playlist page's Refresh, which

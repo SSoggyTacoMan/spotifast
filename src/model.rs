@@ -30,6 +30,7 @@ pub struct TableRowsCache {
     /// Playlist rows retain their server slots, including gaps for unavailable items.
     pub playlist_positions: Option<Arc<Vec<usize>>>,
     pub playlist_raw_count: usize,
+    /// How long the rows play together, for a playlist and Liked Songs.
     pub playlist_duration_ms: u64,
     pub playlist_owner: Option<(Option<String>, String)>,
     /// Set only when the next revision extends this cached playlist prefix.
@@ -1503,6 +1504,8 @@ pub enum Action {
     PreviewVolume(u8),
     VolumeBy(i8),
     ToggleMute,
+    /// A slider under the pointer reached its end: one light tap back.
+    HapticTick,
     ToggleShuffle,
     /// Off, shuffle, Smart Shuffle: the shuffle buttons that show which.
     CycleShuffle,
@@ -1790,6 +1793,14 @@ pub enum Action {
     /// Draw the interface in this language from the next frame on.
     SetLanguage(crate::settings::LanguageChoice),
     OpenThemesFolder,
+    /// Ask for theme files to copy into the themes folder.
+    ImportThemes,
+    /// Ask where to save the chosen theme.
+    ExportTheme,
+    /// Select a theme just imported, before the folder is scanned again.
+    SelectImportedTheme(Box<crate::theme::CustomTheme>),
+    /// Open a folder in the file manager.
+    ShowFolder(std::path::PathBuf),
     SetCustomTheme(String),
     /// Follow system shows this palette file (or RustiSpot's own with
     /// `None`) while the system is in this appearance.

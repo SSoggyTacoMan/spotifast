@@ -189,6 +189,7 @@ fn lyrics_ms_row(
         let changed = setting_slider(
             ui,
             palette,
+            &row.title,
             &mut value,
             range,
             |slider| slider.step_by(25.0),
@@ -274,6 +275,7 @@ fn slider_value_style(style: &mut egui::Style, palette: &Palette) {
 fn setting_slider<N: egui::emath::Numeric>(
     ui: &mut egui::Ui,
     palette: &Palette,
+    name: &str,
     number: &mut N,
     range: std::ops::RangeInclusive<N>,
     slider: impl FnOnce(egui::Slider<'_>) -> egui::Slider<'_>,
@@ -286,12 +288,17 @@ fn setting_slider<N: egui::emath::Numeric>(
                 ui.add(slider(egui::Slider::new(number, range.clone())).show_value(false))
             })
             .inner;
+        super::swipe::blocks(ui, moved.rect);
         let typed = ui
             .scope(|ui| {
                 slider_value_style(ui.style_mut(), palette);
                 ui.add(value(egui::DragValue::new(number).range(range)))
             })
             .inner;
+        // The rail and its box are two controls for one setting; both are
+        // called what the row is.
+        theme::name_control(ui.ctx(), &moved, name);
+        theme::name_control(ui.ctx(), &typed, name);
         moved | typed
     })
     .inner
@@ -331,7 +338,11 @@ fn section(
         })
         .show(ui, |ui| {
             ui.set_width(ui.available_width().min(760.0));
-            add_contents(ui);
+            // A row's measured size is kept under its title, and "Audio
+            // cache" is a row in two sections. Without an id of their own
+            // the two overwrite each other, and the page is laid out twice
+            // in every frame.
+            ui.push_id(title, add_contents);
         });
     ui.add_space(8.0);
 }
@@ -855,6 +866,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
                         )
                     })
                     .inner;
+                theme::name_control(ui.ctx(), &response, &playback_rows[1].title);
                 if response.changed() {
                     changed = true;
                     playback_dirty = true;
@@ -1194,6 +1206,21 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
     let theme_title = gettext(locale, "Theme");
     let theme_guide = gettext(locale, "How to make a theme");
     let themes_folder = gettext(locale, "Open themes folder");
+    let import_theme = gettext(locale, "Import theme…");
+    let export_theme = gettext(locale, "Export theme…");
+    // Why there is no theme to export, said on the disabled button.
+    let export_blocked = crate::theme_share::exportable(&app.settings, &app.custom_themes)
+        .err()
+        .map(|why| match why {
+            crate::theme_share::Unexportable::FollowsSystem => gettext(
+                locale,
+                "Follow system switches between two looks. Choose one theme to export it.",
+            ),
+            crate::theme_share::Unexportable::Unavailable => gettext(
+                locale,
+                "The selected theme is unavailable. Keeping the last usable appearance. See the log for details.",
+            ),
+        });
     let accent_from_art = gettext(locale, "Colour from album art");
     let sidebar_compact = gettext(locale, "Compact library sidebar");
     let tracklist_compact = gettext(locale, "Compact track list");
@@ -1309,10 +1336,13 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
     if section_matches(&needle, &appearance, &appearance_rows) {
         any_visible = true;
         section(ui, &palette, &appearance, |ui| {
-            // Wide enough for the theme's two buttons side by side.
-            let theme_buttons_width = theme::soft_button_width(ui, &theme_guide)
-                + theme::soft_button_width(ui, &themes_folder)
-                + 6.0;
+            // Wide enough for either pair of the theme's buttons side by side.
+            let theme_buttons_width = (theme::soft_button_width(ui, &theme_guide)
+                + theme::soft_button_width(ui, &themes_folder))
+            .max(
+                theme::soft_button_width(ui, &import_theme)
+                    + theme::soft_button_width(ui, &export_theme),
+            ) + 6.0;
             filtered_row_sized(
                 ui,
                 &palette,
@@ -1407,6 +1437,54 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
                             });
                         } else {
                             buttons(ui);
+                        }
+                        let mut share = |ui: &mut egui::Ui, export: bool| {
+                            if !export {
+                                if theme::soft_button(
+                                    ui,
+                                    &palette,
+                                    Some(Icon::Plus),
+                                    &import_theme,
+                                    false,
+                                )
+                                .clicked()
+                                {
+                                    app.actions.push(Action::ImportThemes);
+                                }
+                                return;
+                            }
+                            let button = ui
+                                .add_enabled_ui(export_blocked.is_none(), |ui| {
+                                    theme::soft_button(
+                                        ui,
+                                        &palette,
+                                        Some(Icon::ArrowRight),
+                                        &export_theme,
+                                        false,
+                                    )
+                                })
+                                .inner;
+                            let button = match &export_blocked {
+                                Some(why) => button.on_disabled_hover_text(why.as_ref()),
+                                None => button,
+                            };
+                            if button.clicked() {
+                                app.actions.push(Action::ExportTheme);
+                            }
+                        };
+                        let both = theme::soft_button_width(ui, &import_theme)
+                            + theme::soft_button_width(ui, &export_theme)
+                            + gap;
+                        if ui.available_width() >= both {
+                            ui.horizontal(|ui| {
+                                ui.spacing_mut().item_spacing.x = gap;
+                                // Laid right to left, so Export goes first.
+                                share(ui, true);
+                                share(ui, false);
+                            });
+                        } else {
+                            share(ui, false);
+                            share(ui, true);
                         }
                     });
                 },
@@ -1588,22 +1666,25 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
             ),
         ),
         RowText::new(
-            gettext(locale, "Merge syllables"),
+            gettext(locale, "Animate whole words"),
             gettext(
                 locale,
-                "Draw a word split into syllables as one word, filling evenly from its first syllable to its last.",
+                "Light up a word in one go instead of syllable by syllable.",
             ),
         ),
         RowText::new(
-            gettext(locale, "Syllable pace"),
+            gettext(locale, "Follow each syllable's timing"),
             gettext(
                 locale,
-                "A merged held word's letters keep each syllable's own pace.",
+                "In long held words, letters light up as each syllable is sung, not at one even pace.",
             ),
         ),
         RowText::new(
-            gettext(locale, "Duet padding"),
-            gettext(locale, "Step duet lines in from the singer's side."),
+            gettext(locale, "Indent duet lines"),
+            gettext(
+                locale,
+                "Leave more room beside each singer's lines, so it is clear who sings.",
+            ),
         ),
         RowText::new(
             gettext(locale, "Keep overlapping lines"),
@@ -1613,17 +1694,14 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
             ),
         ),
         RowText::new(
-            gettext(locale, "Background vocal pop-out"),
-            gettext(
-                locale,
-                "Keep background vocals tucked under their line until it is sung.",
-            ),
+            gettext(locale, "Hide background vocals until sung"),
+            gettext(locale, "They open under their line when it is sung."),
         ),
         RowText::new(
-            gettext(locale, "Original word motion"),
+            gettext(locale, "Gentler word motion"),
             gettext(
                 locale,
-                "Words grow and lift as much as on the desktop, not a quarter more.",
+                "Words grow and lift a little less, as in Spicy Lyrics on desktop.",
             ),
         ),
         RowText::new(
@@ -1649,10 +1727,10 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
             gettext(locale, "Move to the next line before it starts sounding."),
         ),
         RowText::new(
-            gettext(locale, "Seek fade compensation"),
+            gettext(locale, "Start tapped lines early"),
             gettext(
                 locale,
-                "Start a little before a line you tap, so the player's fade-in does not swallow its first word.",
+                "Playback starts just before the line, so its first word isn't lost as the sound fades in.",
             ),
         ),
         RowText::new(
@@ -1667,10 +1745,10 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
             gettext(locale, "Show the lyrics source and credits at the end."),
         ),
         RowText::new(
-            gettext(locale, "Refined credits"),
+            gettext(locale, "Quiet credits"),
             gettext(
                 locale,
-                "Show the credits as quiet type close under the last line, dim until the song is sung.",
+                "Keep the credits small and dim under the last line until it is sung.",
             ),
         ),
         RowText::new(
@@ -1681,7 +1759,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
             ),
         ),
         RowText::new(
-            gettext(locale, "Low performance"),
+            gettext(locale, "Fewer effects"),
             gettext(
                 locale,
                 "No blur, glow or background motion, for slower machines.",
@@ -1779,6 +1857,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
                     let changed = setting_slider(
                         ui,
                         &palette,
+                        &lyrics_rows[21].title,
                         &mut spacing,
                         50..=200,
                         |slider| slider.step_by(5.0),
@@ -1896,6 +1975,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
                     let changed = setting_slider(
                         ui,
                         &palette,
+                        &lyrics_rows[19].title,
                         &mut offset,
                         -500..=500,
                         |slider| slider.step_by(25.0),
@@ -2111,6 +2191,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
                         &palette,
                         // Translators: short label under the equalizer's preamplifier slider.
                         &pgettext(locale, "equalizer", "Pre"),
+                        &gettext(locale, "Preamp"),
                         &mut preamp,
                         on,
                     ) {
@@ -2118,7 +2199,13 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
                     }
                     for (band, hz) in crate::eq::BANDS.iter().enumerate() {
                         let mut gain = app.settings.eq_bands_db[band];
-                        if eq_slider(ui, &palette, &hertz(*hz), &mut gain, on) {
+                        // The units are the same in every language.
+                        let name = if *hz >= 1000.0 {
+                            format!("{} kHz", (hz / 1000.0).round() as u32)
+                        } else {
+                            format!("{} Hz", hz.round() as u32)
+                        };
+                        if eq_slider(ui, &palette, &hertz(*hz), &name, &mut gain, on) {
                             app.actions.push(Action::SetEqBand(band, gain));
                         }
                     }
@@ -2610,15 +2697,27 @@ fn hertz(hz: f32) -> String {
     }
 }
 
+/// How far one arrow press or screen reader step moves an equalizer slider.
+const EQ_STEP_DB: f32 = 0.5;
+
 /// One vertical slider in the app's own style: the track filled from
 /// 0 dB, the handle in the middle when flat, a double-click to put it
-/// back there. Returns whether it moved.
-fn eq_slider(ui: &mut egui::Ui, palette: &Palette, label: &str, value: &mut f32, on: bool) -> bool {
+/// back there. Up and Down move it from the keyboard; `name` is what a
+/// screen reader calls it. Returns whether it moved.
+fn eq_slider(
+    ui: &mut egui::Ui,
+    palette: &Palette,
+    label: &str,
+    name: &str,
+    value: &mut f32,
+    on: bool,
+) -> bool {
     use egui::{Rect, Stroke, pos2, vec2};
     let range = crate::eq::RANGE_DB;
     ui.vertical(|ui| {
         let (rect, response) =
             ui.allocate_exact_size(vec2(30.0, 118.0), egui::Sense::click_and_drag());
+        super::swipe::blocks(ui, rect);
         let track = Rect::from_center_size(rect.center(), vec2(4.0, rect.height() - 20.0));
         let y_of = |db: f32| track.bottom() - (db + range) / (2.0 * range) * track.height();
         let mut changed = false;
@@ -2635,6 +2734,55 @@ fn eq_slider(ui: &mut egui::Ui, palette: &Palette, label: &str, value: &mut f32,
                 changed = true;
             }
         }
+        let focused = response.has_focus();
+        if focused {
+            ui.memory_mut(|memory| {
+                memory.set_focus_lock_filter(
+                    response.id,
+                    egui::EventFilter {
+                        vertical_arrows: true,
+                        ..Default::default()
+                    },
+                )
+            });
+        }
+        let asked = ui.input(|input| {
+            use egui::accesskit::{Action, ActionData};
+            let mut steps = input.num_accesskit_action_requests(response.id, Action::Increment)
+                as i32
+                - input.num_accesskit_action_requests(response.id, Action::Decrement) as i32;
+            if focused {
+                steps += input.num_presses(egui::Key::ArrowUp) as i32
+                    - input.num_presses(egui::Key::ArrowDown) as i32;
+            }
+            let mut asked = (steps != 0).then_some(*value + steps as f32 * EQ_STEP_DB);
+            for request in input.accesskit_action_requests(response.id, Action::SetValue) {
+                if let Some(ActionData::NumericValue(db)) = request.data
+                    && db.is_finite()
+                {
+                    asked = Some(db as f32);
+                }
+            }
+            asked
+        });
+        if let Some(db) = asked {
+            let db = db.clamp(-range, range);
+            if db != *value {
+                *value = db;
+                changed = true;
+            }
+        }
+        response.widget_info(|| egui::WidgetInfo::slider(ui.is_enabled(), f64::from(*value), name));
+        ui.ctx().accesskit_node_builder(response.id, |node| {
+            use egui::accesskit::Action;
+            node.set_min_numeric_value(f64::from(-range));
+            node.set_max_numeric_value(f64::from(range));
+            node.set_numeric_value_step(f64::from(EQ_STEP_DB));
+            node.add_action(Action::SetValue);
+            node.add_action(Action::Increment);
+            node.add_action(Action::Decrement);
+        });
+        theme::focus_ring(ui, &response);
         if ui.is_rect_visible(rect) {
             let painter = ui.painter();
             painter.rect_filled(track, 2.0, palette.surface_active);
@@ -2652,7 +2800,7 @@ fn eq_slider(ui: &mut egui::Ui, palette: &Palette, label: &str, value: &mut f32,
             );
             let handle = pos2(track.center().x, y_of(*value));
             painter.circle_filled(handle, 7.0, palette.text);
-            if response.hovered() || response.dragged() {
+            if response.hovered() || response.dragged() || response.has_focus() {
                 painter.text(
                     pos2(track.center().x, rect.top() + 2.0),
                     egui::Align2::CENTER_TOP,
@@ -3051,8 +3199,15 @@ mod tests {
         crate::theme::apply(&ctx, &palette);
         let mut value = 42u32;
         let mut output = ctx.run_ui(Default::default(), |ui| {
-            let response =
-                super::setting_slider(ui, &palette, &mut value, 2..=300, |s| s, |v| v.suffix(" s"));
+            let response = super::setting_slider(
+                ui,
+                &palette,
+                "Seconds",
+                &mut value,
+                2..=300,
+                |s| s,
+                |v| v.suffix(" s"),
+            );
             // The rail and the box sit side by side, so together they are
             // wider than the rail alone.
             assert!(response.rect.width() > ui.spacing().slider_width);

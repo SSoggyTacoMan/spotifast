@@ -17,6 +17,7 @@ use crate::theme::{self, Icon, Palette};
 use crate::util;
 use fastframe_ui::UiExt as _;
 
+use super::lyrics::transport::Turn;
 use super::widgets::{self, TrackRow};
 
 pub(super) enum Avatar {
@@ -203,66 +204,77 @@ pub(super) fn hero(app: &mut App, ui: &mut egui::Ui, hero: Hero<'_>) {
                 {
                     hero_description(app, ui, &palette, description);
                 }
-                ui.horizontal_wrapped(|ui| {
-                    ui.spacing_mut().item_spacing.x = 4.0;
-                    if let Some(avatar) = &hero.avatar {
-                        let size = 18.0;
-                        let (rect, _) = ui.allocate_exact_size(Vec2::splat(size), Sense::hover());
-                        let url = match avatar {
-                            Avatar::Placeholder => None,
-                            Avatar::Url(url) => Some(url.as_str()),
-                        };
-                        widgets::paint_cover(
-                            ui,
-                            &palette,
-                            url,
-                            rect,
-                            size / 2.0,
-                            Icon::User,
-                            Some(&art),
-                        );
-                    }
-                    for (index, (text, page)) in hero.byline.iter().enumerate() {
-                        if index > 0 {
-                            let font = match page {
-                                Some(_) => theme::semibold(14.0),
-                                None => theme::regular(14.0),
+                // A byline that wraps keeps its lines as close as the words
+                // above: rows the avatar's height, not a control's, with the
+                // difference around the block so one line sits where it did.
+                let avatar_size = 18.0;
+                let pad = (ui.spacing().interact_size.y - avatar_size).max(0.0) / 2.0;
+                let margin = egui::Margin::symmetric(0, pad as i8);
+                egui::Frame::NONE.inner_margin(margin).show(ui, |ui| {
+                    ui.spacing_mut().interact_size.y = avatar_size;
+                    ui.horizontal_wrapped(|ui| {
+                        ui.spacing_mut().item_spacing.x = 4.0;
+                        if let Some(avatar) = &hero.avatar {
+                            let (rect, _) =
+                                ui.allocate_exact_size(Vec2::splat(avatar_size), Sense::hover());
+                            let url = match avatar {
+                                Avatar::Placeholder => None,
+                                Avatar::Url(url) => Some(url.as_str()),
                             };
-                            let width = |text: &str, font: egui::FontId| {
-                                ui.painter()
-                                    .layout_no_wrap(text.to_owned(), font, palette.text)
-                                    .size()
-                                    .x
-                            };
-                            let needed = width("•", theme::regular(14.0))
-                                + ui.spacing().item_spacing.x
-                                + width(text, font);
-                            let room = ui.available_size_before_wrap().x;
-                            if needed <= room {
-                                theme::text(ui, "•", theme::regular(14.0), palette.secondary);
-                            } else {
-                                // The entry starts the next line, so no
-                                // bullet ends this one or leads that one.
-                                ui.add_space(room);
-                            }
+                            widgets::paint_cover(
+                                ui,
+                                &palette,
+                                url,
+                                rect,
+                                avatar_size / 2.0,
+                                Icon::User,
+                                Some(&art),
+                            );
                         }
-                        let response = match page {
-                            Some(page) => {
-                                let response =
-                                    theme::link(ui, text, theme::semibold(14.0), palette.text);
-                                if response.clicked() {
-                                    app.actions.push(Action::Open(page.clone()));
+                        for (index, (text, page)) in hero.byline.iter().enumerate() {
+                            if index > 0 {
+                                let font = match page {
+                                    Some(_) => theme::semibold(14.0),
+                                    None => theme::regular(14.0),
+                                };
+                                let width = |text: &str, font: egui::FontId| {
+                                    ui.painter()
+                                        .layout_no_wrap(text.to_owned(), font, palette.text)
+                                        .size()
+                                        .x
+                                };
+                                let needed = width("•", theme::regular(14.0))
+                                    + ui.spacing().item_spacing.x
+                                    + width(text, font);
+                                let room = ui.available_size_before_wrap().x;
+                                if needed <= room {
+                                    theme::text(ui, "•", theme::regular(14.0), palette.secondary);
+                                } else {
+                                    // The entry starts the next line, so no
+                                    // bullet ends this one or leads that one.
+                                    ui.add_space(room);
                                 }
-                                response
                             }
-                            None => theme::text(ui, text, theme::regular(14.0), palette.secondary),
-                        };
-                        if let Some((at, tooltip)) = &hero.byline_tooltip
-                            && *at == index
-                        {
-                            response.on_hover_text(tooltip);
+                            let response = match page {
+                                Some(page) => {
+                                    let response =
+                                        theme::link(ui, text, theme::semibold(14.0), palette.text);
+                                    if response.clicked() {
+                                        app.actions.push(Action::Open(page.clone()));
+                                    }
+                                    response
+                                }
+                                None => {
+                                    theme::text(ui, text, theme::regular(14.0), palette.secondary)
+                                }
+                            };
+                            if let Some((at, tooltip)) = &hero.byline_tooltip
+                                && *at == index
+                            {
+                                response.on_hover_text(tooltip);
+                            }
                         }
-                    }
+                    });
                 });
             });
         });
@@ -489,22 +501,15 @@ pub fn actions_row(
                 }
             }
             let shuffle = app.playing_context_shuffle();
+            let shuffled = crate::motion::fade(ui, egui::Id::unique("hero-shuffle-on"), shuffle);
             if theme::icon_button(
                 ui,
                 Icon::Shuffle,
                 26.0,
-                if shuffle {
-                    palette.accent
-                } else {
-                    palette.secondary
-                },
+                crate::motion::mix(palette.secondary, palette.accent, shuffled),
                 // Keep shuffle green under the pointer, or turning it on
                 // looks like nothing happened until the pointer leaves.
-                if shuffle {
-                    palette.accent_hover
-                } else {
-                    palette.text
-                },
+                crate::motion::mix(palette.text, palette.accent_hover, shuffled),
                 &if shuffle {
                     gettext(locale, "Shuffle off")
                 } else {
@@ -518,22 +523,27 @@ pub fn actions_row(
         }
         if let Some((uri, saved)) = &actions.saved {
             // A saved button stays green under the pointer, like shuffle.
-            let (icon, tooltip, color, hover) = if *saved {
-                (
-                    actions.saved_icons.1,
-                    &actions.saved_tooltips.1,
-                    palette.accent,
-                    palette.accent_hover,
-                )
+            let on = [palette.accent, palette.accent_hover];
+            let (tooltip, [color, hover]) = if *saved {
+                (&actions.saved_tooltips.1, on)
             } else {
-                (
-                    actions.saved_icons.0,
-                    &actions.saved_tooltips.0,
-                    palette.secondary,
-                    palette.text,
-                )
+                (&actions.saved_tooltips.0, [palette.secondary, palette.text])
             };
-            if theme::icon_button(ui, icon, 26.0, color, hover, tooltip).clicked() {
+            let turn = Turn::saving(
+                ui,
+                egui::Id::unique(("hero-saved", uri)),
+                *saved,
+                actions.saved_icons,
+                26.0,
+            );
+            let [color, hover] = if turn.turning() {
+                [palette.secondary, palette.text].map(|color| turn.leaving(color))
+            } else {
+                [color, hover]
+            };
+            let button = theme::icon_button(ui, turn.icon(), turn.size(), color, hover, tooltip);
+            turn.paint(ui, &button, on);
+            if button.clicked() {
                 app.actions.push(Action::ToggleSaved(uri.clone()));
             }
         }
@@ -544,7 +554,7 @@ pub fn actions_row(
                 26.0,
                 palette.secondary,
                 palette.text,
-                &gettext(locale, "Save as playlist"),
+                &gettext(locale, "Save as a playlist"),
             )
             .clicked()
         {
@@ -572,7 +582,7 @@ pub fn actions_row(
                         ui,
                         &palette,
                         Some(Icon::CirclePlus),
-                        &gettext(locale, "Save as playlist"),
+                        &gettext(locale, "Save as a playlist"),
                     ) {
                         app.actions.push(Action::SaveRadio(seed.clone()));
                     }
@@ -668,6 +678,33 @@ pub struct Table<'a> {
     /// Play the rows on screen rather than the Spotify context, even
     /// unsorted: some of the context's songs are hidden here (#779).
     pub plays_shown_rows: bool,
+}
+
+impl Table<'static> {
+    /// The table `page` will show once its songs arrive, for
+    /// [`skeleton_table`]: covers and albums unless the caller says
+    /// otherwise.
+    pub(super) fn awaited(page: Page) -> Self {
+        Self {
+            items: &[],
+            row_offset: 0,
+            pagination: None,
+            context: RowContext::Uris(Arc::from(Vec::<String>::new())),
+            editable_playlist_name: None,
+            show_album: true,
+            show_cover: true,
+            show_added: false,
+            show_added_by: false,
+            show_plays: false,
+            page,
+            loading: true,
+            error: None,
+            can_load_more: false,
+            filter: "",
+            items_revision: 0,
+            plays_shown_rows: false,
+        }
+    }
 }
 
 /// The server's row space, including unloaded and unavailable entries.
@@ -1135,6 +1172,8 @@ impl fastframe_ui::DragStyle for NoDropHighlight {
 /// number and title already say it plays.
 struct SongTableStyle {
     palette: Palette,
+    /// Whether the headings show, and the line under them.
+    header: bool,
 }
 
 impl fastframe_ui::TableStyle for SongTableStyle {
@@ -1176,6 +1215,9 @@ impl fastframe_ui::TableStyle for SongTableStyle {
         _theme: &fastframe_ui::Tokens,
         rect: Rect,
     ) {
+        if !self.header {
+            return;
+        }
         // Under the headings, above the gap the rows start after.
         painter.hline(
             rect.x_range().shrink(8.0),
@@ -1359,6 +1401,14 @@ struct SongRows<'t, 'a> {
     missing: Option<u32>,
     retry_shown: bool,
     retry: bool,
+    /// The row being drawn, while its song is still on its way.
+    waiting_row: Option<usize>,
+    /// What those rows draw, taken by the first of them on screen.
+    skeleton: Option<widgets::Skeleton>,
+    /// Where they are on screen.
+    waiting_rect: Rect,
+    /// The rows rising in as the page's first songs show.
+    arriving: super::rows_arrival::Rows,
 }
 
 impl SongRows<'_, '_> {
@@ -1395,6 +1445,25 @@ impl SongRows<'_, '_> {
         }
     }
 
+    /// A cell of a row whose song is still on its way. The row's place in
+    /// the list is known, and so is its number unless the album numbers its
+    /// songs itself.
+    fn waiting_cell(&self, ui: &egui::Ui, cell: &fastframe_ui::TableCell<'_>, row: usize) {
+        let Some(skeleton) = &self.skeleton else {
+            return;
+        };
+        let full = Rect::from_x_y_ranges(
+            cell.rect.shrink2(vec2(self.view.padding.x, 0.0)).x_range(),
+            cell.rect.y_range(),
+        );
+        if cell.key == column::NUMBER && !self.view.album_order {
+            let control = full.with_min_x(full.left() + 8.0);
+            widgets::paint_number(ui, control, row + 1, self.app.palette.secondary);
+        } else {
+            skeleton_cell(skeleton, ui.painter(), cell.key, full, row, self.view.thin);
+        }
+    }
+
     /// Starts row `row`, its first cell drawn in `ui`: the placeholder of a
     /// row without a song, or the row's widget and fill.
     fn begin_row(&mut self, ui: &mut egui::Ui, row: usize, y_range: egui::Rangef) {
@@ -1419,6 +1488,20 @@ impl SongRows<'_, '_> {
         let table = view.table;
         let Some(index) = (view.item_index)(row) else {
             let unavailable = view.unavailable(row);
+            // A song on its way: each cell draws the bar its value will
+            // replace (`waiting_cell`), and the table names them all once.
+            if !unavailable
+                && (table.error.is_none() || table.loading)
+                && self.app.network_reachable
+            {
+                self.waiting_row = Some(row);
+                if clip.is_positive() {
+                    self.skeleton
+                        .get_or_insert_with(|| widgets::Skeleton::of(ui, &palette));
+                    self.waiting_rect = self.waiting_rect.union(clip);
+                }
+                return;
+            }
             let retry = !unavailable
                 && !self.retry_shown
                 && table.error.is_some()
@@ -1431,10 +1514,8 @@ impl SongRows<'_, '_> {
                 widgets::sanitize_error_message(table.error.unwrap_or_default(), locale)
             } else if table.error.is_some() && !table.loading {
                 Cow::Borrowed("")
-            } else if !self.app.network_reachable {
-                gettext(locale, "You're offline. Reconnect to load more songs.")
             } else {
-                gettext(locale, "Loading…")
+                gettext(locale, "You're offline. Reconnect to load more songs.")
             };
             self.retry |= placeholder_row(
                 &mut row_child(ui),
@@ -1652,103 +1733,31 @@ impl fastframe_ui::TableDelegate for SongRows<'_, '_> {
     }
 
     fn header(&mut self, ui: &mut egui::Ui, _column: usize, key: &str) -> bool {
-        let palette = self.app.palette;
-        let sort = self.view.sort;
-        // The headings keep the top of the header, the gap under it empty.
-        let rect = ui
-            .max_rect()
-            .with_max_y(ui.max_rect().top() + HEADER_HEIGHT);
-        if let Some(title) = column_title(self.app.locale, key, sort) {
-            let lit = sort.is_some_and(|sort| sort_key(sort.column) == key);
-            let color = if lit {
-                palette.accent
-            } else {
-                palette.secondary
-            };
-            let galley = crate::bidi::layout(
-                ui.painter(),
-                &title,
-                theme::regular(12.0),
-                color,
-                rect.width(),
-                1,
-                Some(crate::bidi::ELLIPSIS),
-            );
-            let text = Rect::from_center_size(rect.center(), vec2(rect.width(), galley.size().y));
-            let pos = crate::bidi::galley_pos(text, &galley);
-            let end = pos.x + galley.size().x;
-            ui.painter().galley(pos, galley, color);
-            if let Some(sort) = sort.filter(|_| lit) {
-                sort_arrow(
-                    ui.painter(),
-                    pos2(end + 8.0, rect.center().y),
-                    sort.ascending,
-                    color,
-                );
-            }
-            return true;
-        }
-        match key {
-            column::NUMBER => {
-                // With no sort chosen the list already plays its own order,
-                // and the # says so: lit, its arrow pointing down the list.
-                let ascending = match sort {
-                    None => Some(true),
-                    Some(sort) if sort.column == SortColumn::Index => Some(sort.ascending),
-                    Some(_) => None,
-                };
-                let color = if ascending.is_some() {
-                    palette.accent
-                } else {
-                    palette.secondary
-                };
-                ui.painter().text(
-                    pos2(rect.left() + 30.0, rect.center().y),
-                    egui::Align2::CENTER_CENTER,
-                    "#",
-                    theme::regular(12.0),
-                    color,
-                );
-                if let Some(ascending) = ascending {
-                    sort_arrow(
-                        ui.painter(),
-                        pos2(rect.left() + 42.0, rect.center().y),
-                        ascending,
-                        color,
-                    );
-                }
-                true
-            }
-            column::DURATION => {
-                let active = sort.filter(|sort| sort.column == SortColumn::Duration);
-                // From the column's left: the table keeps room for its
-                // own sort arrow at the right of a sortable heading, which
-                // the clock never had to leave.
-                let clock = Rect::from_center_size(
-                    pos2(rect.left() + 30.0, rect.center().y),
-                    Vec2::splat(15.0),
-                );
-                let color = if active.is_some() {
-                    palette.accent
-                } else {
-                    palette.secondary
-                };
-                Icon::Clock.image(color, 15.0).paint_at(ui, clock);
-                if let Some(sort) = active {
-                    sort_arrow(
-                        ui.painter(),
-                        pos2(clock.right() + 9.0, rect.center().y),
-                        sort.ascending,
-                        color,
-                    );
-                }
-                true
-            }
-            _ => false,
-        }
+        song_header(ui, &self.app.palette, self.app.locale, self.view.sort, key)
     }
 
     fn cell(&mut self, ui: &mut egui::Ui, cell: &fastframe_ui::TableCell<'_>) {
+        // A row whose song is still on its way stood here before the songs
+        // that arrive, so its bars keep still beside them.
+        let view = self.view;
+        let waiting = view
+            .slot(cell.row)
+            .is_ok_and(|row| (view.item_index)(row).is_none() && !view.unavailable(row));
+        let arriving = if waiting {
+            None
+        } else {
+            self.arriving.row(ui, cell.row)
+        };
+        self.row_cell(ui, cell);
+        if let Some(arriving) = arriving {
+            arriving.end(ui);
+        }
+    }
+}
+
+impl SongRows<'_, '_> {
+    /// A cell of a song's row or of a disc's heading.
+    fn row_cell(&mut self, ui: &mut egui::Ui, cell: &fastframe_ui::TableCell<'_>) {
         let view = self.view;
         let row = match view.slot(cell.row) {
             Ok(row) => row,
@@ -1761,7 +1770,10 @@ impl fastframe_ui::TableDelegate for SongRows<'_, '_> {
             self.begin_row(ui, row, cell.rect.y_range());
         }
         let Some(drawn) = self.drawn.last().filter(|drawn| drawn.row == row) else {
-            // A placeholder row, drawn across the row by its first cell.
+            // Any other row without a song is drawn across by its first cell.
+            if self.waiting_row == Some(row) {
+                self.waiting_cell(ui, cell, row);
+            }
             return;
         };
         let palette = self.app.palette;
@@ -1820,6 +1832,245 @@ impl fastframe_ui::TableDelegate for SongRows<'_, '_> {
         }
         ui.set_opacity(opacity);
     }
+}
+
+/// A heading of the song table: its title, or the # and the clock, with the
+/// arrow of the sort. False for a column without one.
+fn song_header(
+    ui: &egui::Ui,
+    palette: &Palette,
+    locale: Locale,
+    sort: Option<TableSort>,
+    key: &str,
+) -> bool {
+    // The headings keep the top of the header, the gap under it empty.
+    let rect = ui
+        .max_rect()
+        .with_max_y(ui.max_rect().top() + HEADER_HEIGHT);
+    if let Some(title) = column_title(locale, key, sort) {
+        let lit = sort.is_some_and(|sort| sort_key(sort.column) == key);
+        let color = if lit {
+            palette.accent
+        } else {
+            palette.secondary
+        };
+        let galley = crate::bidi::layout(
+            ui.painter(),
+            &title,
+            theme::regular(12.0),
+            color,
+            rect.width(),
+            1,
+            Some(crate::bidi::ELLIPSIS),
+        );
+        let text = Rect::from_center_size(rect.center(), vec2(rect.width(), galley.size().y));
+        let pos = crate::bidi::galley_pos(text, &galley);
+        let end = pos.x + galley.size().x;
+        ui.painter().galley(pos, galley, color);
+        if let Some(sort) = sort.filter(|_| lit) {
+            sort_arrow(
+                ui.painter(),
+                pos2(end + 8.0, rect.center().y),
+                sort.ascending,
+                color,
+            );
+        }
+        return true;
+    }
+    match key {
+        column::NUMBER => {
+            // With no sort chosen the list already plays its own order,
+            // and the # says so: lit, its arrow pointing down the list.
+            let ascending = match sort {
+                None => Some(true),
+                Some(sort) if sort.column == SortColumn::Index => Some(sort.ascending),
+                Some(_) => None,
+            };
+            let color = if ascending.is_some() {
+                palette.accent
+            } else {
+                palette.secondary
+            };
+            ui.painter().text(
+                pos2(rect.left() + 30.0, rect.center().y),
+                egui::Align2::CENTER_CENTER,
+                "#",
+                theme::regular(12.0),
+                color,
+            );
+            if let Some(ascending) = ascending {
+                sort_arrow(
+                    ui.painter(),
+                    pos2(rect.left() + 42.0, rect.center().y),
+                    ascending,
+                    color,
+                );
+            }
+            true
+        }
+        column::DURATION => {
+            let active = sort.filter(|sort| sort.column == SortColumn::Duration);
+            // From the column's left: the table keeps room for its
+            // own sort arrow at the right of a sortable heading, which
+            // the clock never had to leave.
+            let clock = Rect::from_center_size(
+                pos2(rect.left() + 30.0, rect.center().y),
+                Vec2::splat(15.0),
+            );
+            let color = if active.is_some() {
+                palette.accent
+            } else {
+                palette.secondary
+            };
+            Icon::Clock.image(color, 15.0).paint_at(ui, clock);
+            if let Some(sort) = active {
+                sort_arrow(
+                    ui.painter(),
+                    pos2(clock.right() + 9.0, rect.center().y),
+                    sort.ascending,
+                    color,
+                );
+            }
+            true
+        }
+        _ => false,
+    }
+}
+
+/// The bar that stands in a song's `cell` until the song arrives: the cells
+/// of `widgets`, without their values. `index` varies the widths.
+fn skeleton_cell(
+    skeleton: &widgets::Skeleton,
+    painter: &egui::Painter,
+    key: &str,
+    cell: Rect,
+    index: usize,
+    thin: bool,
+) {
+    let trimmed = cell.with_max_x((cell.right() - 12.0).max(cell.left()));
+    match key {
+        column::NUMBER => skeleton.number(painter, cell.with_min_x(cell.left() + 8.0)),
+        column::COVER => skeleton.cover(painter, cell, widgets::COVER_SIZE),
+        column::TITLE => skeleton.title(painter, trimmed, index, thin),
+        column::ALBUM => skeleton.value(
+            painter,
+            trimmed,
+            trimmed.width() * widgets::skeleton_share(index, 2),
+        ),
+        column::ADDED_BY => skeleton.value(painter, trimmed, 72.0),
+        column::ADDED => skeleton.value(painter, cell, 72.0),
+        column::PLAYS => skeleton.value(painter, cell, 64.0),
+        column::DURATION => skeleton.duration(painter, cell),
+        _ => {}
+    }
+}
+
+/// The rows of a song table that has no songs yet.
+struct WaitingRows {
+    palette: Palette,
+    locale: Locale,
+    sort: Option<TableSort>,
+    thin: bool,
+    rows: usize,
+    /// Whether the headings show, the table's own being absent.
+    header: bool,
+    /// Taken by the first cell on screen.
+    skeleton: Option<widgets::Skeleton>,
+}
+
+impl fastframe_ui::TableDelegate for WaitingRows {
+    fn row_count(&self) -> usize {
+        self.rows
+    }
+
+    fn row_enabled(&self, _row: usize) -> bool {
+        false
+    }
+
+    fn header(&mut self, ui: &mut egui::Ui, _column: usize, key: &str) -> bool {
+        !self.header || song_header(ui, &self.palette, self.locale, self.sort, key)
+    }
+
+    fn cell(&mut self, ui: &mut egui::Ui, cell: &fastframe_ui::TableCell<'_>) {
+        if !ui.is_rect_visible(cell.rect) {
+            return;
+        }
+        let skeleton = *self
+            .skeleton
+            .get_or_insert_with(|| widgets::Skeleton::of(ui, &self.palette));
+        skeleton_cell(
+            &skeleton,
+            ui.painter(),
+            cell.key,
+            cell.rect,
+            cell.row,
+            self.thin,
+        );
+    }
+}
+
+/// The song table `table` will be, while its songs load: its own columns
+/// and, with `header`, its own headings, over `rows` rows of bars. Nothing
+/// in it takes input.
+pub(super) fn skeleton_table(
+    app: &App,
+    ui: &mut egui::Ui,
+    table: &Table<'_>,
+    rows: usize,
+    header: bool,
+) {
+    let palette = app.palette;
+    let sort = app.table_sorts.get(&table.page).copied();
+    let thin = app.settings.tracklist_compact;
+    let show_cover = !thin && table.show_cover;
+    let (size, row_height) = if thin {
+        (fastframe_ui::Size::XSmall, theme::THIN_ROW_HEIGHT)
+    } else {
+        (fastframe_ui::Size::Large, theme::ROW_HEIGHT)
+    };
+    let header_height = if header {
+        HEADER_HEIGHT + HEADER_GAP
+    } else {
+        0.0
+    };
+    let columns = song_columns(app.locale, ui.available_width(), table, show_cover, sort);
+    // The widths and the order the person gave the columns; a table that
+    // takes no input has nothing to give back.
+    let mut state = ui
+        .data(|data| data.get_temp::<fastframe_ui::TableState>(song_table_state_id()))
+        .unwrap_or_default();
+    let style = SongTableStyle { palette, header };
+    let mut waiting = WaitingRows {
+        palette,
+        locale: app.locale,
+        sort,
+        thin,
+        rows,
+        header,
+        skeleton: None,
+    };
+    let top = ui.cursor().top() + header_height;
+    let x_range = ui.available_rect_before_wrap().x_range();
+    ui.scope(|ui| {
+        // Out of reach, without the faded look the loaded headings lack.
+        ui.visuals_mut().disabled_alpha = 1.0;
+        ui.disable();
+        fastframe_ui::Table::new(&mut state, &columns)
+            .id_salt("song-table-waiting")
+            .size(size)
+            .header_height(header_height)
+            .row_height(row_height)
+            .cell_padding(Vec2::ZERO)
+            .bordered(false)
+            .fixed_cols_border(false)
+            .max_height(f32::INFINITY)
+            .app_selection(true)
+            .style(&style)
+            .show(ui, &mut waiting);
+    });
+    let bars = Rect::from_x_y_ranges(x_range, top..=top + row_height * rows as f32);
+    let id = ui.make_persistent_id(("song-table-waiting-label", &table.page));
+    widgets::loading_label(&ui.interact(bars, id, Sense::hover()), app.locale);
 }
 
 /// Draws the song table: its header, whose headings change the page's
@@ -2058,7 +2309,10 @@ fn table_contents(app: &mut App, ui: &mut egui::Ui, table: Table<'_>) {
             },
         });
         let pending_focus = ui.data(|data| data.get_temp::<usize>(pending_focus_id));
-        let style = SongTableStyle { palette };
+        let style = SongTableStyle {
+            palette,
+            header: true,
+        };
         // The row the arrow keys reach scrolls into view before the table
         // lays its rows out, so it shows whole on the key's own frame.
         let arrowed = app
@@ -2066,6 +2320,20 @@ fn table_contents(app: &mut App, ui: &mut egui::Ui, table: Table<'_>) {
             .is_none()
             .then(|| arrowed_row(ui, focused_row_id, rows))
             .flatten();
+        // A long list shows a row for each song before any has loaded; the
+        // songs are what arrives. Scrolled past those that have, it still
+        // waits for its first.
+        let clip = ui.clip_rect();
+        let rows_down = |y: f32| ((y - list_top) / row_height).max(0.0);
+        let slots = rows_down(clip.top()) as usize..rows_down(clip.bottom()).ceil() as usize;
+        let mut on_screen = row_view.rows_in(slots);
+        let waiting = !on_screen.is_empty()
+            && on_screen.all(|row| item_index(row).is_none() && !row_view.unavailable(row));
+        let arriving = if table.items.is_empty() || waiting {
+            super::rows_arrival::still()
+        } else {
+            super::rows_arrival::begin(ui.ctx(), &table.page)
+        };
         let mut song_rows = SongRows {
             app: &mut *app,
             view: row_view,
@@ -2077,6 +2345,10 @@ fn table_contents(app: &mut App, ui: &mut egui::Ui, table: Table<'_>) {
             missing: None,
             retry_shown: false,
             retry: false,
+            waiting_row: None,
+            skeleton: None,
+            waiting_rect: Rect::NOTHING,
+            arriving,
         };
         let mut song_table = fastframe_ui::Table::new(&mut state, &columns)
             .id_salt("song-table")
@@ -2112,9 +2384,16 @@ fn table_contents(app: &mut App, ui: &mut egui::Ui, table: Table<'_>) {
             missing: first_missing,
             retry,
             pending_focus,
+            waiting_rect,
+            arriving,
             ..
         } = song_rows;
+        arriving.end(ui.ctx());
         missing = first_missing;
+        if waiting_rect.is_positive() {
+            let waiting = ui.interact(waiting_rect, rows_id.with("waiting"), Sense::hover());
+            widgets::loading_label(&waiting, locale);
+        }
         if show_cover {
             prefetch_covers(ui, app, rows_id, near, &item_index, table.items);
         }
@@ -2302,12 +2581,12 @@ fn table_contents(app: &mut App, ui: &mut egui::Ui, table: Table<'_>) {
         }
     }
     if finite.is_none() && table.loading {
-        if table.items.is_empty() {
-            widgets::skeleton_rows(ui, &palette, app.locale, 8);
-        } else {
-            ui.add_space(8.0);
-            widgets::loading_row(ui, &palette, app.locale);
+        if rows > 0 {
+            // The next rows follow the last with no gap.
+            ui.add_space(-ui.spacing().item_spacing.y);
         }
+        let count = if table.items.is_empty() { 8 } else { 3 };
+        skeleton_table(app, ui, &table, count, rows == 0);
     }
     if finite.is_none()
         && let Some(error) = table.error
@@ -3181,7 +3460,7 @@ pub fn top_songs(app: &mut App, ui: &mut egui::Ui) {
     let tracks = match &app.home.top_songs {
         Loadable::Loaded(tracks) => tracks,
         Loadable::Loading | Loadable::NotLoaded => {
-            widgets::skeleton_rows(ui, &palette, app.locale, 10);
+            skeleton_table(app, ui, &Table::awaited(Page::TopSongs), 10, true);
             return;
         }
         Loadable::Failed(error) => {
@@ -3469,7 +3748,14 @@ pub fn playlist(app: &mut App, ui: &mut egui::Ui, id: &str) {
                     ),
                 );
             } else if !saved_playlist_rows(app, ui, id, &page, preview.as_deref()) {
-                widgets::skeleton_rows(ui, &app.palette, app.locale, 8);
+                // Spotify's own playlists do not say when a song was added.
+                let table = Table {
+                    show_added: preview
+                        .as_ref()
+                        .is_none_or(|playlist| !spotify_owned(playlist.owner.id.as_deref())),
+                    ..Table::awaited(Page::Playlist(id.to_string()))
+                };
+                skeleton_table(app, ui, &table, 8, true);
             }
         }
         Loadable::Failed(error) => {
@@ -3777,7 +4063,12 @@ pub fn album(app: &mut App, ui: &mut egui::Ui, id: &str) {
                     ),
                 );
             } else {
-                widgets::skeleton_rows(ui, &app.palette, app.locale, 8);
+                let table = Table {
+                    show_album: false,
+                    show_cover: false,
+                    ..Table::awaited(Page::Album(id.to_string()))
+                };
+                skeleton_table(app, ui, &table, 8, true);
             }
         }
         Loadable::Failed(error) => {
@@ -3936,7 +4227,7 @@ fn album_actions<'a>(
         saved: Some((album.uri.clone(), saved)),
         saved_icons: (Icon::CirclePlus, Icon::CircleCheck),
         saved_tooltips: (
-            gettext(locale, "Save to Your Library"),
+            gettext(locale, "Add to Your Library"),
             gettext(locale, "Remove from Your Library"),
         ),
         owned_playlist: None,
@@ -4027,21 +4318,23 @@ pub(super) fn liked_row(saved: &crate::api::models::SavedTrack) -> TableItem {
 
 /// Liked Songs' rows and where each one shows in the list: the songs from the
 /// top, then the pages further down that were scrolled to.
-fn liked_rows(app: &mut App) -> (Arc<Vec<TableItem>>, Arc<Vec<usize>>) {
+fn liked_rows(app: &mut App) -> LikedRows {
     let page = Page::LikedSongs;
     let revision = app.library.liked.revision;
     let names = app.user_names_revision;
     if let Some(items) = table_items_hit(app, &page, revision, revision, names)
         && let Some(positions) = app.table_rows[&page].playlist_positions.clone()
     {
-        return (items, positions);
+        let duration_ms = app.table_rows[&page].playlist_duration_ms;
+        return (items, positions, duration_ms);
     }
     if let Some(rows) = extend_liked_rows(app, revision, names) {
         return rows;
     }
     let liked = &app.library.liked;
     let from_top = liked.items.len();
-    let rows = liked.loaded().map(liked_row).collect();
+    let rows: Vec<TableItem> = liked.loaded().map(liked_row).collect();
+    let duration_ms = total_duration(&rows);
     let positions: Arc<Vec<usize>> = Arc::new(
         (0..from_top)
             .chain(liked.windows.iter().flat_map(|(start, items)| {
@@ -4054,12 +4347,15 @@ fn liked_rows(app: &mut App) -> (Arc<Vec<TableItem>>, Arc<Vec<usize>>) {
     if let Some(cached) = app.table_rows.get_mut(&page) {
         cached.playlist_positions = Some(Arc::clone(&positions));
         cached.playlist_raw_count = from_top;
+        cached.playlist_duration_ms = duration_ms;
     }
-    (items, positions)
+    (items, positions, duration_ms)
 }
 
-/// The rows of Liked Songs that are loaded, and the place each has in it.
-type LikedRows = (Arc<Vec<TableItem>>, Arc<Vec<usize>>);
+/// The rows of Liked Songs that are loaded, the place each has in it, and how
+/// long they play together, which is kept with them so that a frame does not
+/// add up the whole library.
+type LikedRows = (Arc<Vec<TableItem>>, Arc<Vec<usize>>, u64);
 
 /// A page that only adds songs after the ones from the top adds their rows to
 /// the cached rows, rather than every row being made again for each page.
@@ -4082,18 +4378,36 @@ fn extend_liked_rows(app: &mut App, revision: u64, names: u64) -> Option<LikedRo
     let positions = cached.playlist_positions.as_mut()?;
     Arc::make_mut(positions).splice(held..held, held..from_top);
     let positions = Arc::clone(positions);
+    cached.playlist_duration_ms += total_duration(&rows);
+    let duration_ms = cached.playlist_duration_ms;
     Arc::make_mut(&mut cached.items).splice(held..held, rows);
     cached.playlist_raw_count = from_top;
     cached.generation = revision;
     cached.items_revision = revision;
     let items = Arc::clone(&cached.items);
     app.retain_table_rows(&Page::LikedSongs);
-    Some((items, positions))
+    Some((items, positions, duration_ms))
+}
+
+/// What a row of Liked Songs plays from: the account's collection, or the
+/// songs themselves while the account is not known. Only then are they listed,
+/// since that copies the address of every song.
+fn liked_context(
+    collection_uri: Option<String>,
+    uris: impl FnOnce() -> Arc<[String]>,
+) -> RowContext {
+    match collection_uri {
+        Some(uri) => RowContext::Context {
+            uri,
+            editable_playlist: None,
+        },
+        None => RowContext::Uris(uris()),
+    }
 }
 
 pub fn liked(app: &mut App, ui: &mut egui::Ui) {
     let palette = app.palette;
-    let (items, positions) = liked_rows(app);
+    let (items, positions, duration_ms) = liked_rows(app);
     if items.is_empty() && !app.network_reachable {
         widgets::empty_state(
             ui,
@@ -4115,7 +4429,7 @@ pub fn liked(app: &mut App, ui: &mut egui::Ui) {
         .unwrap_or_default();
     let locale = app.locale;
     let count_text = if app.library.liked.is_complete() {
-        songs_and_duration(locale, total, total_duration(&items))
+        songs_and_duration(locale, total, duration_ms)
     } else {
         song_count(locale, total)
     };
@@ -4177,18 +4491,12 @@ pub fn liked(app: &mut App, ui: &mut egui::Ui) {
         actions_row(app, ui, actions, Some(&mut filter));
     }
     ui.data_mut(|data| data.insert_temp(filter_id, filter.clone()));
-    let uris: Arc<[String]> = items
-        .iter()
-        .map(|(item, _, _)| item.uri().to_string())
-        .collect::<Vec<_>>()
-        .into();
-    let context = match collection_uri {
-        Some(uri) => RowContext::Context {
-            uri,
-            editable_playlist: None,
-        },
-        None => RowContext::Uris(uris),
-    };
+    let context = liked_context(collection_uri, || {
+        items
+            .iter()
+            .map(|(item, _, _)| item.uri().to_string())
+            .collect()
+    });
     let loading = app.library.liked.loading;
     let error = app.library.liked.error.clone();
     let from_top = app.library.liked.items.len();
@@ -4598,6 +4906,11 @@ mod tests {
                     "a bullet starts a line at {width}: {drawn:?}"
                 );
             }
+            // Wrapped lines sit close: their own height and the spacing.
+            for pair in entries.windows(2) {
+                let pitch = pair[1].center().y - pair[0].center().y;
+                assert!(pitch < 26.0, "lines {pitch} apart at {width}: {drawn:?}");
+            }
             // One bullet between each two entries that share a line.
             let pairs = entries
                 .windows(2)
@@ -4930,6 +5243,206 @@ mod tests {
         assert!(app.actions.iter().any(|action| matches!(action,
             Action::LoadWindow { page: Page::Playlist(id), position } if id == "finite" && *position > 650 && *position < 750
         )), "a jump must request the distant rows, not the next sequential page");
+    }
+
+    /// What a playlist page drew.
+    struct DrawnPlaylist {
+        texts: Vec<(String, Rect)>,
+        bars: Vec<Rect>,
+        /// Where a screen reader hears Loading….
+        loading: Vec<egui::accesskit::Rect>,
+        height: f32,
+    }
+
+    /// Draws a playlist of twelve songs of which the first `loaded` arrived.
+    fn partly_loaded_playlist(loaded: u32) -> DrawnPlaylist {
+        fn walk(shape: &egui::Shape, fill: egui::Color32, drawn: &mut DrawnPlaylist) {
+            match shape {
+                egui::Shape::Text(text) => drawn.texts.push((
+                    text.galley.text().to_string(),
+                    text.galley.rect.translate(text.pos.to_vec2()),
+                )),
+                egui::Shape::Rect(rect) if rect.fill == fill => drawn.bars.push(rect.rect),
+                egui::Shape::Vec(shapes) => {
+                    for shape in shapes {
+                        walk(shape, fill, drawn);
+                    }
+                }
+                _ => {}
+            }
+        }
+        let mut app = test_app();
+        app.backend.set_offline(true);
+        app.network_reachable = true;
+        app.playlist_pages.insert(
+            "partly".into(),
+            PlaylistPage {
+                playlist: Loadable::Loaded(Playlist {
+                    id: "partly".into(),
+                    name: "Partly".into(),
+                    uri: "spotify:playlist:partly".into(),
+                    tracks: Some(crate::api::models::TrackCount { total: 12 }),
+                    ..Default::default()
+                }),
+                items: PagedList {
+                    items: make_large_tracks(loaded as usize)
+                        .into_iter()
+                        .map(|(item, _, _)| crate::api::models::PlaylistItem {
+                            item: Some(item),
+                            ..Default::default()
+                        })
+                        .collect(),
+                    total: Some(12),
+                    next_offset: (loaded < 12).then_some(loaded),
+                    loaded_once: true,
+                    ..Default::default()
+                },
+                ..Default::default()
+            },
+        );
+        let ctx = egui::Context::default();
+        ctx.enable_accesskit();
+        theme::install(&ctx);
+        theme::apply(&ctx, &app.palette);
+        let fill = widgets::skeleton_fill(&app.palette);
+        let mut height = 0.0;
+        let mut frame = || {
+            let mut output = ctx.run_ui(
+                egui::RawInput {
+                    screen_rect: Some(Rect::from_min_size(egui::Pos2::ZERO, vec2(1100.0, 1600.0))),
+                    ..Default::default()
+                },
+                |ui| {
+                    height = egui::ScrollArea::vertical()
+                        .show(ui, |ui| playlist(&mut app, ui, "partly"))
+                        .content_size
+                        .y;
+                },
+            );
+            output.textures_delta.clear();
+            output
+        };
+        frame();
+        frame();
+        let output = frame();
+        let tree = output.platform_output.accesskit_update.unwrap();
+        let mut drawn = DrawnPlaylist {
+            texts: Vec::new(),
+            bars: Vec::new(),
+            loading: tree
+                .nodes
+                .iter()
+                .filter(|(_, node)| {
+                    node.label() == Some("Loading…") || node.value() == Some("Loading…")
+                })
+                .filter_map(|(_, node)| node.bounds())
+                .collect(),
+            height,
+        };
+        for shape in &output.shapes {
+            walk(&shape.shape, fill, &mut drawn);
+        }
+        drawn
+    }
+
+    /// Rows scrolled to ahead of Spotify hold bars where their cells will
+    /// be, their own numbers, and the height they keep once loaded.
+    #[test]
+    fn rows_on_their_way_hold_bars_in_their_columns() {
+        let waiting = partly_loaded_playlist(2);
+        let loaded = partly_loaded_playlist(12);
+        assert!(!waiting.texts.iter().any(|(text, _)| text == "Loading…"));
+        assert!(
+            (waiting.height - loaded.height).abs() < 1.0,
+            "the rows keep their height: {} and {}",
+            waiting.height,
+            loaded.height
+        );
+        assert!(loaded.bars.is_empty() && loaded.loading.is_empty());
+
+        let place = |drawn: &DrawnPlaylist, text: &str| {
+            drawn
+                .texts
+                .iter()
+                .find(|(found, _)| found.starts_with(text))
+                .unwrap_or_else(|| panic!("{text} is not drawn"))
+                .1
+        };
+        for index in 2..12 {
+            let title = place(&loaded, &format!("Nested metadata song {index} "));
+            let album = place(&loaded, &format!("Nested Album Title {index}"));
+            let row = egui::Rangef::new(title.top() - 10.0, title.top() + 46.0);
+            let bars: Vec<_> = waiting
+                .bars
+                .iter()
+                .filter(|bar| row.contains(bar.center().y))
+                .collect();
+            assert!(
+                bars.iter().any(|bar| {
+                    (bar.left() - title.left()).abs() < 1.5 && bar.right() < album.left()
+                }),
+                "row {index} has no bar for its title: {bars:?}"
+            );
+            assert!(
+                bars.iter()
+                    .any(|bar| (bar.left() - album.left()).abs() < 1.5),
+                "row {index} has no bar for its album: {bars:?}"
+            );
+        }
+
+        // A screen reader hears of the rows once, for all ten of them.
+        assert_eq!(waiting.loading.len(), 1);
+        let height = waiting.loading[0].height() as f32;
+        assert!(
+            (height - theme::ROW_HEIGHT * 10.0).abs() < 1.0,
+            "the label spans {height}"
+        );
+    }
+
+    /// The table a page shows before its first songs is as tall as the one
+    /// that replaces it, and says once that it loads.
+    #[test]
+    fn a_skeleton_table_is_as_tall_as_the_rows_it_stands_for() {
+        let app = test_app();
+        let ctx = egui::Context::default();
+        ctx.enable_accesskit();
+        theme::install(&ctx);
+        theme::apply(&ctx, &app.palette);
+        let mut height = 0.0;
+        let mut frame = || {
+            let mut output = ctx.run_ui(
+                egui::RawInput {
+                    screen_rect: Some(Rect::from_min_size(egui::Pos2::ZERO, vec2(900.0, 800.0))),
+                    ..Default::default()
+                },
+                |ui| {
+                    height = ui
+                        .vertical(|ui| {
+                            let table = Table::awaited(Page::TopSongs);
+                            skeleton_table(&app, ui, &table, 8, true);
+                        })
+                        .response
+                        .rect
+                        .height();
+                },
+            );
+            output.textures_delta.clear();
+            output.platform_output.accesskit_update.unwrap()
+        };
+        frame();
+        let tree = frame();
+        assert!(
+            (height - (HEADER_HEIGHT + HEADER_GAP + theme::ROW_HEIGHT * 8.0)).abs() < 1.0,
+            "{height}"
+        );
+        let said = tree
+            .nodes
+            .iter()
+            .filter(|(_, node)| {
+                node.label() == Some("Loading…") || node.value() == Some("Loading…")
+            })
+            .count();
+        assert_eq!(said, 1);
     }
 
     /// A playlist or album page draws its songs in a table, where a song
@@ -5637,6 +6150,73 @@ mod tests {
         }
         let all = |row: usize| (row < items.len()).then_some(row);
         assert_eq!(disc_headers(&items, items.len(), &all), vec![(0, 1)]);
+    }
+
+    /// Scrolled ahead of what has loaded, the first songs to come are not the
+    /// ones on screen: the placeholders stay still, and the songs that take
+    /// their place are the ones that arrive.
+    #[test]
+    fn placeholders_do_not_arrive_in_place_of_their_songs() {
+        let album = two_long_discs();
+        let page = Page::Album("ahead".into());
+        let mut app = test_app();
+        let ctx = egui::Context::default();
+        theme::install(&ctx);
+        crate::motion::apply(&ctx, false);
+        let mut rising = |loaded: usize| {
+            let mut output = ctx.run_ui(
+                egui::RawInput {
+                    screen_rect: Some(Rect::from_min_size(egui::Pos2::ZERO, vec2(900.0, 600.0))),
+                    ..Default::default()
+                },
+                |ui| {
+                    egui::ScrollArea::vertical()
+                        .animated(false)
+                        .vertical_scroll_offset(70.0 * theme::ROW_HEIGHT)
+                        .show(ui, |ui| {
+                            table(
+                                &mut app,
+                                ui,
+                                Table {
+                                    items: &album[..loaded],
+                                    row_offset: 0,
+                                    pagination: Some(TablePagination {
+                                        total: album.len() as u32,
+                                        loaded_count: loaded,
+                                        positions: None,
+                                    }),
+                                    context: RowContext::Context {
+                                        uri: "spotify:album:ahead".into(),
+                                        editable_playlist: None,
+                                    },
+                                    editable_playlist_name: None,
+                                    show_album: false,
+                                    show_cover: false,
+                                    show_added: false,
+                                    show_added_by: false,
+                                    show_plays: false,
+                                    page: page.clone(),
+                                    loading: false,
+                                    error: None,
+                                    can_load_more: true,
+                                    filter: "",
+                                    items_revision: loaded as u64,
+                                    plays_shown_rows: false,
+                                },
+                            );
+                        });
+                    crate::ui::rows_arrival::page_drawn(ui.ctx(), &page);
+                },
+            );
+            output.textures_delta.clear();
+            output
+                .shapes
+                .iter()
+                .any(|shape| shape.transform_after_tessellation.translation.y > 0.0)
+        };
+        assert!(!rising(0));
+        assert!(!rising(50), "the rows on screen are still to come");
+        assert!(rising(100), "their songs arrive");
     }
 
     /// The window that reveals a second disc adds a heading above the songs
@@ -7827,6 +8407,54 @@ mod tests {
             after > 80_000,
             "500 tracks with nested metadata should retain a substantial copy: {after}"
         );
+    }
+
+    /// A frame of Liked Songs copies no song's address while the account's
+    /// collection can be played, which is always but for a start without one.
+    #[test]
+    fn liked_songs_list_their_addresses_only_without_a_collection() {
+        let context = liked_context(Some("spotify:user:me:collection".into()), || {
+            panic!("the addresses are not needed")
+        });
+        assert!(matches!(
+            context,
+            RowContext::Context { uri, editable_playlist: None }
+                if uri == "spotify:user:me:collection"
+        ));
+        let context = liked_context(None, || vec!["spotify:track:a".to_string()].into());
+        assert!(matches!(
+            context,
+            RowContext::Uris(uris) if *uris == ["spotify:track:a".to_string()]
+        ));
+    }
+
+    /// How long Liked Songs plays is added up with its rows, not every frame.
+    #[test]
+    fn liked_songs_add_up_their_length_once_for_each_change() {
+        let mut app = test_app();
+        let song = |duration_ms: u32| crate::api::models::SavedTrack {
+            track: Track {
+                duration_ms,
+                ..Default::default()
+            },
+            ..Default::default()
+        };
+        app.library.liked.items = vec![song(1_000), song(2_500)];
+        app.library.liked.revision = 1;
+        assert_eq!(liked_rows(&mut app).2, 3_500);
+
+        // A mark only the kept length can have.
+        app.table_rows
+            .get_mut(&Page::LikedSongs)
+            .unwrap()
+            .playlist_duration_ms = 42;
+        assert_eq!(liked_rows(&mut app).2, 42, "the next frame reads it back");
+
+        app.library.liked.items.push(song(500));
+        app.library.liked.revision += 1;
+        let (items, _, duration_ms) = liked_rows(&mut app);
+        assert_eq!(duration_ms, 4_000, "a changed list is added up again");
+        assert_eq!(duration_ms, total_duration(&items));
     }
 
     /// A radio's More menu is as narrow as every other item menu, not as

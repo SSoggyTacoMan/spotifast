@@ -103,8 +103,9 @@ You can rename it in Settings.
 - **Play buttons show progress.** The button spins until Spotify responds.
 - **Pages keep their shape while they load.** Until Spotify answers, grey
   rows and cards in the shape of the songs, albums and playlists to come
-  stand in for them. A list that is loading more at its end still shows
-  **Loading…**.
+  stand in for them, with a soft light passing over. Songs further down a
+  long playlist wait in their own rows in the same way, and nothing moves
+  when they arrive. With reduced motion the grey shapes stay still.
 - **Artist names are links.** Click a credited artist in the player bar to
   open their page, even while the rest of the song's details are loading.
 - **Common actions have shortcuts.** Space plays and pauses, Ctrl+F or `/`

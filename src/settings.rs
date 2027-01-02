@@ -185,7 +185,7 @@ pub enum LyricsBackground {
     Cover,
     /// The cover's colours, in two soft bands.
     Colors,
-    /// The window's own colour.
+    /// The dark theme's window colour, in every theme: the words are white.
     None,
 }
 
@@ -201,7 +201,7 @@ impl LyricsBackground {
     pub fn label(self, locale: crate::i18n::Locale) -> std::borrow::Cow<'static, str> {
         use crate::i18n::pgettext;
         match self {
-            Self::Dynamic => pgettext(locale, "lyrics background", "Dynamic (Kawarp)"),
+            Self::Dynamic => pgettext(locale, "lyrics background", "Dynamic"),
             Self::Artist => pgettext(locale, "lyrics background", "Artist image"),
             Self::Cover => pgettext(locale, "lyrics background", "Cover art"),
             Self::Colors => pgettext(locale, "lyrics background", "Cover colours"),
@@ -425,7 +425,7 @@ impl SyllableMerge {
         use crate::i18n::gettext;
         match self {
             Self::Off => gettext(locale, "Off"),
-            Self::Full => gettext(locale, "Full"),
+            Self::Full => gettext(locale, "All words"),
             Self::Steady => gettext(locale, "Steadily sung words"),
             Self::Held => gettext(locale, "Held words only"),
         }
