@@ -204,15 +204,20 @@ struct Asked {
     up: bool,
 }
 
+/// Which question was answered, and with which button: none if it was closed.
+type Answered = (u64, Option<usize>);
+
 /// The question sheet, and the answers it has given.
 pub struct Sheets {
     /// This system has these sheets.
     pub available: bool,
     asked: Option<Asked>,
     last: u64,
-    answers: Arc<Mutex<Vec<(u64, Option<usize>)>>>,
+    answers: Arc<Mutex<Vec<Answered>>>,
 }
 
+// Off macOS this is what deriving would give.
+#[allow(clippy::derivable_impls)]
 impl Default for Sheets {
     fn default() -> Self {
         Self {

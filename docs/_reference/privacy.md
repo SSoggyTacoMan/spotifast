@@ -114,7 +114,8 @@ RustiSpot connects only to the services below.
   removes it.
 - **The macOS share sheet.** Only after you choose **Share…** and pick where to
   share to. The app you pick gets the link or the lyrics picture. The picture is
-  kept in your temporary files until you share another or macOS clears them.
+  kept in your temporary files for at least an hour, so that app can finish
+  reading it, and goes when you share another after that or macOS clears them.
 - **GitHub.** Once a day, RustiSpot asks GitHub for the latest release. You
   can turn automatic checks off in Settings. Downloading an update, and the
   first opening of MilkDrop, also fetch files from GitHub. No Spotify data is
