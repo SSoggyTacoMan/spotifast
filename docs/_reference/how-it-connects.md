@@ -314,8 +314,9 @@ song whose audio does not arrive is skipped as before.
   when a song starts, even when no view on screen is showing it. Linux MPRIS
   carries the Spotify artwork URL for the desktop to resolve and asks for
   nothing extra.
-- Lyrics, in the cache directory, for a month. That a source had none is
-  kept for a week, and removed at the next start after that. Lyrics saved
+- Lyrics, in the cache directory, for a month unless **Keep lyrics for** in
+  the lyrics settings says otherwise. That a source had none is kept for at
+  most a week, and removed at the next start after that. Lyrics saved
   by an older version that did not record their source and writers are
   asked for again once; until the new answer arrives they still cover an
   outage.
@@ -325,10 +326,9 @@ song whose audio does not arrive is skipped as before.
   prefixes refresh through the existing Web API grant, one page at a time,
   while the saved rows remain visible. Manual refresh starts immediately.
   Like and Unlike are kept over lagging reads until Spotify confirms them.
-- RustiSpot has no telemetry, analytics, or hosted service. When the lyrics
-  panel is open and no source has lyrics for the song, it asks the services
-  described in [Privacy](/privacy/) and finally sends the track's artist,
-  title, album, and length to [lrclib.net](https://lrclib.net). With Spotify
+- RustiSpot has no telemetry, analytics, or hosted service. When lyrics
+  are on screen, it asks the sources described in [Privacy](/privacy/) that
+  are on in the lyrics settings. With Spotify
   Canvas on (the default), the lyrics view or the Now Playing panel asks
   Spotify for the playing track's Canvas over the playback session, falling
   back to Spicy Lyrics' Canvas service, and downloads the MP4 from Spotify;

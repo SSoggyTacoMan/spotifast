@@ -36,9 +36,9 @@ cannot play music through RustiSpot on this computer or another device.
   show several devices at once, fitting the window; longer lists scroll.
 - **Library.** Browse playlists, Liked Songs, saved albums, followed artists,
   podcasts, and saved episodes. Create, edit, and reorder your playlists.
-- **Lyrics.** Spotify lyrics, or community word timing from
-  AMLL, Unison, lrc.red, Better Lyrics, NetEase, lrcmux and LRCLIB.
-  Spicy Lyrics' own syncs are coming soon. Its Now Playing panel
+- **Lyrics.** Spotify lyrics, or community timing from AMLL, Unison, lrc.red,
+  Better Lyrics, NetEase, lrcmux and LRCLIB. Spicy Lyrics' own syncs are
+  coming soon. Its Now Playing panel
   opens beside any page with the cover, the lyrics card, Next up and the artist;
   the Lyrics view and full screen add Spring and Bloom motion, Spotify Canvas,
   Kawarp backgrounds, an Up next page and a lyrics settings window. A sleep

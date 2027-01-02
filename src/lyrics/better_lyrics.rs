@@ -52,6 +52,7 @@ async fn request_from(http: &reqwest::Client, base: &str, query: &Query) -> Resu
             let body: Value = response
                 .json()
                 .await
+                .map_err(reqwest::Error::without_url)
                 .context("unexpected answer from Better Lyrics")?;
             Ok(ttml_in(&body)
                 .and_then(|document| ttml::parse(&document))

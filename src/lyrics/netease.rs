@@ -11,7 +11,8 @@ use anyhow::Result;
 use serde_json::Value;
 
 use super::remote::{
-    duration_matches, get_json, is_credit, is_no_words_note, same_track, string_at, with_cache,
+    duration_matches, get_json, id_at, is_credit, is_no_words_note, same_track, string_at,
+    with_cache,
 };
 use super::{Attribution, Line, Lyrics, Query, parse_lrc, source_key, ttml};
 
@@ -34,7 +35,7 @@ pub async fn fetch_netease(
 }
 
 async fn request_from(http: &reqwest::Client, base: &str, query: &Query) -> Result<Option<Lyrics>> {
-    let Some(root) = get_json(
+    let Some(root) = ask(
         http,
         &format!("{base}/cloudsearch/pc"),
         &[
@@ -43,7 +44,6 @@ async fn request_from(http: &reqwest::Client, base: &str, query: &Query) -> Resu
             ("offset", "0"),
             ("limit", "8"),
         ],
-        &[("Referer", REFERER)],
     )
     .await?
     else {
@@ -61,14 +61,11 @@ async fn request_from(http: &reqwest::Client, base: &str, query: &Query) -> Resu
                 .collect()
         })
         .unwrap_or_default();
-    let ids: Vec<String> = songs
-        .iter()
-        .filter_map(|song| string_at(song, "id"))
-        .collect();
+    let ids: Vec<String> = songs.iter().filter_map(|song| id_at(song, "id")).collect();
     let requests = ids.iter().map(|id| {
         let url = format!("{base}/song/lyric");
         async move {
-            get_json(
+            ask(
                 http,
                 &url,
                 &[
@@ -80,18 +77,18 @@ async fn request_from(http: &reqwest::Client, base: &str, query: &Query) -> Resu
                     ("yv", "-1"),
                     ("rv", "-1"),
                 ],
-                &[("Referer", REFERER)],
             )
             .await
-            .ok()
-            .flatten()
         }
     });
-    let answers: Vec<Value> = futures_util::future::join_all(requests)
-        .await
-        .into_iter()
-        .flatten()
-        .collect();
+    let mut answers = Vec::new();
+    let mut failure = None;
+    for answer in futures_util::future::join_all(requests).await {
+        match answer {
+            Ok(answer) => answers.extend(answer),
+            Err(error) => failure = Some(error),
+        }
+    }
     // Word timing belongs to a release, not a song, and the search's favourite
     // is often an untimed copy: take the best of the candidates, preferring
     // word timing over line timing over plain words.
@@ -103,7 +100,26 @@ async fn request_from(http: &reqwest::Client, base: &str, query: &Query) -> Resu
         });
         return Ok(Some(lyrics));
     }
-    Ok(None)
+    // A candidate that could not be read is not "no lyrics": a miss would be
+    // saved for a week.
+    match failure {
+        Some(error) => Err(error),
+        None => Ok(None),
+    }
+}
+
+/// One NetEase request. It refuses, such as when asked too often, with HTTP
+/// 200 and another `code` in the body, which is a failure and not a miss.
+async fn ask(http: &reqwest::Client, url: &str, params: &[(&str, &str)]) -> Result<Option<Value>> {
+    let answer = get_json(http, url, params, &[("Referer", REFERER)]).await?;
+    let code = answer
+        .as_ref()
+        .and_then(|answer| answer.get("code"))
+        .and_then(Value::as_i64);
+    match code {
+        Some(code) if code != 200 => Err(anyhow::anyhow!("NetEase answered code {code}")),
+        _ => Ok(answer),
+    }
 }
 
 /// The best of several candidate answers: word timing first, then line timing,
@@ -317,6 +333,7 @@ fn escape(text: &str) -> String {
 
 #[cfg(test)]
 mod tests {
+    use super::super::remote::tests::answering;
     use super::*;
 
     fn query() -> Query {
@@ -327,6 +344,34 @@ mod tests {
             duration_ms: 120_000,
             isrc: None,
         }
+    }
+
+    #[tokio::test]
+    async fn a_refusal_is_a_failure_not_a_miss() {
+        let (base, _asked) =
+            answering("200 OK", r#"{"code":-460,"message":"Cheating"}"#.into()).await;
+        assert!(
+            request_from(&reqwest::Client::new(), &base, &query())
+                .await
+                .is_err()
+        );
+    }
+
+    /// The server answers the search alone, so the lyric request fails.
+    #[tokio::test]
+    async fn a_lyric_request_that_fails_is_not_saved_as_no_lyrics() {
+        let search = serde_json::json!({
+            "code": 200,
+            "result": {"songs": [
+                {"id": 1, "name": "Song", "ar": [{"name": "Artist"}], "dt": 120_000}
+            ]}
+        });
+        let (base, _asked) = answering("200 OK", search.to_string()).await;
+        assert!(
+            request_from(&reqwest::Client::new(), &base, &query())
+                .await
+                .is_err()
+        );
     }
 
     #[test]

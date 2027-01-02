@@ -9,7 +9,7 @@ use std::path::Path;
 use anyhow::Result;
 use serde_json::Value;
 
-use super::remote::{duration_matches, get_json, same_track, string_at, with_cache};
+use super::remote::{duration_matches, get_json, id_at, same_track, string_at, with_cache};
 use super::{Attribution, Credit, Lyrics, Query, from_text, parse_lrc, source_key, ttml};
 
 const BASE: &str = "https://unison.boidu.dev";
@@ -24,17 +24,22 @@ pub async fn fetch_unison(
     query: &Query,
 ) -> Result<Option<Lyrics>> {
     let key = source_key(CACHE_PREFIX, query);
-    with_cache(cache_dir, &key, request_from(http, BASE, query)).await
+    // Also names answers saved before an unsigned one carried its source.
+    with_cache(cache_dir, &key, request_from(http, BASE, query))
+        .await
+        .map(|found| found.map(|lyrics| lyrics.with_source(SOURCE)))
 }
 
 /// What this source's cached answers are named after.
 pub(super) const CACHE_PREFIX: &str = "unison";
 
 async fn request_from(http: &reqwest::Client, base: &str, query: &Query) -> Result<Option<Lyrics>> {
-    if let Some(found) = search(http, base, query).await? {
-        return Ok(Some(found));
-    }
-    direct(http, base, query).await
+    let found = match search(http, base, query).await? {
+        Some(found) => Some(found),
+        None => direct(http, base, query).await?,
+    };
+    // An answer without a submitter still came from Unison.
+    Ok(found.map(|lyrics| lyrics.with_source(SOURCE)))
 }
 
 async fn direct(http: &reqwest::Client, base: &str, query: &Query) -> Result<Option<Lyrics>> {
@@ -82,7 +87,7 @@ async fn search(http: &reqwest::Client, base: &str, query: &Query) -> Result<Opt
     else {
         return Ok(None);
     };
-    let Some(id) = string_at(hit, "id") else {
+    let Some(id) = id_at(hit, "id") else {
         return Ok(None);
     };
     let Some(root) = get_json(http, &format!("{base}/lyrics/{id}"), &[], &[]).await? else {
@@ -205,6 +210,22 @@ mod tests {
         let lyrics = payload(&data).unwrap();
         assert!(!lyrics.synced);
         assert_eq!(lyrics.lines.len(), 2);
+    }
+
+    #[tokio::test]
+    async fn an_answer_without_a_submitter_still_names_unison() {
+        let dir =
+            std::env::temp_dir().join(format!("rustispot-lyrics-unison-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let unsigned = from_text("[00:01.00]One").unwrap();
+        super::super::store(
+            &dir.join(format!("{}.json", source_key(CACHE_PREFIX, &query()))),
+            &Some(unsigned),
+        );
+        let found = fetch_unison(&reqwest::Client::new(), &dir, &query()).await;
+        let _ = std::fs::remove_dir_all(&dir);
+        let lyrics = found.unwrap().unwrap();
+        assert_eq!(lyrics.attribution.unwrap().source, SOURCE);
     }
 
     #[test]

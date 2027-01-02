@@ -6,7 +6,7 @@ msgstr ""
 "Project-Id-Version: RustiSpot\n"
 "Report-Msgid-Bugs-To: https://github.com/SSoggyTacoMan/rustispot/issues/new?"
 "template=translation.yml\n"
-"POT-Creation-Date: 2027-01-02 13:49+0100\n"
+"POT-Creation-Date: 2027-01-02 13:51+0100\n"
 "PO-Revision-Date: 2026-10-02 20:30+0300\n"
 "Last-Translator: Barış Berke Çetin <brsberkectn@gmail.com>\n"
 "Language-Team: Turkish\n"
@@ -741,7 +741,7 @@ msgstr "{ms} ms'de yüklendi · önbellekten"
 msgid "Loaded in {ms}ms"
 msgstr "{ms} ms'de yüklendi"
 
-#: src/ui/lyrics/mod.rs:5316 src/ui/lyrics/mod.rs:5500 src/lyrics/spicy.rs:44
+#: src/ui/lyrics/mod.rs:5316 src/ui/lyrics/mod.rs:5500 src/lyrics/spicy.rs:51
 msgid "Source unknown"
 msgstr "Kaynak bilinmiyor"
 
@@ -1587,16 +1587,16 @@ msgstr "Yukarı taşı"
 msgid "Back to the current line"
 msgstr "Şu anki satıra dön"
 
-#: src/lyrics/spicy.rs:35
+#: src/lyrics/spicy.rs:42
 msgid "Lyrics from your files"
 msgstr "Şarkı sözleri: dosyaların"
 
-#: src/lyrics/spicy.rs:38 src/lyrics/spicy.rs:46
+#: src/lyrics/spicy.rs:45 src/lyrics/spicy.rs:53
 #, rust-format
 msgid "Lyrics from {provider}"
 msgstr "Şarkı sözleri: {provider}"
 
-#: src/lyrics/spicy.rs:41
+#: src/lyrics/spicy.rs:48
 msgid "Community lyrics"
 msgstr "Topluluk şarkı sözleri"
 
@@ -5657,80 +5657,6 @@ msgstr "Şarkı"
 #~ msgid "Mini player (Cmd+Shift+M)"
 #~ msgstr "Mini çalar (Cmd+Shift+M)"
 
-#~ msgid "Playback"
-#~ msgstr "Oynatma"
-
-#~ msgid "Interface"
-#~ msgstr "Arayüz"
-
-#~ msgid "Advanced"
-#~ msgstr "Gelişmiş"
-
-#~ msgid "Merge syllables"
-#~ msgstr "Heceleri birleştir"
-
-#~ msgid "Animate whole words instead of each syllable."
-#~ msgstr "Her hece yerine kelimelerin tamamını canlandır."
-
-#~ msgid "Syllable pace"
-#~ msgstr "Hece temposu"
-
-#~ msgid "Stretch each syllable's motion over its own length."
-#~ msgstr "Her hecenin hareketini kendi süresine yay."
-
-#~ msgid "Original word motion"
-#~ msgstr "Özgün kelime hareketi"
-
-#~ msgid "Spicy's original, gentler word lift."
-#~ msgstr "Spicy'nin özgün, daha yumuşak kelime yükselmesi."
-
-#~ msgid "Background vocal pop-out"
-#~ msgstr "Arka vokalleri öne çıkar"
-
-#~ msgid "Background vocals rise as they are sung."
-#~ msgstr "Arka vokaller söylenirken yükselir."
-
-#~ msgid "Lines"
-#~ msgstr "Satırlar"
-
-#~ msgid "Duet padding"
-#~ msgstr "Düet girintisi"
-
-#~ msgid "Step duet lines in from the singer's side."
-#~ msgstr "Düet satırlarını şarkıcının tarafından içeri kaydır."
-
-#~ msgid "Keep a line lit while the next one starts over it."
-#~ msgstr "Sonraki satır onun üzerinden başlarken bir satırı ışıklı tut."
-
-#~ msgid "Refined credits"
-#~ msgstr "Sade emeği geçenler"
-
-#~ msgid ""
-#~ "Show the credits as quiet type close under the last line, dim until the "
-#~ "song is sung."
-#~ msgstr ""
-#~ "Emeği geçenleri son satırın hemen altında sade bir yazıyla, şarkı "
-#~ "söylenene kadar soluk göster."
-
-#~ msgid "Load stats"
-#~ msgstr "Yükleme istatistikleri"
-
-#~ msgid ""
-#~ "Say under the credits how long the lyrics took to load, and when they "
-#~ "came from the cache."
-#~ msgstr ""
-#~ "Şarkı sözlerinin ne kadar sürede yüklendiğini ve önbellekten gelip "
-#~ "gelmediğini emeği geçenlerin altında göster."
-
-#~ msgid ""
-#~ "Dynamic (Kawarp) swirls the cover art in time with the music. Artist "
-#~ "image uses the artist's photo, or the cover when there isn't one. None "
-#~ "leaves the window's own colour."
-#~ msgstr ""
-#~ "Dinamik (Kawarp), kapak görselini müziğe uyumlu şekilde döndürür. Sanatçı "
-#~ "görseli, sanatçının fotoğrafını ya da fotoğraf yoksa kapağı kullanır. "
-#~ "Yok, pencerenin kendi rengini bırakır."
-
 #~ msgid "MilkDrop backdrop"
 #~ msgstr "MilkDrop arka planı"
 
@@ -5740,79 +5666,8 @@ msgstr "Şarkı"
 #~ "Tam ekran şarkı sözlerinin arkasında Spicy arka planı yerine MilkDrop'u "
 #~ "göster."
 
-#~ msgid ""
-#~ "Ask only this source for the playing song's lyrics. Auto follows the "
-#~ "Sources page."
-#~ msgstr ""
-#~ "Çalan şarkının sözlerini yalnızca bu kaynaktan iste. Otomatik, Kaynaklar "
-#~ "sayfasını izler."
-
-#~ msgid "Seek fade compensation"
-#~ msgstr "Atlamada solma telafisi"
-
-#~ msgid "Start the line's fade early after a seek, so it lands on time."
-#~ msgstr ""
-#~ "Atlamadan sonra satırın solmasını erken başlat, böylece zamanında gelir."
-
-#~ msgid "Glide between lines instead of springing to them."
-#~ msgstr "Satırlar arasında yaylanarak değil, süzülerek geç."
-
-#~ msgid "Low performance"
-#~ msgstr "Düşük performans"
-
-#~ msgid ""
-#~ "Redraw the lyrics, background and scroll less often to save CPU, "
-#~ "especially on high refresh rate displays."
-#~ msgstr ""
-#~ "İşlemciden tasarruf etmek için şarkı sözlerini, arka planı ve kaydırmayı "
-#~ "daha seyrek yeniden çizer; özellikle yüksek yenileme hızlı ekranlarda."
-
-#~ msgid "Lyrics cache"
-#~ msgstr "Şarkı sözü önbelleği"
-
-#~ msgid "Clear this song's cache"
-#~ msgstr "Bu şarkının önbelleğini temizle"
-
-#~ msgid ""
-#~ "Remove everything saved for the song that's playing now, and look its "
-#~ "lyrics up again."
-#~ msgstr ""
-#~ "Şu an çalan şarkı için kaydedilen her şeyi kaldırır ve sözlerini yeniden "
-#~ "arar."
-
-#~ msgid "Reset this song's lyrics"
-#~ msgstr "Bu şarkının sözlerini sıfırla"
-
-#~ msgid "Drop the playing song's lyrics from memory only, so they load again."
-#~ msgstr ""
-#~ "Çalan şarkının sözlerini yalnızca bellekten kaldırır, böylece yeniden "
-#~ "yüklenir."
-
-#~ msgid "Clear stored lyrics"
-#~ msgstr "Kaydedilen şarkı sözlerini temizle"
-
-#~ msgid "Developer"
-#~ msgstr "Geliştirici"
-
-#~ msgid "Copy debug info"
-#~ msgstr "Hata ayıklama bilgisini kopyala"
-
-#~ msgid ""
-#~ "Copy the version, the song, where its lyrics came from and these "
-#~ "settings, for a bug report. No account details are included."
-#~ msgstr ""
-#~ "Hata raporu için sürümü, şarkıyı, sözlerin kaynağını ve bu ayarları "
-#~ "kopyalar. Hesap bilgisi eklenmez."
-
 #~ msgid "Change sets in Spotify"
 #~ msgstr "Seti Spotify'da değiştirin"
-
-#~ msgid "Stored lyrics cleared"
-#~ msgstr "Kaydedilen şarkı sözleri temizlendi"
-
-#, rust-format
-#~ msgid "Couldn't clear stored lyrics: {error}"
-#~ msgstr "Kaydedilen şarkı sözleri temizlenemedi: {error}"
 
 #~ msgid "The audio cache folder is a symbolic link."
 #~ msgstr "Ses önbelleği klasörü sembolik bir bağlantı."
@@ -5893,32 +5748,6 @@ msgstr "Şarkı"
 
 #~ msgid "Waveform"
 #~ msgstr "Dalga formu"
-
-#~ msgid ""
-#~ "Draw a word split into syllables as one word, filling evenly from its "
-#~ "first syllable to its last."
-#~ msgstr ""
-#~ "Hecelere bölünmüş bir kelimeyi, ilk hecesinden sonuncusuna eşit şekilde "
-#~ "dolan tek bir kelime olarak çiz."
-
-#~ msgid "A merged held word's letters keep each syllable's own pace."
-#~ msgstr ""
-#~ "Birleştirilmiş uzatılan bir kelimenin harfleri her hecenin kendi "
-#~ "temposunu korur."
-
-#~ msgid "Keep background vocals tucked under their line until it is sung."
-#~ msgstr "Arka vokalleri söylenene kadar kendi satırlarının altında tut."
-
-#~ msgid "Words grow and lift as much as on the desktop, not a quarter more."
-#~ msgstr ""
-#~ "Kelimeler masaüstündeki kadar büyür ve yükselir, dörtte bir fazlası değil."
-
-#~ msgid ""
-#~ "Start a little before a line you tap, so the player's fade-in does not "
-#~ "swallow its first word."
-#~ msgstr ""
-#~ "Dokunduğunuz satırdan biraz önce başlayın, böylece oynatıcının sesi "
-#~ "açması ilk kelimeyi yutmaz."
 
 #~ msgid "Mini player"
 #~ msgstr "Mini çalar"
@@ -6142,13 +5971,6 @@ msgstr "Şarkı"
 #~ msgid "{rate} fps, your screen"
 #~ msgstr "{rate} fps, ekranınız"
 
-#~ msgctxt "lyrics background"
-#~ msgid "Dynamic (Kawarp)"
-#~ msgstr "Dinamik (Kawarp)"
-
-#~ msgid "Full"
-#~ msgstr "Tam"
-
 #~ msgid "Save as playlist"
 #~ msgstr "Çalma listesi olarak kaydet"
 
@@ -6160,9 +5982,6 @@ msgstr "Şarkı"
 
 #~ msgid "Restricted"
 #~ msgstr "Kısıtlı"
-
-#~ msgid "Clear stored lyrics?"
-#~ msgstr "Kaydedilen şarkı sözleri temizlensin mi?"
 
 #~ msgid "MilkDrop backdrop: next or previous preset"
 #~ msgstr "MilkDrop arka planı: sonraki veya önceki hazır ayar"

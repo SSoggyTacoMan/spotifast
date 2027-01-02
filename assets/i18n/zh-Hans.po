@@ -6,7 +6,7 @@ msgstr ""
 "Project-Id-Version: RustiSpot\n"
 "Report-Msgid-Bugs-To: https://github.com/SSoggyTacoMan/rustispot/issues/new?"
 "template=translation.yml\n"
-"POT-Creation-Date: 2027-01-02 13:49+0100\n"
+"POT-Creation-Date: 2027-01-02 13:51+0100\n"
 "PO-Revision-Date: 2026-09-09 13:30+0000\n"
 "Last-Translator: RustiSpot contributors\n"
 "Language-Team: Simplified Chinese\n"
@@ -729,7 +729,7 @@ msgstr "加载用时 {ms} 毫秒 · 来自缓存"
 msgid "Loaded in {ms}ms"
 msgstr "加载用时 {ms} 毫秒"
 
-#: src/ui/lyrics/mod.rs:5316 src/ui/lyrics/mod.rs:5500 src/lyrics/spicy.rs:44
+#: src/ui/lyrics/mod.rs:5316 src/ui/lyrics/mod.rs:5500 src/lyrics/spicy.rs:51
 msgid "Source unknown"
 msgstr "来源未知"
 
@@ -1519,16 +1519,16 @@ msgstr "上移"
 msgid "Back to the current line"
 msgstr "返回当前行"
 
-#: src/lyrics/spicy.rs:35
+#: src/lyrics/spicy.rs:42
 msgid "Lyrics from your files"
 msgstr "来自你的文件的歌词"
 
-#: src/lyrics/spicy.rs:38 src/lyrics/spicy.rs:46
+#: src/lyrics/spicy.rs:45 src/lyrics/spicy.rs:53
 #, rust-format
 msgid "Lyrics from {provider}"
 msgstr "歌词来自 {provider}"
 
-#: src/lyrics/spicy.rs:41
+#: src/lyrics/spicy.rs:48
 msgid "Community lyrics"
 msgstr "社区歌词"
 
@@ -5429,75 +5429,6 @@ msgstr "歌曲"
 #~ msgid "Mini player (Cmd+Shift+M)"
 #~ msgstr "迷你播放器 (Cmd+Shift+M)"
 
-#~ msgid "Playback"
-#~ msgstr "播放"
-
-#~ msgid "Interface"
-#~ msgstr "界面"
-
-#~ msgid "Advanced"
-#~ msgstr "高级"
-
-#~ msgid "Merge syllables"
-#~ msgstr "合并音节"
-
-#~ msgid "Animate whole words instead of each syllable."
-#~ msgstr "按整个单词而不是每个音节做动画。"
-
-#~ msgid "Syllable pace"
-#~ msgstr "音节节奏"
-
-#~ msgid "Stretch each syllable's motion over its own length."
-#~ msgstr "将每个音节的动画拉伸到它自身的时长。"
-
-#~ msgid "Original word motion"
-#~ msgstr "原始词语动效"
-
-#~ msgid "Spicy's original, gentler word lift."
-#~ msgstr "Spicy 原本更柔和的词语上浮效果。"
-
-#~ msgid "Background vocal pop-out"
-#~ msgstr "和声突出"
-
-#~ msgid "Background vocals rise as they are sung."
-#~ msgstr "和声在演唱时上浮。"
-
-#~ msgid "Lines"
-#~ msgstr "行"
-
-#~ msgid "Duet padding"
-#~ msgstr "对唱缩进"
-
-#~ msgid "Step duet lines in from the singer's side."
-#~ msgstr "从演唱者一侧错开对唱行。"
-
-#~ msgid "Keep a line lit while the next one starts over it."
-#~ msgstr "下一行在其上开始时，保持当前行高亮。"
-
-#~ msgid "Refined credits"
-#~ msgstr "精简制作人员"
-
-#~ msgid ""
-#~ "Show the credits as quiet type close under the last line, dim until the "
-#~ "song is sung."
-#~ msgstr "在最后一行下方以低调字体显示制作人员，歌曲唱完前保持暗淡。"
-
-#~ msgid "Load stats"
-#~ msgstr "加载统计"
-
-#~ msgid ""
-#~ "Say under the credits how long the lyrics took to load, and when they "
-#~ "came from the cache."
-#~ msgstr "在制作人员下方显示歌词加载用时，以及是否来自缓存。"
-
-#~ msgid ""
-#~ "Dynamic (Kawarp) swirls the cover art in time with the music. Artist "
-#~ "image uses the artist's photo, or the cover when there isn't one. None "
-#~ "leaves the window's own colour."
-#~ msgstr ""
-#~ "动态（Kawarp）让封面随音乐旋动。艺人图片使用艺人照片，没有时使用封面。无则"
-#~ "保留窗口自身的颜色。"
-
 #~ msgid "MilkDrop backdrop"
 #~ msgstr "MilkDrop 背景"
 
@@ -5505,70 +5436,8 @@ msgstr "歌曲"
 #~ "Show MilkDrop instead of the Spicy background behind full-screen lyrics."
 #~ msgstr "在全屏歌词后方显示 MilkDrop，而不是 Spicy 背景。"
 
-#~ msgid ""
-#~ "Ask only this source for the playing song's lyrics. Auto follows the "
-#~ "Sources page."
-#~ msgstr "只向这个来源查询当前歌曲的歌词。“自动”按照来源页面的设置。"
-
-#~ msgid "Seek fade compensation"
-#~ msgstr "跳转淡入补偿"
-
-#~ msgid "Start the line's fade early after a seek, so it lands on time."
-#~ msgstr "跳转后提前开始该行的淡入，使其准时出现。"
-
-#~ msgid "Glide between lines instead of springing to them."
-#~ msgstr "在行之间平滑滑动，而不是弹跳过去。"
-
-#~ msgid "Low performance"
-#~ msgstr "低性能"
-
-#~ msgid ""
-#~ "Redraw the lyrics, background and scroll less often to save CPU, "
-#~ "especially on high refresh rate displays."
-#~ msgstr ""
-#~ "降低歌词、背景和滚动的重绘频率以节省 CPU，在高刷新率显示器上尤其明显。"
-
-#~ msgid "Lyrics cache"
-#~ msgstr "歌词缓存"
-
-#~ msgid "Clear this song's cache"
-#~ msgstr "清除这首歌的缓存"
-
-#~ msgid ""
-#~ "Remove everything saved for the song that's playing now, and look its "
-#~ "lyrics up again."
-#~ msgstr "删除为当前播放歌曲保存的所有内容，并重新查找歌词。"
-
-#~ msgid "Reset this song's lyrics"
-#~ msgstr "重置这首歌的歌词"
-
-#~ msgid "Drop the playing song's lyrics from memory only, so they load again."
-#~ msgstr "仅从内存中移除当前歌曲的歌词，让它重新加载。"
-
-#~ msgid "Clear stored lyrics"
-#~ msgstr "清除已保存的歌词"
-
-#~ msgid "Developer"
-#~ msgstr "开发者"
-
-#~ msgid "Copy debug info"
-#~ msgstr "复制调试信息"
-
-#~ msgid ""
-#~ "Copy the version, the song, where its lyrics came from and these "
-#~ "settings, for a bug report. No account details are included."
-#~ msgstr ""
-#~ "复制版本、歌曲、歌词来源和这些设置，用于报告问题。不包含任何账号信息。"
-
 #~ msgid "Change sets in Spotify"
 #~ msgstr "请在 Spotify 中切换曲集"
-
-#~ msgid "Stored lyrics cleared"
-#~ msgstr "已清除保存的歌词"
-
-#, rust-format
-#~ msgid "Couldn't clear stored lyrics: {error}"
-#~ msgstr "无法清除已保存的歌词：{error}"
 
 #~ msgid "The audio cache folder is a symbolic link."
 #~ msgstr "音频缓存文件夹是符号链接。"
@@ -5641,26 +5510,6 @@ msgstr "歌曲"
 
 #~ msgid "Waveform"
 #~ msgstr "波形"
-
-#~ msgid ""
-#~ "Draw a word split into syllables as one word, filling evenly from its "
-#~ "first syllable to its last."
-#~ msgstr ""
-#~ "将拆分为音节的单词作为一个词绘制，从第一个音节到最后一个音节均匀填充。"
-
-#~ msgid "A merged held word's letters keep each syllable's own pace."
-#~ msgstr "合并后的长音单词中的字母保持各自音节的节奏。"
-
-#~ msgid "Keep background vocals tucked under their line until it is sung."
-#~ msgstr "和声在演唱前一直收在其所属行的下方。"
-
-#~ msgid "Words grow and lift as much as on the desktop, not a quarter more."
-#~ msgstr "词语的放大和上浮幅度与桌面版相同，而不是多出四分之一。"
-
-#~ msgid ""
-#~ "Start a little before a line you tap, so the player's fade-in does not "
-#~ "swallow its first word."
-#~ msgstr "从你点按的行稍早处开始，避免播放器的淡入吞掉第一个词。"
 
 #~ msgid "Mini player"
 #~ msgstr "迷你播放器"
@@ -5861,13 +5710,6 @@ msgstr "歌曲"
 #~ msgid "{rate} fps, your screen"
 #~ msgstr "{rate} fps，与屏幕一致"
 
-#~ msgctxt "lyrics background"
-#~ msgid "Dynamic (Kawarp)"
-#~ msgstr "动态（Kawarp）"
-
-#~ msgid "Full"
-#~ msgstr "全部"
-
 #~ msgid "Save as playlist"
 #~ msgstr "保存为歌单"
 
@@ -5879,9 +5721,6 @@ msgstr "歌曲"
 
 #~ msgid "Restricted"
 #~ msgstr "受限"
-
-#~ msgid "Clear stored lyrics?"
-#~ msgstr "清除已保存的歌词？"
 
 #~ msgid "MilkDrop backdrop: next or previous preset"
 #~ msgstr "MilkDrop 背景：下一个或上一个预设"

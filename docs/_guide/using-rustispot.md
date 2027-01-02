@@ -1009,8 +1009,9 @@ Set **View controls position** to **Bottom** in the lyrics settings to put the
 pill at the foot instead, beside the lyrics and Up next switch. A
 local file from a playlist shows the words in a `.lrc` file of the same name
 beside it, or in its own tags, and the cover in its tags. Otherwise RustiSpot
-asks the sources below in turn, and falls back to Spotify's own lyrics when the
-session is signed in, and to LRCLIB by artist, title, album and length.
+asks the word-timing catalogues below, all at once, and then falls back to
+Spotify's own lyrics when the session is signed in, and to LRCLIB by artist,
+title, album and length.
 In Lyrics or full screen, hold **C** to see the credits without seeking.
 Release it to resume the previous view. Press **[** to replay the most recent
 line start and **]** to jump to the next one. Both keys skip backing
@@ -1096,7 +1097,8 @@ When local lyrics lack timing, RustiSpot asks six catalogues at once.
 [Better Lyrics](https://betterlyrics.org), NetEase Cloud Music and
 [lrcmux](https://lrcmux.dev) can each answer with word timing, line timing or plain
 words. Word timing wins over line timing, with ties settled in the order
-listed. Spotify and LRCLIB can supply missing line timing. Cached answers from
+listed. Once word timing is here, RustiSpot waits at most a second and a half
+for a source higher in that order. Spotify and LRCLIB can supply missing line timing. Cached answers from
 these sources can remain available during temporary outages.
 **Reload lyrics**, in the More menu at the top of the Now playing panel,
 removes the playing song's cached answers and asks every source again.

@@ -6,7 +6,7 @@ msgstr ""
 "Project-Id-Version: RustiSpot\n"
 "Report-Msgid-Bugs-To: https://github.com/SSoggyTacoMan/rustispot/issues/new?"
 "template=translation.yml\n"
-"POT-Creation-Date: 2027-01-02 13:49+0100\n"
+"POT-Creation-Date: 2027-01-02 13:51+0100\n"
 "PO-Revision-Date: 2026-09-09 13:30+0000\n"
 "Last-Translator: RustiSpot contributors\n"
 "Language-Team: Polish\n"
@@ -747,7 +747,7 @@ msgstr "Wczytano w {ms} ms · z pamięci podręcznej"
 msgid "Loaded in {ms}ms"
 msgstr "Wczytano w {ms} ms"
 
-#: src/ui/lyrics/mod.rs:5316 src/ui/lyrics/mod.rs:5500 src/lyrics/spicy.rs:44
+#: src/ui/lyrics/mod.rs:5316 src/ui/lyrics/mod.rs:5500 src/lyrics/spicy.rs:51
 msgid "Source unknown"
 msgstr "Źródło nieznane"
 
@@ -1591,16 +1591,16 @@ msgstr "Przesuń w górę"
 msgid "Back to the current line"
 msgstr "Wróć do bieżącego wiersza"
 
-#: src/lyrics/spicy.rs:35
+#: src/lyrics/spicy.rs:42
 msgid "Lyrics from your files"
 msgstr "Tekst z Twoich plików"
 
-#: src/lyrics/spicy.rs:38 src/lyrics/spicy.rs:46
+#: src/lyrics/spicy.rs:45 src/lyrics/spicy.rs:53
 #, rust-format
 msgid "Lyrics from {provider}"
 msgstr "Tekst z {provider}"
 
-#: src/lyrics/spicy.rs:41
+#: src/lyrics/spicy.rs:48
 msgid "Community lyrics"
 msgstr "Teksty społeczności"
 
@@ -5695,80 +5695,6 @@ msgstr "Utwór"
 #~ msgid "Mini player (Cmd+Shift+M)"
 #~ msgstr "Miniodtwarzacz (Cmd+Shift+M)"
 
-#~ msgid "Playback"
-#~ msgstr "Odtwarzanie"
-
-#~ msgid "Interface"
-#~ msgstr "Interfejs"
-
-#~ msgid "Advanced"
-#~ msgstr "Zaawansowane"
-
-#~ msgid "Merge syllables"
-#~ msgstr "Scalaj sylaby"
-
-#~ msgid "Animate whole words instead of each syllable."
-#~ msgstr "Animuj całe słowa zamiast każdej sylaby."
-
-#~ msgid "Syllable pace"
-#~ msgstr "Tempo sylab"
-
-#~ msgid "Stretch each syllable's motion over its own length."
-#~ msgstr "Rozciągnij ruch każdej sylaby na jej własną długość."
-
-#~ msgid "Original word motion"
-#~ msgstr "Oryginalny ruch słów"
-
-#~ msgid "Spicy's original, gentler word lift."
-#~ msgstr "Oryginalne, łagodniejsze unoszenie słów ze Spicy."
-
-#~ msgid "Background vocal pop-out"
-#~ msgstr "Wyróżnianie chórków"
-
-#~ msgid "Background vocals rise as they are sung."
-#~ msgstr "Chórki unoszą się, gdy są śpiewane."
-
-#~ msgid "Lines"
-#~ msgstr "Wiersze"
-
-#~ msgid "Duet padding"
-#~ msgstr "Wcięcie duetu"
-
-#~ msgid "Step duet lines in from the singer's side."
-#~ msgstr "Wsuwaj wiersze duetu od strony śpiewającej osoby."
-
-#~ msgid "Keep a line lit while the next one starts over it."
-#~ msgstr "Utrzymuj podświetlony wiersz, gdy następny zaczyna się nad nim."
-
-#~ msgid "Refined credits"
-#~ msgstr "Dyskretne informacje o twórcach"
-
-#~ msgid ""
-#~ "Show the credits as quiet type close under the last line, dim until the "
-#~ "song is sung."
-#~ msgstr ""
-#~ "Pokazuj twórców dyskretną czcionką tuż pod ostatnim wierszem, "
-#~ "przyciemnionych do czasu zaśpiewania utworu."
-
-#~ msgid "Load stats"
-#~ msgstr "Statystyki wczytywania"
-
-#~ msgid ""
-#~ "Say under the credits how long the lyrics took to load, and when they "
-#~ "came from the cache."
-#~ msgstr ""
-#~ "Pokazuj pod informacjami o twórcach, ile trwało wczytanie tekstu i czy "
-#~ "pochodził z pamięci podręcznej."
-
-#~ msgid ""
-#~ "Dynamic (Kawarp) swirls the cover art in time with the music. Artist "
-#~ "image uses the artist's photo, or the cover when there isn't one. None "
-#~ "leaves the window's own colour."
-#~ msgstr ""
-#~ "Dynamiczne (Kawarp) zawirowuje okładkę w rytm muzyki. Zdjęcie wykonawcy "
-#~ "używa zdjęcia wykonawcy lub okładki, jeśli go nie ma. Brak pozostawia "
-#~ "własny kolor okna."
-
 #~ msgid "MilkDrop backdrop"
 #~ msgstr "Tło MilkDrop"
 
@@ -5776,81 +5702,8 @@ msgstr "Utwór"
 #~ "Show MilkDrop instead of the Spicy background behind full-screen lyrics."
 #~ msgstr "Pokazuj MilkDrop zamiast tła Spicy za tekstem na pełnym ekranie."
 
-#~ msgid ""
-#~ "Ask only this source for the playing song's lyrics. Auto follows the "
-#~ "Sources page."
-#~ msgstr ""
-#~ "Szukaj tekstu odtwarzanego utworu tylko w tym źródle. Automatycznie "
-#~ "oznacza kolejność ze strony Źródła."
-
-#~ msgid "Seek fade compensation"
-#~ msgstr "Kompensacja wygaszania po przewinięciu"
-
-#~ msgid "Start the line's fade early after a seek, so it lands on time."
-#~ msgstr ""
-#~ "Zacznij wygaszanie wiersza wcześniej po przewinięciu, aby pojawił się na "
-#~ "czas."
-
-#~ msgid "Glide between lines instead of springing to them."
-#~ msgstr ""
-#~ "Przesuwaj się płynnie między wierszami zamiast przeskakiwać ze "
-#~ "sprężynowaniem."
-
-#~ msgid "Low performance"
-#~ msgstr "Niska wydajność"
-
-#~ msgid ""
-#~ "Redraw the lyrics, background and scroll less often to save CPU, "
-#~ "especially on high refresh rate displays."
-#~ msgstr ""
-#~ "Rzadziej odrysowuje tekst, tło i przewijanie, aby oszczędzać procesor, "
-#~ "zwłaszcza na ekranach o wysokiej częstotliwości odświeżania."
-
-#~ msgid "Lyrics cache"
-#~ msgstr "Pamięć podręczna tekstów"
-
-#~ msgid "Clear this song's cache"
-#~ msgstr "Wyczyść pamięć tego utworu"
-
-#~ msgid ""
-#~ "Remove everything saved for the song that's playing now, and look its "
-#~ "lyrics up again."
-#~ msgstr ""
-#~ "Usuwa wszystko, co zapisano dla odtwarzanego utworu, i ponownie wyszukuje "
-#~ "jego tekst."
-
-#~ msgid "Reset this song's lyrics"
-#~ msgstr "Zresetuj tekst tego utworu"
-
-#~ msgid "Drop the playing song's lyrics from memory only, so they load again."
-#~ msgstr ""
-#~ "Usuwa tekst odtwarzanego utworu tylko z pamięci, aby wczytał się ponownie."
-
-#~ msgid "Clear stored lyrics"
-#~ msgstr "Wyczyść zapisane teksty"
-
-#~ msgid "Developer"
-#~ msgstr "Programista"
-
-#~ msgid "Copy debug info"
-#~ msgstr "Kopiuj informacje diagnostyczne"
-
-#~ msgid ""
-#~ "Copy the version, the song, where its lyrics came from and these "
-#~ "settings, for a bug report. No account details are included."
-#~ msgstr ""
-#~ "Kopiuje wersję, utwór, źródło tekstu i te ustawienia do zgłoszenia błędu. "
-#~ "Dane konta nie są dołączane."
-
 #~ msgid "Change sets in Spotify"
 #~ msgstr "Zmień zestaw w Spotify"
-
-#~ msgid "Stored lyrics cleared"
-#~ msgstr "Wyczyszczono zapisane teksty"
-
-#, rust-format
-#~ msgid "Couldn't clear stored lyrics: {error}"
-#~ msgstr "Nie udało się wyczyścić zapisanych tekstów: {error}"
 
 #~ msgid "The audio cache folder is a symbolic link."
 #~ msgstr "Folder pamięci podręcznej audio jest dowiązaniem symbolicznym."
@@ -5933,31 +5786,6 @@ msgstr "Utwór"
 
 #~ msgid "Waveform"
 #~ msgstr "Przebieg fali"
-
-#~ msgid ""
-#~ "Draw a word split into syllables as one word, filling evenly from its "
-#~ "first syllable to its last."
-#~ msgstr ""
-#~ "Rysuj słowo podzielone na sylaby jako jedno słowo, wypełniające się "
-#~ "równomiernie od pierwszej do ostatniej sylaby."
-
-#~ msgid "A merged held word's letters keep each syllable's own pace."
-#~ msgstr "Litery scalonego, przeciąganego słowa zachowują tempo swoich sylab."
-
-#~ msgid "Keep background vocals tucked under their line until it is sung."
-#~ msgstr "Utrzymuj chórki pod ich wierszem, dopóki nie zostaną zaśpiewane."
-
-#~ msgid "Words grow and lift as much as on the desktop, not a quarter more."
-#~ msgstr ""
-#~ "Słowa rosną i unoszą się tak samo jak na komputerze, a nie o ćwierć "
-#~ "więcej."
-
-#~ msgid ""
-#~ "Start a little before a line you tap, so the player's fade-in does not "
-#~ "swallow its first word."
-#~ msgstr ""
-#~ "Zacznij nieco przed stukniętym wierszem, aby narastanie dźwięku w "
-#~ "odtwarzaczu nie połknęło pierwszego słowa."
 
 #~ msgid "Mini player"
 #~ msgstr "Miniodtwarzacz"
@@ -6174,13 +6002,6 @@ msgstr "Utwór"
 #~ msgid "{rate} fps, your screen"
 #~ msgstr "{rate} kl./s, Twój ekran"
 
-#~ msgctxt "lyrics background"
-#~ msgid "Dynamic (Kawarp)"
-#~ msgstr "Dynamiczne (Kawarp)"
-
-#~ msgid "Full"
-#~ msgstr "Pełne"
-
 #~ msgid "Save as playlist"
 #~ msgstr "Zapisz jako playlistę"
 
@@ -6192,9 +6013,6 @@ msgstr "Utwór"
 
 #~ msgid "Restricted"
 #~ msgstr "Ograniczone"
-
-#~ msgid "Clear stored lyrics?"
-#~ msgstr "Wyczyścić zapisane teksty?"
 
 #~ msgid "MilkDrop backdrop: next or previous preset"
 #~ msgstr "Tło MilkDrop: następny lub poprzedni preset"

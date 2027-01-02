@@ -6,7 +6,7 @@ msgstr ""
 "Project-Id-Version: RustiSpot\n"
 "Report-Msgid-Bugs-To: https://github.com/SSoggyTacoMan/rustispot/issues/new?"
 "template=translation.yml\n"
-"POT-Creation-Date: 2027-01-02 13:49+0100\n"
+"POT-Creation-Date: 2027-01-02 13:51+0100\n"
 "PO-Revision-Date: 2026-09-09 13:30+0000\n"
 "Last-Translator: RustiSpot contributors\n"
 "Language-Team: Dutch\n"
@@ -742,7 +742,7 @@ msgstr "Geladen in {ms} ms · uit de cache"
 msgid "Loaded in {ms}ms"
 msgstr "Geladen in {ms} ms"
 
-#: src/ui/lyrics/mod.rs:5316 src/ui/lyrics/mod.rs:5500 src/lyrics/spicy.rs:44
+#: src/ui/lyrics/mod.rs:5316 src/ui/lyrics/mod.rs:5500 src/lyrics/spicy.rs:51
 msgid "Source unknown"
 msgstr "Bron onbekend"
 
@@ -1595,16 +1595,16 @@ msgstr "Omhoog"
 msgid "Back to the current line"
 msgstr "Terug naar de huidige regel"
 
-#: src/lyrics/spicy.rs:35
+#: src/lyrics/spicy.rs:42
 msgid "Lyrics from your files"
 msgstr "Songtekst uit je bestanden"
 
-#: src/lyrics/spicy.rs:38 src/lyrics/spicy.rs:46
+#: src/lyrics/spicy.rs:45 src/lyrics/spicy.rs:53
 #, rust-format
 msgid "Lyrics from {provider}"
 msgstr "Songtekst van {provider}"
 
-#: src/lyrics/spicy.rs:41
+#: src/lyrics/spicy.rs:48
 msgid "Community lyrics"
 msgstr "Songteksten van de community"
 
@@ -5694,80 +5694,6 @@ msgstr "Nummer"
 #~ msgid "Mini player (Cmd+Shift+M)"
 #~ msgstr "Minispeler (Cmd+Shift+M)"
 
-#~ msgid "Playback"
-#~ msgstr "Afspelen"
-
-#~ msgid "Interface"
-#~ msgstr "Interface"
-
-#~ msgid "Advanced"
-#~ msgstr "Geavanceerd"
-
-#~ msgid "Merge syllables"
-#~ msgstr "Lettergrepen samenvoegen"
-
-#~ msgid "Animate whole words instead of each syllable."
-#~ msgstr "Hele woorden animeren in plaats van elke lettergreep."
-
-#~ msgid "Syllable pace"
-#~ msgstr "Tempo van lettergrepen"
-
-#~ msgid "Stretch each syllable's motion over its own length."
-#~ msgstr "De beweging van elke lettergreep over haar eigen duur uitrekken."
-
-#~ msgid "Original word motion"
-#~ msgstr "Oorspronkelijke woordbeweging"
-
-#~ msgid "Spicy's original, gentler word lift."
-#~ msgstr "De oorspronkelijke, zachtere woordlift van Spicy."
-
-#~ msgid "Background vocal pop-out"
-#~ msgstr "Achtergrondzang laten opvallen"
-
-#~ msgid "Background vocals rise as they are sung."
-#~ msgstr "Achtergrondzang komt omhoog terwijl die gezongen wordt."
-
-#~ msgid "Lines"
-#~ msgstr "Regels"
-
-#~ msgid "Duet padding"
-#~ msgstr "Duetinspringing"
-
-#~ msgid "Step duet lines in from the singer's side."
-#~ msgstr "Duetregels laten inspringen vanaf de kant van de zanger."
-
-#~ msgid "Keep a line lit while the next one starts over it."
-#~ msgstr "Een regel verlicht houden terwijl de volgende eroverheen begint."
-
-#~ msgid "Refined credits"
-#~ msgstr "Verfijnde credits"
-
-#~ msgid ""
-#~ "Show the credits as quiet type close under the last line, dim until the "
-#~ "song is sung."
-#~ msgstr ""
-#~ "De credits in rustige letters vlak onder de laatste regel tonen, gedimd "
-#~ "tot het nummer gezongen is."
-
-#~ msgid "Load stats"
-#~ msgstr "Laadstatistieken"
-
-#~ msgid ""
-#~ "Say under the credits how long the lyrics took to load, and when they "
-#~ "came from the cache."
-#~ msgstr ""
-#~ "Onder de credits tonen hoe lang het laden van de songtekst duurde, en "
-#~ "wanneer die uit de cache kwam."
-
-#~ msgid ""
-#~ "Dynamic (Kawarp) swirls the cover art in time with the music. Artist "
-#~ "image uses the artist's photo, or the cover when there isn't one. None "
-#~ "leaves the window's own colour."
-#~ msgstr ""
-#~ "Dynamisch (Kawarp) laat de albumhoes meedraaien op de muziek. "
-#~ "Artiestafbeelding gebruikt de foto van de artiest, of de hoes als die er "
-#~ "niet is. Geen laat de eigen kleur van het venster."
-
 #~ msgid "MilkDrop backdrop"
 #~ msgstr "MilkDrop-achtergrond"
 
@@ -5777,80 +5703,8 @@ msgstr "Nummer"
 #~ "MilkDrop tonen in plaats van de Spicy-achtergrond achter de songtekst op "
 #~ "volledig scherm."
 
-#~ msgid ""
-#~ "Ask only this source for the playing song's lyrics. Auto follows the "
-#~ "Sources page."
-#~ msgstr ""
-#~ "Zoek de songtekst van het spelende nummer alleen bij deze bron. "
-#~ "Automatisch volgt de pagina Bronnen."
-
-#~ msgid "Seek fade compensation"
-#~ msgstr "Compensatie voor vervagen na zoeken"
-
-#~ msgid "Start the line's fade early after a seek, so it lands on time."
-#~ msgstr ""
-#~ "Het vervagen van de regel na het zoeken eerder starten, zodat die op tijd "
-#~ "verschijnt."
-
-#~ msgid "Glide between lines instead of springing to them."
-#~ msgstr "Tussen regels glijden in plaats van ernaartoe te veren."
-
-#~ msgid "Low performance"
-#~ msgstr "Lage prestaties"
-
-#~ msgid ""
-#~ "Redraw the lyrics, background and scroll less often to save CPU, "
-#~ "especially on high refresh rate displays."
-#~ msgstr ""
-#~ "Teken de songtekst, de achtergrond en het scrollen minder vaak opnieuw om "
-#~ "CPU te besparen, vooral op schermen met een hoge verversingssnelheid."
-
-#~ msgid "Lyrics cache"
-#~ msgstr "Songtekstcache"
-
-#~ msgid "Clear this song's cache"
-#~ msgstr "Cache van dit nummer wissen"
-
-#~ msgid ""
-#~ "Remove everything saved for the song that's playing now, and look its "
-#~ "lyrics up again."
-#~ msgstr ""
-#~ "Verwijdert alles wat voor het nummer dat nu speelt is opgeslagen en zoekt "
-#~ "de songtekst opnieuw op."
-
-#~ msgid "Reset this song's lyrics"
-#~ msgstr "Songtekst van dit nummer herstellen"
-
-#~ msgid "Drop the playing song's lyrics from memory only, so they load again."
-#~ msgstr ""
-#~ "Haalt de songtekst van het spelende nummer alleen uit het geheugen, zodat "
-#~ "hij opnieuw laadt."
-
-#~ msgid "Clear stored lyrics"
-#~ msgstr "Opgeslagen songteksten wissen"
-
-#~ msgid "Developer"
-#~ msgstr "Ontwikkelaar"
-
-#~ msgid "Copy debug info"
-#~ msgstr "Debuginfo kopiëren"
-
-#~ msgid ""
-#~ "Copy the version, the song, where its lyrics came from and these "
-#~ "settings, for a bug report. No account details are included."
-#~ msgstr ""
-#~ "Kopieert de versie, het nummer, de herkomst van de songtekst en deze "
-#~ "instellingen, voor een bugmelding. Er zitten geen accountgegevens bij."
-
 #~ msgid "Change sets in Spotify"
 #~ msgstr "Wissel van set in Spotify"
-
-#~ msgid "Stored lyrics cleared"
-#~ msgstr "Opgeslagen songteksten gewist"
-
-#, rust-format
-#~ msgid "Couldn't clear stored lyrics: {error}"
-#~ msgstr "Kan opgeslagen songteksten niet wissen: {error}"
 
 #~ msgid "The audio cache folder is a symbolic link."
 #~ msgstr "De audiocachemap is een symbolische koppeling."
@@ -5933,33 +5787,6 @@ msgstr "Nummer"
 
 #~ msgid "Waveform"
 #~ msgstr "Golfvorm"
-
-#~ msgid ""
-#~ "Draw a word split into syllables as one word, filling evenly from its "
-#~ "first syllable to its last."
-#~ msgstr ""
-#~ "Een in lettergrepen gesplitst woord als één woord tekenen, dat "
-#~ "gelijkmatig vult van de eerste tot de laatste lettergreep."
-
-#~ msgid "A merged held word's letters keep each syllable's own pace."
-#~ msgstr ""
-#~ "De letters van een samengevoegd, aangehouden woord houden het tempo van "
-#~ "elke lettergreep."
-
-#~ msgid "Keep background vocals tucked under their line until it is sung."
-#~ msgstr "Achtergrondzang onder de eigen regel houden tot die gezongen wordt."
-
-#~ msgid "Words grow and lift as much as on the desktop, not a quarter more."
-#~ msgstr ""
-#~ "Woorden groeien en komen net zo ver omhoog als op de desktop, niet een "
-#~ "kwart meer."
-
-#~ msgid ""
-#~ "Start a little before a line you tap, so the player's fade-in does not "
-#~ "swallow its first word."
-#~ msgstr ""
-#~ "Iets vóór een aangetikte regel beginnen, zodat het infaden van de speler "
-#~ "het eerste woord niet opslokt."
 
 #~ msgid "Mini player"
 #~ msgstr "Minispeler"
@@ -6174,13 +6001,6 @@ msgstr "Nummer"
 #~ msgid "{rate} fps, your screen"
 #~ msgstr "{rate} fps, je scherm"
 
-#~ msgctxt "lyrics background"
-#~ msgid "Dynamic (Kawarp)"
-#~ msgstr "Dynamisch (Kawarp)"
-
-#~ msgid "Full"
-#~ msgstr "Volledig"
-
 #~ msgid "Save as playlist"
 #~ msgstr "Opslaan als playlist"
 
@@ -6192,9 +6012,6 @@ msgstr "Nummer"
 
 #~ msgid "Restricted"
 #~ msgstr "Beperkt"
-
-#~ msgid "Clear stored lyrics?"
-#~ msgstr "Opgeslagen songteksten wissen?"
 
 #~ msgid "MilkDrop backdrop: next or previous preset"
 #~ msgstr "MilkDrop-achtergrond: volgende of vorige preset"
