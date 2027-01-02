@@ -1883,6 +1883,9 @@ pub fn apply_flags(app: &mut App, page: Option<&str>, show: Option<&str>) {
                     show.episodes.reset();
                     show.episodes.loaded_once = true;
                     show.episodes.next_offset = None;
+                    if let Loadable::Loaded(show) = &mut show.show {
+                        show.total_episodes = Some(0);
+                    }
                 }
             }
             // Home while Spotify has yet to answer for its shelves.
