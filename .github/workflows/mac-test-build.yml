@@ -11,6 +11,10 @@ on:
         description: Sign with the RustiSpot project certificate (owner approval required)
         type: boolean
         default: false
+      demo:
+        description: Include demo mode (--demo and its flags), for captures and measurements
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -33,7 +37,11 @@ jobs:
         with:
           toolchain: stable
       - name: Build (release, default features)
+        if: ${{ !inputs.demo }}
         run: cargo build --locked --release
+      - name: Build (release, with demo mode)
+        if: ${{ inputs.demo }}
+        run: cargo build --locked --release --features demo
       - name: Bundle
         shell: bash
         run: |
@@ -57,9 +65,21 @@ jobs:
             dist/RustiSpot-*.dmg
           if-no-files-found: error
           retention-days: 14
+      # After the upload, so a failed capture never costs the build.
+      - name: Capture and time the glass (demo build only)
+        if: ${{ inputs.demo }}
+        timeout-minutes: 15
+        run: bash .github/scripts/mac-glass-captures.sh dist/RustiSpot.app/Contents/MacOS/RustiSpot glass-captures
+      - uses: actions/upload-artifact@v7
+        if: ${{ inputs.demo && !cancelled() }}
+        with:
+          name: mac-glass-captures
+          path: glass-captures
+          if-no-files-found: warn
+          retention-days: 14
 
   sign:
-    if: github.repository == 'SSoggyTacoMan/rustispot' && github.event_name == 'workflow_dispatch' && inputs.project_sign
+    if: github.repository == 'SSoggyTacoMan/rustispot' && github.event_name == 'workflow_dispatch' && inputs.project_sign && !inputs.demo
     needs: build
     runs-on: macos-latest
     environment: mac-project-signing
