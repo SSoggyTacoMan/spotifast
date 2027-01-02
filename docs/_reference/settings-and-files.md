@@ -439,7 +439,7 @@ main fields are:
 | `sidebar_rail` | `false` | Fold the library into the narrow cover rail. The panel button in the library header folds it; the Library button in the rail expands it again |
 | `tracklist_compact` | `false` | One-line track rows without covers |
 | `middle_click_autoscroll` | `false` | Linux only: middle-click a list to autoscroll it. Windows always autoscrolls and macOS never does |
-| `held_menus` | `false` | Experimental: right-clicking a song, cover or row lifts it over a blurred page, with its menu beside it. The **Low performance** lyrics setting dims the page instead of blurring it |
+| `held_menus` | `false` | Experimental: right-clicking a song, cover or row lifts it over a blurred page, with its menu beside it. The **Fewer effects** lyrics setting dims the page instead of blurring it |
 | `winamp_window` | `false` | The window is the Winamp mini player |
 | `winamp_show_taskbar` | `true` | Windows since 0.8.0, and Linux X11 sessions: show the Winamp window's taskbar button; the main window always keeps its button. Wayland and macOS ignore it |
 | `custom_titlebar` | `false` | Windows and Linux: draw RustiSpot's own title bar and window buttons instead of the desktop's |
