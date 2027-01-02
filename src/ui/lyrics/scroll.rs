@@ -235,6 +235,8 @@ pub struct Manager {
     spring: Spring,
     spring_active: bool,
     spring_last: f32,
+    /// Scrolled past an end and easing back to it.
+    returning: bool,
 }
 
 impl Default for Manager {
@@ -260,6 +262,7 @@ impl Default for Manager {
             spring: Spring::new(0.0, 1.0, 1.0),
             spring_active: false,
             spring_last: 0.0,
+            returning: false,
         }
     }
 }
@@ -284,6 +287,7 @@ impl Manager {
         let top = self.top;
         let bottom = self.bottom(content);
         let mut y = self.scroll;
+        self.returning = false;
         if target_y.is_none() && self.snap_next {
             self.scroll = top;
             self.snap_next = false;
@@ -338,6 +342,7 @@ impl Manager {
                 if (bound - y).abs() < 0.5 {
                     y = bound;
                 }
+                self.returning = y != bound;
                 if !self.hide_blur {
                     self.settle(y);
                 }
@@ -395,12 +400,23 @@ impl Manager {
         self.take_back(None, self.scroll);
     }
 
+    /// Whether the lyrics are on the move. Lyrics left where a hand put them
+    /// are not, however long they stay there; see [`Self::takes_over_in`].
     pub fn moving(&self) -> bool {
         self.spring_active
             || self.glide_elapsed < self.glide_duration
             || self.velocity != 0.0
             || self.user_scrolling
-            || self.hide_blur
+            || self.returning
+    }
+
+    /// How many milliseconds from now auto-scroll takes the lyrics back, or
+    /// `None` when it has them, or will not for as long as they stay put.
+    pub fn takes_over_in(&self, now_ms: f64, target_visible: f32) -> Option<f64> {
+        (self.hide_blur && !self.moving() && target_visible >= MIN_VISIBLE).then(|| {
+            // `update` waits until the cooldown is past, not just reached.
+            (USER_SCROLL_COOLDOWN_MS + 1.0 - (now_ms - self.last_user_move)).max(1.0)
+        })
     }
 
     fn glide(&mut self, y: f32, goal: f32, dt: f32) -> f32 {
@@ -962,6 +978,50 @@ mod tests {
         assert_eq!(manager.scroll, -1_060.0 + 50.0, "a drag outside moves half");
         manager.drag_end(200.0);
         assert_eq!(manager.velocity, 0.0, "a paused drag does not fling");
+    }
+
+    /// Scrolled by hand and left alone, the lyrics stop asking for frames:
+    /// with the sung line in view they want one more, when auto-scroll takes
+    /// over, and with it out of view none at all.
+    #[test]
+    fn lyrics_left_where_a_hand_put_them_come_to_rest() {
+        let step = |manager: &mut Manager, now_ms, visible| {
+            manager.update(
+                now_ms,
+                0.016,
+                1_000.0,
+                Some(1),
+                Some(-300.0),
+                false,
+                visible,
+            );
+        };
+        let mut manager = Manager::default();
+        step(&mut manager, 0.0, 100.0);
+        assert!(!manager.moving());
+        assert_eq!(manager.takes_over_in(0.0, 100.0), None, "it has them");
+
+        // Past the end, they ease back first.
+        manager.wheel(1_000.0, -5_000.0, 1_000.0);
+        step(&mut manager, 1_000.0, 0.0);
+        assert!(manager.moving(), "easing back from past the end");
+        assert_eq!(manager.takes_over_in(1_000.0, 100.0), None);
+        let mut now_ms = 1_000.0;
+        for _ in 0..60 {
+            now_ms += 16.0;
+            step(&mut manager, now_ms, 0.0);
+        }
+        assert_eq!(manager.scroll, -1_000.0);
+        assert!(manager.hide_blur && !manager.moving());
+        assert_eq!(manager.takes_over_in(now_ms, 0.0), None, "out of view");
+
+        manager.wheel(5_000.0, 50.0, 1_000.0);
+        step(&mut manager, 5_000.0, 100.0);
+        assert!(!manager.moving());
+        let wait = manager.takes_over_in(5_000.0, 100.0).expect("one wake");
+        assert!((750.0..=752.0).contains(&wait), "{wait}");
+        step(&mut manager, 5_000.0 + wait, 100.0);
+        assert!(!manager.hide_blur, "that one wake is enough");
     }
 
     #[test]

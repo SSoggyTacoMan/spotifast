@@ -48,6 +48,8 @@ pub fn enable_frame_hud() {
 pub use stage::drawn;
 #[cfg(all(test, feature = "demo"))]
 pub use stage::drawn_dots;
+#[cfg(test)]
+pub use stage::show_alone;
 
 /// Draws the lyrics settings window while it is open.
 pub fn settings_window(app: &mut App, ctx: &egui::Context) {
@@ -81,8 +83,9 @@ pub fn demo_open_settings(category: &str) {
 }
 
 /// Frees the lyrics renderer's graphics objects while its window's context is
-/// current.
+/// current, and the Canvas loop with them.
 pub(crate) fn release_gpu(ctx: &egui::Context, gl: &eframe::glow::Context) {
+    canvas_cover::release(ctx);
     gpu::release(ctx, gl);
 }
 
@@ -5107,7 +5110,9 @@ fn still_pictures(
             still.painted(now);
         }
         still.settle(now);
-        ui.ctx().request_repaint();
+        if still.moving() {
+            ui.ctx().request_repaint();
+        }
     }
     ui.ctx().data_mut(|data| data.insert_temp(id, still));
 }

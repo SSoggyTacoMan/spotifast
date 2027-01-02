@@ -19735,4 +19735,121 @@ mod tests {
             app.backend.shutdown();
         }
     }
+
+    /// What the lyrics stage asks for in each state: the display's own rate
+    /// while something moves, 33 ms in low performance, and no
+    /// frame at all once nothing on it changes, playing or not.
+    #[test]
+    fn the_lyrics_stage_asks_for_frames_only_while_it_moves() {
+        use std::time::Duration;
+
+        let (ctx, mut app) = accessible_app("lyrics-stage-frames");
+        app.backend.set_offline(true);
+        app.screen_hz = 120;
+        app.remote = None;
+        app.local.track = Some(crate::player::LocalTrack {
+            uri: "spotify:track:stage".into(),
+            duration_ms: 200_000,
+            ..Default::default()
+        });
+        app.local.position_at = None;
+        let song = |synced: bool| {
+            std::sync::Arc::new(crate::lyrics::Lyrics {
+                lines: (0..20)
+                    .map(|i| {
+                        let at = synced.then_some(10_000 + 2_000 * i);
+                        crate::lyrics::Line::new(at, format!("Line number {i}"))
+                    })
+                    .collect(),
+                synced,
+                ..Default::default()
+            })
+        };
+        let (timed, untimed) = (song(true), song(false));
+        let mut time = 0.0;
+        // Draws five seconds and returns the longest wait of the last
+        // frames: a wake from elsewhere can only shorten one.
+        let mut wait = |app: &mut App,
+                        lyrics: &std::sync::Arc<crate::lyrics::Lyrics>,
+                        mut events: Vec<egui::Event>| {
+            let mut longest = Duration::ZERO;
+            for frame in 0..312 {
+                time += 0.016;
+                let mut output = ctx.run_ui(
+                    egui::RawInput {
+                        time: Some(time),
+                        screen_rect: Some(egui::Rect::from_min_size(
+                            egui::Pos2::ZERO,
+                            egui::vec2(600.0, 400.0),
+                        )),
+                        // One a frame, so the pointer is there for the wheel.
+                        events: events.drain(..events.len().min(1)).collect(),
+                        ..Default::default()
+                    },
+                    |ui| crate::ui::lyrics::show_alone(app, ui, lyrics),
+                );
+                output.textures_delta.clear();
+                if frame >= 302 {
+                    longest =
+                        longest.max(output.viewport_output[&egui::ViewportId::ROOT].repaint_delay);
+                }
+            }
+            longest
+        };
+        let play = |app: &mut App, playing: bool, ms: u32| {
+            app.local.position_ms = ms;
+            app.local.playback = if playing {
+                crate::player::Playback::Playing
+            } else {
+                crate::player::Playback::Paused
+            };
+            assert_eq!(app.now_playing().map(|now| now.playing), Some(playing));
+        };
+        // Anything this long or longer is not an animation.
+        let rest = Duration::from_millis(250);
+
+        play(&mut app, true, 11_000);
+        let singing = wait(&mut app, &timed, vec![]);
+        assert!(singing < Duration::from_millis(5), "singing: {singing:?}");
+        app.settings.lyrics_low_performance = true;
+        let low = wait(&mut app, &timed, vec![]);
+        assert_eq!(low, Duration::from_millis(33), "low performance");
+        app.settings.lyrics_low_performance = false;
+
+        play(&mut app, true, 100_000);
+        let sung = wait(&mut app, &timed, vec![]);
+        assert!(sung >= rest, "after the last line: {sung:?}");
+        let still = wait(&mut app, &untimed, vec![]);
+        assert!(still >= rest, "untimed words: {still:?}");
+        app.settings.lyrics_static_scroll = crate::settings::StaticScroll::Basic;
+        let along = wait(&mut app, &untimed, vec![]);
+        assert!(along < Duration::from_millis(5), "scrolling: {along:?}");
+
+        play(&mut app, false, 11_000);
+        let paused = wait(&mut app, &timed, vec![]);
+        assert!(paused >= rest, "paused: {paused:?}");
+        let first = |ctx: &egui::Context| {
+            crate::ui::lyrics::drawn(ctx)
+                .first()
+                .map(|(text, _)| text.clone())
+        };
+        let before = first(&ctx);
+        let away = wait(
+            &mut app,
+            &timed,
+            vec![
+                egui::Event::PointerMoved(egui::pos2(300.0, 200.0)),
+                egui::Event::MouseWheel {
+                    unit: egui::MouseWheelUnit::Point,
+                    delta: egui::vec2(0.0, -4_000.0),
+                    modifiers: egui::Modifiers::NONE,
+                    phase: egui::TouchPhase::Move,
+                    source: egui::MouseWheelSource::Unknown,
+                },
+            ],
+        );
+        assert_ne!(first(&ctx), before, "the sung line is out of view");
+        assert!(away >= rest, "scrolled away: {away:?}");
+        app.backend.shutdown();
+    }
 }
