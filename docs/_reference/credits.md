@@ -42,6 +42,9 @@ Spotifast or Spicy Lyrics.
 - [Inter](https://rsms.me/inter/) and [Outfit](https://fonts.google.com/specimen/Outfit), the typefaces
 - [Lucide](https://lucide.dev), the icons
 
+The cover photos in the screenshots are from [Lorem Picsum](https://picsum.photos)
+and [Unsplash](https://unsplash.com). The words in them are made up.
+
 Every license and source revision is in the
 [third-party notices](https://github.com/SSoggyTacoMan/rustispot/blob/main/THIRD_PARTY_NOTICES.md).
 

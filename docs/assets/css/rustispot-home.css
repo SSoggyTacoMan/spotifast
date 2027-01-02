@@ -136,3 +136,13 @@
 .dark {
   --vp-home-hero-name-background: -webkit-linear-gradient(120deg, #1ed760 30%, #7bf0aa);
 }
+
+/* A section whose words sit over its pictures */
+.sf-wide { display: block; text-align: center; }
+.sf-wide > p { max-width: 680px; margin: 0 auto 32px; }
+.sf-wide .sf-grid { text-align: left; }
+.sf kbd {
+  font: 600 0.85em/1 var(--vp-font-family-mono); padding: 3px 7px; border-radius: 6px;
+  border: 1px solid var(--vp-c-divider); background: var(--vp-c-bg-soft); color: var(--vp-c-text-1);
+}
+.sf-film { aspect-ratio: 16 / 10; object-fit: cover; }

@@ -9,14 +9,14 @@
   <a href="https://github.com/crmne/spotifast">Spotifast</a> by
   <a href="https://paolino.me">Carmine Paolino</a> and its contributors.<br>
   <a href="LYRICS.md"><strong>Explore the lyrics edition</strong></a> ·
-  <a href="docs/assets/images/verse-tour.mp4">Watch the demo</a> ·
+  <a href="docs/assets/videos/lyrics.mp4">Watch the demo</a> ·
   <a href="LYRICS.md#who-made-the-sync">Contributor credits</a>
 </p>
 
 The lyrics renderer is an unofficial port. Spicy Lyrics community access is disabled.
 This fork has no release yet: [build it from source](#install) to try it.
 
-<p align="center"><strong>Spotify, native and fast.</strong><br>A lightweight music app for Linux, macOS, and Windows.</p>
+<p align="center"><strong>Lyrics that move with the song.</strong><br>A native Spotify client for Linux, macOS, and Windows.</p>
 
 <p align="center">
   <a href="#install"><strong>Install</strong></a> ·

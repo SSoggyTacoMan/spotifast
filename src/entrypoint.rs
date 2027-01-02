@@ -130,6 +130,12 @@ struct Cli {
     #[cfg(feature = "demo")]
     #[arg(long, value_name = "MS", default_value_t = 4500)]
     demo_filmstrip_ms: u64,
+
+    /// Film the song playing on at this many frames a second, without the
+    /// seeks, for a clip. Each frame is named for its time in milliseconds.
+    #[cfg(feature = "demo")]
+    #[arg(long, value_name = "FPS", requires = "demo_filmstrip")]
+    demo_filmstrip_fps: Option<u32>,
 }
 
 /// Remote control of the running instance, for Raycast scripts, launchers,
@@ -667,10 +673,15 @@ pub(crate) fn run() -> eframe::Result<()> {
             },
         }));
     #[cfg(feature = "demo")]
-    let filmstrip =
-        std::sync::Arc::new(std::sync::Mutex::new(cli.demo_filmstrip.clone().map(
-            |dir| Filmstrip::new(dir, std::time::Duration::from_millis(cli.demo_filmstrip_ms)),
-        )));
+    let filmstrip = std::sync::Arc::new(std::sync::Mutex::new(cli.demo_filmstrip.clone().map(
+        |dir| {
+            Filmstrip::new(
+                dir,
+                std::time::Duration::from_millis(cli.demo_filmstrip_ms),
+                cli.demo_filmstrip_fps,
+            )
+        },
+    )));
     #[cfg(feature = "demo")]
     let demo_inner = cli.demo_size;
     #[cfg(feature = "demo")]
@@ -1668,6 +1679,14 @@ impl Shell {
     }
 }
 
+/// A film's frame and the file it goes to.
+#[cfg(feature = "demo")]
+type FilmFrame = (std::path::PathBuf, std::sync::Arc<egui::ColorImage>);
+
+/// Where egui hands over a frame asked for.
+#[cfg(feature = "demo")]
+type FilmSlot = std::sync::Arc<std::sync::Mutex<Option<std::sync::Arc<egui::ColorImage>>>>;
+
 /// A motion capture: PNG frames while the demo runs, as often as the frame
 /// readback allows, seeking through the sample lyrics to make the view scroll
 /// and settle. Frames are encoded on their own thread so the capture keeps
@@ -1676,13 +1695,16 @@ impl Shell {
 struct Filmstrip {
     dir: std::path::PathBuf,
     length: std::time::Duration,
+    /// The frame rate of a clip, which plays on rather than seeking.
+    clip: Option<u32>,
     start: Option<std::time::Instant>,
     next: Option<std::time::Instant>,
-    /// Where egui hands over the frame asked for, until it arrives.
-    pending: Option<std::sync::Arc<std::sync::Mutex<Option<std::sync::Arc<egui::ColorImage>>>>>,
+    /// The frames asked for, each with its time in milliseconds and where
+    /// egui hands it over. A clip asks for the next before the last arrives.
+    pending: std::collections::VecDeque<(u64, FilmSlot)>,
     frame: u32,
     seeks: usize,
-    sender: Option<std::sync::mpsc::SyncSender<(std::path::PathBuf, image::RgbaImage)>>,
+    sender: Option<std::sync::mpsc::SyncSender<FilmFrame>>,
     writer: Option<std::thread::JoinHandle<()>>,
 }
 
@@ -1692,17 +1714,26 @@ impl Filmstrip {
     /// from its start: a jump to another verse, then back.
     const SEEKS: [(u64, f32); 3] = [(2_500, 0.42), (4_000, 0.68), (5_500, 0.22)];
 
-    fn new(dir: std::path::PathBuf, length: std::time::Duration) -> Self {
+    fn new(dir: std::path::PathBuf, length: std::time::Duration, clip: Option<u32>) -> Self {
         if let Err(error) = std::fs::create_dir_all(&dir) {
             log::error!("could not make {}: {error}", dir.display());
         }
         let (sender, frames) =
-            std::sync::mpsc::sync_channel::<(std::path::PathBuf, image::RgbaImage)>(6);
+            std::sync::mpsc::sync_channel::<FilmFrame>(if clip.is_some() { 90 } else { 6 });
         let writer = std::thread::Builder::new()
             .name("demo-filmstrip".into())
             .spawn(move || {
                 while let Ok((path, image)) = frames.recv() {
-                    if let Err(error) = image.save(&path) {
+                    let [width, height] = [image.width() as u32, image.height() as u32];
+                    let pixels: Vec<u8> = image
+                        .pixels()
+                        .iter()
+                        .flat_map(|pixel| pixel.to_srgba_unmultiplied())
+                        .collect();
+                    let saved = image::RgbaImage::from_raw(width, height, pixels)
+                        .ok_or_else(|| format!("the frame did not match {width}x{height}"))
+                        .and_then(|image| image.save(&path).map_err(|error| error.to_string()));
+                    if let Err(error) = saved {
                         log::error!("could not write {}: {error}", path.display());
                     }
                 }
@@ -1711,9 +1742,10 @@ impl Filmstrip {
         Self {
             dir,
             length,
+            clip,
             start: None,
             next: None,
-            pending: None,
+            pending: std::collections::VecDeque::new(),
             frame: 0,
             seeks: 0,
             sender: Some(sender),
@@ -1739,8 +1771,11 @@ impl Shell {
             return;
         };
         // The sample waits where the fixture put it; the seeks below are what
-        // move it, so the frames show scrolling rather than startup drift.
-        self.app.hold_demo_playhead();
+        // move it, so the frames show scrolling rather than startup drift. A
+        // clip only starts there.
+        if film.clip.is_none() || film.start.is_none() {
+            self.app.hold_demo_playhead();
+        }
         ctx.request_repaint();
         raise_for_capture(ctx);
         let now = std::time::Instant::now();
@@ -1755,7 +1790,10 @@ impl Shell {
             return;
         }
         let elapsed = now.duration_since(start).as_millis() as u64;
-        while film.seeks < Filmstrip::SEEKS.len() && elapsed >= Filmstrip::SEEKS[film.seeks].0 {
+        while film.clip.is_none()
+            && film.seeks < Filmstrip::SEEKS.len()
+            && elapsed >= Filmstrip::SEEKS[film.seeks].0
+        {
             if let Some(now) = self.app.now_playing() {
                 let at = (now.duration_ms as f32 * Filmstrip::SEEKS[film.seeks].1) as u32;
                 self.app.actions.push(rustispot::model::Action::Seek(at));
@@ -1763,42 +1801,39 @@ impl Shell {
             film.seeks += 1;
         }
         let next = film.next.get_or_insert(now);
-        if film.pending.is_none() && now >= *next {
-            let frame: std::sync::Arc<std::sync::Mutex<Option<std::sync::Arc<egui::ColorImage>>>> =
-                std::sync::Arc::default();
+        if (film.pending.is_empty() || film.clip.is_some()) && now >= *next {
+            let frame = FilmSlot::default();
             let delivered = std::sync::Arc::clone(&frame);
             ctx.request_screenshot(move |image| {
                 *delivered.lock().unwrap_or_else(|lock| lock.into_inner()) = Some(image);
             });
-            film.pending = Some(frame);
-            *next += std::time::Duration::from_millis(80);
+            film.pending.push_back((elapsed, frame));
+            let gap = film
+                .clip
+                .map_or(std::time::Duration::from_millis(80), |fps| {
+                    std::time::Duration::from_secs(1) / fps.max(1)
+                });
+            *next += gap;
             if *next < now {
-                *next = now + std::time::Duration::from_millis(80);
+                *next = now + gap;
             }
         }
-        let Some(image) = film
-            .pending
-            .as_ref()
-            .and_then(|frame| frame.lock().unwrap_or_else(|lock| lock.into_inner()).take())
-        else {
+        let Some((taken, image)) = film.pending.front().and_then(|(taken, frame)| {
+            let image = frame.lock().unwrap_or_else(|lock| lock.into_inner()).take();
+            Some((*taken, image?))
+        }) else {
             return;
         };
-        film.pending = None;
-        let [width, height] = [image.width() as u32, image.height() as u32];
-        let pixels: Vec<u8> = image
-            .pixels()
-            .iter()
-            .flat_map(|pixel| pixel.to_srgba_unmultiplied())
-            .collect();
-        let Some(buffer) = image::RgbaImage::from_raw(width, height, pixels) else {
-            log::error!("the frame buffer did not match {width}x{height}");
-            return;
+        film.pending.pop_front();
+        let name = match film.clip {
+            Some(_) => format!("frame-{taken:06}.png"),
+            None => format!("frame-{:03}.png", film.frame),
         };
-        let path = film.dir.join(format!("frame-{:03}.png", film.frame));
+        let path = film.dir.join(name);
         film.frame += 1;
         if let Some(sender) = &film.sender {
             // A slow encoder drops a frame rather than delaying the sample.
-            let _ = sender.try_send((path, buffer));
+            let _ = sender.try_send((path, image));
         }
     }
 }
@@ -1813,8 +1848,10 @@ impl eframe::App for Shell {
 
     #[cfg(feature = "demo")]
     fn raw_input_hook(&mut self, _ctx: &egui::Context, raw_input: &mut egui::RawInput) {
-        if let Some(drag) = self.drag.as_mut() {
-            // The script owns the pointer: drop whatever the real one did.
+        let filming = self.filmstrip.lock().is_ok_and(|film| film.is_some());
+        if self.drag.is_some() || self.shot.is_some() || filming {
+            // The script owns the pointer: drop whatever the real one did, so
+            // a mouse resting over the window leaves no mark on a capture.
             raw_input.events.retain(|event| {
                 !matches!(
                     event,
@@ -1823,6 +1860,8 @@ impl eframe::App for Shell {
                         | egui::Event::PointerGone
                 )
             });
+        }
+        if let Some(drag) = self.drag.as_mut() {
             raw_input.events.extend(drag.events());
         }
     }

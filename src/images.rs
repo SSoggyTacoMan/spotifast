@@ -124,6 +124,23 @@ fn parse_demo_art(uri: &str) -> Option<(u32, u32)> {
     (1..=4096).contains(&size).then_some((seed, size))
 }
 
+/// The folder of photos demo builds use as covers, for the website's
+/// screenshots: `RUSTISPOT_DEMO_ART`, holding one `SEED.jpg` a cover.
+#[cfg(feature = "demo")]
+fn demo_photo(folder: Option<std::ffi::OsString>, seed: u32) -> Option<Vec<u8>> {
+    std::fs::read(std::path::Path::new(&folder?).join(format!("{seed}.jpg"))).ok()
+}
+
+/// The demo's cover for `seed`: a photo when there is a folder of them, else
+/// a drawn one.
+fn demo_art(seed: u32, size: u32) -> Vec<u8> {
+    #[cfg(feature = "demo")]
+    if let Some(photo) = demo_photo(std::env::var_os("RUSTISPOT_DEMO_ART"), seed) {
+        return photo;
+    }
+    demo_art_png(seed, size)
+}
+
 /// A deterministic, colourful gradient cover for `seed`. `seed` picks both
 /// colours and where the highlight sits, so every album and every size differs
 /// while the same URI always produces the same picture and accent colour.
@@ -760,7 +777,7 @@ impl Inner {
             (Some(bytes), _) if !bytes.is_empty() => Arc::from(bytes),
             (_, Some((seed, size))) => {
                 let discarded = self.discarded(url);
-                let bytes = tokio::task::spawn_blocking(move || demo_art_png(seed, size))
+                let bytes = tokio::task::spawn_blocking(move || demo_art(seed, size))
                     .await
                     .map_err(|error| error.to_string())?;
                 let bytes: Arc<[u8]> = Arc::from(bytes);
@@ -1695,6 +1712,20 @@ impl ImageLoader for CoverScaler {
 mod tests {
     use super::*;
     use std::time::Duration;
+
+    /// A folder of photos covers only the seeds it has a file for.
+    #[cfg(feature = "demo")]
+    #[test]
+    fn demo_photos_come_from_their_folder_alone() {
+        let folder = std::env::temp_dir().join(format!("rustispot-photos-{}", std::process::id()));
+        std::fs::create_dir_all(&folder).unwrap();
+        std::fs::write(folder.join("7.jpg"), b"photo").unwrap();
+        let from = |seed| demo_photo(Some(folder.clone().into()), seed);
+        assert_eq!(from(7).as_deref(), Some(&b"photo"[..]));
+        assert_eq!(from(8), None);
+        assert_eq!(demo_photo(None, 7), None);
+        let _ = std::fs::remove_dir_all(&folder);
+    }
 
     #[test]
     fn demo_art_is_local_deterministic_and_decodable() {
