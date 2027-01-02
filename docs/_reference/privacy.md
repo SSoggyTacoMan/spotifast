@@ -63,6 +63,8 @@ RustiSpot connects only to the services below.
   Answers, "none found" included, are kept on this computer for the time set
   under **Keep lyrics for** (30 days unless you change it; "none found" for at
   most 7). A song with its own synced words in a local file is not looked up.
+  Like any website, each source sees your internet address and the name and
+  version of the app asking. Your Spotify account goes only to Spotify.
 - **LRCLIB.** When no catalogue has synced lyrics for the song, or you rank
   LRCLIB above the one that only timed whole lines, RustiSpot sends its artist,
   title, album and length to [lrclib.net](https://lrclib.net). Nothing identifying you is included. Short
@@ -91,10 +93,11 @@ RustiSpot connects only to the services below.
   for 24 hours. A failed lookup is retried once, then pauses before asking
   again.
 - **AMLL TTML DB.** The track's artist and title go to
-  [api.amll.dev](https://api.amll.dev), which returns community TTML. Nothing
-  identifying you is included.
+  [api.amll.dev](https://api.amll.dev), then the id of the matched entry, and
+  community TTML comes back. Nothing identifying you is included.
 - **Unison.** The artist, title and a search phrase go to
-  [unison.boidu.dev](https://unison.boidu.dev). Its answer includes the
+  [unison.boidu.dev](https://unison.boidu.dev), then the id of the matched
+  entry. Its answer includes the
   submitter's display name and, when they have one, their curator page link.
   A credit link opens only a GitHub profile (AMLL) or a Unison curator page.
   Nothing identifying you is included.
@@ -115,9 +118,9 @@ RustiSpot connects only to the services below.
 - **DeepL or Google Cloud Translation.** Only after you turn on **Translate
   lyrics** and give your own key. The words of each song whose lyrics you read
   go to the one you chose, with the language to translate into and your key.
-  Translations are kept with the saved lyrics: **Look up this song again**
-  removes those of the lyrics it shows, and **Clear saved lyrics** removes them
-  all. Your key is kept in the system credential store, and **Sign out**
+  Translations are kept with the saved lyrics: **Look up this song again** and
+  **Reload lyrics** remove those of the lyrics shown, and **Clear saved
+  lyrics** removes them all. Your key is kept in the system credential store, and **Sign out**
   removes it.
 - **GitHub.** Once a day, RustiSpot asks GitHub for the latest release. You
   can turn automatic checks off in Settings. Downloading an update, and the

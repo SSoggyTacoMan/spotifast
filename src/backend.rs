@@ -7983,22 +7983,23 @@ fn settle<T>(result: Result<T, session_reads::Failure>) -> Option<ApiResult<T>> 
     }
 }
 
-/// The community TTML catalogues, in the order the cascade trusts them. All
-/// of them are asked at once, but their answers are offered in this order, so
-/// between equally timed answers the more trusted catalogue wins even when a
-/// lower one answers first; asked one after another, a song no catalogue has
-/// paid every round trip in turn. Each one is skipped on a miss or an
-/// outage, so a provider being down never hides the next source. An answer
-/// timed only by line does not end the search, since a later catalogue may
-/// time the words; the first word-timed answer does, and returning drops the
-/// requests still in flight. The idea comes from BitChord's
-/// `LyricsRepository`.
-/// Asks the sources that can time words, all at once, and takes their
-/// answers in the listener's order. A word-timed answer ends the wait: the
-/// sources after it rank lower.
-/// Asks the word-timing catalogues the policy turns on, all at once, and
-/// offers each answer. Returns the last error one gave, so a lookup that
-/// found nothing anywhere still fails and is retried.
+/// What one lyrics source came back with.
+type LyricsAnswer = (
+    crate::lyrics::sources::Source,
+    anyhow::Result<Option<crate::lyrics::Lyrics>>,
+);
+
+/// How long word-timed lyrics that are already here wait for a source the
+/// listener ranks above theirs. Long enough for one that is merely second,
+/// short enough that one that hangs does not keep the words off the screen.
+const BETTER_SOURCE_GRACE: std::time::Duration = std::time::Duration::from_millis(1_500);
+
+/// Asks the word-timing catalogues the policy turns on, all at once, so a
+/// song none of them has does not pay for every round trip in turn, and
+/// offers each answer. The idea comes from BitChord's `LyricsRepository`.
+///
+/// Returns the last error one gave, so a lookup that found nothing anywhere
+/// still fails and is retried.
 async fn remote_lyrics(
     http: &reqwest::Client,
     cache_dir: &std::path::Path,
@@ -8007,14 +8008,15 @@ async fn remote_lyrics(
     best: &mut BestLyrics,
 ) -> Option<String> {
     use crate::lyrics::sources::Source;
-    use futures_util::future::BoxFuture;
-    use futures_util::{FutureExt, StreamExt};
+    use futures_util::FutureExt;
 
-    type Answer = (Source, anyhow::Result<Option<crate::lyrics::Lyrics>>);
-    let mut answers: futures_util::stream::FuturesOrdered<BoxFuture<'_, Answer>> =
-        futures_util::stream::FuturesOrdered::new();
-    for source in sources.asked().filter(|source| source.times_words()) {
-        answers.push_back(match source {
+    let answers = futures_util::stream::FuturesUnordered::new();
+    let asked: Vec<Source> = sources
+        .asked()
+        .filter(|source| source.times_words())
+        .collect();
+    for &source in &asked {
+        answers.push(match source {
             Source::Amll => async move {
                 (
                     source,
@@ -8060,17 +8062,58 @@ async fn remote_lyrics(
             Source::Spotify | Source::Lrclib => continue,
         });
     }
+    take_answers(asked, answers, sources, best).await
+}
+
+/// Takes the answers of `waiting` as they arrive; `best` ranks them by the
+/// listener's order, whichever came first. An answer timed only by line does
+/// not end the wait, since any other source may still time the words. A
+/// word-timed one does once no source ranked above it is left, or after
+/// [`BETTER_SOURCE_GRACE`]. Returning drops the requests still in flight.
+async fn take_answers(
+    mut waiting: Vec<crate::lyrics::sources::Source>,
+    mut answers: futures_util::stream::FuturesUnordered<
+        futures_util::future::BoxFuture<'_, LyricsAnswer>,
+    >,
+    sources: &crate::lyrics::sources::SourcePolicy,
+    best: &mut BestLyrics,
+) -> Option<String> {
+    use futures_util::StreamExt;
+
     let mut failure = None;
-    while let Some((source, answer)) = answers.next().await {
+    let mut deadline = None;
+    loop {
+        let next = match deadline {
+            None => answers.next().await,
+            Some(at) => tokio::time::timeout_at(at, answers.next())
+                .await
+                .ok()
+                .flatten(),
+        };
+        let Some((source, answer)) = next else {
+            break;
+        };
+        waiting.retain(|&left| left != source);
         match answer {
             Ok(found) => best.offer_from(sources, source, found),
             Err(error) => failure = Some(format!("{error:#}")),
         }
         if best.timing() >= LyricsTiming::Words {
-            return None;
+            let words = crate::settings::LyricsSyncKind::Word;
+            let could_lose = waiting
+                .iter()
+                .any(|&left| sources.rank(left) < best.1 && sources.counts(left, words));
+            if !could_lose {
+                break;
+            }
+            deadline.get_or_insert_with(|| tokio::time::Instant::now() + BETTER_SOURCE_GRACE);
         }
     }
-    failure
+    if best.timing() >= LyricsTiming::Words {
+        None
+    } else {
+        failure
+    }
 }
 
 /// How finely an answer is timed, worst first.
@@ -12091,6 +12134,106 @@ mod tests {
         best.offer_from(&lrclib_first, Source::Lrclib, lines("LRCLIB"));
         assert_eq!(best.0.as_ref().unwrap().lines[0].text, "Local");
         assert!(!best.could_take(&lrclib_first, Source::Lrclib));
+    }
+
+    /// Runs `take_answers` over made-up sources: when each one answers, in
+    /// milliseconds (never, for `None`), and with what. Gives the winning
+    /// line, the error, and how long it all took.
+    #[allow(clippy::type_complexity)]
+    async fn answers_taken(
+        answers: Vec<(
+            crate::lyrics::sources::Source,
+            Option<u64>,
+            Result<Option<crate::lyrics::Lyrics>, &'static str>,
+        )>,
+    ) -> (Option<String>, Option<String>, u128) {
+        use futures_util::FutureExt;
+        let waiting = answers.iter().map(|(source, ..)| *source).collect();
+        let pending = futures_util::stream::FuturesUnordered::new();
+        for (source, after, answer) in answers {
+            pending.push(
+                async move {
+                    match after {
+                        Some(ms) => tokio::time::sleep(Duration::from_millis(ms)).await,
+                        None => std::future::pending().await,
+                    }
+                    (source, answer.map_err(|error| anyhow::anyhow!(error)))
+                }
+                .boxed(),
+            );
+        }
+        let started = tokio::time::Instant::now();
+        let mut best = BestLyrics::default();
+        let policy = crate::lyrics::sources::SourcePolicy::default();
+        let failure = take_answers(waiting, pending, &policy, &mut best).await;
+        let line = best.into_inner().map(|found| found.lines[0].text.clone());
+        (line, failure, started.elapsed().as_millis())
+    }
+
+    /// A source that hangs holds back another's word-timed lyrics for a
+    /// moment only, and one that is merely slower still wins by its rank.
+    #[tokio::test(start_paused = true)]
+    async fn a_slow_source_does_not_hold_back_words_already_here() {
+        use crate::lyrics::sources::Source::{Amll, NetEase, Unison};
+        let lines = |text: &str| crate::lyrics::from_text(&format!("[00:01.00] {text}"));
+        let words = |text: &str| {
+            let mut lyrics = lines(text).unwrap();
+            lyrics.lines[0].syllables = vec![crate::lyrics::Syllable {
+                at_ms: 1_000,
+                end_ms: 1_400,
+                text: text.into(),
+                ..Default::default()
+            }];
+            Some(lyrics)
+        };
+
+        // #given AMLL, ranked first, that never answers
+        // #then Unison's words show after the grace
+        let (line, failure, took) = answers_taken(vec![
+            (Amll, None, Ok(None)),
+            (Unison, Some(200), Ok(words("Unison"))),
+        ])
+        .await;
+        assert_eq!((line.as_deref(), failure), (Some("Unison"), None));
+        assert!((1_700..1_800).contains(&took), "took {took} ms");
+
+        // #given AMLL a little later than Unison
+        // #then AMLL wins, as soon as it is here
+        let (line, _, took) = answers_taken(vec![
+            (Amll, Some(900), Ok(words("AMLL"))),
+            (Unison, Some(200), Ok(words("Unison"))),
+        ])
+        .await;
+        assert_eq!(line.as_deref(), Some("AMLL"));
+        assert!((900..1_000).contains(&took), "took {took} ms");
+
+        // #given the first choice here while lower ones are not
+        // #then nothing waits for them
+        let (line, _, took) = answers_taken(vec![
+            (Amll, Some(100), Ok(words("AMLL"))),
+            (Unison, None, Ok(None)),
+        ])
+        .await;
+        assert_eq!(line.as_deref(), Some("AMLL"));
+        assert!(took < 200, "took {took} ms");
+
+        // #given only line timing so far
+        // #then a slower source may still bring the words
+        let (line, _, _) = answers_taken(vec![
+            (Amll, Some(100), Ok(lines("AMLL"))),
+            (NetEase, Some(3_000), Ok(words("NetEase"))),
+        ])
+        .await;
+        assert_eq!(line.as_deref(), Some("NetEase"));
+
+        // #given nothing found and one source down
+        // #then the lookup reports it, so it is tried again
+        let (line, failure, _) = answers_taken(vec![
+            (Amll, Some(100), Err("down")),
+            (Unison, Some(200), Ok(None)),
+        ])
+        .await;
+        assert_eq!((line, failure.as_deref()), (None, Some("down")));
     }
 
     #[test]
