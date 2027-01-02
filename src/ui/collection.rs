@@ -544,7 +544,7 @@ pub fn actions_row(
                 26.0,
                 palette.secondary,
                 palette.text,
-                &gettext(locale, "Save as playlist"),
+                &gettext(locale, "Save as a playlist"),
             )
             .clicked()
         {
@@ -572,7 +572,7 @@ pub fn actions_row(
                         ui,
                         &palette,
                         Some(Icon::CirclePlus),
-                        &gettext(locale, "Save as playlist"),
+                        &gettext(locale, "Save as a playlist"),
                     ) {
                         app.actions.push(Action::SaveRadio(seed.clone()));
                     }
@@ -3936,7 +3936,7 @@ fn album_actions<'a>(
         saved: Some((album.uri.clone(), saved)),
         saved_icons: (Icon::CirclePlus, Icon::CircleCheck),
         saved_tooltips: (
-            gettext(locale, "Save to Your Library"),
+            gettext(locale, "Add to Your Library"),
             gettext(locale, "Remove from Your Library"),
         ),
         owned_playlist: None,

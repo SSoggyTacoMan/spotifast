@@ -916,7 +916,7 @@ keeps both songs. Shuffle still decides what plays first.
 Spotify mixes a radio afresh each time it is asked, so the page keeps the
 songs it shows: **Play**, **Shuffle**, and a double-clicked row play those
 songs, and the queue names the radio. Choose **Refresh** in the page's **…**
-menu for a new mix. **Save as playlist** creates a private playlist named
+menu for a new mix. **Save as a playlist** creates a private playlist named
 after the radio with the songs on the page.
 
 Radio comes from Spotify's playback service, so it needs playback on this

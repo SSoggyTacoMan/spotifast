@@ -129,7 +129,7 @@ from an older build, macOS may ask once for each old item as RustiSpot
 2. Paste the Client ID into RustiSpot and choose **Sign in with Spotify**.
    Approve access in your browser, then return to the app to see your library.
 3. To listen on this computer, open the device menu in the bottom player bar
-   and choose **Set up playback here**, also available in Settings.
+   and choose **Enable playback here**, also available in Settings.
 4. Complete the separate playback approval in your browser. Your computer
    appears as a Spotify Connect device named **RustiSpot**.
 

@@ -6,7 +6,7 @@ msgstr ""
 "Project-Id-Version: RustiSpot\n"
 "Report-Msgid-Bugs-To: https://github.com/SSoggyTacoMan/rustispot/issues/new?"
 "template=translation.yml\n"
-"POT-Creation-Date: 2027-01-02 09:26+0100\n"
+"POT-Creation-Date: 2027-01-02 11:28+0100\n"
 "PO-Revision-Date: 2026-09-09 13:30+0000\n"
 "Last-Translator: RustiSpot contributors\n"
 "Language-Team: French\n"
@@ -102,8 +102,8 @@ msgid "Create"
 msgstr "Créer"
 
 #: src/ui/sidebar.rs:2174
-msgid "Collapse to cover rail"
-msgstr "Réduire en barre de pochettes"
+msgid "Show covers only"
+msgstr "Afficher uniquement les pochettes"
 
 #: src/ui/sidebar.rs:2183
 msgid "Restore library width"
@@ -118,17 +118,17 @@ msgstr "Agrandir la bibliothèque"
 msgid "Playlists"
 msgstr "Playlists"
 
-#: src/ui/sidebar.rs:2255 src/model.rs:923 src/ui/library.rs:27
+#: src/ui/sidebar.rs:2255 src/model.rs:923 src/ui/library.rs:43
 #: src/ui/palette.rs:209 src/ui/search.rs:763
 msgid "Podcasts"
 msgstr "Podcasts"
 
 #: src/ui/sidebar.rs:2256 src/model.rs:921 src/model.rs:1092
-#: src/ui/library.rs:17 src/ui/palette.rs:207 src/ui/search.rs:639
+#: src/ui/library.rs:41 src/ui/palette.rs:207 src/ui/search.rs:639
 msgid "Albums"
 msgstr "Albums"
 
-#: src/ui/sidebar.rs:2257 src/model.rs:920 src/ui/library.rs:22
+#: src/ui/sidebar.rs:2257 src/model.rs:920 src/ui/library.rs:42
 #: src/ui/palette.rs:208 src/ui/search.rs:564
 msgid "Artists"
 msgstr "Artistes"
@@ -164,7 +164,7 @@ msgstr "Rechercher dans votre bibliothèque"
 
 #: src/ui/sidebar.rs:2508 src/ui/widgets.rs:2178 src/app.rs:6136
 #: src/ui/artist.rs:294 src/ui/artist.rs:782 src/ui/home.rs:879
-#: src/ui/library.rs:113 src/ui/search.rs:187 src/ui/search.rs:528
+#: src/ui/library.rs:123 src/ui/search.rs:187 src/ui/search.rs:528
 #: src/ui/winamp/playlist.rs:751 src/ui/search_dropdown.rs:393
 msgid "Artist"
 msgstr "Artiste"
@@ -175,31 +175,31 @@ msgstr "Artiste"
 msgid "Podcast • {publisher}"
 msgstr "Podcast • {publisher}"
 
-#: src/ui/sidebar.rs:2650 src/app.rs:14754
+#: src/ui/sidebar.rs:2589 src/app.rs:14754
 msgid "Nothing here yet."
 msgstr "Rien pour l’instant."
 
-#: src/ui/sidebar.rs:2652
+#: src/ui/sidebar.rs:2678
 msgid "No matches."
 msgstr "Aucun résultat."
 
-#: src/ui/sidebar.rs:3298
+#: src/ui/sidebar.rs:3323
 msgid "Sort by recently played"
 msgstr "Trier par écoute récente"
 
-#: src/ui/sidebar.rs:3317 src/ui/player_bar.rs:1025 src/ui/lyrics/mod.rs:1991
+#: src/ui/sidebar.rs:3342 src/ui/player_bar.rs:1025 src/ui/lyrics/mod.rs:1991
 #: src/ui/lyrics/mod.rs:3438 src/ui/lyrics/mod.rs:4029
 #: src/ui/lyrics/mod.rs:4235 src/ui/widgets.rs:2220 src/ui/artist.rs:864
 #: src/ui/collection.rs:457 src/ui/new_releases.rs:117 src/ui/prerelease.rs:382
-#: src/ui/search.rs:445 src/ui/show.rs:396 src/ui/search_dropdown.rs:544
+#: src/ui/search.rs:445 src/ui/show.rs:409 src/ui/search_dropdown.rs:544
 msgid "Play"
 msgstr "Lire"
 
-#: src/ui/sidebar.rs:3335
+#: src/ui/sidebar.rs:3360
 msgid "Unpin"
 msgstr "Désépingler"
 
-#: src/ui/sidebar.rs:3337
+#: src/ui/sidebar.rs:3362
 msgid "Pin to top"
 msgstr "Épingler en haut"
 
@@ -439,7 +439,7 @@ msgstr "Récents"
 msgid "Close"
 msgstr "Fermer"
 
-#: src/ui/queue.rs:310
+#: src/ui/queue.rs:310 src/ui/collection.rs:547 src/ui/collection.rs:575
 msgid "Save as a playlist"
 msgstr "Enregistrer comme playlist"
 
@@ -514,8 +514,8 @@ msgstr "Lancez un titre pour voir ses paroles."
 #: src/ui/collection.rs:3465 src/ui/collection.rs:3491
 #: src/ui/collection.rs:3655 src/ui/collection.rs:3773
 #: src/ui/collection.rs:3799 src/ui/collection.rs:4102 src/ui/home.rs:25
-#: src/ui/library.rs:281 src/ui/search.rs:119 src/ui/show.rs:66
-#: src/ui/show.rs:112 src/ui/show.rs:142
+#: src/ui/library.rs:291 src/ui/search.rs:119 src/ui/show.rs:66
+#: src/ui/show.rs:125 src/ui/show.rs:155
 msgid "You're offline"
 msgstr "Vous êtes hors ligne"
 
@@ -524,8 +524,8 @@ msgstr "Vous êtes hors ligne"
 #: src/ui/collection.rs:3468 src/ui/collection.rs:3494
 #: src/ui/collection.rs:3658 src/ui/collection.rs:3776
 #: src/ui/collection.rs:3802 src/ui/collection.rs:4105 src/ui/home.rs:34
-#: src/ui/library.rs:284 src/ui/show.rs:69 src/ui/show.rs:115
-#: src/ui/show.rs:145
+#: src/ui/library.rs:294 src/ui/show.rs:69 src/ui/show.rs:128
+#: src/ui/show.rs:158
 msgid "RustiSpot will reconnect automatically when your connection returns."
 msgstr ""
 "RustiSpot se reconnectera automatiquement lorsque votre connexion sera "
@@ -646,7 +646,7 @@ msgid "Expand Now Playing view"
 msgstr "Agrandir la vue En cours de lecture"
 
 #: src/ui/lyrics/mod.rs:1503 src/ui/artist.rs:894 src/ui/collection.rs:564
-#: src/ui/show.rs:261 src/ui/show.rs:474
+#: src/ui/show.rs:274 src/ui/show.rs:487
 msgid "More"
 msgstr "Plus"
 
@@ -1769,11 +1769,11 @@ msgid "Follow"
 msgstr "S’abonner"
 
 #: src/ui/widgets.rs:2254 src/ui/collection.rs:3917 src/ui/collection.rs:3940
-#: src/ui/show.rs:243 src/ui/search_dropdown.rs:667
+#: src/ui/show.rs:256 src/ui/search_dropdown.rs:667
 msgid "Remove from Your Library"
 msgstr "Retirer de votre bibliothèque"
 
-#: src/ui/widgets.rs:2255 src/ui/collection.rs:3916
+#: src/ui/widgets.rs:2255 src/ui/collection.rs:3916 src/ui/collection.rs:3939
 #: src/ui/search_dropdown.rs:666
 msgid "Add to Your Library"
 msgstr "Ajouter à votre bibliothèque"
@@ -1989,8 +1989,8 @@ msgid "DJ paused"
 msgstr "DJ en pause"
 
 #: src/app.rs:3530
-msgid "Change sets in Spotify"
-msgstr "Changez de set dans Spotify"
+msgid "Change DJ sets in the Spotify app"
+msgstr "Changez de set DJ dans l’application Spotify"
 
 #: src/app.rs:3539
 msgid "Turn off repeat to change DJ sets"
@@ -2039,8 +2039,10 @@ msgid "Playback is reconnecting. Try again once it is ready."
 msgstr "La lecture se reconnecte. Réessayez lorsqu’elle sera prête."
 
 #: src/app.rs:4519
-msgid "The audio cache folder is a symbolic link."
-msgstr "Le dossier du cache audio est un lien symbolique."
+msgid ""
+"The audio cache folder is a shortcut (symbolic link). Delete its files "
+"yourself."
+msgstr "Le dossier du cache audio est un raccourci (lien symbolique). Supprimez vous-même ses fichiers."
 
 #. Translators: {error} describes a filesystem or playback error.
 #: src/app.rs:4526
@@ -2131,22 +2133,15 @@ msgstr ""
 
 #: src/app.rs:5035
 msgid ""
-"Soloist will use this key until RustiSpot quits, but can't save it: no "
-"Secret portal backend answered. Enable one, such as GNOME Keyring or "
-"KWallet, to keep the key."
-msgstr ""
-"Soloist utilisera cette clé jusqu’à la fermeture de RustiSpot, mais ne peut "
-"pas l’enregistrer : aucun backend du portail Secret n’a répondu. Activez-en "
-"un, comme GNOME Keyring ou KWallet, pour conserver la clé."
+"Soloist will use this key until RustiSpot quits, but can't save it. To keep "
+"the key, set up a password store such as GNOME Keyring or KWallet."
+msgstr "Soloist utilisera cette clé jusqu’à la fermeture de RustiSpot, mais ne peut pas l’enregistrer. Pour la conserver, configurez un gestionnaire de mots de passe comme GNOME Keyring ou KWallet."
 
 #: src/app.rs:5037
 msgid ""
-"Soloist will use this key until RustiSpot quits, but can't save it: the "
-"system credential store is unavailable. Unlock or enable it to keep the key."
-msgstr ""
-"Soloist utilisera cette clé jusqu’à la fermeture de RustiSpot, mais ne peut "
-"pas l’enregistrer : le trousseau d’identifiants du système est indisponible. "
-"Déverrouillez-le ou activez-le pour conserver la clé."
+"Soloist will use this key until RustiSpot quits, but can't save it. To keep "
+"the key, unlock or set up your system's password store."
+msgstr "Soloist utilisera cette clé jusqu’à la fermeture de RustiSpot, mais ne peut pas l’enregistrer. Pour la conserver, déverrouillez ou configurez le trousseau de mots de passe du système."
 
 #: src/app.rs:5117
 msgid ""
@@ -2191,7 +2186,7 @@ msgstr "Audio Spotify déconnecté. Reconnexion de la lecture locale"
 msgid "Radio"
 msgstr "Radio"
 
-#: src/app.rs:6155 src/ui/show.rs:190
+#: src/app.rs:6155 src/ui/show.rs:203
 msgid "Podcast"
 msgstr "Podcast"
 
@@ -2207,10 +2202,8 @@ msgstr "Votre quota de traduction est épuisé pour le moment."
 
 #: src/app.rs:6814
 msgid ""
-"These lyrics could not be translated. The next song will be tried again."
-msgstr ""
-"Ces paroles n’ont pas pu être traduites. Un nouvel essai aura lieu au "
-"prochain titre."
+"Couldn't translate these lyrics. RustiSpot will try again with the next song."
+msgstr "Impossible de traduire ces paroles. RustiSpot réessaiera avec le prochain titre."
 
 #. Translators: {count} is the number of visualizer presets added.
 #: src/app.rs:7398
@@ -2346,7 +2339,7 @@ msgstr "Impossible de mettre à jour la playlist : {error}"
 msgid "Removed from playlist"
 msgstr "Retiré de la playlist"
 
-#: src/app.rs:12815
+#: src/app.rs:12815 src/app.rs:13112
 msgid "Added to Your Library"
 msgstr "Ajouté à votre bibliothèque"
 
@@ -2369,10 +2362,6 @@ msgstr "Abonné à l’artiste"
 #: src/app.rs:13111
 msgid "Unfollowed artist"
 msgstr "Désabonné de l’artiste"
-
-#: src/app.rs:13112
-msgid "Saved to Your Library"
-msgstr "Enregistré dans votre bibliothèque"
 
 #. Translators: {error} is an error message.
 #: src/app.rs:13127
@@ -2865,7 +2854,7 @@ msgstr "Non configurée"
 msgid "Requires Spotify Premium and a one-time browser sign-in."
 msgstr "Nécessite Spotify Premium et une connexion unique dans le navigateur."
 
-#: src/ui/settings.rs:797
+#: src/ui/settings.rs:797 src/ui/devices.rs:166
 msgid "Enable playback here"
 msgstr "Activer la lecture ici"
 
@@ -4364,7 +4353,7 @@ msgstr "Tout"
 msgid "Songs"
 msgstr "Titres"
 
-#: src/model.rs:924 src/ui/library.rs:32 src/ui/search.rs:314
+#: src/model.rs:924 src/ui/library.rs:44 src/ui/search.rs:314
 msgid "Episodes"
 msgstr "Épisodes"
 
@@ -4630,8 +4619,8 @@ msgid_plural "{count} followers"
 msgstr[0] "{count} abonné"
 msgstr[1] "{count} abonnés"
 
-#: src/ui/artist.rs:855 src/ui/collection.rs:443 src/ui/show.rs:220
-#: src/ui/show.rs:387
+#: src/ui/artist.rs:855 src/ui/collection.rs:443 src/ui/show.rs:233
+#: src/ui/show.rs:400
 msgid "Starting…"
 msgstr "Démarrage…"
 
@@ -4647,10 +4636,6 @@ msgstr "Aucun titre lisible dans cette vue"
 #: src/ui/collection.rs:509 src/ui/new_releases.rs:144
 msgid "Shuffle off"
 msgstr "Désactiver la lecture aléatoire"
-
-#: src/ui/collection.rs:547 src/ui/collection.rs:575
-msgid "Save as playlist"
-msgstr "Enregistrer comme playlist"
 
 #: src/ui/collection.rs:605 src/ui/collection.rs:620
 msgid "Filter"
@@ -4751,10 +4736,6 @@ msgstr "Playlist publique"
 msgid "Private Playlist"
 msgstr "Playlist privée"
 
-#: src/ui/collection.rs:3939
-msgid "Save to Your Library"
-msgstr "Enregistrer dans votre bibliothèque"
-
 #. Translators: {count} is the number of people who saved a playlist.
 #: src/ui/collection.rs:4250
 #, rust-format
@@ -4847,10 +4828,6 @@ msgstr "{name} (cet ordinateur)"
 msgid "Setting up…"
 msgstr "Configuration…"
 
-#: src/ui/devices.rs:166
-msgid "Set up playback here"
-msgstr "Configurer la lecture ici"
-
 #: src/ui/devices.rs:250
 msgid "Connecting…"
 msgstr "Connexion…"
@@ -4889,8 +4866,8 @@ msgid "Listening on this device"
 msgstr "Écoute sur cet appareil"
 
 #: src/ui/devices.rs:644
-msgid "Restricted"
-msgstr "Restreint"
+msgid "Can't be controlled from here"
+msgstr "Impossible à contrôler d’ici"
 
 #: src/ui/devices.rs:646
 msgid "Play here"
@@ -5417,27 +5394,27 @@ msgstr "Aucun album enregistré"
 msgid "Saved albums appear here."
 msgstr "Les albums enregistrés s’affichent ici."
 
-#: src/ui/library.rs:23
+#: src/ui/library.rs:22
 msgid "No followed artists"
 msgstr "Aucun artiste suivi"
 
-#: src/ui/library.rs:24
+#: src/ui/library.rs:23
 msgid "Followed artists appear here."
 msgstr "Les artistes suivis s’affichent ici."
 
-#: src/ui/library.rs:28
+#: src/ui/library.rs:26
 msgid "No podcasts yet"
 msgstr "Aucun podcast pour l’instant"
 
-#: src/ui/library.rs:29
+#: src/ui/library.rs:27
 msgid "Followed podcasts appear here."
 msgstr "Les podcasts suivis s’affichent ici."
 
-#: src/ui/library.rs:33
+#: src/ui/library.rs:30
 msgid "No saved episodes"
 msgstr "Aucun épisode enregistré"
 
-#: src/ui/library.rs:34
+#: src/ui/library.rs:31
 msgid "Saved episodes appear here."
 msgstr "Les épisodes enregistrés s’affichent ici."
 
@@ -5814,33 +5791,41 @@ msgstr "Copier l’image"
 msgid "All episodes"
 msgstr "Tous les épisodes"
 
+#: src/ui/show.rs:82
+msgid "No episodes yet"
+msgstr "Aucun épisode pour l’instant"
+
+#: src/ui/show.rs:83
+msgid "New episodes appear here."
+msgstr "Les nouveaux épisodes s’affichent ici."
+
 #. Translators: {count} is the number of episodes of a podcast.
-#: src/ui/show.rs:169
+#: src/ui/show.rs:182
 #, rust-format
 msgid "{count} episode"
 msgid_plural "{count} episodes"
 msgstr[0] "{count} épisode"
 msgstr[1] "{count} épisodes"
 
-#: src/ui/show.rs:229
+#: src/ui/show.rs:242
 msgid "Play latest episode"
 msgstr "Lire le dernier épisode"
 
-#: src/ui/show.rs:249
+#: src/ui/show.rs:262
 msgid "Follow podcast"
 msgstr "S’abonner au podcast"
 
-#: src/ui/show.rs:380
+#: src/ui/show.rs:393
 msgid "Only for the podcast's subscribers"
 msgstr "Réservé aux abonnés du podcast"
 
 #. Translators: {duration} is the time left in an episode, such as "12 min".
-#: src/ui/show.rs:424
+#: src/ui/show.rs:437
 #, rust-format
 msgid "{duration} left"
 msgstr "{duration} restant"
 
-#: src/ui/show.rs:446
+#: src/ui/show.rs:459
 msgid "Played"
 msgstr "Écouté"
 
@@ -6307,6 +6292,54 @@ msgstr "Titre"
 #: src/ui/winamp/milkdrop.rs:87 src/ui/winamp/wmp.rs:291
 msgid "Full screen with lyrics"
 msgstr "Plein écran avec paroles"
+
+#~ msgid "Collapse to cover rail"
+#~ msgstr "Réduire en barre de pochettes"
+
+#~ msgid "Change sets in Spotify"
+#~ msgstr "Changez de set dans Spotify"
+
+#~ msgid "The audio cache folder is a symbolic link."
+#~ msgstr "Le dossier du cache audio est un lien symbolique."
+
+#~ msgid ""
+#~ "Soloist will use this key until RustiSpot quits, but can't save it: no "
+#~ "Secret portal backend answered. Enable one, such as GNOME Keyring or "
+#~ "KWallet, to keep the key."
+#~ msgstr ""
+#~ "Soloist utilisera cette clé jusqu’à la fermeture de RustiSpot, mais ne "
+#~ "peut pas l’enregistrer : aucun backend du portail Secret n’a répondu. "
+#~ "Activez-en un, comme GNOME Keyring ou KWallet, pour conserver la clé."
+
+#~ msgid ""
+#~ "Soloist will use this key until RustiSpot quits, but can't save it: the "
+#~ "system credential store is unavailable. Unlock or enable it to keep the "
+#~ "key."
+#~ msgstr ""
+#~ "Soloist utilisera cette clé jusqu’à la fermeture de RustiSpot, mais ne "
+#~ "peut pas l’enregistrer : le trousseau d’identifiants du système est "
+#~ "indisponible. Déverrouillez-le ou activez-le pour conserver la clé."
+
+#~ msgid ""
+#~ "These lyrics could not be translated. The next song will be tried again."
+#~ msgstr ""
+#~ "Ces paroles n’ont pas pu être traduites. Un nouvel essai aura lieu au "
+#~ "prochain titre."
+
+#~ msgid "Saved to Your Library"
+#~ msgstr "Enregistré dans votre bibliothèque"
+
+#~ msgid "Save as playlist"
+#~ msgstr "Enregistrer comme playlist"
+
+#~ msgid "Save to Your Library"
+#~ msgstr "Enregistrer dans votre bibliothèque"
+
+#~ msgid "Set up playback here"
+#~ msgstr "Configurer la lecture ici"
+
+#~ msgid "Restricted"
+#~ msgstr "Restreint"
 
 #~ msgid "Couldn't load the album's songs in order. Try again"
 #~ msgstr "Impossible de charger les titres de l’album dans l’ordre. Réessayez"
