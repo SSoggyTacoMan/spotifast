@@ -1,10 +1,15 @@
 //! What a trackpad does beyond scrolling: the two-finger swipe for back and
-//! forward, and the light haptic tick at the end of a slider.
+//! forward, the light haptic tick at the end of a slider, and whether a page
+//! pulled past its end gives and springs back.
+//!
+//! egui's scroll areas do that bounce themselves, resistance and spring
+//! included (`egui::style::KineticScrollStyle::rubber_band`). What is here
+//! decides when they may.
 //!
 //! The decisions are plain functions so they can be tested anywhere; only
-//! [`swipe_between_pages`] and [`tick`] talk to macOS.
+//! [`swipe_between_pages`], [`tick`] and `elastic_scrolling` talk to macOS.
 
-use egui::Vec2;
+use egui::{Event, MouseWheelSource, TouchPhase, Vec2};
 
 /// Sideways travel, in points, past which lifting the fingers changes page.
 pub const SWIPE_DISTANCE: f32 = 120.0;
@@ -137,6 +142,67 @@ pub fn swipe_between_pages() -> bool {
     }
 }
 
+/// Whether scroll areas may bounce at their ends, with `reduced` motion or
+/// not. On a Mac that is the trackpad's bounce, which follows the system.
+/// Elsewhere egui bounces only under a finger on a touch screen, and keeps
+/// doing so.
+pub fn bounces(reduced: bool) -> bool {
+    bounces_on(cfg!(target_os = "macos"), reduced, elastic_scrolling())
+}
+
+fn bounces_on(mac: bool, reduced: bool, elastic: bool) -> bool {
+    !mac || (elastic && !reduced)
+}
+
+/// macOS's own switch for the bounce. It has no place in System Settings, but
+/// `defaults write -g NSScrollViewRubberbanding -bool false` turns it off,
+/// and browsers read it too.
+fn elastic_scrolling() -> bool {
+    #[cfg(all(target_os = "macos", not(test)))]
+    {
+        use objc2_foundation::{NSUserDefaults, ns_string};
+        let defaults = NSUserDefaults::standardUserDefaults();
+        let key = ns_string!("NSScrollViewRubberbanding");
+        defaults.objectForKey(key).is_none() || defaults.boolForKey(key)
+    }
+    #[cfg(not(all(target_os = "macos", not(test))))]
+    {
+        true
+    }
+}
+
+/// Whether fingers are scrolling, to tell a trackpad from a mouse.
+///
+/// egui takes everything macOS reports in exact points for a trackpad. Some
+/// mice scroll in points too, but never say that fingers touched down or
+/// left: a page they pulled past its end would hang there, as if fingers were
+/// still holding it.
+#[derive(Debug, Default)]
+pub struct Fingers {
+    down: bool,
+}
+
+impl Fingers {
+    /// Marks scrolling in `events` that no fingers began as a mouse wheel's,
+    /// which stops dead at the end of a page.
+    pub fn label(&mut self, events: &mut [Event]) {
+        for event in events {
+            let Event::MouseWheel { phase, source, .. } = event else {
+                continue;
+            };
+            if *source != MouseWheelSource::Trackpad {
+                continue;
+            }
+            match phase {
+                TouchPhase::Start => self.down = true,
+                TouchPhase::Move if self.down => {}
+                TouchPhase::Move => *source = MouseWheelSource::Wheel,
+                TouchPhase::End | TouchPhase::Cancel => self.down = false,
+            }
+        }
+    }
+}
+
 /// One light tap under the finger, as macOS gives when something snaps into
 /// line. Nothing happens on other systems, or with no Force Touch trackpad.
 pub fn tick() {
@@ -246,5 +312,284 @@ mod tests {
         assert!(!volume_limit_reached(0, 0));
         assert!(!volume_limit_reached(100, 95));
         assert!(!volume_limit_reached(40, 60));
+    }
+}
+
+/// The bounce at the end of a page, through egui's own scroll area with the
+/// app's style: what the app relies on egui for, and where it says no.
+#[cfg(test)]
+mod bounce_tests {
+    use super::*;
+    use egui::{MouseWheelUnit, Rect, ViewportId, pos2, vec2};
+    use std::time::Duration;
+
+    const VIEW: Vec2 = vec2(400.0, 300.0);
+    const LONG: f32 = 2000.0;
+    /// As far as egui lets a trackpad pull a page.
+    const MOST: f32 = VIEW.y / 3.0;
+    /// The content's size is measured where it is drawn, so the end of a page
+    /// is only as exact as that.
+    const CLOSE: f32 = 0.05;
+
+    struct Page {
+        ctx: egui::Context,
+        fingers: Fingers,
+        time: f64,
+        height: f32,
+        /// How far down the page is scrolled: below 0 or past `end` while it
+        /// is pulled past its top or bottom.
+        offset: f32,
+        end: f32,
+        /// When egui wants to draw again.
+        next: Duration,
+    }
+
+    impl Page {
+        fn new(height: f32, bounces: bool) -> Self {
+            let ctx = egui::Context::default();
+            ctx.all_styles_mut(|style| style.spacing.scroll.kinetic.rubber_band = bounces);
+            let mut page = Self {
+                ctx,
+                fingers: Fingers::default(),
+                time: 0.0,
+                height,
+                offset: 0.0,
+                end: 0.0,
+                next: Duration::ZERO,
+            };
+            page.frame(vec![Event::PointerMoved(pos2(200.0, 150.0))]);
+            page.rest();
+            page
+        }
+
+        fn frame(&mut self, mut events: Vec<Event>) {
+            self.fingers.label(&mut events);
+            self.time += 1.0 / 60.0;
+            let input = egui::RawInput {
+                screen_rect: Some(Rect::from_min_size(pos2(0.0, 0.0), VIEW)),
+                time: Some(self.time),
+                events,
+                ..Default::default()
+            };
+            let (height, mut offset, mut end) = (self.height, 0.0, 0.0);
+            let mut output = self.ctx.run_ui(input, |ui| {
+                // As the views with a palette of their own do.
+                crate::theme::apply_local(ui, &crate::theme::Palette::dark());
+                let area = egui::ScrollArea::vertical()
+                    .auto_shrink([false, false])
+                    .show(ui, |ui| ui.allocate_space(vec2(100.0, height)));
+                offset = area.state.unclamped_offset().y;
+                end = (area.content_size.y - area.inner_rect.height()).max(0.0);
+            });
+            output.textures_delta.clear();
+            (self.offset, self.end) = (offset, end);
+            self.next = output.viewport_output[&ViewportId::ROOT].repaint_delay;
+        }
+
+        /// Draws frames until egui asks for no more.
+        fn rest(&mut self) {
+            for _ in 0..600 {
+                if self.next == Duration::MAX {
+                    return;
+                }
+                self.frame(Vec::new());
+            }
+            panic!("still asking for frames, at {}", self.offset);
+        }
+
+        /// One scroll event, `down` points towards the end of the page.
+        fn scroll(&mut self, source: MouseWheelSource, phase: TouchPhase, down: f32) {
+            self.frame(vec![Event::MouseWheel {
+                unit: MouseWheelUnit::Point,
+                delta: vec2(0.0, -down),
+                phase,
+                source,
+                modifiers: egui::Modifiers::NONE,
+            }]);
+        }
+
+        /// Two fingers moving `down` and lifting, with no momentum after.
+        fn drag(&mut self, down: f32) {
+            use MouseWheelSource::Trackpad;
+            self.scroll(Trackpad, TouchPhase::Start, 0.0);
+            self.scroll(Trackpad, TouchPhase::Move, down);
+            self.scroll(Trackpad, TouchPhase::End, 0.0);
+            self.rest();
+        }
+
+        /// How far past either end the page is, whichever it is.
+        fn past(&self) -> f32 {
+            let past = (-self.offset).max(self.offset - self.end);
+            if past < CLOSE { 0.0 } else { past }
+        }
+
+        #[track_caller]
+        fn assert_at(&self, offset: f32) {
+            assert!(
+                (self.offset - offset).abs() < CLOSE,
+                "at {}, not {offset}",
+                self.offset
+            );
+        }
+    }
+
+    #[test]
+    fn a_page_pulled_past_its_end_resists_and_springs_back() {
+        use MouseWheelSource::Trackpad;
+        for direction in [-1.0, 1.0] {
+            let mut page = Page::new(LONG, true);
+            assert!(page.end > 1000.0);
+            if direction > 0.0 {
+                page.drag(page.end);
+                page.assert_at(page.end);
+            }
+            page.scroll(Trackpad, TouchPhase::Start, 0.0);
+            let (mut past, mut step) = (0.0, f32::INFINITY);
+            for _ in 0..12 {
+                page.scroll(Trackpad, TouchPhase::Move, 40.0 * direction);
+                let given = page.past() - past;
+                assert!(given > 0.0 && given < step, "{given} after {step}");
+                assert!(given < 40.0 / 2.0, "follows the fingers only part way");
+                (past, step) = (page.past(), given);
+            }
+            assert!(past > 20.0 && past < MOST, "{past}");
+
+            // Resting fingers hold it there.
+            for _ in 0..20 {
+                page.frame(Vec::new());
+            }
+            assert!((page.past() - past).abs() < CLOSE, "{}", page.past());
+
+            // Lifting lets go: straight back to the edge, and then nothing.
+            page.scroll(Trackpad, TouchPhase::End, 0.0);
+            let mut frames = 0;
+            while page.past() > 0.0 {
+                assert!(page.past() < past + CLOSE, "{} after {past}", page.past());
+                past = page.past();
+                page.frame(Vec::new());
+                frames += 1;
+                assert!(frames < 90, "still {past} past the end");
+            }
+            let edge = if direction > 0.0 { page.end } else { 0.0 };
+            page.assert_at(edge);
+            page.rest();
+            page.assert_at(edge);
+            assert_eq!(page.next, Duration::MAX, "nothing left to draw");
+        }
+    }
+
+    #[test]
+    fn momentum_bounces_once() {
+        use MouseWheelSource::Momentum;
+        let mut page = Page::new(LONG, true);
+        page.drag(200.0);
+        page.assert_at(200.0);
+        page.scroll(Momentum, TouchPhase::Start, 0.0);
+        let (mut bounces, mut furthest, mut outside) = (0, 0.0_f32, false);
+        for _ in 0..90 {
+            page.scroll(Momentum, TouchPhase::Move, -30.0);
+            furthest = furthest.max(page.past());
+            bounces += usize::from(page.past() > 0.0 && !outside);
+            outside = page.past() > 0.0;
+        }
+        assert_eq!(bounces, 1);
+        assert!(furthest > 1.0 && furthest <= MOST, "{furthest}");
+        page.scroll(Momentum, TouchPhase::End, 0.0);
+        page.rest();
+        page.assert_at(0.0);
+    }
+
+    /// A wheel in lines, one in points, and whatever Windows and Linux
+    /// report, touchpads included: none of them leaves the page.
+    #[test]
+    fn a_mouse_wheel_stops_dead() {
+        use MouseWheelSource::{Trackpad, Unknown, Wheel};
+        // `Trackpad` without a start is the mouse that scrolls in points.
+        for source in [Wheel, Trackpad, Unknown] {
+            let mut page = Page::new(LONG, true);
+            if source == Unknown {
+                page.scroll(source, TouchPhase::Start, 0.0);
+            }
+            for down in [-300.0, -5.0, 3000.0, 5.0] {
+                for _ in 0..12 {
+                    page.scroll(source, TouchPhase::Move, down);
+                    assert_eq!(page.past(), 0.0, "{source:?}");
+                }
+            }
+            page.rest();
+            page.assert_at(page.end);
+        }
+    }
+
+    #[test]
+    fn without_the_bounce_a_trackpad_stops_dead_too() {
+        use MouseWheelSource::{Momentum, Trackpad};
+        let mut page = Page::new(LONG, false);
+        for source in [Trackpad, Momentum] {
+            page.scroll(source, TouchPhase::Start, 0.0);
+            for _ in 0..12 {
+                page.scroll(source, TouchPhase::Move, -40.0);
+                assert_eq!(page.offset, 0.0, "{source:?}");
+            }
+            page.scroll(source, TouchPhase::End, 0.0);
+        }
+        page.drag(100.0);
+        // It still scrolls.
+        page.assert_at(100.0);
+    }
+
+    #[test]
+    fn a_page_that_fits_stays_put() {
+        use MouseWheelSource::Trackpad;
+        let mut page = Page::new(100.0, true);
+        page.scroll(Trackpad, TouchPhase::Start, 0.0);
+        page.scroll(Trackpad, TouchPhase::Move, -80.0);
+        assert_eq!(page.offset, 0.0);
+    }
+
+    #[test]
+    fn the_bounce_follows_the_system_on_a_mac_only() {
+        assert!(bounces_on(true, false, true));
+        assert!(!bounces_on(true, true, true));
+        assert!(!bounces_on(true, false, false));
+        for (reduced, elastic) in [(false, true), (true, true), (true, false)] {
+            assert!(bounces_on(false, reduced, elastic), "egui's own default");
+        }
+    }
+
+    #[test]
+    fn only_scrolling_that_fingers_began_is_a_trackpads() {
+        use MouseWheelSource::{Momentum, Trackpad, Wheel};
+        let event = |phase, source| Event::MouseWheel {
+            unit: MouseWheelUnit::Point,
+            delta: vec2(0.0, 1.0),
+            phase,
+            source,
+            modifiers: egui::Modifiers::NONE,
+        };
+        let mut events = vec![
+            event(TouchPhase::Move, Trackpad),
+            event(TouchPhase::Start, Trackpad),
+            event(TouchPhase::Move, Trackpad),
+            event(TouchPhase::End, Trackpad),
+            event(TouchPhase::Start, Momentum),
+            event(TouchPhase::Move, Momentum),
+            event(TouchPhase::End, Momentum),
+            event(TouchPhase::Move, Trackpad),
+        ];
+        Fingers::default().label(&mut events);
+        let sources: Vec<_> = events
+            .iter()
+            .filter_map(|event| match event {
+                Event::MouseWheel { source, .. } => Some(*source),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(
+            sources,
+            [
+                Wheel, Trackpad, Trackpad, Trackpad, Momentum, Momentum, Momentum, Wheel
+            ]
+        );
     }
 }

@@ -625,6 +625,9 @@ fn apply_to_style(style: &mut egui::Style, palette: &Palette) {
         active_handle_opacity: 0.55,
         interact_handle_opacity: 0.85,
         foreground_color: true,
+        // Whether a page bounces at its end is not the palette's to say:
+        // `motion::apply` sets it, and a palette may come after that.
+        kinetic: style.spacing.scroll.kinetic,
         ..egui::style::ScrollStyle::floating()
     };
     style.interaction.selectable_labels = false;
