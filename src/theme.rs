@@ -1249,7 +1249,7 @@ pub fn repaint_after(ctx: &egui::Context, interval: std::time::Duration) {
     ctx.request_repaint_after(interval);
 }
 
-/// Asks for a moving visualiser's next frame at `rate` frames a second, from
+/// Asks for a small animation's next frame at `rate` frames a second, from
 /// [`crate::power::motion_fps`]: 0 is the display's own rate, and `None`
 /// asks for nothing, since nobody can see it.
 pub fn motion_frame(ctx: &egui::Context, rate: Option<u32>) {
@@ -1262,7 +1262,7 @@ pub fn motion_frame(ctx: &egui::Context, rate: Option<u32>) {
         ctx.request_repaint();
         return;
     }
-    frame_on_beat(ctx, egui::Id::unique("visualiser-frame-due"), rate);
+    frame_on_beat(ctx, egui::Id::unique("motion-frame-due"), rate);
 }
 
 /// Requests frames at `rate` frames per second. Surfaces sharing the same
@@ -2064,9 +2064,9 @@ pub(crate) mod tests {
         }
     }
 
-    /// A visualiser nobody can see asks for no frames at all.
+    /// Motion nobody can see asks for no frames at all.
     #[test]
-    fn an_unseen_visualiser_asks_for_no_frame() {
+    fn unseen_motion_asks_for_no_frame() {
         let ctx = egui::Context::default();
         let asked = std::sync::Arc::new(std::sync::atomic::AtomicU32::new(0));
         let seen = std::sync::Arc::clone(&asked);
@@ -2080,7 +2080,7 @@ pub(crate) mod tests {
     }
 
     /// Frames drawn in one second of a display refreshing `hz` times, when
-    /// the visualiser asks for `rate`: each frame lands on the first refresh
+    /// the motion asks for `rate`: each frame lands on the first refresh
     /// at or after it is due.
     fn frames_in_a_second(hz: u32, rate: u32) -> u32 {
         let refresh = 1.0 / f64::from(hz);
@@ -2100,7 +2100,7 @@ pub(crate) mod tests {
     /// The beat holds the rate asked for whether or not the display divides
     /// it, and a rate equal to the display's draws every refresh.
     #[test]
-    fn the_visualiser_keeps_its_beat_on_any_display() {
+    fn motion_keeps_its_beat_on_any_display() {
         assert_eq!(frames_in_a_second(144, 144), 144, "no slipped refreshes");
         assert_eq!(frames_in_a_second(60, 60), 60);
         assert_eq!(frames_in_a_second(144, 72), 72);
@@ -2114,7 +2114,7 @@ pub(crate) mod tests {
     /// A frame something else asked for keeps the beat, and a pause starts
     /// it again from now instead of rushing frames to catch up.
     #[test]
-    fn the_visualiser_beat_ignores_extra_frames_and_restarts_after_a_pause() {
+    fn the_motion_beat_ignores_extra_frames_and_restarts_after_a_pause() {
         let interval = 1.0 / 60.0;
         assert_eq!(next_beat(1.0, 0.99, interval), 1.0, "early frame");
         assert_eq!(next_beat(1.0, 1.0, interval), 1.0 + interval);

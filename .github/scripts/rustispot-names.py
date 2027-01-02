@@ -47,7 +47,6 @@ KEEP = [
     r"gh-releases-zsync\|crmne\|spotifast\|latest\|spotifast-",
     # Dependency branches.
     r"\bspotifast-(?:dj|dev)\b(?!-\$)[\w-]*",
-    r"crmne/projectm's spotifast\b",
     # GitHub secrets cannot be read back, so they keep their names, as do the
     # signing certificate in one of them and SonarCloud's project.
     r"\bSpotifast Project Signing\b",

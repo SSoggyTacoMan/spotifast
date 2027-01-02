@@ -14,8 +14,7 @@ is, build it yourself. With Rust 1.98 or newer and the
 cargo install --git https://github.com/SSoggyTacoMan/rustispot --locked
 ```
 
-Then run `rustispot`. To leave out MilkDrop, which needs the most tools, add
-`--no-default-features`.
+Then run `rustispot`.
 
 ## Want something ready-made?
 

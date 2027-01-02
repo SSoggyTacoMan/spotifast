@@ -62,7 +62,7 @@ or the date in `YYYY-MM-DD` form.
 
 Keep these names as they are in every language: RustiSpot, Spotify, Spotify Premium,
 Spicy Lyrics, Canvas, DJ, Soloist, librespot, LRCLIB, Musixmatch, Apple Music, NowBar,
-Kawarp, Spring, Bloom, MilkDrop, Winamp and Windows Media Player. Follow the official
+Kawarp, Spring and Bloom. Follow the official
 Spotify client's wording for Spotify's own features where it has one, even when it looks
 surprising (Spotify's Korean client calls the play queue 재생목록). Address the reader the
 way the rest of the catalogue does, and keep to that register in every message.

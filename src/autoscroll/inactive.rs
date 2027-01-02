@@ -1,6 +1,6 @@
 //! No input interception or frame state on macOS.
 
-use egui::{AsIdSalt, Context, Id, Rect, Response, ScrollArea, Ui};
+use egui::{AsIdSalt, Context, Id, Response, ScrollArea, Ui};
 
 #[derive(Default)]
 pub struct Autoscroll {

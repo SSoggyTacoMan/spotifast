@@ -1234,8 +1234,8 @@ impl App {
 /// Half a second of stereo sound shaped like a busy mix, the same every
 /// time: a bass line, chords and their overtones at uneven levels up
 /// through the mids and highs, a bright hi-hat hiss and pink noise
-/// beneath, so a visualizer shows peaks across the whole range rather
-/// than a slope from the bass.
+/// beneath, so the lyrics background has sound across the whole range
+/// to follow.
 #[cfg(feature = "demo")]
 pub(crate) fn demo_sound() -> Vec<f64> {
     // Frequency and level of each partial, uneven on purpose so
@@ -1284,8 +1284,7 @@ pub(crate) fn demo_sound() -> Vec<f64> {
             let sample = PARTIALS
                 .iter()
                 .map(|(hertz, level)| {
-                    // Everything above the bass half again as loud, so the
-                    // skin's bars, four bands each, stand tall too.
+                    // Everything above the bass half again as loud.
                     let level = if *hertz > 100.0 { level * 1.5 } else { *level };
                     level * (time * hertz * std::f64::consts::TAU).sin()
                 })
@@ -6334,15 +6333,14 @@ mod tests {
     #[test]
     fn settings_search_never_shows_a_section_for_an_unavailable_row() {
         let (ctx, mut app) = accessible_app("settings-search-availability");
-        let text = settings_text(&ctx, &mut app, "Show in taskbar");
-        assert_eq!(text.iter().any(|text| text == "Mini player"), cfg!(windows));
-        if !cfg!(windows) {
-            assert!(text.iter().any(|text| text.starts_with("No settings for")));
+        // The Winamp mini player and MilkDrop are gone, with their settings.
+        for query in ["Show in taskbar", "Winamp", "MilkDrop"] {
+            let text = settings_text(&ctx, &mut app, query);
+            assert!(
+                text.iter().any(|text| text.starts_with("No settings for")),
+                "{query}: {text:?}"
+            );
         }
-        app.demo_windows_controls = true;
-        let text = settings_text(&ctx, &mut app, "Show in taskbar");
-        assert!(text.iter().any(|text| text == "Mini player"));
-        assert!(text.iter().any(|text| text == "Show in taskbar"));
 
         app.settings.web_client_id = None;
         app.web_app = None;
@@ -6861,22 +6859,6 @@ mod tests {
         app.settings.save(&path);
         app.settings = Settings::load(&path);
         assert!(app.settings.middle_click_autoscroll);
-        app.backend.shutdown();
-    }
-
-    /// X11 can hide the mini player's taskbar entry, so it gets the same row
-    /// and menu item as Windows; Wayland and macOS never show them.
-    #[test]
-    fn the_taskbar_setting_follows_the_window_backend() {
-        let (ctx, mut app) = accessible_app("x11-taskbar-setting");
-        app.taskbar_hiding_supported = true;
-        let text = settings_text(&ctx, &mut app, "Show in taskbar");
-        assert!(text.iter().any(|text| text == "Mini player"));
-        assert!(text.iter().any(|text| text == "Show in taskbar"));
-
-        app.taskbar_hiding_supported = false;
-        let text = settings_text(&ctx, &mut app, "Show in taskbar");
-        assert_eq!(text.iter().any(|text| text == "Mini player"), cfg!(windows));
         app.backend.shutdown();
     }
 
@@ -7911,7 +7893,6 @@ mod tests {
         use crate::player::{LocalState, LocalTrack, Playback};
 
         let (ctx, mut app) = accessible_app("player-bar-beside-artist");
-        app.settings.player_bar_vis_click = true;
         app.local = LocalState {
             playback: Playback::Playing,
             track: Some(LocalTrack {
@@ -7945,7 +7926,7 @@ mod tests {
         );
         assert!(
             app.actions.is_empty(),
-            "the bar no longer has a visualizer to change: {:?}",
+            "the empty space beside the artist did something: {:?}",
             app.actions
         );
 
@@ -8269,56 +8250,6 @@ mod tests {
             (heading - album).abs() < 1.0,
             "album heading at {heading}, album names at {album}"
         );
-    }
-
-    /// The player bar draws no visualizer, even for an older settings file
-    /// that chose one, and asks for no frames for it.
-    #[cfg(feature = "demo")]
-    #[test]
-    fn the_player_bar_draws_no_visualizer() {
-        use crate::settings::PlayerBarVis;
-        let (ctx, mut app) = accessible_app("player-bar-vis");
-        let draw = |app: &mut App| {
-            let mut output = ctx.run_ui(
-                egui::RawInput {
-                    screen_rect: Some(egui::Rect::from_min_size(
-                        egui::Pos2::ZERO,
-                        egui::vec2(1280.0, 800.0),
-                    )),
-                    ..Default::default()
-                },
-                |ui| crate::ui::player_bar::show(app, ui),
-            );
-            output.textures_delta.clear();
-            output
-        };
-        // Both draw an untextured mesh; the waveform also strokes its line
-        // in many short runs.
-        let lines = |output: &egui::FullOutput| {
-            output
-                .shapes
-                .iter()
-                .filter(|shape| matches!(&shape.shape, egui::Shape::Path(_)))
-                .count()
-        };
-        let drawn = |output: &egui::FullOutput| {
-            output.shapes.iter().any(|shape| {
-                matches!(&shape.shape, egui::Shape::Mesh(mesh)
-                    if mesh.texture_id == egui::TextureId::default() && !mesh.vertices.is_empty())
-            })
-        };
-        let spectrum = |output: &egui::FullOutput| drawn(output) && lines(output) < 20;
-        let waveform = |output: &egui::FullOutput| drawn(output) && lines(output) >= 20;
-
-        // #given a song playing here with an old settings file's spectrum
-        apply_flags(&mut app, None, Some("player-bar-spectrum"));
-        draw(&mut app);
-        let output = draw(&mut app);
-        assert!(!spectrum(&output), "the bar draws no spectrum");
-        app.settings.player_bar_vis = PlayerBarVis::Waveform;
-        let output = draw(&mut app);
-        assert!(!waveform(&output), "nor a waveform");
-        app.backend.shutdown();
     }
 
     /// A click on the player bar's empty space changes nothing, and the

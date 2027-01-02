@@ -451,7 +451,7 @@ mod tests {
 
     /// The window is ordered only when it is not where it belongs: a frame
     /// that finds it already shown or already hidden leaves the WindowServer
-    /// alone, which every visualizer frame used to call.
+    /// alone.
     #[test]
     fn the_overlay_is_ordered_only_when_its_visibility_changes() {
         assert_eq!(window_order(true, false), Some(WindowOrder::Show));

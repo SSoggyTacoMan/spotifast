@@ -9,8 +9,8 @@ nav_order: 99
 **RustiSpot exists because of [Spotifast](https://spotifast.rocks)**, the native
 Spotify client that [Carmine Paolino](https://paolino.me) and
 [its contributors](https://github.com/crmne/spotifast/graphs/contributors)
-built. The library, playback, Spotify Connect, equalizer, Winamp skins and
-MilkDrop are their work, and so are most of these docs. Spotifast is
+built. The library, playback, Spotify Connect, and equalizer
+are their work, and so are most of these docs. Spotifast is
 Copyright (c) 2026 Carmine Paolino, under the MIT License.
 
 To support that work, [star Spotifast](https://github.com/crmne/spotifast) or
@@ -38,7 +38,6 @@ Spotifast or Spicy Lyrics.
 
 - [librespot](https://github.com/librespot-org/librespot), for playback
 - [egui](https://www.egui.rs) and [fastframe](https://fastframe.dev), for the interface
-- [projectM](https://github.com/projectM-visualizer/projectm), for MilkDrop
 - [Inter](https://rsms.me/inter/) and [Outfit](https://fonts.google.com/specimen/Outfit), the typefaces
 - [Lucide](https://lucide.dev), the icons
 

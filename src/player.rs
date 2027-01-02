@@ -890,8 +890,8 @@ impl Engine {
             normalisation_type: NormalisationType::Auto,
             position_update_interval: Some(Duration::from_secs(1)),
             // The fork reports each track's normalisation factor here, so
-            // the tap can undo it for the visualisers: they show the music,
-            // not the loudness housekeeping.
+            // the tap can undo it for the lyrics background: it follows the
+            // music, not the loudness housekeeping.
             normalisation_report: Some(Arc::clone(&normalisation_factor)),
             // librespot reads this folder's tags on its own player thread
             // when the engine starts, never on the UI thread.

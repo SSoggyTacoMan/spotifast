@@ -382,7 +382,6 @@ yield to the focused control.
 
 This is the first part of screen-reader support. Windows testing with NVDA
 remains tracked in [#262](https://github.com/crmne/spotifast/issues/262).
-Winamp skins do not yet have equivalent accessibility coverage.
 
 ## Keyboard shortcuts
 
@@ -399,7 +398,6 @@ Winamp skins do not yet have equivalent accessibility coverage.
 | `L` | Lyrics view |
 | `Shift+[` / `Shift+]` | Show the playing song's words later or earlier, while lyrics are on screen |
 | `F` | Enter or leave full screen lyrics |
-| `N` / `P` | Full screen lyrics with the MilkDrop backdrop: next or previous preset |
 | `Ctrl+F` or `/` | Search |
 | `Ctrl+B` | Show or hide the sidebar |
 | `Ctrl+K` | Go to a page, one of your playlists, or a recent search |
@@ -413,8 +411,6 @@ Winamp skins do not yet have equivalent accessibility coverage.
 | `Ctrl+X` | Copy the selected songs' links and remove the songs from your playlist |
 | `Shift+Q` | Add the selected songs to the queue, or show the queue if none are selected |
 | `Shift+N` | Play the selected songs next, on this computer |
-| `Ctrl+M` | Mini player |
-| `Ctrl+Shift+K` | MilkDrop |
 | `Ctrl+,` | Settings |
 | `Ctrl+/` or `?` | All shortcuts |
 | `Ctrl+Q` | Quit |
@@ -595,15 +591,7 @@ song, wherever the row sits.
 
 **Cover ambience** in the lyrics settings glows the playing cover's colour in
 from the left of the player bar, fading across it. It is on by default and
-stays dark enough for the bar's text. The player bar no longer draws a
-spectrum or waveform; the mini player's display and MilkDrop remain. **Frame
-rate** in **Settings > Appearance** sets how often the mini player's analyser
-draws: 30, 60 (the default), the rate of the screen showing the window, or
-Uncapped, which follows the display. It draws at half that rate while
-RustiSpot's window is out of focus, at most 30 frames a second while the system
-saves energy, and not at all while nobody can see the window: minimised, in the
-tray, with the display off or the screen locked. MilkDrop has its own frame
-rate.
+stays dark enough for the bar's text.
 
 RustiSpot follows the system when it asks for less motion: **Animation
 effects** turned off in Windows, **Reduce motion** on macOS, or GNOME's
@@ -661,21 +649,9 @@ and raises RustiSpot. Use **Show or hide RustiSpot** in the tray menu to hide
 it again.
 
 Closing to the tray removes the window and its preview. Reopening the main
-window or switching to the Winamp window creates its controls again. Media
+window creates its controls again. Media
 keys and the system's now-playing controls continue working while the window
 is closed.
-
-For the Winamp mini player, turn off **Show in taskbar** under
-**Settings > Mini player**, or **Show in taskbar** in its options menu.
-The choice survives restarts. The mini player stays visible; the tray icon,
-**Ctrl+M**, the skin logo, and launching RustiSpot again remain ways to reach
-the app. Returning to the main window always restores its taskbar button.
-Changing the option while the mini player is open replaces that window while
-playback continues. This setting is available on Windows and in Linux X11
-sessions, where it hides the mini player from panels and task switchers that
-follow the window manager's skip-taskbar state. Wayland has no standard way
-for an app to leave the taskbar, so the option is not offered there; use your
-desktop's window rules instead. It does not change the macOS Dock.
 
 A window saved on a display that is no longer connected opens on the
 primary display instead: on Windows and X11 it moves to the middle of the
@@ -696,8 +672,7 @@ Right-click or Control-click the menu-bar icon for the full menu, including
 shuffle, repeat, saving the song, lyrics, the queue, Settings, Liked Songs,
 show or hide, update checks, and **Quit RustiSpot**. The Windows and Linux
 tray menus keep their existing interaction. The macOS controls stay available
-with the main window open, with the Winamp mini player, and after closing
-the main window to the menu bar.
+with the main window open and after closing it to the menu bar.
 
 RustiSpot also shows its Dock icon when run directly through Cargo, without
 an installed app bundle.
@@ -723,15 +698,7 @@ RustiSpot back in the Dock. The choice survives restarts, and RustiSpot
 starts without the Dock icon; the Dock may show it for a moment as the app
 launches. This option is only on macOS.
 
-## Keeping the mini player above other windows
-
-**Always on top** works on Windows, macOS and X11. On Wayland the app's
-controls are unavailable, because your desktop manages which windows stay above
-others.
-Use your desktop's window rule or shortcut instead. In KDE Plasma, configure
-**Keep Window Above Others** under **Settings > Keyboard > Shortcuts >
-Window Management**. Your saved preference remains available when you use
-RustiSpot on Windows, macOS, or X11 again.
+## Narrow windows
 
 Since 0.8.0, the top bar reserves room for the device and update
 badges beside Search. In narrow windows those badges show only their icons.
@@ -741,8 +708,8 @@ top bar runs out of room, and return to the widths you chose once it widens.
 With Queue or Lyrics open, the window reserves room for them beside the page,
 but limits that minimum width to fit the current monitor. When a narrow display
 leaves too little room, the top bar leaves out what does not fit, starting with
-Settings, MilkDrop and Listening activity. Settings stays in the account menu,
-MilkDrop keeps its shortcut, and closing a panel brings the buttons back.
+Settings and Listening activity. Settings stays in the account menu, and
+closing a panel brings the buttons back.
 Moving between displays also updates the minimum for that display's scaling.
 On Windows, reopening the window uses the destination display's scaling
 so a higher scale on the primary display does not enlarge the saved size.
@@ -1178,21 +1145,6 @@ on the song's side. Point at the cover to fade in Spicy's controls over it:
 the save button, the transport and a tall volume bar, so the cover itself is a
 player. Turn off **Volume slider** in the lyrics settings to leave the volume
 out of full screen's player.
-
-Settings → Lyrics → **MilkDrop backdrop** puts MilkDrop behind the words in
-full screen. It is off by default, so full screen keeps Spicy's own background.
-While it is on, **N** and **P** change the preset. The picture is dimmed as far
-as it takes to keep the words clear, and holds still while the music is paused.
-It uses the presets you have: with none, the background stays as it is. It
-follows the sound after the equalizer and before the volume, like every
-visualizer.
-
-With the backdrop on, click the album art in full screen lyrics to leave
-MilkDrop alone on the screen, edge to edge and at full brightness. Move the
-mouse to see the player's controls for a few seconds; the cursor hides with
-them. Any other click brings everything back as it was, and **Esc** leaves full
-screen. **N** and **P** still work. A song with no art, or a computer with no
-MilkDrop to show, stays as it is.
 
 Since 0.10.0, quitting while lyrics are full screen no longer leaves
 the next launch stuck in full screen: the window returns to its previous size.

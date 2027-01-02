@@ -1235,7 +1235,7 @@ fn extras(app: &mut App, ui: &mut egui::Ui, now: Option<&NowPlaying>, transport_
     // change it.
     let adjustable = !app.soloist_waiting() && now.is_none_or(|now| now.can_set_volume);
     // The bar's last controls, right of the volume, like Spotify's. They give
-    // way before anything else, the mini player first; their shortcuts stay.
+    // way before anything else; their shortcuts stay.
     let room = ui.max_rect().right() - transport_right;
     if full_screen_button_fits(room) {
         let inside = app.lyrics_fullscreen.is_some();
@@ -1617,9 +1617,6 @@ mod player_bar_tint_tests {
         assert_eq!(frame(&ctx, 0.22, panel, None), panel);
     }
 
-    /// However light or dark the cover or the theme's accent, the
-    /// visualizer's colours stay in the band the theme's text reads against,
-    /// and keep their hue.
     /// A window too narrow for them loses the buttons, not the volume.
     #[test]
     fn the_full_screen_button_goes_when_the_bar_is_tight() {

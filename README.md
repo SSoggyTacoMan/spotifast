@@ -58,18 +58,19 @@ Since 0.15, setup leads with Spotify's
 [Soloist player](https://rustispot.ssoggy.com/soloist/), with guided key setup,
 one-time pairing and automatic renewal of expiring builds. New listeners and
 people updating see this choice once after sign-in on supported platforms.
-**Use the built-in player** keeps librespot, with RustiSpot's EQ, visualizers,
+**Use the built-in player** keeps librespot, with RustiSpot's EQ,
 local files and full queue editing. The choice is remembered.
-On Linux with PipeWire, Soloist also supports RustiSpot’s EQ and visualizers
+On Linux with PipeWire, Soloist also supports RustiSpot’s EQ
 through a private audio route. If your screen-sharing app lets you choose an
 audio stream, select **RustiSpot** to share playback at the level set in the app.
 [Native audio support](https://rustispot.ssoggy.com/soloist/#native-audio)
-adds EQ and visualizers on macOS 14.2 or newer, and visualizers on Windows 11,
-including MilkDrop. Windows Soloist playback does not support audible EQ.
+adds EQ on macOS 14.2 or newer, and lets the lyrics background move with the
+music on Windows 11 too.
+Windows Soloist playback does not support audible EQ.
 The Mac route keeps Soloist at full volume after redirecting its output,
-then applies RustiSpot’s volume after the visualizers, including mute. Phone
+then applies RustiSpot’s volume, including mute. Phone
 volume changes adjust that output level; Spotify’s indicator returns to 100%.
-Windows visuals keep their level as Soloist’s volume falls and stop only when it is muted.
+On Windows, the lyrics background keeps its level as Soloist’s volume falls and stops only when it is muted.
 When enabled, Soloist appears as **This computer**; settings show the controls
 that apply to it. Turning it off restores the built-in player's preferences.
 While Soloist starts and its account is verified, the Spotify loading screen shows
@@ -104,7 +105,7 @@ cargo install --git https://github.com/SSoggyTacoMan/rustispot --locked
 ```
 
 [Build from source](https://rustispot.ssoggy.com/getting-started/#build-from-source)
-lists the tools this needs, and how to leave MilkDrop out.
+lists the tools this needs.
 
 Upstream Spotifast has ready-made builds for Linux, macOS, and Windows on
 [its own download page](https://spotifast.rocks/download/). They do not have

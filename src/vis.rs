@@ -116,8 +116,8 @@ pub struct Tapped {
     applies_volume: bool,
     /// Final limiter, placed here because this stage knows the output volume.
     limiter: crate::limiter::Limiter,
-    /// Track normalization factor. The tap removes it so visualizers show the
-    /// source dynamics, as Winamp's analyser did.
+    /// Track normalization factor. The tap removes it so the lyrics
+    /// background follows the source dynamics.
     normalisation: Arc<std::sync::atomic::AtomicU64>,
 }
 

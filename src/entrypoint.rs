@@ -752,17 +752,6 @@ pub(crate) fn run() -> eframe::Result<()> {
                 let ctx_notch = cc.egui_ctx.clone();
                 rustispot::notch::set_waker(move || ctx_notch.request_repaint());
             }
-            {
-                use raw_window_handle::HasDisplayHandle;
-                if let Ok(display) = cc.display_handle() {
-                    app.window_level_supported =
-                        rustispot::window::supports_window_level(display.as_raw());
-                    app.taskbar_hiding_supported =
-                        rustispot::window::supports_hiding_from_taskbar(display.as_raw());
-                }
-            }
-            // winit hides a taskbar button on Windows only; X11 is
-            // asked here, while the window is still unmapped.
             app.attach(&cc.egui_ctx);
             #[cfg(windows)]
             let thumbbar = {
@@ -825,8 +814,6 @@ fn relaunch_arguments(link: Option<&str>, device_name: Option<&str>, verbose: bo
     arguments
 }
 
-/// The main window's remembered geometry. A demo run opens at its default
-/// size, wherever the window manager puts it.
 /// Whether the first window waits in the tray: asked for (a start at login
 /// in the tray), with no link to show, outside a demo, and not a restart
 /// after an update, which shows what it installed.
@@ -915,7 +902,6 @@ fn native_options(
     let viewport = egui::ViewportBuilder::default()
         .with_title(rustispot::APP_NAME)
         .with_app_id(app_id)
-        .with_taskbar(true)
         .with_icon(icon);
     let size = inner_size.unwrap_or([1240.0, 800.0]);
     let viewport = viewport
@@ -1295,7 +1281,7 @@ struct DemoDrag {
 #[cfg(feature = "demo")]
 impl DemoDrag {
     /// Frames to rest before pressing, so the rows under `from` are laid
-    /// out. `RUSTISPOT_DEMO_REST` asks for longer, for a skin still loading.
+    /// out. `RUSTISPOT_DEMO_REST` asks for longer.
     fn rest() -> u32 {
         std::env::var("RUSTISPOT_DEMO_REST")
             .ok()

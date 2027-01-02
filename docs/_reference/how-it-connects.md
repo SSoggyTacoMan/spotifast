@@ -309,10 +309,6 @@ song whose audio does not arrive is skipped as before.
   See [migration, sign-out, and storage protection](/settings-and-files/).
 - Downloaded audio and artwork, in the cache directory, within the budget
   you set.
-- The first time MilkDrop opens with an empty preset folder, in its own
-  window, in a mini player skin's visualizer, or behind full screen lyrics,
-  the two projectM preset packs are downloaded from GitHub (about 26 MB) and
-  stored in the config directory.
 - On Windows and macOS, desktop media controls load the cover themselves and
   are given a file, so the full-size artwork is downloaded into that cache
   when a song starts, even when no view on screen is showing it. Linux MPRIS
@@ -989,8 +985,8 @@ The mode selects the protocol. Host and port are separate fields.
 These settings apply to RustiSpot's requests. The external browser used
 for Spotify approval keeps its own network and proxy settings.
 
-The Web API, artwork, lyrics, update checks and downloads, and MilkDrop preset
-downloads follow that mode. Update downloads retain their release-host redirect
+The Web API, artwork, lyrics, and update checks and downloads
+follow that mode. Update downloads retain their release-host redirect
 restrictions and checksum verification. Local receivers on the LAN are never sent through a proxy.
 
 Local playback can only use an unauthenticated, plaintext HTTP proxy: that is
@@ -1091,7 +1087,7 @@ Soloist that plays through pipewire-pulse instead. A PipeWire with no sink or
 sound card, running beside PulseAudio, carries no route, and the child is
 started with `PIPEWIRE_REMOTE` naming a remote that doesn't exist, so it plays
 through PulseAudio. Native PipeWire streams apply the existing equalizer and
-feed the visualizers before volume, then play through the default output.
+feed the lyrics background before volume, then play through the default output.
 Only that child's stream is held at unity gain; its documented volume events
 set the final processed gain. The child's internal PipeWire stream class
 keeps it out of the PulseAudio compatibility layer's playback-stream list.
@@ -1103,7 +1099,7 @@ to 100% and confirms that level from playback state or a volume event.
 Subsequent volume-change events from Spotify update RustiSpot's output fader,
 then restore the source to 100%. Reset echoes and state snapshots never
 replace the output fader. Windows capture only observes the direct output,
-so this volume policy is not applied there; the visualizer copy is divided by
+so this volume policy is not applied there; the lyrics background's copy is divided by
 Soloist's own volume gain instead.
 
 Home's **Recommended for you** shelf uses the Web API recommendations endpoint.

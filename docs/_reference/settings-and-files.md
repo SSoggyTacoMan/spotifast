@@ -15,8 +15,6 @@ it does not read or move RustiSpot's files. On Linux:
 | What | Where | Safe to delete? |
 | --- | --- | --- |
 | Settings | `~/.config/rustispot/settings.json` | Yes, you lose preferences |
-| Winamp and Windows Media Player skins | `~/.config/rustispot/skins/` | Yes, you add them again |
-| MilkDrop presets | `~/.config/rustispot/milkdrop/` | Yes, you fetch them again |
 | Spotify grants (available since 0.8.0) | System credential store | Use Sign out in Settings |
 | Credential revocation markers (available since 0.8.0) | `~/.local/state/rustispot/credential-storage/` | Keep after a failed sign-out deletion |
 | Legacy shared Web API grant | `~/.local/state/rustispot/shared_web_api_token.json` | Removed after migration or sign-out |
@@ -30,7 +28,6 @@ it does not read or move RustiSpot's files. On Linux:
 | Audio cache | `~/.cache/rustispot/audio/` | Always |
 | Artwork cache | `~/.cache/rustispot/art/` | Always |
 | Lyrics cache | `~/.cache/rustispot/lyrics/` | Always |
-| Skin previews | `~/.cache/rustispot/skin-previews/` | Always, they are drawn again |
 | Account-scoped playlist page cache | `~/.cache/rustispot/playlists/<account-id>/` | Always |
 | Account-scoped playlist list | `~/.cache/rustispot/library/` | Always |
 | Account-scoped Home shelves | `~/.cache/rustispot/home/` | Always |
@@ -287,25 +284,20 @@ their rows stay in memory until the write and its snapshot are confirmed,
 even if this temporarily exceeds the usual page limit. Track metadata is
 limited to 800 cached tracks; navigation and periodic cleanup trim old entries.
 
-The session remembers separate positions for the main window and the Winamp
-mini player, and the main window's size and whether it was maximized. Sizes
-and positions are in logical pixels, so they do not change with the interface
-zoom. Each window is created at its remembered place rather than moved there
-afterwards. The shade modes are kept in `settings.json`. Wayland compositors
+The session remembers the window's position, its size and whether it was
+maximized. Sizes and positions are in logical pixels, so they do not change with the interface
+zoom. The window is created at its remembered place rather than moved there
+afterwards. Wayland compositors
 may ignore saved positions. A window that opens on no connected monitor (a
 display unplugged since) moves to the middle of the primary one on Windows
 and X11; on macOS, a position whose title bar would be on no screen is not
 used.
 
 Since 0.8.0, a main window left maximized or full
-screen reopens that way, and comes back that way from the mini player. The
+screen reopens that way. The
 remembered size and position describe an ordinary window and are not applied
 to one that already fills the screen, because sizing or moving such a window
 restores it down.
-
-Since 0.9.0, a closing main window keeps its own geometry until
-the native window closes. An extra closing frame cannot resize it to the
-mini player and overwrite its saved size or maximized state.
 
 Since 0.8.0, album and playlist scrollbars reserve the full track count
 as soon as Spotify reports it. Dragging to an unloaded section shows placeholders and requests
@@ -346,7 +338,7 @@ it.
 
 | What | Where |
 | --- | --- |
-| Settings, skins, MilkDrop presets, themes | `rustispot-data\config\` |
+| Settings and themes | `rustispot-data\config\` |
 | State, history, logs, `app.ron`, credential markers and the encrypted grant copies | `rustispot-data\state\` |
 | Caches | `rustispot-data\cache\` |
 
@@ -426,9 +418,6 @@ main fields are:
 | `system_theme_cache` | absent | Last accepted Omarchy palette for Follow system; retained across restarts |
 | `theme_pair` | absent | The themes Follow system uses in light and dark mode: `{"light": {"filename": "Catppuccin Latte.json", "palette": {...}}, "dark": {...}}`. Each `palette` is the last accepted copy of that file's colours. A missing side, or the whole field, is RustiSpot's own Light or Dark; it is written only once you choose one |
 | `accent_from_art` | `true` | Tint pages with album art |
-| `player_bar_vis` | `off` | Kept so older files load; the player bar no longer draws a visualizer |
-| `player_bar_vis_click` | `true` | Kept so older files load; no longer used |
-| `visualizer_fps` | `60` | Frame rate of the mini player's visualizer; `0` is uncapped. Half that out of focus, at most 30 while the system saves energy, none while the window is hidden. MilkDrop uses `milkdrop_fps` |
 | `library_sort` | `{}` | Per-section Library order overrides, since 0.8.0: `library`, `recently_played`, `name`, `recently_added`, `local`, or `spotify`, where supported |
 | `library_by_you` | `false` | Show only playlists owned by the signed-in account, alongside Liked Songs; applies only to the Playlists shelf |
 | `sidebar_order` | `[]` | Saved local playlist arrangement, including an unpinned Liked Songs, retained when another sort is selected |
@@ -440,31 +429,13 @@ main fields are:
 | `tracklist_compact` | `false` | One-line track rows without covers |
 | `middle_click_autoscroll` | `false` | Linux only: middle-click a list to autoscroll it. Windows always autoscrolls and macOS never does |
 | `held_menus` | `false` | Experimental: right-clicking a song, cover or row lifts it over a blurred page, with its menu beside it. The **Low performance** lyrics setting dims the page instead of blurring it |
-| `winamp_window` | `false` | The window is the Winamp mini player |
-| `winamp_show_taskbar` | `true` | Windows since 0.8.0, and Linux X11 sessions: show the Winamp window's taskbar button; the main window always keeps its button. Wayland and macOS ignore it |
 | `custom_titlebar` | `false` | Windows and Linux: draw RustiSpot's own title bar and window buttons instead of the desktop's |
-| `skin` | `RustiSpot Wide` | File or folder name in the skins folder, or `RustiSpot Tall` or `RustiSpot Wide`; blank uses the built-in Winamp skin |
-| `random_skin` | `false` | Since 0.11.0: pick a different skin (built-in or installed) each time the mini player opens; `skin` holds the one picked |
-| `skin_scale` | by display | Screen pixels per skin pixel, 1 to 4 |
-| `winamp_on_top` | `false` | Keep the mini player above other windows |
-| `vis` | `bars` | The mini player's visualiser: `bars`, `scope`, or `off` |
-| `playlist_open` | `false` | The playlist window is open under the mini player |
-| `playlist_height` | `174` | The playlist window's height in skin pixels |
-| `eq_open` | `false` | The equalizer window is open under the mini player |
 | `eq_on` | `false` | The equalizer shapes local playback |
 | `eq_preamp_db` | `0` | The preamp, in decibels, -12 to 12 |
 | `eq_bands_db` | ten zeros | The bands from 60 Hz to 16 kHz, in decibels, -12 to 12 |
 | `eq_user_presets` | `[]` | Equalizer presets you saved, each with a `name`, its `preamp_db` and its ten `bands_db`, listed after the built-in presets |
 | `balance` | `0` | Left to right, -1 to 1, for local playback |
 | `mono` | `false` | Play both channels the same |
-| `playlist_shaded` | `false` | The playlist window is rolled up to its title bar |
-| `winamp_shaded` | `false` | The main window is rolled up to its title bar |
-| `milkdrop_open` | `false` | The MilkDrop window is open |
-| `milkdrop_seconds` | `10` | How long each MilkDrop preset plays, never less than its 2.7-second fade. A new value applies to the preset playing |
-| `milkdrop_fps` | `60` | MilkDrop frame rate; `0` is uncapped. At most 30 while the system saves energy |
-| `milkdrop_screen_hz` | `0` | Last refresh rate reported by MilkDrop's window |
-| `milkdrop_fullscreen` | `false` | The MilkDrop window fills the screen |
-| `milkdrop_panel_height` | `232` | The MilkDrop panel's height in the mini player, in skin pixels |
 | `lyrics_font_size` | `100` | Lyrics text size as a percentage of the default, 60 to 200 |
 | `lyrics_line_spacing` | `100` | Gap between lyric lines as a percentage of the default, 50 to 200 |
 | `lyrics_style` | `spring` | Look: `spring` or `bloom`. Older `spicy` and `minimal` read as `spring`, and `apple_music` as `bloom` |
@@ -514,10 +485,8 @@ main fields are:
 | `lyrics_line_motion` | `spicy` | How synced lyrics move between lines: `spicy`, as a line starts, or `handover`, in the pause before it. `lyrics_smooth_scroll` is for `spicy` only |
 | `lyrics_smooth_scroll` | `false` | Move between lines with a spring instead of the browser glide |
 | `lyrics_early_scroll_ms` | `0` | Pick the next line this many milliseconds early, 0 to 800 |
-| `lyrics_defaults` | `3` | Which set of lyrics defaults the file has taken. Files from before the mobile renderer take them once; files before full screen became the system's own take the new full-screen default once; files before the MilkDrop backdrop became opt-in take Spicy's background once |
+| `lyrics_defaults` | `3` | Which set of lyrics defaults the file has taken. Files from before the mobile renderer take them once; files before full screen became the system's own take the new full-screen default once |
 | `spicy_lyrics_key` | retired | Ignored on load and omitted on the next save. Remove any old `SPICY_LYRICS_KEY` or `SPICY_LYRICS_SECRET_KEY` environment entries. |
-| `lyrics_milkdrop` | `false` | MilkDrop behind full screen lyrics instead of the chosen background; opt-in in Settings → Lyrics |
-| `milkdrop_size` | `640, 480` | The MilkDrop window's size in points |
 | `keep_playing_in_background` | `true` | Close to tray |
 | `tray_icon` | `colour` | Linux and Windows: the tray icon in `colour`, or in `white` or `black` to match the panel or taskbar. macOS ignores it: the menu bar draws its icon black or white to match itself |
 | `mac_notch_widget` | `false` | Show interactive Now Playing widget when hovering over the MacBook notch (macOS only) |
@@ -571,7 +540,7 @@ settings.
 `--demo-page` opens a page, such as `home`, `playlist:pl1`, or `artist:art0`,
 and `--demo-show` adds surfaces on top of it: a comma separated list of
 `queue`, `playing-next`, `smart-shuffle`, `devices`, `home-loading`, `audio-outputs`, `shortcuts`, `premium`, `create`, `duplicate`, `light`, `system-light`, `system-dark`,
-`focus`, `winamp`, `playlist`, `eq`, `eq-shade`, `compact`, `update`, `personal-app`, `slow-banner`, `audio-key-banner`,
+`focus`, `compact`, `update`, `personal-app`, `slow-banner`, `audio-key-banner`,
 `collection-loading`, `collection-quota`, `album-discs`, `shuffle-selected`, `shuffle-started`, `library-list`,
 `library-list-narrow`, `library-list-wide`, `library-grid`, `library-grid-narrow`,
 `library-grid-wide`, `eq-user-presets`, `start-in-tray`, `rtl`,
@@ -722,7 +691,7 @@ already follows your desktop theme, so the two pickers are not shown.
 **How to make a theme**, beside the picker, opens this section. The
 **Open themes folder** icon button beside the picker creates the folder if
 needed and opens it in your file
-manager, using the same button style as the Winamp skins folder.
+manager.
 After adding or editing a JSON file on macOS or Windows, run
 `rustispot reload-themes` to refresh the list and the selected palette without
 restarting playback. Since 0.10.2, RustiSpot on Linux notices changes to the
@@ -781,8 +750,8 @@ reset unrelated settings.
 
 A custom palette's `base` controls both its inherited colors and the light or
 dark styling of standard controls. Album-art tinting remains an independent
-setting; turn it off for fixed colors throughout. Palettes apply to the main
-window; Winamp skins remain separate. This first format controls colors only.
+setting; turn it off for fixed colors throughout. This first
+format controls colors only.
 
 ### Follow an Omarchy theme
 

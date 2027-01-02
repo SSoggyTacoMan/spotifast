@@ -791,11 +791,6 @@ pub struct App {
     /// The language the interface is drawn in: [`Settings::language`]
     /// resolved against the operating system's preferred languages.
     pub locale: crate::i18n::Locale,
-    /// Whether this window's native backend can keep it above other windows.
-    pub window_level_supported: bool,
-    /// Whether this window's native backend can leave the mini player out of
-    /// the taskbar: Windows and X11.
-    pub taskbar_hiding_supported: bool,
     #[cfg(any(test, feature = "demo"))]
     pub demo_windows_controls: bool,
     applied_dark: Option<bool>,
@@ -1973,8 +1968,6 @@ impl App {
             network_reachable: true,
             palette,
             locale,
-            window_level_supported: true,
-            taskbar_hiding_supported: cfg!(windows),
             #[cfg(any(test, feature = "demo"))]
             demo_windows_controls: false,
             applied_dark: None,
@@ -4051,15 +4044,6 @@ impl App {
     /// The playing art's colours, whatever the tint setting says, for the
     /// Cover colours background.
     pub fn now_playing_art_colours(&self) -> Option<&[[u8; 3]]> {
-        let url = self.now_playing_art_url()?;
-        self.art_palettes.get(url.as_str()).map(Vec::as_slice)
-    }
-
-    /// The playing art's colours, the accent first, for the visualizer.
-    pub fn now_playing_palette(&self) -> Option<&[[u8; 3]]> {
-        if !self.settings.accent_from_art {
-            return None;
-        }
         let url = self.now_playing_art_url()?;
         self.art_palettes.get(url.as_str()).map(Vec::as_slice)
     }
@@ -7157,11 +7141,6 @@ impl App {
         );
     }
 
-    /// Muting here is remembering the volume and setting it to zero.
-    fn volume_is_muted(&self) -> bool {
-        self.volume_before_mute.is_some()
-    }
-
     /// Sends equalizer settings to the player and marks them for saving.
     fn push_eq(&mut self) {
         if let Ok(mut shared) = self.eq.lock() {
@@ -7771,11 +7750,6 @@ impl App {
         {
             cfg!(windows)
         }
-    }
-
-    /// Whether to offer hiding the mini player's taskbar entry.
-    pub fn taskbar_setting_visible(&self) -> bool {
-        self.taskbar_hiding_supported || self.windows_controls_visible()
     }
 
     fn sync_media_controls(&mut self, ctx: &egui::Context) {
@@ -19002,9 +18976,8 @@ impl App {
     /// Gives the main window back its minimum size when the system has left
     /// it far under it, as Windows does when the monitor it was on goes away
     /// (#704). Once for each size the system leaves it at, so a window the
-    /// system keeps that small is not asked again every frame. Not for the
-    /// mini player, which sizes itself, nor a window that is minimized,
-    /// maximized, full screen or switching to the other one.
+    /// system keeps that small is not asked again every frame. Not for a
+    /// window that is minimized, maximized, full screen or being replaced.
     #[cfg(any(windows, test))]
     fn refit_undersized_window(&mut self, ctx: &egui::Context) {
         if self.window_hidden
@@ -34513,12 +34486,12 @@ mod tests {
         let mut app = test_app("folder-not-opened");
         let toasts = app.toasts.len();
         app.handle_backend_events(vec![Event::FolderNotOpened {
-            folder: "/nowhere/skins".into(),
+            folder: "/nowhere/themes".into(),
             error: "no launcher".into(),
         }]);
         assert_eq!(app.toasts.len(), toasts + 1);
         let message = app.toasts.last().unwrap().line();
-        assert!(message.contains("/nowhere/skins"), "{message}");
+        assert!(message.contains("/nowhere/themes"), "{message}");
         assert!(message.contains("No launcher"), "{message}");
     }
 
@@ -34712,8 +34685,8 @@ mod tests {
         app.backend.shutdown();
     }
 
-    /// The mini player and full screen buttons end the player bar, and give
-    /// way in that order in a narrow window before the bar crowds Repeat.
+    /// The full screen button ends the player bar, and gives way in a narrow
+    /// window before the bar crowds Repeat.
     /// Listening activity sits in the top bar, however narrow the window.
     #[cfg(feature = "demo")]
     #[test]
@@ -34723,7 +34696,6 @@ mod tests {
         let mut app = test_app("window-buttons-room");
         app.attach(&ctx);
         crate::demo::populate(&mut app);
-        let mut shown_at = None;
         let mut button_at = None;
         for width in (760..=1600).step_by(8) {
             let width = width as f32;
@@ -34752,8 +34724,8 @@ mod tests {
             };
             let repeat = button("Repeat").expect("Repeat");
             let lyrics = button("Lyrics").expect("Lyrics");
-            // The full screen button is the last on the right, keeps clear
-            // of Repeat, and outlasts the mini player's as it narrows.
+            // The full screen button is the last on the right and keeps clear
+            // of Repeat.
             if let Some(full) = button("Full screen lyrics") {
                 button_at.get_or_insert(width);
                 assert!(full.x1 <= f64::from(width), "inside the bar at {width}");
@@ -34762,22 +34734,12 @@ mod tests {
             } else {
                 assert!(button_at.is_none(), "it stays once shown, gone at {width}");
             }
-            if let Some(mini) = button("Mini player") {
-                shown_at.get_or_insert(width);
-                assert!(mini.y0 > 700.0, "in the player bar at {width}");
-                assert!(lyrics.x1 < mini.x0, "right of the rest at {width}");
-                let full = button("Full screen lyrics").expect("full screen outlasts it");
-                assert!(mini.x1 <= full.x0, "before full screen at {width}");
-            } else {
-                assert!(shown_at.is_none(), "it stays once shown, gone at {width}");
-            }
             let friends = button("Listening activity").expect("Listening activity");
             assert!(friends.y1 < 100.0, "in the top bar at {width}");
         }
         // The Now Playing button sits beside Lyrics, so the full screen
         // button needs another button's width before it fits.
         assert!(button_at.is_some_and(|width| width > 760.0 && width <= 880.0));
-        assert!(shown_at.is_some_and(|width| Some(width) > button_at && width <= 960.0));
         app.backend.shutdown();
     }
 
@@ -35780,8 +35742,8 @@ mod tests {
         );
     }
 
-    /// Quit wins over everything, a switch between the main window and the
-    /// mini player reopens at once, and closing to the tray runs headless
+    /// Quit wins over everything, a window being replaced reopens at
+    /// once, and closing to the tray runs headless
     /// until Show or Quit.
     #[test]
     fn the_shell_learns_what_a_closed_window_means() {
@@ -37257,8 +37219,7 @@ mod tests {
         );
     }
 
-    /// A replaced window, as when the mini player's taskbar setting
-    /// changes, is titled with the playing song again, not left as
+    /// A replaced window, as when the title bar setting changes, is titled with the playing song again, not left as
     /// "RustiSpot".
     #[test]
     fn a_new_window_is_titled_with_the_playing_song() {
@@ -38381,8 +38342,7 @@ mod tests {
 
     /// Windows leaves the main window far under its minimum when the monitor
     /// it was on goes away (#704). The window asks for its minimum back, once
-    /// for each size it is left at, and never as the mini player or while
-    /// minimized.
+    /// for each size it is left at, and never while minimized.
     #[test]
     fn a_main_window_left_under_its_minimum_asks_for_it_back() {
         fn frame(

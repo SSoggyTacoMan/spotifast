@@ -1345,7 +1345,7 @@ impl Toast {
         }
     }
 
-    /// The whole of it on one line, for the mini player's marquee.
+    /// The whole of it on one line.
     pub fn line(&self) -> String {
         match &self.detail {
             Some(detail) => format!("{}. {detail}", self.message),
