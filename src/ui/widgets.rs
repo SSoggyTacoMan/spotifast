@@ -4801,7 +4801,7 @@ pub fn chips<T: PartialEq + Copy>(
 ) -> Option<T> {
     let mut selected = None;
     let id = ui.next_auto_id();
-    chip_row(ui, id, palette.window, None, |ui| {
+    chip_row(ui, id, palette.window, None, 0.0, |ui| {
         ui.spacing_mut().item_spacing.x = 8.0;
         for (value, label) in options {
             let chip = theme::soft_button(ui, palette, None, label, *value == current);
@@ -4846,6 +4846,7 @@ pub fn chip_row(
     id: egui::Id,
     fill: egui::Color32,
     offset: Option<f32>,
+    edge_button_space: f32,
     add_contents: impl FnOnce(&mut Ui),
 ) -> egui::scroll_area::ScrollAreaOutput<()> {
     // The wheel setting holds for the row alone, set and put back rather
@@ -4867,14 +4868,35 @@ pub fn chip_row(
     ui.set_style(style);
     let mut rect = row.inner_rect;
     rect.set_height(row.content_size.y);
-    let hidden = row.content_size.x - row.state.clamped_offset().x - rect.width();
-    if hidden > 0.5 {
-        let fade = Rect::from_min_max(pos2(rect.right() - CHIP_FADE, rect.top()), rect.max);
+    // Fade before the navigation buttons and clear the space beneath them.
+    let x = row.state.clamped_offset().x;
+    let hidden = row.content_size.x - x - rect.width();
+    for (visible, edge, direction) in [
+        (hidden > 0.5, rect.right(), -1.0),
+        (edge_button_space > 0.0 && x > 0.5, rect.left(), 1.0),
+    ] {
+        if !visible {
+            continue;
+        }
+        let end = edge + direction * edge_button_space;
+        if edge_button_space > 0.0 {
+            let gutter = Rect::from_two_pos(pos2(edge, rect.top()), pos2(end, rect.bottom()));
+            // Take clicks as well as paint over them: the chip underneath is
+            // out of sight here, so it must not be picked. `CLICK` alone keeps
+            // the gutter out of Tab order.
+            ui.interact(
+                gutter,
+                id.with(("gutter", direction > 0.0)),
+                egui::Sense::CLICK,
+            );
+            ui.painter().rect_filled(gutter, 0.0, fill);
+        }
+        let start = end + direction * CHIP_FADE;
         let mut mesh = egui::Mesh::default();
-        mesh.colored_vertex(fade.left_top(), egui::Color32::TRANSPARENT);
-        mesh.colored_vertex(fade.right_top(), fill);
-        mesh.colored_vertex(fade.right_bottom(), fill);
-        mesh.colored_vertex(fade.left_bottom(), egui::Color32::TRANSPARENT);
+        mesh.colored_vertex(pos2(start, rect.top()), egui::Color32::TRANSPARENT);
+        mesh.colored_vertex(pos2(end, rect.top()), fill);
+        mesh.colored_vertex(pos2(end, rect.bottom()), fill);
+        mesh.colored_vertex(pos2(start, rect.bottom()), egui::Color32::TRANSPARENT);
         mesh.add_triangle(0, 1, 2);
         mesh.add_triangle(0, 2, 3);
         ui.painter().add(egui::Shape::mesh(mesh));
