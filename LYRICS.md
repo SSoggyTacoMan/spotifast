@@ -73,8 +73,8 @@ installed, run either command from this fork. The second opens the end
 of the sample song with optional credits disabled.
 
 ```sh
-cargo run --locked --no-default-features --features demo -- --demo --demo-show lyrics-now-playing-open
-cargo run --locked --no-default-features --features demo -- --demo --demo-show lyrics-credits
+cargo run --locked --features demo -- --demo --demo-show lyrics-now-playing-open
+cargo run --locked --features demo -- --demo --demo-show lyrics-credits
 ```
 
 The sample player uses no Spotify account, and its covers are drawn on your

@@ -300,12 +300,12 @@ for Soloist's queue identities and concurrent updates.
 
 On Linux with PipeWire, RustiSpot routes its own Soloist process through a
 private audio input, using Soloist's documented `--pipewire-device` option.
-The existing equalizer, spectrum, oscilloscope and MilkDrop work on this route.
+The equalizer and the lyrics background's movement work on this route.
 The equalizer runs at the output's negotiated sample rate; the visualization
-copy is converted to 44.1 kHz. Visualizers receive audio after EQ and before
+copy is converted to 44.1 kHz. The background receives audio after EQ and before
 volume, so zero volume still animates. Spotify's reported volume controls the
 final output gain, including changes made from another Spotify client. A slider
-moved in RustiSpot or a skin is heard at once, and Soloist is told behind it.
+moved in RustiSpot is heard at once, and Soloist is told behind it.
 Soloist takes the volume of each audio stream it opens as its own, usually
 full, so a level it reports in the first two seconds of a song is answered
 with the level you left it at rather than kept. So is a full level in the two
@@ -360,18 +360,18 @@ microphone or system mix is captured, and samples are never saved to disk.
 Pausing clears buffered samples; closing Soloist removes the route.
 If PipeWire is unavailable at startup, or runs without any sound card or
 output of its own (beside PulseAudio, for screen sharing and cameras), Soloist
-uses its ordinary output and EQ and visualizer controls stay hidden. In the
+uses its ordinary output and EQ controls stay hidden. In the
 second case RustiSpot keeps Soloist off PipeWire, which would otherwise take
 its audio where nothing plays it. A route that fails during playback
 does not stop the player: RustiSpot rebuilds the route up to three times while
 Soloist keeps running, and restarts the player as described under Setup only
-if that does not work. Only Soloist's own audio reaches the EQ, the visualizers
-and the output: if PipeWire links anything else into the private input
+if that does not work. Only Soloist's own audio reaches the EQ, the lyrics
+background and the output: if PipeWire links anything else into the private input
 and the link is still there a second later, RustiSpot removes it, and the
 input is silent until it has gone. The second lets programs that try every
 output at startup, as Wine and Proton games do, finish their test.
 
-Linux without PipeWire keeps Soloist's direct output, without EQ or visualizers.
+Linux without PipeWire keeps Soloist's direct output, without EQ or a moving background.
 The Mac and Windows routes are described below. Local files and full queue
 editing still require the built-in player on every platform.
 The Soloist API itself provides no PCM stream. OS audio processing does not
@@ -385,8 +385,8 @@ bit-perfect or as a DRM workaround.
 Regular builds include native process capture on macOS 14.2 or newer and
 Windows build 20348 or newer (including Windows 11). On Mac, allow **System Audio
 Recording** for RustiSpot, then play a song: a private Core Audio tap passes
-only RustiSpot's Soloist child through its EQ, limiter and visualizers,
-including MilkDrop. The tap reads Soloist on the default output's stream that
+only RustiSpot's Soloist child through its EQ and limiter.
+The tap reads Soloist on the default output's stream that
 holds the pair of channels the device plays stereo on, and keeps that pair. A
 stereo mixdown would fold every channel of a multichannel interface into two at
 a fraction of their level, about 22 dB down on a 24-output interface. A mono
@@ -397,7 +397,7 @@ sample-rate or speaker-configuration change stops the player, and RustiSpot
 restarts it.
 
 On Windows, WASAPI captures only the owned Soloist process and its children
-for the spectrum, oscilloscope and MilkDrop. It does not change the audio
+so the lyrics background moves with the music. It does not change the audio
 output, so Soloist EQ remains unavailable. Capture failure leaves playback
 running. No virtual driver is installed on either platform and no captured
 audio is saved. The Mac playback path keeps the tap's sample rate; only the
@@ -405,7 +405,7 @@ visualization copy is resampled.
 
 On Mac, once capture is ready and Soloist's direct output is muted, RustiSpot
 sets Soloist's source volume to 100%. RustiSpot's slider controls the redirected
-output after EQ and the visualizers. **Zero in RustiSpot keeps the visualizers
+output after EQ. **Zero in RustiSpot keeps the lyrics background
 moving.** Its output level is remembered in the session file and defaults to
 100%, so a low source level no longer limits the slider's maximum.
 
@@ -430,9 +430,9 @@ the output level together, so the handover to capture plays what the slider
 shows whichever side of it the slider moved.
 
 Windows capture comes after Soloist's volume, so RustiSpot undoes Soloist's
-volume curve for the visualizers: they keep their level as the volume falls.
-A muted source sends no signal, so **zero still stops the visualizers**.
-Lowering Soloist in the Windows volume mixer also shrinks them, because
+volume curve for the lyrics background: it keeps its level as the volume falls.
+A muted source sends no signal, so **zero still stops its movement**.
+Lowering Soloist in the Windows volume mixer also shrinks it, because
 Soloist does not report that level. The tested WASAPI session and stream
 controls affect capture too, so they cannot supply a separate output fader. Windows 11's
 [pre-volume loopback option](https://learn.microsoft.com/en-us/windows-hardware/drivers/audio/ksproperty-audioloopback)

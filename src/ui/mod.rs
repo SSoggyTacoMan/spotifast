@@ -29,12 +29,10 @@ pub(crate) mod shape;
 pub mod share;
 pub mod show;
 pub mod sidebar;
-pub mod skin_cards;
 mod soloist;
 pub mod topbar;
 mod update;
 pub mod widgets;
-pub mod winamp;
 
 use egui::{Align2, Color32, Context, CornerRadius, Frame, Id, Margin, Rect, Stroke, pos2, vec2};
 
@@ -48,9 +46,6 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
     let ctx = ui.ctx().clone();
     let ctx = &ctx;
     keys::handle(app, ctx);
-    for path in winamp::dropped_skins(ctx) {
-        app.actions.push(Action::InstallSkin(path));
-    }
     let signed_in = app.is_connected() && app.user.is_some();
     let connecting = matches!(app.auth, AuthStatus::Connecting | AuthStatus::Starting)
         || (app.is_connected() && app.user.is_none());
@@ -76,19 +71,6 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
         toasts(app, ctx, 20.0);
         caption_buttons(ui, &app.palette, app.locale);
         fastframe_titlebar::resize(ui);
-        return;
-    }
-    #[cfg(feature = "milkdrop")]
-    if app.immersive() {
-        if lyrics::immersive(app, ui) {
-            player_bar::show(app, ui);
-        }
-        lyrics::immersive_click(app, ui);
-        // The same overlays the ordinary window draws, from the same function:
-        // full screen MilkDrop and lyrics take the whole window, but Cmd+K and
-        // every dialog still open over them.
-        modals(app, ctx);
-        toasts(app, ctx, theme::PLAYER_BAR_HEIGHT + 16.0);
         return;
     }
     if titlebar_spans_window(cfg!(target_os = "macos"), fastframe_titlebar::enabled()) {
@@ -132,8 +114,6 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
         }
     }
     keep_room_for_panels(app, ctx);
-    // The same overlays the immersive branch draws. Both call this one
-    // function, so neither can be missing an overlay the other has.
     modals(app, ctx);
     update::show(app, ctx);
     widgets::drag_ghost(ctx, &app.palette, app.locale);
@@ -310,9 +290,7 @@ pub(crate) fn round_card_corners(painter: &egui::Painter, rect: Rect, around: Co
 }
 
 /// Everything drawn over the page, whichever view is under it: the device
-/// picker, a dialog, and the Go to palette. Both the ordinary window and the
-/// immersive one call this, so an overlay cannot be present in one and missing
-/// from the other.
+/// picker, a dialog, and the Go to palette.
 pub(crate) fn modals(app: &mut App, ctx: &Context) {
     lyrics::settings_window(app, ctx);
     devices::popup(app, ctx);
@@ -911,9 +889,7 @@ fn header_shadow(ui: &egui::Ui, page: Rect, scrolled: f32, dark: bool) {
 /// lights sit.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum WindowTop {
-    /// The skinned mini player has the window: its skin has no lights.
-    MiniPlayer,
-    /// A page that draws edge to edge (full screen lyrics, MilkDrop): the
+    /// A page that draws edge to edge (full screen lyrics): the
     /// lights stay in AppKit's own 28-point strip, which the page leaves
     /// free with [`theme::titlebar_inset`].
     Edge,
@@ -925,14 +901,13 @@ enum WindowTop {
 /// AppKit's own title bar strip, in AppKit points.
 const NATIVE_TITLEBAR: f32 = 28.0;
 
-/// The height, in egui points, of the row the traffic lights centre in, or
-/// `None` where they are left alone. The bar scales with egui's zoom; the
+/// The height, in egui points, of the row the traffic lights centre in, and
+/// the bar scales with egui's zoom; the
 /// native strip does not, so it is divided by `zoom`.
-fn traffic_light_row_for(top: WindowTop, zoom: f32) -> Option<f32> {
+fn traffic_light_row_for(top: WindowTop, zoom: f32) -> f32 {
     match top {
-        WindowTop::MiniPlayer => None,
-        WindowTop::Edge => Some(NATIVE_TITLEBAR / zoom),
-        WindowTop::Header => Some(theme::top_bar_height()),
+        WindowTop::Edge => NATIVE_TITLEBAR / zoom,
+        WindowTop::Header => theme::top_bar_height(),
     }
 }
 
@@ -940,26 +915,12 @@ fn traffic_light_row_for(top: WindowTop, zoom: f32) -> Option<f32> {
 /// they centre in, for `fastframe_titlebar::align_traffic_lights`, which
 /// does nothing off macOS and in full screen. `None` leaves them alone.
 pub fn traffic_light_row(app: &App, ctx: &egui::Context) -> Option<f32> {
-    #[cfg(feature = "milkdrop")]
-    let immersive = app.immersive();
-    #[cfg(not(feature = "milkdrop"))]
-    let immersive = false;
-    let top = window_top(
-        app.settings.winamp_window,
-        immersive || app.lyrics_fullscreen.is_some(),
-    );
-    traffic_light_row_for(top, ctx.zoom_factor())
-}
-
-/// The mini player wins; otherwise a page drawn edge to edge, then the bar.
-fn window_top(mini_player: bool, edge_to_edge: bool) -> WindowTop {
-    if mini_player {
-        WindowTop::MiniPlayer
-    } else if edge_to_edge {
+    let top = if app.lyrics_fullscreen.is_some() {
         WindowTop::Edge
     } else {
         WindowTop::Header
-    }
+    };
+    Some(traffic_light_row_for(top, ctx.zoom_factor()))
 }
 
 /// The macOS header's height above the page: the top bar alone, since the
@@ -1093,15 +1054,10 @@ const TOAST_ARRIVAL: f32 = 0.25;
 /// When the toasts of these ages, each with its lifetime, next need a frame: at once while one
 /// fades, otherwise when the next starts to fade out or, `unfaded`, leaves.
 /// `None` with no toasts.
-pub(crate) fn toast_wake(
-    ages: impl Iterator<Item = (f32, f32)>,
-    unfaded: bool,
-) -> Option<std::time::Duration> {
+pub(crate) fn toast_wake(ages: impl Iterator<Item = (f32, f32)>) -> Option<std::time::Duration> {
     ages.map(|(age, life)| {
         let fades_out = life - TOAST_FADE_OUT;
-        let wait = if unfaded {
-            life - age
-        } else if age < TOAST_ARRIVAL || age >= fades_out {
+        let wait = if age < TOAST_ARRIVAL || age >= fades_out {
             0.0
         } else {
             fades_out - age
@@ -1345,17 +1301,15 @@ mod toast_wake_tests {
     use std::time::Duration;
 
     /// Toasts ask for frames only while one fades in or out, and wait for
-    /// the next fade otherwise. Unfaded, they wait until one leaves.
+    /// the next fade otherwise.
     #[test]
     fn toasts_wake_the_window_only_to_fade() {
-        let wake = |ages: &[f32], unfaded| toast_wake(ages.iter().map(|age| (*age, 3.2)), unfaded);
-        assert_eq!(wake(&[], false), None);
-        assert_eq!(wake(&[0.05], false), Some(Duration::ZERO));
-        let held = wake(&[1.0], false).unwrap().as_secs_f32();
+        let wake = |ages: &[f32]| toast_wake(ages.iter().map(|age| (*age, 3.2)));
+        assert_eq!(wake(&[]), None);
+        assert_eq!(wake(&[0.05]), Some(Duration::ZERO));
+        let held = wake(&[1.0]).unwrap().as_secs_f32();
         assert!((held - 1.8).abs() < 1e-3, "{held}");
-        assert_eq!(wake(&[1.0, 2.9], false), Some(Duration::ZERO));
-        let leaves = wake(&[1.0], true).unwrap().as_secs_f32();
-        assert!((leaves - 2.2).abs() < 1e-3, "{leaves}");
+        assert_eq!(wake(&[1.0, 2.9]), Some(Duration::ZERO));
     }
 }
 
@@ -1374,21 +1328,20 @@ mod window_chrome_tests {
     /// The traffic lights share the top bar's row, so the macOS header is
     /// one bar tall rather than the bar under AppKit's strip (roadmap 7.19).
     /// Pages drawn edge to edge keep them in the native strip, whatever the
-    /// zoom, and the mini player's skin is left alone.
+    /// zoom.
     #[test]
     fn the_traffic_lights_centre_in_the_top_bar_row() {
         assert_eq!(
             traffic_light_row_for(WindowTop::Header, 1.0),
-            Some(theme::top_bar_height())
+            theme::top_bar_height()
         );
         assert_eq!(
             traffic_light_row_for(WindowTop::Header, 1.5),
-            Some(theme::top_bar_height()),
+            theme::top_bar_height(),
             "the bar scales with zoom, so its height in points does not change"
         );
-        assert_eq!(traffic_light_row_for(WindowTop::Edge, 1.0), Some(28.0));
-        assert_eq!(traffic_light_row_for(WindowTop::Edge, 2.0), Some(14.0));
-        assert_eq!(traffic_light_row_for(WindowTop::MiniPlayer, 1.0), None);
+        assert_eq!(traffic_light_row_for(WindowTop::Edge, 1.0), 28.0);
+        assert_eq!(traffic_light_row_for(WindowTop::Edge, 2.0), 14.0);
 
         let ctx = egui::Context::default();
         assert_eq!(header_drag_height(&ctx, true), theme::top_bar_height());
@@ -1396,15 +1349,6 @@ mod window_chrome_tests {
             header_drag_height(&ctx, false),
             theme::top_bar_height() + theme::titlebar_inset(&ctx)
         );
-    }
-
-    /// Which top the main window shows decides the lights' row.
-    #[test]
-    fn full_screen_pages_and_the_mini_player_keep_their_own_top() {
-        assert_eq!(window_top(false, false), WindowTop::Header);
-        assert_eq!(window_top(false, true), WindowTop::Edge);
-        assert_eq!(window_top(true, false), WindowTop::MiniPlayer);
-        assert_eq!(window_top(true, true), WindowTop::MiniPlayer);
     }
 
     #[test]

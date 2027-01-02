@@ -96,7 +96,7 @@ fn audio_energy(app: &App, now: Option<&crate::app::NowPlaying>) -> Option<f32> 
     if !app.visualizer_sounding(now) {
         return None;
     }
-    let samples = app.winamp.tap.window(ENERGY_SAMPLES, app.visualizer_lag());
+    let samples = app.audio_tap.window(ENERGY_SAMPLES, app.visualizer_lag());
     if samples.is_empty() {
         return None;
     }

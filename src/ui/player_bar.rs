@@ -1213,15 +1213,10 @@ fn volume_slider_width(room: f32) -> Option<f32> {
     (width >= LEAST).then_some(width)
 }
 
-/// How many of the two window buttons, full screen first and then the mini
-/// player, have room beside the rest, keeping clear of the transport, with
-/// `room` points to the right of it.
-fn window_buttons_that_fit(room: f32) -> usize {
-    let spare = room - EXTRAS_WIDTH - TRANSPORT_GAP;
-    let button = 18.0 + theme::ICON_BUTTON_PAD + 6.0;
-    (0..2)
-        .take_while(|fitted| spare >= button * (fitted + 1) as f32)
-        .count()
+/// Whether the full screen button has room beside the rest, keeping clear of
+/// the transport, with `room` points to the right of it.
+fn full_screen_button_fits(room: f32) -> bool {
+    room - EXTRAS_WIDTH - TRANSPORT_GAP >= 18.0 + theme::ICON_BUTTON_PAD + 6.0
 }
 
 /// The controls at the bar's right end.
@@ -1240,10 +1235,9 @@ fn extras(app: &mut App, ui: &mut egui::Ui, now: Option<&NowPlaying>, transport_
     // change it.
     let adjustable = !app.soloist_waiting() && now.is_none_or(|now| now.can_set_volume);
     // The bar's last controls, right of the volume, like Spotify's. They give
-    // way before anything else, the mini player first; their shortcuts stay.
+    // way before anything else; their shortcuts stay.
     let room = ui.max_rect().right() - transport_right;
-    let window_buttons = window_buttons_that_fit(room);
-    if window_buttons > 0 {
+    if full_screen_button_fits(room) {
         let inside = app.lyrics_fullscreen.is_some();
         let (icon, tip) = if inside {
             (Icon::Shrink, gettext(app.locale, "Leave full screen (Esc)"))
@@ -1253,22 +1247,6 @@ fn extras(app: &mut App, ui: &mut egui::Ui, now: Option<&NowPlaying>, transport_
         if theme::icon_button(ui, icon, 18.0, palette.secondary, palette.text, &tip).clicked() {
             app.actions.push(Action::SetLyricsFullscreen(!inside));
         }
-    }
-    if window_buttons > 1
-        && theme::icon_button(
-            ui,
-            Icon::PictureInPicture,
-            18.0,
-            palette.secondary,
-            palette.text,
-            super::keys::platform_shortcut(
-                &gettext(app.locale, "Mini player (Ctrl+M)"),
-                &gettext(app.locale, "Mini player (Cmd+Shift+M)"),
-            ),
-        )
-        .clicked()
-    {
-        app.actions.push(Action::ToggleWinampWindow);
     }
     let controls = ui.add_enabled_ui(adjustable, |ui| {
         let id = egui::Id::unique("volume-slider");
@@ -1639,15 +1617,11 @@ mod player_bar_tint_tests {
         assert_eq!(frame(&ctx, 0.22, panel, None), panel);
     }
 
-    /// However light or dark the cover or the theme's accent, the
-    /// visualizer's colours stay in the band the theme's text reads against,
-    /// and keep their hue.
     /// A window too narrow for them loses the buttons, not the volume.
     #[test]
-    fn the_window_buttons_go_one_at_a_time_when_the_bar_is_tight() {
-        assert_eq!(window_buttons_that_fit(400.0), 2);
-        assert_eq!(window_buttons_that_fit(300.0), 1);
-        assert_eq!(window_buttons_that_fit(200.0), 0);
+    fn the_full_screen_button_goes_when_the_bar_is_tight() {
+        assert!(full_screen_button_fits(300.0));
+        assert!(!full_screen_button_fits(200.0));
     }
 }
 

@@ -1474,7 +1474,7 @@ pub enum Event {
     },
     Api(Box<ApiResponse>),
     /// The colours drawn from a cover, the accent first, for the
-    /// visualizer: none when it has none to give, so nothing asks again, or
+    /// lyrics background: none when it has none to give, so nothing asks again, or
     /// why it could not be read for now.
     Accent {
         url: String,
@@ -10389,7 +10389,7 @@ mod authorization_tests {
     #[test]
     fn offline_backend_still_opens_folders_but_not_spotify_requests() {
         assert!(Backend::runs_offline(&Command::OpenFolder(
-            "/tmp/skins".into()
+            "/tmp/themes".into()
         )));
         assert!(!Backend::runs_offline(&Command::SoloistDevice(None)));
     }

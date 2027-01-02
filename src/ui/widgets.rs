@@ -4853,7 +4853,7 @@ pub fn chips<T: PartialEq + Copy>(
     selected
 }
 
-/// Chips for a list of any length, such as installed skins: they wrap onto as
+/// Chips for a list of any length, such as equalizer presets: they wrap onto as
 /// many rows as they need, so every choice is in sight.
 pub fn wrapped_chips<T: PartialEq + Copy>(
     ui: &mut Ui,

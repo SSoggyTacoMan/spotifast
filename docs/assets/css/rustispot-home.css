@@ -12,7 +12,11 @@
 .sf h1, .sf h2 { letter-spacing: -0.02em; color: var(--vp-c-text-1); }
 
 .sf-after { font-size: 14px; color: var(--vp-c-text-2); margin: 0; }
-.sf-hero-media { margin: 40px 0 0; }
+.sf-hero-media { margin: 0; }
+
+/* The hero's note is the last thing before the film, so its own bottom
+   padding and the film's margin would add up to a large empty gap. */
+.VPHome .VPHero { padding-bottom: 0; }
 .sf-film { display: block; width: 100%; height: auto; background: #0b0e0c; border-radius: 12px; box-shadow: 0 16px 48px rgba(0, 0, 0, 0.3); }
 
 /* Sections */

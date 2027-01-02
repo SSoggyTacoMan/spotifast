@@ -1,6 +1,6 @@
 //! Native Soloist audio adapters. The Mac controller holds source volume at
 //! unity after redirecting; Windows observation undoes the source volume for
-//! the visualizers.
+//! the lyrics background.
 //! The OS callbacks never run Rust DSP: a dedicated worker owns this state.
 #[cfg(any(target_os = "macos", target_os = "windows"))]
 use super::{Bridge, State};
@@ -80,7 +80,8 @@ impl Audio {
             self.eq.process(&mut output);
         }
         // Windows captures after Soloist's volume, so the tap undoes it and
-        // the visualizers see the same pre-volume signal as on Mac.
+        // the lyrics background sees the same pre-volume signal as on
+        // Mac.
         let source = soloist_gain(volume);
         let tap_gain = if self.process_output {
             1.0
@@ -89,7 +90,7 @@ impl Audio {
         } else {
             0.0
         };
-        // Only the visualization copy is resampled. The Mac output stays at
+        // Only the lyrics background's copy is resampled. The Mac output stays at
         // the tap's native rate. Windows never modifies the audible signal.
         if let Some(resampler) = &mut self.resampler {
             let scratch = &mut self.scratch;
@@ -295,7 +296,7 @@ mod tests {
         assert_eq!(soloist_gain(0), 0.0);
     }
     #[test]
-    fn windows_observer_undoes_source_volume_only_for_the_visualizers() {
+    fn windows_observer_undoes_source_volume_only_for_the_background() {
         let tap = crate::vis::AudioTap::new();
         let mut audio = Audio::new(crate::eq::shared(), tap.clone(), false);
         for volume in [100, 50, 10, 5, 1] {

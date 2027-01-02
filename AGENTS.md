@@ -56,8 +56,6 @@ tests in `src/demo.rs` are `#[cfg(feature = "demo")]`, so run them with
 `lyrics-now-playing-open`, `lyrics-fullscreen-view`. Demo mode never writes
 settings. Keep review captures out of the repository.
 
-Do not touch the winamp, MilkDrop or skin systems for lyrics work.
-
 In this fork, dependency sources under `github.com/SSoggyTacoMan/` count as
 the maintainer's, beside `github.com/crmne/`: the librespot crates come from
 `SSoggyTacoMan/librespot` `spotifast-dj`, which carries Spotify's DJ
@@ -133,10 +131,10 @@ the story from before the user's action is stale, so hold the shown
 state and ask again rather than let the lagging answer undo what the
 user just did. Nothing the user did may ever flicker away and come back.
 
-Every visualiser, the spectrum analyser, the oscilloscope, and MilkDrop,
-shows the signal post-equalizer and pre-volume: the EQ shapes what is
-heard so the picture follows it, and the volume knob never moves the
-picture. Zero volume still dances.
+Anything that moves with the sound, such as the lyrics background, follows
+the signal post-equalizer and pre-volume: the EQ shapes what is heard so
+the picture follows it, and the volume knob never moves the picture. Zero
+volume still dances.
 
 ## Issue communication
 
