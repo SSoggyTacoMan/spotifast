@@ -5778,6 +5778,11 @@ impl App {
         self.track_used.clear();
         self.copied_songs.clear();
         self.pending_pastes.clear();
+        // The next account asks for the remembered song at once. An answer
+        // still on its way is dropped at sign-out, so nothing waits for it.
+        self.track_requests.clear();
+        self.resume_track_pace = AskPace::default();
+        self.resume_context_pace = AskPace::default();
     }
 
     /// Drop table-row caches whose pages are gone, and cap what remains.
@@ -6022,7 +6027,7 @@ impl App {
         let Some(context) = self.resume_context.clone() else {
             return;
         };
-        if self.context_track_uris(&context).is_some() {
+        if self.context_track_uris(&context).is_some() || self.context_loading(&context) {
             return;
         }
         // Without a network this only reads a saved copy from the disk.
@@ -6031,6 +6036,21 @@ impl App {
         }
         if let Some(page) = Page::decode(&Self::context_page(&context)) {
             self.ensure_loaded(page);
+        }
+    }
+
+    /// Whether the songs of a context were asked for and have not come yet.
+    fn context_loading(&self, context_uri: &str) -> bool {
+        if let Some(id) = context_uri.strip_prefix("spotify:playlist:") {
+            self.playlist_pages
+                .get(id)
+                .is_some_and(|page| page.playlist.is_loading() || page.items.loading)
+        } else if let Some(id) = context_uri.strip_prefix("spotify:album:") {
+            self.album_pages
+                .get(id)
+                .is_some_and(|page| page.album.is_loading() || page.tracks.loading)
+        } else {
+            context_uri.ends_with(":collection") && self.library.liked.loading
         }
     }
 
@@ -43365,7 +43385,12 @@ mod tests {
         app.resume_track = Some("spotify:track:gone".into());
         app.resume_context = Some("spotify:album:missing".into());
         assert_eq!(asked(&mut app), (true, true), "asked for at once");
+        // A slow answer is still one ask, however many ticks pass.
+        app.resume_context_pace.next = Some(Instant::now());
+        app.ensure_resume_context_loaded();
+        assert_eq!(app.resume_context_pace.asks, 1);
         fail(&mut app);
+        app.resume_context_pace.next = Some(Instant::now() + AskPace::LONGEST);
         assert_eq!(asked(&mut app), (false, false), "the error asks nothing");
 
         // Later each is tried again, and then waits longer.
@@ -43377,6 +43402,14 @@ mod tests {
 
         // A new connection is a reason to try at once.
         app.on_network_restored();
+        assert_eq!(asked(&mut app), (true, true));
+
+        // So is another account, even when it signs in before the answers to
+        // the last one came.
+        app.reset_data();
+        app.resume_track = Some("spotify:track:gone".into());
+        app.resume_context = Some("spotify:album:missing".into());
+        assert!(!app.track_requests.contains("gone"));
         assert_eq!(asked(&mut app), (true, true));
         app.backend.shutdown();
     }
