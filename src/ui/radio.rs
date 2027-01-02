@@ -13,7 +13,7 @@ use crate::util;
 
 use super::collection::{
     Actions, Hero, HeroArt, Table, actions_row, hero, hero_images, remember_table_items,
-    songs_and_duration, table, table_items_hit,
+    skeleton_table, songs_and_duration, table, table_items_hit,
 };
 use super::widgets;
 
@@ -110,7 +110,7 @@ pub fn radio(app: &mut App, ui: &mut egui::Ui, seed: &str) {
                     None,
                 );
             } else {
-                widgets::skeleton_rows(ui, &app.palette, app.locale, 8);
+                skeleton_table(app, ui, &Table::awaited(key), 8, true);
             }
             return;
         }
