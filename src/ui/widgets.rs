@@ -4780,11 +4780,16 @@ pub fn chip_row(
         }
         let end = edge + direction * edge_button_space;
         if edge_button_space > 0.0 {
-            ui.painter().rect_filled(
-                Rect::from_two_pos(pos2(edge, rect.top()), pos2(end, rect.bottom())),
-                0.0,
-                fill,
+            let gutter = Rect::from_two_pos(pos2(edge, rect.top()), pos2(end, rect.bottom()));
+            // Take clicks as well as paint over them: the chip underneath is
+            // out of sight here, so it must not be picked. `CLICK` alone keeps
+            // the gutter out of Tab order.
+            ui.interact(
+                gutter,
+                id.with(("gutter", direction > 0.0)),
+                egui::Sense::CLICK,
             );
+            ui.painter().rect_filled(gutter, 0.0, fill);
         }
         let start = end + direction * CHIP_FADE;
         let mut mesh = egui::Mesh::default();

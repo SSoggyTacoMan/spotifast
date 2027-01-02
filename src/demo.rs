@@ -3590,6 +3590,53 @@ mod tests {
     }
 
     #[test]
+    fn library_filter_gutter_does_not_pick_the_chip_hidden_under_it() {
+        use egui::accesskit::{Rect, Role, TreeUpdate};
+        let (ctx, mut app) = accessible_app("library-filter-gutter");
+        app.settings.sidebar_width = 230.0;
+        let bounds = |tree: &TreeUpdate, label: &str| -> Rect {
+            let id = accessible_node(tree, label, Role::Button);
+            let (_, node) = tree.nodes.iter().find(|(key, _)| *key == id).unwrap();
+            node.bounds().unwrap()
+        };
+        accessible_frame(&ctx, &mut app, vec![]);
+        let tree = accessible_frame(&ctx, &mut app, vec![]);
+        // The strip between the arrow and the fade, where nothing is drawn.
+        let gap = bounds(&tree, "More filters").x0 - 4.0;
+        let artists = bounds(&tree, "Artists");
+        let offset = (artists.x0 + artists.x1) / 2.0 - gap;
+        assert!(offset > 0.0, "Artists starts past the gap");
+        ctx.data_mut(|data| {
+            data.insert_temp(egui::Id::unique("library-filters"), offset as f32);
+        });
+        accessible_frame(&ctx, &mut app, vec![]);
+        let tree = accessible_frame(&ctx, &mut app, vec![]);
+        accessible_node(&tree, "More filters", Role::Button);
+        let artists = bounds(&tree, "Artists");
+        assert!(artists.x0 < gap && gap < artists.x1, "{artists:?} at {gap}");
+
+        let click = |x: f64| {
+            let y = (artists.y0 + artists.y1) / 2.0;
+            pointer_click(egui::pos2(x as f32, y as f32), egui::PointerButton::Primary)
+        };
+        accessible_frame(&ctx, &mut app, click(gap));
+        let tree = accessible_frame(&ctx, &mut app, vec![]);
+        // Only the Playlists shelf offers this filter.
+        accessible_node(&tree, "By You", Role::Button);
+
+        // The part of the same chip that can be seen still works.
+        accessible_frame(&ctx, &mut app, click(gap - 12.0));
+        let tree = accessible_frame(&ctx, &mut app, vec![]);
+        assert!(
+            !tree
+                .nodes
+                .iter()
+                .any(|(_, node)| node.label() == Some("By You"))
+        );
+        app.backend.shutdown();
+    }
+
+    #[test]
     fn accessible_resize_leaves_expanded_library_at_the_requested_width() {
         use egui::accesskit::{Action as AccessibleAction, Role};
         let (ctx, mut app) = accessible_app("library-accessible-resize");
