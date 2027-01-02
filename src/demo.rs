@@ -2331,6 +2331,8 @@ pub fn apply_flags(app: &mut App, page: Option<&str>, show: Option<&str>) {
             }
             "small" => app.settings.skin_scale = Some(1),
             "windows-taskbar" => app.demo_windows_controls = true,
+            // With `lyrics-fullscreen-view`: a focused control over the cover.
+            "cover-focus" => app.demo_cover_focus = true,
             "start-in-tray" => {
                 app.autostart = Some(fastframe_autostart::State::On(
                     fastframe_autostart::Start::Hidden,
@@ -4021,13 +4023,7 @@ mod tests {
             let (ctx, mut app) = accessible_app(&format!("translated-player-state-{locale:?}"));
             app.locale = locale;
             accessible_frame(&ctx, &mut app, vec![]);
-            for (source, next) in [
-                ("Repeat", "Repeat one"),
-                ("Repeat one", "Repeat off"),
-                ("Repeat off", "Repeat"),
-                ("Mute", "Unmute"),
-                ("Unmute", "Mute"),
-            ] {
+            for (source, next) in [("Mute", "Unmute"), ("Unmute", "Mute")] {
                 let tree = accessible_frame(&ctx, &mut app, vec![]);
                 let button = accessible_node(&tree, &gettext(locale, source), Role::Button);
                 accessible_frame(
@@ -4037,6 +4033,27 @@ mod tests {
                 );
                 let tree = accessible_frame(&ctx, &mut app, vec![]);
                 accessible_node(&tree, &gettext(locale, next), Role::Button);
+            }
+            // Repeat is named after the mode it is in, and says whether it is
+            // on, so off, all and one all sound different.
+            let tree = accessible_frame(&ctx, &mut app, vec![]);
+            let repeat = accessible_node(&tree, &gettext(locale, "Repeat"), Role::Button);
+            for (source, on) in [
+                ("Repeat", false),
+                ("Repeat", true),
+                ("Repeat one", true),
+                ("Repeat", false),
+            ] {
+                let tree = accessible_frame(&ctx, &mut app, vec![]);
+                let node = tree.nodes.iter().find(|(id, _)| *id == repeat);
+                let (_, node) = node.expect("the same button throughout");
+                assert_eq!(node.label(), Some(&*gettext(locale, source)));
+                assert_eq!(node.toggled(), Some(on.into()), "{source}");
+                accessible_frame(
+                    &ctx,
+                    &mut app,
+                    vec![accessible_action(repeat, AccessibleAction::Click, None)],
+                );
             }
             // A liked song's heart opens a checklist where unchecking Liked
             // Songs and choosing Done unlikes it; the heart then likes it at
@@ -4357,6 +4374,287 @@ mod tests {
             app.lyrics_fullscreen.is_none(),
             "opening leaves full screen"
         );
+        app.backend.shutdown();
+    }
+
+    /// Full screen with the cover player whole: the progress bar and the
+    /// volume bar on the cover.
+    #[cfg(feature = "demo")]
+    fn cover_player_app(name: &str) -> (egui::Context, App) {
+        let (ctx, mut app) = accessible_app(name);
+        app.backend.set_offline(true);
+        app.settings.lyrics_timeline_outside_cover = false;
+        app.settings.lyrics_volume_slider = true;
+        apply_flags(&mut app, None, Some("lyrics-fullscreen-view"));
+        (ctx, app)
+    }
+
+    /// Draws `frames` frames, `events` in the first, and returns the last
+    /// screen-reader tree with how dark the veil over the cover is: 0 at
+    /// rest, 110 with the controls fully shown.
+    #[cfg(feature = "demo")]
+    fn cover_frames(
+        ctx: &egui::Context,
+        app: &mut App,
+        events: Vec<egui::Event>,
+        frames: usize,
+    ) -> (egui::accesskit::TreeUpdate, u8) {
+        fn veil(shape: &egui::epaint::Shape, found: &mut u8) {
+            match shape {
+                egui::epaint::Shape::Rect(rect)
+                    // The cover's own shadow is square too, but blurred.
+                    if rect.blur_width == 0.0
+                        && rect.rect.width() > 160.0
+                        && (rect.rect.width() - rect.rect.height()).abs() < 0.5
+                        && rect.fill.r() == 0
+                        && rect.fill.g() == 0
+                        && rect.fill.b() == 0
+                        && rect.fill.a() <= 110 =>
+                {
+                    *found = (*found).max(rect.fill.a());
+                }
+                egui::epaint::Shape::Vec(shapes) => {
+                    shapes.iter().for_each(|shape| veil(shape, found));
+                }
+                _ => {}
+            }
+        }
+        let mut events = Some(events);
+        let mut last = None;
+        for _ in 0..frames {
+            let mut output = ctx.run_ui(
+                egui::RawInput {
+                    screen_rect: Some(egui::Rect::from_min_size(
+                        egui::Pos2::ZERO,
+                        egui::vec2(1280.0, 800.0),
+                    )),
+                    events: events.take().unwrap_or_default(),
+                    ..Default::default()
+                },
+                |ui| app.frame_ui(ui),
+            );
+            output.textures_delta.clear();
+            let mut dark = 0;
+            for clipped in &output.shapes {
+                veil(&clipped.shape, &mut dark);
+            }
+            last = Some((output.platform_output.accesskit_update.unwrap(), dark));
+        }
+        last.unwrap()
+    }
+
+    #[cfg(feature = "demo")]
+    fn node_of(
+        tree: &egui::accesskit::TreeUpdate,
+        id: egui::accesskit::NodeId,
+    ) -> &egui::accesskit::Node {
+        &tree.nodes.iter().find(|(node, _)| *node == id).unwrap().1
+    }
+
+    /// The controls over full screen's cover are reachable without a
+    /// pointer: Tab walks them in reading order, they show while one has
+    /// focus and fade when focus moves on.
+    #[cfg(feature = "demo")]
+    #[test]
+    fn tab_walks_the_full_screen_cover_controls_and_shows_them() {
+        use egui::accesskit::{Action as AccessibleAction, Role};
+
+        let (ctx, mut app) = cover_player_app("cover-controls-tab");
+        let (tree, dark) = cover_frames(&ctx, &mut app, vec![], 20);
+        assert_eq!(dark, 0, "at rest the cover is bare");
+        let cover = accessible_node(
+            &tree,
+            "Album cover: double-click to play or pause",
+            Role::Button,
+        );
+        cover_frames(
+            &ctx,
+            &mut app,
+            vec![accessible_action(cover, AccessibleAction::Focus, None)],
+            2,
+        );
+        let now = app.now_playing().unwrap();
+        let heart = if app.is_saved(&now.uri) == Some(true) {
+            "Remove from Liked Songs"
+        } else {
+            "Save to Liked Songs"
+        };
+        let play = if now.playing { "Pause" } else { "Play" };
+        for label in [
+            heart,
+            "Volume (%)",
+            "Shuffle",
+            "Previous",
+            play,
+            "Next",
+            "Repeat",
+            "Playback position (%)",
+        ] {
+            let (tree, dark) = cover_frames(
+                &ctx,
+                &mut app,
+                vec![keyboard(egui::Key::Tab, egui::Modifiers::NONE)],
+                20,
+            );
+            assert_eq!(node_of(&tree, tree.focus).label(), Some(label));
+            assert_eq!(dark, 110, "{label:?} is shown while it has focus");
+        }
+        let (_, dark) = cover_frames(
+            &ctx,
+            &mut app,
+            vec![keyboard(egui::Key::Tab, egui::Modifiers::NONE)],
+            30,
+        );
+        assert_eq!(dark, 0, "focus has left, so they fade");
+        app.backend.shutdown();
+    }
+
+    /// Each control over the cover says what it is and whether it is on,
+    /// Enter works it and the arrows move its two bars.
+    #[cfg(feature = "demo")]
+    #[test]
+    fn the_full_screen_cover_controls_report_state_and_take_keys() {
+        use egui::accesskit::{Action as AccessibleAction, Role, Toggled};
+
+        let (ctx, mut app) = cover_player_app("cover-controls-keys");
+        let (tree, _) = cover_frames(&ctx, &mut app, vec![], 20);
+        let shuffle = accessible_node(&tree, "Shuffle", Role::CheckBox);
+        let toggled = if app.now_playing().unwrap().shuffle {
+            Toggled::True
+        } else {
+            Toggled::False
+        };
+        assert_eq!(node_of(&tree, shuffle).toggled(), Some(toggled));
+        let volume = accessible_node(&tree, "Volume (%)", Role::Slider);
+        let before = app.now_playing().unwrap().volume_percent;
+        assert!((1..=95).contains(&before), "room to move both ways");
+        // The bar keeps an `f32`, so its percentage is not exactly whole.
+        let shown = node_of(&tree, volume).numeric_value().unwrap();
+        assert!((shown - f64::from(before)).abs() < 0.001, "{shown}");
+
+        let focus = |app: &mut App, id| {
+            cover_frames(
+                &ctx,
+                app,
+                vec![accessible_action(id, AccessibleAction::Focus, None)],
+                2,
+            );
+        };
+        let press = |app: &mut App, key| {
+            cover_frames(&ctx, app, vec![keyboard(key, egui::Modifiers::NONE)], 2)
+        };
+        focus(&mut app, volume);
+        press(&mut app, egui::Key::ArrowUp);
+        assert_eq!(app.now_playing().unwrap().volume_percent, before + 5);
+        press(&mut app, egui::Key::ArrowDown);
+        assert_eq!(app.now_playing().unwrap().volume_percent, before);
+
+        let seek = accessible_node(&tree, "Playback position (%)", Role::Slider);
+        focus(&mut app, seek);
+        let at = app.now_playing().unwrap().position_ms;
+        press(&mut app, egui::Key::ArrowRight);
+        assert!(app.now_playing().unwrap().position_ms > at + 500);
+
+        let (tree, _) = cover_frames(&ctx, &mut app, vec![], 2);
+        let repeat = accessible_node(&tree, "Repeat", Role::Button);
+        assert_eq!(node_of(&tree, repeat).toggled(), Some(Toggled::False));
+        focus(&mut app, repeat);
+        let (tree, _) = press(&mut app, egui::Key::Enter);
+        assert_eq!(node_of(&tree, repeat).label(), Some("Repeat"));
+        assert_eq!(node_of(&tree, repeat).toggled(), Some(Toggled::True));
+        let (tree, _) = press(&mut app, egui::Key::Enter);
+        assert_eq!(node_of(&tree, repeat).label(), Some("Repeat one"));
+        assert_eq!(node_of(&tree, repeat).toggled(), Some(Toggled::True));
+        app.backend.shutdown();
+    }
+
+    /// Full screen's view buttons go while nothing moves. Tab brings them
+    /// back, reaches them and keeps them up, and Enter works them.
+    #[cfg(feature = "demo")]
+    #[test]
+    fn tab_brings_back_and_reaches_the_full_screen_view_buttons() {
+        const LEAVE: &str = "Leave full screen (Esc)";
+        let drawn = |tree: &egui::accesskit::TreeUpdate| {
+            tree.nodes
+                .iter()
+                .any(|(_, node)| node.label() == Some(LEAVE))
+        };
+
+        let (ctx, mut app) = cover_player_app("full-screen-view-buttons");
+        let (tree, _) = cover_frames(&ctx, &mut app, vec![], 90);
+        assert!(!drawn(&tree), "gone at rest");
+        let reached = (0..60).any(|_| {
+            let tab = keyboard(egui::Key::Tab, egui::Modifiers::NONE);
+            let (tree, _) = cover_frames(&ctx, &mut app, vec![tab], 3);
+            node_of(&tree, tree.focus).label() == Some(LEAVE)
+        });
+        assert!(reached, "Tab reaches the leave button");
+        let (tree, _) = cover_frames(&ctx, &mut app, vec![], 90);
+        assert!(drawn(&tree), "focus keeps it up");
+        let enter = keyboard(egui::Key::Enter, egui::Modifiers::NONE);
+        cover_frames(&ctx, &mut app, vec![enter], 2);
+        assert!(app.lyrics_fullscreen.is_none());
+        app.backend.shutdown();
+    }
+
+    /// A hidden control never takes a click it does not show, the mouse
+    /// works as before, and a screen reader's click brings the controls up.
+    #[cfg(feature = "demo")]
+    #[test]
+    fn hidden_cover_controls_ignore_the_pointer_and_show_for_a_screen_reader() {
+        use egui::PointerButton::Primary;
+        use egui::accesskit::{Action as AccessibleAction, Role};
+
+        let (ctx, mut app) = cover_player_app("cover-controls-pointer");
+        let (tree, _) = cover_frames(&ctx, &mut app, vec![], 20);
+        let now = app.now_playing().unwrap();
+        let saved = app.is_saved(&now.uri) == Some(true);
+        let label = if saved {
+            "Remove from Liked Songs"
+        } else {
+            "Save to Liked Songs"
+        };
+        let heart = accessible_node(&tree, label, Role::Button);
+        let bounds = node_of(&tree, heart).bounds().unwrap();
+        let centre = egui::pos2(
+            ((bounds.x0 + bounds.x1) / 2.0) as f32,
+            ((bounds.y0 + bounds.y1) / 2.0) as f32,
+        );
+        // A finger stays down for some frames, and the controls come up under
+        // it meanwhile.
+        let mut press = pointer_click(centre, Primary);
+        let release = press.split_off(2);
+        cover_frames(&ctx, &mut app, press, 10);
+        cover_frames(&ctx, &mut app, release, 2);
+        assert_eq!(
+            app.is_saved(&now.uri) == Some(true),
+            saved,
+            "a tap before the veil shows does nothing unseen"
+        );
+
+        let (_, dark) = cover_frames(&ctx, &mut app, vec![], 20);
+        assert_eq!(dark, 110, "the pointer over the cover shows them");
+        cover_frames(&ctx, &mut app, pointer_click(centre, Primary), 2);
+        assert_eq!(app.is_saved(&now.uri) == Some(true), !saved);
+        let away = egui::Event::PointerMoved(egui::pos2(1270.0, 400.0));
+        let (tree, dark) = cover_frames(&ctx, &mut app, vec![away], 30);
+        assert_eq!(dark, 0, "a click leaves no focus holding them up");
+
+        let play = if app.believed_playing() {
+            "Pause"
+        } else {
+            "Play"
+        };
+        let playing = app.believed_playing();
+        let play = accessible_node(&tree, play, Role::Button);
+        let (_, dark) = cover_frames(
+            &ctx,
+            &mut app,
+            vec![accessible_action(play, AccessibleAction::Click, None)],
+            20,
+        );
+        assert_ne!(app.believed_playing(), playing);
+        assert_eq!(dark, 110, "what was pressed is shown");
         app.backend.shutdown();
     }
 
@@ -13403,7 +13701,8 @@ mod tests {
 
     /// Timeline outside the cover, on by default as Spicy's Timeline Outside
     /// Media Box: full screen's progress bar shows under the cover with no
-    /// pointer near it. Off, it waits on the cover's controls.
+    /// pointer near it. Off, it waits unseen on the cover's controls, where
+    /// a screen reader still finds it.
     #[cfg(feature = "demo")]
     #[test]
     fn full_screen_progress_bar_stays_in_view_outside_the_cover() {
@@ -13425,7 +13724,10 @@ mod tests {
                 // Under the cover, which is centred on the screen's middle.
                 assert!(bar.top() > 450.0, "under the cover: {bar:?}");
             } else {
-                assert!(bars.is_empty(), "the bar waits on the cover: {bars:?}");
+                let bar = bars.first().expect("a screen reader finds it at rest");
+                assert!(bar.bottom() < 700.0, "on the cover: {bar:?}");
+                let (_, dark) = cover_frames(&ctx, &mut app, vec![], 2);
+                assert_eq!(dark, 0, "nothing of it is drawn");
             }
             app.backend.shutdown();
         }
@@ -13458,7 +13760,7 @@ mod tests {
                             .any(|rect| rect.right() < 640.0),
                         "no volume on the song's half"
                     );
-                    if accessible_bounds(&tree, &shuffle, Role::Button)
+                    if accessible_bounds(&tree, &shuffle, Role::CheckBox)
                         .iter()
                         .any(|rect| rect.right() < 640.0)
                     {

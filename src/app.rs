@@ -878,6 +878,10 @@ pub struct App {
     pub taskbar_hiding_supported: bool,
     #[cfg(any(test, feature = "demo"))]
     pub demo_windows_controls: bool,
+    /// Keeps focus on the play button over full screen's cover, for a
+    /// screenshot of it.
+    #[cfg(feature = "demo")]
+    pub demo_cover_focus: bool,
     applied_dark: Option<bool>,
     /// Reveals new colours from the middle of the window outwards.
     theme_transition: fastframe_theme::Transition,
@@ -1660,11 +1664,7 @@ fn tray_entries(now: Option<&NowPlaying>, saved: Option<bool>) -> Vec<TrayEntry>
     });
     let playing = now.is_some_and(|now| now.playing);
     let shuffle = now.is_some_and(|now| now.shuffle);
-    let repeat = match now.map(|now| now.repeat) {
-        Some(RepeatMode::Context) => "Repeat: All",
-        Some(RepeatMode::Track) => "Repeat: One",
-        _ => "Repeat: Off",
-    };
+    let repeat = repeat_label(now.map(|now| now.repeat).unwrap_or_default());
     let saveable = now.is_some_and(|now| !now.is_episode) && saved.is_some();
     vec![
         entry(TRAY_TITLE, title, false, shown),
@@ -1680,12 +1680,7 @@ fn tray_entries(now: Option<&NowPlaying>, saved: Option<bool>) -> Vec<TrayEntry>
         entry(TRAY_NEXT, "Next".to_owned(), control, true),
         entry(
             TRAY_SHUFFLE,
-            if shuffle {
-                "Shuffle: On"
-            } else {
-                "Shuffle: Off"
-            }
-            .to_owned(),
+            shuffle_label(shuffle).to_owned(),
             control,
             shown,
         ),
@@ -1832,6 +1827,21 @@ const REMOTE_VOLUME_BUDGET: usize = 20;
 const REMOTE_VOLUME_WINDOW: Duration = Duration::from_secs(30);
 /// How long a drag writes nothing after Spotify refused a volume write.
 const REMOTE_VOLUME_REFUSED_PAUSE: Duration = Duration::from_secs(30);
+
+/// Shuffle's line in the tray, and its name in the Mac notch player.
+pub(crate) fn shuffle_label(on: bool) -> &'static str {
+    if on { "Shuffle: On" } else { "Shuffle: Off" }
+}
+
+/// Repeat's line in the tray, and its name in the Mac notch player: the mode
+/// it is in, not what a press does.
+pub(crate) fn repeat_label(repeat: RepeatMode) -> &'static str {
+    match repeat {
+        RepeatMode::Off => "Repeat: Off",
+        RepeatMode::Context => "Repeat: All",
+        RepeatMode::Track => "Repeat: One",
+    }
+}
 
 /// The tray menu's Play or Pause entry, for what is playing.
 fn play_pause_label(playing: bool) -> &'static str {
@@ -2096,6 +2106,8 @@ impl App {
             taskbar_hiding_supported: cfg!(windows),
             #[cfg(any(test, feature = "demo"))]
             demo_windows_controls: false,
+            #[cfg(feature = "demo")]
+            demo_cover_focus: false,
             applied_dark: None,
             theme_transition: fastframe_theme::Transition::default(),
             reveal_theme_changes: true,

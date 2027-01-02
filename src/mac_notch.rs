@@ -373,7 +373,7 @@ fn update_shuffle_button_ui(button: &NSButton, icons: &NotchIcons, shuffle: bool
     } else {
         inactive_button_tint()
     };
-    setup_svg_button(button, &icons.shuffle, "Shuffle");
+    setup_svg_button(button, &icons.shuffle, crate::app::shuffle_label(shuffle));
     set_button_tint(button, &tint);
 }
 
@@ -382,12 +382,12 @@ fn update_repeat_button_ui(
     icons: &NotchIcons,
     repeat: crate::player::RepeatMode,
 ) {
-    let (img, tint, label) = match repeat {
-        crate::player::RepeatMode::Off => (&icons.repeat, inactive_button_tint(), "Repeat"),
-        crate::player::RepeatMode::Context => (&icons.repeat, green_accent(), "Repeat one"),
-        crate::player::RepeatMode::Track => (&icons.repeat_1, green_accent(), "Repeat off"),
+    let (img, tint) = match repeat {
+        crate::player::RepeatMode::Off => (&icons.repeat, inactive_button_tint()),
+        crate::player::RepeatMode::Context => (&icons.repeat, green_accent()),
+        crate::player::RepeatMode::Track => (&icons.repeat_1, green_accent()),
     };
-    setup_svg_button(button, img, label);
+    setup_svg_button(button, img, crate::app::repeat_label(repeat));
     set_button_tint(button, &tint);
 }
 

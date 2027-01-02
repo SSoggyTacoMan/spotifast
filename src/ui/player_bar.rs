@@ -842,6 +842,47 @@ pub(super) fn shuffle_label(app: &App, smart: bool) -> std::borrow::Cow<'static,
     }
 }
 
+/// How a repeat button shows its mode.
+pub(super) struct RepeatLook {
+    pub icon: Icon,
+    pub on: bool,
+    /// The mode it is in, for assistive technology. With `on` it says both
+    /// what repeats and whether anything does.
+    pub name: std::borrow::Cow<'static, str>,
+    /// What a press does next, for the tooltip.
+    pub tip: std::borrow::Cow<'static, str>,
+}
+
+pub(super) fn repeat_look(app: &App, repeat: RepeatMode) -> RepeatLook {
+    let locale = app.locale;
+    let (icon, on, name, tip) = match repeat {
+        RepeatMode::Off => (
+            Icon::Repeat,
+            false,
+            gettext(locale, "Repeat"),
+            gettext(locale, "Repeat"),
+        ),
+        RepeatMode::Context => (
+            Icon::Repeat,
+            true,
+            gettext(locale, "Repeat"),
+            gettext(locale, "Repeat one"),
+        ),
+        RepeatMode::Track => (
+            Icon::Repeat1,
+            true,
+            gettext(locale, "Repeat one"),
+            gettext(locale, "Repeat off"),
+        ),
+    };
+    RepeatLook {
+        icon,
+        on,
+        name,
+        tip,
+    }
+}
+
 /// Shuffle's glyph at `size`, and the size to draw it at. Smart Shuffle's is
 /// one drawing with a star for the first strand, larger so its arrows keep
 /// their weight.
@@ -1060,49 +1101,38 @@ fn transport(app: &mut App, ui: &mut egui::Ui, now: Option<&NowPlaying>, region:
         app.actions.push(Action::Next);
     }
 
-    let (repeat_icon, repeat_color, tooltip) = match repeat {
-        RepeatMode::Off => (Icon::Repeat, dim, gettext(app.locale, "Repeat")),
-        RepeatMode::Context => (
-            Icon::Repeat,
-            palette.accent,
-            gettext(app.locale, "Repeat one"),
-        ),
-        RepeatMode::Track => (
-            Icon::Repeat1,
-            palette.accent,
-            gettext(app.locale, "Repeat off"),
-        ),
-    };
+    let repeat = repeat_look(app, repeat);
+    let repeat_color = if repeat.on { palette.accent } else { dim };
     let id = transport_id(ui, "repeat");
     let cell = slot(widths[4]);
-    if animated(
+    let response = animated(
         ui,
         egui::Id::unique("bar-repeat"),
         reduced,
         Glyph::Plain,
         |ui| {
-            if repeat != RepeatMode::Off && !hidden {
+            if repeat.on && !hidden {
                 on_dot(ui, cell, repeat_color);
             }
             theme::icon_button_in_cell(
                 ui,
                 id,
                 cell,
-                repeat_icon,
+                repeat.icon,
                 17.0,
                 repeat_color,
-                if repeat == RepeatMode::Off {
-                    palette.text
-                } else {
+                if repeat.on {
                     palette.accent_hover
+                } else {
+                    palette.text
                 },
                 hidden,
-                &tooltip,
+                &repeat.tip,
             )
         },
-    )
-    .clicked()
-    {
+    );
+    theme::report_toggle(ui, &response, repeat.on, &repeat.name);
+    if response.clicked() {
         app.actions.push(Action::CycleRepeat);
     }
 
