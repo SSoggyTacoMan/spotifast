@@ -96,6 +96,15 @@ impl Still {
         }
     }
 
+    /// Whether the incoming picture is on the move. One whose artwork is
+    /// still loading is not: nothing of it shows, and its arrival wakes the
+    /// window.
+    pub fn moving(&self) -> bool {
+        self.incoming
+            .as_ref()
+            .is_some_and(|incoming| incoming.since.is_some())
+    }
+
     /// Once the incoming picture has settled it is the one shown, and the
     /// one beneath is dropped.
     pub fn settle(&mut self, now: f64) {
@@ -172,9 +181,12 @@ mod tests {
         let mut still = Still::default();
         still.want(Some("a"), 0.0);
         assert_eq!(still.incoming_look(0.0), Some((0.0, SETTLE_FROM)));
+        assert!(!still.moving(), "no frames while the artwork loads");
         // The first picture fades in too, once it paints.
         still.painted(1.0);
+        assert!(still.moving());
         still.settle(1.0 + SETTLE_S);
+        assert!(!still.moving(), "nor once it has settled");
         assert_eq!(still.shown.as_deref(), Some("a"));
         assert_eq!(still.incoming, None);
 

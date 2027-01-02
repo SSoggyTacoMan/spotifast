@@ -858,6 +858,10 @@ pub struct App {
     /// What the app may spend on drawing and polling, from the power state
     /// and the window's; worked out in each logic pass.
     pub budget: crate::power::Budget,
+    /// How often the monitor showing the main window refreshes, in hertz,
+    /// or 0 while that is unknown. The lyrics pace their frames by it. Not
+    /// saved: the window may open on another screen next time.
+    pub screen_hz: u32,
     /// Whether the desktop asks for less motion.
     pub motion: crate::motion::Motion,
     /// macOS: whether the Dock shows RustiSpot as this window last made it,
@@ -2073,6 +2077,7 @@ impl App {
             playback_activity: None,
             keep_awake: None,
             budget: crate::power::Budget::default(),
+            screen_hz: 0,
             motion: crate::motion::Motion::default(),
             #[cfg(target_os = "macos")]
             dock_icon_shown: None,
@@ -7026,11 +7031,13 @@ impl App {
         }
         if self.soloist_view() == SoloistView::Loading {
             let waited = self.soloist_status_at.elapsed();
-            if self.is_connected() && waited >= SOLOIST_LOADING_GRACE {
+            if waited < SOLOIST_LOADING_GRACE {
+                ctx.request_repaint_after(SOLOIST_LOADING_GRACE - waited);
+            } else if self.is_connected() {
                 self.soloist_settled = true;
-            } else {
-                ctx.request_repaint_after(SOLOIST_LOADING_GRACE.saturating_sub(waited));
             }
+            // Past the grace without a connection there is no time to wait
+            // for: connecting wakes the window.
         } else if self.soloist_recovering()
             && self.soloist_status_at.elapsed() < SOLOIST_PAIRING_GRACE
         {
@@ -40740,6 +40747,43 @@ mod tests {
             "a hidden window's logic must wake again within 250 ms while playing, \
              without spinning; asked for {soonest:?}"
         );
+    }
+
+    /// Soloist still starting once its grace has run out, with Spotify not
+    /// connected either, waits for the connection. It used to ask for the
+    /// next pass at once, every pass, for as long as Spotify was away.
+    #[test]
+    fn soloist_waiting_for_a_connection_does_not_spin() {
+        let mut app = headless_app();
+        app.settings.soloist_enabled = true;
+        app.soloist_status = crate::soloist::Status::Starting;
+        assert!(!app.is_connected());
+        assert_eq!(app.soloist_view(), SoloistView::Loading);
+
+        let ctx = egui::Context::default();
+        let delays = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
+        let seen = std::sync::Arc::clone(&delays);
+        ctx.set_request_repaint_callback(move |info| {
+            seen.lock().unwrap().push(info.delay);
+        });
+        let mut soonest = |waited: Duration| {
+            app.soloist_status_at = Instant::now() - waited;
+            for _ in 0..3 {
+                delays.lock().unwrap().clear();
+                let mut output = ctx.run_ui(egui::RawInput::default(), |ui| app.tick(ui.ctx()));
+                output.textures_delta.clear();
+            }
+            delays.lock().unwrap().iter().copied().min()
+        };
+        // Other timers may ask for a pass sooner, but none at once.
+        let within = soonest(Duration::ZERO).expect("a wake by the end of the grace");
+        assert!(
+            within > Duration::ZERO && within <= SOLOIST_LOADING_GRACE,
+            "{within:?}"
+        );
+        let past = soonest(SOLOIST_LOADING_GRACE * 2);
+        assert!(past.is_none_or(|delay| delay > Duration::ZERO), "{past:?}");
+        app.backend.shutdown();
     }
 
     #[test]

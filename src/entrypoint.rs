@@ -1265,6 +1265,11 @@ impl Shell {
             fastframe_shell::window::recover_offscreen(ctx, frame);
             self.app.leave_restored_full_screen(ctx);
         }
+        // egui asks the window's monitor again before every frame, so this
+        // follows the window to another screen.
+        self.app.screen_hz = ctx
+            .input(|input| input.viewport().monitor_refresh_rate)
+            .map_or(0, |hz| hz.round() as u32);
         let app = &mut *self.app;
         #[cfg(windows)]
         for command in self.thumbbar.drain_commands() {

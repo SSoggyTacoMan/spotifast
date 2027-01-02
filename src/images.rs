@@ -357,17 +357,19 @@ impl ArtLoader {
     }
 
     /// Downloads a Canvas MP4 and starts its cover player. The fetch goes
-    /// through the artwork cache; the decode runs on the player's own thread.
-    /// `done` receives `None` when the download or the player fails.
+    /// through the artwork cache; the decode runs on the player's own thread,
+    /// which calls `wake` for each new frame. `done` receives `None` when the
+    /// download or the player fails.
     pub fn canvas_stream(
         &self,
         url: String,
+        wake: impl Fn() + Send + Sync + 'static,
         done: impl FnOnce(Option<crate::canvas::Stream>) + Send + 'static,
     ) {
         let inner = Arc::clone(&self.inner);
         self.inner.runtime.spawn(async move {
             let stream = match inner.fetch(&url).await {
-                Ok(bytes) => crate::canvas::Stream::start(bytes),
+                Ok(bytes) => crate::canvas::Stream::start(bytes, wake),
                 Err(error) => {
                     log::debug!("canvas: cover fetch failed: {error}");
                     None

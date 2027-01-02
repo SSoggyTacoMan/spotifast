@@ -30,6 +30,19 @@ pub fn longest_step(cap: Option<u32>) -> f32 {
     cap.map_or(thirtieth, |fps| (1.0 / fps as f32).max(thirtieth))
 }
 
+/// The wait before the next frame of a surface that moves at the display's
+/// own rate, on a screen refreshing `screen_hz` times a second (0 while that
+/// is unknown, taken as 60).
+///
+/// It is half a refresh, because the wait is counted from inside the frame
+/// that asks: a wait of a whole refresh ends that much later than the next
+/// one and misses it. Ending early costs nothing where presenting a frame
+/// waits for the display, and where it does not the wait still holds the
+/// lyrics to twice the display's rate.
+pub fn full_rate(screen_hz: u32) -> Duration {
+    Duration::from_secs_f64(0.5 / f64::from(screen_hz.clamp(60, 360)))
+}
+
 /// Whether a request for a frame `uncapped` from now is held to the cap's
 /// beat: it is when the cap is on and the request would come sooner.
 fn on_beat(cap: Option<u32>, uncapped: Duration) -> Option<u32> {
@@ -78,6 +91,20 @@ mod tests {
         // Low performance's 33 ms is already slower than a 60 fps cap.
         assert_eq!(on_beat(Some(60), Duration::from_millis(33)), None);
         assert_eq!(on_beat(Some(15), Duration::from_millis(33)), Some(15));
+    }
+
+    /// The wait leaves half a refresh for the frame that asked, whatever the
+    /// display's rate, and a 60 Hz or unknown one keeps to about 8 ms.
+    #[test]
+    fn the_full_rate_waits_half_a_refresh() {
+        let ms = |hz| full_rate(hz).as_secs_f64() * 1_000.0;
+        assert!((ms(60) - 8.333).abs() < 0.01);
+        assert!((ms(120) - 4.167).abs() < 0.01);
+        assert!((ms(240) - 2.083).abs() < 0.01);
+        assert_eq!(full_rate(0), full_rate(60), "unknown");
+        assert_eq!(full_rate(30), full_rate(60), "no slower than 60");
+        // Limit Frame Rate still holds it.
+        assert_eq!(on_beat(Some(60), full_rate(120)), Some(60));
     }
 
     #[test]
