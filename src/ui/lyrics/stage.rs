@@ -873,7 +873,8 @@ pub fn show(
     let response = ui.interact(
         rect,
         ui.scope_id().with(("lyrics-stage", id)),
-        Sense::click_and_drag(),
+        // Pointer only: nothing here answers a key, so Tab passes it by.
+        Sense::CLICK | Sense::DRAG,
     );
     let now_ms = now_s * 1000.0;
     // Only the primary button (or a touch) drags the lyrics: a held middle
@@ -1559,9 +1560,12 @@ pub fn show(
                 18.0,
                 egui::Color32::WHITE,
             );
+            let name = crate::i18n::gettext(app.locale, "Back to the current line");
+            button.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, &*name));
+            theme::focus_ring(ui, &button);
             if button
                 .on_hover_cursor(egui::CursorIcon::PointingHand)
-                .on_hover_text(crate::i18n::gettext(app.locale, "Back to the current line"))
+                .on_hover_text(name)
                 .clicked()
             {
                 stage.manager.return_to_active();

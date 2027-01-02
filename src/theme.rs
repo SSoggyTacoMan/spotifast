@@ -794,6 +794,20 @@ pub fn focus_ring(ui: &egui::Ui, response: &Response) {
     }
 }
 
+/// Give a control its accessible name and leave the role, state and value it
+/// already reports alone: for sliders, drop-downs and text fields, whose name
+/// is the caption drawn beside them.
+pub fn name_control(ctx: &egui::Context, response: &Response, name: &str) {
+    ctx.accesskit_node_builder(response.id, |node| node.set_label(name));
+}
+
+/// Report a button that shows or hides something as on or off, for a button
+/// whose label stays the same either way.
+pub fn report_toggle(ui: &egui::Ui, response: &Response, on: bool, name: &str) {
+    response
+        .widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, ui.is_enabled(), on, name));
+}
+
 /// The padding [`icon_button`] keeps around its glyph on every side. A
 /// caller that places an icon button inside a fixed box must give the box
 /// at least `size + ICON_BUTTON_PAD`: in a tighter one, egui clamps the

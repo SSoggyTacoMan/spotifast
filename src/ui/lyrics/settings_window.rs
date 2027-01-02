@@ -121,6 +121,7 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
         }
     }
     let open = ctx.data(|data| data.get_temp::<bool>(id().with("open")).unwrap_or(false));
+    crate::ui::return_focus(ctx, id(), open);
     // Asked while closed too, so the next opening starts from there. It
     // comes in from part way, since from nothing it blinks, and goes at once.
     let arrived = ctx.animate_bool_with_time(
@@ -466,6 +467,7 @@ fn nav_item(
         color,
     );
     response.widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, true, chosen, label));
+    theme::focus_ring(ui, &response);
     response
         .on_hover_cursor(egui::CursorIcon::PointingHand)
         .clicked()
@@ -716,7 +718,7 @@ fn page(app: &mut App, ui: &mut egui::Ui, palette: &theme::Palette, category: Ca
                             .iter()
                             .position(|choice| *choice == s.lyrics_pinned_credits)
                             .unwrap_or(0);
-                        if let Some(i) = choice(ui, "lyrics-pinned-credits", &labels, chosen) {
+                        if let Some(i) = choice(ui, "lyrics-pinned-credits", &gettext(locale, "Pinned credits"), &labels, chosen) {
                             s.lyrics_pinned_credits = PinnedCredits::ALL[i];
                             changed = true;
                         }
@@ -743,7 +745,13 @@ fn page(app: &mut App, ui: &mut egui::Ui, palette: &theme::Palette, category: Ca
                         .iter()
                         .position(|mode| *mode == s.lyrics_syllable_merge)
                         .unwrap_or(0);
-                    if let Some(i) = choice(ui, "lyrics-merge-choice", &labels, chosen) {
+                    if let Some(i) = choice(
+                        ui,
+                        "lyrics-merge-choice",
+                        &gettext(locale, "Animate whole words"),
+                        &labels,
+                        chosen,
+                    ) {
                         s.lyrics_syllable_merge = SyllableMerge::ALL[i];
                         changed = true;
                     }
@@ -905,7 +913,7 @@ fn page(app: &mut App, ui: &mut egui::Ui, palette: &theme::Palette, category: Ca
                             .iter()
                             .position(|choice| *choice == s.lyrics_romanization_display)
                             .unwrap_or(0);
-                        if let Some(i) = choice(ui, "lyrics-romanization", &labels, chosen) {
+                        if let Some(i) = choice(ui, "lyrics-romanization", &gettext(locale, "Romanisation"), &labels, chosen) {
                             s.lyrics_romanization_display = RomanizationDisplay::ALL[i];
                             changed = true;
                         }
@@ -958,7 +966,7 @@ fn page(app: &mut App, ui: &mut egui::Ui, palette: &theme::Palette, category: Ca
                             .iter()
                             .position(|choice| *choice == s.lyrics_translation_display)
                             .unwrap_or(0);
-                        if let Some(i) = choice(ui, "lyrics-translation", &labels, chosen) {
+                        if let Some(i) = choice(ui, "lyrics-translation", &gettext(locale, "Translated lines"), &labels, chosen) {
                             s.lyrics_translation_display = RomanizationDisplay::ALL[i];
                             changed = true;
                         }
@@ -985,7 +993,13 @@ fn page(app: &mut App, ui: &mut egui::Ui, palette: &theme::Palette, category: Ca
                         .iter()
                         .position(|choice| *choice == s.lyrics_background)
                         .unwrap_or(0);
-                    if let Some(i) = choice(ui, "lyrics-background", &labels, chosen) {
+                    if let Some(i) = choice(
+                        ui,
+                        "lyrics-background",
+                        &gettext(locale, "Background"),
+                        &labels,
+                        chosen,
+                    ) {
                         s.lyrics_background = LyricsBackground::ALL[i];
                         changed = true;
                     }
@@ -1216,7 +1230,13 @@ fn page(app: &mut App, ui: &mut egui::Ui, palette: &theme::Palette, category: Ca
                         .iter()
                         .position(|choice| *choice == s.lyrics_release_year)
                         .unwrap_or(0);
-                    if let Some(i) = choice(ui, "lyrics-release-year", &labels, chosen) {
+                    if let Some(i) = choice(
+                        ui,
+                        "lyrics-release-year",
+                        &gettext(locale, "Release year"),
+                        &labels,
+                        chosen,
+                    ) {
                         s.lyrics_release_year = ReleaseYear::ALL[i];
                         changed = true;
                     }
@@ -1250,7 +1270,13 @@ fn page(app: &mut App, ui: &mut egui::Ui, palette: &theme::Palette, category: Ca
                         .iter()
                         .position(|choice| *choice == s.lyrics_now_playing_album)
                         .unwrap_or(0);
-                    if let Some(i) = choice(ui, "lyrics-now-playing-album", &labels, chosen) {
+                    if let Some(i) = choice(
+                        ui,
+                        "lyrics-now-playing-album",
+                        &gettext(locale, "Album"),
+                        &labels,
+                        chosen,
+                    ) {
                         s.lyrics_now_playing_album = NowPlayingAlbum::ALL[i];
                         changed = true;
                     }
@@ -1310,7 +1336,13 @@ fn page(app: &mut App, ui: &mut egui::Ui, palette: &theme::Palette, category: Ca
                         .iter()
                         .position(|choice| *choice == s.lyrics_view_controls_position)
                         .unwrap_or(0);
-                    if let Some(i) = choice(ui, "lyrics-view-controls-position", &labels, chosen) {
+                    if let Some(i) = choice(
+                        ui,
+                        "lyrics-view-controls-position",
+                        &gettext(locale, "View controls position"),
+                        &labels,
+                        chosen,
+                    ) {
                         s.lyrics_view_controls_position = ViewControlsPosition::ALL[i];
                         changed = true;
                     }
@@ -1394,7 +1426,13 @@ fn page(app: &mut App, ui: &mut egui::Ui, palette: &theme::Palette, category: Ca
                             .and_then(Source::from_id)
                             .and_then(|source| Source::ALL.iter().position(|&each| each == source))
                             .map_or(0, |at| at + 1);
-                        if let Some(at) = choice(ui, "lyrics-song-source", &labels, chosen) {
+                        if let Some(at) = choice(
+                            ui,
+                            "lyrics-song-source",
+                            &gettext(locale, "Source for this song"),
+                            &labels,
+                            chosen,
+                        ) {
                             song_source_choice = Some((
                                 key.clone(),
                                 at.checked_sub(1).map(|at| Source::ALL[at].id().to_owned()),
@@ -1424,7 +1462,13 @@ fn page(app: &mut App, ui: &mut egui::Ui, palette: &theme::Palette, category: Ca
                         .iter()
                         .position(|&days| days == s.lyrics_cache_days)
                         .unwrap_or(2);
-                    if let Some(i) = choice(ui, "lyrics-cache-days", &labels, chosen) {
+                    if let Some(i) = choice(
+                        ui,
+                        "lyrics-cache-days",
+                        &gettext(locale, "Keep lyrics for"),
+                        &labels,
+                        chosen,
+                    ) {
                         s.lyrics_cache_days = LYRICS_CACHE_DAYS[i];
                         changed = true;
                     }
@@ -1994,6 +2038,7 @@ fn slider<T: egui::emath::Numeric>(
                     .step_by(step)
                     .show_value(false),
             );
+            theme::name_control(ui.ctx(), &response, title);
             changed = response.changed();
             dragged = response.dragged();
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
@@ -2016,9 +2061,15 @@ fn slider<T: egui::emath::Numeric>(
 
 /// A choice of a few named options, as a drop-down: Spicy's selects,
 /// which stay one width however long the labels are.
-fn choice(ui: &mut egui::Ui, id: &str, labels: &[String], chosen: usize) -> Option<usize> {
+fn choice(
+    ui: &mut egui::Ui,
+    id: &str,
+    name: &str,
+    labels: &[String],
+    chosen: usize,
+) -> Option<usize> {
     let mut picked = None;
-    egui::ComboBox::from_id_salt(id)
+    let combo = egui::ComboBox::from_id_salt(id)
         .selected_text(labels.get(chosen).cloned().unwrap_or_default())
         .width(190.0)
         .show_ui(ui, |ui| {
@@ -2028,6 +2079,7 @@ fn choice(ui: &mut egui::Ui, id: &str, labels: &[String], chosen: usize) -> Opti
                 }
             }
         });
+    theme::name_control(ui.ctx(), &combo.response, name);
     picked
 }
 

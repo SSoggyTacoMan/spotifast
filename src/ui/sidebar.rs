@@ -102,7 +102,16 @@ fn cover_play_button(
         Sense::click(),
     );
     let play_hover = play.hovered();
-    let shown = crate::motion::fade(ui, play.id, play_hover || parent.hovered());
+    let name = if playing {
+        gettext(app.locale, "Pause {name}")
+    } else {
+        gettext(app.locale, "Play {name}")
+    }
+    .replace("{name}", &entry.name);
+    play.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, ui.is_enabled(), &name));
+    theme::focus_ring(ui, &play);
+    let shown = play_hover || parent.hovered() || play.has_focus();
+    let shown = crate::motion::fade(ui, play.id, shown);
     let lit = crate::motion::fade(ui, play.id.with("lit"), play_hover);
     if shown > 0.0 {
         let radius = if entry.round {
@@ -1013,6 +1022,7 @@ fn rail_contents(app: &mut App, ui: &mut egui::Ui) {
                     );
                 }
             }
+            theme::focus_ring(ui, &response);
             if response.clicked() {
                 app.actions.push(Action::Open(entry.page.clone()));
             }
@@ -1195,7 +1205,8 @@ fn fold_contents(app: &mut App, ui: &mut egui::Ui, fold: f32, open_width: f32) {
             let response = ui.interact(
                 cover,
                 egui::Id::unique(("sidebar-fold-entry", item.key.as_str())),
-                Sense::click(),
+                // Shown for a fifth of a second while a folder folds.
+                Sense::CLICK,
             );
             if response.clicked() && item.folder.is_none() {
                 app.actions.push(Action::Open(item.page.clone()));
@@ -1742,6 +1753,9 @@ fn rail_button(
     ui.painter().rect_filled(rect, 10.0, fill);
     theme::paint_icon(ui, icon, rect, 22.0, foreground);
     theme::focus_ring(ui, &response);
+    response.widget_info(|| {
+        egui::WidgetInfo::selected(egui::Role::Button, ui.is_enabled(), active, label)
+    });
     response.on_hover_text(label)
 }
 
@@ -2775,6 +2789,7 @@ fn contents(app: &mut App, ui: &mut egui::Ui, grid_art: Option<Rect>) {
                         },
                     )
                 });
+                theme::focus_ring(ui, &response);
                 // Animate rows around the current track or entry drop target.
                 let shift = ui.ctx().animate_value_with_time(
                     ui.scope_id().with(("drop-shift", index)),
@@ -3232,6 +3247,7 @@ fn library_grid(
                                 },
                             )
                         });
+                        theme::focus_ring(ui, &response);
                         let cover_rect = Rect::from_min_size(
                             rect.min + Vec2::splat(LIBRARY_ITEM_PADDING),
                             Vec2::splat(layout.card_width - LIBRARY_ITEM_PADDING * 2.0),

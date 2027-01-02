@@ -653,6 +653,7 @@ pub(crate) fn dj_button(app: &mut App, ui: &mut egui::Ui, id: egui::Id, cell: Re
         color,
     );
     response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, enabled, &tooltip));
+    theme::focus_ring(ui, &response);
     let clicked = response.clicked();
     response.on_hover_text(tooltip);
     if clicked {
@@ -1354,6 +1355,7 @@ fn extras(app: &mut App, ui: &mut egui::Ui, now: Option<&NowPlaying>, transport_
         palette.text,
         &gettext(app.locale, "Queue"),
     );
+    theme::report_toggle(ui, &queue_button, queue_open, &gettext(app.locale, "Queue"));
     if queue_button.clicked() {
         app.actions.push(Action::ToggleQueuePanel);
     }
@@ -1368,7 +1370,7 @@ fn extras(app: &mut App, ui: &mut egui::Ui, now: Option<&NowPlaying>, transport_
                 .collect(),
         });
     }
-    if theme::icon_button(
+    let lyrics_button = theme::icon_button(
         ui,
         Icon::Mic,
         18.0,
@@ -1379,9 +1381,14 @@ fn extras(app: &mut App, ui: &mut egui::Ui, now: Option<&NowPlaying>, transport_
         },
         palette.text,
         &gettext(app.locale, "Lyrics"),
-    )
-    .clicked()
-    {
+    );
+    theme::report_toggle(
+        ui,
+        &lyrics_button,
+        app.show_lyrics_panel,
+        &gettext(app.locale, "Lyrics"),
+    );
+    if lyrics_button.clicked() {
         app.actions.push(Action::ToggleLyricsPanel);
     }
     stream_badge(app, ui, now, transport_right);

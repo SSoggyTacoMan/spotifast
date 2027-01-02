@@ -264,7 +264,7 @@ pub fn show(ctx: &Context, dark: bool, plain: bool) {
             // The page under it neither lights up nor takes the click that
             // closes the menu.
             let sense = if open {
-                Sense::click_and_drag()
+                Sense::CLICK | Sense::DRAG
             } else {
                 Sense::hover()
             };

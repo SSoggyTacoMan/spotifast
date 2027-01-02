@@ -189,6 +189,7 @@ fn lyrics_ms_row(
         let changed = setting_slider(
             ui,
             palette,
+            &row.title,
             &mut value,
             range,
             |slider| slider.step_by(25.0),
@@ -274,6 +275,7 @@ fn slider_value_style(style: &mut egui::Style, palette: &Palette) {
 fn setting_slider<N: egui::emath::Numeric>(
     ui: &mut egui::Ui,
     palette: &Palette,
+    name: &str,
     number: &mut N,
     range: std::ops::RangeInclusive<N>,
     slider: impl FnOnce(egui::Slider<'_>) -> egui::Slider<'_>,
@@ -292,6 +294,10 @@ fn setting_slider<N: egui::emath::Numeric>(
                 ui.add(value(egui::DragValue::new(number).range(range)))
             })
             .inner;
+        // The rail and its box are two controls for one setting; both are
+        // called what the row is.
+        theme::name_control(ui.ctx(), &moved, name);
+        theme::name_control(ui.ctx(), &typed, name);
         moved | typed
     })
     .inner
@@ -859,6 +865,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
                         )
                     })
                     .inner;
+                theme::name_control(ui.ctx(), &response, &playback_rows[1].title);
                 if response.changed() {
                     changed = true;
                     playback_dirty = true;
@@ -1783,6 +1790,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
                     let changed = setting_slider(
                         ui,
                         &palette,
+                        &lyrics_rows[21].title,
                         &mut spacing,
                         50..=200,
                         |slider| slider.step_by(5.0),
@@ -1900,6 +1908,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
                     let changed = setting_slider(
                         ui,
                         &palette,
+                        &lyrics_rows[19].title,
                         &mut offset,
                         -500..=500,
                         |slider| slider.step_by(25.0),
@@ -2115,6 +2124,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
                         &palette,
                         // Translators: short label under the equalizer's preamplifier slider.
                         &pgettext(locale, "equalizer", "Pre"),
+                        &gettext(locale, "Preamp"),
                         &mut preamp,
                         on,
                     ) {
@@ -2122,7 +2132,13 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
                     }
                     for (band, hz) in crate::eq::BANDS.iter().enumerate() {
                         let mut gain = app.settings.eq_bands_db[band];
-                        if eq_slider(ui, &palette, &hertz(*hz), &mut gain, on) {
+                        // The units are the same in every language.
+                        let name = if *hz >= 1000.0 {
+                            format!("{} kHz", (hz / 1000.0).round() as u32)
+                        } else {
+                            format!("{} Hz", hz.round() as u32)
+                        };
+                        if eq_slider(ui, &palette, &hertz(*hz), &name, &mut gain, on) {
                             app.actions.push(Action::SetEqBand(band, gain));
                         }
                     }
@@ -2614,10 +2630,21 @@ fn hertz(hz: f32) -> String {
     }
 }
 
+/// How far one arrow press or screen reader step moves an equalizer slider.
+const EQ_STEP_DB: f32 = 0.5;
+
 /// One vertical slider in the app's own style: the track filled from
 /// 0 dB, the handle in the middle when flat, a double-click to put it
-/// back there. Returns whether it moved.
-fn eq_slider(ui: &mut egui::Ui, palette: &Palette, label: &str, value: &mut f32, on: bool) -> bool {
+/// back there. Up and Down move it from the keyboard; `name` is what a
+/// screen reader calls it. Returns whether it moved.
+fn eq_slider(
+    ui: &mut egui::Ui,
+    palette: &Palette,
+    label: &str,
+    name: &str,
+    value: &mut f32,
+    on: bool,
+) -> bool {
     use egui::{Rect, Stroke, pos2, vec2};
     let range = crate::eq::RANGE_DB;
     ui.vertical(|ui| {
@@ -2639,6 +2666,55 @@ fn eq_slider(ui: &mut egui::Ui, palette: &Palette, label: &str, value: &mut f32,
                 changed = true;
             }
         }
+        let focused = response.has_focus();
+        if focused {
+            ui.memory_mut(|memory| {
+                memory.set_focus_lock_filter(
+                    response.id,
+                    egui::EventFilter {
+                        vertical_arrows: true,
+                        ..Default::default()
+                    },
+                )
+            });
+        }
+        let asked = ui.input(|input| {
+            use egui::accesskit::{Action, ActionData};
+            let mut steps = input.num_accesskit_action_requests(response.id, Action::Increment)
+                as i32
+                - input.num_accesskit_action_requests(response.id, Action::Decrement) as i32;
+            if focused {
+                steps += input.num_presses(egui::Key::ArrowUp) as i32
+                    - input.num_presses(egui::Key::ArrowDown) as i32;
+            }
+            let mut asked = (steps != 0).then_some(*value + steps as f32 * EQ_STEP_DB);
+            for request in input.accesskit_action_requests(response.id, Action::SetValue) {
+                if let Some(ActionData::NumericValue(db)) = request.data
+                    && db.is_finite()
+                {
+                    asked = Some(db as f32);
+                }
+            }
+            asked
+        });
+        if let Some(db) = asked {
+            let db = db.clamp(-range, range);
+            if db != *value {
+                *value = db;
+                changed = true;
+            }
+        }
+        response.widget_info(|| egui::WidgetInfo::slider(ui.is_enabled(), f64::from(*value), name));
+        ui.ctx().accesskit_node_builder(response.id, |node| {
+            use egui::accesskit::Action;
+            node.set_min_numeric_value(f64::from(-range));
+            node.set_max_numeric_value(f64::from(range));
+            node.set_numeric_value_step(f64::from(EQ_STEP_DB));
+            node.add_action(Action::SetValue);
+            node.add_action(Action::Increment);
+            node.add_action(Action::Decrement);
+        });
+        theme::focus_ring(ui, &response);
         if ui.is_rect_visible(rect) {
             let painter = ui.painter();
             painter.rect_filled(track, 2.0, palette.surface_active);
@@ -2656,7 +2732,7 @@ fn eq_slider(ui: &mut egui::Ui, palette: &Palette, label: &str, value: &mut f32,
             );
             let handle = pos2(track.center().x, y_of(*value));
             painter.circle_filled(handle, 7.0, palette.text);
-            if response.hovered() || response.dragged() {
+            if response.hovered() || response.dragged() || response.has_focus() {
                 painter.text(
                     pos2(track.center().x, rect.top() + 2.0),
                     egui::Align2::CENTER_TOP,
@@ -3055,8 +3131,15 @@ mod tests {
         crate::theme::apply(&ctx, &palette);
         let mut value = 42u32;
         let mut output = ctx.run_ui(Default::default(), |ui| {
-            let response =
-                super::setting_slider(ui, &palette, &mut value, 2..=300, |s| s, |v| v.suffix(" s"));
+            let response = super::setting_slider(
+                ui,
+                &palette,
+                "Seconds",
+                &mut value,
+                2..=300,
+                |s| s,
+                |v| v.suffix(" s"),
+            );
             // The rail and the box sit side by side, so together they are
             // wider than the rail alone.
             assert!(response.rect.width() > ui.spacing().slider_width);
