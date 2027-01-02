@@ -1063,7 +1063,8 @@ impl Engine {
             return Ok(None);
         };
         let cover = self.album_cover(&id).await;
-        let endpoint = lyrics_endpoint(&id, cover.as_ref());
+        let cover_known = cover.is_ok();
+        let endpoint = lyrics_endpoint(&id, cover.ok().flatten().as_ref());
         let answer = self
             .session
             .spclient()
@@ -1077,7 +1078,7 @@ impl Engine {
             }
             // A redirect lands here too: librespot files it under not found,
             // and only the status in the error tells them apart.
-            Err(error) if error.kind == ErrorKind::NotFound => {
+            Err(error) if lyrics_missing(error.kind, cover_known) => {
                 log::info!("spotify lyrics {track_uri}: not found ({error})");
                 Ok(None)
             }
@@ -1089,15 +1090,12 @@ impl Engine {
     }
 
     /// The track's album cover, which the lyrics request names.
-    async fn album_cover(&self, id: &SpotifyId) -> Option<FileId> {
+    async fn album_cover(&self, id: &SpotifyId) -> Result<Option<FileId>, librespot_core::Error> {
         let uri = SpotifyUri::Track { id: *id };
-        match MetadataTrack::get(&self.session, &uri).await {
-            Ok(track) => track.album.covers.first().map(|cover| cover.id),
-            Err(error) => {
-                log::debug!("no cover to ask for lyrics with: {error}");
-                None
-            }
-        }
+        MetadataTrack::get(&self.session, &uri)
+            .await
+            .map(|track| track.album.covers.first().map(|cover| cover.id))
+            .inspect_err(|error| log::debug!("no cover to ask for lyrics with: {error}"))
     }
 
     /// Account playlist tree in Spotify order, including folder markers,
@@ -2092,6 +2090,13 @@ fn lyrics_endpoint(id: &SpotifyId, cover: Option<&FileId>) -> String {
         }
         None => format!("/color-lyrics/v2/track/{track}?{query}"),
     }
+}
+
+/// Whether a refused lyrics request means Spotify has none. A request that
+/// could not name the cover, because looking it up failed, is answered "not
+/// found" for songs that do have lyrics, so that is a failure to ask again.
+fn lyrics_missing(kind: ErrorKind, cover_known: bool) -> bool {
+    kind == ErrorKind::NotFound && cover_known
 }
 
 /// What came back for a lyrics request, and what to log of it: its shape and
@@ -3668,6 +3673,16 @@ mod tests {
             )
         };
         assert_eq!(told_after(ours(0, 30_000), ours(5_000, 95_000)), None);
+    }
+
+    /// Spotify answers "not found" for songs it has when the cover is missing
+    /// from the request.
+    #[test]
+    fn a_miss_asked_without_the_cover_is_not_believed() {
+        use librespot_core::error::ErrorKind;
+        assert!(super::lyrics_missing(ErrorKind::NotFound, true));
+        assert!(!super::lyrics_missing(ErrorKind::NotFound, false));
+        assert!(!super::lyrics_missing(ErrorKind::Unavailable, true));
     }
 
     /// The log says which of the ways to no lyrics it was, without the words.
