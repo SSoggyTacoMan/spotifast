@@ -11459,7 +11459,7 @@ mod tests {
         use egui::accesskit::Role;
         for width in [crate::theme::SIDE_PANEL_MIN_WIDTH, 360.0] {
             let (ctx, mut app, size) =
-                lyrics_panel_app_sized("now-playing-header-left", width, egui::vec2(1100.0, 900.0));
+                lyrics_panel_app_sized("now-playing-header-left", width, egui::vec2(1280.0, 900.0));
             // The name's, the song's and the button's left and right edges.
             let edges = |app: &mut App, events: Vec<egui::Event>| {
                 view_frame_sized(&ctx, app, events, App::frame_ui, size);
