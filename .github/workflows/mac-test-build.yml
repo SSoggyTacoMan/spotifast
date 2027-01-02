@@ -11,6 +11,10 @@ on:
         description: Sign with the RustiSpot project certificate (owner approval required)
         type: boolean
         default: false
+      demo:
+        description: Include demo mode (--demo and its flags), for captures and measurements
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -33,7 +37,11 @@ jobs:
         with:
           toolchain: stable
       - name: Build (release, default features)
+        if: ${{ !inputs.demo }}
         run: cargo build --locked --release
+      - name: Build (release, with demo mode)
+        if: ${{ inputs.demo }}
+        run: cargo build --locked --release --features demo
       - name: Bundle
         shell: bash
         run: |
@@ -59,7 +67,7 @@ jobs:
           retention-days: 14
 
   sign:
-    if: github.repository == 'SSoggyTacoMan/rustispot' && github.event_name == 'workflow_dispatch' && inputs.project_sign
+    if: github.repository == 'SSoggyTacoMan/rustispot' && github.event_name == 'workflow_dispatch' && inputs.project_sign && !inputs.demo
     needs: build
     runs-on: macos-latest
     environment: mac-project-signing

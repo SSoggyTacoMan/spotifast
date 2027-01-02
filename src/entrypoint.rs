@@ -761,6 +761,8 @@ pub(crate) fn run() -> eframe::Result<()> {
             // the next repaint.
             #[cfg(target_os = "macos")]
             {
+                #[cfg(feature = "demo")]
+                rustispot::mac_glass::attach(cc);
                 rustispot::mac_touchbar_crash_guard::install();
                 rustispot::mac_menu::init();
                 let ctx = cc.egui_ctx.clone();
@@ -1021,6 +1023,13 @@ fn native_options(
                 .with_decorations(main_window_decorated(fastframe_titlebar::enabled()))
                 .with_inner_size(size)
                 .with_fullscreen(fullscreen);
+            // The glass spike shows AppKit's views through this surface.
+            #[cfg(all(target_os = "macos", feature = "demo"))]
+            let viewport = if rustispot::mac_glass::requested() {
+                viewport.with_transparent(true)
+            } else {
+                viewport
+            };
             if inner_size.is_some() {
                 viewport.with_min_inner_size(size).with_max_inner_size(size)
             } else {
@@ -1866,6 +1875,11 @@ impl eframe::App for Shell {
         }
     }
 
+    #[cfg(all(target_os = "macos", feature = "demo"))]
+    fn output_hook(&mut self, ctx: &egui::Context, output: &mut egui::FullOutput) {
+        rustispot::mac_glass::place(ctx, output);
+    }
+
     fn logic(&mut self, ctx: &egui::Context, frame: &mut eframe::Frame) {
         // Taken out for the pass, so the logic can borrow the whole shell.
         let mut stalls = std::mem::take(&mut self.stalls);
@@ -1897,6 +1911,8 @@ impl eframe::App for Shell {
                 film.finish();
             }
         }
+        #[cfg(all(target_os = "macos", feature = "demo"))]
+        rustispot::mac_glass::detach();
         // The lyrics shaders, buffers and blur targets belong to this
         // window's context. Free them while it is still current instead of
         // leaving them to a context a tray-hidden app may keep alive.

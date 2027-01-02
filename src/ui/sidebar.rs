@@ -642,11 +642,14 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
             ui.max_rect().max + vec2(f32::from(margin.right), f32::from(margin.bottom)),
         );
         let card = Rect::from_min_max(outer.min + vec2(gap, gap), outer.max - vec2(0.0, gap));
-        ui.painter().add(super::shape::filled(
-            card,
-            super::CARD_RADIUS,
-            palette.panel,
-        ));
+        let mut fill = palette.panel;
+        if let Some(tint) = crate::mac_glass::show(ui, crate::mac_glass::Pane::Sidebar, card) {
+            // The glass is a plain rectangle; the window's colour rounds it.
+            super::round_card_corners(ui.painter(), card, palette.window);
+            fill = fill.gamma_multiply(tint);
+        }
+        ui.painter()
+            .add(super::shape::filled(card, super::CARD_RADIUS, fill));
         capture_rail_switch(ui, app, open_inner);
         if settled_rail {
             rail_contents(app, ui);

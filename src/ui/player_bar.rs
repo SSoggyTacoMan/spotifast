@@ -47,6 +47,11 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
         )
         .show(ui, |ui| {
             let rect = ui.max_rect();
+            let bar = rect.expand2(vec2(16.0, 0.0));
+            if let Some(tint) = crate::mac_glass::show(ui, crate::mac_glass::Pane::PlayerBar, bar) {
+                ui.painter()
+                    .rect_filled(bar, 0.0, fill.gamma_multiply(tint));
+            }
             let now = app.now_playing();
             ui.painter().hline(
                 rect.x_range(),
