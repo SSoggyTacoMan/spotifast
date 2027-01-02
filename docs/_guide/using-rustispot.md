@@ -1090,9 +1090,8 @@ The unofficial renderer works without a Spicy Lyrics account. Live Spicy Lyrics
 syncs are unavailable while the native client has no approved access method.
 The [new SDK](https://developers.spicylyrics.org/docs/moving-to-the-sdk)
 runs on browser pages. The old API key field has been removed.
-If no source finds lyrics, the notice explains that Spicy Lyrics community
-syncs are unavailable. Songs with lyrics from other sources play without
-that notice.
+If no source finds lyrics, a notice says so and offers to open the song in
+Spotify.
 
 When local lyrics lack timing, RustiSpot asks six catalogues at once.
 [AMLL TTML DB](https://github.com/amll-dev/amll-ttml-db), Unison, lrc.red,

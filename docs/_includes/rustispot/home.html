@@ -1,101 +1,84 @@
 <div class="sf">
 
 <figure class="sf-hero-media">
-  <img class="sf-film" src="{{ '/screenshot.png' | relative_url }}" alt="RustiSpot's Home page, with the library on the left and the Now Playing panel with its lyrics card on the right" width="1920" height="1200">
+  <video class="sf-film" autoplay loop muted playsinline preload="metadata" poster="{{ '/assets/images/lyrics/full-screen.webp' | relative_url }}" aria-label="Full screen lyrics in RustiSpot: each word fills as it is sung, over a moving backdrop made from the cover">
+    <source src="{{ '/assets/videos/lyrics.mp4' | relative_url }}" type="video/mp4">
+  </video>
 </figure>
 
-<section class="sf-section sf-problem">
-  <div class="sf-text">
-    <h2>Your music, without a browser behind it</h2>
-    <p>Spotify's app draws every page with <a href="https://engineering.atspotify.com/2021/04/building-the-future-of-our-desktop-apps" target="_blank" rel="noreferrer">Chromium</a>, the engine inside Chrome, so it starts and weighs like a browser. RustiSpot draws its window on your graphics card from Rust code. It's one native program with no web page inside.</p>
-    <ul class="sf-facts">
-      <li><b>16 MiB</b><span>the Windows installer of Spotifast 0.19.0, which RustiSpot is built on</span></li>
-      <li><b>0.166 ms</b><span>to draw a frame of Home in Spotifast, measured by its author on a Ryzen 9 9900X</span></li>
-    </ul>
-    <p>On Linux, Spotify says its own app <a href="https://www.spotify.com/download/linux/" target="_blank" rel="noreferrer">"is currently not a platform that we actively support"</a>. RustiSpot runs on Linux, macOS and Windows from the same code.</p>
-    <p>Your playlists, Liked Songs and podcasts stay on your Spotify account. Spotify Connect, lyrics and your queue work as they do in Spotify.</p>
-  </div>
-  <figure class="sf-shot">
-    <img class="sf-light" src="{{ '/assets/images/home/home-light.webp' | relative_url }}" alt="RustiSpot's Home page with the library, playlists made for you and the player bar" width="1280" height="800" loading="lazy">
-    <img class="sf-dark" src="{{ '/assets/images/home/home-dark.webp' | relative_url }}" alt="RustiSpot's Home page with the library, playlists made for you and the player bar" width="1280" height="800" loading="lazy">
-  </figure>
-</section>
-
 <section class="sf-section">
   <div class="sf-text">
-    <h2>Shape the sound with ten bands</h2>
-    <p>RustiSpot has a ten-band equalizer with Winamp's presets, twelve decibels either way, and room for presets of your own. The spectrum, the waveform and MilkDrop all follow what the equalizer does.</p>
-    <p class="sf-note">With Soloist, the equalizer works on Linux with PipeWire and on macOS 14.2 or newer. <a href="{{ '/winamp/#equalizer' | relative_url }}">How the equalizer works</a></p>
-  </div>
-  <figure class="sf-shot">
-    <img class="sf-light" src="{{ '/assets/images/home/equalizer-light.webp' | relative_url }}" alt="RustiSpot's equalizer in Settings with the Rock preset applied: the presets, the response curve and a slider for each of the ten bands" width="1440" height="900" loading="lazy">
-    <img class="sf-dark" src="{{ '/assets/images/home/equalizer-dark.webp' | relative_url }}" alt="RustiSpot's equalizer in Settings with the Rock preset applied: the presets, the response curve and a slider for each of the ten bands" width="1440" height="900" loading="lazy">
-  </figure>
-</section>
-
-<section class="sf-section">
-  <div class="sf-text">
-    <h2>Wear a Winamp skin</h2>
-    <p>Shrink RustiSpot to a mini player and load any Winamp 2 skin from the <a href="https://skins.webamp.org" target="_blank" rel="noreferrer">Winamp Skin Museum</a>, with its equalizer and playlist, or a Windows Media Player skin, whose scripts run in a sandbox. RustiSpot Tall and Wide are its own two skins.</p>
-    <p><a href="{{ '/winamp/' | relative_url }}">Skins and the mini player</a></p>
-  </div>
-  <figure class="sf-shot">
-    <video autoplay loop muted playsinline preload="metadata" poster="{{ '/assets/images/skins-poster.jpg' | relative_url }}" aria-label="RustiSpot Tall and RustiSpot Wide opening with a thread of green light, then filling their glass with MilkDrop">
-      <source src="{{ '/assets/images/skins.mp4' | relative_url }}" type="video/mp4">
-    </video>
-    <img src="{{ '/assets/images/skins-gallery.jpg' | relative_url }}" alt="RustiSpot's Winamp skin with its equalizer, playlist and MilkDrop panel, RustiSpot Tall and RustiSpot Wide, beside Headspace, Cerulean and Activate, three classic Windows Media Player skins, every one running MilkDrop" width="1600" height="790" loading="lazy">
-  </figure>
-</section>
-
-<section class="sf-section">
-  <div class="sf-text">
-    <h2>Lyrics, with Spicy's motion</h2>
-    <p>The lyrics renderer is a native port of Spicy Lyrics Mobile, not a web view. Now playing opens beside every page with the cover, the song and Spicy's frosted lyrics card over Kawarp; the microphone button, or L, opens the Lyrics view, and F opens full screen. Word-synced words fill as they are sung, with Spring and Bloom motion, background vocals, duets and interlude dots, over Spotify Canvas or Kawarp.</p>
+    <h2>Words light up as they're sung</h2>
+    <p>Each word fills in time with the voice, with a small lift and a glow. The other lines are blurred, so you always know where you are. The motion is ported from Spicy Lyrics and runs on your graphics card, with no web page inside.</p>
+    <p>There's a softer style called Bloom, and you can turn most of the motion off.</p>
     <p><a href="{{ '/using-rustispot/#lyrics' | relative_url }}">The lyrics guide</a></p>
   </div>
-  <figure class="sf-shot">
-    <img src="{{ '/assets/images/lyrics-view.png' | relative_url }}" alt="The Lyrics view with the Now playing panel, Spotify Canvas and Up next beside it" width="1600" height="1028" loading="lazy">
-    <img src="{{ '/assets/images/lyrics-fullscreen.png' | relative_url }}" alt="Full screen lyrics with the cover, player dock, controls pill and words" width="1600" height="1028" loading="lazy">
+  <figure class="sf-shot"><img src="{{ '/assets/images/lyrics/view.webp' | relative_url }}" alt="The Lyrics view: large words over a moving backdrop, with the library on the left and the song on the right" width="1600" height="1029" loading="lazy"></figure>
+</section>
+
+<section class="sf-section sf-wide" id="backdrops">
+  <h2>The background comes from the cover</h2>
+  <p>The cover is blurred and slowly moves behind the words, so every song has its own colours. If a song has a Spotify Canvas, you can have that instead.</p>
+  <figure class="sf-shot sf-pair">
+    <img src="{{ '/assets/images/lyrics/backdrop-blue.webp' | relative_url }}" alt="Lyrics over a blue backdrop from a mountain lake cover" width="1600" height="1029" loading="lazy">
+    <img src="{{ '/assets/images/lyrics/backdrop-gold.webp' | relative_url }}" alt="Lyrics over a golden backdrop from a yellow street cover" width="1600" height="1029" loading="lazy">
+    <img src="{{ '/assets/images/lyrics/backdrop-lights.webp' | relative_url }}" alt="Lyrics over a soft backdrop from a cover of city lights" width="1600" height="1029" loading="lazy">
+    <img src="{{ '/assets/images/lyrics/backdrop-green.webp' | relative_url }}" alt="Lyrics over a green backdrop from a cover of a leaf" width="1600" height="1029" loading="lazy">
   </figure>
 </section>
 
 <section class="sf-section">
   <div class="sf-text">
-    <h2>Watch your music move</h2>
-    <p>MilkDrop downloads more than 10,000 presets on first use and plays them in their own window, full screen, or behind your lyrics. The player bar can show a spectrum or the waveform as the song plays.</p>
-    <p><a href="{{ '/milkdrop/' | relative_url }}">The MilkDrop guide</a></p>
+    <h2>Lyrics next to your music</h2>
+    <p>The lyrics are under the cover while you browse. Press <kbd>L</kbd> to make them bigger, or <kbd>F</kbd> for full screen.</p>
+    <p>In full screen you can swap sides, use a small cover, or show only the words.</p>
   </div>
   <figure class="sf-shot">
-    <video autoplay loop muted playsinline preload="metadata" poster="{{ '/assets/images/milkdrop-poster.jpg' | relative_url }}" aria-label="MilkDrop presets reacting to music in RustiSpot">
-      <source src="{{ '/assets/images/milkdrop.mp4' | relative_url }}" type="video/mp4">
-    </video>
-    <video autoplay loop muted playsinline preload="metadata" poster="{{ '/assets/images/lyrics-milkdrop-poster.jpg' | relative_url }}" aria-label="Full screen lyrics with MilkDrop behind the words, then MilkDrop alone">
-      <source src="{{ '/assets/images/lyrics-milkdrop.mp4' | relative_url }}" type="video/mp4">
-    </video>
+    <img class="sf-light" src="{{ '/assets/images/lyrics/card-light.webp' | relative_url }}" alt="Home with the Now Playing panel and its lyrics card, in the light theme" width="1600" height="1029" loading="lazy">
+    <img class="sf-dark" src="{{ '/assets/images/lyrics/card-dark.webp' | relative_url }}" alt="Home with the Now Playing panel and its lyrics card, in the dark theme" width="1600" height="1029" loading="lazy">
   </figure>
 </section>
 
 <section class="sf-section">
   <div class="sf-text">
-    <h2>Play here, or on any speaker in the house</h2>
-    <p>RustiSpot is a Spotify Connect device, so your phone can send music to it. It also plays on your other devices: Google Cast speakers and groups, Sonos, phones, TVs. Pick one from the device menu and keep control from your desk.</p>
+    <h2>Translations under the line</h2>
+    <p>If the lyrics come with a romanisation or a translation, you see it under each line. You can also translate songs yourself with a DeepL or Google key.</p>
+    <p>You can also share up to six lines as a picture with the cover.</p>
   </div>
-  <figure class="sf-shot">
-    <img class="sf-light" src="{{ '/assets/images/home/devices-light.webp' | relative_url }}" alt="The device menu open over the player bar, listing a kitchen speaker, a Spotify group, a phone and this computer" width="1280" height="800" loading="lazy">
-    <img class="sf-dark" src="{{ '/assets/images/home/devices-dark.webp' | relative_url }}" alt="The device menu open over the player bar, listing a kitchen speaker, a Spotify group, a phone and this computer" width="1280" height="800" loading="lazy">
-  </figure>
+  <figure class="sf-shot"><img src="{{ '/assets/images/lyrics/translated.webp' | relative_url }}" alt="Russian lyrics with a romanisation and an English translation under each line" width="1600" height="1029" loading="lazy"></figure>
 </section>
 
-<section class="sf-section">
-  <div class="sf-text">
-    <h2>Make it look like your desktop</h2>
-    <p>Light, dark, or your own colours, one theme for each that switch with the system. Pages can take their colour from the album art, and on Omarchy, RustiSpot follows your desktop theme as you change it, while the music plays.</p>
-    <p><a href="{{ '/getting-started/#match-your-desktop-theme' | relative_url }}">Match your desktop theme</a></p>
-  </div>
+<section class="sf-section sf-more">
+  <h2>More for lyrics</h2>
+  <ul class="sf-grid">
+    <li><b>Jump by line</b><span>Choose a line to play from it. <kbd>[</kbd> repeats the last line and <kbd>]</kbd> skips to the next.</span></li>
+    <li><b>Duets and backing vocals</b><span>The second singer stands on the right, and backing vocals get their own smaller line.</span></li>
+    <li><b>Instrumental breaks</b><span>Three dots show how long until the next line.</span></li>
+    <li><b>Eight lyrics sources</b><span>Six lyrics catalogues, Spotify and LRCLIB. RustiSpot keeps the most finely timed answer.</span><a href="{{ '/using-rustispot/#lyrics' | relative_url }}">Where lyrics come from</a></li>
+    <li><b>Your own files</b><span>Local songs use a <code>.lrc</code> file beside them, or the words in their tags.</span></li>
+    <li><b>Credits</b><span>The songwriters, the source and who timed the lyrics are at the end. Hold <kbd>C</kbd> to see them any time.</span></li>
+  </ul>
+</section>
+
+<section class="sf-section sf-wide">
+  <h2>The rest of the app</h2>
+  <p>RustiSpot is a full Spotify client, written in Rust with no browser inside. Most of this part comes from Spotifast.</p>
   <figure class="sf-shot sf-pair">
     <img src="{{ '/assets/images/home/playlist-light.webp' | relative_url }}" alt="A playlist in the light theme" width="1280" height="800" loading="lazy">
     <img src="{{ '/assets/images/home/playlist-dark.webp' | relative_url }}" alt="The same playlist in the dark theme" width="1280" height="800" loading="lazy">
+    <img class="sf-light" src="{{ '/assets/images/home/devices-light.webp' | relative_url }}" alt="The device menu, listing a kitchen speaker, a group, a phone and this computer" width="1280" height="800" loading="lazy">
+    <img class="sf-dark" src="{{ '/assets/images/home/devices-dark.webp' | relative_url }}" alt="The device menu, listing a kitchen speaker, a group, a phone and this computer" width="1280" height="800" loading="lazy">
+    <img class="sf-light" src="{{ '/assets/images/home/equalizer-light.webp' | relative_url }}" alt="The ten-band equalizer with its presets" width="1280" height="800" loading="lazy">
+    <img class="sf-dark" src="{{ '/assets/images/home/equalizer-dark.webp' | relative_url }}" alt="The ten-band equalizer with its presets" width="1280" height="800" loading="lazy">
   </figure>
+  <ul class="sf-grid">
+    <li><b>Play on any speaker</b><span>Spotify Connect, Google Cast and Sonos, from one menu.</span><a href="{{ '/using-rustispot/' | relative_url }}">Using RustiSpot</a></li>
+    <li><b>Equalizer</b><span>Ten bands with Winamp's presets and room for your own.</span><a href="{{ '/winamp/#equalizer' | relative_url }}">How it works</a></li>
+    <li><b>Winamp skins</b><span>Shrink to a mini player and wear any classic skin.</span><a href="{{ '/winamp/' | relative_url }}">Skins</a></li>
+    <li><b>MilkDrop</b><span>More than 10,000 music visuals, in a window or behind your lyrics.</span><a href="{{ '/milkdrop/' | relative_url }}">The MilkDrop guide</a></li>
+    <li><b>Your desktop's look</b><span>Light, dark or your own colours, following the system.</span><a href="{{ '/getting-started/#match-your-desktop-theme' | relative_url }}">Themes</a></li>
+    <li><b>Command line</b><span>Bind anything to <code>rustispot next</code>, <code>like</code> or <code>play-search</code>.</span><a href="{{ '/using-rustispot/#controlling-it-from-the-command-line' | relative_url }}">Every command</a></li>
+  </ul>
 </section>
 
 <section class="sf-section sf-proof" id="credits">
@@ -110,46 +93,19 @@
   <p><a href="{{ '/credits/' | relative_url }}">Everyone RustiSpot is built on</a></p>
 </section>
 
-<section class="sf-section">
-  <div class="sf-text">
-    <h2>Control it from anywhere on your desktop</h2>
-    <p>Media keys, the tray and keyboard shortcuts work as you'd expect. Bind anything else to the <code>rustispot</code> command, which drives the copy already running.</p>
-    <p><a href="{{ '/using-rustispot/#controlling-it-from-the-command-line' | relative_url }}">Every command</a></p>
-  </div>
-  <pre class="sf-code"><code><span class="ps">$</span> rustispot play-pause
-<span class="ps">$</span> rustispot next
-<span class="ps">$</span> rustispot volume 40
-<span class="ps">$</span> rustispot like
-<span class="ps">$</span> rustispot play-search Bonobo</code></pre>
-</section>
-
 <section class="sf-section sf-more">
-  <h2>Also in RustiSpot</h2>
+  <h2>Good to know</h2>
   <ul class="sf-grid">
-    <li><b>Your whole library</b><span>Playlists and their folders, Liked Songs, albums, artists, podcasts. Create, edit and reorder your playlists.</span><a href="{{ '/using-rustispot/' | relative_url }}">Using RustiSpot</a></li>
-    <li><b>Local files</b><span>The local files your playlists list play from a folder you choose, at any sample rate.</span><a href="{{ '/settings-and-files/' | relative_url }}">RustiSpot local files</a></li>
-    <li><b>Lyrics</b><span>Spotify's lyrics, with LRCLIB when Spotify has none, in full screen if you like.</span><a href="{{ '/using-rustispot/#lyrics' | relative_url }}">Lyrics</a></li>
-    <li><b>Keeps playing in the tray</b><span>Close the window and the music goes on. Start with your computer, with or without a window.</span><a href="{{ '/using-rustispot/#starting-with-your-computer' | relative_url }}">Starting with your computer</a></li>
-    <li><b>Upcoming albums</b><span>Countdowns on artist pages, and pre-save before release day.</span><a href="{{ '/using-rustispot/#upcoming-albums' | relative_url }}">Upcoming albums</a></li>
-    <li><b>Your choice of player</b><span>Spotify's own Soloist player, or the built-in librespot player with the full queue and local files.</span><a href="{{ '/soloist/' | relative_url }}">Spotify Soloist</a></li>
-  </ul>
-</section>
-
-<section class="sf-section sf-more">
-  <h2>What RustiSpot won't do</h2>
-  <ul class="sf-grid">
-    <li><b>Ask for your password</b><span>You sign in on Spotify's own website.</span><a href="{{ '/what-is-rustispot/#is-it-safe-for-my-spotify-account' | relative_url }}">Account safety</a></li>
-    <li><b>Unlock Premium or skip ads</b><span>It doesn't remove ads, export songs, or get around Spotify's copy protection.</span></li>
-    <li><b>Track you</b><span>No telemetry and no server of ours.</span><a href="{{ '/privacy/' | relative_url }}">Privacy</a></li>
-    <li><b>Bundle a browser</b><span>No Chromium, no Electron, no web view.</span></li>
-    <li><b>Play without Premium</b><span>Free accounts can browse and search. Playing needs Premium, and two minutes to register RustiSpot with Spotify.</span><a href="{{ '/getting-started/' | relative_url }}">Getting started</a></li>
-    <li><b>Run on your phone</b><span>It's a desktop app, for Linux, macOS and Windows.</span></li>
+    <li><b>Needs Spotify Premium to play</b><span>Free accounts can browse and search. You register RustiSpot with Spotify once, in about two minutes.</span><a href="{{ '/getting-started/' | relative_url }}">Getting started</a></li>
+    <li><b>Never sees your password</b><span>You sign in on Spotify's own website.</span><a href="{{ '/what-is-rustispot/#is-it-safe-for-my-spotify-account' | relative_url }}">Account safety</a></li>
+    <li><b>Doesn't track you</b><span>No telemetry and no server of ours.</span><a href="{{ '/privacy/' | relative_url }}">Privacy</a></li>
   </ul>
 </section>
 
 <footer class="sf-close">
-  <h2>Spotify, native and fast.</h2>
+  <h2>Lyrics that move with the song.</h2>
   <p>RustiSpot has no release yet. <a href="{{ '/getting-started/#build-from-source' | relative_url }}">Build it from source</a>, or get <a href="https://spotifast.rocks/download/" target="_blank" rel="noreferrer">Spotifast's ready-made builds</a>.</p>
+  <p class="sf-after">The words in these pictures are made up. Cover photos: <a href="https://picsum.photos" target="_blank" rel="noreferrer">Lorem Picsum</a>, from Unsplash.</p>
 </footer>
 
 </div>
