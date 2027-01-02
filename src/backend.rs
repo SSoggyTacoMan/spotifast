@@ -35,6 +35,9 @@ use crate::settings::ProxyConfig;
 
 pub type ApiResult<T> = Result<T, ApiError>;
 
+/// What a finished removal from a playlist answers with, which tells it from
+/// the other playlist edits.
+pub(crate) const REMOVED_FROM_PLAYLIST: &str = "Removed from playlist";
 const PREMIUM_NEEDED: &str = "Local playback needs Spotify Premium.";
 const ALBUM_TYPE_TIMEOUT: Duration = Duration::from_secs(30);
 // Leave time for access-point retries plus resolver and authentication work.
@@ -5613,7 +5616,7 @@ impl Worker {
             Event::Api(Box::new(ApiResponse::PlaylistItemsChanged {
                 id,
                 added: Vec::new(),
-                message: "Removed from playlist".to_string(),
+                message: REMOVED_FROM_PLAYLIST.to_string(),
                 result: result.map_err(|message| ApiError::Status { status: 0, message }),
             }))
         };
@@ -7171,7 +7174,7 @@ async fn handle(
             )),
             id: playlist_id,
             added: Vec::new(),
-            message: "Removed from playlist".to_string(),
+            message: REMOVED_FROM_PLAYLIST.to_string(),
         },
         ApiRequest::ReorderPlaylist {
             playlist_id,

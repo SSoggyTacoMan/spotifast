@@ -94,9 +94,13 @@ const RESTART_BEFORE_PREVIOUS: u32 = 3_000;
 pub(crate) const TOAST_LIFETIME: Duration = Duration::from_millis(3200);
 /// The same for an error, which says why and what to do: time to read it.
 pub(crate) const ERROR_TOAST_LIFETIME: Duration = Duration::from_millis(6000);
+/// The same for a toast with a button: time to read it, decide and reach it.
+pub(crate) const ACTION_TOAST_LIFETIME: Duration = Duration::from_millis(8000);
 /// Identical errors arriving closer than this are one event, not several:
 /// a queued click can ask for playback again before the last answer lands.
 const TOAST_DEDUPE: Duration = Duration::from_secs(3);
+/// Removals answered closer than this came from one press.
+const TOAST_TOGETHER: Duration = Duration::from_secs(1);
 /// How long a failed device read still explains a "Device not found" 404.
 /// Spotify's answer after a cooldown describes the request it turned away,
 /// not the device list read a minute earlier.
@@ -533,6 +537,14 @@ struct PendingQueueAdd {
     manual_index: usize,
     /// Remote write and position within it, until Spotify accepts this copy.
     write: Option<(u64, usize)>,
+}
+
+/// The songs an undo has yet to add back to a playlist. Each stretch of
+/// neighbouring rows is its own request, sent once the one above it landed,
+/// so that every position means what it did.
+struct PlaylistRestore {
+    playlist_name: String,
+    rows: Vec<(u32, PlayableItem)>,
 }
 
 /// Song links pasted into a playlist, in clipboard order, while some of
@@ -1095,6 +1107,13 @@ pub struct App {
     /// The same for edits still on their way: kept once Spotify confirms
     /// the write, dropped if it fails.
     playlist_edit_pending: HashMap<(String, String), bool>,
+    /// What would undo each removal still on its way to Spotify, oldest
+    /// first, by playlist. `None` for one that cannot be undone.
+    playlist_removals: HashMap<String, VecDeque<Option<Action>>>,
+    /// The rest of an undone removal, by playlist.
+    playlist_restores: HashMap<String, PlaylistRestore>,
+    /// Playlists leaving the library, by id, to offer them back.
+    removed_playlists: HashMap<String, Playlist>,
     cover_request: u64,
     cover_uploads: HashMap<String, u64>,
     /// Successful uploads stay visible while Spotify propagates the new image.
@@ -1179,6 +1198,8 @@ pub struct App {
     pub lyrics_line_shown: Option<crate::model::LyricsPosition>,
     pub show_devices: bool,
     pub toasts: Vec<Toast>,
+    /// The id of the newest toast.
+    toast_serial: u64,
     pub actions: Vec<Action>,
     volume_before_mute: Option<u8>,
     /// Context and track URIs whose pending play buttons show a spinner.
@@ -2184,6 +2205,9 @@ impl App {
             playlist_holds_retry_at: HashMap::new(),
             playlist_edit_holds: HashMap::new(),
             playlist_edit_pending: HashMap::new(),
+            playlist_removals: HashMap::new(),
+            playlist_restores: HashMap::new(),
+            removed_playlists: HashMap::new(),
             cover_request: 0,
             cover_uploads: HashMap::new(),
             uploaded_covers: Default::default(),
@@ -2223,6 +2247,7 @@ impl App {
             lyrics_line_shown: None,
             show_devices: false,
             toasts: Vec::new(),
+            toast_serial: 0,
             actions: Vec::new(),
             volume_before_mute: None,
             pending_play_keys: Vec::new(),
@@ -5618,6 +5643,11 @@ impl App {
         self.playlist_holds_retry_at.clear();
         self.playlist_edit_holds.clear();
         self.playlist_edit_pending.clear();
+        // Nor can another account undo what this one did.
+        self.playlist_removals.clear();
+        self.playlist_restores.clear();
+        self.removed_playlists.clear();
+        self.toasts.retain(|toast| toast.action.is_none());
         if matches!(self.dialog, Some(Dialog::ConfirmPlaylistDuplicates { .. })) {
             self.dialog = None;
         }
@@ -10385,14 +10415,15 @@ impl App {
     /// Takes the chosen rows out of Playing next. The Web API cannot remove
     /// one queued song, so like a move this rewrites the local engine's
     /// queue by clearing it and re-adding the rest, and only that one. A
-    /// row whose index no longer holds its song is left alone.
-    fn remove_from_queue(&mut self, rows: Vec<(usize, String)>) {
+    /// row whose index no longer holds its song is left alone. Returns the
+    /// rows taken, in the order they went.
+    fn remove_from_queue(&mut self, rows: Vec<(usize, String)>) -> Vec<RemovedQueueRow> {
         if !self.queue_locally_reorderable() {
-            return;
+            return Vec::new();
         }
         let queued_len = self.queued_rows_len();
         let Loadable::Loaded(queue) = &self.queue else {
-            return;
+            return Vec::new();
         };
         let mut indexes: Vec<usize> = rows
             .into_iter()
@@ -10408,10 +10439,11 @@ impl App {
         indexes.sort_unstable();
         indexes.dedup();
         let mut removed = std::collections::HashSet::new();
+        let mut taken = Vec::new();
         // From the bottom up, so the rows still to go keep their indexes.
         for index in indexes.into_iter().rev() {
             let Loadable::Loaded(queue) = &mut self.queue else {
-                return;
+                return Vec::new();
             };
             let uri = queue.queue[index].uri().to_string();
             // Copies of one song are interchangeable: the shown row's
@@ -10431,12 +10463,16 @@ impl App {
             else {
                 continue;
             };
-            queue.queue.remove(index);
+            taken.push(RemovedQueueRow {
+                shown: index,
+                manual,
+                item: queue.queue.remove(index),
+            });
             self.remove_manual_queue_row(manual);
             removed.insert(uri);
         }
         if removed.is_empty() {
-            return;
+            return Vec::new();
         }
         if let Some((earlier, at)) = self.queue_removed.take()
             && at.elapsed() < PLAYBACK_HOLD
@@ -10444,6 +10480,83 @@ impl App {
             removed.extend(earlier);
         }
         self.queue_removed = Some((removed, Instant::now()));
+        self.resync_local_queue();
+        taken
+    }
+
+    /// Says that songs left Playing next, and offers them back. Songs taken
+    /// out one after another share one toast, whose Undo returns them all.
+    fn queue_removal_toast(&mut self, mut rows: Vec<RemovedQueueRow>) {
+        let earlier = self
+            .toasts
+            .iter_mut()
+            .find_map(|toast| match &mut toast.action {
+                Some(ToastAction {
+                    run: Action::RestoreQueued { rows },
+                    ..
+                }) => Some((toast.id, std::mem::take(rows))),
+                _ => None,
+            });
+        if let Some((id, mut all)) = earlier {
+            self.toasts.retain(|toast| toast.id != id);
+            all.append(&mut rows);
+            rows = all;
+        }
+        let count = rows.len();
+        self.toast_undo(
+            ngettext(
+                self.locale,
+                // Translators: {count} is a number of songs.
+                "{count} song removed from queue",
+                "{count} songs removed from queue",
+                count as u32,
+            )
+            .replace("{count}", &count.to_string()),
+            Action::RestoreQueued { rows },
+        );
+    }
+
+    /// Puts songs taken out of Playing next back where they stood. The last
+    /// one out goes in first: each index was right when its row left.
+    fn restore_queued(&mut self, rows: Vec<RemovedQueueRow>) {
+        if !self.queue_locally_reorderable() {
+            self.toast_error(gettext(
+                self.locale,
+                "The queue can only be restored while it plays on this computer.",
+            ));
+            return;
+        }
+        for row in rows.into_iter().rev() {
+            let uri = row.item.uri().to_string();
+            // The song is wanted again, so an answer that has it is not late.
+            for held in [&mut self.queue_cleared, &mut self.queue_removed] {
+                if let Some((songs, _)) = held {
+                    songs.remove(&uri);
+                    if songs.is_empty() {
+                        *held = None;
+                    }
+                }
+            }
+            // Songs may have started since, which leaves fewer rows.
+            let shown = row.shown.min(self.queued_rows_len());
+            let manual = row.manual.min(self.manual_queue.len());
+            for addition in &mut self.pending_queue_adds {
+                if addition.manual_index >= manual {
+                    addition.manual_index += 1;
+                }
+            }
+            self.pending_queue_adds.push(PendingQueueAdd {
+                item: row.item.clone(),
+                at: Instant::now(),
+                manual_index: manual,
+                write: None,
+            });
+            if let Loadable::Loaded(queue) = &mut self.queue {
+                queue.queue.insert(shown, row.item);
+            }
+            self.manual_queue.insert(manual, uri);
+        }
+        self.session_dirty = true;
         self.resync_local_queue();
     }
 
@@ -10473,16 +10586,36 @@ impl App {
             let held = counts.entry(uri.to_string()).or_insert(0);
             *held = (*held).max(count);
         }
+        let mut songs: HashMap<String, PlayableItem> = self
+            .pending_queue_adds
+            .iter()
+            .map(|addition| (addition.item.uri().to_string(), addition.item.clone()))
+            .collect();
         if let Loadable::Loaded(queue) = &mut self.queue {
             // Remove one row per queued copy, starting at the front.
             queue.queue.retain(|item| match counts.get_mut(item.uri()) {
                 Some(left) if *left > 0 => {
                     *left -= 1;
+                    songs.insert(item.uri().to_string(), item.clone());
                     false
                 }
                 _ => true,
             });
         }
+        // From the bottom up, as if each had been taken out by itself.
+        let rows: Vec<RemovedQueueRow> = self
+            .manual_queue
+            .iter()
+            .enumerate()
+            .rev()
+            .filter_map(|(index, uri)| {
+                Some(RemovedQueueRow {
+                    shown: index,
+                    manual: index,
+                    item: songs.get(uri)?.clone(),
+                })
+            })
+            .collect();
         let cleared: std::collections::HashSet<String> = counts.into_keys().collect();
         if !self.manual_queue.is_empty() {
             self.session_dirty = true;
@@ -10495,7 +10628,12 @@ impl App {
         self.backend.player(PlayerCommand::ClearQueue);
         // Refresh to remove queued tracks added by another client.
         self.queue_recheck_at = Some(Instant::now() + QUEUE_RECHECK);
-        self.toast(gettext(self.locale, "Queue cleared"));
+        let message = gettext(self.locale, "Queue cleared");
+        if rows.is_empty() || !self.queue_locally_reorderable() {
+            self.toast(message);
+        } else {
+            self.toast_undo(message, Action::RestoreQueued { rows });
+        }
     }
 
     /// Current and upcoming track URIs, deduplicated in playback order.
@@ -12497,9 +12635,22 @@ impl App {
                 if let Some(page) = self.playlist_pages.get_mut(&id) {
                     page.pending_writes = page.pending_writes.saturating_sub(1);
                 }
+                let removal = message == crate::backend::REMOVED_FROM_PLAYLIST;
+                let undo = removal
+                    .then(|| self.finish_playlist_removal(&id, result.is_ok()))
+                    .flatten();
+                let restore = (!added.is_empty())
+                    .then(|| self.playlist_restores.remove(&id))
+                    .flatten();
                 match result {
                     Ok(snapshot) => {
-                        if !message.is_empty() {
+                        if removal {
+                            let message = gettext(self.locale, "Removed from playlist");
+                            match undo {
+                                Some(undo) => self.toast_undo(message, undo),
+                                None => self.toast(message),
+                            }
+                        } else if !message.is_empty() && restore.is_none() {
                             self.toast(message);
                         }
                         let mut generation = None;
@@ -12524,7 +12675,13 @@ impl App {
                         // Reconcile metadata in the background. The mutation
                         // response and local rows are enough to keep the page;
                         // no item page is discarded or downloaded again.
-                        if let Some(generation) = generation {
+                        if let Some(PlaylistRestore {
+                            playlist_name,
+                            rows,
+                        }) = restore
+                        {
+                            self.restore_playlist_rows(id, playlist_name, rows);
+                        } else if let Some(generation) = generation {
                             self.backend.api(ApiRequest::Playlist { id, generation });
                         }
                     }
@@ -12575,11 +12732,17 @@ impl App {
                         });
                     self.settle_playlist_edit(&uri, true);
                     self.saved.insert(uri, followed);
-                    self.toast(if followed {
-                        gettext(self.locale, "Added to Your Library")
+                    let removed = self.removed_playlists.remove(&id);
+                    if followed {
+                        self.toast(gettext(self.locale, "Added to Your Library"));
                     } else {
-                        gettext(self.locale, "Removed from Your Library")
-                    });
+                        let message = gettext(self.locale, "Removed from Your Library");
+                        match removed {
+                            Some(playlist) => self
+                                .toast_undo(message, Action::RestorePlaylist(Box::new(playlist))),
+                            None => self.toast(message),
+                        }
+                    }
                     self.load_playlists();
                     if !followed
                         && (deleted_here || owned)
@@ -12589,9 +12752,17 @@ impl App {
                     }
                 }
                 Err(error) => {
-                    self.settle_playlist_edit(&format!("spotify:playlist:{id}"), false);
-                    self.saved
-                        .insert(format!("spotify:playlist:{id}"), !followed);
+                    let uri = format!("spotify:playlist:{id}");
+                    self.removed_playlists.remove(&id);
+                    // One an undo listed again is not in the library after all.
+                    let relisted = self.library.playlists_edits.iter().any(|edit| {
+                        edit.uri == uri && edit.added.is_some() && edit.settled_by.is_none()
+                    });
+                    if relisted && let Some(playlists) = self.library.playlists.get_mut() {
+                        playlists.retain(|playlist| playlist.uri != uri);
+                    }
+                    self.settle_playlist_edit(&uri, false);
+                    self.saved.insert(uri, !followed);
                     self.toast_failed(
                         // Translators: {error} is an error message.
                         gettext(self.locale, "Couldn't update the playlist: {error}"),
@@ -12858,8 +13029,12 @@ impl App {
                             (_, true) => gettext(self.locale, "Saved to Your Library"),
                             (_, false) => gettext(self.locale, "Removed from Your Library"),
                         };
-                        if !current_uris.is_empty() {
+                        if current_uris.is_empty() {
+                            // A newer change took over, and has its own word.
+                        } else if saved {
                             self.toast(message);
+                        } else {
+                            self.library_removal_toast(message.into_owned(), current_uris);
                         }
                     }
                     Err(error) => {
@@ -17041,6 +17216,115 @@ impl App {
         exact_rows
     }
 
+    /// What would undo removing `uris` from a playlist, read before the rows
+    /// go. By URI `every_copy` of a song goes, so a whole list is searched
+    /// for them; in one still loading, only the chosen rows are known.
+    /// `None` when the rows are not known, or hold a local file, which
+    /// Spotify lets no app add.
+    fn undo_playlist_removal(
+        &self,
+        playlist_id: &str,
+        uris: &[String],
+        positions: &[u32],
+        every_copy: bool,
+    ) -> Option<Action> {
+        if uris.iter().any(|uri| uri.starts_with(LOCAL_URI_PREFIX)) {
+            return None;
+        }
+        let page = self.playlist_pages.get(playlist_id)?;
+        let playlist_name = page.playlist.get()?.name.clone();
+        let items = &page.items;
+        let mut rows: Vec<(u32, PlayableItem)> = if every_copy && items.is_complete() {
+            (0..)
+                .zip(&items.items)
+                .filter_map(|(position, row)| Some((position, row.playable()?)))
+                .filter(|(_, item)| uris.iter().any(|uri| uri == item.uri()))
+                .map(|(position, item)| (position, item.clone()))
+                .collect()
+        } else if positions.len() == uris.len() {
+            uris.iter()
+                .zip(positions)
+                .map(|(uri, &position)| {
+                    let index = position.checked_sub(items.base_offset)? as usize;
+                    let item = items.items.get(index)?.playable()?;
+                    (item.uri() == uri).then(|| (position, item.clone()))
+                })
+                .collect::<Option<_>>()?
+        } else {
+            return None;
+        };
+        rows.sort_by_key(|(position, _)| *position);
+        rows.dedup_by_key(|(position, _)| *position);
+        (!rows.is_empty()).then(|| Action::RestorePlaylistRows {
+            playlist_id: playlist_id.to_string(),
+            playlist_name,
+            rows,
+        })
+    }
+
+    /// Takes the undo of the oldest removal still on its way, now answered.
+    /// After a refused one the rows are read again, so what the others
+    /// remembered of their places no longer holds.
+    fn finish_playlist_removal(&mut self, id: &str, done: bool) -> Option<Action> {
+        let waiting = self.playlist_removals.get_mut(id)?;
+        let undo = waiting.pop_front().flatten();
+        if !done {
+            waiting.iter_mut().for_each(|undo| *undo = None);
+        }
+        if waiting.is_empty() {
+            self.playlist_removals.remove(id);
+        }
+        undo.filter(|_| done)
+    }
+
+    /// Adds removed songs back at the positions they had, lowest first. The
+    /// first stretch of neighbours goes now and the rest once it landed.
+    fn restore_playlist_rows(
+        &mut self,
+        playlist_id: String,
+        playlist_name: String,
+        mut rows: Vec<(u32, PlayableItem)>,
+    ) {
+        let Some(&(first, _)) = rows.first() else {
+            return;
+        };
+        let together = (first..)
+            .zip(&rows)
+            .take_while(|(expected, (position, _))| expected == position)
+            .count();
+        let rest = rows.split_off(together);
+        if !rest.is_empty() {
+            self.playlist_restores.insert(
+                playlist_id.clone(),
+                PlaylistRestore {
+                    playlist_name: playlist_name.clone(),
+                    rows: rest,
+                },
+            );
+        }
+        // Spotify refuses a position past the end, should more have gone.
+        let total = self
+            .playlist_pages
+            .get(&playlist_id)
+            .and_then(|page| page.items.total);
+        let position = total.map_or(first, |total| first.min(total));
+        let items = rows.into_iter().map(|(_, item)| item).collect();
+        self.add_to_playlist_now(playlist_id, playlist_name, items, Some(position));
+    }
+
+    /// Keeps a playlist about to leave the library, to offer it back.
+    fn keep_removed_playlist(&mut self, id: &str) {
+        let listed = self
+            .library
+            .playlists
+            .get()
+            .and_then(|playlists| playlists.iter().find(|playlist| playlist.id == id));
+        let opened = || self.playlist_pages.get(id)?.playlist.get();
+        if let Some(playlist) = listed.or_else(opened).cloned() {
+            self.removed_playlists.insert(id.to_string(), playlist);
+        }
+    }
+
     /// Removes `rows` from the screen now and from Spotify through the
     /// session; the answer is the usual playlist change.
     fn remove_playlist_rows(
@@ -17401,6 +17685,9 @@ impl App {
         if uri.starts_with("spotify:playlist:") {
             self.saved.insert(uri.clone(), saved);
             let id = util::uri_id(&uri).unwrap_or_default().to_string();
+            if !saved {
+                self.keep_removed_playlist(&id);
+            }
             self.backend
                 .api(ApiRequest::FollowPlaylist { id, follow: saved });
             return;
@@ -17638,6 +17925,7 @@ impl App {
                     | Action::MoveInQueue { .. }
                     | Action::InsertInQueue { .. }
                     | Action::RemoveFromQueue { .. }
+                    | Action::RestoreQueued { .. }
                     | Action::ClearQueue
                     | Action::DjNextSet
             )
@@ -18065,7 +18353,26 @@ impl App {
                 self.session_dirty = true;
                 self.resync_local_queue();
             }
-            Action::RemoveFromQueue { rows } => self.remove_from_queue(rows),
+            Action::RemoveFromQueue { rows } => {
+                let taken = self.remove_from_queue(rows);
+                if !taken.is_empty() {
+                    self.queue_removal_toast(taken);
+                }
+            }
+            Action::RestoreQueued { rows } => self.restore_queued(rows),
+            Action::RestorePlaylistRows {
+                playlist_id,
+                playlist_name,
+                rows,
+            } => self.restore_playlist_rows(playlist_id, playlist_name, rows),
+            Action::UseToast(id) => {
+                // It goes with its first use, so it cannot be used twice.
+                if let Some(at) = self.toasts.iter().position(|toast| toast.id == id)
+                    && let Some(action) = self.toasts.remove(at).action
+                {
+                    self.apply(action.run, ctx);
+                }
+            }
             Action::InsertInQueue { items, position } => {
                 if !self.queue_locally_reorderable() {
                     let songs = items
@@ -18227,7 +18534,14 @@ impl App {
                 uris,
                 positions,
             } => {
-                if let Some(rows) = self.session_rows_to_remove(&playlist_id, &uris, &positions) {
+                let rows = self.session_rows_to_remove(&playlist_id, &uris, &positions);
+                let undo =
+                    self.undo_playlist_removal(&playlist_id, &uris, &positions, rows.is_none());
+                self.playlist_removals
+                    .entry(playlist_id.clone())
+                    .or_default()
+                    .push_back(undo);
+                if let Some(rows) = rows {
                     // Only some copies may go, so the rows left tell.
                     for uri in &uris {
                         self.forget_playlist_hold(&playlist_id, uri);
@@ -18450,6 +18764,7 @@ impl App {
             Action::DeletePlaylist(id) => {
                 self.dialog = None;
                 let uri = format!("spotify:playlist:{id}");
+                self.keep_removed_playlist(&id);
                 self.saved.insert(uri.clone(), false);
                 self.edit_playlists(PlaylistEdit {
                     uri,
@@ -18458,6 +18773,18 @@ impl App {
                 });
                 self.backend
                     .api(ApiRequest::FollowPlaylist { id, follow: false });
+            }
+            Action::RestorePlaylist(playlist) => {
+                let uri = playlist.uri.clone();
+                let id = playlist.id.clone();
+                self.saved.insert(uri.clone(), true);
+                self.edit_playlists(PlaylistEdit {
+                    uri,
+                    added: Some(*playlist),
+                    settled_by: None,
+                });
+                self.backend
+                    .api(ApiRequest::FollowPlaylist { id, follow: true });
             }
             Action::Transfer(device_id) => {
                 // The listener chose where to play instead.
@@ -19623,10 +19950,50 @@ impl App {
     }
 
     pub fn toast(&mut self, message: impl Into<String>) {
+        self.push_toast(message.into(), None, ToastKind::Info, None);
+    }
+
+    /// Says that something is done and offers to undo it.
+    pub fn toast_undo(&mut self, message: impl Into<String>, undo: Action) {
+        let action = ToastAction {
+            label: gettext(self.locale, "Undo").into_owned(),
+            run: undo,
+        };
+        self.push_toast(message.into(), None, ToastKind::Info, Some(action));
+    }
+
+    /// Says that `uris` left the library, and offers them back. One press
+    /// can take several recordings of a song, each answered by itself; they
+    /// share one toast.
+    fn library_removal_toast(&mut self, message: String, mut uris: Vec<String>) {
+        if let Some(last) = self.toasts.last_mut()
+            && last.message == message
+            && last.created.elapsed() < TOAST_TOGETHER
+            && let Some(ToastAction {
+                run: Action::SetSavedMany { uris: earlier, .. },
+                ..
+            }) = &mut last.action
+        {
+            earlier.append(&mut uris);
+            return;
+        }
+        self.toast_undo(message, Action::SetSavedMany { uris, saved: true });
+    }
+
+    fn push_toast(
+        &mut self,
+        message: String,
+        detail: Option<String>,
+        kind: ToastKind,
+        action: Option<ToastAction>,
+    ) {
+        self.toast_serial += 1;
         self.toasts.push(Toast {
-            message: message.into(),
-            detail: None,
-            kind: ToastKind::Info,
+            id: self.toast_serial,
+            message,
+            detail,
+            kind,
+            action,
             created: Instant::now(),
         });
         // The newest is news: older ones make way for it.
@@ -19690,14 +20057,7 @@ impl App {
         }) {
             return;
         }
-        self.toasts.push(Toast {
-            message,
-            detail,
-            kind: ToastKind::Error,
-            created: Instant::now(),
-        });
-        let extra = self.toasts.len().saturating_sub(4);
-        self.toasts.drain(..extra);
+        self.push_toast(message, detail, ToastKind::Error, None);
     }
 
     /// What the update helper said when it started this copy again
@@ -26234,6 +26594,56 @@ mod tests {
             result: Ok(playlist_page(&["a", "b"], 0, 2)),
         });
         assert_eq!(listed_playlists(&app), playlist_ids(&["a", "b"]));
+    }
+
+    /// A deleted playlist is offered back once Spotify confirmed it is gone,
+    /// and lists again at once when asked for. Refused, it leaves again.
+    #[test]
+    fn undo_lists_a_deleted_playlist_again() {
+        let mut app = listener_app();
+        let ctx = egui::Context::default();
+        app.receive_account_caches("alice", 7, cached_playlists(&["a", "b"]), None);
+        app.toasts.clear();
+        app.apply(Action::DeletePlaylist("b".into()), &ctx);
+        assert!(app.toasts.is_empty(), "nothing to undo before the answer");
+        app.handle_api(ApiResponse::PlaylistFollowChanged {
+            id: "b".into(),
+            followed: false,
+            result: Ok(()),
+        });
+        assert_eq!(listed_playlists(&app), playlist_ids(&["a"]));
+        use_last_toast(&mut app);
+        assert_eq!(listed_playlists(&app), playlist_ids(&["b", "a"]));
+        assert_eq!(app.saved.get("spotify:playlist:b"), Some(&true));
+        app.handle_api(ApiResponse::PlaylistFollowChanged {
+            id: "b".into(),
+            followed: true,
+            result: Err(crate::api::ApiError::RateLimited),
+        });
+        assert_eq!(listed_playlists(&app), playlist_ids(&["a"]));
+        assert_eq!(app.saved.get("spotify:playlist:b"), Some(&false));
+    }
+
+    /// Recordings of one song unliked by one press share a toast, and its
+    /// Undo likes them all again.
+    #[test]
+    fn undo_likes_every_recording_again() {
+        let mut app = listener_app();
+        app.toasts.clear();
+        for uri in ["spotify:track:one", "spotify:track:two"] {
+            app.handle_api(ApiResponse::SavedChanged {
+                uris: vec![uri.into()],
+                saved: false,
+                done: 1,
+                result: Ok(()),
+            });
+        }
+        assert_eq!(app.toasts.len(), 1);
+        assert_eq!(app.toasts[0].message, "Removed from Liked Songs");
+        use_last_toast(&mut app);
+        for uri in ["spotify:track:one", "spotify:track:two"] {
+            assert_eq!(app.is_saved(uri), Some(true), "{uri}");
+        }
     }
 
     fn played(uri: &str) -> crate::api::models::PlayHistory {
@@ -32811,6 +33221,86 @@ mod tests {
         assert!(app.queue_removed.is_none());
         assert_eq!(queue_uris(&app).1, removed);
         assert_eq!(app.queued_rows_len(), 2);
+    }
+
+    /// Presses the button of the newest toast.
+    fn use_last_toast(app: &mut App) {
+        let id = app.toasts.last().expect("a toast").id;
+        app.apply(Action::UseToast(id), &egui::Context::default());
+    }
+
+    /// Songs taken out of Playing next one after another come back together,
+    /// each where it stood, and only once.
+    #[test]
+    fn undo_puts_removed_queue_rows_back_where_they_stood() {
+        let mut app = app_with_local_manual_queue();
+        let ctx = egui::Context::default();
+        app.toasts.clear();
+        let before = queue_uris(&app).1;
+        for (index, uri) in [(0, "spotify:track:a"), (1, "spotify:track:c")] {
+            app.apply(
+                Action::RemoveFromQueue {
+                    rows: vec![(index, uri.into())],
+                },
+                &ctx,
+            );
+        }
+        assert_eq!(app.manual_queue, ["spotify:track:b"]);
+        assert_eq!(app.toasts.len(), 1, "one toast for both");
+        let toast = app.toasts.last().unwrap();
+        assert_eq!(toast.message, "2 songs removed from queue");
+        assert_eq!(toast.action.as_ref().unwrap().label, "Undo");
+        assert_eq!(toast.lifetime(), ACTION_TOAST_LIFETIME);
+
+        let id = toast.id;
+        app.apply(Action::UseToast(id), &ctx);
+        assert_eq!(
+            app.manual_queue,
+            ["spotify:track:a", "spotify:track:b", "spotify:track:c"]
+        );
+        assert_eq!(queue_uris(&app).1, before);
+        assert!(app.queue_removed.is_none(), "the songs are wanted again");
+        assert!(app.toasts.is_empty());
+
+        app.apply(Action::UseToast(id), &ctx);
+        assert_eq!(app.manual_queue.len(), 3, "a second press does nothing");
+    }
+
+    /// Undoing Clear queue returns the queued songs in their order, above
+    /// what the context plays next.
+    #[test]
+    fn undo_brings_a_cleared_queue_back() {
+        let mut app = app_with_local_manual_queue();
+        let ctx = egui::Context::default();
+        let queued = app.manual_queue.clone();
+        let before = queue_uris(&app).1;
+        app.apply(Action::ClearQueue, &ctx);
+        assert!(app.manual_queue.is_empty());
+        assert_eq!(queue_uris(&app).1, ["spotify:track:ctx"]);
+        assert_eq!(app.toasts.last().unwrap().message, "Queue cleared");
+        use_last_toast(&mut app);
+        assert_eq!(app.manual_queue, queued);
+        assert_eq!(queue_uris(&app).1, before);
+        assert!(app.queue_cleared.is_none());
+    }
+
+    /// The queue can move to another device before Undo is pressed. Only
+    /// this computer's can be rewritten, so Undo says so and adds nothing.
+    #[test]
+    fn undo_leaves_another_devices_queue_alone() {
+        let mut app = app_with_local_manual_queue();
+        let ctx = egui::Context::default();
+        app.apply(
+            Action::RemoveFromQueue {
+                rows: vec![(0, "spotify:track:a".into())],
+            },
+            &ctx,
+        );
+        app.local_ready = false;
+        app.selected_device = Some("phone".into());
+        use_last_toast(&mut app);
+        assert_eq!(app.manual_queue, ["spotify:track:b", "spotify:track:c"]);
+        assert_eq!(app.toasts.last().unwrap().kind, ToastKind::Error);
     }
 
     /// Another device's queue cannot be rewritten, so its rows stay rather
@@ -46397,6 +46887,94 @@ mod tests {
             .iter()
             .map(|row| row.playable().unwrap().uri().to_string())
             .collect()
+    }
+
+    fn playlist_answer(added: &[&str], ok: bool) -> ApiResponse {
+        ApiResponse::PlaylistItemsChanged {
+            id: "edit".into(),
+            added: added.iter().map(|uri| (*uri).to_string()).collect(),
+            message: if added.is_empty() {
+                crate::backend::REMOVED_FROM_PLAYLIST.into()
+            } else {
+                "Added to playlist".into()
+            },
+            result: if ok {
+                Ok(Some("snapshot".into()))
+            } else {
+                Err(crate::api::ApiError::RateLimited)
+            },
+        }
+    }
+
+    /// Where the last request to add songs to a playlist puts them.
+    fn requested_add(app: &App) -> (Vec<String>, Option<u32>) {
+        match app.backend.take_playlist_add_requests().as_slice() {
+            [ApiRequest::AddToPlaylist { uris, position, .. }] => (uris.clone(), *position),
+            other => panic!("expected one add, got {other:?}"),
+        }
+    }
+
+    /// Undo adds removed songs back where they were. Rows that were apart
+    /// go one after another, so a position counts the ones before it, and
+    /// only the last of them says so.
+    #[test]
+    fn undo_adds_removed_playlist_songs_back_in_place() {
+        let [a, b, c, d] = ["a", "b", "c", "d"].map(|id| format!("spotify:track:{id}"));
+        let (a, b, c, d) = (a.as_str(), b.as_str(), c.as_str(), d.as_str());
+        let mut app = headless_app();
+        app.backend.set_offline(true);
+        app.toasts.clear();
+        playlist_with_rows(&mut app, &[a, b, c, d]);
+        app.apply(
+            Action::RemoveFromPlaylist {
+                playlist_id: "edit".into(),
+                uris: vec![d.into(), a.into(), b.into()],
+                positions: vec![3, 0, 1],
+            },
+            &egui::Context::default(),
+        );
+        assert_eq!(row_uris(&app), [c]);
+        assert!(app.toasts.is_empty(), "nothing to undo before the answer");
+        app.handle_api(playlist_answer(&[], true));
+        assert_eq!(app.toasts.last().unwrap().message, "Removed from playlist");
+
+        use_last_toast(&mut app);
+        assert_eq!(requested_add(&app), (vec![a.into(), b.into()], Some(0)));
+        assert_eq!(row_uris(&app), [a, b, c]);
+        app.handle_api(playlist_answer(&[a, b], true));
+        assert!(app.toasts.is_empty(), "there is more to come");
+        assert_eq!(requested_add(&app), (vec![d.into()], Some(3)));
+        assert_eq!(row_uris(&app), [a, b, c, d]);
+        app.handle_api(playlist_answer(&[d], true));
+        assert_eq!(app.toasts.last().unwrap().message, "Added to playlist");
+        assert!(app.playlist_restores.is_empty());
+    }
+
+    /// A removal Spotify refused has nothing to undo, and neither has one
+    /// with a local file, which no app can add back.
+    #[test]
+    fn undo_is_offered_only_for_songs_that_can_come_back() {
+        let song = "spotify:track:a";
+        let local = "spotify:local:Artist:Album:Song:215";
+        for (uri, ok) in [(song, false), (local, true)] {
+            let mut app = headless_app();
+            app.backend.set_offline(true);
+            app.toasts.clear();
+            playlist_with_rows(&mut app, &[song, local]);
+            let position = u32::from(uri == local);
+            app.apply(
+                Action::RemoveFromPlaylist {
+                    playlist_id: "edit".into(),
+                    uris: vec![uri.into()],
+                    positions: vec![position],
+                },
+                &egui::Context::default(),
+            );
+            app.handle_api(playlist_answer(&[], ok));
+            let toast = app.toasts.last().unwrap();
+            assert!(toast.action.is_none(), "{uri}: {toast:?}");
+            assert!(app.playlist_removals.is_empty());
+        }
     }
 
     fn local_track(uri: &str) -> PlayableItem {

@@ -1326,22 +1326,47 @@ pub enum ToastKind {
     Error,
 }
 
+/// What a toast's button says and does.
+#[derive(Clone, Debug)]
+pub struct ToastAction {
+    pub label: String,
+    pub run: Action,
+}
+
 #[derive(Clone, Debug)]
 pub struct Toast {
+    /// Names it for its button, since toasts come and go by position.
+    pub id: u64,
     /// What happened, in one line.
     pub message: String,
     /// Why, and what to do about it, under it.
     pub detail: Option<String>,
     pub kind: ToastKind,
+    /// What its button does, if it has one.
+    pub action: Option<ToastAction>,
     pub created: Instant,
 }
 
 impl Toast {
+    /// The age a held toast goes back to: in place, and not fading yet.
+    const HELD_AT: std::time::Duration = std::time::Duration::from_millis(300);
+
     /// How long it stays on screen, its fades included.
     pub fn lifetime(&self) -> std::time::Duration {
+        if self.action.is_some() {
+            return crate::app::ACTION_TOAST_LIFETIME;
+        }
         match self.kind {
             ToastKind::Info => crate::app::TOAST_LIFETIME,
             ToastKind::Error => crate::app::ERROR_TOAST_LIFETIME,
+        }
+    }
+
+    /// Starts its time over, while the listener is on it: a button must not
+    /// leave from under the pointer.
+    pub fn hold(&mut self) {
+        if let Some(extra) = self.created.elapsed().checked_sub(Self::HELD_AT) {
+            self.created += extra;
         }
     }
 
@@ -1352,6 +1377,16 @@ impl Toast {
             None => self.message.clone(),
         }
     }
+}
+
+/// A song taken out of Playing next, and where it stood.
+#[derive(Clone, Debug)]
+pub struct RemovedQueueRow {
+    /// Its index among the rows the queue showed.
+    pub shown: usize,
+    /// Its index among the songs the listener queued.
+    pub manual: usize,
+    pub item: PlayableItem,
 }
 
 /// What part of a track's lyrics the view last positioned itself for, so it
@@ -1492,6 +1527,24 @@ pub enum Action {
     RemoveFromQueue {
         rows: Vec<(usize, String)>,
     },
+    /// Do what the button of the toast with this id says, once.
+    UseToast(u64),
+    /// Undo: put songs taken out of Playing next back where they stood, in
+    /// the order they were taken out.
+    RestoreQueued {
+        rows: Vec<RemovedQueueRow>,
+    },
+    /// Undo: add songs removed from a playlist again, each at the position
+    /// it had, lowest first.
+    RestorePlaylistRows {
+        playlist_id: String,
+        playlist_name: String,
+        rows: Vec<(u32, PlayableItem)>,
+    },
+    /// Undo: put a playlist that was deleted or taken out of the library
+    /// back in it. Spotify keeps a deleted playlist; deleting only removes
+    /// it from the library.
+    RestorePlaylist(Box<Playlist>),
     /// Set saved state for several songs explicitly.
     SetSavedMany {
         uris: Vec<String>,
