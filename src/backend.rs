@@ -19,6 +19,7 @@ use crate::api::{
     AccountId, ApiClient, ApiError, ApiGateway, ApiSource, NetActivity, Operation, PlayRequest,
     PlaylistId, SessionState, TokenProvider, WebTokens,
 };
+use crate::auth::ClientCheck;
 use crate::credentials::{
     Grant as StoredGrant, Lease as CredentialLease, Slot as CredentialSlot,
     Store as CredentialStore,
@@ -384,14 +385,73 @@ pub enum SignInProblem {
     MalformedClientId,
     /// Spotify has never issued the Client ID.
     UnknownClient,
-    /// The personal app does not let this account in: it is not the
-    /// account that created the app, or that account has no Premium.
+    /// The personal app does not let this account in, and Spotify did not
+    /// say why: it is not the account that created the app, or that account
+    /// has no Premium.
     AccountNotAllowed,
+    /// Spotify says the account is not on the app's user list.
+    NotOnUserList,
+    /// Spotify says the account that created the app has no Premium.
+    OwnerNeedsPremium,
+    /// The listener declined on Spotify's page.
+    Declined,
+    /// Spotify could not be reached.
+    NoConnection,
+    /// The browser never came back. Spotify keeps a redirect URI it does not
+    /// know on its own page, so that is worth checking, but not certain.
+    NoAnswer,
     /// Spotify refused the grant from before 0.14.2 that came through the
     /// app RustiSpot used to share, and there is no personal app to go on.
     SharedRetired,
     /// Spotify refused the personal app's saved grant.
     Expired,
+}
+
+/// The problem behind a browser sign-in that brought no grant, when it is
+/// one the sign-in screen explains.
+fn browser_problem(error: &anyhow::Error) -> Option<SignInProblem> {
+    use crate::auth::{RedirectFailure, TokenEndpointError};
+    if let Some(failure) = error.downcast_ref::<RedirectFailure>() {
+        return match failure {
+            RedirectFailure::Declined => Some(SignInProblem::Declined),
+            RedirectFailure::NoAnswer => Some(SignInProblem::NoAnswer),
+            RedirectFailure::Refused => None,
+        };
+    }
+    matches!(
+        error.downcast_ref::<TokenEndpointError>(),
+        Some(TokenEndpointError::NoConnection(_))
+    )
+    .then_some(SignInProblem::NoConnection)
+}
+
+/// The problem behind Spotify turning down the first request made with a
+/// new or restored grant.
+fn verification_problem(source: ApiSource, error: &ApiError) -> Option<SignInProblem> {
+    match (source, error) {
+        (ApiSource::Shared, ApiError::SignInExpired { .. }) => Some(SignInProblem::SharedRetired),
+        (ApiSource::Personal, ApiError::SignInExpired { .. }) => Some(SignInProblem::Expired),
+        // Development Mode lets in only the accounts the app's owner
+        // allows, and none while the owner has no Premium. Spotify checks
+        // both here, not when the listener approves access.
+        (
+            ApiSource::Personal,
+            ApiError::Status {
+                status: 403,
+                message,
+            },
+        ) => {
+            let message = message.to_ascii_lowercase();
+            Some(if message.contains("may not be registered") {
+                SignInProblem::NotOnUserList
+            } else if message.contains("premium") {
+                SignInProblem::OwnerNeedsPremium
+            } else {
+                SignInProblem::AccountNotAllowed
+            })
+        }
+        _ => None,
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -4109,18 +4169,7 @@ impl Worker {
                 SessionState::Ready { .. }
             ),
         };
-        let problem = match (source, &error) {
-            (ApiSource::Shared, ApiError::SignInExpired { .. }) => {
-                Some(SignInProblem::SharedRetired)
-            }
-            // Development Mode lets in only the accounts the app's owner
-            // allows, and none while the owner has no Premium.
-            (ApiSource::Personal, error) if error.status() == Some(403) => {
-                Some(SignInProblem::AccountNotAllowed)
-            }
-            (ApiSource::Personal, ApiError::SignInExpired { .. }) => Some(SignInProblem::Expired),
-            _ => None,
-        };
+        let problem = verification_problem(source, &error);
         if !other_ready {
             self.signed_in = false;
             self.emit(Event::Auth(match problem {
@@ -4294,17 +4343,32 @@ impl Worker {
         let commands = self.commands.clone();
         tokio::spawn(async move {
             // A Client ID Spotify never issued would stop on Spotify's page
-            // in the browser, which never tells the app. Ask first.
-            if crate::auth::client_known(&http, &grant.client_id).await == Some(false) {
+            // in the browser, which never tells the app. Ask first. With no
+            // connection the browser could not finish the sign-in either.
+            let refused = match crate::auth::check_client(&http, &grant.client_id).await {
+                ClientCheck::Unknown => Some((
+                    SignInProblem::UnknownClient,
+                    Event::Error(
+                        "Spotify doesn't know this Client ID. Copy it again from \
+                         Spotify's developer dashboard."
+                            .into(),
+                    ),
+                )),
+                ClientCheck::NoConnection => Some((
+                    SignInProblem::NoConnection,
+                    Event::Failed {
+                        what: Failing::SignIn,
+                        error: "network error".into(),
+                    },
+                )),
+                ClientCheck::Known | ClientCheck::Unclear => None,
+            };
+            if let Some((problem, notice)) = refused {
                 if lease.current() {
                     let _ = events.send(if primary {
-                        Event::Auth(AuthStatus::Refused(SignInProblem::UnknownClient))
+                        Event::Auth(AuthStatus::Refused(problem))
                     } else {
-                        Event::Error(
-                            "Spotify doesn't know this Client ID. Copy it again from \
-                             Spotify's developer dashboard."
-                                .into(),
-                        )
+                        notice
                     });
                     waker.wake();
                 }
@@ -4336,11 +4400,17 @@ impl Worker {
                     });
                 }
                 Err(error) => {
+                    // The sign-in screen explains the problems it knows; a
+                    // toast would say them twice.
+                    let problem = browser_problem(&error).filter(|_| primary);
                     if lease.current() && primary {
-                        let _ = events.send(Event::Auth(AuthStatus::SignedOut));
+                        let _ = events.send(Event::Auth(match problem {
+                            Some(problem) => AuthStatus::Refused(problem),
+                            None => AuthStatus::SignedOut,
+                        }));
                     }
                     let message = error.to_string();
-                    if lease.current() && !message.contains("cancelled") {
+                    if lease.current() && problem.is_none() && !message.contains("cancelled") {
                         let _ = events.send(Event::Failed {
                             what: Failing::SignIn,
                             error: message,
@@ -10244,6 +10314,66 @@ mod authorization_tests {
             event,
             Event::Auth(AuthStatus::Refused(SignInProblem::AccountNotAllowed))
         )));
+    }
+
+    /// Each way a sign-in can fail is told apart where Spotify says so, and
+    /// nothing is named where it does not.
+    #[test]
+    fn sign_in_failures_map_to_the_problem_spotify_reported() {
+        use crate::auth::{RedirectFailure, TokenEndpointError};
+        for (error, problem) in [
+            (
+                RedirectFailure::Declined.into(),
+                Some(SignInProblem::Declined),
+            ),
+            (
+                RedirectFailure::NoAnswer.into(),
+                Some(SignInProblem::NoAnswer),
+            ),
+            (RedirectFailure::Refused.into(), None),
+            (
+                TokenEndpointError::NoConnection("dns error".into()).into(),
+                Some(SignInProblem::NoConnection),
+            ),
+            // Spotify answered, so the connection is fine.
+            (
+                TokenEndpointError::Unreachable("Spotify answered 503".into()).into(),
+                None,
+            ),
+            (anyhow::anyhow!("sign-in cancelled"), None),
+        ] {
+            assert_eq!(browser_problem(&error), problem, "{error}");
+        }
+
+        let refused = |message: &str| ApiError::Status {
+            status: 403,
+            message: message.into(),
+        };
+        for (message, problem) in [
+            (
+                "Check settings on https://developer.spotify.com/dashboard, the user may not be registered.",
+                SignInProblem::NotOnUserList,
+            ),
+            (
+                "Active premium subscription required for the owner of the app.",
+                SignInProblem::OwnerNeedsPremium,
+            ),
+            ("Forbidden", SignInProblem::AccountNotAllowed),
+        ] {
+            assert_eq!(
+                verification_problem(ApiSource::Personal, &refused(message)),
+                Some(problem),
+                "{message}"
+            );
+            assert_eq!(
+                verification_problem(ApiSource::Shared, &refused(message)),
+                None
+            );
+        }
+        assert_eq!(
+            verification_problem(ApiSource::Personal, &ApiError::RateLimited),
+            None
+        );
     }
 
     #[test]

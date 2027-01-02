@@ -15,7 +15,9 @@ Spotify asks you to register RustiSpot once. It no longer lets one
 registration serve everyone, so each listener makes their own and gets a
 **Client ID** to paste into RustiSpot. It takes about two minutes and needs no
 code. Spotify requires Premium on the account that registers, so a Free
-account can't do this step itself. The sign-in screen shows these same steps.
+account can't do this step itself. The sign-in screen shows these same steps,
+with a button that opens the dashboard and, where the window has room, a sketch
+of Spotify's form that marks the field each step is about.
 
 With a Free account, you can browse and search with the Client ID of someone
 who has Premium, such as a family member. They register RustiSpot with the
@@ -48,13 +50,29 @@ sees your Spotify password.
 
 - If Spotify's page says **Invalid redirect URI**, the address from step 3
   is missing or differs by a character. Add it exactly, save, and sign in
-  again.
-- If the sign-in screen says Spotify doesn't know the Client ID, copy it
-  again from Spotify's developer dashboard. RustiSpot asks Spotify before
-  opening the browser.
-- If it says Spotify didn't let the account use the Client ID, sign in with
-  the Spotify account that registered it or one added under **User
-  Management**, and check that the account that registered it has Premium.
+  again. Spotify shows this only on its own page and doesn't tell RustiSpot,
+  so the sign-in screen asks about it when you come back to the window, or
+  after 20 seconds.
+
+When Spotify does say what went wrong, the sign-in screen names it, and the
+step to check when it is one of the steps:
+
+- **A Client ID is 32 characters long**, or **has only digits and the letters
+  a to f**: part of it is missing, or something else was pasted. RustiSpot
+  checks this before it sends anything.
+- **Spotify doesn't know this Client ID**: copy it again from Spotify's
+  developer dashboard. RustiSpot asks Spotify before opening the browser.
+- **This account isn't on your app's user list**: add it under **User
+  Management** on the dashboard, or sign in with the account that created the
+  app. Spotify can take a few hours to apply a change.
+- **The account that created the app has no Premium**: create the app on an
+  account with Premium.
+- **Spotify didn't let this account use this Client ID**: Spotify gave no
+  reason. Check the user list and Premium as above.
+- **Access was declined**: sign in again and choose **Agree** on Spotify's
+  page.
+- **Couldn't reach Spotify**: check your internet connection, and **Proxy
+  Settings** if you use a proxy.
 
 RustiSpot remembers your sign-in using your computer's protected storage,
 so you normally do not need to sign in each time you open the app. It keeps

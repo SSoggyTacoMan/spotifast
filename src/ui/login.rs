@@ -1,8 +1,11 @@
 //! The sign-in screen.
 
+use std::time::{Duration, Instant};
+
 use egui::{Align, CornerRadius, Frame, Layout, Margin, Rect, Stroke, Vec2, pos2};
 
 use crate::app::App;
+use crate::auth::ClientIdFlaw;
 use crate::backend::{AuthStatus, SignInProblem};
 use crate::i18n::gettext;
 use crate::model::Action;
@@ -18,16 +21,122 @@ pub const DASHBOARD_URL: &str = "https://developer.spotify.com/dashboard";
 const COLUMN: f32 = 368.0;
 /// The space between the sign-in column and the setup steps.
 const GUTTER: f32 = 40.0;
+/// The picture of Spotify's form, and the shortest window it fits beside
+/// the steps. Shorter ones keep the steps and lose the picture.
+const SKETCH_HEIGHT: f32 = 132.0;
+pub const SKETCH_MIN_WINDOW: f32 = 680.0;
+/// How long the browser has a sign-in before the screen says what to check.
+const CHECK_AFTER: Duration = Duration::from_secs(20);
+
+/// How long the browser has had the sign-in. Spotify keeps some errors on
+/// its own page and never tells the app, so the screen offers what to check
+/// once the listener comes back to the window, or after a while.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct SignInWait {
+    since: Option<Instant>,
+    away: bool,
+    back: bool,
+}
+
+impl SignInWait {
+    pub fn started(now: Instant) -> Self {
+        Self {
+            since: Some(now),
+            ..Self::default()
+        }
+    }
+
+    /// Notes whether the window has focus. Coming back counts only after
+    /// leaving for the browser.
+    pub fn focus(&mut self, focused: bool) {
+        if !focused {
+            self.away = true;
+        } else if self.away {
+            self.back = true;
+        }
+    }
+
+    /// How long until the screen says what to check; zero once it should,
+    /// `None` when only a return to the window brings it.
+    fn check_in(&self, now: Instant) -> Option<Duration> {
+        if self.back {
+            return Some(Duration::ZERO);
+        }
+        self.since
+            .map(|since| CHECK_AFTER.saturating_sub(now.saturating_duration_since(since)))
+    }
+}
+
+/// The steps of registering RustiSpot, in order.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum SetupStep {
+    CreateApp = 1,
+    RedirectUri,
+    WebApi,
+    ClientId,
+}
+
+/// The step that puts `problem` right, when it is one of them.
+fn step_to_check(problem: SignInProblem) -> Option<SetupStep> {
+    match problem {
+        SignInProblem::OwnerNeedsPremium => Some(SetupStep::CreateApp),
+        SignInProblem::NoAnswer => Some(SetupStep::RedirectUri),
+        SignInProblem::MalformedClientId | SignInProblem::UnknownClient => {
+            Some(SetupStep::ClientId)
+        }
+        SignInProblem::AccountNotAllowed
+        | SignInProblem::NotOnUserList
+        | SignInProblem::Declined
+        | SignInProblem::NoConnection
+        | SignInProblem::SharedRetired
+        | SignInProblem::Expired => None,
+    }
+}
+
+/// The step the listener is on: the one a failed sign-in points at, or the
+/// one after the last they are known to have done.
+fn current_step(app: &App, ctx: &egui::Context) -> SetupStep {
+    if let AuthStatus::Refused(problem) = app.auth
+        && let Some(step) = step_to_check(problem)
+    {
+        return step;
+    }
+    if app.settings.web_client_id.is_some() {
+        return SetupStep::ClientId;
+    }
+    ctx.data(|data| {
+        if data
+            .get_temp::<f64>(egui::Id::unique(REDIRECT_COPIED))
+            .is_some()
+        {
+            SetupStep::WebApi
+        } else if data
+            .get_temp::<bool>(egui::Id::unique(DASHBOARD_OPENED))
+            .is_some()
+        {
+            SetupStep::RedirectUri
+        } else {
+            SetupStep::CreateApp
+        }
+    })
+}
+
+const DASHBOARD_OPENED: &str = "login-dashboard-opened";
+const REDIRECT_COPIED: &str = "login-redirect-copied";
 
 /// Whether the sign-in screen shows the steps for setting up an app: for a
 /// listener who had none that looked right when the screen came up, and
 /// whenever Spotify turned one down. Someone signing in again with their
-/// app sees the button, and can still open the steps. Decided once, so the
-/// card does not change shape as a Client ID is typed.
+/// app, or held up by something the steps don't cover, sees the button, and
+/// can still open the steps. Decided once, so the card does not change
+/// shape as a Client ID is typed.
 fn show_steps(app: &App, ctx: &egui::Context) -> bool {
     if matches!(
         app.auth,
-        AuthStatus::Refused(problem) if problem != SignInProblem::Expired
+        AuthStatus::Refused(problem) if !matches!(
+            problem,
+            SignInProblem::Expired | SignInProblem::Declined | SignInProblem::NoConnection
+        )
     ) {
         return true;
     }
@@ -134,7 +243,14 @@ pub fn show(app: &mut App, ui: &mut egui::Ui, connecting: bool) {
                                     ui.allocate_ui_with_layout(
                                         Vec2::new(column, 0.0),
                                         Layout::top_down(Align::Min),
-                                        |ui| setup_steps(app, ui, column),
+                                        |ui| {
+                                            setup_steps(
+                                                app,
+                                                ui,
+                                                column,
+                                                rect.height() >= SKETCH_MIN_WINDOW,
+                                            )
+                                        },
                                     );
                                 });
                             } else {
@@ -236,6 +352,26 @@ fn problem_text(locale: crate::i18n::Locale, problem: SignInProblem) -> String {
             locale,
             "Spotify didn't let this account use this Client ID. Sign in with the Spotify account that registered it, which needs Premium.",
         ),
+        SignInProblem::NotOnUserList => gettext(
+            locale,
+            "This account isn't on your app's user list. Add it under User Management on Spotify's dashboard, or sign in with the account that created the app.",
+        ),
+        SignInProblem::OwnerNeedsPremium => gettext(
+            locale,
+            "Spotify says the account that created the app has no Premium. Create the app on an account with Premium.",
+        ),
+        SignInProblem::Declined => gettext(
+            locale,
+            "Access was declined on Spotify's page. Sign in again and choose Agree.",
+        ),
+        SignInProblem::NoConnection => gettext(
+            locale,
+            "Couldn't reach Spotify. Check your internet connection and Proxy Settings, then sign in again.",
+        ),
+        SignInProblem::NoAnswer => gettext(
+            locale,
+            "Spotify's page never came back. If it said “Invalid redirect URI”, add the address exactly, save, and sign in again.",
+        ),
         SignInProblem::SharedRetired => gettext(
             locale,
             "Spotify no longer accepts the shared sign-in RustiSpot used before. Register RustiSpot to keep listening.",
@@ -260,19 +396,20 @@ fn sign_in_column(app: &mut App, ui: &mut egui::Ui, connecting: bool, beside: Op
     let steps = beside.is_some();
     ui.set_width(beside.unwrap_or(COLUMN));
     ui.spacing_mut().item_spacing.y = 8.0;
-    // Beside the steps the card has more to hold in the same height, so
-    // the heading is smaller.
-    let logo_size = if steps { 56.0 } else { 72.0 };
+    // Beside the steps, or in a short window, the card has more to hold in
+    // the same height, so the heading is smaller.
+    let compact = steps || ctx.content_rect().height() < SKETCH_MIN_WINDOW;
+    let logo_size = if compact { 56.0 } else { 72.0 };
     let (logo, _) = ui.allocate_exact_size(Vec2::splat(logo_size), egui::Sense::hover());
     theme::logo(ui, logo.center(), logo_size);
     ui.add_space(6.0);
     theme::text(
         ui,
         "RustiSpot",
-        theme::bold(if steps { 26.0 } else { 30.0 }),
+        theme::bold(if compact { 26.0 } else { 30.0 }),
         palette.text,
     );
-    if !steps {
+    if !compact {
         theme::text(
             ui,
             gettext(locale, "A native Spotify client."),
@@ -280,7 +417,7 @@ fn sign_in_column(app: &mut App, ui: &mut egui::Ui, connecting: bool, beside: Op
             palette.secondary,
         );
     }
-    ui.add_space(if steps { 12.0 } else { 22.0 });
+    ui.add_space(if compact { 12.0 } else { 22.0 });
     match &app.auth {
         AuthStatus::WaitingForBrowser { url } => {
             let url = url.clone();
@@ -305,20 +442,11 @@ fn sign_in_column(app: &mut App, ui: &mut egui::Ui, connecting: bool, beside: Op
             {
                 ctx.open_url(egui::OpenUrl::new_tab(url));
             }
-            ui.add_space(2.0);
-            // Spotify stops on its own page for this, and never tells the
-            // app. An unknown Client ID was ruled out before the browser.
-            wrapped(
-                ui,
-                // Translators: {uri} is the address to add, http://127.0.0.1:8989/login.
-                gettext(
-                    locale,
-                    "If Spotify says “Invalid redirect URI”, add {uri} to your registration exactly, save, and sign in again.",
-                )
-                .replace("{uri}", &crate::auth::personal_redirect_uri()),
-                theme::regular(12.5),
-                palette.secondary,
-            );
+            match app.sign_in_wait.check_in(Instant::now()) {
+                Some(left) if left.is_zero() => what_to_check(app, ui),
+                Some(left) => ctx.request_repaint_after(left),
+                None => {}
+            }
             ui.add_space(6.0);
             if theme::pill_button(ui, &palette, &gettext(locale, "Cancel"), false).clicked() {
                 app.actions.push(Action::CancelSignIn);
@@ -348,12 +476,33 @@ fn sign_in_column(app: &mut App, ui: &mut egui::Ui, connecting: bool, beside: Op
             });
         }
         status => {
-            let problem = match status {
-                AuthStatus::Failed(message) => Some(message.clone()),
-                AuthStatus::Refused(problem) => Some(problem_text(locale, *problem)),
-                _ => None,
+            let (step, problem) = match status {
+                AuthStatus::Failed(message) => (None, Some(message.clone())),
+                AuthStatus::Refused(problem) => (
+                    step_to_check(*problem).filter(|_| steps),
+                    Some(problem_text(locale, *problem)),
+                ),
+                _ => (None, None),
             };
-            if let Some(problem) = problem {
+            // The field says what is wrong with a Client ID as it is typed,
+            // which the last failure no longer knows about.
+            let mistyped = app
+                .settings
+                .web_client_id
+                .as_deref()
+                .is_some_and(|id| !crate::auth::looks_like_client_id(id));
+            let failed = problem.is_some();
+            if let Some(problem) = problem.filter(|_| !mistyped) {
+                if let Some(step) = step {
+                    wrapped(
+                        ui,
+                        // Translators: {number} is the number of a setup step, such as 2.
+                        gettext(locale, "Check step {number}")
+                            .replace("{number}", &(step as usize).to_string()),
+                        theme::bold(14.0),
+                        palette.text,
+                    );
+                }
                 wrapped(ui, problem, theme::regular(13.0), palette.danger);
                 ui.add_space(4.0);
             }
@@ -376,16 +525,19 @@ fn sign_in_column(app: &mut App, ui: &mut egui::Ui, connecting: bool, beside: Op
             ) {
                 app.actions.push(Action::SignIn);
             }
-            ui.add_space(10.0);
-            wrapped(
-                ui,
-                gettext(
-                    locale,
-                    "Sign in through your browser. RustiSpot never sees your password. Local playback needs Spotify Premium.",
-                ),
-                theme::regular(12.5),
-                palette.secondary,
-            );
+            // A problem needs the room more in the smallest window.
+            if !failed && !mistyped {
+                ui.add_space(10.0);
+                wrapped(
+                    ui,
+                    gettext(
+                        locale,
+                        "Sign in through your browser. RustiSpot never sees your password. Local playback needs Spotify Premium.",
+                    ),
+                    theme::regular(12.5),
+                    palette.secondary,
+                );
+            }
             if !steps {
                 ui.add_space(4.0);
                 if theme::link(
@@ -472,16 +624,32 @@ fn client_id_field(app: &mut App, ui: &mut egui::Ui) {
         app.mark_settings_dirty();
     }
     let typed = client_id.trim();
-    if !typed.is_empty() && !crate::auth::looks_like_client_id(typed) {
+    if !typed.is_empty()
+        && let Some(flaw) = crate::auth::client_id_flaw(typed)
+    {
         wrapped(
             ui,
-            gettext(
-                locale,
-                "A Client ID is 32 letters and digits. Copy it from Spotify's developer dashboard.",
-            ),
+            flaw_text(locale, flaw),
             theme::regular(12.0),
             palette.danger,
         );
+    }
+}
+
+/// What is wrong with what was typed as a Client ID.
+fn flaw_text(locale: crate::i18n::Locale, flaw: ClientIdFlaw) -> String {
+    match flaw {
+        // Translators: {count} is how many characters were pasted, such as 31.
+        ClientIdFlaw::Length(count) => gettext(
+            locale,
+            "A Client ID is 32 characters long, and this is {count}. Copy it again from Spotify's dashboard.",
+        )
+        .replace("{count}", &count.to_string()),
+        ClientIdFlaw::Characters => gettext(
+            locale,
+            "A Client ID has only digits and the letters a to f. Copy it again from Spotify's dashboard.",
+        )
+        .into_owned(),
     }
 }
 
@@ -493,20 +661,29 @@ pub(super) fn step(
     text: &str,
     extra: impl FnOnce(&mut egui::Ui),
 ) {
+    let soft = super::blend(palette.panel, palette.accent, 0.18);
+    step_with_badge(ui, palette, number, (soft, palette.accent), text, extra);
+}
+
+/// [`step`] with its badge's fill and ink.
+fn step_with_badge(
+    ui: &mut egui::Ui,
+    palette: &theme::Palette,
+    number: usize,
+    (fill, ink): (egui::Color32, egui::Color32),
+    text: &str,
+    extra: impl FnOnce(&mut egui::Ui),
+) {
     ui.horizontal_top(|ui| {
         ui.spacing_mut().item_spacing.x = 10.0;
         let (badge, _) = ui.allocate_exact_size(Vec2::splat(22.0), egui::Sense::hover());
-        ui.painter().circle_filled(
-            badge.center(),
-            11.0,
-            super::blend(palette.panel, palette.accent, 0.18),
-        );
+        ui.painter().circle_filled(badge.center(), 11.0, fill);
         ui.painter().text(
             badge.center(),
             egui::Align2::CENTER_CENTER,
             number.to_string(),
             theme::bold(12.0),
-            palette.accent,
+            ink,
         );
         ui.vertical(|ui| {
             ui.spacing_mut().item_spacing.y = 6.0;
@@ -519,11 +696,28 @@ pub(super) fn step(
 }
 
 /// How to create the app RustiSpot signs in with, the same steps the
-/// guide gives (make-it-even-faster.md, Make a Spotify app).
-fn setup_steps(app: &mut App, ui: &mut egui::Ui, width: f32) {
+/// guide gives (getting-started.md, Register RustiSpot with Spotify), with
+/// a picture of Spotify's form where the window has room for it.
+fn setup_steps(app: &App, ui: &mut egui::Ui, width: f32, sketch: bool) {
     let palette = app.palette;
     let locale = app.locale;
     let ctx = ui.ctx().clone();
+    let current = current_step(app, &ctx);
+    let mark = step_mark(&app.auth, &palette);
+    let badge = |step: SetupStep| {
+        if step == current {
+            mark
+        } else {
+            (
+                super::blend(palette.panel, palette.accent, 0.18),
+                palette.accent,
+            )
+        }
+    };
+    let item =
+        |ui: &mut egui::Ui, step: SetupStep, text: &str, extra: &mut dyn FnMut(&mut egui::Ui)| {
+            step_with_badge(ui, &palette, step as usize, badge(step), text, extra)
+        };
     ui.set_width(width);
     ui.spacing_mut().item_spacing.y = 6.0;
     ui.add_space(4.0);
@@ -537,74 +731,268 @@ fn setup_steps(app: &mut App, ui: &mut egui::Ui, width: f32) {
         ui,
         gettext(
             locale,
-            "Spotify asks you to register RustiSpot once, on an account with Premium. It takes about two minutes and gives you a Client ID.",
+            "Spotify asks for this once. It takes about two minutes.",
         ),
         theme::regular(13.0),
         palette.secondary,
     );
     ui.add_space(6.0);
-    step(
+    if sketch {
+        dashboard_sketch(ui, locale, &palette, width, current, mark);
+        ui.add_space(6.0);
+    }
+    item(
         ui,
-        &palette,
-        1,
-        &gettext(locale, "Open Spotify's developer dashboard."),
-        |ui| {
-            if theme::link(
-                ui,
-                "developer.spotify.com/dashboard",
-                theme::medium(13.0),
-                palette.accent,
-            )
-            .on_hover_text(DASHBOARD_URL)
-            .clicked()
+        SetupStep::CreateApp,
+        &gettext(
+            locale,
+            "With a Premium account, choose Create app on Spotify's dashboard. Any name will do.",
+        ),
+        &mut |ui| {
+            if theme::pill_button(ui, &palette, &gettext(locale, "Open dashboard"), false)
+                .on_hover_text(DASHBOARD_URL)
+                .clicked()
             {
                 ctx.open_url(egui::OpenUrl::new_tab(DASHBOARD_URL));
+                ctx.data_mut(|data| data.insert_temp(egui::Id::unique(DASHBOARD_OPENED), true));
             }
         },
     );
-    step(
+    item(
         ui,
-        &palette,
-        2,
-        &gettext(
-            locale,
-            "Click Create app, Spotify's name for this registration. Any name will do.",
-        ),
-        |_| {},
-    );
-    step(
-        ui,
-        &palette,
-        3,
+        SetupStep::RedirectUri,
         &gettext(locale, "Under Redirect URIs, add exactly:"),
-        |ui| {
-            redirect_uri_row(app, ui);
-        },
+        &mut |ui| redirect_uri_row(ui, locale, &palette),
     );
-    step(
+    item(
         ui,
-        &palette,
-        4,
+        SetupStep::WebApi,
         &gettext(locale, "Tick Web API, accept the terms, and save."),
-        |_| {},
+        &mut |_| {},
     );
-    step(
+    item(
         ui,
-        &palette,
-        5,
+        SetupStep::ClientId,
         &gettext(locale, "Paste the Client ID into the field and sign in."),
-        |_| {},
+        &mut |_| {},
     );
 }
 
+/// The fill and ink that mark the current step: the accent, the danger
+/// colour for a step Spotify reported wrong, and the warning colour for one
+/// that is only worth checking.
+fn step_mark(auth: &AuthStatus, palette: &theme::Palette) -> (egui::Color32, egui::Color32) {
+    match auth {
+        AuthStatus::Refused(SignInProblem::NoAnswer) => (palette.warning, palette.panel),
+        AuthStatus::Refused(problem) if step_to_check(*problem).is_some() => {
+            (palette.danger, palette.panel)
+        }
+        _ => (palette.accent, palette.on_accent),
+    }
+}
+
+/// A drawing of the form on Spotify's dashboard, or of the app's page once
+/// it is saved, with the field `step` is about marked. Schematic on
+/// purpose: it shows where things are, not what Spotify's page looks like.
+/// The field names stay in English, as the dashboard has them.
+fn dashboard_sketch(
+    ui: &mut egui::Ui,
+    locale: crate::i18n::Locale,
+    palette: &theme::Palette,
+    width: f32,
+    step: SetupStep,
+    (mark, ink): (egui::Color32, egui::Color32),
+) {
+    const PAD: f32 = 12.0;
+    const LABEL: f32 = 84.0;
+    const ROW: f32 = 24.0;
+    const PITCH: f32 = 31.0;
+    let (rect, response) =
+        ui.allocate_exact_size(Vec2::new(width, SKETCH_HEIGHT), egui::Sense::hover());
+    let caption = gettext(locale, "Sketch of Spotify's page");
+    response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Image, true, &*caption));
+    let painter = ui.painter();
+    painter.rect(
+        rect,
+        CornerRadius::same(10),
+        palette.window,
+        Stroke::new(1.0, palette.outline),
+        egui::StrokeKind::Inside,
+    );
+    // Text from `left`, centred on `y`, cut to `room`.
+    let write = |left: f32, y: f32, room: f32, text: &str, font: egui::FontId, color| {
+        let galley = crate::bidi::layout(
+            painter,
+            text,
+            font,
+            color,
+            room.max(0.0),
+            1,
+            Some(crate::bidi::ELLIPSIS),
+        );
+        painter.galley(pos2(left, y - galley.size().y / 2.0), galley, color);
+    };
+    let inner = rect.shrink(PAD);
+    write(
+        inner.left(),
+        inner.top() + 5.0,
+        inner.width(),
+        &caption,
+        theme::regular(11.0),
+        palette.secondary,
+    );
+    let row = |index: usize| {
+        Rect::from_min_size(
+            pos2(inner.left(), inner.top() + 19.0 + index as f32 * PITCH),
+            Vec2::new(inner.width(), ROW),
+        )
+    };
+    let field = |index: usize, label: &str, value: &str, font: egui::FontId| {
+        let row = row(index);
+        write(
+            row.left(),
+            row.center().y,
+            LABEL - 6.0,
+            label,
+            theme::medium(11.5),
+            palette.text,
+        );
+        let input = row.with_min_x(row.left() + LABEL);
+        painter.rect(
+            input,
+            CornerRadius::same(5),
+            palette.surface,
+            Stroke::new(1.0, palette.outline),
+            egui::StrokeKind::Inside,
+        );
+        write(
+            input.left() + 7.0,
+            input.center().y,
+            input.width() - 14.0,
+            value,
+            font,
+            palette.secondary,
+        );
+        input
+    };
+    let name = field(
+        0,
+        "App name",
+        &gettext(locale, "Any name"),
+        theme::regular(11.5),
+    );
+    let marked = if step == SetupStep::ClientId {
+        field(1, "Client ID", "••••••••••••••••", theme::regular(11.5))
+    } else {
+        let redirect = field(
+            1,
+            "Redirect URIs",
+            &crate::auth::personal_redirect_uri(),
+            egui::FontId::monospace(10.5),
+        );
+        let last = row(2);
+        let tick = Rect::from_center_size(
+            pos2(last.left() + LABEL + 8.0, last.center().y),
+            Vec2::splat(14.0),
+        );
+        painter.rect(
+            tick,
+            CornerRadius::same(3),
+            palette.surface_active,
+            Stroke::new(1.0, palette.secondary),
+            egui::StrokeKind::Inside,
+        );
+        painter.line(
+            vec![
+                tick.center() + Vec2::new(-3.5, 0.0),
+                tick.center() + Vec2::new(-1.0, 2.5),
+                tick.center() + Vec2::new(3.5, -3.0),
+            ],
+            Stroke::new(1.5, palette.text),
+        );
+        write(
+            tick.right() + 7.0,
+            last.center().y,
+            70.0,
+            "Web API",
+            theme::medium(11.5),
+            palette.text,
+        );
+        let save = last.with_min_x(last.right() - 58.0);
+        painter.rect_filled(save, ROW / 2.0, palette.surface_active);
+        painter.text(
+            save.center(),
+            egui::Align2::CENTER_CENTER,
+            "Save",
+            theme::medium(11.5),
+            palette.text,
+        );
+        match step {
+            SetupStep::CreateApp => name,
+            SetupStep::RedirectUri => redirect,
+            SetupStep::WebApi | SetupStep::ClientId => last.with_min_x(last.left() + LABEL - 5.0),
+        }
+    };
+    let ring = marked.expand(3.0);
+    painter.rect_stroke(
+        ring,
+        CornerRadius::same(7),
+        Stroke::new(2.0, mark),
+        egui::StrokeKind::Inside,
+    );
+    // The step's number on the mark's corner ties it to the list below.
+    let corner = ring.right_top();
+    painter.circle_filled(corner, 8.0, mark);
+    painter.text(
+        corner,
+        egui::Align2::CENTER_CENTER,
+        (step as usize).to_string(),
+        theme::bold(10.5),
+        ink,
+    );
+}
+
+/// What to look at while the browser has the sign-in and nothing came back.
+/// Spotify keeps a redirect URI it does not know on its own page and never
+/// tells the app, so this asks rather than claims. An unknown Client ID was
+/// ruled out before the browser.
+fn what_to_check(app: &App, ui: &mut egui::Ui) {
+    let palette = app.palette;
+    ui.add_space(4.0);
+    wrapped(
+        ui,
+        gettext(
+            app.locale,
+            "Does Spotify's page say “Invalid redirect URI”? Add this address to your app exactly, save, and sign in again.",
+        ),
+        theme::regular(12.5),
+        palette.secondary,
+    );
+    ui.horizontal(|ui| {
+        ui.add_space((ui.available_width() - 310.0).max(0.0) / 2.0);
+        redirect_uri_row(ui, app.locale, &palette);
+    });
+    if theme::link(
+        ui,
+        gettext(app.locale, "Open dashboard"),
+        theme::regular(13.0),
+        palette.secondary,
+    )
+    .on_hover_text(DASHBOARD_URL)
+    .clicked()
+    {
+        ui.ctx().open_url(egui::OpenUrl::new_tab(DASHBOARD_URL));
+    }
+}
+
 /// The redirect URI to paste, with a button that copies it.
-fn redirect_uri_row(app: &mut App, ui: &mut egui::Ui) {
+fn redirect_uri_row(ui: &mut egui::Ui, locale: crate::i18n::Locale, palette: &theme::Palette) {
     let uri = crate::auth::personal_redirect_uri();
     crate::ui::widgets::copyable_text(
         ui,
-        &app.palette,
-        app.locale,
-        egui::Id::unique("login-redirect-copied"),
+        palette,
+        locale,
+        egui::Id::unique(REDIRECT_COPIED),
         &uri,
         12.5,
         crate::ui::widgets::CopyFit::Wrap,
@@ -839,6 +1227,82 @@ mod tests {
                 }
             }
         }
+    }
+
+    const PROBLEMS: [SignInProblem; 10] = [
+        SignInProblem::MalformedClientId,
+        SignInProblem::UnknownClient,
+        SignInProblem::AccountNotAllowed,
+        SignInProblem::NotOnUserList,
+        SignInProblem::OwnerNeedsPremium,
+        SignInProblem::Declined,
+        SignInProblem::NoConnection,
+        SignInProblem::NoAnswer,
+        SignInProblem::SharedRetired,
+        SignInProblem::Expired,
+    ];
+
+    /// Every problem has words of its own, and only those a setup step can
+    /// put right name one.
+    #[test]
+    fn each_sign_in_problem_has_its_own_message_and_step() {
+        let text = |problem| problem_text(crate::i18n::Locale::English, problem);
+        let messages: std::collections::HashSet<_> = PROBLEMS.map(text).into_iter().collect();
+        assert_eq!(messages.len(), PROBLEMS.len());
+        for (problem, step, says) in [
+            (
+                SignInProblem::UnknownClient,
+                Some(SetupStep::ClientId),
+                "doesn't know this Client ID",
+            ),
+            (
+                SignInProblem::OwnerNeedsPremium,
+                Some(SetupStep::CreateApp),
+                "Premium",
+            ),
+            (SignInProblem::NotOnUserList, None, "User Management"),
+            (SignInProblem::Declined, None, "declined"),
+            (SignInProblem::NoConnection, None, "internet connection"),
+        ] {
+            assert_eq!(step_to_check(problem), step, "{problem:?}");
+            assert!(text(problem).contains(says), "{problem:?}");
+        }
+        // Silence is not proof: the redirect URI is offered, not blamed.
+        assert_eq!(
+            step_to_check(SignInProblem::NoAnswer),
+            Some(SetupStep::RedirectUri)
+        );
+        assert!(text(SignInProblem::NoAnswer).contains("If it said"));
+        let palette = theme::Palette::dark();
+        let mark = |problem| step_mark(&AuthStatus::Refused(problem), &palette).0;
+        assert_eq!(mark(SignInProblem::NoAnswer), palette.warning);
+        assert_eq!(mark(SignInProblem::UnknownClient), palette.danger);
+        assert_eq!(mark(SignInProblem::Declined), palette.accent);
+    }
+
+    #[test]
+    fn a_mistyped_client_id_is_explained() {
+        let locale = crate::i18n::Locale::English;
+        assert!(flaw_text(locale, ClientIdFlaw::Length(31)).contains("this is 31"));
+        assert!(flaw_text(locale, ClientIdFlaw::Characters).contains("a to f"));
+    }
+
+    /// What to check comes when the listener returns from the browser, or
+    /// after a while, and not before.
+    #[test]
+    fn what_to_check_waits_for_a_return_or_a_while() {
+        let now = Instant::now();
+        let mut wait = SignInWait::started(now);
+        wait.focus(true);
+        assert_eq!(wait.check_in(now), Some(CHECK_AFTER), "never left");
+        wait.focus(false);
+        assert_eq!(
+            wait.check_in(now + Duration::from_secs(5)),
+            Some(CHECK_AFTER - Duration::from_secs(5))
+        );
+        assert_eq!(wait.check_in(now + CHECK_AFTER * 2), Some(Duration::ZERO));
+        wait.focus(true);
+        assert_eq!(wait.check_in(now), Some(Duration::ZERO));
     }
 
     /// The glow is a closed disc fading from its middle to nothing at its

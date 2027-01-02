@@ -1342,6 +1342,8 @@ pub struct App {
     /// instead of going blank. None outside a DJ session.
     dj_last_song: Option<NowPlaying>,
     pub sign_in_url: Option<String>,
+    /// How long the browser has had the sign-in, for the sign-in screen.
+    pub sign_in_wait: crate::ui::login::SignInWait,
     /// The verified personal Web API application, when acceleration is ready.
     pub web_app: Option<String>,
     /// A shared grant from before 0.14.2 is signed in: Spotify can stop
@@ -2350,6 +2352,7 @@ impl App {
             frame_now: None,
             dj_last_song: None,
             sign_in_url: None,
+            sign_in_wait: Default::default(),
             web_app: None,
             shared_grant: false,
             pending_remote_position: None,
@@ -5297,7 +5300,10 @@ impl App {
                 self.ensure_loaded(self.page().clone());
                 self.poll_remote(true);
             }
-            AuthStatus::WaitingForBrowser { url } => self.sign_in_url = Some(url.clone()),
+            AuthStatus::WaitingForBrowser { url } => {
+                self.sign_in_url = Some(url.clone());
+                self.sign_in_wait = crate::ui::login::SignInWait::started(Instant::now());
+            }
             AuthStatus::SignedOut => {
                 self.soloist_key.clear();
                 self.soloist_device_id = None;
@@ -8836,6 +8842,7 @@ impl App {
             return None;
         }
         if let Some(focused) = focused {
+            self.sign_in_wait.focus(focused);
             if focused && !self.window_focused {
                 self.rootlist_wanted = true;
             }

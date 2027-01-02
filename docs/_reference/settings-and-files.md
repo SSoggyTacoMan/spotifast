@@ -580,7 +580,9 @@ and `--demo-show` adds surfaces on top of it: a comma separated list of
 `lyrics-now-playing-open-narrow`, `lyrics-now-playing-expanded`,
 `lyrics-now-playing-expanded-narrow`, `lyrics-fullscreen-view`, `lyrics-fullscreen-instrumental`, `lyrics-words-fullscreen-view`, `signed-out`, `connecting`,
 `waiting-for-browser`, `sign-in-returning`, `sign-in-malformed`, `sign-in-shared-retired`,
-`sign-in-unknown-client`, `sign-in-not-allowed`, `shared-grant`, and `own-app`. The Library variants show the list or cover grid with
+`sign-in-unknown-client`, `sign-in-not-allowed`, `sign-in-not-listed`,
+`sign-in-needs-premium`, `sign-in-declined`, `sign-in-no-connection`, `sign-in-no-answer`,
+`waiting-for-browser-back`, `shared-grant`, and `own-app`. The Library variants show the list or cover grid with
 a normal, narrow, or wide sidebar and collapsed artwork for matching captures.
 `shuffle-selected` and `shuffle-started` capture the selected-mode and
 playback-started outcomes of a collection Shuffle click. `update` shows a sample
@@ -596,11 +598,14 @@ whose audio key Spotify refused. `audio-outputs` opens the device picker with sa
 outputs to choose from, as RustiSpot's own output lists them.
 `signed-out` and `connecting` show the sign-in card, with the steps for
 registering RustiSpot, before and while the session connects;
-`waiting-for-browser` shows it while the browser is open.
+`waiting-for-browser` shows it while the browser is open, and
+`waiting-for-browser-back` once the listener returns without a sign-in.
 `sign-in-returning` shows it for a listener with a Client ID saved,
 `sign-in-malformed` with one that cannot be a Client ID, and
-`sign-in-shared-retired`, `sign-in-unknown-client` and `sign-in-not-allowed`
-after each way Spotify can turn a sign-in down. `shared-grant` shows
+`sign-in-shared-retired`, `sign-in-unknown-client`, `sign-in-not-allowed`,
+`sign-in-not-listed`, `sign-in-needs-premium`, `sign-in-declined`,
+`sign-in-no-connection` and `sign-in-no-answer` after each way a sign-in can
+fail. `shared-grant` shows
 Settings for a listener still on a shared grant from before 0.14.2, and
 `own-app` for one using their own Client ID.
 `system-light` and `system-dark` choose Follow system on a desktop that is
