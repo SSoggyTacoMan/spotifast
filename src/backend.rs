@@ -278,6 +278,26 @@ fn write_png(path: &std::path::Path, image: &egui::ColorImage) -> Result<(), Str
         .map_err(|error| error.to_string())
 }
 
+/// Writes a share card as `name` in `folder` and returns where. The card
+/// shared before it is deleted first, so only the last one is ever kept; the
+/// system clears temporary files of its own accord.
+fn write_shared_card(
+    folder: &std::path::Path,
+    name: &str,
+    image: &egui::ColorImage,
+) -> Result<std::path::PathBuf, String> {
+    match std::fs::remove_dir_all(folder) {
+        Err(error) if error.kind() != std::io::ErrorKind::NotFound => {
+            return Err(error.to_string());
+        }
+        _ => {}
+    }
+    std::fs::create_dir_all(folder).map_err(|error| error.to_string())?;
+    let file = folder.join(name);
+    write_png(&file, image)?;
+    Ok(file)
+}
+
 /// The songs in `folder` and its subfolders by the `spotify:local:` URIs
 /// they play for, found exactly as the player finds them, so the songs a
 /// playlist lists that will play are the ones shown as playable, and each
@@ -1111,6 +1131,13 @@ pub enum Command {
         selected:
             std::pin::Pin<Box<dyn std::future::Future<Output = Option<rfd::FileHandle>> + Send>>,
     },
+    /// Write a share card's picture where the system's share sheet can read
+    /// it, then open the sheet beside `anchor`.
+    SendShareCard {
+        name: String,
+        image: Arc<egui::ColorImage>,
+        anchor: egui::Rect,
+    },
     /// The disk worker finished clearing cached audio.
     AudioCacheClearFinished(Result<crate::storage::AudioCleared, crate::storage::ClearAudioError>),
     /// Rebuild the HTTP client. Restart local playback only when its HTTP
@@ -1391,6 +1418,11 @@ pub enum Event {
         colours: Vec<[u8; 3]>,
     },
     ShareCardSaved(Result<(), String>),
+    /// A share card's picture is in `file`, for the system's share sheet.
+    ShareCardReady {
+        file: std::path::PathBuf,
+        anchor: egui::Rect,
+    },
     /// The folder picked in the local files dialog; `None` when cancelled.
     LocalFilesFolderChosen(Option<std::path::PathBuf>),
     /// The songs in `folder`, by the `spotify:local:` URIs they play for.
@@ -3221,6 +3253,23 @@ impl Worker {
                         let saved = tokio::task::spawn_blocking(move || write_png(&path, &image));
                         let result = saved.await.unwrap_or_else(|error| Err(error.to_string()));
                         let _ = events.send(Event::ShareCardSaved(result));
+                        waker.wake();
+                    });
+                }
+                Command::SendShareCard {
+                    name,
+                    image,
+                    anchor,
+                } => {
+                    let events = self.events.clone();
+                    let waker = self.waker.clone();
+                    tokio::task::spawn_blocking(move || {
+                        let folder = std::env::temp_dir().join("rustispot-share");
+                        let event = match write_shared_card(&folder, &name, &image) {
+                            Ok(file) => Event::ShareCardReady { file, anchor },
+                            Err(error) => Event::ShareCardSaved(Err(error)),
+                        };
+                        let _ = events.send(event);
                         waker.wake();
                     });
                 }
@@ -11969,6 +12018,19 @@ mod cover_routing_tests {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_shared_card_replaces_the_one_before_it() {
+        let folder =
+            std::env::temp_dir().join(format!("rustispot-shared-card-{}", std::process::id()));
+        let card = egui::ColorImage::filled([2, 3], egui::Color32::RED);
+        write_shared_card(&folder, "One - Song.png", &card).unwrap();
+        let file = write_shared_card(&folder, "Two - Song.png", &card).unwrap();
+        assert_eq!(file, folder.join("Two - Song.png"));
+        assert_eq!(std::fs::read_dir(&folder).unwrap().count(), 1);
+        assert_eq!(image::open(&file).unwrap().into_rgb8().dimensions(), (2, 3));
+        let _ = std::fs::remove_dir_all(&folder);
+    }
 
     /// An album's songs read over the session page like the Web API's.
     #[test]

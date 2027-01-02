@@ -1667,6 +1667,12 @@ pub enum Action {
     },
     RefreshQueue,
     CopyLink(String),
+    /// Open the system's share sheet with the link of a song, album, artist or
+    /// playlist, beside `anchor`.
+    ShareLink {
+        uri: String,
+        anchor: egui::Rect,
+    },
     /// Copy plain text, such as a song title or its artists.
     CopyText(String),
     /// Copy picked songs' links, one per line, and remember the songs so a
@@ -1774,6 +1780,13 @@ pub enum Action {
     ShareLyrics,
     SaveShareCard(std::sync::Arc<egui::ColorImage>),
     CopyShareCard(std::sync::Arc<egui::ColorImage>),
+    /// Open the system's share sheet with the card, beside `anchor`.
+    SendShareCard {
+        image: std::sync::Arc<egui::ColorImage>,
+        anchor: egui::Rect,
+    },
+    /// Have the system ask the open dialog's question.
+    AskInSheet,
     /// Drop the playing song's lyrics from memory only, so they load again,
     /// from the disk cache when it has them.
     ResetLyrics,

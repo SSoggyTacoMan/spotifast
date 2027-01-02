@@ -1904,6 +1904,7 @@ impl eframe::App for Shell {
             rustispot::release_lyrics_gpu(&self.egui_ctx, gl);
         }
         let app = &mut *self.app;
+        app.close_sheet();
         app.save_state();
         app.flush_files();
     }
