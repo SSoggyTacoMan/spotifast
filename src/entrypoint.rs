@@ -507,8 +507,8 @@ pub(crate) fn run() -> eframe::Result<()> {
     if let Err(error) = dirs_ready {
         log::warn!("unable to create the application directories: {error}");
     }
-    // A Cargo run has no app bundle to supply its Dock icon. Use the same
-    // artwork as the packaged app; Fastframe preserves a bundle's own icon.
+    // A Cargo run has no app bundle to supply its Dock icon. Use the
+    // packaged app's dark look; Fastframe preserves a bundle's own icon.
     #[cfg(target_os = "macos")]
     if let Err(error) = fastframe_dock::set_icon(include_bytes!("../packaging/macos/icon-1024.png"))
     {
@@ -899,9 +899,9 @@ fn native_options(
     #[cfg(not(target_os = "linux"))]
     let app_id = rustispot::DESKTOP_ID;
     let icon = if cfg!(target_os = "macos") {
-        // macOS takes the dock icon from the bundle's .icns, which is the
-        // 1024px drawing with the platform's rounding. Setting a window
-        // icon there replaces it with this flat 128px square.
+        // macOS takes the dock icon from the bundle, which has a light and a
+        // dark look with the platform's rounding. Setting a window icon there
+        // replaces it with this flat 128px square.
         egui::IconData::default()
     } else {
         app_icon()

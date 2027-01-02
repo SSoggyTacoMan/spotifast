@@ -20,6 +20,16 @@ its full application ID and sets the window class to match.
 `python3 packaging/test-launchers.py` exercises the actual AUR and Flatpak
 installation commands with a release payload, using Ruby to read YAML.
 
+The icon is one drawing in several files. `src/mark.rs` draws it in the app, at
+any size; `packaging/icons/rustispot.svg`, `packaging/windows/rustispot.ico` and
+`packaging/macos/rustispot.icns` carry it for each system, gold on a dark tile,
+with heavier lines at small sizes. On macOS 26 and later the app shows
+`packaging/macos/RustiSpot.icon` instead, which is dark on gold and turns gold on
+dark with the system's dark icon style. `packaging/macos/bundle.sh` compiles it,
+which needs Xcode 26 or later. CI fails without it; a local build and the Nix
+package keep the `.icns`. Change all of them together, with the logos in
+`docs/assets/images`.
+
 Linux packages also install the optional Omarchy template and hook under
 `share/rustispot/omarchy` in their installation prefix. The normal application
 launch registers missing per-user files and prepares the current palette on an

@@ -6,8 +6,9 @@
 # Set CODESIGN_IDENTITY to sign with a Developer ID; the default is an ad-hoc
 # signature, which arm64 requires before the app will launch at all.
 #
-# The .icns is generated here from the committed 1024px PNG, because iconutil
-# only exists on macOS. The Info.plist template lives next to this script.
+# The .icns is committed ready-made: its small sizes are drawn with a heavier
+# line, which shrinking the 1024px PNG would lose. The Info.plist template
+# lives next to this script.
 set -euo pipefail
 
 binary="$1"
@@ -32,16 +33,26 @@ sed -e "s/__VERSION__/$version/g" -e "s/__BUILD__/$build/g" \
 mkdir -p "$app/Contents/Library/LaunchAgents"
 cp "$here/autostart.plist" "$app/Contents/Library/LaunchAgents/$identifier.autostart.plist"
 
-iconset="$(mktemp -d)/rustispot.iconset"
-mkdir -p "$iconset"
-# iconutil reads only these base sizes, each with an optional @2x. It ignores
-# an icon_64x64 without saying so, so generating one is two wasted sips calls.
-for size in 16 32 128 256 512; do
-    sips -z $size $size "$here/icon-1024.png" --out "$iconset/icon_${size}x${size}.png" >/dev/null
-    double=$((size * 2))
-    sips -z $double $double "$here/icon-1024.png" --out "$iconset/icon_${size}x${size}@2x.png" >/dev/null
-done
-iconutil -c icns "$iconset" -o "$app/Contents/Resources/rustispot.icns"
+cp "$here/rustispot.icns" "$app/Contents/Resources/rustispot.icns"
+
+# macOS 26 and later draw the icon from RustiSpot.icon instead: dark on gold,
+# or gold on dark when the system's icon style is dark. Only actool from Xcode
+# 26 or later can compile it. Without one the app keeps the .icns everywhere,
+# which is fine for a local build but not for one we hand out.
+compiled="$(mktemp -d)"
+if xcrun actool "$here/RustiSpot.icon" --compile "$compiled" \
+    --app-icon RustiSpot --output-partial-info-plist "$compiled/icon.plist" \
+    --platform macosx --target-device mac --minimum-deployment-target 26.0 \
+    > "$compiled/actool.log" 2>&1 && [[ -s "$compiled/Assets.car" ]]; then
+    cp "$compiled/Assets.car" "$app/Contents/Resources/Assets.car"
+    /usr/libexec/PlistBuddy -c "Add :CFBundleIconName string RustiSpot" \
+        "$app/Contents/Info.plist"
+else
+    cat "$compiled/actool.log" >&2
+    echo "bundle.sh: no light and dark icon, it needs Xcode 26 or later" >&2
+    [[ -z "${CI:-}" ]] || exit 1
+fi
+rm -rf "$compiled"
 
 # arm64 refuses to launch an unsigned bundle, so sign one way or another.
 if [ -n "${CODESIGN_IDENTITY:-}" ]; then

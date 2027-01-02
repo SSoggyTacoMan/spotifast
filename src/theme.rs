@@ -954,21 +954,23 @@ pub fn play_glyph_offset(icon: Icon, icon_size: f32) -> Vec2 {
     }
 }
 
-/// The app's mark, the same picture as the app icon: the polished green
-/// disc with the play triangle, rasterised once per size by
-/// `util::app_icon_rgba` and drawn wherever the app shows its logo.
+/// The app's mark, drawn wherever the app shows its logo: the app icon on a
+/// dark theme, and the same letter dark on a gold tile on a light one.
+/// Rasterised once per size and colouring by `util::logo_rgba`. `diameter`
+/// is the tile's width.
 pub fn logo(ui: &egui::Ui, center: egui::Pos2, diameter: f32) {
     let ppp = ui.ctx().pixels_per_point();
-    // The raster keeps two pixels of margin on each side of the disc.
+    // The raster keeps two pixels of margin on each side of the tile.
     let pixels = (diameter * ppp).round() as usize + 4;
-    let id = egui::Id::unique(("rustispot-logo", pixels));
+    let dark = ui.visuals().dark_mode;
+    let id = egui::Id::unique(("rustispot-logo", pixels, dark));
     let texture = ui
         .ctx()
         .data(|data| data.get_temp::<egui::TextureHandle>(id))
         .unwrap_or_else(|| {
             let image = egui::ColorImage::from_rgba_unmultiplied(
                 [pixels, pixels],
-                &crate::util::app_icon_rgba(pixels),
+                &crate::util::logo_rgba(pixels, dark),
             );
             let texture =
                 ui.ctx()
@@ -1565,36 +1567,40 @@ pub(crate) mod tests {
     }
 
     /// The logo drawn in the app is the app icon's own picture, not a
-    /// disc in the theme's accent colour: it uploads the icon's pixels.
+    /// shape in the theme's accent colour, and it follows the theme when
+    /// that changes: it uploads the pixels of the colouring that fits.
     #[test]
-    fn the_logo_in_the_app_is_the_app_icon() {
-        // #given the logo drawn 40 points wide at twice the pixel density
+    fn the_logo_in_the_app_is_the_app_icon_and_follows_the_theme() {
         let ctx = egui::Context::default();
         ctx.set_pixels_per_point(2.0);
-        let mut output = ctx.run_ui(egui::RawInput::default(), |ui| {
-            logo(ui, egui::pos2(40.0, 40.0), 40.0);
-        });
+        for theme in [egui::Theme::Dark, egui::Theme::Light] {
+            // #given the logo drawn 40 points wide at twice the pixel density
+            ctx.set_theme(theme);
+            let mut output = ctx.run_ui(egui::RawInput::default(), |ui| {
+                logo(ui, egui::pos2(40.0, 40.0), 40.0);
+            });
 
-        // #then the frame uploads the icon rasterised at that size
-        let uploaded = output
-            .textures_delta
-            .set
-            .values()
-            .flat_map(|deltas| deltas.iter())
-            .find_map(|delta| match &delta.image {
-                egui::ImageData::Color(image) if image.resolution() == [84, 84] => {
-                    Some(image.clone())
-                }
-                _ => None,
-            })
-            .expect("the logo's texture");
-        let icon = crate::util::app_icon_rgba(84);
-        for (x, y) in [(42, 10), (47, 42), (42, 4)] {
-            let expected = &icon[(y * 84 + x) * 4..(y * 84 + x) * 4 + 4];
-            let got = uploaded.pixels()[y * 84 + x].to_srgba_unmultiplied();
-            assert_eq!(&got[..], expected, "pixel {x},{y}");
+            // #then the frame uploads the logo rasterised for that theme
+            let uploaded = output
+                .textures_delta
+                .set
+                .values()
+                .flat_map(|deltas| deltas.iter())
+                .find_map(|delta| match &delta.image {
+                    egui::ImageData::Color(image) if image.resolution() == [84, 84] => {
+                        Some(image.clone())
+                    }
+                    _ => None,
+                })
+                .expect("the logo's texture");
+            let picture = crate::util::logo_rgba(84, theme == egui::Theme::Dark);
+            for (x, y) in [(42, 10), (47, 42), (42, 4)] {
+                let expected = &picture[(y * 84 + x) * 4..(y * 84 + x) * 4 + 4];
+                let got = uploaded.pixels()[y * 84 + x].to_srgba_unmultiplied();
+                assert_eq!(&got[..], expected, "pixel {x},{y} on {theme:?}");
+            }
+            output.textures_delta.clear();
         }
-        output.textures_delta.clear();
     }
 
     /// A button placed in its cell (`icon_button_in_cell`,

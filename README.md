@@ -1,5 +1,8 @@
 <p align="center">
-  <img src="docs/assets/images/logo.svg" alt="RustiSpot logo" width="88" height="88">
+  <picture>
+    <source media="(prefers-color-scheme: light)" srcset="docs/assets/images/logo-light.svg">
+    <img src="docs/assets/images/logo.svg" alt="RustiSpot logo" width="88" height="88">
+  </picture>
 </p>
 
 <h1 align="center">RustiSpot</h1>

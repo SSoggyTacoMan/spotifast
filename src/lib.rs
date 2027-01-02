@@ -44,6 +44,7 @@ mod mac_status;
 #[cfg(target_os = "macos")]
 pub mod mac_touchbar_crash_guard;
 pub mod made_for_you;
+mod mark;
 pub mod model;
 pub mod motion;
 pub mod new_releases;

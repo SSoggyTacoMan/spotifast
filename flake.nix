@@ -138,7 +138,6 @@
                 ++ pkgs.lib.optionals pkgs.stdenv.hostPlatform.isLinux [ makeWrapper ]
                 ++ pkgs.lib.optionals pkgs.stdenv.hostPlatform.isDarwin [
                   rcodesign
-                  icnsify
                 ];
               # The command-alias regression starts its own bus, isolated from
               # the listener's desktop and running application.
@@ -191,7 +190,7 @@
                   executable=RustiSpot
                   identifier=com.ssoggy.RustiSpot
                   cp "$out/bin/rustispot" "$app/MacOS/$executable"
-                  icnsify packaging/macos/icon-1024.png -o "$app/Resources/rustispot.icns"
+                  install -m644 packaging/macos/rustispot.icns "$app/Resources/rustispot.icns"
                   substitute packaging/macos/Info.plist "$app/Info.plist" \
                     --replace-fail __VERSION__ "${version}" \
                     --replace-fail __BUILD__ "${pkgs.lib.head (pkgs.lib.splitString "-" version)}" \

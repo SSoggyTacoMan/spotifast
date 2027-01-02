@@ -15,7 +15,7 @@ seo:
     height: 630
 permalink: /
 hero:
-  logo: {src: /assets/images/logo.svg, alt: "", width: 72, height: 72, size: 72}
+  logo: {light: /assets/images/logo-light.svg, dark: /assets/images/logo.svg, alt: "", width: 72, height: 72, size: 72}
   name: "RustiSpot:"
   text: "Spotify in Rust, with lyrics that move."
   tagline: For Linux, macOS and Windows. No browser engine, and word-by-word lyrics ported from Spicy Lyrics.

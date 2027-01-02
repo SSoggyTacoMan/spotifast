@@ -18,7 +18,7 @@ let iconHalf = 56.0
 
 // Mid-luminance colours keep Finder's icon labels readable in both
 // appearances: black labels in light mode, white ones in dark mode. The
-// greens come from the app icon.
+// greens are the app's accent.
 let base: UInt32 = 0x1f7a4d
 // Elliptical colour pools, smeared through a slow warp field like the
 // Kawarp backdrop behind the lyrics.
