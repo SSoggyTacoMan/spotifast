@@ -423,22 +423,27 @@ pub fn paint_time(
 }
 
 /// A time laid out as [`paint_time`] paints it, and how wide it stands. The
-/// galley alone stops at the last digit, short of the end of its cell.
+/// galley alone stops at the last digit, short of the end of its cell, and
+/// egui rounds its width, by more or less as that digit changes. So the width
+/// comes from the cells: a right-aligned time would step a pixel otherwise.
 pub fn time_galley(
     painter: &egui::Painter,
     time: &str,
     font: egui::FontId,
     color: Color32,
 ) -> (std::sync::Arc<egui::Galley>, f32) {
-    let digits = painter.fonts_mut(|fonts| {
-        std::array::from_fn(|digit| fonts.glyph_width(&font, char::from(b'0' + digit as u8)))
+    let (digits, between) = painter.fonts_mut(|fonts| {
+        let digits =
+            std::array::from_fn(|digit| fonts.glyph_width(&font, char::from(b'0' + digit as u8)));
+        let between: f32 = time
+            .chars()
+            .filter(|letter| !letter.is_ascii_digit())
+            .map(|letter| fonts.glyph_width(&font, letter))
+            .sum();
+        (digits, between)
     });
     match time_job(time, &digits, &font, color) {
-        Some((job, trailing)) => {
-            let galley = painter.layout_job(job);
-            let width = galley.size().x + trailing;
-            (galley, width)
-        }
+        Some((job, cells)) => (painter.layout_job(job), cells + between),
         None => {
             let galley = painter.layout_no_wrap(time.to_owned(), font, color);
             let width = galley.size().x;
@@ -448,7 +453,7 @@ pub fn time_galley(
 }
 
 /// `time` with every digit centred in a cell as wide as the widest of
-/// `digits`, and the room left after the last one. `None` when the digits
+/// `digits`, and how wide those cells are together. `None` when the digits
 /// are all as wide as each other and the text can be set as it is.
 fn time_job(
     time: &str,
@@ -471,7 +476,8 @@ fn time_job(
         job.append(letter.encode_utf8(&mut bytes), owed + room, format.clone());
         owed = room;
     }
-    Some((job, owed))
+    let count = time.chars().filter(char::is_ascii_digit).count();
+    Some((job, widest * count as f32))
 }
 
 /// Whether lyrics take the system's face, from the settings at each frame.
@@ -2213,23 +2219,24 @@ pub(crate) mod tests {
         let mut digits = [7.5; 10];
         digits[1] = 5.5;
         digits[7] = 6.5;
-        let width = |time: &str| {
-            let (job, trailing) = time_job(time, &digits, &font, Color32::WHITE).unwrap();
+        for time in ["0:00", "1:11", "1:07", "7:71"] {
+            let (job, cells) = time_job(time, &digits, &font, Color32::WHITE).unwrap();
             assert_eq!(job.text, time);
-            let ink: f32 = time
+            // To the bit: a right-aligned time is placed by it.
+            assert_eq!(cells, 22.5, "{time}");
+            let widths: Vec<f32> = time
                 .chars()
                 .filter_map(|letter| letter.to_digit(10))
                 .map(|digit| digits[digit as usize])
-                .sum();
+                .collect();
             let room: f32 = job
                 .sections
                 .iter()
                 .map(|section| section.leading_space)
                 .sum();
-            ink + room + trailing
-        };
-        for time in ["0:00", "1:11", "1:07", "7:71"] {
-            assert!((width(time) - 22.5).abs() < 0.001, "{time}");
+            let after = cells - widths.iter().sum::<f32>() - room;
+            let last = widths.last().unwrap();
+            assert!((after - (7.5 - last) / 2.0).abs() < 0.001, "{time}");
         }
     }
 

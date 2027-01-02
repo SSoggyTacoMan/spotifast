@@ -69,7 +69,8 @@ fn draw(symbol: &Symbol, side: usize) -> Option<Vec<u8>> {
         let like = if symbol.sized_like == symbol.name {
             measure(&image)?
         } else {
-            measure(&load(symbol.sized_like)?)?
+            let sized_like = load(symbol.sized_like)?;
+            measure(&sized_like)?
         };
         let size = image.size();
         let place = symbol.place((size.width, size.height), &like, POINT_SIZE, side as f64);
