@@ -368,8 +368,14 @@ impl RawSyllableLine {
         let lead_translated = clean(self.lead.translated_text.clone());
         let syllables = self.lead.syllables_into();
         let mut background = Vec::new();
-        for group in self.background {
-            background.extend(group.syllables_into());
+        let mut background_translated = Vec::new();
+        for mut group in self.background {
+            let translated = clean(group.translated_text.take());
+            let sung = group.syllables_into();
+            if !sung.is_empty() {
+                background_translated.extend(translated);
+            }
+            background.extend(sung);
         }
         if syllables.is_empty() && background.is_empty() {
             // A timed gap between sung lines; keep the time, not the words.
@@ -428,6 +434,7 @@ impl RawSyllableLine {
             singer: None,
             transliterated,
             translated: lead_translated,
+            background_translated: super::join_backing_translations(background_translated),
         })
     }
 }
@@ -567,6 +574,32 @@ mod tests {
         assert_eq!(attribution.source, "spicy_lyrics");
         assert_eq!(attribution.uploader.unwrap().name, "up");
         assert_eq!(attribution.maker.unwrap().name, "maker");
+    }
+
+    #[test]
+    fn backing_vocals_keep_their_own_translation() {
+        let response = body(
+            r#"{
+              "Body": {
+                "Type": "Syllable",
+                "source": "apple_music",
+                "Content": [
+                  {"Lead": {"StartTime": 1.0, "EndTime": 2.0, "TranslatedText": "Hello",
+                    "Syllables": [{"Text": "Hola", "StartTime": 1.0, "EndTime": 2.0}]},
+                   "Background": [
+                    {"StartTime": 2.0, "EndTime": 3.0, "TranslatedText": "(yes)",
+                     "Syllables": [{"Text": "sí", "StartTime": 2.0, "EndTime": 3.0}]},
+                    {"StartTime": 3.0, "EndTime": 3.0, "TranslatedText": "unsung",
+                     "Syllables": []}
+                  ]}
+                ]
+              }
+            }"#,
+        );
+        let lyrics = response.into_lyrics().unwrap();
+        let line = &lyrics.lines[0];
+        assert_eq!(line.translated.as_deref(), Some("Hello"));
+        assert_eq!(line.background_translated.as_deref(), Some("yes"));
     }
 
     #[test]
