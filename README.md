@@ -43,10 +43,12 @@ the built-in [librespot](https://github.com/librespot-org/librespot) one.
   and Google Cast speakers.
 - **Smart Shuffle and DJ:** mix suggestions into a playlist, or play Spotify's
   DJ on this computer if your account has it.
-- **Queue and sleep timer:** reorder what plays next, and stop after a set time,
-  this song or three more.
-- **Local files:** play the local files in your playlists from a folder you choose.
-- **Equalizer:** ten bands, with presets. It does not work with Soloist on Windows.
+- **Queue and sleep timer:** reorder the songs you queued while the built-in
+  player is playing, and stop after a set time, this song or three more.
+- **Local files:** play the local files in your playlists from a folder you
+  choose, with the built-in player.
+- **Equalizer:** ten bands, with presets. With Soloist it works only on
+  [some systems](https://rustispot.ssoggy.com/soloist/).
 - **Themes:** light, dark, your own colours, or your Omarchy desktop theme.
 - **Desktop:** media keys, keyboard shortcuts, a tray icon, a command line, and a
   small player in the macOS menu bar.
