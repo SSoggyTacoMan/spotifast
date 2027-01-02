@@ -835,8 +835,8 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
                 {
                     app.actions.push(Action::ToggleWinampMilkdrop);
                 }
-                if shows(Yielding::Friends)
-                    && theme::icon_button(
+                if shows(Yielding::Friends) {
+                    let friends = theme::icon_button(
                         ui,
                         Icon::Users,
                         ICON_BUTTON_ICON,
@@ -847,10 +847,16 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
                         },
                         palette.text,
                         &gettext(locale, "Listening activity"),
-                    )
-                    .clicked()
-                {
-                    app.actions.push(Action::ToggleFriendsPanel);
+                    );
+                    theme::report_toggle(
+                        ui,
+                        &friends,
+                        app.show_friends_panel,
+                        &gettext(locale, "Listening activity"),
+                    );
+                    if friends.clicked() {
+                        app.actions.push(Action::ToggleFriendsPanel);
+                    }
                 }
                 // A quiet spinner once the app has been at something in the
                 // background for a while, long enough that fast requests

@@ -8,6 +8,12 @@ use crate::model::{Action, Dialog};
 use crate::theme;
 
 pub fn show(app: &mut App, ctx: &egui::Context) {
+    // The cover is the one dialog drawn here without fastframe-ui's frame.
+    super::return_focus(
+        ctx,
+        egui::Id::unique("cover-art"),
+        matches!(app.dialog, Some(Dialog::CoverArt { .. })),
+    );
     let Some(dialog) = app.dialog.clone() else {
         return;
     };
@@ -435,7 +441,7 @@ fn translate_lyrics(app: &mut App, ui: &mut egui::Ui) {
         }
     });
     caption(ui, &gettext(locale, "Translate into"));
-    egui::ComboBox::from_id_salt("translate-into")
+    let into = egui::ComboBox::from_id_salt("translate-into")
         .selected_text(target(&setup.to).name)
         .width(220.0)
         .height(280.0)
@@ -450,6 +456,7 @@ fn translate_lyrics(app: &mut App, ui: &mut egui::Ui) {
                 }
             }
         });
+    theme::name_control(ui.ctx(), &into.response, &gettext(locale, "Translate into"));
     caption(ui, &gettext(locale, "Your key"));
     let hint = if setup.failure == Some(Failure::NoKey) {
         gettext(locale, "Paste it here")

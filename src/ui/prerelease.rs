@@ -64,7 +64,8 @@ pub(super) fn show(app: &mut App, ui: &mut egui::Ui, data: &Prerelease) {
     let hero = ui.with_layout(layout, |ui| {
         ui.spacing_mut().item_spacing.x = 32.0;
         let (rect, response) =
-            ui.allocate_exact_size(Vec2::splat(cover_size), Sense::click_and_drag());
+            // Dragged to a playlist, never clicked, so Tab passes it by.
+            ui.allocate_exact_size(Vec2::splat(cover_size), Sense::CLICK | Sense::DRAG);
         widgets::set_album_drag(
             ui.ctx(),
             &response,
@@ -417,6 +418,13 @@ pub(super) fn show(app: &mut App, ui: &mut egui::Ui, data: &Prerelease) {
                     .collect::<Vec<_>>()
                     .join(", ")
             });
+        let label = if enabled {
+            gettext(locale, "Play {song}").replace("{song}", &name)
+        } else {
+            name.clone()
+        };
+        response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, enabled, &label));
+        theme::focus_ring(ui, &response);
         let title_rect = egui::Rect::from_min_size(
             rect.min + vec2(48.0, 9.0),
             vec2(
@@ -504,7 +512,8 @@ pub(super) fn show(app: &mut App, ui: &mut egui::Ui, data: &Prerelease) {
         if enabled
             && (play_clicked
                 || response.double_clicked()
-                || (response.has_focus() && ui.input(|input| input.key_pressed(egui::Key::Enter))))
+                // Enter, or a screen reader's click.
+                || (response.clicked() && !response.clicked_by(egui::PointerButton::Primary)))
             && let Some(track) = track
         {
             let start = data

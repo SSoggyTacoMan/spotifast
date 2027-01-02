@@ -11,6 +11,11 @@ use crate::theme::{self, Icon};
 
 pub const BUTTON_RECT_ID: &str = "devices-button-rect";
 
+/// Holds keyboard focus on the playing device's row, for demo captures of the
+/// focus ring.
+#[cfg(feature = "demo")]
+pub static DEMO_FOCUS: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
 enum OutputRow {
     Device(Device),
     Receiver(crate::zeroconf::Receiver),
@@ -136,6 +141,21 @@ fn enable_playback_row(app: &mut App, ui: &mut egui::Ui) {
             | crate::backend::LocalPlayback::WaitingForNetwork
     );
     let (rect, response) = ui.allocate_exact_size(vec2(ui.available_width(), 52.0), Sense::click());
+    // Translators: {name} is the name this computer uses in Spotify Connect.
+    let title =
+        gettext(app.locale, "{name} (this computer)").replace("{name}", &app.settings.device_name);
+    let status = if authorizing {
+        gettext(app.locale, "Setting up…")
+    } else {
+        gettext(app.locale, "Set up playback here")
+    };
+    response.widget_info(|| {
+        egui::WidgetInfo::labeled(
+            egui::Role::Button,
+            !authorizing,
+            format!("{title}, {status}"),
+        )
+    });
     row_light(
         ui,
         &palette,
@@ -143,6 +163,7 @@ fn enable_playback_row(app: &mut App, ui: &mut egui::Ui) {
         response.id,
         response.hovered() && !authorizing,
     );
+    theme::focus_ring(ui, &response);
     let icon_rect =
         Rect::from_center_size(pos2(rect.left() + 24.0, rect.center().y), Vec2::splat(22.0));
     Icon::Laptop
@@ -152,19 +173,14 @@ fn enable_playback_row(app: &mut App, ui: &mut egui::Ui) {
     painter.text(
         pos2(rect.left() + 48.0, rect.center().y - 9.0),
         egui::Align2::LEFT_CENTER,
-        // Translators: {name} is the name this computer uses in Spotify Connect.
-        gettext(app.locale, "{name} (this computer)").replace("{name}", &app.settings.device_name),
+        &title,
         theme::medium(14.0),
         palette.text,
     );
     painter.text(
         pos2(rect.left() + 48.0, rect.center().y + 10.0),
         egui::Align2::LEFT_CENTER,
-        if authorizing {
-            gettext(app.locale, "Setting up…")
-        } else {
-            gettext(app.locale, "Set up playback here")
-        },
+        status,
         theme::regular(12.0),
         palette.accent,
     );
@@ -218,6 +234,8 @@ fn receiver_row(app: &mut App, ui: &mut egui::Ui, receiver: &crate::zeroconf::Re
     let palette = app.palette;
     let activating = app.activating_receiver.as_deref() == Some(receiver.name.as_str());
     let (rect, response) = ui.allocate_exact_size(vec2(ui.available_width(), 52.0), Sense::click());
+    response
+        .widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, !activating, &receiver.name));
     row_light(
         ui,
         &palette,
@@ -225,6 +243,7 @@ fn receiver_row(app: &mut App, ui: &mut egui::Ui, receiver: &crate::zeroconf::Re
         response.id,
         response.hovered() && !activating,
     );
+    theme::focus_ring(ui, &response);
     let icon_rect =
         Rect::from_center_size(pos2(rect.left() + 24.0, rect.center().y), Vec2::splat(22.0));
     let icon = if receiver.cast {
@@ -306,6 +325,7 @@ fn output_picker(app: &mut App, ui: &mut egui::Ui) {
     let (rect, response) = ui.allocate_exact_size(vec2(ui.available_width(), 44.0), Sense::click());
     response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, label.as_ref()));
     row_light(ui, &palette, rect, response.id, response.hovered());
+    theme::focus_ring(ui, &response);
     Icon::Volume2.image(palette.secondary, 18.0).paint_at(
         ui,
         Rect::from_center_size(
@@ -420,6 +440,7 @@ const POPUP_RISE: f32 = 6.0;
 pub fn popup(app: &mut App, ctx: &egui::Context) {
     let open = app.show_devices;
     let id = egui::Id::unique("devices-popup");
+    super::return_focus(ctx, id, open);
     let shown = ctx.animate_bool_with_time(
         id.with("shown"),
         open,
@@ -607,7 +628,12 @@ pub fn popup(app: &mut App, ctx: &egui::Context) {
                                     Sense::click(),
                                 );
                                 response.widget_info(|| {
-                                    egui::WidgetInfo::labeled(egui::Role::Button, true, &name)
+                                    egui::WidgetInfo::selected(
+                                        egui::Role::Button,
+                                        true,
+                                        active,
+                                        &name,
+                                    )
                                 });
                                 if active {
                                     ui.painter().rect_filled(
@@ -618,6 +644,13 @@ pub fn popup(app: &mut App, ctx: &egui::Context) {
                                 } else {
                                     row_light(ui, &palette, rect, response.id, response.hovered());
                                 }
+                                #[cfg(feature = "demo")]
+                                if active
+                                    && DEMO_FOCUS.load(std::sync::atomic::Ordering::Relaxed)
+                                {
+                                    response.request_focus();
+                                }
+                                theme::focus_ring(ui, &response);
                                 let color = if active && !is_soloist { palette.accent } else { palette.text };
                                 let icon_rect = Rect::from_center_size(
                                     pos2(rect.left() + 24.0, rect.center().y),

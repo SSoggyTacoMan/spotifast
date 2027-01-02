@@ -590,6 +590,7 @@ fn view_control(
                 Rect::from_center_size(rect.center() + shift, vec2(18.0, 18.0) * scale),
             );
     }
+    theme::focus_ring(ui, &response);
     response
         .on_hover_text(tooltip)
         .on_hover_cursor(egui::CursorIcon::PointingHand)
@@ -976,10 +977,10 @@ fn lyrics_settings_popup(app: &mut App, response: &egui::Response) {
                     theme::medium(13.0),
                     palette.secondary,
                 );
-                if ui
-                    .add(egui::Slider::new(&mut s.lyrics_font_size, 60..=200).suffix("%"))
-                    .changed()
-                {
+                let slider =
+                    ui.add(egui::Slider::new(&mut s.lyrics_font_size, 60..=200).suffix("%"));
+                theme::name_control(ui.ctx(), &slider, &gettext(locale, "Lyrics size"));
+                if slider.changed() {
                     changed = true;
                 }
                 ui.add_space(4.0);
@@ -989,10 +990,10 @@ fn lyrics_settings_popup(app: &mut App, response: &egui::Response) {
                     theme::medium(13.0),
                     palette.secondary,
                 );
-                if ui
-                    .add(egui::Slider::new(&mut s.lyrics_line_spacing, 50..=200).suffix("%"))
-                    .changed()
-                {
+                let slider =
+                    ui.add(egui::Slider::new(&mut s.lyrics_line_spacing, 50..=200).suffix("%"));
+                theme::name_control(ui.ctx(), &slider, &gettext(locale, "Line spacing"));
+                if slider.changed() {
                     changed = true;
                 }
                 ui.add_space(4.0);
@@ -1306,6 +1307,14 @@ pub fn collapsed_now_playing_strip(app: &mut App, ui: &mut egui::Ui) {
                 Color32::from_gray(10).lerp_to_gamma(Color32::from_gray(26), lit),
             );
             round_corners(&ui.painter().with_clip_rect(outer), strip, palette.window);
+            response.widget_info(|| {
+                egui::WidgetInfo::labeled(
+                    egui::Role::Button,
+                    true,
+                    gettext(app.locale, "Show Now Playing view"),
+                )
+            });
+            theme::focus_ring(ui, &response);
             theme::paint_icon(
                 ui,
                 Icon::ChevronLeft,
@@ -1344,7 +1353,7 @@ fn song_block(
         pos2(ui.max_rect().right(), ui.cursor().top()),
     );
     if ui
-        .interact(hit, ui.scope_id().with("now-playing-stage"), Sense::click())
+        .interact(hit, ui.scope_id().with("now-playing-stage"), Sense::CLICK)
         .on_hover_text(gettext(locale, "Double-click to play or pause"))
         .double_clicked()
     {
@@ -1741,7 +1750,7 @@ fn next_up_peek(
     );
     // The card holds its own box while it shows, so a click meant for it does
     // not fall through to the faded lines under it.
-    ui.interact(card, key.with("card"), Sense::click());
+    ui.interact(card, key.with("card"), Sense::CLICK);
     // A scrim fades the last lines into the card while it shows.
     let scrim = Rect::from_min_max(
         pos2(shade.left(), (card.top() - 72.0).max(body.top())),
@@ -1986,6 +1995,9 @@ fn next_up_card(
                     theme::regular(12.0),
                     palette.secondary,
                 );
+                let name = gettext(locale, "Play {song}").replace("{song}", item.name());
+                response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, &name));
+                theme::focus_ring(ui, &response);
                 let response = response
                     .on_hover_cursor(egui::CursorIcon::PointingHand)
                     .on_hover_text(gettext(locale, "Play"));
@@ -2125,6 +2137,8 @@ fn artist_card(
             .selectable(false),
         );
     }
+    response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Link, true, &artist.name));
+    theme::focus_ring(ui, &response);
     if response
         .on_hover_cursor(egui::CursorIcon::PointingHand)
         .on_hover_text(gettext(locale, "Go to artist"))
@@ -3023,6 +3037,12 @@ fn view_controls(
     let mut focused = false;
     for (icon, tip, action, on) in buttons {
         let response = pill_control(&mut row, icon, &tip, on);
+        // Its label stays the same either way, so say whether it is on.
+        // The other buttons change their label with their state.
+        if matches!(action, Action::ToggleFullscreenNowBar) {
+            response
+                .widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, true, on, &*tip));
+        }
         focused |= response.has_focus();
         if response.clicked() {
             app.actions.push(action);
@@ -3433,6 +3453,10 @@ fn up_next_page(app: &mut App, ui: &mut egui::Ui, page: Rect) {
                         theme::regular(15.0),
                         Color32::from_white_alpha(170),
                     );
+                    let name = gettext(locale, "Play {song}").replace("{song}", item.name());
+                    response
+                        .widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, &name));
+                    theme::focus_ring(ui, &response);
                     if response
                         .on_hover_cursor(egui::CursorIcon::PointingHand)
                         .on_hover_text(gettext(locale, "Play"))
@@ -3511,6 +3535,7 @@ fn pill_control(ui: &mut egui::Ui, icon: Icon, tooltip: &str, on: bool) -> egui:
             .rotate(turn, vec2(0.5, 0.5))
             .paint_at(ui, glyph);
     }
+    theme::focus_ring(ui, &response);
     response
         .on_hover_text(tooltip)
         .on_hover_cursor(egui::CursorIcon::PointingHand)
@@ -4590,7 +4615,11 @@ fn cover_gestures(
         ui.ctx()
             .data_mut(|data| data.insert_temp(id.with("offset"), 0.0));
     }
-    let tapped = response.double_clicked();
+    // A pointer needs the double-click; Enter or a screen reader's click is
+    // already deliberate.
+    let tapped = response.double_clicked()
+        || (response.clicked() && !response.clicked_by(egui::PointerButton::Primary));
+    theme::focus_ring(ui, &response);
     let now = ui.input(|input| input.time);
     if tapped {
         app.actions.push(Action::TogglePlay);
@@ -5322,6 +5351,7 @@ fn load_stats(
         )
         .on_hover_cursor(egui::CursorIcon::PointingHand);
     response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, &load.text));
+    theme::focus_ring(ui, &response);
     ui.ctx()
         .data_mut(|data| data.insert_temp(id, response.hovered()));
     let source = if attribution.source.is_empty() {
@@ -5594,6 +5624,8 @@ fn attribution_text(
             let response = ui
                 .add(egui::Label::new(label).sense(Sense::click()))
                 .on_hover_cursor(egui::CursorIcon::PointingHand);
+            response
+                .widget_info(|| egui::WidgetInfo::labeled(egui::Role::Link, true, &credit.name));
             theme::focus_ring(ui, &response);
             if response.clicked() {
                 ui.ctx().open_url(egui::OpenUrl::new_tab(url));

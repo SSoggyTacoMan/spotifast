@@ -15,6 +15,7 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
         crate::motion::seconds(ctx, if app.show_update { 0.18 } else { 0.0 }),
     );
     let shown: f32 = egui::lerp(0.35..=1.0, arrived);
+    super::return_focus(ctx, egui::Id::unique("rustispot-update"), app.show_update);
     if !app.show_update {
         return;
     }

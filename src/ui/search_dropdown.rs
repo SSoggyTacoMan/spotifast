@@ -416,6 +416,7 @@ fn suggestion_row(
     let (rect, response) =
         ui.allocate_exact_size(vec2(ui.available_width(), height), Sense::click());
     response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, ui.is_enabled(), title));
+    theme::focus_ring(ui, &response);
     let row_hovered = ui.rect_contains_pointer(rect);
     let mut control = None;
     // The + sits at the right edge of rows that can be saved or followed;

@@ -321,6 +321,65 @@ pub(crate) fn modals(app: &mut App, ctx: &Context) {
     palette::show(app, ctx);
 }
 
+/// Where keyboard focus was around one of the app's own overlays.
+#[derive(Clone, Copy, Default)]
+struct ReturnFocus {
+    open: bool,
+    /// The control that had focus as the overlay opened, if one did: an
+    /// overlay opened with the pointer leaves focus alone.
+    opener: Option<egui::Id>,
+    /// Passes left to move focus into the overlay, and back out of it.
+    entering: u8,
+    leaving: u8,
+}
+
+/// Moves keyboard focus into one of the app's own overlays as it opens from
+/// the keyboard, and back to the control that opened it once it closes.
+/// fastframe-ui's dialogs and menus and the Go to palette do their own.
+///
+/// Call it every pass, open or not, before the overlay draws.
+pub(crate) fn return_focus(ctx: &Context, id: egui::Id, open: bool) {
+    let key = id.with("return-focus");
+    let mut state = ctx
+        .data(|data| data.get_temp::<ReturnFocus>(key))
+        .unwrap_or_default();
+    let focused = ctx.memory(|memory| memory.focused());
+    if open && !state.open {
+        state.opener = focused;
+        // More than one: a new area measures itself first and takes no focus.
+        state.entering = if focused.is_some() { 3 } else { 0 };
+        state.leaving = 0;
+    } else if !open && state.open {
+        state.entering = 0;
+        // Twice: on the first pass without the overlay egui still holds the
+        // page behind its modal layer.
+        state.leaving = if state.opener.is_some() { 2 } else { 0 };
+    }
+    state.open = open;
+    if state.entering > 0 {
+        if focused.is_none() || focused == state.opener {
+            state.entering -= 1;
+            ctx.memory_mut(|memory| {
+                if let Some(focused) = memory.focused() {
+                    memory.surrender_focus(focused);
+                }
+                memory.move_focus(egui::FocusDirection::Next);
+            });
+            ctx.request_repaint();
+        } else {
+            state.entering = 0;
+        }
+    }
+    if state.leaving > 0 {
+        state.leaving -= 1;
+        if let Some(opener) = state.opener.filter(|id| ctx.read_response(*id).is_some()) {
+            ctx.memory_mut(|memory| memory.request_focus(opener));
+            ctx.request_repaint();
+        }
+    }
+    ctx.data_mut(|data| data.insert_temp(key, state));
+}
+
 /// Prefer room for the panels and page without demanding a window wider
 /// than its monitor. Keep the base minimum on very small screens.
 fn main_min_width(page: f32, sidebar: f32, right_panel: bool, monitor: Option<f32>) -> f32 {
@@ -1170,13 +1229,13 @@ fn toast_card(
                 };
                 // The button ends a single line, and goes under more.
                 if one_line {
-                    ui.add(egui::Label::new(title));
+                    announce(ui, title);
                     return room(ui);
                 }
                 ui.vertical(|ui| {
-                    ui.add(egui::Label::new(title));
+                    announce(ui, title);
                     if let Some(detail) = detail {
-                        ui.add(egui::Label::new(detail));
+                        announce(ui, detail);
                     }
                     if button.is_some() {
                         ui.add_space(6.0);
@@ -1192,6 +1251,14 @@ fn toast_card(
             }
         });
     (card.response.rect, card.inner)
+}
+
+/// A line of a toast, which a screen reader reads out as it appears: nothing
+/// else moves focus to it.
+fn announce(ui: &mut egui::Ui, text: std::sync::Arc<egui::Galley>) {
+    let line = ui.add(egui::Label::new(text));
+    ui.ctx()
+        .accesskit_node_builder(line.id, |node| node.set_live(egui::accesskit::Live::Polite));
 }
 
 pub(crate) fn toasts(app: &mut App, ctx: &egui::Context, bottom_offset: f32) {

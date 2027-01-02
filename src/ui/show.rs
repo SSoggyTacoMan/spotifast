@@ -280,10 +280,10 @@ pub fn episode_row(
 ) {
     let palette = app.palette;
     let locale = app.locale;
-    let (rect, response) = ui.allocate_exact_size(
-        vec2(ui.available_width(), EPISODE_ROW_HEIGHT),
-        Sense::click(),
-    );
+    // The row takes the pointer's double-click and right-click only; its Play
+    // and More buttons are what the keyboard reaches.
+    let (rect, response) =
+        ui.allocate_exact_size(vec2(ui.available_width(), EPISODE_ROW_HEIGHT), Sense::CLICK);
     if !ui.is_rect_visible(rect) {
         return;
     }
