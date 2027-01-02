@@ -343,6 +343,17 @@ impl Backdrop {
         }
     }
 
+    /// Whether there is no picture yet, or none at all: plain black, which
+    /// looks the same however it flows.
+    fn blank(&self) -> bool {
+        self.current.is_none()
+            && self.next.is_none()
+            && self
+                .video
+                .as_ref()
+                .is_none_or(|video| video.texture.is_none())
+    }
+
     /// Drops the loop's frames but keeps its last texture, so the ambient
     /// fades out over the last frame instead of cutting.
     fn clear_video(&mut self) {
@@ -567,6 +578,8 @@ pub fn paint(app: &App, ui: &egui::Ui, rect: Rect, filter: (f32, f32)) -> bool {
         filter,
     );
     let crossfading = backdrop.since.is_some();
+    // Nothing to move without a picture; its arrival wakes the window.
+    let still = still || backdrop.blank();
     drop(backdrop);
     // Below full Canvas Blur the loop itself plays over Kawarp's cover,
     // really blurred; the cover's player gives its frames, or none in low
@@ -583,7 +596,7 @@ pub fn paint(app: &App, ui: &egui::Ui, rect: Rect, filter: (f32, f32)) -> bool {
     let video = video_frame.is_some();
     match next_frame(crossfading || mixing, still, playing, hold, settling, video) {
         Next::Frame => {
-            super::frame::request(&ctx, fps_cap, std::time::Duration::from_millis(8));
+            super::frame::request(&ctx, fps_cap, super::frame::full_rate(app.screen_hz));
         }
         Next::Drift => {
             // Paused, a tenth of the speed: 20 frames a second look the same.
@@ -653,6 +666,29 @@ mod tests {
         assert_eq!(
             next_frame(false, true, true, false, false, false),
             Next::Rest
+        );
+    }
+
+    /// With no cover there is only black to show, which rests even while
+    /// the music plays.
+    #[test]
+    fn a_backdrop_without_a_picture_asks_for_no_frames() {
+        let mut backdrop = Backdrop::default();
+        assert!(backdrop.blank());
+        assert_eq!(
+            next_frame(false, backdrop.blank(), true, false, false, false),
+            Next::Rest
+        );
+        let ctx = egui::Context::default();
+        backdrop.next = Some(ctx.load_texture(
+            "cover",
+            egui::ColorImage::filled([1, 1], Color32::RED),
+            egui::TextureOptions::LINEAR,
+        ));
+        assert!(!backdrop.blank());
+        assert_eq!(
+            next_frame(false, backdrop.blank(), true, false, false, false),
+            Next::Frame
         );
     }
 
